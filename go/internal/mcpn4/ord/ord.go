@@ -93,6 +93,18 @@ func (s *Scope) RequireAny() error {
 	return nil
 }
 
+// HasExact reports whether one configured prefix is exactly prefix (a trailing '/' ignored on both
+// sides). A broader prefix does not count: a tool for a privilege write names its own service.
+func (s *Scope) HasExact(prefix string) bool {
+	prefix = strings.TrimRight(prefix, "/")
+	for _, p := range s.prefixes {
+		if p == prefix {
+			return true
+		}
+	}
+	return false
+}
+
 // Check refuses v (any value a caller passed) unless it is a plain slot ORD equal to or under a
 // prefix.
 func (s *Scope) Check(v any) error {
