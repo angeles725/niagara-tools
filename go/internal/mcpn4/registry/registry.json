@@ -9,8 +9,8 @@
   ]
  },
  "cli": {
-  "usage": "usage: mcp-n4 [-h] [--allow-writes] [--write-scope ORD_PREFIX]\n              [--state-dir STATE_DIR] [--token-ttl SECONDS] [--max-writes N]\n              [--auth-cooldown SECONDS] [--load-wait SECONDS]\n              [--http-timeout SECONDS] [--station NAME=URL]\n              [--station-home NAME=PATH] [--niagara-home NAME=PATH]\n              [--credential-env PREFIX] [--insecure-tls NAME]\n              [--allow-tier-b NAME] [--allow-tier-c NAME]\n              [--progress-file PATH] [--allow-http-for-tests]\n",
-  "help": "usage: mcp-n4 [-h] [--allow-writes] [--write-scope ORD_PREFIX]\n              [--state-dir STATE_DIR] [--token-ttl SECONDS] [--max-writes N]\n              [--auth-cooldown SECONDS] [--load-wait SECONDS]\n              [--http-timeout SECONDS] [--station NAME=URL]\n              [--station-home NAME=PATH] [--niagara-home NAME=PATH]\n              [--credential-env PREFIX] [--insecure-tls NAME]\n              [--allow-tier-b NAME] [--allow-tier-c NAME]\n              [--progress-file PATH] [--allow-http-for-tests]\n\nStdio MCP server for Niagara N4 stations (newline-delimited JSON-RPC 2.0). Run\nthe `mcp-n4` binary: starting it prints nothing and contacts no station. MCP\nprotocol versions: this server speaks 2025-06-18, 2025-03-26 and 2024-11-05\n(`server.protocol_versions` of the registry). A client asking for a newer\nrevision is answered with 2025-06-18. Only add a newer revision to that list\nonce its semantics (new message shapes, capabilities, required fields) are\nimplemented and tested here.\n\noptions:\n  -h, --help            show this help message and exit\n  --allow-writes        register the write tools (dry run + confirmation token\n                        each)\n  --write-scope ORD_PREFIX\n                        ORD prefix writes may touch (repeatable); none = no\n                        writes\n  --state-dir STATE_DIR\n                        journal/audit directory (default\n                        ~/.local/state/mcp-n4)\n  --token-ttl SECONDS   confirmation token lifetime (default 300)\n  --max-writes N        executed writes allowed per server process (default\n                        200); a reconnect does not reset it\n  --auth-cooldown SECONDS\n                        after an authentication failure, refuse station calls\n                        this long (default and minimum 30: the lock-out\n                        window)\n  --load-wait SECONDS   total wait for one component load (default 3; 1-60):\n                        raise it for a slow or remote station\n  --http-timeout SECONDS\n                        HTTP timeout of one station request (default 20;\n                        5-300)\n  --station NAME=URL    station n4_connect may use (repeatable); NAME should\n                        equal the station's stationName; URL must be https://\n  --station-home NAME=PATH\n                        directory holding the config.bog of configured station\n                        NAME; lets n4_save_station prove persistence\n                        (repeatable)\n  --niagara-home NAME=PATH\n                        Niagara installation directory of configured station\n                        NAME, reachable from this machine (the one holding\n                        security/licenses); lets n4_license_info add when\n                        each licence was generated and its version\n                        (repeatable)\n  --credential-env PREFIX\n                        env var prefix holding <PREFIX>_USER/<PREFIX>_PASSWORD\n                        (default MCP_N4)\n  --insecure-tls NAME   skip TLS certificate verification for this configured\n                        station (self-signed); repeatable\n  --allow-tier-b NAME   let writes run on configured station NAME although its\n                        version is tier B (4.15/4.3); only after a PoC matched\n                        that build (METHODOLOGY section 5); repeatable\n  --allow-tier-c NAME   let writes run on configured station NAME although its\n                        version is tier C (other or unknown); only after\n                        reg.loadContract, loadRoot and a harmless scratch\n                        write succeeded; repeatable\n  --progress-file PATH  append JSON progress lines of long reads\n                        (n4_inventory) to PATH\n  --allow-http-for-tests\n                        permit http:// base URLs (fake station in tests only)\n"
+  "usage": "usage: mcp-n4 [-h] [--allow-writes] [--write-scope ORD_PREFIX]\n              [--state-dir STATE_DIR] [--token-ttl SECONDS] [--max-writes N]\n              [--auth-cooldown SECONDS] [--load-wait SECONDS]\n              [--http-timeout SECONDS] [--station NAME=URL]\n              [--station-home NAME=PATH] [--niagara-home NAME=PATH]\n              [--credential-env PREFIX] [--insecure-tls NAME]\n              [--allow-tier-b NAME] [--allow-tier-c NAME]\n              [--progress-file PATH] [--password-env-prefix PREFIX]\n              [--secret-dir DIR] [--allow-http-for-tests]\n",
+  "help": "usage: mcp-n4 [-h] [--allow-writes] [--write-scope ORD_PREFIX]\n              [--state-dir STATE_DIR] [--token-ttl SECONDS] [--max-writes N]\n              [--auth-cooldown SECONDS] [--load-wait SECONDS]\n              [--http-timeout SECONDS] [--station NAME=URL]\n              [--station-home NAME=PATH] [--niagara-home NAME=PATH]\n              [--credential-env PREFIX] [--insecure-tls NAME]\n              [--allow-tier-b NAME] [--allow-tier-c NAME]\n              [--progress-file PATH] [--password-env-prefix PREFIX]\n              [--secret-dir DIR] [--allow-http-for-tests]\n\nStdio MCP server for Niagara N4 stations (newline-delimited JSON-RPC 2.0). Run\nthe `mcp-n4` binary: starting it prints nothing and contacts no station. MCP\nprotocol versions: this server speaks 2025-06-18, 2025-03-26 and 2024-11-05\n(`server.protocol_versions` of the registry). A client asking for a newer\nrevision is answered with 2025-06-18. Only add a newer revision to that list\nonce its semantics (new message shapes, capabilities, required fields) are\nimplemented and tested here.\n\noptions:\n  -h, --help            show this help message and exit\n  --allow-writes        register the write tools (dry run + confirmation token\n                        each)\n  --write-scope ORD_PREFIX\n                        ORD prefix writes may touch (repeatable); none = no\n                        writes\n  --state-dir STATE_DIR\n                        journal/audit directory (default\n                        ~/.local/state/mcp-n4)\n  --token-ttl SECONDS   confirmation token lifetime (default 300)\n  --max-writes N        executed writes allowed per server process (default\n                        200); a reconnect does not reset it\n  --auth-cooldown SECONDS\n                        after an authentication failure, refuse station calls\n                        this long (default and minimum 30: the lock-out\n                        window)\n  --load-wait SECONDS   total wait for one component load (default 3; 1-60):\n                        raise it for a slow or remote station\n  --http-timeout SECONDS\n                        HTTP timeout of one station request (default 20;\n                        5-300)\n  --station NAME=URL    station n4_connect may use (repeatable); NAME should\n                        equal the station's stationName; URL must be https://\n  --station-home NAME=PATH\n                        directory holding the config.bog of configured station\n                        NAME; lets n4_save_station prove persistence\n                        (repeatable)\n  --niagara-home NAME=PATH\n                        Niagara installation directory of configured station\n                        NAME, reachable from this machine (the one holding\n                        security/licenses); lets n4_license_info add when\n                        each licence was generated and its version\n                        (repeatable)\n  --credential-env PREFIX\n                        env var prefix holding <PREFIX>_USER/<PREFIX>_PASSWORD\n                        (default MCP_N4)\n  --insecure-tls NAME   skip TLS certificate verification for this configured\n                        station (self-signed); repeatable\n  --allow-tier-b NAME   let writes run on configured station NAME although its\n                        version is tier B (4.15/4.3); only after a PoC matched\n                        that build (METHODOLOGY section 5); repeatable\n  --allow-tier-c NAME   let writes run on configured station NAME although its\n                        version is tier C (other or unknown); only after\n                        reg.loadContract, loadRoot and a harmless scratch\n                        write succeeded; repeatable\n  --progress-file PATH  append JSON progress lines of long reads\n                        (n4_inventory) to PATH\n  --password-env-prefix PREFIX\n                        prefix an environment variable must start with for\n                        n4_create_user to read a password from it\n                        (repeatable); without it and --secret-dir the tool\n                        refuses\n  --secret-dir DIR      directory whose files n4_create_user may read a\n                        password from (a private regular file you own, named\n                        by file name only); must exist, be yours and not be\n                        group/world-writable\n  --allow-http-for-tests\n                        permit http:// base URLs (fake station in tests only)\n"
  },
  "read_tools": [
   {
@@ -2165,6 +2165,72 @@
     "required": [
      "name",
      "permissions"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
+   "name": "n4_create_user",
+   "description": "Add a baja:User under Services/UserService with roles and a password the caller never passes: the password comes from an environment variable of the server process (password_env, whose name must start with a prefix the operator configured with --password-env-prefix, and never a session credential variable or one holding the session's own password) or from a file name inside the operator's --secret-dir (password_file: a name, not a path; a regular file the server's user owns, mode 0600 or tighter, not a symlink, at most 4096 bytes; one trailing newline is removed), so a lab can have an account with a known password for a concurrent-session or two-editor test. The batch is three ops: add the user disabled with a flat body (fullName, enabled=false, roles, authenticationSchemeName), set authenticator/password to a baja:Password (the station turns the cleartext into its own hash), then set enabled to true (unless enabled=false was asked). The password is in the plan only as a placeholder naming its source; the real value goes into the request after the token is accepted and the journal intent is written, and is never shown in the plan, the journal, the audit line, a reply, an error or the session retro (station text that echoes it is hidden). A change of the source between the dry run and the execution makes the token refuse. A failure after the add leaves the user disabled and the reply says so. The dry run refuses, before any token, with fixed texts: no password source configured; a station URL that is not https:// (also under --allow-http-for-tests); a name that is not a plain slot name or that the user service already holds; a role that does not exist or is disabled; a role the session user does not hold (the station refuses it with cannot set role) unless the session user is a superuser (a role that grants super); an authentication_scheme that is not a slot under Services/AuthenticationService/authenticationSchemes or is not a password scheme; a password that fails the scheme's own strength rule (minimum and maximum length, lower case, upper case, digits, special characters; read from the scheme, shown in the dry run, and the refusal names only the rule and the number it requires), an env var outside the prefixes, a secret file that is group-readable, a symlink or a path, both sources or neither, an empty value, a value that is not UTF-8 or holds a NUL; and a --write-scope without an entry that is exactly station:|slot:/Services/UserService (a broader scope such as station:|slot:/ or station:|slot:/Services does not qualify). One write of --max-writes. The read-back reloads the user (never its authenticator) and compares type, fullName, enabled, roles and authenticationSchemeName (verified or mismatch); password is reported as not read back. With login_check=true (an HTTP Basic password scheme only), after a verified read-back the tool makes exactly one HTTP Basic login of the new user with a client of its own, never retried, and reports login_check ok, failed or not_run; a failed check does not pause the session. n4_rollback removes the user; it refuses when the user no longer reads as the batch made it, when a later batch wrote under it, and when it is the only user that holds a role that grants super. Out of scope: expiration and other user slots (set them afterwards with n4_set_slot), and a user's password after creation. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "User name: a plain slot name (letters, digits, underscore)"
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Role ids the user holds (each an enabled role of the role service); [] for none. Granting a role needs a session user who holds it, or a superuser"
+     },
+     "password_env": {
+      "type": "string",
+      "description": "Name of an environment variable of the server process that holds the password; its name must start with an operator-configured --password-env-prefix. Give exactly one of password_env and password_file"
+     },
+     "password_file": {
+      "type": "string",
+      "description": "File name (not a path) inside the operator's --secret-dir that holds the password. Give exactly one of password_env and password_file"
+     },
+     "full_name": {
+      "type": "string",
+      "description": "The user's full name (default empty)"
+     },
+     "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the user is enabled at the end (default true); false leaves it disabled"
+     },
+     "authentication_scheme": {
+      "type": "string",
+      "default": "DigestScheme",
+      "description": "Name of a password scheme under Services/AuthenticationService/authenticationSchemes (default DigestScheme)"
+     },
+     "login_check": {
+      "type": "boolean",
+      "default": false,
+      "description": "After a verified read-back make one HTTP Basic login of the new user, never retried (default false; needs an HTTP Basic scheme)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "name",
+     "roles"
     ]
    },
    "annotations": {

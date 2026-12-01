@@ -110,6 +110,7 @@ func NewWriteState(cfg Config) (*plan.State, error) {
 	if err != nil {
 		return nil, err
 	}
+	state.Secrets = passwordPolicy(cfg)
 	for _, item := range cfg.StationHomes {
 		name, path, _ := strings.Cut(item, "=")
 		state.StationHomes[name] = path

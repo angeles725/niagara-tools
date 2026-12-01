@@ -101,6 +101,9 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if err := roleRollbackGuard(c, view, ops, targets); err != nil {
 		return nil, err
 	}
+	if err := userRollbackGuard(c, view, ops, targets); err != nil {
+		return nil, err
+	}
 	chainText := ""
 	switch {
 	case len(chained) > 0:
@@ -175,6 +178,9 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	notes := rollbackNotes(view, bid, relinks, unlinked, components, own, ops)
 	if len(outgoing) > 0 {
 		notes = append(notes, outgoingNote(len(outgoing)))
+	}
+	if get(view, "tool") == createUserTool {
+		notes = append(notes, msgUserRollNote)
 	}
 	if note := oracle.FallbackNote(); note != "" {
 		notes = append(notes, note)

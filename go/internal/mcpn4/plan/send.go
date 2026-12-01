@@ -12,7 +12,11 @@ import (
 // error, except an explicit station refusal of op 1 that a read-back shows changed nothing.
 func (e *Engine) sendAll(c Client, impl Impl, args *pyjson.Object, planned *Planned, batchID string) ([]any, error) {
 	replies := []any{}
-	for _, op := range planned.Ops {
+	defer planned.Wipe() // the secret lives only until the batch has been sent
+	for i, op := range planned.Ops {
+		if impl.Wire != nil {
+			op = impl.Wire(planned, i, op)
+		}
 		reply, err := send(c, op)
 		if err != nil {
 			if len(replies) == 0 { // the first op: a station refusal may have changed nothing
@@ -54,6 +58,9 @@ func (e *Engine) inDoubtPartial(impl Impl, planned *Planned, batchID string, rep
 	err.Msg = fmt.Sprintf("%s; op %d of %d failed: %s and accepted by the station (replies: %s), op %d may or may not "+
 		"have been applied and no later op was sent. Inverse of the sent ops: %s", err.Msg, sent+1, total, done,
 		canonical(replies), sent+1, shown)
+	if impl.Partial != nil {
+		err.Msg += ". " + impl.Partial(planned, sent)
+	}
 	if ierr != nil {
 		inverse = []any{}
 	}

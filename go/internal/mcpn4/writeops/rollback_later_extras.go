@@ -62,6 +62,9 @@ func extraChildren(c plan.Client, view *pyjson.Object, parent, name string) ([]e
 // createdSlots is the slot names of the create op's body ("b": {s: [{n}]}).
 func createdSlots(view *pyjson.Object) map[string]bool {
 	made := map[string]bool{}
+	if get(view, "tool") == createUserTool {
+		made["authenticator"] = true // a user is made with its frozen authenticator, which its password op sets
+	}
 	ops, _ := get(view, "ops").([]any)
 	if len(ops) == 0 {
 		return made
