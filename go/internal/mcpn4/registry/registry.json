@@ -2134,6 +2134,47 @@
    "needs_session": false
   },
   {
+   "name": "n4_create_role",
+   "description": "Add a baja:Role under Services/RoleService with a permissions map and enabled, for a lab that needs a role with a narrow set of rights before an account holds it. permissions is a BPermissionsMap text: entries index=letters joined by ';' (1=r;4=rw;5=r), the index a whole number from 1 and named once, the letters from r w i R W I (operator read, write, invoke; admin read, write, invoke), or the empty string (a role that grants nothing), or the literal super, which only a session user who holds a role that grants super may ask for. The plan shows the normalized text (entries ordered by index, letters as r w i R W I). The dry run refuses, before any token: a name that is not a plain slot name, the name admin in any case (the station refuses it), a name that already exists under the role service (the station would rename it), a permissions text that does not fit the grammar, super from a session user that is not a superuser, and a --write-scope without an entry that is exactly station:|slot:/Services/RoleService (a broader scope such as station:|slot:/ does not qualify). One add op, one write of --max-writes. The categories the indexes name are not checked: only the station knows them. The read-back reloads the role and compares enabled and permissions as strings (verified or mismatch). n4_rollback removes the role; it refuses when a user lists the role in its roles slot, when a later batch wrote under the role, or when it is the only role that grants super. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Role id: a plain slot name (letters, digits, underscore); never admin in any case"
+     },
+     "permissions": {
+      "type": "string",
+      "description": "BPermissionsMap text: index=letters entries joined by ';' (for example 1=r;4=rw;5=r; letters r w i R W I), '' for no permissions, or super (a superuser session only)"
+     },
+     "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the role is enabled (default true)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "name",
+     "permissions"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
    "name": "n4_add_history",
    "description": "Add one history extension per point, already configured: historyName (baja:Format pattern), enabled and, for mode interval (the default), interval (ms), in one batch under one confirmation token (1 to 50 points). Mode cov adds a change-of-value extension instead, which records each change of the point value and has no interval. The extension type follows the point type read from the station (numeric, boolean, enum or string control point: NumericInterval / NumericCov, BooleanInterval / BooleanCov, EnumInterval / EnumCov, StringInterval / StringCov), and so does its default slot name. Refuses a point that is not one of those, an ext_type that does not fit the point, a point that already has a child named ext_name and, when the pattern only uses %name%/%parent...name% tokens, a history id (/<station>/<history name>) that would repeat in the batch or that an extension on the station already holds (one BQL read). The capacity argument sets the history capacity in records or unlimited (capacity_records is the same argument for a number of records; give only one of them), and full_policy (roll, the default, or stop) what happens when it is reached, each by a set op on historyConfig right after each add in the same batch; without them the extension defaults stay (500 records, roll). change_tolerance sets changeTolerance of a numeric change-of-value extension in its add body, and is refused for mode interval or a point that is not numeric. The plan notes how long the capacity lasts at the interval. The read-back checks the type, the configured slots, the capacity, full policy and change tolerance when given, the history id and that the extension is not in fault. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
    "inputSchema": {
