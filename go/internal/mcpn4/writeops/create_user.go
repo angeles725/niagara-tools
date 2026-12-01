@@ -18,7 +18,7 @@ import (
 // a placeholder and the batch sends the value in its place (plan.Impl.Wire). Its rollback is guarded
 // in create_user_rollback.go.
 var CreateUser = plan.Impl{ScopeCheck: userScope, PlanWith: userPlan, Inverse: userInverse, Readback: userReadback,
-	Unapplied: userUnapplied, Wire: userWire, Partial: userPartial}
+	Unapplied: userUnapplied, Wire: userWire, Halt: userHalt, Partial: userPartial}
 
 // createUserTool is the tool whose rollback removes the user it created.
 const createUserTool = "n4_create_user"
@@ -50,7 +50,7 @@ func userScope(s *ord.Scope, _ *pyjson.Object) error {
 }
 
 // userPlan is the reads of the plan, in the order of the issue: the password source is configured,
-// the transport is https, the name is free, the roles resolve and may be granted, the scheme is a
+// the transport is https and the certificate is verified (or the operator allowed otherwise), the name is free, the roles resolve and may be granted, the scheme is a
 // password scheme, then the password is read and tested against the scheme's strength rule. Only
 // then are ops built; the password goes into the plan as its fingerprint (the hash) and the
 // engine's Secret, never as text.
@@ -64,6 +64,9 @@ func userPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *session.S
 	}
 	if !strings.HasPrefix(sess.BaseURL, "https://") {
 		return nil, plan.ToolError(msgUserHTTP)
+	}
+	if w.Secrets.RefuseInsecureTLS != nil && w.Secrets.RefuseInsecureTLS(sess.BaseURL) {
+		return nil, plan.ToolError(msgUserInsecureTLS)
 	}
 	h, nodes, err := plan.Handle(c, userServiceOrd, 1)
 	if err != nil {
@@ -106,7 +109,8 @@ func userPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *session.S
 	ops, inverse := userOps(h, a, roleSlots)
 	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: userNotes(a, super), Targets: targets, Data: data,
 		HashExtra: w.Tokens.Fingerprint(password), Secret: password,
-		Preview: obj("password", obj("source", a.source.kind, "checked", true), "strength_rule", rule.object())}, nil
+		Preview: obj("password", obj("source", a.source.kind, "checked", true), "strength_rule", rule.object(),
+			"require_https_for_passwords", requireHTTPSForPasswords(c))}, nil
 }
 
 func userNotes(a userArgs, super bool) []any {

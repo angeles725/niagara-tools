@@ -2,17 +2,13 @@ package writeops
 
 import (
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
 )
 
 // pwSource is where a call's password comes from: the name of an environment variable of the
@@ -21,9 +17,6 @@ import (
 type pwSource struct{ kind, name string } // kind is "env" or "file"
 
 func (s pwSource) label() string { return s.kind + " " + s.name }
-
-// maxPasswordFile bounds a secret file.
-const maxPasswordFile = 4096
 
 var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
@@ -50,15 +43,34 @@ func readPassword(pol plan.Secrets, src pwSource) ([]byte, error) {
 		wipe(pw)
 		return nil, plan.ToolError(msgPwUTF8)
 	}
-	if strings.IndexByte(string(pw), 0) >= 0 {
+	if err := checkValue(pw); err != nil {
 		wipe(pw)
-		return nil, plan.ToolError(msgPwNUL)
+		return nil, err
 	}
 	if own := pol.Getenv(pol.CredentialEnv + "_PASSWORD"); own != "" && own == string(pw) {
 		wipe(pw)
 		return nil, plan.ToolError(msgPwSame)
 	}
 	return pw, nil
+}
+
+// checkValue refuses a password that holds a NUL or a control character, is only whitespace, or has
+// whitespace at either end (a stray newline or space of the file or the variable would be set as
+// part of it). Its refusals are fixed texts: none quotes the value.
+func checkValue(pw []byte) error {
+	text := string(pw)
+	if strings.IndexByte(text, 0) >= 0 {
+		return plan.ToolError(msgPwNUL)
+	}
+	first, _ := utf8.DecodeRuneInString(text)
+	last, _ := utf8.DecodeLastRuneInString(text)
+	if strings.TrimFunc(text, unicode.IsSpace) == "" || unicode.IsSpace(first) || unicode.IsSpace(last) {
+		return plan.ToolError(msgPwBlank)
+	}
+	if strings.IndexFunc(text, unicode.IsControl) >= 0 {
+		return plan.ToolError(msgPwControl)
+	}
+	return nil
 }
 
 func wipe(b []byte) {
@@ -89,61 +101,4 @@ func readEnvPassword(pol plan.Secrets, name string) ([]byte, error) {
 		return nil, plan.ToolError(fmt.Sprintf(msgPwEnvUnset, shown))
 	}
 	return []byte(value), nil
-}
-
-// readFilePassword is a file inside the secret directory: a plain name (no path), not a symlink,
-// a regular file the server's user owns that group and others cannot touch (mode 0600 or tighter),
-// of at most 4096 bytes; one trailing newline is removed.
-func readFilePassword(pol plan.Secrets, name string) ([]byte, error) {
-	shown := pyjson.StrRepr(name)
-	if pol.Dir == "" {
-		return nil, plan.ToolError(msgPwNoDir)
-	}
-	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00") || filepath.Base(name) != name {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileName, shown))
-	}
-	path := filepath.Join(pol.Dir, name)
-	info, err := os.Lstat(path)
-	if err != nil {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileRead, shown, "not found or not readable"))
-	}
-	if kind := notRegular(info); kind != "" {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileKind, shown, kind))
-	}
-	if why := safety.LooseFileReason(info); why != "" {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileLoose, shown, why))
-	}
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
-	if err != nil {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileRead, shown, "not readable"))
-	}
-	defer f.Close()
-	if now, err := f.Stat(); err != nil || !os.SameFile(info, now) {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileRead, shown, "it changed while it was opened"))
-	}
-	raw, err := io.ReadAll(io.LimitReader(f, maxPasswordFile+1))
-	if err != nil {
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileRead, shown, "not readable"))
-	}
-	if len(raw) > maxPasswordFile {
-		wipe(raw)
-		return nil, plan.ToolError(fmt.Sprintf(msgPwFileLong, shown))
-	}
-	if n := len(raw); n > 0 && raw[n-1] == '\n' {
-		raw = raw[:n-1]
-	}
-	return raw, nil
-}
-
-// notRegular says what a directory entry is when it is not a regular file, "" when it is one.
-func notRegular(info os.FileInfo) string {
-	switch mode := info.Mode(); {
-	case mode&os.ModeSymlink != 0:
-		return "a symbolic link"
-	case mode.IsDir():
-		return "a directory"
-	case !mode.IsRegular():
-		return "a special file"
-	}
-	return ""
 }

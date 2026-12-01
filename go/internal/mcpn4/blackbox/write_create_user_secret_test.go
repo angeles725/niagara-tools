@@ -51,8 +51,13 @@ func (c *tape) call(tool string, args Args) (map[string]any, string) {
 // forms are the spellings of a password a leak could use.
 func forms(password string) map[string]string {
 	jsonText, _ := json.Marshal(password)
+	var raw strings.Builder // JSON as the journal writes it: no \u003c for <, > and &
+	enc := json.NewEncoder(&raw)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(password)
 	return map[string]string{"plain": password, "json": strings.Trim(string(jsonText), `"`), "html": html.EscapeString(password),
-		"url": url.QueryEscape(password), "base64": base64.StdEncoding.EncodeToString([]byte(password)),
+		"json unescaped": strings.Trim(strings.TrimSpace(raw.String()), `"`),
+		"url":            url.QueryEscape(password), "base64": base64.StdEncoding.EncodeToString([]byte(password)),
 		"base64url": base64.URLEncoding.EncodeToString([]byte(password)), "hex": hex.EncodeToString([]byte(password))}
 }
 

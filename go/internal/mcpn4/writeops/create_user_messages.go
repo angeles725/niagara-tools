@@ -11,6 +11,9 @@ const (
 		"and/or --secret-dir DIR (the password is never an argument)"
 	msgUserHTTP = "n4_create_user refuses a station URL that is not https:// (the password would travel in " +
 		"clear), also under --allow-http-for-tests"
+	msgUserInsecureTLS = "n4_create_user refuses a station that is on --insecure-tls (its certificate is not " +
+		"verified, so the password could go to an impostor): start the server with --allow-insecure-tls-passwords " +
+		"to allow it"
 	msgUserSources = "give exactly one of password_env (the name of an environment variable of the server " +
 		"process) and password_file (a file name in the operator's secret directory)"
 	msgUserRoles  = "roles must be a list of role ids (strings without a comma)"
@@ -45,10 +48,14 @@ const (
 	msgPwFileKind  = "password_file %s is refused: it is %s, not a regular file"
 	msgPwFileLoose = "password_file %s is refused: it %s; make it private with `chmod 600` yourself (the server " +
 		"never changes a file's mode)"
-	msgPwFileLong = "password_file %s is refused: it holds more than 4096 bytes"
-	msgPwEmpty    = "the password is empty"
-	msgPwUTF8     = "the password is not valid UTF-8"
-	msgPwNUL      = "the password holds a NUL"
+	msgPwFileLong  = "password_file %s is refused: it holds more than 4096 bytes"
+	msgPwFileLinks = "password_file %s is refused: it has more than one hard link (another name can change what it holds)"
+	msgPwDirNow    = "password_file %s is refused: the secret directory no longer passes its check: %s"
+	msgPwEmpty     = "the password is empty"
+	msgPwUTF8      = "the password is not valid UTF-8"
+	msgPwNUL       = "the password holds a NUL"
+	msgPwBlank     = "the password is refused: it is only whitespace, or has leading or trailing whitespace"
+	msgPwControl   = "the password is refused: it holds a control character"
 
 	msgPwMin     = "the password does not meet the station's strength rule: it needs at least %d characters"
 	msgPwMax     = "the password does not meet the station's strength rule: it may have at most %d characters"
@@ -77,6 +84,16 @@ const (
 		msgUserFinish
 	msgUserPartialTwo = "User %[1]s was created and its password was set, but it is still DISABLED (the enable did not " +
 		"complete). " + msgUserFinish
+	msgUserRenamed = "User %[1]s was added instead of %[2]s (the station renames a user whose name is taken): it is " +
+		"DISABLED and no password was sent, and ops 2 and 3 were not sent because they name %[2]s, which is another " +
+		"user; remove it with n4_remove_component (station:|slot:/Services/UserService/%[3]s) and retry"
+	// insecureEnvironment is what the station says when a password reaches it over a connection it does
+	// not trust; msgUserInsecureEnv is the outcome the reply names.
+	insecureEnvironment = "Tried to decode a security-sensitive value in an insecure environment"
+	msgUserInsecureEnv  = "The station refused the password over this connection (typical behind a TLS-terminating " +
+		"proxy, or with requireHttpsForPasswords set on Services/WebService). User %[1]s was created and is " +
+		"DISABLED without a password: remove it with n4_remove_component " +
+		"(station:|slot:/Services/UserService/%[2]s), then connect to the station directly or change that setting"
 	msgUserFinish = "n4_rollback refuses an in-doubt batch, so remove the user with n4_remove_component " +
 		"(station:|slot:/Services/UserService/%[2]s) or finish it by hand with n4_set_slot"
 )
