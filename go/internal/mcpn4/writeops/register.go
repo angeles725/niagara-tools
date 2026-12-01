@@ -14,6 +14,7 @@ func Register(s *jsonrpc.Server, e *plan.Engine) {
 	s.Handlers["n4_invoke_action"] = e.Handler("n4_invoke_action", InvokeAction)
 	s.Handlers["n4_create_component"] = e.Handler("n4_create_component", CreateComponent)
 	s.Handlers["n4_create_role"] = e.Handler("n4_create_role", CreateRole)
+	s.Handlers["n4_create_user"] = e.Handler("n4_create_user", CreateUser)
 	s.Handlers["n4_add_history"] = e.Handler("n4_add_history", AddHistory)
 	s.Handlers["n4_add_alarm"] = e.Handler("n4_add_alarm", AddAlarm)
 	s.Handlers["n4_ack_alarm"] = e.Handler("n4_ack_alarm", AckAlarm)
