@@ -51,7 +51,10 @@ func TestSpyPageRefusesUnsafePathsBeforeAnyRequest(t *testing.T) {
 	before := getCount(sv)
 	for _, bad := range []string{"spy:/metrics", "https://other.invalid/x", "//other.invalid/x", "../metrics",
 		"util/../../file/config.bog", "metrics|bql:select name from baja:Component", "logSetup?level=FINE",
-		"a&b=c", "util/%2e%2e", "a;b", `a\b`, "a\nb", "a\u0085b", "a\u009bb", "util/gc", "util/forceThreadDump", "/Util/GC"} {
+		"a&b=c", "util/%2e%2e", "a;b", `a\b`, "a\nb", "a\u0085b", "a\u009bb", "util/gc", "util/forceThreadDump", "/Util/GC",
+		"util/gc$3ftoken$3dbogus", "UTIL/GC$3FTOKEN$3D1", "nav/localhost/station/x$3ftoken$3dbogus",
+		"sysManagers/engineManager/resetHogs", "logSetup/FINE-box", "webFileCache/c/clearCache",
+		"niagaraNetwork/reachableStations/x", "webDevSetup/enable-x"} {
 		if text := r.Srv.Err("n4_spy_page", Args{"path": bad}); !strings.Contains(text, "refusing spy path") {
 			t.Errorf("%q: %q", bad, text)
 		}
@@ -154,6 +157,77 @@ func TestSpyPageBoundsTheWholeReplyWhateverThePageHolds(t *testing.T) {
 			!reflect.DeepEqual(res.Structured["truncated_by"], []any{c.cut}) {
 			t.Errorf("%s: a reply of %d bytes, truncated %v by %v", name, len(res.Text), res.Structured["truncated"],
 				res.Structured["truncated_by"])
+		}
+	}
+}
+
+// spy414Util is the util page of a 4.14 station: no form, every action is a link whose name
+// holds the session's token.
+func spy414Util(t *testing.T) []byte { return shxSpyFixture(t, "util-4.14.html") }
+
+func TestSpyPageDoesNotReturnTheTokenedLinksOfA414PageAndNamesThemRefused(t *testing.T) {
+	r, sv := shxSpyRig(t)
+	shxServeSpy(sv, "util", boxstation.SpyPage{Body: spy414Util(t)})
+	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
+	if res.Structured["status"] != "ok" || !reflect.DeepEqual(res.Structured["links"],
+		[]any{map[string]any{"name": "JMX Info", "path": "util/JMX Info"}}) {
+		t.Fatalf("out = %v", res.Structured)
+	}
+	wantRefused := []any{map[string]any{"path": "util/gc", "rule": "tokened_link"},
+		map[string]any{"path": "util/forceThreadDump", "rule": "tokened_link"}}
+	if !reflect.DeepEqual(res.Structured["links_refused"], wantRefused) || res.Structured["links_skipped"] != 2.0 ||
+		!reflect.DeepEqual(res.Structured["actions"], []any{}) {
+		t.Errorf("links_refused %v, links_skipped %v, actions %v", res.Structured["links_refused"], res.Structured["links_skipped"],
+			res.Structured["actions"])
+	}
+	if strings.Contains(res.Text, "FIXTURE-TOKEN") || strings.Contains(strings.ToLower(res.Text), "$3d") {
+		t.Errorf("the token is in the reply: %s", res.Text)
+	}
+	wantStrings(t, "spy requests", shxSpyRequests(sv), []string{"/ord?spy:/util"})
+}
+
+func TestSpyPageRefusalNamesTheRuleAndNeverEchoesTheToken(t *testing.T) {
+	r, sv := shxSpyRig(t)
+	before := getCount(sv)
+	text := r.Srv.Err("n4_spy_page", Args{"path": "util/gc$3ftoken$3dFIXTURE-TOKEN-VALUE"})
+	for _, want := range []string{"tokened_link", "$3ftoken$3d", "not an action", `"util/gc"`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("refusal %q lacks %q", text, want)
+		}
+	}
+	if strings.Contains(text, "FIXTURE-TOKEN") {
+		t.Errorf("the refusal echoes the token: %q", text)
+	}
+	if text = r.Srv.Err("n4_spy_page", Args{"path": "sysManagers/engineManager/resetHogs"}); !strings.Contains(text, "action_page") ||
+		!strings.Contains(text, "engineManager") {
+		t.Errorf("refusal = %q", text)
+	}
+	if got := shxSpyRequests(sv); len(got) != 0 || getCount(sv) != before {
+		t.Errorf("a refused path reached the station: %q", got)
+	}
+}
+
+func TestSpyPageStillReadsPagesThatOnlyLookLikeActions(t *testing.T) {
+	r, sv := shxSpyRig(t)
+	for _, path := range []string{"nav/localhost/station/Reset", "sysManagers/engineManager/hogs", "sysManagers/engineManager"} {
+		shxServeSpy(sv, path, boxstation.SpyPage{Body: shxSpyFixture(t, "metrics.html")})
+		if out := r.Srv.OK("n4_spy_page", Args{"path": path}); out["status"] != "ok" || out["path"] != path {
+			t.Errorf("%s: out = %v", path, out)
+		}
+	}
+	wantStrings(t, "spy requests", shxSpyRequests(sv), []string{"/ord?spy:/nav/localhost/station/Reset",
+		"/ord?spy:/sysManagers/engineManager/hogs", "/ord?spy:/sysManagers/engineManager"})
+}
+
+func TestSpyPageOn415KeepsItsActionsAndHasNoRefusedLinks(t *testing.T) {
+	r, _ := shxSpyRig(t)
+	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
+	if !reflect.DeepEqual(res.Structured["actions"], []any{"util/gc", "util/forceThreadDump"}) {
+		t.Errorf("actions = %v", res.Structured["actions"])
+	}
+	for _, key := range []string{"links_refused", "links_skipped"} {
+		if _, has := res.Structured[key]; has {
+			t.Errorf("%s = %v on a page with no refused link", key, res.Structured[key])
 		}
 	}
 }

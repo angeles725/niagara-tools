@@ -15,8 +15,11 @@ func (p *parser) closeLink() {
 		p.crumbs = append(p.crumbs, name)
 		return
 	}
-	path, ok := linkPath(href)
+	path, refused, ok := linkPath(href)
 	switch {
+	case refused != nil:
+		p.page.LinksSkipped++
+		p.refuseLink(*refused)
 	case !ok:
 		p.page.LinksSkipped++
 	case p.seen[path]:
@@ -25,6 +28,18 @@ func (p *parser) closeLink() {
 	default:
 		p.seen[path] = true
 		p.page.Links = append(p.page.Links, Link{Name: name, Path: path})
+	}
+}
+
+// refuseLink names a link that changes the station, once, up to MaxLinks.
+func (p *parser) refuseLink(r RefusedLink) {
+	switch {
+	case p.refused[r]:
+	case len(p.page.LinksRefused) >= MaxLinks:
+		p.cut(CutLinks)
+	default:
+		p.refused[r] = true
+		p.page.LinksRefused = append(p.page.LinksRefused, r)
 	}
 }
 

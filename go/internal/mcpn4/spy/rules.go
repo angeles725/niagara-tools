@@ -39,10 +39,6 @@ const typePagesPath = "sysManagers/registryManager/types"
 // typeSpecSegment is the only shape of that segment: a module name, ':', a type name.
 var typeSpecSegment = regexp.MustCompile(`^[A-Za-z0-9_]+:[A-Za-z0-9_]+$`)
 
-// actionPaths are the pages that run an action instead of showing one (measured on the util
-// page of Niagara 4.15, where they are POST forms): never fetched, compared without case.
-var actionPaths = []string{"util/gc", "util/forceThreadDump"}
-
 // The caps of one parsed page: together they bound the reply whatever the page holds (a page
 // of empty tables, one row of many cells, one long name).
 const (

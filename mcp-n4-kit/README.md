@@ -617,7 +617,7 @@ authentication failure fails the call.
 Spy pages (the station's diagnostics tree, the pages of the Workbench Spy view):
 `n4_spy_page(path="", max_rows=500, max_bytes=2097152)` sends one `GET /ord?spy:/<path>` with
 the session's credentials and returns the page as data: `title`, `tables` (each with its `title`,
-`header` and `rows` of cells), `links` (the child pages, each `path` ready to pass back), `actions`
+`header` and `rows` of cells), `links` (the child pages, each `path` ready to pass back; a link that changes the station is never returned, see below), `actions`
 (the POST forms the page offers, by clean spy path without the query or fragment of the form's
 action: named, never invoked; the content of a form field, `textarea`, `select`, `button` or an
 `input` value, is never returned, wherever it sits) and `text` (what sits outside the tables). An empty `path` is the index. It only reads:
@@ -625,8 +625,19 @@ a path is plain names separated by `/`, and a scheme or `:` (except one `module:
 under `sysManagers/registryManager/types/`, the registry's type pages, e.g.
 `sysManagers/registryManager/types/control:NumericWritable`; the `sysManagers/registryManager/types`
 page links to each of them), `|`, `..`, a query string (`?`, `&`,
-`=`, `#`), `%`, `;`, a backslash, any Unicode control character, invalid UTF-8 and the known action pages (`util/gc`,
-`util/forceThreadDump`) are refused before any request. `status` is `ok`, `forbidden` (403: the
+`=`, `#`), `%`, `;`, a backslash, any Unicode control character and invalid UTF-8 are refused before any request,
+and so is a state change, by rule: a name holding the CSRF token marker `$3ftoken$3d` (any letter case, in any segment,
+also under `nav/`; on a 4.14 station every action is a link whose name is the action plus the session's token) and the
+pages of the census of state-changing pages, each as a parent and child (compared without case): `util/gc` and
+`util/forceThreadDump`, `sysManagers/engineManager/{resetHogs,resetPeakScanTime}`, `logSetup/<LEVEL>[-<log>]` (a level
+word `OFF SEVERE WARNING INFO CONFIG FINE FINER FINEST ALL DEFAULT`), `sysManagers/networkInterfaceManager/refresh`,
+`sysManagers/schemaManager/clear`, any child of `sysManagers/{diagnosticManager,scheduleManager,orionSessionManager,orionCursorManager}`
+and of `niagaraNetwork/reachableStations`, `webFileCache/<cache>/clearCache`, `unauthenticatedCache/clearCache` and
+`webDevSetup/{save,enableAll,disableAll,enable-*,disable-*}`. The rule is anchored on the parent: `sysManagers/engineManager`,
+`sysManagers/engineManager/hogs` and a component named `Reset` under `nav/` are pages and are read. The refusal names the
+rule (`tokened_link` or `action_page`) and says to give a path that is a page, not an action. A link refused by either
+rule is not in `links`: it is counted in `links_skipped` and named in `links_refused` (a list of `path`, the clean name
+without the token value, and `rule`), so the reply never carries a live token and shows that the page offers state changes. `status` is `ok`, `forbidden` (403: the
 user may not read spy pages, which need a super user), `not_found` (404, or the station's "Spy Not
 Found" page), `not_html` or `parse_timeout` (the page was fetched but not parsed within
 `timeout_s`); a 401 is an authentication error like on any other read. `truncated`
