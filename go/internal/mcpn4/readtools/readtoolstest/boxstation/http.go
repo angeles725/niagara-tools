@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -28,9 +29,51 @@ func (st *Station) Start(t testing.TB) *Station {
 	return st
 }
 
+// StartTLS serves the station over https on 127.0.0.1 with a self-signed certificate (the server
+// under test trusts it with --insecure-tls NAME) until the test ends; URL is set.
+func (st *Station) StartTLS(t testing.TB) *Station {
+	t.Helper()
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(st.serve))
+	srv.StartTLS()
+	st.URL = srv.URL
+	t.Cleanup(srv.Close)
+	return st
+}
+
+// authorized is whether the request logs in as the station's user or as an added account
+// (AddAccount). The station must be locked.
 func (st *Station) authorized(r *http.Request) bool {
-	want := base64.StdEncoding.EncodeToString([]byte(st.User + ":" + st.Password))
-	return r.Header.Get("Authorization") == "Basic "+want
+	header := r.Header.Get("Authorization")
+	if header == "Basic "+base64.StdEncoding.EncodeToString([]byte(st.User+":"+st.Password)) {
+		return true
+	}
+	for name, password := range st.accounts {
+		if header == "Basic "+base64.StdEncoding.EncodeToString([]byte(name+":"+password)) {
+			return true
+		}
+	}
+	return false
+}
+
+// isAuthorized is authorized for a caller that does not hold the lock.
+func (st *Station) isAuthorized(r *http.Request) (ok bool) {
+	st.Do(func(*Station) { ok = st.authorized(r) })
+	return ok
+}
+
+// login is whether the request is authorized, and counts it as an attempt of the user it names.
+func (st *Station) login(r *http.Request) (ok bool) {
+	st.Do(func(*Station) {
+		ok = st.authorized(r)
+		if raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(r.Header.Get("Authorization"), "Basic ")); err == nil {
+			user, _, _ := strings.Cut(string(raw), ":")
+			if st.attempts == nil {
+				st.attempts = map[string]int{}
+			}
+			st.attempts[user]++
+		}
+	})
+	return ok
 }
 
 func (st *Station) serve(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +83,7 @@ func (st *Station) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := io.ReadAll(r.Body)
 	st.Do(func(*Station) { st.requests++ })
-	if !st.authorized(r) {
+	if !st.login(r) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="station"`)
 		w.Header().Set("Content-Length", "0")
 		w.WriteHeader(http.StatusUnauthorized)
@@ -83,7 +126,7 @@ func (st *Station) serveGet(w http.ResponseWriter, r *http.Request) {
 	var version string
 	st.Do(func(*Station) { version = st.version })
 	switch {
-	case !st.authorized(r):
+	case !st.isAuthorized(r):
 		w.WriteHeader(http.StatusUnauthorized)
 	case strings.TrimRight(r.URL.Path, "/") != "/obix/about" || version == "":
 		w.WriteHeader(http.StatusNotFound)

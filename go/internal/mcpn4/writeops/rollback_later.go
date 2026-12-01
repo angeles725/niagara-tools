@@ -30,7 +30,7 @@ type viewsJournal interface {
 // (newest first) to be removed with it; a child or link no batch made still refuses.
 func laterWork(c plan.Client, w *plan.State, view *pyjson.Object, ops []any, targets *pyjson.Object, bid string,
 	chain bool) ([]string, error) {
-	if tool := get(view, "tool"); tool != createTool && tool != registerTool && tool != createRoleTool || len(ops) != 1 {
+	if tool := get(view, "tool"); tool != createTool && tool != registerTool && tool != createRoleTool && tool != createUserTool || len(ops) != 1 {
 		return nil, nil
 	}
 	remove := ops[0].(*pyjson.Object)

@@ -84,6 +84,7 @@ type Context struct {
 
 	authLatch
 	secret string
+	hidden []string // the per-call secrets AddSecret named, in every spelling (secrets.go)
 }
 
 // New returns the context of a server started with cfg.
@@ -181,10 +182,10 @@ func (c *Context) SetSecret(secret string) { c.secret = secret }
 
 // Scrub is defence in depth: the secret never appears in an output string.
 func (c *Context) Scrub(text string) string {
-	if c.secret == "" {
-		return text
+	if c.secret != "" {
+		text = strings.ReplaceAll(text, c.secret, "***")
 	}
-	return strings.ReplaceAll(text, c.secret, "***")
+	return c.scrubHidden(text)
 }
 
 // Now is retro.now(): the current UTC time as the ISO text the audit log uses.

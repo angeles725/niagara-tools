@@ -37,6 +37,21 @@ type Planned struct {
 	// Summary, when not nil, replaces plan.inverse in the dry-run reply (compact=true): the
 	// hash and the journal keep the whole inverse, so the token and the rollback are unchanged.
 	Summary *pyjson.Object
+	// HashExtra, when not empty, is folded into the plan hash and shown nowhere: the fingerprint of
+	// a secret the plan carries only as a placeholder (n4_create_user's password), so a token
+	// refuses when the secret changed since the dry run.
+	HashExtra string
+	// Secret, when not empty, is a value the plan never shows or journals and the batch sends in
+	// place of an op's placeholder (Impl.Wire). The engine adds it to the filter that scrubs
+	// station text before anything is sent and clears it once the batch has been sent, or is not.
+	Secret []byte
+}
+
+// Wipe clears the secret the plan holds.
+func (p *Planned) Wipe() {
+	for i := range p.Secret {
+		p.Secret[i] = 0
+	}
 }
 
 // Impl is one write tool (_Impl): the ORDs its scope check covers, its plan (reads only; PlanWith
@@ -59,6 +74,13 @@ type Impl struct {
 	// Unapplied reads back the batch's targets after the station refused its first op: true only
 	// when the observation shows none of its ops applied.
 	Unapplied func(c Client, args *pyjson.Object, p *Planned) (bool, error)
+	// Wire, when set, is the op the wire carries for planned op i: the op itself, or a copy with
+	// the plan's Secret put in place of its placeholder. The plan, the journal and every reply keep
+	// the planned op.
+	Wire func(p *Planned, i int, op any) any
+	// Partial, when set, is the sentence an in-doubt multi-op batch adds when only `sent` of its ops
+	// were accepted: what state the station is left in.
+	Partial func(p *Planned, sent int) string
 }
 
 // Batch is one executing batch as its follow-up runs see it: the station client, the write
@@ -105,6 +127,9 @@ func Hashed(name string, p *Planned, sess *session.Session) (*pyjson.Object, str
 	canon, err := pyjson.Marshal(plan, pyjson.Canonical)
 	if err != nil {
 		return nil, "", err
+	}
+	if p.HashExtra != "" {
+		canon = append(append(canon, 0), p.HashExtra...)
 	}
 	sum := sha256.Sum256(canon)
 	return plan, hex.EncodeToString(sum[:]), nil
