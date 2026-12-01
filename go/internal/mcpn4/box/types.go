@@ -5,7 +5,7 @@ import "strings"
 // componentTypes is COMPONENT_TYPES (B1200-G3): type spec -> true when the station creates it
 // with its own add op, false when it is a slot value. An entry always wins over the naming rule.
 var componentTypes = map[string]bool{
-	"baja:Component": true, "baja:Folder": true, "baja:Role": true, "baja:UnrestrictedFolder": true,
+	"baja:Component": true, "baja:Folder": true, "baja:Role": true, "baja:UnrestrictedFolder": true, "baja:User": true,
 	"control:NullProxyExt": true, "control:PriorityLevel": false, "baja:Link": false,
 	"baja:WsAnnotation": false, "modbusCore:FlexAddress": false, "bacnet:BacnetAddress": false,
 }

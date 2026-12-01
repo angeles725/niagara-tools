@@ -239,7 +239,14 @@ Flags:
   `n4_histories_audit` writes a line at the end of each stage (`extensions`, `points`, `counts` and, with
   `flat=true`, `flat`) and a `counts n/N` or `flat n/N` line every 10 histories; `rows` is the station requests
   made so far and `elapsed_ms` the time since the audit began. Its reply does not change.
-- `--allow-http-for-tests`: permits `http://` base URLs; for the fake station only.
+- `--password-env-prefix PREFIX` (repeatable): an environment variable of the server process whose name starts with
+  PREFIX may be named by `n4_create_user`'s `password_env` (never `<credential prefix>_USER` or `_PASSWORD`, and
+  never one that holds the session's own password). Without a prefix and without `--secret-dir` the tool refuses.
+- `--secret-dir DIR`: the directory whose files `n4_create_user`'s `password_file` may name (a file name, never a
+  path). It must exist, belong to the server's user and not be group- or world-writable (the `--state-dir` trust
+  rule); each file must be a regular file of that user, mode 0600 or tighter, not a symlink, at most 4096 bytes.
+- `--allow-http-for-tests`: permits `http://` base URLs; for the fake station only. `n4_create_user` refuses an
+  `http://` station even with it.
 
 ### Upgrading to v0.5.0
 
@@ -1096,7 +1103,7 @@ again (nothing left); an undefined tag in an installed namespace is refused.
 
 Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
-`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_create_role`, plus the destructive class
+`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_create_role`, `n4_create_user`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
 `n4_save_station`, `n4_ack_alarm`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
 restores it) and `n4_invoke_action` (`active`, `inactive` and `auto` have no inverse). Example:
@@ -1142,7 +1149,8 @@ Every write call goes through these layers:
    `n4_create_role` is the one tool that needs its scope named exactly: it runs only when a
    `--write-scope` entry is `station:|slot:/Services/RoleService` itself. A broader entry such as
    `station:|slot:/` or `station:|slot:/Services` does not qualify (creating a role changes who may do
-   what), and the refusal says so.
+   what), and the refusal says so. `n4_create_user` needs the same for
+   `station:|slot:/Services/UserService` (creating an account changes who may log in).
 5. **Dry run.** `dry_run` defaults to true: the reply is the exact BOX ops and their
    inverse, a `plan_hash` and a `confirmation_token`; nothing is sent to the station.
    The token is bound to the whole plan, its notes and warnings included: a create
@@ -1164,8 +1172,9 @@ Every write call goes through these layers:
    describes the type), and a link identical to one the target already has (same
    source handle, source slot and target slot); `n4_create_role` a name that is not a plain
    slot name, the name `admin` in any case, a name the role service already holds, a permissions
-   text that does not fit the grammar and `super` from a session user who is not a superuser (see
-   the tool's entry). Whether the parent accepts a child
+   text that does not fit the grammar and `super` from a session user who is not a superuser, and
+   `n4_create_user` an `http://` station, a name or role or scheme or password source that does not pass, and a
+   password that fails the scheme's strength rule (see the tool's entry). Whether the parent accepts a child
    type cannot be checked offline; the station's refusal of it is journaled as
    `refused` (layer 7).
 6. **Token.** To execute, repeat the same call with `dry_run=false` and the token.
@@ -1503,6 +1512,49 @@ Tool rules:
   (as for `n4_create_component`; roll those back first, or pass `chain: true`), when the role is the only
   one that grants super, and when the user service cannot be read. Changing an existing role's map is
   `n4_set_slot` on its `permissions` slot (`baja:Simple`, `simple_type` `baja:PermissionsMap`). [ev: issue #1351]
+- `n4_create_user(name, roles, password_env | password_file, full_name="", enabled=true,
+  authentication_scheme="DigestScheme", login_check=false)` adds a `baja:User` under `Services/UserService` with
+  roles and a password the caller never passes, so a lab can have an account with a known password for a
+  concurrent-session or a two-editor test. The password comes from ONE of two operator-approved sources: an
+  environment variable of the server process (`password_env`, whose name must start with a
+  `--password-env-prefix`) or a file in the operator's `--secret-dir` (`password_file`, a name, not a path; a
+  trailing newline is removed). There is no argument that holds a password. The batch is three ops, one write of
+  `--max-writes`: (1) add the user DISABLED with a flat body (`fullName`, `enabled` false, `roles` as a
+  comma-separated list of SlotPath-escaped role ids, `authenticationSchemeName`), (2) set
+  `authenticator/password` to a `baja:Password` holding the cleartext (the station stores its own hash), (3) set
+  `enabled` to true, unless `enabled=false` was asked (then the user stays disabled and no op 3 is sent). The
+  password is in the plan only as a placeholder naming its source (`<password from env NAME>`); the real value
+  goes into the request after the token is accepted and the journal intent is written, and the plan hash holds
+  an HMAC of it under the per-process key of the tokens, so a changed source between the dry run and the
+  execution makes the token refuse. `n4_set_slot` still has no `baja:Password` type.
+  Refused before any token, each with a fixed text that never holds the password (a password refusal names the
+  rule and the number it requires, never a length, a hash, a prefix or an echo): no password source configured;
+  a station URL that is not `https://`, also under `--allow-http-for-tests`; a name that is not a plain slot name
+  or that the user service already holds (the station would rename it); a role that does not exist or is
+  disabled; a role the session user does not hold, unless the session user is a superuser (the station
+  refuses it as "cannot set role"; a role that grants super is a grant like any other); an
+  `authentication_scheme` that is not a slot under `Services/AuthenticationService/authenticationSchemes` or is
+  not a password scheme (the list of schemes is in the text); a password that fails the scheme's own strength
+  rule (`globalPasswordConfiguration/passwordStrength`: minimum and maximum length, lower case, upper case,
+  digits, special characters, counted in UTF-16 units as the station counts; an unreadable rule is a refusal,
+  and the dry run shows the rule applied and `password: {source, checked: true}`); an environment variable
+  outside the prefixes, a session credential variable or one that holds the session's own password, a file that
+  is group-readable, a symlink, a directory or a path, both sources or neither, an empty value, one that is not
+  UTF-8 or holds a NUL; and a `--write-scope` with no entry exactly `station:|slot:/Services/UserService`.
+  A failure after the add leaves the user DISABLED, and the in-doubt reply says so and how to remove it
+  (`n4_rollback` refuses an in-doubt batch: use `n4_remove_component`). The password, its base64 form and the
+  HMAC are in no plan, journal record, audit line, reply, error or `n4_session_retro_draft`; station text that
+  echoes it (plain, JSON-escaped, HTML-escaped, URL-escaped or base64) is hidden.
+  The read-back reloads the user (never its `authenticator`) and compares `type`, `fullName`, `enabled`, `roles`
+  and `authenticationSchemeName`: `verified` or `mismatch`; `observed.password` is `"not read back"` and
+  `observed.admin_role` says whether a role of the user grants super. With `login_check=true` (an HTTP Basic
+  password scheme only), after a `verified` read-back the tool makes ONE login of the new user (a BOX session
+  request, closed again) with a client of its own, never retried on a 401 or 403, and reports
+  `observed.login_check` `ok`, `failed` or `not_run`; a failed check never pauses the session. `n4_rollback`
+  removes the user and refuses when the user no longer reads as the batch made it, when a later batch wrote under
+  it, when it is the only user that holds a role that grants super, and when the user or role service cannot be
+  read; a removed user's login records stay in the security history. Not covered: `expiration` and the other
+  user slots (set them with `n4_set_slot`), and the password of an existing user. [ev: issue #1350]
 - `n4_create_component` follows a station rename on collision (the inverse and the
   read-back use the assigned name). A display name the station can only store escaped (a
   leading digit, a space) is created under its SlotPath escape and the plan says so:
