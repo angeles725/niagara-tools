@@ -112,20 +112,6 @@ func createPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		Targets: targets, Data: data}, nil
 }
 
-// createInverse is _create_component_inverse: remove the name the station answered ("nn"),
-// else the requested one.
-func createInverse(p *plan.Planned, replies []any) ([]any, error) {
-	nn := get(p.Ops[0].(*pyjson.Object), "n")
-	if first, ok := replies[0].([]any); ok && len(first) > 0 {
-		if reply, ok := first[0].(*pyjson.Object); ok {
-			if v, ok := reply.Get("nn"); ok {
-				nn = v
-			}
-		}
-	}
-	return []any{obj("nm", "v", "h", p.Data.(createData).parentH, "n", nn)}, nil
-}
-
 func createReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies, inverse []any) (any, any, any, string, error) {
 	nn := get(inverse[0].(*pyjson.Object), "n")
 	d := p.Data.(createData)

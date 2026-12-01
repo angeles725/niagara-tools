@@ -34,6 +34,9 @@ type Session struct {
 	VersionError string
 	// IdentityVerified is true only when the session was opened with a matching expected_station.
 	IdentityVerified bool
+	// User is the station user name the session logged in as (never the password); a tool that
+	// must know the caller's own rights (n4_create_role: "super") reads it. "" when not recorded.
+	User string
 	// SessionID is fresh per connect: a write plan, so its token, is bound to it (audit F1).
 	SessionID string
 }

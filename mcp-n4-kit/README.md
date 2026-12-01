@@ -1106,7 +1106,7 @@ again (nothing left); an undefined tag in an installed namespace is refused.
 
 Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
-`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, plus the destructive class
+`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, `n4_create_role`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
 `n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
 restores it) and `n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
@@ -1149,6 +1149,10 @@ Every write call goes through these layers:
    the source is only read, so the source may sit outside the scope but must still be a
    plain slot ORD. A refusal names the end (`target_ord:` or `source_ord:`). A rollback
    that re-creates a removed component's links still checks both ends of each link.
+   `n4_create_role` is the one tool that needs its scope named exactly: it runs only when a
+   `--write-scope` entry is `station:|slot:/Services/RoleService` itself. A broader entry such as
+   `station:|slot:/` or `station:|slot:/Services` does not qualify (creating a role changes who may do
+   what), and the refusal says so.
 5. **Dry run.** `dry_run` defaults to true: the reply is the exact BOX ops and their
    inverse, a `plan_hash` and a `confirmation_token`; nothing is sent to the station.
    The token is bound to the whole plan, its notes and warnings included: a create
@@ -1168,7 +1172,10 @@ Every write call goes through these layers:
    and the limit, and an unreadable licence leaves the plan as it was; `n4_create_link` a source or target slot that
    neither the component nor its type contract has (checked only when the station
    describes the type), and a link identical to one the target already has (same
-   source handle, source slot and target slot). Whether the parent accepts a child
+   source handle, source slot and target slot); `n4_create_role` a name that is not a plain
+   slot name, the name `admin` in any case, a name the role service already holds, a permissions
+   text that does not fit the grammar and `super` from a session user who is not a superuser (see
+   the tool's entry). Whether the parent accepts a child
    type cannot be checked offline; the station's refusal of it is journaled as
    `refused` (layer 7).
 6. **Token.** To execute, repeat the same call with `dry_run=false` and the token.
@@ -1509,6 +1516,29 @@ Tool rules:
   `n4_discover_points`). `expected_model` (`PUB6438S`, `PUB1012S`, ...) compares the discovered
   hardware: another model is a `mismatch` whose hint names the `modelChange` to run before any program
   work. It does not ping: `n4_invoke_action ping` on the device reads the health after.
+- `n4_create_role(name, permissions, enabled=true)` adds a `baja:Role` under `Services/RoleService`
+  with its `permissions` (a `BPermissionsMap` text) and `enabled`, so a lab can make a role with a narrow
+  map before an account holds it. `permissions` is `index=letters` entries joined by `;`, for example
+  `1=r;4=rw;5=r`: each index a whole number from 1 (the station's category) named once, the letters from
+  `r w i R W I` (operator read, write, invoke; admin read, write, invoke); or `""` (a role that grants
+  nothing); or `super` (every permission). The dry run shows the text as it will be sent (entries ordered
+  by index, letters in the order `r w i R W I`) and a note when that differs from what was passed. The
+  categories the indexes name are not checked: only the station knows them. One add op, one write of
+  `--max-writes`; no password or other secret is involved.
+  Refused before any token, each with a fixed text: a `--write-scope` with no entry exactly
+  `station:|slot:/Services/RoleService`; a name that is not a plain slot name; the name `admin` in any
+  case (the station refuses it); a name the role service already holds (the station would rename the new
+  role); a permissions text that does not fit the grammar (an entry without `=`, an index below 1 or not a
+  whole number, a letter outside `r w i R W I`, an index named twice, an empty entry); and `super` unless
+  the session user holds a role that grants super (a `baja:AdminRole`, or an enabled role whose map is
+  `super`; read from the user and role services, and refused when they cannot be read). The read-back
+  reloads the role and compares its type, `enabled` and `permissions` as strings with what was asked:
+  `verified` or `mismatch`. The inverse removes the role under the name the station answered.
+  `n4_rollback` of the batch removes the role and refuses when a user still lists it in its `roles`
+  (the refusal names the users: take the role off them first), when a later batch wrote under the role
+  (as for `n4_create_component`; roll those back first, or pass `chain: true`), when the role is the only
+  one that grants super, and when the user service cannot be read. Changing an existing role's map is
+  `n4_set_slot` on its `permissions` slot (`baja:Simple`, `simple_type` `baja:PermissionsMap`). [ev: issue #1351]
 - `n4_create_component` follows a station rename on collision (the inverse and the
   read-back use the assigned name). A display name the station can only store escaped (a
   leading digit, a space) is created under its SlotPath escape and the plan says so:

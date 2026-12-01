@@ -98,6 +98,9 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if err != nil {
 		return nil, err
 	}
+	if err := roleRollbackGuard(c, view, ops, targets); err != nil {
+		return nil, err
+	}
 	chainText := ""
 	switch {
 	case len(chained) > 0:
