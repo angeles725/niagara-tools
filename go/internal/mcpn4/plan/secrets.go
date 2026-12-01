@@ -13,6 +13,10 @@ type Secrets struct {
 	CredentialEnv string
 	// Getenv reads an environment variable of the server process.
 	Getenv func(name string) string
+	// RefuseInsecureTLS is whether the station at baseURL is one the server does not verify the
+	// certificate of (--insecure-tls) and the operator did not allow a password to go to
+	// (--allow-insecure-tls-passwords). Nil: none is refused.
+	RefuseInsecureTLS func(baseURL string) bool
 	// Login makes one HTTP Basic login of user at the station baseURL over the TLS settings of its
 	// session, never retried, and returns nil when the station accepted it.
 	Login func(baseURL, user string, password []byte) error

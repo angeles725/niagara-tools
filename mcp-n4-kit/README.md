@@ -97,6 +97,16 @@ every station call is refused for `--auth-cooldown` seconds (default and minimum
 the reason and the seconds left; `n4_describe_session` shows `auth_paused`. Only an
 `n4_connect` with other credentials may try during the cooldown; a good login clears it.
 
+Per-call secrets (`n4_create_user`'s password): the server hides every secret it has sent in every spelling a station
+could echo it in (as is, JSON-, HTML- and URL-escaped, base64) from replies, audit lines, errors and the journal. A
+password joins that list only when its batch is executed (a dry run never sends it, so it is not added), and the list
+is kept in memory for the life of the process: it grows with the executed passwords and is never cleared. Residual
+risk: scrubbing replaces a substring, so a station that echoes a guessed value back makes the replacement (`***`)
+appear exactly when the guess is right, which confirms the guess to a caller who can read the reply; the dry-run
+refusals never echo a password, but a tool argument that is a guess (a role id, say) can be shown this way. A
+station on `--insecure-tls` gets no password unless the operator also started the server with
+`--allow-insecure-tls-passwords`.
+
 ## Running the server
 
 Build the Go server once (from the repository root: `cd go && go build -o bin/ ./cmd/mcp-n4`),
@@ -244,7 +254,13 @@ Flags:
   never one that holds the session's own password). Without a prefix and without `--secret-dir` the tool refuses.
 - `--secret-dir DIR`: the directory whose files `n4_create_user`'s `password_file` may name (a file name, never a
   path). It must exist, belong to the server's user and not be group- or world-writable (the `--state-dir` trust
-  rule); each file must be a regular file of that user, mode 0600 or tighter, not a symlink, at most 4096 bytes.
+  rule); each file must be a regular file of that user, mode 0600 or tighter, not a symlink, with no other hard link,
+  at most 4096 bytes. The directory (not a symbolic link, owned by the user, not group- or world-writable) and the
+  file are checked again at every read, and the file is opened without following a link and read only when what was
+  opened is a regular file.
+- `--allow-insecure-tls-passwords`: lets `n4_create_user` send a password to a station configured with
+  `--insecure-tls` (whose certificate is not verified). Without it the tool refuses such a station, in the dry run
+  too, because the password would travel to whoever answers.
 - `--allow-http-for-tests`: permits `http://` base URLs; for the fake station only. `n4_create_user` refuses an
   `http://` station even with it.
 
@@ -1517,8 +1533,9 @@ Tool rules:
   roles and a password the caller never passes, so a lab can have an account with a known password for a
   concurrent-session or a two-editor test. The password comes from ONE of two operator-approved sources: an
   environment variable of the server process (`password_env`, whose name must start with a
-  `--password-env-prefix`) or a file in the operator's `--secret-dir` (`password_file`, a name, not a path; a
-  trailing newline is removed). There is no argument that holds a password. The batch is three ops, one write of
+  `--password-env-prefix`) or a file in the operator's `--secret-dir` (`password_file`, a name, not a path; exactly
+  one trailing `\r\n` or `\n` is removed from a file, an environment value is used as it is). There is no argument
+  that holds a password. The batch is three ops, one write of
   `--max-writes`: (1) add the user DISABLED with a flat body (`fullName`, `enabled` false, `roles` as a
   comma-separated list of SlotPath-escaped role ids, `authenticationSchemeName`), (2) set
   `authenticator/password` to a `baja:Password` holding the cleartext (the station stores its own hash), (3) set
@@ -1536,13 +1553,23 @@ Tool rules:
   `authentication_scheme` that is not a slot under `Services/AuthenticationService/authenticationSchemes` or is
   not a password scheme (the list of schemes is in the text); a password that fails the scheme's own strength
   rule (`globalPasswordConfiguration/passwordStrength`: minimum and maximum length, lower case, upper case,
-  digits, special characters, counted in UTF-16 units as the station counts; an unreadable rule is a refusal,
-  and the dry run shows the rule applied and `password: {source, checked: true}`); an environment variable
+  digits, special characters, counted in UTF-16 units as the station counts, a letter that is not upper case
+  being lower case, as `BPasswordStrength.isPasswordValid` does; an unreadable rule is a refusal, and the dry run
+  shows the rule applied, `password: {source, checked: true}` and `require_https_for_passwords`, the value of
+  `Services/WebService`'s slot of that name when the station exposes it (`"true"` or `"false"`) and `"unknown"`
+  when it does not, never guessed); an environment variable
   outside the prefixes, a session credential variable or one that holds the session's own password, a file that
-  is group-readable, a symlink, a directory or a path, both sources or neither, an empty value, one that is not
-  UTF-8 or holds a NUL; and a `--write-scope` with no entry exactly `station:|slot:/Services/UserService`.
+  is group-readable, a symlink, a directory, a path or a file with another hard link, both sources or neither, an
+  empty value, one that is not UTF-8, holds a NUL or another control character, is only whitespace or has
+  whitespace at either end (the text never quotes the value); a station on `--insecure-tls` when the server was
+  not started with `--allow-insecure-tls-passwords`; and a `--write-scope` with no entry exactly `station:|slot:/Services/UserService`.
   A failure after the add leaves the user DISABLED, and the in-doubt reply says so and how to remove it
-  (`n4_rollback` refuses an in-doubt batch: use `n4_remove_component`). The password, its base64 form and the
+  (`n4_rollback` refuses an in-doubt batch: use `n4_remove_component`). If the station answers op 1 with another
+  name than the one asked (the name was taken between the dry run and the execution and the station renames), the
+  batch stops before the password op, in-doubt, and the reply names the user that was added and how to remove it
+  before retrying. If the station refuses the password with "Tried to decode a security-sensitive value in an
+  insecure environment" (typical behind a TLS-terminating proxy, or with `requireHttpsForPasswords`), the reply
+  says the station refused the password over this connection and that the user was left disabled without one. The password, its base64 form and the
   HMAC are in no plan, journal record, audit line, reply, error or `n4_session_retro_draft`; station text that
   echoes it (plain, JSON-escaped, HTML-escaped, URL-escaped or base64) is hidden.
   The read-back reloads the user (never its `authenticator`) and compares `type`, `fullName`, `enabled`, `roles`

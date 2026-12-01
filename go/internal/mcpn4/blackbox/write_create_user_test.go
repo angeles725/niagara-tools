@@ -164,8 +164,8 @@ func TestACreateUserTokenRefusesAfterTheSourceChangedAndOnAnotherSession(t *test
 		t.Fatal(err)
 	}
 	text := r.Srv.Err("n4_create_user", Execute(args, dry["confirmation_token"]))
-	if !strings.Contains(text, "plan") && !strings.Contains(text, "token") {
-		t.Errorf("refusal = %q", text)
+	if text != tokenMismatch {
+		t.Errorf("refusal = %q, want %q", text, tokenMismatch)
 	}
 	if strings.Contains(text, userPassword) || strings.Contains(text, "Another-Value-77") {
 		t.Errorf("the refusal shows a password: %q", text)
@@ -177,10 +177,28 @@ func TestACreateUserTokenRefusesAfterTheSourceChangedAndOnAnotherSession(t *test
 	}
 	dry = r.Srv.Dry("n4_create_user", args)
 	r.ConnectVerified()
-	if text := r.Srv.Err("n4_create_user", Execute(args, dry["confirmation_token"])); text == "" {
-		t.Error("a token of an earlier session executed")
+	if text := r.Srv.Err("n4_create_user", Execute(args, dry["confirmation_token"])); !strings.HasPrefix(text, tokenMismatch+"; the token was issued in an earlier station session") {
+		t.Errorf("a token of an earlier session: %q", text)
 	}
 	r.untouched(t)
+}
+
+// tokenMismatch is the refusal of a token that does not belong to the plan it is shown with.
+const tokenMismatch = "confirmation_token does not match this tool, these arguments and this plan: run the dry run again"
+
+// A token issued on one station does not execute on another: its plan names the station session.
+func TestACreateUserTokenOfOneStationIsRefusedOnAnother(t *testing.T) {
+	r := newUserRig(t, func(u *userOptions) { u.otherStation = true })
+	dry := r.Srv.Dry("n4_create_user", userArgs("bob"))
+	r.Srv.OK("n4_connect", Args{"station": otherName, "expected_station": otherName})
+	text := r.Srv.Err("n4_create_user", Execute(userArgs("bob"), dry["confirmation_token"]))
+	if !strings.HasPrefix(text, tokenMismatch) {
+		t.Errorf("refusal = %q", text)
+	}
+	r.untouched(t) // nothing was journaled or spent
+	if got := r.users(); len(got) != 2 {
+		t.Errorf("the first station's users = %v", got)
+	}
 }
 
 func TestCreateUserSendsTheRealPasswordOnlyInTheWire(t *testing.T) {

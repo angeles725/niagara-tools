@@ -35,6 +35,33 @@ func TestStrengthRuleCountsUTF16UnitsAndNamesTheFirstRuleThatFailed(t *testing.T
 	}
 }
 
+// BPasswordStrength.isPasswordValid counts a letter as upper case when Character.isUpperCase says so
+// and as lower case otherwise: a letter with no case (CJK) and a title case letter (U+01C5) are lower
+// case; a digit is a digit and every non-letter, non-digit unit is special.
+func TestStrengthRuleCountsALetterThatIsNotUpperCaseAsLowerCase(t *testing.T) {
+	rule := strengthRule{minLen: 4, maxLen: 8, lower: 2, upper: 1, digits: 1}
+	for _, c := range []struct {
+		why, password, want string
+	}{
+		{"CJK letters are lower case", "密码A1", ""},
+		{"a title case letter is lower case", "\u01c5\u01c5A1", ""},
+		{"a CJK letter is not special", "密A12", "needs at least 2 lower case letters"},
+		{"a CJK letter is not an upper case letter", "密码a1", "needs at least 1 upper case letters"},
+		{"a title case letter is not upper case", "\u01c5xa1", "needs at least 1 upper case letters"},
+		{"a symbol is no letter", "a€A1", "needs at least 2 lower case letters"},
+	} {
+		err := rule.check([]byte(c.password))
+		switch {
+		case c.want == "" && err != nil, c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s (%q): %v, want %q", c.why, c.password, err, c.want)
+		}
+	}
+	special := strengthRule{minLen: 1, maxLen: 8, special: 1}
+	if err := special.check([]byte("密码")); err == nil {
+		t.Error("CJK letters counted as special characters")
+	}
+}
+
 func TestParseStrengthTakesDefaultsForOmittedSlotsAndRefusesWhatItDoesNotKnow(t *testing.T) {
 	kids := pyjson.NewObject()
 	if rule, err := parseStrength(kids); err != nil || rule != defaultStrength {

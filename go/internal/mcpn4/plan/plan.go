@@ -9,7 +9,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/ord"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/token"
 )
 
 // Planned is what a tool's plan returns (tools_write.Planned): the exact ops and inverse, both
@@ -78,9 +77,13 @@ type Impl struct {
 	// the plan's Secret put in place of its placeholder. The plan, the journal and every reply keep
 	// the planned op.
 	Wire func(p *Planned, i int, op any) any
+	// Halt, when set, is asked after each accepted op that is not the last, with the replies so far:
+	// a non-empty text stops the batch there, no later op is sent, and the batch is in-doubt with
+	// that text as its whole reason (a reply that says the next ops would hit another target).
+	Halt func(p *Planned, replies []any) string
 	// Partial, when set, is the sentence an in-doubt multi-op batch adds when only `sent` of its ops
-	// were accepted: what state the station is left in.
-	Partial func(p *Planned, sent int) string
+	// were accepted and the next one failed with why: what state the station is left in.
+	Partial func(p *Planned, sent int, why error) string
 }
 
 // Batch is one executing batch as its follow-up runs see it: the station client, the write
@@ -184,14 +187,4 @@ func (e *Engine) dryRun(name string, args, plan *pyjson.Object, planHash, tierBl
 		out.Set("tier_gate", obj("tier", sess.Tier, "version", version, "would_block", true, "reason", tierBlock))
 	}
 	return out, "", nil
-}
-
-// record is _record: one audit line; false when it could not be written.
-func (e *Engine) record(name string, args *pyjson.Object, batchID any, outcome, reason string) bool {
-	dry, ok := args.Get("dry_run")
-	if !ok {
-		dry = true
-	}
-	return e.State.Audit.Append(obj("ts", session.Now(), "tool", name, "batch_id", batchID, "dry_run", dry,
-		"outcome", outcome, "reason", e.Ctx.Scrub(reason), "args_redacted", token.Redact(args))) == nil
 }

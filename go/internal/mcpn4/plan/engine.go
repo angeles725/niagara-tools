@@ -108,9 +108,6 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if planned.Nothing != nil {
 		return planned.Nothing, "", nil
 	}
-	if len(planned.Secret) > 0 { // before any station text can be read, sent or answered
-		e.Ctx.AddSecret(string(planned.Secret))
-	}
 	sent := false
 	defer func() {
 		if !sent {
@@ -132,6 +129,9 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 		return nil, "", w.offerReplan(err, name, tok, sess.SessionID)
 	}
 	w.forgetIssued(tok)
+	if len(planned.Secret) > 0 { // an executing call only, before any station text can be read, sent or answered
+		e.Ctx.AddSecret(string(planned.Secret))
+	}
 	batchID = w.NewBatchID()
 	targets := planned.Targets
 	if targets == nil {

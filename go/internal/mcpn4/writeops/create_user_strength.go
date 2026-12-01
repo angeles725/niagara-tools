@@ -55,16 +55,18 @@ func (r strengthRule) object() *pyjson.Object {
 }
 
 // check tests the password with the station's counting (BPasswordStrength.isPasswordValid): Java
-// char units (UTF-16), letters upper or lower case, digits, everything else special. A failure
-// names the first rule that failed and the number it requires, never the password.
+// char units (UTF-16); a letter is upper case when Character.isUpperCase says so and lower case
+// otherwise (a CJK letter and a title case letter are lower case), then digits, and every other
+// unit is special. A failure names the first rule that failed and the number it requires, never
+// the password.
 func (r strengthRule) check(password []byte) error {
 	var lower, upper, digits, special int
 	units := utf16.Encode([]rune(string(password)))
 	for _, u := range units {
 		switch c := rune(u); {
-		case unicode.IsUpper(c):
+		case unicode.IsLetter(c) && unicode.IsUpper(c):
 			upper++
-		case unicode.IsLower(c):
+		case unicode.IsLetter(c):
 			lower++
 		case unicode.IsDigit(c):
 			digits++
