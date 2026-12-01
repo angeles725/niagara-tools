@@ -87,15 +87,15 @@ func roleHolders(users map[string][]string, role string) []string {
 	return out
 }
 
-// sessionIsSuperuser is whether the session's user holds a role that grants super, from what the
-// station says now; the second result says why not when it is false and could not be shown.
-func sessionIsSuperuser(c plan.Client, sess *session.Session) (bool, string) {
+// sessionRoles is the roles the session's user holds now (as ids, unescaped), from the user
+// service; why says what could not be read when it is not "".
+func sessionRoles(c plan.Client, sess *session.Session) (roles []string, why string) {
 	if sess.User == "" {
-		return false, "the session's user name is not known, so its roles cannot be read"
+		return nil, "the session's user name is not known, so its roles cannot be read"
 	}
 	users, err := readUserRoles(c)
 	if err != nil {
-		return false, "the user service could not be read (" + err.Error() + ")"
+		return nil, "the user service could not be read (" + err.Error() + ")"
 	}
 	roles, ok := users[sess.User]
 	if !ok {
@@ -106,7 +106,17 @@ func sessionIsSuperuser(c plan.Client, sess *session.Session) (bool, string) {
 		}
 	}
 	if !ok {
-		return false, "the session's user was not found under the user service"
+		return nil, "the session's user was not found under the user service"
+	}
+	return roles, ""
+}
+
+// sessionIsSuperuser is whether the session's user holds a role that grants super, from what the
+// station says now; the second result says why not when it is false and could not be shown.
+func sessionIsSuperuser(c plan.Client, sess *session.Session) (bool, string) {
+	roles, why := sessionRoles(c, sess)
+	if why != "" {
+		return false, why
 	}
 	view, _, err := readRoles(c)
 	if err != nil {

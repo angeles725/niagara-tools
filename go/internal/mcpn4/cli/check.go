@@ -76,7 +76,7 @@ func Check(cfg Config) error {
 			return &startError{f.flag + " names unconfigured station(s): " + strings.Join(list, ", ")}
 		}
 	}
-	return nil
+	return checkPasswordSources(cfg)
 }
 
 // niagaraHomes is the --niagara-home pairs Check accepted as NAME -> PATH (the path keeps every

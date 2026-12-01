@@ -12,7 +12,11 @@ import (
 // error, except an explicit station refusal of op 1 that a read-back shows changed nothing.
 func (e *Engine) sendAll(c Client, impl Impl, args *pyjson.Object, planned *Planned, batchID string) ([]any, error) {
 	replies := []any{}
-	for _, op := range planned.Ops {
+	defer planned.Wipe() // the secret lives only until the batch has been sent
+	for i, op := range planned.Ops {
+		if impl.Wire != nil {
+			op = impl.Wire(planned, i, op)
+		}
 		reply, err := send(c, op)
 		if err != nil {
 			if len(replies) == 0 { // the first op: a station refusal may have changed nothing
@@ -23,6 +27,11 @@ func (e *Engine) sendAll(c Client, impl Impl, args *pyjson.Object, planned *Plan
 			return nil, e.inDoubtPartial(impl, planned, batchID, replies, err)
 		}
 		replies = append(replies, reply)
+		if impl.Halt != nil && i+1 < len(planned.Ops) { // an op is still to be sent: may the batch go on?
+			if why := impl.Halt(planned, replies); why != "" {
+				return nil, e.inDoubtHalted(impl, planned, batchID, replies, why)
+			}
+		}
 	}
 	return replies, nil
 }
@@ -37,13 +46,7 @@ func (e *Engine) inDoubtPartial(impl Impl, planned *Planned, batchID string, rep
 	if total == 1 {
 		return err
 	}
-	head := *planned
-	head.Ops = planned.Ops[:sent]
-	inverse, ierr := jsonrpc.Recover(func() ([]any, error) { return impl.inverse(&head, replies) })
-	shown := "unknown" // an inverse cannot be built from these replies: say so
-	if inverse = list(inverse); ierr == nil {
-		shown = canonical(inverse)
-	}
+	inverse, shown := partialInverse(impl, planned, replies)
 	done := "no op before it was sent"
 	switch {
 	case sent == 1:
@@ -54,14 +57,45 @@ func (e *Engine) inDoubtPartial(impl Impl, planned *Planned, batchID string, rep
 	err.Msg = fmt.Sprintf("%s; op %d of %d failed: %s and accepted by the station (replies: %s), op %d may or may not "+
 		"have been applied and no later op was sent. Inverse of the sent ops: %s", err.Msg, sent+1, total, done,
 		canonical(replies), sent+1, shown)
-	if ierr != nil {
-		inverse = []any{}
+	if impl.Partial != nil {
+		err.Msg += ". " + impl.Partial(planned, sent, why)
 	}
-	if e.State.Journal.Append(obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", replies,
-		"inverse", inverse, "verdict", "unverified", "in_doubt", true, "sent", sent, "failed_op", sent)) != nil {
+	e.journalPartial(err, batchID, replies, inverse)
+	return err
+}
+
+// inDoubtHalted is the in-doubt error of a batch Impl.Halt stopped after its accepted ops: why is
+// the whole reason, the same record goes to the journal and no later op was sent.
+func (e *Engine) inDoubtHalted(impl Impl, planned *Planned, batchID string, replies []any, why string) error {
+	err := InDoubtBecause(batchID, why)
+	inverse, _ := partialInverse(impl, planned, replies)
+	e.journalPartial(err, batchID, replies, inverse)
+	return err
+}
+
+// partialInverse is the inverse of the ops accepted so far and its text for the reply; "unknown" and
+// no inverse when none can be built from these replies.
+func partialInverse(impl Impl, planned *Planned, replies []any) ([]any, string) {
+	head := *planned
+	head.Ops = planned.Ops[:len(replies)]
+	inverse, err := jsonrpc.Recover(func() ([]any, error) { return impl.inverse(&head, replies) })
+	if err != nil {
+		return []any{}, "unknown"
+	}
+	inverse = list(inverse)
+	return inverse, canonical(inverse)
+}
+
+// journalPartial appends the in-doubt result record of a batch that stopped after len(replies) ops. The
+// replies and the inverse go through the scrub filter first: a station may echo the secret in the
+// reply of an op it accepted, and the journal is kept.
+func (e *Engine) journalPartial(err *InDoubt, batchID string, replies, inverse []any) {
+	sent := len(replies)
+	if e.State.Journal.Append(obj("batch_id", batchID, "ts", session.Now(), "phase", "result",
+		"accepted", e.scrubbed(replies), "inverse", e.scrubbed(inverse), "verdict", "unverified", "in_doubt", true,
+		"sent", sent, "failed_op", sent)) != nil {
 		err.Msg += " (the in-doubt result record could not be journaled)"
 	}
-	return err
 }
 
 // send is _send: an ssc op, a channel op (channel.go) or one sync op; a removal makes every

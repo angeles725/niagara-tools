@@ -9,7 +9,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/ord"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/token"
 )
 
 // Planned is what a tool's plan returns (tools_write.Planned): the exact ops and inverse, both
@@ -37,6 +36,21 @@ type Planned struct {
 	// Summary, when not nil, replaces plan.inverse in the dry-run reply (compact=true): the
 	// hash and the journal keep the whole inverse, so the token and the rollback are unchanged.
 	Summary *pyjson.Object
+	// HashExtra, when not empty, is folded into the plan hash and shown nowhere: the fingerprint of
+	// a secret the plan carries only as a placeholder (n4_create_user's password), so a token
+	// refuses when the secret changed since the dry run.
+	HashExtra string
+	// Secret, when not empty, is a value the plan never shows or journals and the batch sends in
+	// place of an op's placeholder (Impl.Wire). The engine adds it to the filter that scrubs
+	// station text before anything is sent and clears it once the batch has been sent, or is not.
+	Secret []byte
+}
+
+// Wipe clears the secret the plan holds.
+func (p *Planned) Wipe() {
+	for i := range p.Secret {
+		p.Secret[i] = 0
+	}
 }
 
 // Impl is one write tool (_Impl): the ORDs its scope check covers, its plan (reads only; PlanWith
@@ -59,6 +73,17 @@ type Impl struct {
 	// Unapplied reads back the batch's targets after the station refused its first op: true only
 	// when the observation shows none of its ops applied.
 	Unapplied func(c Client, args *pyjson.Object, p *Planned) (bool, error)
+	// Wire, when set, is the op the wire carries for planned op i: the op itself, or a copy with
+	// the plan's Secret put in place of its placeholder. The plan, the journal and every reply keep
+	// the planned op.
+	Wire func(p *Planned, i int, op any) any
+	// Halt, when set, is asked after each accepted op that is not the last, with the replies so far:
+	// a non-empty text stops the batch there, no later op is sent, and the batch is in-doubt with
+	// that text as its whole reason (a reply that says the next ops would hit another target).
+	Halt func(p *Planned, replies []any) string
+	// Partial, when set, is the sentence an in-doubt multi-op batch adds when only `sent` of its ops
+	// were accepted and the next one failed with why: what state the station is left in.
+	Partial func(p *Planned, sent int, why error) string
 }
 
 // Batch is one executing batch as its follow-up runs see it: the station client, the write
@@ -105,6 +130,9 @@ func Hashed(name string, p *Planned, sess *session.Session) (*pyjson.Object, str
 	canon, err := pyjson.Marshal(plan, pyjson.Canonical)
 	if err != nil {
 		return nil, "", err
+	}
+	if p.HashExtra != "" {
+		canon = append(append(canon, 0), p.HashExtra...)
 	}
 	sum := sha256.Sum256(canon)
 	return plan, hex.EncodeToString(sum[:]), nil
@@ -159,14 +187,4 @@ func (e *Engine) dryRun(name string, args, plan *pyjson.Object, planHash, tierBl
 		out.Set("tier_gate", obj("tier", sess.Tier, "version", version, "would_block", true, "reason", tierBlock))
 	}
 	return out, "", nil
-}
-
-// record is _record: one audit line; false when it could not be written.
-func (e *Engine) record(name string, args *pyjson.Object, batchID any, outcome, reason string) bool {
-	dry, ok := args.Get("dry_run")
-	if !ok {
-		dry = true
-	}
-	return e.State.Audit.Append(obj("ts", session.Now(), "tool", name, "batch_id", batchID, "dry_run", dry,
-		"outcome", outcome, "reason", e.Ctx.Scrub(reason), "args_redacted", token.Redact(args))) == nil
 }

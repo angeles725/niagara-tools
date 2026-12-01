@@ -71,6 +71,10 @@ type Station struct {
 	next     int
 	events   []any
 	requests int
+	// accounts are the users AddAccount lets log in besides User; attempts counts the BOX requests
+	// of each user name (see authorized).
+	accounts map[string]string
+	attempts map[string]int
 	saves    int
 	// supertypes is what the type registry answers as "p", by type spec (SetSupertype).
 	supertypes map[string]string
@@ -80,7 +84,7 @@ type Station struct {
 // New is a station named name with the login user / password and the Folder component.
 func New(user, password, name string) *Station {
 	st := &Station{User: user, Password: password, next: 0x10, byHandle: map[string]*Node{},
-		version: ProductVersion, sessions: map[string]bool{}}
+		version: ProductVersion, sessions: map[string]bool{}, attempts: map[string]int{}}
 	st.root = &Node{Type: "baja:Station", Handle: "2"}
 	st.byHandle["2"] = st.root
 	st.root.Children = append(st.root.Children, &Node{Name: "stationName", Type: "baja:String", Value: name})

@@ -51,6 +51,8 @@ type State struct {
 	// StationHomes maps a station NAME to the directory holding its config.bog (--station-home,
 	// operator policy): n4_save_station proves persistence there.
 	StationHomes map[string]string
+	// Secrets is the operator's password-source policy (--password-env-prefix, --secret-dir).
+	Secrets Secrets
 	// StateDir is the --state-dir this state was opened on (n4_save_station's backups go under it).
 	StateDir string
 	// SaveTimeout and SaveInterval (seconds) bound the save's read-back poll, Sleep and Monotonic

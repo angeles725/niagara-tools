@@ -38,7 +38,7 @@ func (e *Engine) finish(name string, args *pyjson.Object, batchID string, out *p
 	switch {
 	case errors.As(err, &doubt): // the station call failed after the intent was journaled
 		e.record(name, args, doubt.BatchID, "error", doubt.Msg)
-		return nil, ToolError(doubt.Msg)
+		return nil, ToolError(e.Ctx.Scrub(doubt.Msg))
 	case errors.As(err, &refused): // the station refused it and nothing was applied
 		e.record(name, args, refused.BatchID, "refused", refused.Msg)
 		return nil, ToolError(refused.Msg)
@@ -108,6 +108,12 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if planned.Nothing != nil {
 		return planned.Nothing, "", nil
 	}
+	sent := false
+	defer func() {
+		if !sent {
+			planned.Wipe() // a dry run or a refusal: the batch never took the secret
+		}
+	}()
 	plan, planHash, err := Hashed(name, planned, sess)
 	if err != nil {
 		return nil, "", err
@@ -123,6 +129,9 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 		return nil, "", w.offerReplan(err, name, tok, sess.SessionID)
 	}
 	w.forgetIssued(tok)
+	if len(planned.Secret) > 0 { // an executing call only, before any station text can be read, sent or answered
+		e.Ctx.AddSecret(string(planned.Secret))
+	}
 	batchID = w.NewBatchID()
 	targets := planned.Targets
 	if targets == nil {
@@ -140,6 +149,7 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	}
 	// From here on the batch exists: every failure is its in-doubt error, a panic (Python's
 	// unexpected exception) too.
+	sent = true                // the batch owns the secret from here: sendAll clears it
 	budget := w.budgetReport() // read here: the write may still run when the reply goes out
 	run := func() (*pyjson.Object, error) {
 		out, err := jsonrpc.Recover(func() (*pyjson.Object, error) { return e.execute(client, impl, args, planned, batchID) })

@@ -13,14 +13,19 @@ import (
 // Config is the parsed command line (server.parse_args). Repeatable flags keep their order;
 // integers above int64 saturate (Python keeps the exact int; no bound needs more).
 type Config struct {
-	AllowWrites, AllowHTTP                bool
+	AllowWrites, AllowHTTP bool
+	// AllowInsecureTLSPasswords lets n4_create_user send a password to a station on --insecure-tls.
+	AllowInsecureTLSPasswords             bool
 	WriteScopes, Stations, StationHomes   []string
 	NiagaraHomes                          []string
 	InsecureTLS, AllowTierB, AllowTierC   []string
 	StateDir, CredentialEnv, ProgressFile string
-	TokenTTL, MaxWrites, AuthCooldown     int64
-	HTTPTimeout                           int64
-	LoadWait                              float64
+	// PasswordEnvPrefixes and SecretDir are where n4_create_user may read a password from.
+	PasswordEnvPrefixes               []string
+	SecretDir                         string
+	TokenTTL, MaxWrites, AuthCooldown int64
+	HTTPTimeout                       int64
+	LoadWait                          float64
 }
 
 // Operator bounds (server.py: AUTH_COOLDOWN_MIN, LOAD_WAIT_RANGE, HTTP_TIMEOUT_RANGE).
@@ -64,6 +69,12 @@ var options = []option{
 	{names: []string{"--allow-tier-b"}, set: appendTo(func(c *Config) *[]string { return &c.AllowTierB })},
 	{names: []string{"--allow-tier-c"}, set: appendTo(func(c *Config) *[]string { return &c.AllowTierC })},
 	{names: []string{"--progress-file"}, set: func(c *Config, v string) error { c.ProgressFile = v; return nil }},
+	{names: []string{"--password-env-prefix"}, set: appendTo(func(c *Config) *[]string { return &c.PasswordEnvPrefixes })},
+	{names: []string{"--secret-dir"}, set: func(c *Config, v string) error { c.SecretDir = v; return nil }},
+	{names: []string{"--allow-insecure-tls-passwords"}, flag: true, set: func(c *Config, _ string) error {
+		c.AllowInsecureTLSPasswords = true
+		return nil
+	}},
 	{names: []string{"--allow-http-for-tests"}, flag: true, set: func(c *Config, _ string) error { c.AllowHTTP = true; return nil }},
 }
 
