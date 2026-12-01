@@ -43,7 +43,7 @@ func TestCreateUserRefusalsOfTheArguments(t *testing.T) {
 		if text := r.refusal(t, c.args); text != c.want {
 			t.Errorf("%s:\n got %q\nwant %q", c.why, text, c.want)
 		}
-		if lines := r.Lines("audit.jsonl"); len(lines) != 1 || lines[0]["outcome"] != "refused" || lines[0]["reason"] != c.want {
+		if lines := r.audit(); len(lines) != 1 || lines[0]["outcome"] != "refused" || lines[0]["reason"] != c.want {
 			t.Errorf("%s: audit = %v", c.why, lines)
 		}
 	}

@@ -90,8 +90,8 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	if runs.Doubt {
 		out.Set("in_doubt", true)
 	}
-	result := obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", get(out, "accepted"),
-		"inverse", inverse, "verdict", get(out, "verdict"))
+	result := obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", e.scrubbed(get(out, "accepted")),
+		"inverse", e.scrubbed(inverse), "verdict", get(out, "verdict"))
 	if runs.Report != nil {
 		result.Set("relinks", runs.Report)
 	}

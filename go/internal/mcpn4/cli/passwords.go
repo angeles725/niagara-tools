@@ -37,20 +37,27 @@ func passwordPolicy(cfg Config) plan.Secrets {
 		dir = safety.ExpandUser(cfg.SecretDir)
 	}
 	login := func(baseURL, user string, password []byte) error {
-		urls, _, _ := stations(cfg)
-		insecure, allowHTTP := false, cfg.AllowHTTP
-		for name, url := range urls {
-			if trimSlash(url) == trimSlash(baseURL) {
-				for _, n := range cfg.InsecureTLS {
-					insecure = insecure || n == name
-				}
+		return box.LoginOnce(box.Config{BaseURL: baseURL, Username: user, Password: string(password),
+			Timeout: float64(cfg.HTTPTimeout), InsecureTLS: insecureStation(cfg, baseURL), AllowHTTP: cfg.AllowHTTP})
+	}
+	refuse := func(baseURL string) bool { return !cfg.AllowInsecureTLSPasswords && insecureStation(cfg, baseURL) }
+	return plan.Secrets{EnvPrefixes: cfg.PasswordEnvPrefixes, Dir: dir, CredentialEnv: cfg.CredentialEnv,
+		Getenv: os.Getenv, Login: login, RefuseInsecureTLS: refuse}
+}
+
+// insecureStation is whether the configured station at baseURL is on --insecure-tls (found by its
+// URL, which is how a session names it).
+func insecureStation(cfg Config, baseURL string) bool {
+	urls, _, _ := stations(cfg)
+	insecure := false
+	for name, url := range urls {
+		if trimSlash(url) == trimSlash(baseURL) {
+			for _, n := range cfg.InsecureTLS {
+				insecure = insecure || n == name
 			}
 		}
-		return box.LoginOnce(box.Config{BaseURL: baseURL, Username: user, Password: string(password),
-			Timeout: float64(cfg.HTTPTimeout), InsecureTLS: insecure, AllowHTTP: allowHTTP})
 	}
-	return plan.Secrets{EnvPrefixes: cfg.PasswordEnvPrefixes, Dir: dir, CredentialEnv: cfg.CredentialEnv,
-		Getenv: os.Getenv, Login: login}
+	return insecure
 }
 
 func trimSlash(s string) string {
