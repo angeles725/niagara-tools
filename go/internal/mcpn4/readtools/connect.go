@@ -90,6 +90,7 @@ func (t *Tools) Connect(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, err
 	}
 	ctx.Session = session.NewSession(client, expected, client.BaseURL(), root, version, ctx.Scrub(versionError))
+	ctx.Session.User = user
 	out := obj("station_name", expected, "base_url", client.BaseURL(), "root_handle", root, "mode", ctx.Mode())
 	ctx.AddTierReport(out, ctx.Session)
 	ctx.AddAuthReport(out)
