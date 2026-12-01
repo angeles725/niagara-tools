@@ -6,7 +6,7 @@ import (
 )
 
 // This file lets a black-box write test fault the station: OnSync runs after each applied syncTo
-// op and CheckLink replaces the station's own link check (orig). It goes through the hook
+// op, Reply rewrites its reply and CheckLink replaces the station's own link check (orig). It goes through the hook
 // (SetHook), so the station's other paths are unchanged.
 
 // Faults are the overrides; a nil field keeps the station's own behavior. Both run with the
@@ -18,6 +18,9 @@ type Faults struct {
 	// that call with its text as an error reply ("t": "e") instead of applying it; whatever
 	// Refuse itself changes on st stays applied.
 	Refuse func(st *Station, sck string, arg map[string]any) error
+	// Reply, when set, replaces the reply of an applied syncTo op with what it returns (a station
+	// that echoes a value back); the op itself was applied as usual.
+	Reply func(st *Station, op map[string]any, reply any) any
 }
 
 // SetFaults routes every authorized BOX frame through f from now on; it replaces the hook.
@@ -69,12 +72,17 @@ func (st *Station) faultedDispatch(channel, key string, body map[string]any, f F
 	switch {
 	case sck == "checkLinks" && f.CheckLink != nil:
 		return []any{f.CheckLink(st, arg, st.checkLink)}, nil
-	case sck == "syncTo" && f.OnSync != nil:
+	case sck == "syncTo" && (f.OnSync != nil || f.Reply != nil):
 		out, err := st.ssc(sck, arg)
-		if err == nil { // on_sync runs only after an applied op
+		if err == nil { // on_sync and reply run only after an applied op
 			ops, _ := arg["ops"].([]any)
 			op, _ := ops[0].(map[string]any)
-			f.OnSync(st, op)
+			if f.OnSync != nil {
+				f.OnSync(st, op)
+			}
+			if f.Reply != nil {
+				out = f.Reply(st, op, out)
+			}
 		}
 		return out, err
 	}

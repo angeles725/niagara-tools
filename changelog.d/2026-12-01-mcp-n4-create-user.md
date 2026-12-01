@@ -11,3 +11,17 @@
   A failure after the add leaves the user disabled and says so. `login_check=true` makes one login of the new user, never
   retried. The rollback removes the user and refuses a user changed since, a user a later batch used, and the last superuser.
   `n4_set_slot` still has no `baja:Password` value type.
+
+### Fixed — mcp-n4: n4_create_user review findings (issue #1350)
+
+- A station that renames the new user (its name was taken since the dry run) no longer gets the password and the enable
+  addressed to the other user: the batch stops after op 1, in-doubt, naming the user to remove. A station refusal of the
+  password in an "insecure environment" is named (and the dry run shows `require_https_for_passwords`, or `unknown`).
+- The password strength count follows `BPasswordStrength` (a letter that is not upper case is lower case); a secret file
+  loses exactly one trailing `\r\n` or `\n`; a blank password, one with whitespace at either end or with a control
+  character is refused with a fixed text; the secret directory and file are re-checked at every read (hard links, a
+  directory turned symbolic link, a file that is not regular).
+- The journal of an in-doubt batch no longer keeps a password a station echoed; a password joins the scrub filter only
+  when its batch executes.
+- New flag `--allow-insecure-tls-passwords`: `n4_create_user` refuses a station on `--insecure-tls` without it.
+

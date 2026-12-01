@@ -41,7 +41,13 @@ type userOptions struct {
 	// noSources starts the server without --password-env-prefix and --secret-dir; plainHTTP serves the
 	// station over http, with --allow-http-for-tests.
 	noSources, plainHTTP bool
+	// noTLSOptIn starts the server without --allow-insecure-tls-passwords; otherStation also serves a
+	// second station (otherName) the server may connect to, set up like the first.
+	noTLSOptIn, otherStation bool
 }
+
+// otherName is the name of the second station of a rig started with otherStation.
+const otherName = "OtherStation"
 
 func newUserRig(t *testing.T, edit ...func(u *userOptions)) *userRig {
 	t.Helper()
@@ -69,6 +75,15 @@ func newUserRig(t *testing.T, edit ...func(u *userOptions)) *userRig {
 			o.AllowHTTP = false
 			o.Stations = map[string]string{StationName: rig.Station.URL}
 			o.Extra = []string{"--insecure-tls", StationName}
+			if !u.noTLSOptIn {
+				o.Extra = append(o.Extra, "--allow-insecure-tls-passwords")
+			}
+			if u.otherStation {
+				other := boxstation.New(User, Password, otherName).StartTLS(t)
+				arrangeUserStation(other, &userRig{}, u)
+				o.Stations[otherName] = other.URL
+				o.Extra = append(o.Extra, "--insecure-tls", otherName)
+			}
 		}
 		if !u.noSources {
 			o.Extra = append(o.Extra, "--password-env-prefix", "LABPW", "--secret-dir", dir)
@@ -183,7 +198,8 @@ func userArgs(name string, roles ...string) Args {
 }
 
 // untouched fails the test unless the station holds exactly the users it started with, nothing was
-// journaled and no write was spent.
+// journaled and the write budget is whole: a dry run of n4_save_station (it plans in any rig and
+// changes nothing, but leaves a "planned" audit line) reports no executed write.
 func (r *userRig) untouched(t *testing.T) {
 	t.Helper()
 	if got := r.users(); !reflect.DeepEqual(got, []string{"admin", "ana"}) && !reflect.DeepEqual(got, []string{"ana", "admin"}) {
@@ -192,6 +208,20 @@ func (r *userRig) untouched(t *testing.T) {
 	if lines := r.Lines("journal.jsonl"); len(lines) != 0 {
 		t.Errorf("journal = %v", lines)
 	}
+	probe := r.Srv.Dry("n4_save_station", nil)
+	if got := Dig(probe, "write_budget", "executed"); !same(got, 0) || !same(Dig(probe, "write_budget", "remaining"), 200) {
+		t.Errorf("write_budget = %v: a write was spent", probe["write_budget"])
+	}
+}
+
+// audit is the audit lines of n4_create_user calls, the probe of untouched left out.
+func (r *userRig) audit() (out []map[string]any) {
+	for _, line := range r.Lines("audit.jsonl") {
+		if line["tool"] == "n4_create_user" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 // refusal is the text of a dry run the tool refuses, and fails the test when the station changed.

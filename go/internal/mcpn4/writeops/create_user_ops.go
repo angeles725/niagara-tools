@@ -46,14 +46,33 @@ func userWire(p *plan.Planned, _ int, op any) any {
 		"b", obj("nm", "p", "t", passwordType, "v", string(p.Secret)))
 }
 
+// userHalt stops the batch after op 1 when the station added the user under another name than the
+// one asked: ops 2 and 3 are addressed to the requested name, which is another user's. The text says
+// which user was added, disabled and without a password, and how to remove it.
+func userHalt(p *plan.Planned, replies []any) string {
+	if len(replies) != 1 {
+		return ""
+	}
+	asked, _ := get(p.Ops[0].(*pyjson.Object), "n").(string)
+	assigned, _ := get(removeAssigned(nil, p, replies)[0].(*pyjson.Object), "n").(string)
+	if assigned == "" || assigned == asked {
+		return ""
+	}
+	return fmt.Sprintf(msgUserRenamed, pyjson.StrRepr(assigned), pyjson.StrRepr(asked), assigned)
+}
+
 // userPartial says what the station holds when only `sent` ops were accepted: the user was added
-// (op 1) disabled, so it cannot log in whatever its password holds.
-func userPartial(p *plan.Planned, sent int) string {
+// (op 1) disabled, so it cannot log in whatever its password holds. A refusal of the password op
+// that names an insecure environment is the station's own rule about this connection.
+func userPartial(p *plan.Planned, sent int, why error) string {
 	name, _ := get(p.Ops[0].(*pyjson.Object), "n").(string)
 	switch sent {
 	case 0:
 		return fmt.Sprintf(msgUserPartialZero, pyjson.StrRepr(name), name)
 	case 1:
+		if why != nil && strings.Contains(plan.PyStr(why), insecureEnvironment) {
+			return fmt.Sprintf(msgUserInsecureEnv, pyjson.StrRepr(name), name)
+		}
 		return fmt.Sprintf(msgUserPartialOne, pyjson.StrRepr(name), name)
 	}
 	return fmt.Sprintf(msgUserPartialTwo, pyjson.StrRepr(name), name)
