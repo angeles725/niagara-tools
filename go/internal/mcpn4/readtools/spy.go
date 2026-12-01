@@ -14,7 +14,7 @@ import (
 
 // n4_spy_page: one page of the station's spy tree (GET /ord?spy:/<path>) as data. It only
 // reads: the path rule (spy.CleanPath) refuses before any request what could leave the spy
-// root or name an action.
+// root or name a state change (an action page or a tokened link name).
 
 // spyReader is a client that can read spy pages (*box.Client can).
 type spyReader interface {
@@ -136,6 +136,13 @@ func spyPageReply(out *pyjson.Object, page *spy.Page) int {
 	}
 	if page.LinksSkipped > 0 {
 		out.Set("links_skipped", page.LinksSkipped)
+	}
+	if len(page.LinksRefused) > 0 {
+		refused := make([]any, len(page.LinksRefused))
+		for i, l := range page.LinksRefused {
+			refused[i] = obj("path", l.Path, "rule", l.Rule)
+		}
+		out.Set("links_refused", refused)
 	}
 	return rows
 }

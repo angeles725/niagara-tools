@@ -1,6 +1,7 @@
 package spy
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -9,7 +10,9 @@ import (
 )
 
 // PathError is a path refused before any request.
-type PathError struct{ Msg string }
+// Rule is RuleToken or RuleAction when the path was refused as a state change, else empty; Name
+// is then the clean name of the page or link without any token value.
+type PathError struct{ Msg, Rule, Name string }
 
 func (e *PathError) Error() string { return e.Msg }
 
@@ -18,18 +21,30 @@ func refuse(path, why string) error {
 		"\"metrics\" or \"util/JMX Info\" (empty for the index)", path, why)}
 }
 
+// refuseAction is the refusal of a path that changes the station: it names the rule and the way
+// out. The reply never carries a token value, so the path is shown without it; clean is the
+// path as cleanNames returns it.
+func refuseAction(path, clean, rule, why string) error {
+	name := withoutToken(clean)
+	return &PathError{Rule: rule, Name: name, Msg: fmt.Sprintf("refusing spy path %q: %s; this tool only reads, so give "+
+		"a path below the spy root that is a page, not an action, such as \"metrics\" or \"util/JMX Info\"", withoutToken(path), why)}
+}
+
 // CleanPath is path as the segments below the spy root joined by "/" ("" is the index), or the
 // refusal: only plain names may be read, so a path can neither leave the spy root nor carry a
-// query, and the known action pages are never fetched.
+// query, and a state change is never fetched: neither a tokened link name (a segment holding
+// "$3ftoken$3d", the CSRF token a 4.14 station writes into the link of every action, in any
+// letter case, wherever it sits) nor a page of the census of action pages (actionRules).
 func CleanPath(path string) (string, error) {
 	clean, err := cleanNames(path)
 	if err != nil {
 		return "", err
 	}
-	for _, action := range actionPaths {
-		if strings.EqualFold(clean, action) {
-			return "", refuse(path, "it is an action page, and this tool only reads")
-		}
+	if hasToken(clean) {
+		return "", refuseAction(path, clean, RuleToken, "rule "+RuleToken+": a name holding "+tokenMarker+" (the CSRF token of an action link) changes the station")
+	}
+	if group := actionGroup(clean); group != "" {
+		return "", refuseAction(path, clean, RuleAction, "rule "+RuleAction+": it is an action page ("+group+") that changes the station")
 	}
 	return clean, nil
 }
@@ -135,14 +150,19 @@ func underRoot(href string) (string, bool) {
 }
 
 // linkPath is the clean spy path a link leads to; ok is false when it leaves the spy root or
-// names what CleanPath refuses.
-func linkPath(href string) (string, bool) {
+// names what CleanPath refuses. A link refused as a state change (a tokened name or an action
+// page) comes back as refused, named without its token value.
+func linkPath(href string) (clean string, refused *RefusedLink, ok bool) {
 	plain, ok := underRoot(href)
 	if !ok {
-		return "", false
+		return "", nil, false
 	}
 	clean, err := CleanPath(plain)
-	return clean, err == nil
+	var pe *PathError
+	if errors.As(err, &pe) && pe.Rule != "" {
+		return "", &RefusedLink{Path: pe.Name, Rule: pe.Rule}, false
+	}
+	return clean, nil, err == nil
 }
 
 // actionPath is the clean spy path a form posts to, without the query or fragment its action
@@ -162,7 +182,7 @@ func actionPath(action string) (string, bool) {
 			return "", false
 		}
 		clean, err := cleanNames(plain)
-		return clean, err == nil && clean != ""
+		return withoutToken(clean), err == nil && clean != ""
 	}
 	return "", false
 }

@@ -18,7 +18,9 @@ type Table struct {
 type Link struct{ Name, Path string }
 
 // Page is a spy page as data. Actions are the POST forms it offers, by path, named only.
-// Cut names the caps that dropped something; LinksSkipped counts links that leave the spy root.
+// Cut names the caps that dropped something; LinksSkipped counts links that leave the spy root
+// or are refused; LinksRefused names the refused ones that change the station (never the
+// value of a token).
 type Page struct {
 	Title        string
 	NotFound     bool
@@ -27,8 +29,13 @@ type Page struct {
 	Actions      []string
 	Text         string
 	LinksSkipped int
+	LinksRefused []RefusedLink
 	Cut          []string
 }
+
+// RefusedLink is a link that changes the station, left out of Links: its clean name below the
+// spy root without the token value, and the rule (RuleToken or RuleAction) that refused it.
+type RefusedLink struct{ Path, Rule string }
 
 type parser struct {
 	page    Page
@@ -42,8 +49,9 @@ type parser struct {
 	fields  int  // open form fields (fieldTags): their text is never kept
 	option  bool // an option is open
 	text    strings.Builder
-	seen    map[string]bool // link paths kept
-	acted   map[string]bool // action paths kept
+	seen    map[string]bool      // link paths kept
+	acted   map[string]bool      // action paths kept
+	refused map[RefusedLink]bool // refused links named
 }
 
 // Limits bound one parse: MaxRows table rows are kept, all tables together (0: DefaultMaxRows),
@@ -65,7 +73,7 @@ func Parse(body string, lim Limits) (*Page, error) {
 	if maxRows <= 0 {
 		maxRows = DefaultMaxRows
 	}
-	p := &parser{maxRows: maxRows, seen: map[string]bool{}, acted: map[string]bool{}}
+	p := &parser{maxRows: maxRows, seen: map[string]bool{}, acted: map[string]bool{}, refused: map[RefusedLink]bool{}}
 	sc := &scanner{page: body}
 	for n := 0; ; n++ {
 		if n%deadlineEvery == 0 && !lim.Deadline.IsZero() && time.Now().After(lim.Deadline) {
