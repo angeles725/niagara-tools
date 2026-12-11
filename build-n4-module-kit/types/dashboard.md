@@ -43,7 +43,9 @@ Proven end-to-end on DashboardPan (2026-08). A browser dashboard for an HMI, ser
   kind the facade writes (`control:BooleanWritable`, `NumericWritable`, `EnumWritable`, `StringWritable`) in a
   scratch folder with `n4_create_component`, link each to one equipment's facade slots (and its cross-check
   partners, bullet above) in one `n4_create_link` batch, run the checks, then `n4_rollback` the link batch and the
-  create batches, newest first. A pulse source keeps `minActiveTime` = `minInactiveTime` = 0. `[ev: issue #986]`
+  create batches, newest first. `toolbelt/live-write-check.sh` does this from a spec file and refuses a writable
+  whose `requires_partners` the spec does not make and link. A pulse source keeps `minActiveTime` =
+  `minInactiveTime` = 0. `[ev: issue #986]` `[ev: issue #1366]`
 - **Wiring N facades at scale is Template I/O:** the facade panel is the template root, its proxy points are
   tagged, and the bulk deploy takes one sheet row per equipment with a Slot Path Scope. An unresolved scope
   silently searches the whole station, and a failed bulk link is only a WARN, so open the Template Manager after

@@ -1616,8 +1616,12 @@ control/status parity, or whether the station actually controls the plant correc
     and the partner invariant (low < high) holds after both. A timing claim (a pulse release) is measured at the
     dashboard's own points snapshot with a timestamp per request, at most 4 Hz and ONE observer: a 10 Hz probe
     with two observers itself caused 3 s API stalls (`types/dashboard.md` § Write path; `types/logic-authoring.md`
-    § Watchdogs and timers). The script for this shape (candidate name `live-write-check`) is not built yet.
-    `[ev: issue #986]`
+    § Watchdogs and timers). `toolbelt/live-write-check.sh --spec <spec.json>` runs this shape from a spec file
+    (fixture points, links, checks, races). By default it prints the fixture plan and touches nothing;
+    `--run --station NAME=URL --i-own-this-station NAME --env-file FILE` makes the fixture through mcp-n4
+    (`go/bin/n4call`), runs the checks, rolls the fixture back in a trap (on failure and interruption too, newest
+    batch first) and fails unless the end state equals the start state. It has not yet run against a live
+    station. `[ev: issue #986]` `[ev: issue #1366]` `[ev: issue #1368]`
 
 **The kit — not the operator — owns the watchdog role.** Run
 `toolbelt/commissioning-verify.sh <module-root> [--bog <config.bog>] [--module <MOD>] [--values-owed <file>] [--wiring-map <file>] [--strict]`

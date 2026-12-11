@@ -1,0 +1,9 @@
+{
+  "scratch": {"parent": "/Drivers", "name": "LiveWriteCheck"},
+  "points": [
+    {"name": "a", "type": "control:NumericWritable"},
+    {"name": "b", "type": "control:NumericWritable"}
+  ],
+  "links": [{"from": "a", "to": "/Facade/Vav1", "to_slot": "setpoint"}],
+  "checks": [{"name": "c", "method": "GET", "path": "/x", "expect_status": 200}]
+}
