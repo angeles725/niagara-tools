@@ -115,8 +115,9 @@ func (r *report) linkTargetFlags(a artifact) {
 	}
 }
 
-// servlet is §5.18: lint-servlet on src/; an INFO line proves a servlet was scanned (PASS), no row and no INFO
-// line is SKIP "no BWebServlet".
+// servlet is §5.18: lint-servlet on src/; an INFO line proves a servlet was scanned (PASS). No row and no INFO
+// line is PASS "clean" when a class of src/ extends BWebServlet (the lint has nothing to say about it), else SKIP
+// "no BWebServlet".
 func (r *report) servlet(a artifact) {
 	const check = "lint-servlet"
 	if !r.haveSrc(a, check) {
@@ -132,7 +133,7 @@ func (r *report) servlet(a artifact) {
 	}
 	rl := r.memberRows(a.name, out, failWarn)
 	switch {
-	case rl.rows == 0 && !strings.HasPrefix(out, "INFO") && !strings.Contains(out, "\nINFO"):
+	case rl.rows == 0 && !strings.HasPrefix(out, "INFO") && !strings.Contains(out, "\nINFO") && !declaresServlet(a.dir+"/src"):
 		r.emit(a.name, skip, check, "no BWebServlet")
 	case !rl.fail:
 		r.emit(a.name, pass, check, "clean")

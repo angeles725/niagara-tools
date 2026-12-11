@@ -160,6 +160,28 @@ class A { void x() { Double.parseDouble(s); } }`, nil},
     }
   }
 }`, nil},
+	// Δ3 (retro wymx-planta3-module): a class header broken after `extends` is still a servlet; the file was
+	// skipped whole because the declaration was matched one line at a time.
+	{"Δ3 extends at a line end, BWebServlet on the next line, is a servlet", `public class A extends
+    BWebServlet {
+  int f(String s) {
+    return Integer.parseInt(s);
+  }
+}`, []string{"FAIL input-400 4"}},
+	{"Δ3 extends and BWebServlet apart by a comment line is a servlet", `public class A extends /* base */
+    // the servlet base
+    BWebServlet {
+  int f(String s) {
+    return Integer.parseInt(s);
+  }
+}`, []string{"FAIL input-400 5"}},
+	{"Δ3 extends on its own line before BWebServlet is a servlet (unchanged)", `public class A
+  extends BWebServlet
+{
+  int f(String s) {
+    return Integer.parseInt(s);
+  }
+}`, []string{"FAIL input-400 5"}},
 }
 
 func TestTruth(t *testing.T) {
