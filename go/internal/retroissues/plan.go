@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/retrodup"
@@ -29,8 +30,12 @@ func (d delta) marker() string { return retrogh.Marker(d.src, d.row.ID) }
 // counts of what a run skipped.
 type skipped struct {
 	noArea, applied int
+	placeholder     int      // a row new-retro's stub left unfilled: not a delta yet
 	tracked         []string // "tracked #N: retro <src> <id>"
 }
+
+// placeholderRow is the delta cell of a row the new-retro stub renders (`<the change, one line>`): nobody wrote it yet.
+var placeholderRow = regexp.MustCompile(`^<[^<>]*>$`)
 
 // inKit reports whether path is a retro under <kitRoot>/retros.
 func inKit(kitRoot, path string) bool {
@@ -71,6 +76,9 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 			d := delta{src: src, path: path, inKit: kit, row: r}
 			switch {
 			case len(o.only) > 0 && !o.only[r.ID] && !o.only[src+":"+r.ID]:
+				continue
+			case placeholderRow.MatchString(r.Text):
+				sk.placeholder++
 				continue
 			case r.Done != "":
 				sk.applied++

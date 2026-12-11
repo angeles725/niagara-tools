@@ -12,13 +12,17 @@ import (
 
 const usage = `usage: retro-issues.sh [--apply [--write-back]] [--area mcp-n4|build-n4-module] [--alias <stem>=<ALIAS>]...
                        [--only <id>[,<id>...]]... [--new <id>[,<id>...]]... [--dup-threshold <0..1>] <retro.md>...
+       retro-issues.sh --auto [--if-filled] [--alias <stem>=<ALIAS>]... <retro.md>...
        retro-issues.sh --check
+       retro-issues.sh --check-unlinked [<retro.md>...|all]
 `
 
 var aliasRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 type options struct {
 	apply, writeBack, check bool
+	auto, ifFilled          bool // --auto: --apply --write-back when gh and the denylist are there, one line when not
+	checkUnlinked           bool // --check-unlinked: the offline CI gate
 	area                    string
 	aliases                 map[string]string
 	only, renew             map[string]bool // normalised row ids ("Δ1", "ΔB2") or "<src>:<id>"
@@ -63,6 +67,12 @@ func parseArgs(args []string, kitRoot string) (options, string) {
 			o.writeBack = true
 		case "--check":
 			o.check = true
+		case "--auto":
+			o.auto = true
+		case "--if-filled":
+			o.ifFilled = true
+		case "--check-unlinked":
+			o.checkUnlinked = true
 		case "--area", "--alias", "--only", "--new", "--dup-threshold", "--kit-root":
 			v, ok := val()
 			if !ok {
@@ -79,12 +89,23 @@ func parseArgs(args []string, kitRoot string) (options, string) {
 		}
 	}
 	switch {
-	case o.check && (len(o.files) > 0 || o.apply):
+	case o.check && (len(o.files) > 0 || o.apply || o.auto || o.checkUnlinked):
 		return o, "--check takes no retro and no --apply\n" + usage
+	case o.checkUnlinked && (o.apply || o.writeBack || o.auto || o.ifFilled):
+		return o, "--check-unlinked is read-only: it takes no --apply, --write-back, --auto or --if-filled\n" + usage
+	case o.auto && (o.apply || o.writeBack):
+		return o, "--auto already means --apply --write-back\n" + usage
+	case o.ifFilled && !o.auto:
+		return o, "--if-filled needs --auto\n" + usage
+	case o.checkUnlinked:
+		return o, ""
 	case !o.check && len(o.files) == 0:
 		return o, usage
 	case o.writeBack && !o.apply:
 		return o, "--write-back needs --apply\n" + usage
+	}
+	if o.auto {
+		o.apply, o.writeBack = true, true
 	}
 	return o, ""
 }

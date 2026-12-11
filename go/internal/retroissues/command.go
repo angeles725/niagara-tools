@@ -63,11 +63,20 @@ func Command(run retrogh.Runner) cli.Main {
 		if o.check {
 			return a.checkOpen()
 		}
+		if o.checkUnlinked {
+			return a.checkUnlinked()
+		}
 		rules, found, err := clientdenylist.Load(denylistPath(s))
-		switch {
-		case err != nil:
+		if err != nil {
 			a.errf("%v", err)
 			return ExitUsage
+		}
+		if o.auto {
+			if code, stop := a.autoPreflight(found); stop {
+				return code
+			}
+		}
+		switch {
 		case !found && o.apply:
 			a.errf("no client denylist ($NIAGARA_CLIENT_DENYLIST, default ~/.config/niagara-private/client-denylist.txt): --apply cannot scrub, nothing was created")
 			return ExitUsage

@@ -1,0 +1,142 @@
+package retroissues
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Offline modes: nothing here calls gh or reads the client denylist, so CI can run them.
+
+var statusHeader = regexp.MustCompile(`^<!--\s*review-status:\s*([A-Za-z-]*)`)
+
+// reviewStatus is the first word of the review-status header (lines 1-5 of a retro), "" when there is none.
+func reviewStatus(text string) string {
+	for i, l := range strings.Split(text, "\n") {
+		if i >= 5 {
+			break
+		}
+		if m := statusHeader.FindStringSubmatch(strings.TrimSpace(l)); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+// pendingRetros lists the retros under <kitRoot>/retros whose review-status is pending. A folded retro is history: its
+// deltas are cited or deferred, which the fold audit owns.
+func pendingRetros(kitRoot string) ([]string, error) {
+	all, err := filepath.Glob(filepath.Join(kitRoot, "retros", "*.md"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(all)
+	var out []string
+	for _, f := range all {
+		if filepath.Base(f) == "INDEX.md" {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		if reviewStatus(string(b)) == "pending" {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+// checkUnlinked is the CI gate of CONTRIBUTING.md § 6.3: every kit delta row of the retros it checks must end in #N or
+// be APPLIED/DISMISSED (the rows the filer would otherwise file). `all`, or no retro at all, checks the pending retros
+// of the kit; a retro named on the command line is checked whatever its review-status. It never calls gh and never
+// loads the denylist. Exit 1 when a row is unlinked.
+func (a *app) checkUnlinked() int {
+	files := a.o.files
+	if len(files) == 0 {
+		files = []string{"all"}
+	}
+	var checked []string
+	for _, f := range files {
+		if f != "all" {
+			checked = append(checked, f)
+			continue
+		}
+		if a.o.kitRoot == "" {
+			a.errf("`all` needs the kit root ($%s, or --kit-root)", KitRootEnv)
+			return ExitUsage
+		}
+		pending, err := pendingRetros(a.o.kitRoot)
+		if err != nil {
+			a.errf("%v", err)
+			return ExitUsage
+		}
+		checked = append(checked, pending...)
+	}
+	a.o.files = checked
+	ds, sk, err := collect(a.o)
+	if err != nil {
+		a.errf("%v", err)
+		return ExitUsage
+	}
+	for _, d := range ds {
+		a.outf("unlinked: %s: %s\n", d.label(), d.title)
+	}
+	if sk.placeholder > 0 {
+		a.outf("note: %d unfilled stub rows are not counted\n", sk.placeholder)
+	}
+	a.outf("retro-issues: %d unlinked kit delta rows in %d retros\n", len(ds), len(checked))
+	if len(ds) == 0 {
+		return ExitOK
+	}
+	a.outf("each needs an issue: run retro-issues.sh --apply --write-back <retro> on the machine that has gh set up, or mark the row APPLIED/DISMISSED\n")
+	return ExitFail
+}
+
+// laterCmd is the command that files what --auto did not. A retro outside the kit is never named (its stem stays local).
+func (a *app) laterCmd() string {
+	names := make([]string, len(a.o.files))
+	for i, f := range a.o.files {
+		if !inKit(a.o.kitRoot, f) {
+			names = []string{"<retro.md>"}
+			break
+		}
+		names[i] = f
+	}
+	return "retro-issues.sh --apply --write-back " + strings.Join(names, " ")
+}
+
+// autoPreflight decides whether --auto may file: with nothing to file it says so (silently under --if-filled); with
+// something to file but no opt-in, gh login or denylist it prints ONE line naming what is missing and the command to run
+// later, and files nothing. stop reports that Command must return code now.
+func (a *app) autoPreflight(denylistFound bool) (code int, stop bool) {
+	ds, _, err := collect(a.o)
+	if err != nil {
+		a.errf("%v", err)
+		return ExitUsage, true
+	}
+	if len(ds) == 0 {
+		if !a.o.ifFilled {
+			a.outf("retro-issues: nothing to file: no delta row without an issue\n")
+		}
+		return ExitOK, true
+	}
+	var missing string
+	switch {
+	case a.s.Env("RETRO_ISSUES_NO_AUTO") != "":
+		missing = "RETRO_ISSUES_NO_AUTO is set"
+	case !denylistFound:
+		missing = "no client denylist ($NIAGARA_CLIENT_DENYLIST, default ~/.config/niagara-private/client-denylist.txt)"
+	default:
+		if _, err := a.run([]string{"auth", "status"}, ""); err != nil {
+			missing = "gh is not available or not authenticated (gh auth login)"
+		}
+	}
+	if missing == "" {
+		return ExitOK, false
+	}
+	a.outf("retro-issues: not filed: %s; later run: %s\n", missing, a.laterCmd())
+	return ExitOK, true
+}
