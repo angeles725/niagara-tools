@@ -849,8 +849,11 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
 - **Operator manual screenshots come from a headless pipeline, not by hand:** headless Chromium does not submit the
   form login, so open the session with HTTP basic auth (or a session cookie taken from one login) and pass it to the
   browser; open each equipment view by its station path, crop with Chromium screenshot clips, and print the manual
-  to PDF with an outline (headings become bookmarks). The kit has no tool for it yet (candidate name
-  `manual-shots`); keep the script beside the module and its view list in one file. `[ev: issue #986]`
+  to PDF with an outline (headings become bookmarks). `toolbelt/manual-shots.sh <spec>` takes every
+  manual screenshot from one spec file kept beside the module (`rc <dir>` or `base <url>`, then one
+  `shot <name> <path>` line per page or state, `size=`/`budget=` per shot) through `toolbelt/preview-shot.sh`;
+  `--only <name>` retakes one shot. A page behind a login is shot through `--rc` (the dashboard preview); crop
+  and PDF steps stay in the module's own script. `[ev: issue #986]` `[ev: issue #1374]`
 - **Every UI label a manual quotes exists in the UI:** `lint-manual-labels.sh` WARNs on a miss.
 - **A translated lexicon ships as its own jar:** the Lexicon Module Builder makes an extra module installed beside
   the base module (the base jar is unchanged). `[ev: corpus B1418 §1418.1]`

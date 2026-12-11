@@ -305,6 +305,9 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
   (issue #1126)
 
 ## 4. Build — the ONLY valid build
+  An operator manual's screenshots come from one spec file: `toolbelt/manual-shots.sh [--out DIR] [--rc DIR | --base
+  URL] [--only NAME]... [--dry-run] <spec>` runs `preview-shot.sh` once per shot and names each failed shot (exit 1
+  after the others). `[ev: retro client-e-dashboard-live-check Δ9]`
 - **ONE command does everything:** `toolbelt/build.sh <module-root=GROUP dir> <MOD> [niagara_home]` chains all four
   steps automatically: preflight (§0.b env checks) → gradle clean + slotomatic + jar → verify gate → report-module
   punch-list. It also runs the build-location WARN (§4.c) and the deployed-baseline drift gate (§4.c) around the gradle
