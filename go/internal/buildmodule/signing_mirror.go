@@ -15,7 +15,7 @@ import (
 // A --gradle-prop niagaraSigningProfile=<file> names the profile directly, so the plugin signs with that
 // file's key whatever user.home is: no warning then (seen live: the jar carried the profile's key, #1096).
 func (b *build) warnMirrorSigning() {
-	if modjar.IsMirror(b.home) && !b.namesSigningProfile() {
+	if modjar.IsMirror(b.home) && !b.namesSigningProfile() && !b.opt.userProfile {
 		b.warn(msgMirrorSigning, b.home, b.home)
 	}
 }

@@ -11,6 +11,12 @@ import (
 // repository pinned, --no-daemon) [ev: retro r8-mirror-userhome Δ1]. A value JAVA_TOOL_OPTIONS would carry
 // with whitespace is refused (exit 33). [ev: retro r8-buildsh-316-308]
 func (b *build) isolateMirror() int {
+	if b.opt.userProfile {
+		// --sign-with-user-profile: the same gradle tasks under the real HOME, so the plugin signs with the
+		// user's own profile; nothing of it is read or printed here. [ev: retro client-e-dashboard-live-check Δ28]
+		b.say(msgUserProfile)
+		return proceed
+	}
 	iso, err := gradleenv.Isolate(b.home, b.s.Env)
 	var blank *gradleenv.BlankError
 	switch {
