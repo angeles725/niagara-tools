@@ -670,6 +670,21 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
 - **A cursor returns the SAME record object each pass:** keep a record with `newCopy()`, never the reference.
   `[CERT-doc]` `devguide history.txt:34,155`. `[ev: retro client-e-dashboard-live-check Δ23]`
 
+## 3D device models — source and variant of a third-party model `[ev: retro wymx-planta3-module Δ10]`
+- **Each third-party device drawn in the viewer records where its shape came from, in a comment at its builder:** the
+  source (manual or datasheet title, revision, the figure numbers the shape was read from) and the exact model
+  variant drawn, spelled as the source prints it. A builder with no such comment is a review finding.
+- **A model whose real dimensions the source does not give is marked `approximate` in that comment,** with what was
+  assumed (a proportion read off a figure, a typical size); a measured dimension names the table or figure it came
+  from. The reader of a screenshot then knows which proportions to trust.
+- **Check the variant name against the installed unit before drawing:** take the variant from the installed unit's
+  nameplate, the site's bill of materials or the manual the site uses, not from the family name. A generic unit drawn
+  and named `R3p` where the installed variant was `R03p` shipped, and the user caught it against the manual figure.
+  When the variant cannot be confirmed, write `variant: unconfirmed` in the comment and in the reply, and draw no
+  detail that differs between variants.
+- **The commissioning checklist and the review carry the same two questions:** where does each model's shape come
+  from, and is it the variant that is installed.
+
 ## Plano overlay
 - **The frame must carry EXACTLY ONE `aspect-ratio` declaration, equal to `IMG_W/IMG_H` — and the fix for a stale one is to DELETE it, never to shadow it:** the zone overlay aligns only when four values agree with the plano image (the `#plano` image, `IMG_W/IMG_H`, the zones `viewBox`, and the frame `aspect-ratio`); a leftover `.frame{aspect-ratio:1247/771}` masked by a higher-specificity `#frame` rule silently returns the offset if the id is renamed. Treat the four as one atomic unit; check `grep -c 'aspect-ratio'` for the plano frame == 1. [ev: retro dashboardpan-hmi-touch-ux Δ9] `[ev: corpus B797 §797.1, §797.2]`
 - **Fix a label/polygon-centroid collision with an optional per-room `lbl:[x,y]` (in %) override, not by re-drawing geometry:** adjacent or concave rooms get near-identical centroids; `cu.lbl ? cu.lbl : centroid` is minimal and reversible. [ev: retro dashboardpan-5rooms #5]
