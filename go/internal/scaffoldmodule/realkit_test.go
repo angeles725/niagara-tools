@@ -48,7 +48,8 @@ func TestRealKitRoundTrip(t *testing.T) {
 			_, inFixture := want[rel]
 			if typ == "dashboard" {
 				// The login overlay (templates/dashboard-login, pinned by TestLoginOverlay and
-				// tests/scaffold-module-login.bats) adds files to -rt and inserts lines into five fixture files:
+				// tests/scaffold-module-login.bats; it carries the setup files of the autoSetup slot too) adds files
+				// to -rt and inserts lines into five fixture files:
 				// a new file is the overlay's, an inserted-into file keeps every fixture line in its order.
 				if !inFixture && isLoginFile(rel) || inFixture && keepsEveryLine(want[rel], content) {
 					delete(want, rel)
@@ -90,9 +91,11 @@ func TestEmittedMapDeclaresTheTypesKind(t *testing.T) {
 	}
 }
 
-// isLoginFile: a file of the login overlay in the dashboard's -rt part (the module's own name, MinimalDash).
+// isLoginFile: a file of the login overlay in the dashboard's -rt part (the module's own name, MinimalDash): the
+// login package, the asset prefix, the service and the setup package its autoSetup slot runs.
 func isLoginFile(rel string) bool {
-	return strings.Contains(rel, "/login/") || strings.Contains(rel, "-login/") || strings.HasSuffix(rel, "/BMinimalDashService.java")
+	return strings.Contains(rel, "/login/") || strings.Contains(rel, "-login/") || strings.Contains(rel, "/setup/") ||
+		strings.HasSuffix(rel, "/BMinimalDashService.java")
 }
 
 // keepsEveryLine: every line of want is in got, in the same order (got may hold more).

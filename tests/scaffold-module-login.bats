@@ -30,7 +30,7 @@ login_scaffold() {
 @test "TC-LG2: logic, driver and library modules get no login files" {
   for t in logic driver library; do
     login_scaffold "$t"
-    run find "$RT" \( -path '*/login' -o -name 'BColdBoxService.java' -o -path '*/rc/coldbox-login' \)
+    run find "$RT" \( -path '*/login' -o -path '*/setup' -o -name 'BColdBoxService.java' -o -path '*/rc/coldbox-login' \)
     [ -z "$output" ] || { echo "$t: $output"; false; }
   done
 }
@@ -38,7 +38,8 @@ login_scaffold() {
 @test "TC-LG3: the emitted login carries no template token and no fixture name" {
   login_scaffold dashboard
   run grep -rIlE 'ModuleA|modulea|com\.example|@[A-Z_]+@|Angeles|MinimalDash' \
-    "$P/login" "$P/BColdBoxService.java" "$RT/srcTest/test/com/acme/ColdBox/login" "$RT/src/rc/coldbox-login"
+    "$P/login" "$P/setup" "$P/BColdBoxService.java" "$RT/srcTest/test/com/acme/ColdBox/login" \
+    "$RT/srcTest/test/com/acme/ColdBox/setup" "$RT/src/rc/coldbox-login"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
 
@@ -99,6 +100,8 @@ login_scaffold() {
   grep -q 'api(":web-rt")' "$RT/ColdBox-rt.gradle.kts"
   grep -q 'include("coldbox-login/\*\*")' "$RT/ColdBox-rt.gradle.kts"
   grep -q '^applyLogin=' "$RT/module.lexicon"
+  grep -q '^autoSetup=Auto Setup$' "$RT/module.lexicon"
+  grep -q 'api(":alarm-rt")' "$RT/ColdBox-rt.gradle.kts"
   # the ux part is untouched by the login: no login file lands there
   run find "$OUT/dashboard/ColdBox/ColdBox/ColdBox-ux" -ipath '*login*'
   [ -z "$output" ]
@@ -135,4 +138,76 @@ login_scaffold() {
   run "$KIT/toolbelt/run-pure-test.sh" "$RT" com.acme.ColdBox.login.model.TypeInitOrderTest
   [ "$status" -eq 1 ]
   [[ "$output" == *"INSTANCE declared after TYPE"* ]]
+}
+
+@test "TC-LG12: --type dashboard emits the autoSetup files (activator, pure rules, grid, their tests); no other type does" {
+  # Named mutation: drop the setup/ directory from templates/dashboard-login/files -> every file below is missing.
+  login_scaffold dashboard
+  for f in setup/AutoSetupActivator.java setup/model/AutoSetup.java setup/model/WsGrid.java; do
+    [ -f "$P/$f" ] || { echo "missing src/$f"; false; }
+  done
+  for f in AutoSetupTest WsGridTest; do
+    [ -f "$RT/srcTest/test/com/acme/ColdBox/setup/model/$f.java" ] || { echo "missing $f"; false; }
+  done
+}
+
+@test "TC-LG13: the service has a boolean autoSetup slot (default true); stationStarted runs the activator guarded and one save covers login and setup" {
+  # Named mutation: call AutoSetupActivator.apply(this) outside LoginActivation.guarded -> the guarded grep fails.
+  login_scaffold dashboard
+  S="$P/BColdBoxService.java"
+  grep -q 'name = "autoSetup"' "$S"
+  run awk '/name = "autoSetup"/ { f = 1 } f && /type = "boolean"/ { t = 1 } f && /defaultValue = "true"/ { d = 1 } END { exit !(t && d) }' "$S"
+  [ "$status" -eq 0 ]
+  grep -q 'import com.acme.ColdBox.setup.AutoSetupActivator;' "$S"
+  grep -q 'LoginActivation.guarded(LOG,' "$S"
+  grep -q 'AutoSetupActivator.apply(this)' "$S"
+  # the login result and the setup result are both computed, then one decision schedules the single save
+  [ "$(grep -c 'scheduleLoginSave();' "$S")" -eq 1 ]
+  grep -qE 'if \(login \|\| setup\) scheduleLoginSave\(\);' "$S"
+}
+
+@test "TC-LG14: the activator's steps are guarded apart, never destructive, and use the module's own neutral names" {
+  login_scaffold dashboard
+  A="$P/setup/AutoSetupActivator.java"
+  M="$P/setup/model/AutoSetup.java"
+  [ "$(grep -c 'LoginActivation.guarded(' "$A")" -eq 3 ]
+  grep -q 'if (!service.getAutoSetup()) return false;' "$A"
+  grep -q 'if (c.getProperty(WS) != null) return false;' "$A"
+  grep -q 'Sys.getService(BAlarmService.TYPE)' "$A"
+  grep -q 'BAlarmClass.alarm, BAlarmRecipient.routeAlarm' "$A"
+  grep -q '"ConsoleRecipient".equals(r.getType().getTypeName())' "$A"
+  grep -q 'BTypeSpec.make(AutoSetup.SERVLET_TYPE).getResolvedType()' "$A"
+  grep -q 'c.getType().is(type)' "$A"
+  run bash -c "grep -v '^ *\\*' '$A' | grep -n 'getServices'"   # no code line (a comment may name it) uses Sys.getServices
+  [ "$status" -eq 1 ]
+  grep -q 'CLASS_WARNING = "ColdBox_Warning"' "$M"
+  grep -q 'CLASS_ALARM = "ColdBox_Alarm"' "$M"
+  grep -q 'SERVLET_TYPE = "ColdBox:ColdBoxServlet"' "$M"
+  # the servlet type the activator names is the one the -ux part registers
+  grep -q 'name="ColdBoxServlet"' "$OUT/dashboard/ColdBox/ColdBox/ColdBox-ux/module-include.xml"
+}
+
+@test "TC-LG15: the module map lists every setup file, so lint-module-map stays silent (0 FAIL, 0 WARN)" {
+  login_scaffold dashboard
+  M="$OUT/dashboard/ColdBox/ColdBox/MODULE-MAP.md"
+  grep -q '^| auto-setup | rt |' "$M"
+  for f in src/com/acme/ColdBox/setup/AutoSetupActivator.java src/com/acme/ColdBox/setup/model/AutoSetup.java \
+           src/com/acme/ColdBox/setup/model/WsGrid.java srcTest/test/com/acme/ColdBox/setup/model/AutoSetupTest.java \
+           srcTest/test/com/acme/ColdBox/setup/model/WsGridTest.java; do
+    grep -q "ColdBox-rt/$f" "$M" || { echo "not in the map: $f"; false; }
+  done
+  run "$KIT/toolbelt/lint-module-map.sh" "$OUT/dashboard/ColdBox/ColdBox"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [ -z "$output" ] || { echo "$output"; false; }
+}
+
+@test "TC-LG16: the autoSetup pure tests pass (SKIP without javac or junit)" {
+  login_scaffold dashboard
+  command -v javac >/dev/null 2>&1 || skip "no javac on PATH"
+  [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || skip "junit-4.13.2.jar not in ~/.gradle"
+  for c in AutoSetupTest WsGridTest; do
+    run "$KIT/toolbelt/run-pure-test.sh" "$RT" "com.acme.ColdBox.setup.model.$c"
+    [ "$status" -eq 0 ] || { echo "$c: $output"; false; }
+    [[ "$output" == *"OK ("* ]]
+  done
 }

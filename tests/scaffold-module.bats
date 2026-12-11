@@ -87,7 +87,7 @@ fixture_without_markers() {
   run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=MinimalDash-rt --exclude=MODULE-MAP.md "$OUT/MinimalDash" "$FIXTURE_DASH"
   [ "$status" -eq 0 ]
   R=MinimalDash-rt
-  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=login --exclude=rc --exclude=BMinimalDashService.java \
+  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=login --exclude=setup --exclude=rc --exclude=BMinimalDashService.java \
     --exclude=module-include.xml --exclude=module.palette --exclude=module.lexicon --exclude=MinimalDash-rt.gradle.kts \
     "$OUT/MinimalDash/MinimalDash/$R" "$FIXTURE_DASH/MinimalDash/$R"
   [ "$status" -eq 0 ]
