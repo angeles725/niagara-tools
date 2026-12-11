@@ -623,7 +623,9 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   jar, schema-risk with no `<artifact>/.deploy-baseline`) as verdict `INCOMPLETE (module)`, exit 4, never CLEAN, and
   a run that also has a FAIL reads `ISSUES (+INCOMPLETE (module))` (exit 1), so clearing the FAILs never reveals the
   skipped floor late. A member that could not run (an ERROR row: a missing tool) reads `INCOMPLETE (environment)`,
-  both causes are listed together when both hold, and the exit codes do not change `[ev: issue 1116]`
+  both causes are listed together when both hold, and the exit codes do not change; its punch-list row names the
+  member's first output line as the reason (the missing tool) `[ev: issue 1116]`
+  `[ev: retro client-e-dashboard-live-check Δ31]`
   `[ev: retro r10-client-gate-retro Δ4]` — `build.sh` maps it to exit 53
   (`build.sh --schema-baseline-ref <deployed-ref>` extracts the baseline for the run, build-verify.md § Schema-risk
   deploy workflow; `build.sh --target <name>` reads the ref from the `<target> <MOD>@<vendorVersion>=<commit>` line of
@@ -757,7 +759,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     from the operator env file; `--expect-release D` compares the measured release with D and refuses D under 3 s,
     because Clock tickets can be ~3 s late, so never rely on sub-3 s accuracy) and `go/bin/n4call` for the MCP
     server (`go/cmd/mcp-n4/n4call`). Throwaway Python written for a live check counts as a kit gap: write the Go
-    tool or file a ticket. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ27 Δ34]`
+    tool or file a ticket. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ27]` `[ev: retro client-e-dashboard-live-check Δ34]`
   - **A BQL predicate a tool ships carries its live-check note.** A BQL where-clause naming a field the station does not
     resolve is an empty answer, never an error, and a fake station accepts any string, so no offline test can tell a
     predicate the station understands from one it silently drops (`status.ok = false` matched nothing on a live 4.14
@@ -1482,7 +1484,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `new-retro.sh` refuses a module with no envelope on `origin/main` (`no build-state.v1 section for module ...`),
   so the module cannot get a retro, and an envelope left on an unpushed branch is lost. `[ev: issue #986]`
   The pre-deploy gates above still apply to a production station. `[ev: code go/internal/ngdeploy/usage.txt]`
-  `[ev: retro build-kit-bench-session Δ13]`
+  `[ev: retro build-kit-bench-session Δ13]` `[ev: retro client-e-dashboard-live-check Δ11]`
 - **Removing a module again:** first take its components out of the station and save it (a station whose `.bog` still
   holds types of a module that is gone reports them at load, `[sys.registry] Missing class`, § 6.a step 2); stop the
   station; delete the module's jars from its `modules/` directory (the `undo:` line of the deploy names them); start the
@@ -1640,7 +1642,7 @@ control/status parity, or whether the station actually controls the plant correc
     `--run --station NAME=URL --i-own-this-station NAME --env-file FILE` makes the fixture through mcp-n4
     (`go/bin/n4call`), runs the checks, rolls the fixture back in a trap (on failure and interruption too, newest
     batch first) and fails unless the end state equals the start state. It has not yet run against a live
-    station. `[ev: issue #986]` `[ev: issue #1366]` `[ev: issue #1368]`
+    station. `[ev: issue #986]` `[ev: issue #1366]` `[ev: issue #1368]` `[ev: retro client-e-dashboard-live-check Δ13]`
 
 **The kit — not the operator — owns the watchdog role.** Run
 `toolbelt/commissioning-verify.sh <module-root> [--bog <config.bog>] [--module <MOD>] [--values-owed <file>] [--wiring-map <file>] [--strict]`
@@ -1847,8 +1849,9 @@ disabled. A Spyder is not done until its state is read back:
 - **Installed-skill drift (close gate):** run **`scripts/check-skill-drift.sh`** (read-only; `--skill <name>`,
   `--home <dir>`). A FAIL means the launcher an agent actually follows (`~/.claude/skills/<skill>/SKILL.md`) differs
   from the tracked `skill/SKILL.md` — the session is not closed until `scripts/install-skill.sh --force` restores
-  parity. It is a session-close check, not a CI step (CI has no installed skill).
-  `[ev: retro client-source-of-truth Δ3]`
+  parity. It is a session-close check, not a CI step (CI has no installed skill). `scripts/install-skill.sh --check`
+  checks every skill in every harness at once; run it from the session-start hook too, so drift warns before the
+  first tool call. `[ev: retro client-source-of-truth Δ3]` `[ev: retro client-e-dashboard-live-check Δ35]`
 - **Source of truth moved?** If the authoritative checkout, branch or commit of a module changed this session, update
   its `source_of_truth` field in `BUILD-STATE.src.md` (its module envelope) in the same close — never only in session
   memory. `[ev: retro client-source-of-truth Δ2]`
