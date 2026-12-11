@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # new-retro.sh — Atomic retro stub writer for the build-n4-module kit.
 #
-# Usage: new-retro.sh <module|kit> <slug> [--date YYYY-MM-DD] [--deltas N]
+# Usage: new-retro.sh <module|kit> <slug> [--date YYYY-MM-DD] [--deltas N] [--no-issues]
 #   <slug>: [A-Za-z0-9][A-Za-z0-9._-]+, at least 6 chars, checked whole (the bash glob checked only the first 6)
 #   --date: a calendar date spelled YYYY-MM-DD (default today) · --deltas: an integer from 0 to 99, decimal digits (default 0);
 #   any other value is a usage error, exit 3 (the bash accepted any value)
+#   --no-issues: skip the hand-off to `retro-issues.sh --auto --if-filled` below (CONTRIBUTING.md § 6.3); the same
+#   hand-off is skipped, with one line naming the command to run later, when RETRO_ISSUES_NO_AUTO is set
 #
 # Resolves the kit root from $KIT (env) → first positional arg if it is a directory
 # with a retros/ dir → this script's ../ (unresolved: a symlinked toolbelt copy names its own parent) → cwd.
@@ -26,6 +28,10 @@
 #   retro    PASS  <file>  written
 #   index    PASS  <file>  regenerated
 #   envelope  PASS  BUILD-STATE.src.md  retro_pending: true      (or "retro_pending: already true", file untouched)
+# After the three rows, `retro-issues.sh --auto --if-filled <the retro>` runs: a fresh stub has no filled delta row, so it
+# prints nothing; a retro that already holds rows is filed (`--apply --write-back`) when gh is authenticated and the client
+# denylist exists, otherwise ONE line names what is missing and the command to run later. A failure there never changes
+# this script's exit code (the retro is already written); fill the stub, then run `retro-issues.sh --auto <retro>`.
 # No build-state.v1 section for the module, or one without a retro_pending line, is exit 3 before anything is written.
 #
 # Exit codes: 0 ok · 1 index regeneration failed (nothing landed) · 3 usage/env/file-already-exists (K20),

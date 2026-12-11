@@ -40,13 +40,13 @@ func Main(args []string, s cli.Stdio) int {
 // Command is new-retro with today as the source of the default --date.
 func Command(today func() string) cli.Main {
 	return func(args []string, s cli.Stdio) int {
-		root, args := kitRoot(args, s)
+		root, args, noIssues := kitRootAndFlags(args, s)
 		r, msg := parse(args, today)
 		if msg != "" {
 			fmt.Fprint(s.Err, msg)
 			return ExitUsage
 		}
-		return r.write(root, s)
+		return r.writeAndFile(root, s, !noIssues)
 	}
 }
 
