@@ -27,12 +27,14 @@ type pulseRun struct {
 func runPulse(args []string, s cli.Stdio) int {
 	var c common
 	var press, observe, body string
+	var expect time.Duration
 	var fields stringList
 	fs := flag.NewFlagSet("pulse", flag.ContinueOnError)
 	c.register(fs)
 	fs.StringVar(&press, "press", "", "URL to POST")
 	fs.StringVar(&body, "press-body", "{}", "JSON body of the press")
 	fs.StringVar(&observe, "observe", "", "URL to GET and watch")
+	fs.DurationVar(&expect, "expect-release", 0, "release time the caller expects (at least 3s; reported against the measured one)")
 	fs.Var(&fields, "field", "dot path of a field to watch (repeatable)")
 	if code, done := parse(fs, args, s); done {
 		return code
@@ -44,6 +46,12 @@ func runPulse(args []string, s cli.Stdio) int {
 	}
 	if len(fields) == 0 {
 		return usageErr(s, "at least one --field is required")
+	}
+	if expect != 0 && expect < minExpect {
+		return usageErr(s, "--expect-release %s is below %s: Clock tickets can be ~3 s late, so a shorter expectation cannot be told from a late ticket", expect, minExpect)
+	}
+	if expect > c.duration {
+		return usageErr(s, "--expect-release %s is beyond --duration %s: the release could not be seen", expect, c.duration)
 	}
 	if !json.Valid([]byte(body)) {
 		return usageErr(s, "--press-body is not valid JSON")
@@ -76,6 +84,9 @@ func runPulse(args []string, s cli.Stdio) int {
 	})
 	if released >= 0 {
 		fmt.Fprintf(s.Out, "released after %d ms (%d reads, slowest %s)\n", released.Milliseconds(), r.reads, ms(r.slowest))
+		if expect > 0 {
+			fmt.Fprintln(s.Out, expectLine(expect, released))
+		}
 		return ExitOK
 	}
 	fmt.Fprintf(s.Out, "not released within %s (%d reads, slowest %s)\n", c.duration, r.reads, ms(r.slowest))
@@ -86,6 +97,21 @@ func runPulse(args []string, s cli.Stdio) int {
 		fmt.Fprintf(s.Out, "  not back at baseline: %s\n", list)
 	}
 	return ExitNotReleased
+}
+
+// minExpect is the shortest release a pulse check may expect: Clock tickets are sometimes ~3 s late.
+const minExpect = 3 * time.Second
+
+// expectLine compares the measured release with the expected one.
+func expectLine(expect, got time.Duration) string {
+	d := got - expect
+	switch {
+	case d > 0:
+		return fmt.Sprintf("expected %s: %d ms late", expect, d.Milliseconds())
+	case d < 0:
+		return fmt.Sprintf("expected %s: %d ms early", expect, -d.Milliseconds())
+	}
+	return fmt.Sprintf("expected %s: on time", expect)
 }
 
 // baseline records the first read; false when it is not JSON.

@@ -141,11 +141,13 @@ func TestPulseUsageErrors(t *testing.T) {
 	base := "http://127.0.0.1:1"
 	env := writeEnv(t, creds)
 	for name, args := range map[string][]string{
-		"no field":   {"pulse", "--press", base + "/p", "--observe", base + "/o", "--env-file", env},
-		"no observe": {"pulse", "--press", base + "/p", "--field", "a", "--env-file", env},
-		"no press":   {"pulse", "--observe", base + "/o", "--field", "a", "--env-file", env},
-		"bad body":   {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--press-body", "{nope"},
-		"rate cap":   {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--rate", "9"},
+		"no field":          {"pulse", "--press", base + "/p", "--observe", base + "/o", "--env-file", env},
+		"no observe":        {"pulse", "--press", base + "/p", "--field", "a", "--env-file", env},
+		"no press":          {"pulse", "--observe", base + "/o", "--field", "a", "--env-file", env},
+		"bad body":          {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--press-body", "{nope"},
+		"rate cap":          {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--rate", "9"},
+		"expect under 3s":   {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--expect-release", "2s"},
+		"expect > duration": {"pulse", "--press", base + "/p", "--observe", base + "/o", "--field", "a", "--env-file", env, "--expect-release", "20s", "--duration", "10s"},
 	} {
 		if code, _, errs := run(args...); code != ExitUsage || errs == "" {
 			t.Errorf("%s: code %d err %q, want a usage error", name, code, errs)
@@ -161,6 +163,21 @@ func TestFieldPath(t *testing.T) {
 	for path, want := range map[string]string{"a.b.0.c": "1.50", "a.b.1": "true", "s": `"x"`, "n": "null", "a.x": absent, "a.b.9": absent, "s.q": absent} {
 		if got := render(doc, path); got != want {
 			t.Errorf("%s = %s, want %s", path, got, want)
+		}
+	}
+}
+
+func TestExpectLine(t *testing.T) {
+	for _, c := range []struct {
+		got  time.Duration
+		want string
+	}{
+		{3*time.Second + 400*time.Millisecond, "expected 3s: 400 ms late"},
+		{2900 * time.Millisecond, "expected 3s: 100 ms early"},
+		{3 * time.Second, "expected 3s: on time"},
+	} {
+		if got := expectLine(3*time.Second, c.got); got != c.want {
+			t.Errorf("expectLine(%s) = %q, want %q", c.got, got, c.want)
 		}
 	}
 }
