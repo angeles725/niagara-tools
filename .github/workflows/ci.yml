@@ -304,6 +304,11 @@ jobs:
       - name: gen-retro-index --check (every retro header generates its INDEX row — fails closed)
         run: bash build-n4-module-kit/toolbelt/gen-retro-index.sh --check
 
+      # The server-side lock of CONTRIBUTING.md § 6.3: the filing runs locally (gh + the private denylist), CI only proves it
+      # ran. Offline by design: no gh, no denylist. Checks the pending retros; a folded retro is the fold audit's.
+      - name: retro-issues --check-unlinked (every kit delta row of a pending retro has its #N or is APPLIED/DISMISSED — fails closed)
+        run: bash build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked all
+
       - name: gen-build-state --check (every ledger.d/ fragment + BUILD-STATE.src.md generates BUILD-STATE.md — fails closed)
         run: bash build-n4-module-kit/toolbelt/gen-build-state.sh --check
 
