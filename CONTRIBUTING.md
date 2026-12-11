@@ -392,7 +392,7 @@ build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked [<retro.md>...|all
   --if-filled` (skip it with `new-retro.sh ... --no-issues`). `--auto` files with `--apply --write-back` only when
   `gh` is authenticated and the denylist exists; otherwise it files nothing and prints ONE line naming what is missing
   and the exact command to run later (`retro-issues: not filed: <what is missing>; later run: retro-issues.sh --apply
-  --write-back <retro>`, exit 0, never silent). `RETRO_ISSUES_NO_AUTO=1` opts out the same way. A fresh stub holds no
+  --write-back <retro>`, exit 0, never silent). Any non-empty `RETRO_ISSUES_NO_AUTO` (`1`, but also `0` or `no`) opts out the same way. A fresh stub holds no
   filled row (its `<placeholder>` rows are never filed), so `--if-filled` keeps it silent: **after filling the stub, run
   `retro-issues.sh --auto <retro>`** (a hook-less flow has no later trigger; the CI lock below catches a forgotten
   run). The denylist and `gh` credentials stay on the machine: CI never sees them.

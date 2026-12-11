@@ -9,7 +9,7 @@ import (
 
 // noIssuesFlag opts a run out of the hand-off to retro-issues. The usage line stays as the goldens recorded from the bash
 // script pin it, so the flag is documented in the toolbelt/new-retro.sh header. The RETRO_ISSUES_NO_AUTO environment
-// variable opts out of the filing itself, for every caller of retro-issues --auto.
+// variable (any non-empty value) opts out of the filing itself, for every caller of retro-issues --auto.
 const noIssuesFlag = "--no-issues"
 
 // autoIssues hands the written retro to retro-issues --auto --if-filled (CONTRIBUTING.md § 6.3); a test swaps it.

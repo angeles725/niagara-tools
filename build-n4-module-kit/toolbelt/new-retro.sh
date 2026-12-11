@@ -5,8 +5,9 @@
 #   <slug>: [A-Za-z0-9][A-Za-z0-9._-]+, at least 6 chars, checked whole (the bash glob checked only the first 6)
 #   --date: a calendar date spelled YYYY-MM-DD (default today) · --deltas: an integer from 0 to 99, decimal digits (default 0);
 #   any other value is a usage error, exit 3 (the bash accepted any value)
-#   --no-issues: skip the hand-off to `retro-issues.sh --auto --if-filled` below (CONTRIBUTING.md § 6.3); the same
-#   hand-off is skipped, with one line naming the command to run later, when RETRO_ISSUES_NO_AUTO is set
+#   --no-issues: skip the hand-off to `retro-issues.sh --auto --if-filled` below (CONTRIBUTING.md § 6.3). Any non-empty
+#   RETRO_ISSUES_NO_AUTO opts the filing out too: a fresh stub still prints nothing (it has no row to file); a retro that
+#   already holds rows prints ONE line naming the command to run later
 #
 # Resolves the kit root from $KIT (env) → first positional arg if it is a directory
 # with a retros/ dir → this script's ../ (unresolved: a symlinked toolbelt copy names its own parent) → cwd.

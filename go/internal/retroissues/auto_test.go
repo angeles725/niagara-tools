@@ -166,3 +166,15 @@ func TestOnlyTheExactStubTextIsAPlaceholder(t *testing.T) {
 		t.Errorf("a real row that is one <...> token was skipped:\n%s", out)
 	}
 }
+
+// RETRO_ISSUES_NO_AUTO opts out for any non-empty value (the docs say so), not only for "1"; an empty value does not.
+func TestAutoOptOutIsAnyNonEmptyValue(t *testing.T) {
+	for value, optedOut := range map[string]bool{"1": true, "0": true, "no": true, "": false} {
+		e, p := autoEnv(t)
+		e.env = map[string]string{"RETRO_ISSUES_NO_AUTO": value}
+		code, out, _ := e.run("--auto", p)
+		if got := strings.Contains(out, "RETRO_ISSUES_NO_AUTO is set"); code != 0 || got != optedOut || (optedOut && e.gh.called("issue create") != 0) || (!optedOut && e.gh.called("issue create") != 1) {
+			t.Errorf("value %q: exit %d, opted out %v, want %v\n%s", value, code, got, optedOut, out)
+		}
+	}
+}

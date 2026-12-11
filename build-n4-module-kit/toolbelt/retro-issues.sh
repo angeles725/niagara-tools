@@ -12,7 +12,7 @@
 #   A retro outside the kit needs --alias <stem>=<ALIAS> so its stem never reaches GitHub.
 #   --auto is --apply --write-back for the moment a retro is filled in: it files only when gh is authenticated and the
 #   denylist exists; otherwise it files nothing and prints ONE line naming what is missing and the exact command to run
-#   later (exit 0, never silent). RETRO_ISSUES_NO_AUTO=1 opts out the same way. --if-filled keeps it silent when the retro
+#   later (exit 0, never silent). Any non-empty RETRO_ISSUES_NO_AUTO (1, but also 0 or no) opts out the same way. --if-filled keeps it silent when the retro
 #   has no delta row without an issue (a fresh new-retro stub; its <placeholder> rows are never filed). new-retro.sh runs
 #   `--auto --if-filled` on the stub it writes (skip it with new-retro.sh --no-issues).
 #   --check-unlinked needs no gh and no denylist (CI runs it): it lists every kit delta row (the rows the filer would
