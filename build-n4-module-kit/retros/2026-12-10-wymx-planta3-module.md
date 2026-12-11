@@ -1,10 +1,10 @@
 <!-- review-status: pending -->
 <!-- module: WymxPlanta3 -->
-<!-- deltas: 8 -->
+<!-- deltas: 10 -->
 # 2026-12-10 · WymxPlanta3 · wymx-planta3-module
 
 **Session**: Packaged a client 3D dashboard as WymxPlanta3 (4.15, -rt/-ux/-doc), using the scaffold, five gentle-ai-worker tasks and one read-only design shard. Not deployed.
-**Delta count**: 8
+**Delta count**: 10
 
 ## What happened
 The client wanted the prototype 3D dashboard (a client plant: 10 transmitters, 5 gateways) as a signed Niagara 4.15 module with live station data. It also needed the client login inside the module, real alarms with acknowledgement, histories and station-stored limits.
@@ -42,6 +42,9 @@ the user confirmed the dashboard, alarm classes and wire sheet on the station.
 - Build t8: `lint-duplicate-helper` WARN, `alarmService()` in rt AutoSetupActivator and ux StationAccess (ux could call a public rt helper). `[ev: /tmp/wymx-build-t8.log]`
 - `new-retro.sh` refused (exit 3) until a `build-state.v1` envelope for the module was hand-added to `BUILD-STATE.src.md`. Nothing in the scaffold or build path creates it. Not a delta: this is the documented hand-kept part.
 
+- 2026-12-11 device-model rework (client commit 1252178): the generic particle-counter model was redrawn from the vendor manual figures. Checking it took a hand-rolled harness (`python3 -I -m http.server` over a symlink to the ux `src/rc`, a `preview.html?v=<device>` page that builds one device, Chrome headless with swiftshader) because `toolbelt/preview-shot.sh --serve` shoots a whole dashboard page and the dashboard type names no way to render one device model alone. `[ev: client 1252178; /tmp/apx-prev/preview.html]`
+- Same session: the first model was a generic unit whose name ("R3p") did not match the installed variant ("R03p"); the user caught it against the manual figure. No source or variant was recorded for the model. `[ev: client 1252178]`
+
 ## Proposed kit deltas (propose-never-apply)
 <!-- every kit/mcp-n4 delta becomes a GitHub issue: toolbelt/retro-issues.sh --apply --write-back <this retro> appends its #N to the row (CONTRIBUTING.md § 6.3) -->
 | Δ | Delta | Target file / § | Token |
@@ -54,6 +57,8 @@ the user confirmed the dashboard, alarm classes and wire sheet on the station.
 | Δ6 | Dashboard type: the scaffolded service gets an `autoSetup` slot (default true) that, at `stationStarted()`, adds what the dashboard needs and is missing, never changing what exists: the -ux servlet (type resolved by name, the rt part cannot import ux), the alarm classes the points name (routed alarm→routeAlarm to the ConsoleRecipient), and a WsGrid position for its frozen children; then saves the station. Template: WymxPlanta3 `AutoSetupActivator` + pure `model/AutoSetup` with tests. Without it a first install answers 404 and loses alarms to defaultAlarmClass | `types/dashboard.md` § Commissioning; `templates/` dashboard scaffold (`scaffold-module.sh --type dashboard`) | `[ev: fc7ed69, e015411, station test 2026-12-10]` |
 | Δ7 | Doctrine: to find instances of a service type (a BWebServlet is a BAbstractService) do not trust `Sys.getServices(type)`: an instance placed outside the service container is not registered and is not returned. Walk the component tree (or BQL) before adding one; a duplicate servlet takes the same mount and the survivor only mounts at the next start | `types/logic-authoring.md` § services; `types/dashboard.md` § servlet | `[ev: e015411]` |
 | Δ8 | Dashboard checklist / manual template: state where the servlet goes (`Services`, next to the module service, one instance) and that a servlet added, moved or deleted in a running station only (re)mounts its path at the next station start | `types/dashboard.md` § Commissioning; `templates/` commissioning.md of the dashboard scaffold | `[ev: user question 2026-12-10 «¿el servlet va dentro del servicio o en Services?»]` |
+| Δ9 | Dashboard type § 3D device models: give a single-device render path for a reviewed model change, e.g. `preview-shot.sh --serve <rc> --path '/model.html?device=<id>'` against a scaffolded `model.html` that builds one device from `devices/index.js` on a neutral background, front and three-quarter view, so a model edit is checked without a station and without an ad-hoc HTTP server | `types/dashboard.md` § 3D models; scaffold `-ux/src/rc`; `toolbelt/preview-shot.sh` USAGE | `[ev: client 1252178]` |
+| Δ10 | Dashboard type § 3D device models: each third-party device model records its source (manual, revision, figure numbers) and the exact model variant in a comment at its builder, and a model whose real dimensions the source does not give is marked approximate; the review checks the variant name against the installed unit before drawing | `types/dashboard.md` § 3D models; dashboard checklist | `[ev: client 1252178]` |
 
 ## Lessons
 - A stock `BOutOfRangeAlgorithm.highLimit` is not OPERATOR-writable. Dashboard-editable limits belong in OPERATOR slots on the point, copied into the stock extension.
