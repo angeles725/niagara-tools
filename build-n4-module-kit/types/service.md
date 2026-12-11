@@ -70,6 +70,14 @@ public final class BFooService extends BAbstractService {
 - `Sys.getService(BFooService.TYPE)` returns the **first-registered** instance and throws `ServiceNotFoundException`
   when none is registered; `Sys.getServices(Type)` returns all. A duplicate is not rejected at registration: without
   `BIRestrictedComponent`, a second instance is silently never returned by `getService`. `[ev: corpus B757 §757.2]`
+- **Do not count instances with `Sys.getServices(Type)` before adding one (a `BWebServlet` is a `BAbstractService`
+  too):** it returns only the instances that are registered, and an instance placed outside the service container, for
+  example a servlet a user dropped inside the module's own service, is not registered and is not returned. A
+  first-run setup that trusted it added a second servlet under `Services`; the two take the same mount path, and after
+  the first was deleted the path stayed 404 until a station restart. Walk the component tree (or run a BQL query)
+  for the type before adding, and add only when none is found anywhere. Observed on 4.15.6.20 through the module's own
+  setup code; the framework cause is not read, so the rule is the walk, not a claim about registration.
+  `[ev: retro wymx-planta3-module Δ7]`
 - **A caller must survive the service being absent.** The station may not have it (never added, removed, module not
   installed): catch `ServiceNotFoundException`, surface a config fault on the caller, and look it up again later;
   never cache the reference past the caller's `stopped()` `[INFER]`.

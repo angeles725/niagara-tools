@@ -684,6 +684,11 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
 ## Deploy on a JACE
 - **Never set a raw servlet path as a User's Home Page on a JACE:** `/dashboardpan/` is not a valid ORD → `SyntaxException "Missing scheme name"` → `BUser.getHomePage` throws → `AuthenticationException: Login Failed`. Land the operator with a browser bookmark or a redirect ORD/PX instead. [CERT-live 2026-09-01 · bitácora 5cuartos §9]
 - **Dashboard write access on a JACE is DEPLOY-side config, not code:** `checkCanWrite` is fail-closed and needs `OPERATOR_WRITE` GLOBAL + a non-null Web Profile + a category granting operatorRead on the service; the log line `[<mod>] checkCanWrite:` states the reason (401/403/user-not-found). [ev: bitácora 5cuartos §7-§8]
+- **Code that adds the servlet (a first-run setup) finds existing ones by walking the component tree, not with
+  `Sys.getServices(type)`:** a `BWebServlet` is a `BAbstractService`, and one a user placed inside the module's
+  service rather than under `Services` is not returned by `getServices`, so a count by it adds a second servlet.
+  Two servlets take the same mount path, and the survivor only mounts at the next station start. Walk the tree (or
+  BQL) for the servlet type before adding (`types/service.md` § 3). `[ev: retro wymx-planta3-module Δ7]`
 - **The servlet COMPONENT needs its own enabled flag and read category, not only the service:** `BWebServlet` answers
   410 itself when the servlet component is disabled, and 403 when the user lacks `operatorRead` on the servlet
   component, both before our `doGet`/`doPost` run, so none of our log lines appears. Commissioning puts the servlet
