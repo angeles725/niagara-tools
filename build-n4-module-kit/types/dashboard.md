@@ -37,7 +37,7 @@ Proven end-to-end on DashboardPan (2026-08). A browser dashboard for an HMI, ser
   slot (a setpoint against its low and high limits, a minimum flow against its maximum) reads that partner from
   the station, and with the partner unlinked it is refused `limits-unknown`, fail-closed. A fixture that links only
   the writable under test sees that refusal, which is the design and not a broken write path. Commissioning links
-  the partners with the writable. `[ev: issue #986]`
+  the partners with the writable. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ2]`
 - **A live write check runs against a fixture a script makes and removes, never against hand links:** on a fresh
   station every facade write slot is unlinked, so no write path can be checked. Make one writable test point of each
   kind the facade writes (`control:BooleanWritable`, `NumericWritable`, `EnumWritable`, `StringWritable`) in a
@@ -50,7 +50,7 @@ Proven end-to-end on DashboardPan (2026-08). A browser dashboard for an HMI, ser
   tagged, and the bulk deploy takes one sheet row per equipment with a Slot Path Scope. An unresolved scope
   silently searches the whole station, and a failed bulk link is only a WARN, so open the Template Manager after
   every deploy and check each row. Sources: `TmplUtil.java:236-265` (template-wb) and the guide page
-  `Templates/ManagingIOLinks`. `[ev: issue #986]`
+  `Templates/ManagingIOLinks`. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ25]`
 - **Expose operator-runtime config on the HMI; leave commissioning-time enums in Workbench:** setpoints/limits/modes belong on the dashboard, but one-time commissioning choices (staging mode, defrost trigger mode) stay in Workbench unless the operator asks to surface them. [ev: bitácora 5cuartos §11]
 - **A per-instance rearchitect (N children per entity — N evaporators per room, N zones per floor, etc.) MUST ship a `docs/wiring-map.md` commissioning aid before hand-off.** The wiring map lists every facade slot → rt slot pair for both directions: OPERATOR config slots (facade → control) and SUMMARY display slots (control → facade), plus physical mapping / crossing notes. The operator must not hand-derive the crossing. Run `toolbelt/generate-wiring-map.sh <facade-src-dir>` to scaffold the template; fill in the RT-slot and Notes columns before shipping. `[ev: retro live-commissioning-verification-gaps Δ6]` Every link-table row names the internal slot, its **Workbench display name** (the name the operator actually searches the live tree by) and the full ord: the generator fills the display name from the module lexicon (`--lexicon`, default `module.lexicon` beside the src dir; the bare slot key, the only key Workbench reads — see `types/structure.md` § Lexicon key catalogue) and marks a missing key `_(no lexicon key)_`. `[ev: retro panccadia-commissioning-lessons Δ9]` The filled source column is then the expected-links manifest: `toolbelt/obix-link-audit.sh` diffs it against the live links of the facade (read-only oBIX) during commissioning — `BUILD-LOOP.md` §6.b item 1. `[ev: retro panccadia-commissioning-lessons Δ4]`
 - **Before creating any facade→control link, set the facade value to the LIVE control value:** the link pushes the facade's current (default) value into the control slot immediately, so linking a fresh facade overwrites the running setpoint/mode with a type default. Ship a live-values sheet (control slot → current live value → facade slot) with every new facade mirror, and fill each facade slot from it before its link is created. `[ev: retro panccadia-persistent-config-hoa Δ5]`
@@ -173,11 +173,12 @@ Proven end-to-end on DashboardPan (2026-08). A browser dashboard for an HMI, ser
   `set` with a null Context skips that check and the write is not attributed to the user. Pass the caller's
   Context (DWS1b), which gives the station bound and the attribution, and still validate min/max in the module:
   the SPA descriptor and the servlet are the bound the operator sees. `[ev: issue #986]`
+  `[ev: retro client-e-dashboard-live-check Δ7]`
 - **A refused request names its reason; a bare 400 does not:** a missing or malformed parameter (a history
   endpoint called without its `range`) answers the status plus a JSON body `{ok: false, reason: "missing parameter:
   range"}` (the `reason` field of the write confirmation contract below). The SPA shows that text, so a
   commissioner reads "range is required", not "HTTP 400". Test each rejected input for its status AND its named
-  parameter. `[ev: issue #986]`
+  parameter. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ10]`
 - **DWS2 — Pure RBAC test seam `canWrite(boolean)` (HIGH):** extract the auth DECISION as a Baja-free `canWrite(boolean)` / `getRole` / `buildForbiddenJson` seam so write-auth is unit-testable off-station. `DashboardRbacHelper`'s collapsed Baja-only form (no pure `canWrite`) is the anti-pattern; chihuahua's `ChiRbacHelper` ADR D1 is the proven seam. [ev: corpus B763]
 - **A write handler is a station-free plan plus a thin executor, so its order and its rollback are JUnit-testable:** a
   handler that flips a link, releases an `in16` override and rolls back on a refusal in one method has its order
@@ -314,7 +315,7 @@ final class SaveDelayPolicy {
   the operator has. In one live check a first reading taken through a probe tool was withdrawn, and 15 presses read
   through the snapshot released a 5 s pulse in 4.6-5.3 s. The snapshot also shows an unlinked slot as
   `{v:null, st:"unlinked"}`, so the same observer shows a missing link. Observation of that check, no corpus block.
-  `[ev: retro client-e-dashboard-live-check Δ4]`
+  `[ev: retro client-e-dashboard-live-check Δ4]` `[ev: retro client-e-dashboard-live-check Δ12]`
 - **Schedule ranges: write the ON ranges AND the OFF ranges, and keep the schedule's default output null:** never
   infer OFF from "outside the ON ranges". A dashboard that saved only its ON ranges dropped the OFF ranges another
   tool had written, and the next save lost them. A Boolean schedule's `defaultOutput` is `false` until set
@@ -425,6 +426,7 @@ static handler picks it.
   field of the form with the transport error leaves the operator a form that looks broken until the next good poll.
   After each write or pulse in a browser check, assert that the other fields of the same form show their values
   again within one poll (`pollMs`) and that no field kept the transport-error state. `[ev: issue #986]`
+  `[ev: retro client-e-dashboard-live-check Δ8]`
 
 ## Critical-write step-up auth `[ev: corpus B803]`
 - Niagara ships NO core credential step-up — `Flags.CONFIRM_REQUIRED` is a UX-only confirm; the `electronicSignature` module is the only true sign-before-invoke. Step-up is MODULE-level code. `[ev: corpus B803]`
@@ -630,7 +632,7 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   extension defaults to `enabled=false` (interval 15 min, capacity 500 records; `BHistoryExt.java:94-97`), so one
   created or pasted by hand records nothing until someone sets it. Check `enabled` and the history name before
   looking at the query or the servlet; the shipped-ext side is in `types/logic-authoring.md` § Logging a point to
-  history. `[ev: issue #986]`
+  history. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ17]`
 - **A view that reads N days of a history checks the history's capacity first:** capacity × interval must cover N
   days (`capacity` defaults to 500 records: 42 h at 5 min, 5.2 days at 15 min, `types/logic-authoring.md` § Logging a
   point to history). A 7-day run-hours view over a history that holds 42 h shows 42 h without saying so. Compare
@@ -760,6 +762,7 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   a separately built app (a 3D view in an `<iframe>`) with its own version is declared once with
   `<!-- ux-version: app3d/ = 1.1 -->`, and its iframe and preloads must then all carry `?v=1.1`. A `?v=` built in
   JavaScript is checked when its version is a constant of the same file, else WARNed (`dynamic-version`).
+  `[ev: retro client-e-dashboard-live-check Δ22]`
 - **A file the station serves (`/module/*`, `/file/*`) is cached 30 days with no ETag:** `FileServlet` answers
   `max-age=2592000` for any module file and any station file ending `png,jpg,gif,svg` (default), and revalidates by
   `Last-Modified` only. Do not overwrite a station image in place: give each revision a new name. A servlet of ours

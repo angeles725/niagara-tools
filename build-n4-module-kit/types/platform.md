@@ -63,6 +63,7 @@ A host can hold several Niagara installations side by side (one directory per ve
   Killing the process is then the only stop, and it skips the save.
 - **Start and stop it with `toolbelt/lab-station.sh`.** It runs the station with its console on a named pipe and
   `stop` writes `quit` there and waits for the shutdown line; it stops only a station it started itself.
+  `[ev: retro client-e-dashboard-live-check Δ32]`
 - **A station started any other way: save first.** `n4_save_station` with persistence evidence (verdict
   `verified`, `config.bog` sha256 changed) comes before any forced stop (`mcp-n4-kit/METHODOLOGY.md` section 4,
   step 5).
