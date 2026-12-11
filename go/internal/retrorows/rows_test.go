@@ -156,3 +156,28 @@ func TestParseReadsTheChangeAndStatusColumnsByHeader(t *testing.T) {
 		t.Errorf("columns by header: %+v", rows[1])
 	}
 }
+
+// A pipe inside an inline code span, or escaped as \|, belongs to its cell (GFM): it never splits the delta cell.
+const pipeRetro = "## Proposed kit deltas\n| Δ | Delta | Target file / § | Token |\n|---|---|---|---|\n" +
+	"| Δ1 | Open alarms by `alarm:|bql:select * from openAlarms` (or `getOpenAlarms()`) | `types/d.md` § `Real alarms` | `[ev: x]` |\n" +
+	"| Δ2 | The operators `\\|\\|=` and a \\| b are kept | toolbelt/x.sh | t |\n" +
+	"| Δ3 | A lone ` tick and a | pipe | nowhere | t |\n" +
+	"| Δ4 | Two ticks ``a`|`b`` then plain | `x` | t |\n"
+
+func TestParseKeepsPipesOfCodeSpansAndEscapesInTheDeltaCell(t *testing.T) {
+	rows := Parse(pipeRetro)
+	if len(rows) != 4 {
+		t.Fatalf("rows = %d: %+v", len(rows), rows)
+	}
+	want := []struct{ text, target, evidence string }{
+		{"Open alarms by `alarm:|bql:select * from openAlarms` (or `getOpenAlarms()`)", "`types/d.md` § `Real alarms`", "`[ev: x]`"},
+		{"The operators `||=` and a | b are kept", "toolbelt/x.sh", "t"},
+		{"A lone ` tick and a", "pipe", "nowhere"}, // an unmatched backtick protects nothing: the pipe splits
+		{"Two ticks ``a`|`b`` then plain", "`x`", "t"},
+	}
+	for i, w := range want {
+		if rows[i].Text != w.text || rows[i].Target != w.target || rows[i].Evidence != w.evidence {
+			t.Errorf("row %d = text %q target %q evidence %q\nwant     text %q target %q evidence %q", i, rows[i].Text, rows[i].Target, rows[i].Evidence, w.text, w.target, w.evidence)
+		}
+	}
+}

@@ -34,19 +34,17 @@ func AppendIssue(data string, line, n int) (string, error) {
 	if strings.HasSuffix(raw, "\r") {
 		raw, cr = strings.TrimSuffix(raw, "\r"), "\r"
 	}
-	// byte offsets of the unescaped pipes
-	var pipes []int
-	for i := 0; i < len(raw); i++ {
-		if raw[i] == '\\' {
-			i++
-		} else if raw[i] == '|' {
-			pipes = append(pipes, i)
-		}
-	}
-	if len(pipes) < 3 {
+	// the delta cell lies between the pipes that Parse split on: the row starts with "|" (a row Parse took does)
+	indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
+	pipes := cellPipes(raw, !row.plain)
+	if len(pipes) <= row.col || pipes[0] != indent {
 		return "", fmt.Errorf("line %d has no delta cell", line)
 	}
-	cellText := strings.TrimRight(raw[pipes[1]+1:pipes[2]], " ")
-	lines[line-1] = raw[:pipes[1]+1] + cellText + fmt.Sprintf(" #%d ", n) + raw[pipes[2]:] + cr
+	from, to := pipes[row.col]+1, len(raw)
+	tail := ""
+	if row.col+1 < len(pipes) {
+		to, tail = pipes[row.col+1], " "+raw[pipes[row.col+1]:]
+	}
+	lines[line-1] = raw[:from] + strings.TrimRight(raw[from:to], " ") + fmt.Sprintf(" #%d", n) + tail + cr
 	return strings.Join(lines, "\n"), nil
 }
