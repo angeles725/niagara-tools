@@ -309,3 +309,21 @@ only() { rm -rf "$ONE"; mkdir -p "$ONE"; cp "$FX/$1" "$ONE/"; }
   [[ "$output" == *"lint-servlet: cannot scan $T/src/com/B.java: lint-servlet: rc/ pages could not be read: "*"Permission denied"* ]]
   chmod 644 "$T/src/rc/index.html"
 }
+
+@test "LSV13: a class header broken after extends is still a servlet: a helper's unguarded parseInt FAILs, a guarded one is silent (retro wymx-planta3-module Δ3)" {
+  # Mutation: LSV13 -- matching `extends BWebServlet` one line at a time skips a header broken after `extends`: the file has no handler, so it is no servlet and exits 0 with no row
+  local T="$BATS_TEST_TMPDIR/split"
+  mkdir -p "$T/bare" "$T/comment" "$T/guarded"
+  printf 'package demo;\npublic class A extends\n    BWebServlet {\n  int f(String s) {\n    return Integer.parseInt(s);\n  }\n}\n' > "$T/bare/A.java"
+  printf 'package demo;\npublic class B extends // the servlet base\n    BWebServlet {\n  int f(String s) {\n    return Integer.parseInt(s);\n  }\n}\n' > "$T/comment/B.java"
+  printf 'package demo;\npublic class C extends\n    BWebServlet {\n  int f(String s) {\n    try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }\n  }\n}\n' > "$T/guarded/C.java"
+  run "$LS" "$T/bare"
+  [ "$status" -eq 1 ]
+  [[ "$output" == "FAIL  input-400  A.java:5  parseDouble/parseInt without enclosing try/catch -> may not return 400 on bad input" ]] || { echo "$output"; false; }
+  run "$LS" "$T/comment"
+  [ "$status" -eq 1 ]
+  [[ "$output" == "FAIL  input-400  B.java:5  parseDouble/parseInt without enclosing try/catch -> may not return 400 on bad input" ]] || { echo "$output"; false; }
+  run "$LS" "$T/guarded"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"FAIL"* ]]
+}
