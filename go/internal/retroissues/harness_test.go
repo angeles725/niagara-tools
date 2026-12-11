@@ -19,6 +19,7 @@ type fakeGH struct {
 	createErr         error
 	commentErr        error // gh issue comment
 	editErr           error // gh issue edit (the label)
+	authErr           error // gh auth status
 	next              int
 	calls             []string
 	stdins            []string
@@ -39,6 +40,8 @@ func (g *fakeGH) run(args []string, stdin string) (string, error) {
 			return "", g.listErr
 		}
 		return orEmpty(g.labeled), nil
+	case strings.HasPrefix(line, "auth status"):
+		return "", g.authErr
 	case strings.HasPrefix(line, "label list"):
 		return `[{"name":"retro-delta"}]`, nil
 	case strings.HasPrefix(line, "issue comment") && g.commentErr != nil:
@@ -79,6 +82,7 @@ type env struct {
 	kit, out string
 	denylist string
 	gh       *fakeGH
+	env      map[string]string // extra environment for run
 }
 
 func newEnv(t *testing.T) *env {
@@ -120,6 +124,9 @@ func (e *env) read(path string) string {
 func (e *env) run(args ...string) (code int, out, errs string) {
 	var o, er bytes.Buffer
 	s := cli.Stdio{Out: &o, Err: &er, Getenv: func(k string) string {
+		if v, ok := e.env[k]; ok {
+			return v
+		}
 		switch k {
 		case "NIAGARA_CLIENT_DENYLIST":
 			return e.denylist

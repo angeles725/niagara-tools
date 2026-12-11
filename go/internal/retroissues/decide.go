@@ -148,5 +148,8 @@ func summary(gs []*group, sk skipped, apply bool) string {
 		fmt.Sprintf("%d refused", n["refused"]), fmt.Sprintf("%d tracked", len(sk.tracked)),
 		fmt.Sprintf("%d skipped (applied)", sk.applied), fmt.Sprintf("%d skipped (no area)", sk.noArea),
 	}
+	if sk.placeholder > 0 { // only when there is one, so a retro without stub rows prints the line it always did
+		parts = append(parts, fmt.Sprintf("%d skipped (placeholder)", sk.placeholder))
+	}
 	return "retro-issues: " + strings.Join(parts, ", ")
 }

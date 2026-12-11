@@ -40,13 +40,13 @@ func Main(args []string, s cli.Stdio) int {
 // Command is new-retro with today as the source of the default --date.
 func Command(today func() string) cli.Main {
 	return func(args []string, s cli.Stdio) int {
-		root, args := kitRoot(args, s)
+		root, args, noIssues := kitRootAndFlags(args, s)
 		r, msg := parse(args, today)
 		if msg != "" {
 			fmt.Fprint(s.Err, msg)
 			return ExitUsage
 		}
-		return r.write(root, s)
+		return r.writeAndFile(root, s, !noIssues)
 	}
 }
 
@@ -252,7 +252,7 @@ var render = retro.stub
 func (r retro) stub() string {
 	var rows strings.Builder
 	for i := 1; i <= min(r.rows, maxDeltas); i++ {
-		fmt.Fprintf(&rows, "| Δ%d | <the change, one line> | `<kit file>` § `<exact heading>` | `[ev: corpus B<n>]` |\n", i)
+		rows.WriteString(placeholderRow(i))
 	}
 	row := "| " + r.date + "-" + r.slug + ".md | " + r.module + " | " + r.date + " | pending | " + r.deltas + " |"
 	return "<!-- review-status: pending -->\n<!-- module: " + r.module + " -->\n<!-- deltas: " + r.deltas + " -->\n" +

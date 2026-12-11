@@ -29,8 +29,13 @@ func (d delta) marker() string { return retrogh.Marker(d.src, d.row.ID) }
 // counts of what a run skipped.
 type skipped struct {
 	noArea, applied int
+	placeholder     int      // a row new-retro's stub left unfilled: not a delta yet
 	tracked         []string // "tracked #N: retro <src> <id>"
 }
+
+// PlaceholderDelta is the delta cell of the row the new-retro stub renders: nobody wrote it yet, so it is not a delta.
+// new-retro renders this constant and the filer skips exactly this text; any other <...> text is a real delta.
+const PlaceholderDelta = "<the change, one line>"
 
 // inKit reports whether path is a retro under <kitRoot>/retros.
 func inKit(kitRoot, path string) bool {
@@ -71,6 +76,9 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 			d := delta{src: src, path: path, inKit: kit, row: r}
 			switch {
 			case len(o.only) > 0 && !o.only[r.ID] && !o.only[src+":"+r.ID]:
+				continue
+			case r.Text == PlaceholderDelta:
+				sk.placeholder++
 				continue
 			case r.Done != "":
 				sk.applied++

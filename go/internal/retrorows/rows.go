@@ -19,6 +19,8 @@ type Row struct {
 	Evidence string // the evidence (or token) column
 	Heading  string // the heading of the section the row sits in
 	Issue    int    // the trailing "#N" of the delta cell: the GitHub issue that tracks the row (0 = none)
+	col      int    // the column of the delta cell, for AppendIssue
+	plain    bool   // the row was split without code spans (see splitCells), for AppendIssue
 	Done     string // APPLIED, DISMISSED, SHIPPED, REJECTED, FOLDED or PARKED when the delta text starts with it
 }
 
@@ -33,16 +35,37 @@ var (
 	doneRe     = regexp.MustCompile(`^\**(APPLIED|DISMISSED|SHIPPED|REJECTED|FOLDED|PARKED)\b`)
 )
 
-const pipe = "\x00"
-
-// splitCells splits a table row on unescaped pipes, trimmed, without the outer pipes.
-func splitCells(line string) []string {
+// splitCells splits a table row on its separating pipes (see cellPipes), trimmed, without the outer pipes; an escaped
+// pipe reads as a plain "|". width is the cell count of the table's header (0 = unknown): a stray backtick can pair
+// across two cells and swallow the pipe between them, so when the code-span reading gives a row of another width than
+// the header and the escape-only reading gives the header's width, the escape-only reading is the right one. spans
+// reports which reading was used (AppendIssue must find the same cells).
+func splitCells(line string, width int) (cells []string, spans bool) {
 	line = strings.TrimSpace(strings.TrimRight(line, "\r"))
-	line = strings.ReplaceAll(line, `\|`, pipe)
-	line = strings.TrimSuffix(strings.TrimPrefix(line, "|"), "|")
-	cells := strings.Split(line, "|")
+	cells = cutCells(line, cellPipes(line, true))
+	if plain := cutCells(line, cellPipes(line, false)); width > 0 && len(cells) != width && len(plain) == width {
+		return plain, false
+	}
+	return cells, true
+}
+
+// cutCells cuts a trimmed row at its separating pipes and trims the cells.
+func cutCells(line string, pipes []int) []string {
+	var cells []string
+	start := 0
+	for _, p := range pipes {
+		cells = append(cells, line[start:p])
+		start = p + 1
+	}
+	cells = append(cells, line[start:])
+	if len(pipes) > 0 && pipes[0] == 0 {
+		cells = cells[1:]
+	}
+	if len(cells) > 1 && pipes[len(pipes)-1] == len(line)-1 {
+		cells = cells[:len(cells)-1]
+	}
 	for i, c := range cells {
-		cells[i] = strings.TrimSpace(strings.ReplaceAll(c, pipe, "|"))
+		cells[i] = strings.TrimSpace(strings.ReplaceAll(c, `\|`, "|"))
 	}
 	return cells
 }
@@ -53,7 +76,7 @@ func Parse(data string) []Row {
 	var rows []Row
 	heading, in := "", false
 	target, evidence, text, status := -1, -1, 1, -1
-	started := false
+	started, width := false, 0
 	for i, line := range strings.Split(data, "\n") {
 		if m := headingRe.FindStringSubmatch(strings.TrimRight(line, "\r")); m != nil {
 			heading = strings.TrimSpace(m[1])
@@ -68,8 +91,13 @@ func Parse(data string) []Row {
 			started = false
 			continue
 		}
-		cells := splitCells(line)
+		w := width
 		if !started {
+			w = 0 // the header row has no header to compare with
+		}
+		cells, spans := splitCells(line, w)
+		if !started {
+			width = len(cells)
 			started, target, evidence, text, status = true, -1, -1, 1, -1
 			found := false
 			for j, h := range cells {
@@ -91,7 +119,7 @@ func Parse(data string) []Row {
 		if m == nil || len(cells) <= text {
 			continue
 		}
-		r := Row{Line: i + 1, ID: "Δ" + m[1], Text: cells[text], Heading: heading}
+		r := Row{Line: i + 1, ID: "Δ" + m[1], Text: cells[text], Heading: heading, col: text, plain: !spans}
 		if mi := trailIssue.FindStringSubmatchIndex(r.Text); mi != nil {
 			r.Issue, _ = strconv.Atoi(r.Text[mi[2]:mi[3]])
 			r.Text = strings.TrimSpace(r.Text[:mi[0]])

@@ -4,11 +4,21 @@
 #
 # Usage: retro-issues.sh [--apply [--write-back]] [--area mcp-n4|build-n4-module] [--alias <stem>=<ALIAS>]...
 #                        [--only <id>[,<id>...]]... [--new <id>[,<id>...]]... [--dup-threshold <0..1>] <retro.md>...
+#        retro-issues.sh --auto [--if-filled] [--alias <stem>=<ALIAS>]... <retro.md>...
 #        retro-issues.sh --check            list the retro-delta issues still open (exit 1 when any)
+#        retro-issues.sh --check-unlinked [<retro.md>...|all]   the offline CI gate (below)
 #   Default is a dry run: it prints the planned issues and calls only read-only gh commands.
 #   With no denylist the dry run sends no search term to GitHub (dedup uses the markers only); --apply needs one.
 #   A retro outside the kit needs --alias <stem>=<ALIAS> so its stem never reaches GitHub.
-# exit:  0 planned / done · 1 an issue refused by the scrub, a gh failure under --apply, or open issues under --check · 3 usage/env
+#   --auto is --apply --write-back for the moment a retro is filled in: it files only when gh is authenticated and the
+#   denylist exists; otherwise it files nothing and prints ONE line naming what is missing and the exact command to run
+#   later (exit 0, never silent). Any non-empty RETRO_ISSUES_NO_AUTO (1, but also 0 or no) opts out the same way. --if-filled keeps it silent when the retro
+#   has no delta row without an issue (a fresh new-retro stub; its <placeholder> rows are never filed). new-retro.sh runs
+#   `--auto --if-filled` on the stub it writes (skip it with new-retro.sh --no-issues).
+#   --check-unlinked needs no gh and no denylist (CI runs it): it lists every kit delta row (the rows the filer would
+#   file) with no trailing #N that is not APPLIED/DISMISSED, exit 1 when any. `all` (the default) checks the retros under
+#   retros/ whose review-status is pending; a retro named on the command line is checked whatever its status.
+# exit:  0 planned / done · 1 an issue refused by the scrub, a gh failure under --apply, open issues under --check, or unlinked rows under --check-unlinked · 3 usage/env
 #
 # Implementation: the Go module at <repo>/go (go/internal/retroissues); go/go-tool.sh builds go/bin/retro-issues on demand.
 # This script is VCS-free by design — version control is never invoked (kit-links L2).
