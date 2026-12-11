@@ -718,6 +718,20 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   setup code adds the servlet itself still tells the integrator this, for the case where the setup is off or a
   servlet is already there. The scaffold ships no commissioning file of its own: the line goes in the module's
   commissioning checklist and its integration manual. `[ev: retro wymx-planta3-module Δ8]`
+- **The scaffolded service commissions itself: its `autoSetup` slot (boolean, default true):** `scaffold-module.sh --type dashboard`
+  emits `BModuleAService` with the slot, and `stationStarted()` runs `setup.AutoSetupActivator.apply(this)`
+  (`templates/dashboard-login`) through the same `LoginActivation.guarded` as the login, so a step that throws never
+  stops the station starting. Its three steps are each guarded apart and never change or remove what exists: (1) a
+  `WsGrid` wire-sheet position, in slot order, for every component below the service that has no `wsAnnotation`;
+  (2) the alarm classes `<Module>_Warning` and `<Module>_Alarm` (`AutoSetup.CLASSES`; rename them to the names the
+  module's points use) under the `AlarmService` when no class of that name exists anywhere below it, routed
+  alarm→routeAlarm to the `ConsoleRecipient` found by type; (3) the ux servlet beside the service, only when a walk of
+  the component tree (never `Sys.getServices`) finds none, `BTypeSpec.make("<Module>:<Module>Servlet").getResolvedType()`
+  resolves (the rt part cannot import ux) and the slot name is free. The login's and the setup's results are OR-ed
+  into one station save. Without it a first install answers 404 and sends its alarms to `defaultAlarmClass`. The
+  rules are the pure `setup/model/AutoSetup` (tests `AutoSetupTest`, `WsGridTest`); the activator uses Baja types and
+  only the module's build compiles it. A servlet added this way still mounts at the next station start, see the
+  checklist rule above. `[ev: retro wymx-planta3-module Δ6]`
 - **A write made with the user's Context also needs `operatorInvoke` on every written POINT:** the gate above checks
   `OPERATOR_WRITE` on the service, but `BUser.checkInvoke` asks `operatorInvoke` on the target of an operator-flag
   action (`BUser.java:2050-2058` in 4.15.6.20; the retro read `:1680-1686`). Without it every write answers 403

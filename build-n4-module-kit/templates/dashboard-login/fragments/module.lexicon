@@ -3,3 +3,4 @@
 ModuleAService.displayName=ModuleA Service
 ModuleALoginTemplate.displayName=ModuleA Login Template
 applyLogin=Apply Login
+autoSetup=Auto Setup

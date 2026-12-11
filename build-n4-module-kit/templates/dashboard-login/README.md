@@ -13,6 +13,26 @@ The doctrine is in `types/dashboard.md` § The module ships its own login.
 had. Only a `VirtualMachineError` is rethrown. `LoginActivationTest` pins it with an injected `Error`.
 Request handling (`write`, `LoginRequest`) is not part of the start path and is unchanged.
 
+## autoSetup: what the service adds at station start
+
+`BModuleAService` has a boolean `autoSetup` slot (default true). In `stationStarted()` it calls
+`setup.AutoSetupActivator.apply(this)` through the same `LoginActivation.guarded`, and ORs its result with the
+login's into the one `scheduleLoginSave()` decision (one station save). Three steps, each guarded on its own, none
+changing or removing what exists:
+
+- wire-sheet positions: every component below the service (recursively) without a `wsAnnotation` gets a `WsGrid`
+  cell in slot order, READONLY like Workbench;
+- alarm classes (`<Module>_Warning`, `<Module>_Alarm`): added under the AlarmService when no class of that name
+  exists anywhere below it, linked alarm to routeAlarm to the ConsoleRecipient found by type;
+- the ux servlet (`<Module>:<Module>Servlet`): added beside the service only when a walk of the component tree (never
+  `Sys.getServices`) finds none, the type resolves with `BTypeSpec.make(...).getResolvedType()` and the slot name is
+  free.
+
+The decisions are the pure `setup/model/AutoSetup` (with `WsGrid`, copied from `templates/ws-placement`) and are
+pinned by `AutoSetupTest` and `WsGridTest`. `AutoSetupActivator` itself uses Baja types and has no pure test; it is
+compiled by the module's build. Rename the two alarm classes (or add more) in `AutoSetup.CLASSES` to the names the
+module's points use. The `-rt` gradle file gains `api(":alarm-rt")`.
+
 ## Accepted limitation: a known non-digest user is visible
 
 An unknown user name gets the custom password page, so a guess does not show which names exist. A known user on a
