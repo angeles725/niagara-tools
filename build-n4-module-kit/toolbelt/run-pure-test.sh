@@ -21,6 +21,11 @@
 #                    package line), then one line on stderr "run-pure-test: N classes, M tests, F failures";
 #                    exit 3 when there is no test. The exit code is JUnit's.
 #
+# A -ux or -wb part (<Mod>-ux, <Mod>-wb) also gets the sibling <Mod>-rt/src on the source path, after its own src/
+# and test root, so a ux test that uses a pure rt class (a model both parts read) compiles through the wrapper
+# without a hand-extended class path; no sibling src/, or any other part dir, changes nothing.
+# [ev: retro wymx-planta3-module Δ2]
+#
 # Compiles the test + any pure sources it references (via -sourcepath) into a TEMP dir
 # — never writes into the module tree (a parallel session's working tree is off-limits)
 # — then runs JUnitCore.
