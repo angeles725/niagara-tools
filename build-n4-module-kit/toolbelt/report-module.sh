@@ -6,6 +6,9 @@
 # Per artifact (in order): verify-module.sh --src (SKIP if no built jar), slot-coverage.sh
 # parse + dup-keys, lint-timers.sh <artifact>/src, --plano only when src/rc/index.html exists,
 # lint-delays.sh <artifact>/src (SKIP if no src/), schema-risk.sh (SKIP if no .deploy-baseline/).
+# A -doc artifact (help pages only: no Java, rc or types) runs only verify-module.sh and the two lexicon lints; the
+# other members get one `<MOD>-doc  SKIP  source-lints  doc part (help pages only): ...` row instead of an env fault
+# (exit 3, K20) each, so a --with-doc module is not INCOMPLETE (environment) for them. [ev: retro wymx-planta3-module Δ1]
 # Once per run: triage-console.sh --console-dir <dir> (SKIP row when --console-dir is absent).
 # *-ux frontend members (WU4): rc-scan.sh receives --profile <ui_profile> and --legacy from this
 # script's own flags (the caller reads the module's BUILD-STATE envelope; no envelope parsing here);

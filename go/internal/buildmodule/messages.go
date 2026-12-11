@@ -51,7 +51,7 @@ const (
 	msgPluginAbsent = "build.sh: niagaraPluginVersion=%s is not under %s/etc/m2/repository and it ships %s — pass --plugin-version, " +
 		"or point niagara_home at the installation the module is pinned for"
 	msgSkipScaffold   = "==> skipping %s-%s: scaffold without sources (pass --profiles to force)"
-	msgNoProfile      = "build.sh: no buildable profile under %[1]s/%[2]s/%[2]s-{rt,ux,wb}"
+	msgNoProfile      = "build.sh: no buildable profile under %[1]s/%[2]s/%[2]s-{rt,ux,wb,doc}"
 	msgProfileMissing = "build.sh: profile dir missing: %s"
 	msgPluginDetected = "==> detected niagaraPluginVersion=%s from the module's gradle config"
 	// What GNU grep prints for a file it cannot read, and for a match in a file holding a NUL byte.

@@ -3,7 +3,7 @@
 # A `gradle :jar` with the default JDK is NOT a build (wrong bytecode major, slotomatic skipped).
 # Deploying to a station is ng-deploy.sh's job (backup -> build -> copy -> type-count verify).
 #
-# Usage: build.sh [--profiles rt,ux,wb] [--target-version X.Y] [--plugin-version V] [--ui-profile P] [--legacy]
+# Usage: build.sh [--profiles rt,ux,wb,doc] [--target-version X.Y] [--plugin-version V] [--ui-profile P] [--legacy]
 #                 [--gradle-prop k=v]... [--werror] [--no-preflight] [--no-report] [--no-drift-check]
 #                 [--install-into-home] [--first-deploy | --schema-baseline-ref <deployed-ref> | --target <name>]
 #                 [--build-state <file>]
@@ -87,8 +87,11 @@
 #                   check skipped" line, no exit 51. No record, an unreadable one or another digest: exit 51 as before.
 #                   Gitignore .build/ in the module repository (the kit fixtures' .gitignore ignore build/ only).
 #   $JAVA8          JDK 8 path (default /usr/lib/jvm/java-8-openjdk-amd64)
-# Profiles: by default every <MOD>-<p> dir that has a gradle file AND sources under src/ is built; a scaffold
-#   (gradle file, no sources) is reported "skipped". --profiles replaces auto-detection entirely.
+# Profiles: by default every <MOD>-<p> dir (p = rt, ux, wb, doc, in that order) that has a gradle file AND sources
+#   under src/ is built; a scaffold (gradle file, no sources) is reported "skipped". --profiles replaces
+#   auto-detection entirely. The -doc help part (scaffold-module.sh --with-doc) gets :<MOD>-doc:clean and :jar and
+#   no slotomatic (it registers no type), so its jar exists for the verify gate and report-module reaches CLEAN
+#   instead of INCOMPLETE. [ev: retro wymx-planta3-module Δ1]
 # After gradle, verify-module.sh (same dir) runs on every produced jar with --src <module-root>/<MOD>.
 # Expected signer: the gate also gets --expected-signer <alias>, so a jar signed with another key (the signing
 #   plugin's default development key) FAILs its `signed` row (exit 50). The alias is the niagaraSigningAlias gradle

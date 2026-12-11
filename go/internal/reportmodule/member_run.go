@@ -8,9 +8,10 @@ import (
 // How the member table (members.go) is run: one step per member, the common lint and advisory row shapes and
 // the fail-closed rows.
 
-// step runs one member on a, when a's name carries the member's suffix.
+// step runs one member on a, when a's name carries the member's suffix and, for a -doc part, the member reads
+// help pages (onDoc).
 func (r *report) step(a artifact, m member) {
-	if !strings.HasSuffix(a.name, m.suffix) {
+	if !strings.HasSuffix(a.name, m.suffix) || isDocPart(a.name) && !m.onDoc {
 		return
 	}
 	r.inFloor = m.floor
@@ -125,4 +126,16 @@ func (r *report) haveSrc(a artifact, check string) bool {
 	}
 	r.emit(a.name, skip, check, "no src/")
 	return false
+}
+
+// isDocPart says whether an artifact is a help part: its name ends with -doc.
+func isDocPart(name string) bool { return strings.HasSuffix(name, "-doc") && len(name) > len("-doc") }
+
+// docPartNote is the one row of a -doc artifact for the members it does not run (retro wymx-planta3-module Δ1):
+// a part of help pages has no Java, rc or types, so each source lint would exit 3 `no files to scan (K20)` and the
+// report would end INCOMPLETE (environment) on a clean module, and schema-risk has no schema to compare.
+func (r *report) docPartNote(a artifact) {
+	if isDocPart(a.name) {
+		r.emit(a.name, skip, "source-lints", "doc part (help pages only): the Java, rc and schema lints do not apply")
+	}
 }
