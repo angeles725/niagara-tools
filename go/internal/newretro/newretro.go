@@ -17,7 +17,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/gen"
 	"github.com/angeles725/niagara-tools/go/internal/retroindex"
-	"github.com/angeles725/niagara-tools/go/internal/retroissues"
 )
 
 // Exit codes of new-retro (unchanged from the bash tool).
@@ -253,7 +252,7 @@ var render = retro.stub
 func (r retro) stub() string {
 	var rows strings.Builder
 	for i := 1; i <= min(r.rows, maxDeltas); i++ {
-		fmt.Fprintf(&rows, "| Δ%d | %s | `<kit file>` § `<exact heading>` | `[ev: corpus B<n>]` |\n", i, retroissues.PlaceholderDelta)
+		rows.WriteString(placeholderRow(i))
 	}
 	row := "| " + r.date + "-" + r.slug + ".md | " + r.module + " | " + r.date + " | pending | " + r.deltas + " |"
 	return "<!-- review-status: pending -->\n<!-- module: " + r.module + " -->\n<!-- deltas: " + r.deltas + " -->\n" +

@@ -47,3 +47,8 @@ func (r retro) fileIssues(root string, s cli.Stdio) {
 		fmt.Fprintf(s.Err, "new-retro: the retro is written; retro-issues --auto exited %d: run retro-issues.sh --apply --write-back %s\n", code, file)
 	}
 }
+
+// placeholderRow is row i of a fresh stub. Its delta cell is retroissues.PlaceholderDelta, the text the filer skips.
+func placeholderRow(i int) string {
+	return fmt.Sprintf("| Δ%d | %s | `<kit file>` § `<exact heading>` | `[ev: corpus B<n>]` |\n", i, retroissues.PlaceholderDelta)
+}

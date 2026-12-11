@@ -48,3 +48,58 @@ func AppendIssue(data string, line, n int) (string, error) {
 	lines[line-1] = raw[:from] + strings.TrimRight(raw[from:to], " ") + fmt.Sprintf(" #%d", n) + tail + cr
 	return strings.Join(lines, "\n"), nil
 }
+
+// cellPipes returns the byte offsets of the pipes of a table row that separate its cells. A pipe does not separate when
+// it is escaped (`\|`) or, with spans, when it sits inside an inline code span: a run of N backticks opens a span that
+// the next run of exactly N backticks closes, and a run with no closing run is plain text. This is the one splitter of
+// the package: Parse reads the cells with it and AppendIssue finds the delta cell with it, so both see the same cells.
+func cellPipes(line string, spans bool) []int {
+	var pipes []int
+	for i := 0; i < len(line); {
+		switch line[i] {
+		case '\\':
+			if i+1 < len(line) && line[i+1] == '|' {
+				i++
+			}
+			i++
+		case '`':
+			n := tickRun(line, i)
+			if end := closingRun(line, i+n, n); spans && end >= 0 {
+				i = end
+			} else {
+				i += n
+			}
+		case '|':
+			pipes = append(pipes, i)
+			i++
+		default:
+			i++
+		}
+	}
+	return pipes
+}
+
+// tickRun is the length of the backtick run that starts at line[i].
+func tickRun(line string, i int) int {
+	n := 0
+	for i+n < len(line) && line[i+n] == '`' {
+		n++
+	}
+	return n
+}
+
+// closingRun returns the offset just past the first run of exactly n backticks at or after from, or -1.
+func closingRun(line string, from, n int) int {
+	for i := from; i < len(line); {
+		if line[i] != '`' {
+			i++
+			continue
+		}
+		k := tickRun(line, i)
+		if k == n {
+			return i + k
+		}
+		i += k
+	}
+	return -1
+}
