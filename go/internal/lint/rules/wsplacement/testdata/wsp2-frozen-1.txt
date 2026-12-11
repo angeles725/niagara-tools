@@ -1,0 +1,102 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BFolderish.java:3  WSP2: BFolderish declares 1 frozen component property (first: inner, type BInner) and never mentions wsAnnotation or WsGrid -- Workbench stacks frozen children on the diagonal; place them at started()/stationStarted() with a grid position, added if absent with Flags.READONLY, in slot order (types/logic-authoring.md §Wire-sheet placement)
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BHolder.java:6  WSP2: BHolder declares 2 frozen component properties (first: tx1, type BTransmitter) and never mentions wsAnnotation or WsGrid -- Workbench stacks frozen children on the diagonal; place them at started()/stationStarted() with a grid position, added if absent with Flags.READONLY, in slot order (types/logic-authoring.md §Wire-sheet placement)
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BPlain.java:5  WSP2: BPlain declares 1 frozen component property (first: s, type BSensor) and never mentions wsAnnotation or WsGrid -- Workbench stacks frozen children on the diagonal; place them at started()/stationStarted() with a grid position, added if absent with Flags.READONLY, in slot order (types/logic-authoring.md §Wire-sheet placement)
+-- stderr --
+-- Mod/src/com/x/BHolder.java --
+package com.x;
+
+// Shape of a service holding fixed children: class-level @NiagaraProperty of a component type, no placement.
+@NiagaraType
+// first
+@NiagaraProperty(
+  name = "tx1",
+  type = "BTransmitter",
+  defaultValue = "new BTransmitter()"
+)
+@NiagaraProperty(
+  name = "tx2",
+  type = "BTransmitter",
+  defaultValue = "new BTransmitter()"
+)
+@NiagaraProperty(name = "autoSetup", type = "boolean", defaultValue = "true")
+@NiagaraProperty(name = "level", type = "BStatusNumeric", defaultValue = "new BStatusNumeric()")
+@NiagaraProperty(name = "span", type = "BRelTime", defaultValue = "BRelTime.make(0)")
+public class BHolder extends BAbstractService
+{
+}
+-- Mod/src/com/x/BPlain.java --
+package com.x;
+
+public class BPlain extends BComponent
+{
+  public static final Property s = newProperty(0, new BSensor(), null);
+  public static final Property v = newProperty(0, new BStatusNumeric(), null);
+}
+-- Mod/src/com/x/BPlaced.java --
+package com.x;
+
+@NiagaraProperty(
+  name = "tx1",
+  type = "BTransmitter",
+  defaultValue = "new BTransmitter()"
+)
+public class BPlaced extends BAbstractService
+{
+  void started() { child.add("wsAnnotation", BWsAnnotation.make(1, 1, 8), Flags.READONLY); }
+}
+-- Mod/src/com/x/BGrid.java --
+package com.x;
+
+@NiagaraProperty(
+  name = "tx1",
+  type = "BTransmitter",
+  defaultValue = "new BTransmitter()"
+)
+public class BGrid extends BAbstractService
+{
+  private static final WsGrid GRID = WsGrid.standard();
+}
+-- Mod/src/com/x/BCommented.java --
+package com.x;
+
+// @NiagaraProperty(name = "tx1", type = "BTransmitter", defaultValue = "new BTransmitter()")
+/* public static final Property s = newProperty(0, new BSensor(), null); */
+public class BCommented extends BComponent
+{
+  String note = "newProperty(0, new BSensor(), null)";
+}
+-- Mod/src/com/x/BValues.java --
+package com.x;
+
+@NiagaraProperty(name = "a", type = "BStatusBoolean", defaultValue = "new BStatusBoolean()")
+@NiagaraProperty(name = "b", type = "BFacets", defaultValue = "BFacets.NULL")
+@NiagaraProperty(name = "c", type = "double", defaultValue = "0")
+@NiagaraProperty(name = "d", type = "baja:Double", defaultValue = "BDouble.make(0)")
+public class BValues extends BComponent
+{
+}
+-- Mod/src/com/x/BDriverNet.java --
+package com.x;
+
+// A driver framework type: the network, device and extension bases lay their frozen children out in their
+// managers, so they are not WSP2's (the driver scaffold's own types are of this shape).
+@NiagaraProperty(
+  name = "pollScheduler",
+  type = "BNPollScheduler",
+  defaultValue = "new BNPollScheduler()"
+)
+public class BDriverNet
+  extends BNNetwork
+{
+}
+-- Mod/src/com/x/BFolderish.java --
+package com.x;
+
+@NiagaraProperty(name = "inner", type = "BInner", defaultValue = "new BInner()")
+public class BFolderish extends BFolder
+{
+}

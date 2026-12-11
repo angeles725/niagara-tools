@@ -1277,8 +1277,30 @@ on the same diagonal and overlaps. Place it yourself:
 - **Stay inside the sheet:** the sheet clamps `p+w` / `q+h` to `BWsOptions` maxWidth / maxHeight (default
   600) at display time; `WsGrid` clamps the same way and `fits(i)` reports a cell that had to be clamped.
   More children than one sheet holds belong in sub-folders, not a clamped pile.
+- **Frozen children need a position too:** a `@NiagaraProperty` of a component type (a service holding fixed
+  children, such as 10 transmitters with 5 sensors each) gets no `wsAnnotation` from the framework either, and
+  Workbench stacks the lot on the diagonal; the `add(` rule above never sees them (a build passed
+  `lint-ws-placement` clean while a station showed ten stacked transmitters). Place them where the type starts, with
+  the same add-if-absent, READONLY, never-re-place rule, in slot order, and descend into the children that hold
+  frozen children of their own:
+
+  ```java
+  // started() or stationStarted() of the type that holds the frozen children
+  BComponent[] kids = getChildComponents();                  // slot order
+  for (int i = 0; i < kids.length; i++)
+    if (kids[i].getProperty("wsAnnotation") == null)
+      kids[i].add("wsAnnotation", BWsAnnotation.make(GRID.p(i), GRID.q(i), GRID.width()), Flags.READONLY);
+  ```
+
+  `[ev: retro wymx-planta3-module Δ5]`
 - **Advisory lint:** `toolbelt/lint-ws-placement.sh` WARNs a method that adds a freshly created component
-  (`new B…()`, `create(…)`, `newInstance(…)`) and never mentions `wsAnnotation` / `BWsAnnotation` / `WsGrid`.
+  (`new B…()`, `create(…)`, `newInstance(…)`) and never mentions `wsAnnotation` / `BWsAnnotation` / `WsGrid`
+  (WSP1), and, as WSP2, a type extending `BComponent`, `BAbstractService` or `BFolder` that declares a frozen
+  property of a component type (`@NiagaraProperty(type = "B…")` or `newProperty(…, new B…(), …)`) and mentions
+  none of those words anywhere in the file: one row per type, at its first such property. Value types, primitives
+  and `<module>:<Type>` specs are not read, a driver-framework base (`BNNetwork`, `BNDevice`, …) is skipped, and a
+  `B…` enum or struct property type is not told from a component, so the reviewer confirms the row.
+  `[ev: retro wymx-planta3-module Δ5]`
 
 ## Dynamic-slot lifecycle — orphan hygiene and schema migration
 

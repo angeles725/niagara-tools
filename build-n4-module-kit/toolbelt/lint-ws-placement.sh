@@ -30,6 +30,16 @@
 #   see that method); a placement delegated to a helper whose name is none of the three guard words (the row
 #   then shows and a reviewer confirms — it is WARN).
 #
+# WSP2 (retro wymx-planta3-module Δ5): a frozen component property gets no wsAnnotation either, and the `add(` rule
+#   never sees it. A type extending BComponent, BAbstractService, BFolder or BUnrestrictedFolder that declares a
+#   property of a component type, by `@NiagaraProperty(... type = "B<Name>" ...)` or `Property p = newProperty(flags,
+#   new B<Name>(), ...)`, and mentions wsAnnotation, BWsAnnotation or WsGrid on no code line of the file, gets ONE row
+#   at its first such property: `WSP2: <Type> declares N frozen component propert(y|ies) (first: <slot>, type
+#   <B-name>) ...`. Not read: a value type (the WSP1 list), a primitive, a `<module>:<Type>` spec; a type extending a
+#   driver-framework base (BNNetwork, BNDevice, ...) is skipped, its manager lays its children out. A B-named enum
+#   or struct is not told from a component, so the row is a WARN a reviewer confirms. Doctrine and the placement
+#   at started(): types/logic-authoring.md §Wire-sheet placement (frozen children).
+#
 # Usage:  lint-ws-placement.sh [--strict] <src-root>...
 #   Row:  WARN  lint-ws-placement  <file>:<line>  <detail>
 #   Exit: 0  no WARN (or WARN without --strict) · 1  any WARN under --strict · 3  usage/env, an unscannable source
