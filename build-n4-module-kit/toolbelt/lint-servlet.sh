@@ -109,7 +109,6 @@
 # Mutation: LSV2f -- taking the first catch within 4 lines of the try's end judges a multi-catch by its IOException clause
 # Mutation: LSV2g -- finding the try by the "try {" regex FAILs a parse inside try (Reader r = open()) { ... }
 # Mutation: LSV2h -- dropping the re-read check WARNs `catch (NumberFormatException e) { return range.get(tag); }`
-# Mutation: LSV13 -- matching the class header one line at a time skips a servlet whose `extends` and BWebServlet sit on different lines
 # Mutation: LSV8 -- not reading rc/ drops the evidence on the unfingerprinted max-age and the whole row of the gated one
 # Mutation: LSV11 -- climbing past a build.gradle / module-include.xml names another module's rc/ reference
 # Mutation: LSV12 -- dropping the rc/ read error passes clean with no evidence and exit 0
