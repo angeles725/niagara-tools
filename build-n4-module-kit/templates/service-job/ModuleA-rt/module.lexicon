@@ -6,6 +6,6 @@
 ModuleAService.displayName=ModuleA Service
 ModuleAExportJob.displayName=ModuleA Export
 
-ModuleAService.fileName=File Name
-ModuleAService.pointNames=Point Names
-ModuleAService.exportNow=Export Now
+fileName=File Name
+pointNames=Point Names
+exportNow=Export Now

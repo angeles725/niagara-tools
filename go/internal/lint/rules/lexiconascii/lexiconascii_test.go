@@ -13,7 +13,7 @@ import (
 
 // TestGolden: every tests/lint-lexicon-ascii.bats run on a tree the format can hold and every edge tree,
 // recorded from the bash lint (origin/main e6581fd).
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 26) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 28) }
 
 // TestEmptyDir is LA5 on an empty directory (the golden format cannot hold one): no row, exit 0.
 func TestEmptyDir(t *testing.T) {

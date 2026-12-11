@@ -1,0 +1,19 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/module.lexicon --
+# Thing.setpoint=Setpoint is a comment
+! Thing.speed=also a comment
+Thing.displayName=Thing
+FooTool.icon=module://myMod/rc/icons/foo.png
+Cmd.label=Label
+Cmd.accelerator=Ctrl+K
+Cmd.description=Desc
+help.guide.base=module://x/doc/
+networkComm.purpose=UDP requests
+Thing.a.b=three segments, not a type.slot key
+setpoint=Setpoint
+long=first \
+Thing.setpoint=continuation of the value above
