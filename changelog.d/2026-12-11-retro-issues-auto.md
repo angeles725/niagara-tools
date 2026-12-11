@@ -7,3 +7,10 @@
 ### Fixed — a new-retro stub's placeholder rows are never filed
 
 - `retro-issues.sh` skips an unfilled `<the change, one line>` row (reported as `N skipped (placeholder)`) instead of filing it as an issue.
+- `retro-issues.sh --auto --if-filled` decides "nothing to file" (and the `RETRO_ISSUES_NO_AUTO` opt-out) before it reads the client denylist, so a malformed denylist no longer fails a fresh `new-retro.sh` stub.
+- The placeholder skip matches only the exact stub text `new-retro.sh` renders (`<the change, one line>`), not any single `<...>` token; a real delta that is one such token is filed.
+
+### Fixed — a pipe inside a delta cell no longer splits it (retro rows, `--write-back`, the fold audit)
+
+- A `|` inside an inline code span (`` `alarm:|bql:select * from openAlarms` ``) or escaped as `\|` stays in its table cell. `retro-issues.sh` used to cut the delta at the pipe: the issue title and body carried half the text, and `--write-back` put ` #N` in the middle of the cell. `go/internal/retrorows` now has one cell splitter that `Parse` (the filer, `--check-unlinked`, the fold audit) and `AppendIssue` (the write-back) share, so the number lands at the end of the delta cell. A stray backtick that would pair across two cells is ignored when the escape-only reading gives the width of the table header, so no existing retro row reads differently except the ones that carried a pipe in a code span.
+- The client-e retro's Δ24 (#1389) is restored: its query text is whole again and ` #1389` closes the delta cell.
