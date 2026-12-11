@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/retroissues"
 )
 
 // recordAuto swaps autoIssues for a recorder that returns code.
@@ -96,5 +97,19 @@ func TestUnknownOptionStillRefusedWithNoIssues(t *testing.T) {
 	code, _, errs := runIn(root, "kit", "slugabc", "--no-issues", "--bogus", "x")
 	if code != ExitUsage || errs != "new-retro: unknown option: --bogus\n" || len(*calls) != 0 {
 		t.Errorf("exit %d, stderr %q, calls %q", code, errs, *calls)
+	}
+}
+
+// The stub's placeholder rows carry exactly the text the filer skips, so a fresh stub has nothing to file.
+func TestStubRowsCarryTheTextTheFilerSkips(t *testing.T) {
+	root := fixture(t)
+	if code, _, errs := runIn(root, "kit", "slugabc", "--deltas", "2", "--no-issues"); code != ExitOK || errs != "" {
+		t.Fatalf("exit %d, stderr %q", code, errs)
+	}
+	b := tree(t, root)["retros/2026-01-02-slugabc.md"]
+	for _, row := range []string{"| Δ1 | " + retroissues.PlaceholderDelta + " | ", "| Δ2 | " + retroissues.PlaceholderDelta + " | "} {
+		if !strings.Contains(b, row) {
+			t.Errorf("the stub lacks the row %q:\n%s", row, b)
+		}
 	}
 }

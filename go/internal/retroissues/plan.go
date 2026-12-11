@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/retrodup"
@@ -34,8 +33,9 @@ type skipped struct {
 	tracked         []string // "tracked #N: retro <src> <id>"
 }
 
-// placeholderRow is the delta cell of a row the new-retro stub renders (`<the change, one line>`): nobody wrote it yet.
-var placeholderRow = regexp.MustCompile(`^<[^<>]*>$`)
+// PlaceholderDelta is the delta cell of the row the new-retro stub renders: nobody wrote it yet, so it is not a delta.
+// new-retro renders this constant and the filer skips exactly this text; any other <...> text is a real delta.
+const PlaceholderDelta = "<the change, one line>"
 
 // inKit reports whether path is a retro under <kitRoot>/retros.
 func inKit(kitRoot, path string) bool {
@@ -77,7 +77,7 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 			switch {
 			case len(o.only) > 0 && !o.only[r.ID] && !o.only[src+":"+r.ID]:
 				continue
-			case placeholderRow.MatchString(r.Text):
+			case r.Text == PlaceholderDelta:
 				sk.placeholder++
 				continue
 			case r.Done != "":

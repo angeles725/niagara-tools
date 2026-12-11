@@ -147,3 +147,22 @@ func TestAutoOptOutIgnoresAMalformedDenylist(t *testing.T) {
 		t.Errorf("exit %d\nout+err %q\nwant    %q\ngh %q", code, out+errs, want, e.gh.calls)
 	}
 }
+
+// Only the exact stub text is a placeholder: a row whose whole delta is some other <...> token is a real delta.
+func TestOnlyTheExactStubTextIsAPlaceholder(t *testing.T) {
+	e := newEnv(t)
+	p := e.kitRetro("2026-02-01-stub.md", retroWith("pending",
+		"| Δ1 | <the change, one line> | `<kit file>` § `<exact heading>` | `[ev: corpus B<n>]` |\n"+
+			"| Δ2 | <n4_read_slots> | `go/internal/mcpn4/slots.go` | t |\n"+
+			"| Δ3 | <the change, one line> and more words about n4_read_slots | `go/internal/mcpn4/slots.go` | t |\n"))
+	code, out, errs := e.run(p)
+	if code != 0 || errs != "" || !strings.Contains(out, "1 skipped (placeholder)") || strings.Count(out, "create: ") != 2 {
+		t.Errorf("exit %d, err %q\n%s", code, errs, out)
+	}
+	if strings.Contains(out, "create: mcp-n4: <the change, one line>\n") {
+		t.Errorf("the stub row was filed:\n%s", out)
+	}
+	if !strings.Contains(out, "create: mcp-n4: <n4_read_slots>") {
+		t.Errorf("a real row that is one <...> token was skipped:\n%s", out)
+	}
+}
