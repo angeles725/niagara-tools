@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // siblingJars are the build/libs jars of the parts beside the part dir rt (the other <Mod>-rt|ux|wb
@@ -44,4 +46,18 @@ func classPathNote(siblings []string) string {
 		return "class path NIAGARA_HOME/modules and the sibling part jars (none built yet)"
 	}
 	return "class path NIAGARA_HOME/modules and the sibling part jars " + strings.Join(siblings, ", ")
+}
+
+// siblingRtSources is the src/ of the <Mod>-rt part beside a <Mod>-ux or <Mod>-wb part dir, "" for any other
+// part or when the -rt part has no src/. A ux or wb pure test that uses a pure class of the rt part (a model
+// both read) compiles only with it on the source path (retro wymx-planta3-module Δ2).
+func siblingRtSources(part string) string {
+	for _, suffix := range []string{"-ux", "-wb"} {
+		if mod, ok := strings.CutSuffix(part, suffix); ok && mod != "" && !strings.HasSuffix(mod, "/") {
+			if src := mod + "-rt/" + mainSources; lint.IsDir(src) {
+				return src
+			}
+		}
+	}
+	return ""
 }
