@@ -10,14 +10,22 @@
 # Real defect trigger: UmbrellaDashboard-rt/module.lexicon values for "Presion"
 # were previously authored as "Presión" (UTF-8); this lint would have caught it.
 #
+# A second FAIL (LA9): a `<Type>.<slot>` key. Niagara resolves a slot's display name with the BARE slot name in the
+# declaring module's lexicon (NSlot.java:39-55), so `Thing.setpoint=` is never read and the slot shows its
+# toFriendly name; write `setpoint=`. A key is judged only with exactly one dot, an upper-case first letter and a
+# suffix other than displayName/icon/label/accelerator/description (the per-type keys, LA10); lower-case dotted
+# keys (help.guide.base, networkComm.purpose), comments and value continuation lines pass. Rule: types/lexicon.md § 1.
+#
 # Usage:  lint-lexicon-ascii.sh <module-root>
 #
 #   Finds every *.lexicon under <module-root>, dot-dirs pruned (D9b).
-#   Prints one row per non-ASCII occurrence:
+#   Prints one row per non-ASCII occurrence or dotted slot key:
 #     FAIL  lexicon-ascii  <file>:<line>  non-ASCII: <hex bytes>
+#     FAIL  lexicon-ascii  <file>:<line>  dotted key <Type>.<slot>: never read, a slot display name is the bare key <slot>=
 #   Exits: 0  no FAIL (clean) · 1  any FAIL · 3  usage/env
 #
 # Row format: FAIL  lint-lexicon-ascii  <path>:<line>  non-ASCII: 0x<HH> ...
+#             FAIL  lint-lexicon-ascii  <path>:<line>  dotted key <Type>.<slot>: never read, ...
 # Empty root: a module with no *.lexicon is clean (exit 0, no output; LA5, tests/lint-empty-root.bats ER5).
 # Implementation: rule package go/internal/lint/rules/lexiconascii on the shared engine go/internal/lint (walker,
 # parser, row formatter; go/README.md). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin`
@@ -30,8 +38,10 @@
 # sources/decompiled 0, though 7 of its 13 lexicons have no final newline).
 # VCS-free by design; version control is never invoked.
 # kit-links.bats L2 enforces the no-version-control rule on all toolbelt scripts.
-# [ev: retro umbrelladashboard-module-creation] [ev: retro dashboard-status-state-modeling Δ3] [ev: corpus B1305 §1305.1]
+# [ev: retro client-e-dashboard-live-check Δ16] [ev: retro umbrelladashboard-module-creation] [ev: retro dashboard-status-state-modeling Δ3] [ev: corpus B1305 §1305.1]
 # Mutation: LA2 -- remove the non-ASCII byte scan and LA2 stops failing on a UTF-8 accented lexicon
+# Mutation: LA9 -- remove the <Type>.<slot> key scan and a dotted slot key passes clean
+# Mutation: LA10 -- drop the per-type suffix exemption (displayName, icon, ...) and a type display-name key FAILs
 # Mutation: LA-unreadable -- skipping an unreadable lexicon reports the module clean
 # Mutation: LA-noeol -- reading lines like `while read` skips the last line when it has no final newline
 set -u

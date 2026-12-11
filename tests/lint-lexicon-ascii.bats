@@ -105,3 +105,19 @@ teardown() { rm -rf "$TMPDIR_T"; }
   [ "$status" -eq 1 ]
   [ "$output" = "FAIL  lint-lexicon-ascii  Mod-rt/module.lexicon:2  non-ASCII: 0xc3 0xa9" ]
 }
+
+@test "LA9: a <Type>.<slot> key FAILs (exit 1): Niagara reads the bare slot name, never Type.slot" {
+  # Mutation: LA9 -- remove the <Type>.<slot> key scan and a dotted slot key passes clean
+  printf 'Thing.displayName=Thing\nsetpoint=Setpoint\nThing.setpoint=Setpoint\n' > "$TMPDIR_T/Mod/Mod-rt/module.lexicon"
+  run "$LA" "$TMPDIR_T/Mod"
+  [ "$status" -eq 1 ]
+  [ "$output" = "FAIL  lint-lexicon-ascii  Mod-rt/module.lexicon:3  dotted key Thing.setpoint: never read, a slot display name is the bare key setpoint=" ]
+}
+
+@test "LA10: type display-name keys, lower-case dotted keys, bare slot keys and comments pass (exit 0)" {
+  # Mutation: LA10 -- drop the per-type suffix exemption (displayName, icon, ...) and a type display-name key FAILs
+  printf '# Thing.setpoint=Setpoint is a comment\nThing.displayName=Thing\nFooTool.icon=module://m/x.png\nhelp.guide.base=module://x/doc/\nnetworkComm.purpose=UDP\nsetpoint=Setpoint\n' > "$TMPDIR_T/Mod/Mod-rt/module.lexicon"
+  run "$LA" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}

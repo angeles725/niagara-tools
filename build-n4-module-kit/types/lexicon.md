@@ -22,7 +22,9 @@ paths are under `niagara-help/versions/4.15.6.20/devguide-clean/` and `niagara-h
   `Lexicon.make(module, cx).get(<slot>)`, so a `<DeclaredType>.<slot>` key is never read for the slot and the
   slot shows its `toFriendly` name. Write `fanMode=`, never `FanMode.fanMode=`; key table and the coverage rows
   (`slot-coverage.sh per-slot` prints `DOTTED` for such a key): `types/structure.md` § Lexicon key catalogue.
-  `[ev: issue #986]`
+  Check: `toolbelt/lint-lexicon-ascii.sh` (FAIL, rule LA9: a key with one dot, an upper-case first letter and a
+  suffix other than `displayName`, `icon`, `label`, `accelerator`, `description`). `[ev: issue #986]`
+  `[ev: retro client-e-dashboard-live-check Δ16]`
 - **Locale.** Workbench uses its VM locale (OS default or `-locale:<lang>`) for the whole session, whatever station
   user logs in. A browser session uses `User.language`, then `Accept-Language`, then the station VM default
   (devguide `localization.txt:12-14,96-108`). Station code passes the caller's `Context`; a `null` Context means the

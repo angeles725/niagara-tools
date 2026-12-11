@@ -1,0 +1,13 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 1
+FAIL  lint-lexicon-ascii  Mod-rt/module.lexicon:3  dotted key Thing.setpoint: never read, a slot display name is the bare key setpoint=
+FAIL  lint-lexicon-ascii  Mod-rt/module.lexicon:5  dotted key Thing.fanMode: never read, a slot display name is the bare key fanMode=
+-- stderr --
+-- Mod/Mod-rt/module.lexicon --
+Thing.displayName=Thing
+setpoint=Setpoint
+Thing.setpoint=Setpoint
+fanMode=Fan Mode
+Thing.fanMode : Fan Mode
