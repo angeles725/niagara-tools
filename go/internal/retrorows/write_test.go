@@ -59,3 +59,23 @@ func TestAppendIssueKeepsCRLFIndentAndOpenEnds(t *testing.T) {
 		t.Errorf("rows %+v", rows)
 	}
 }
+
+// A backtick that opens in one cell and closes in a later one would swallow the separator between them; the header's
+// width picks the escape-only reading, and AppendIssue writes into the same delta cell Parse read.
+func TestStrayBackticksAcrossCellsFallBackToTheHeaderWidth(t *testing.T) {
+	data := "## Proposed kit deltas\n| Δ | Delta | Target file / § | Token |\n|---|---|---|---|\n| Δ5 | Start `x | tgt` | ev |\n"
+	rows := Parse(data)
+	if len(rows) != 1 || rows[0].Text != "Start `x" || rows[0].Target != "tgt`" || rows[0].Evidence != "ev" {
+		t.Fatalf("rows %+v", rows)
+	}
+	out, err := AppendIssue(data, 4, 11)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "| Δ5 | Start `x #11 | tgt` | ev |\n"; !strings.Contains(out, want) {
+		t.Errorf("got %q", out)
+	}
+	if rows := Parse(out); len(rows) != 1 || rows[0].Issue != 11 || rows[0].Text != "Start `x" {
+		t.Errorf("read back %+v", rows)
+	}
+}

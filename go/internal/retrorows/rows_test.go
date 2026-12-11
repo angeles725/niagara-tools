@@ -157,7 +157,8 @@ func TestParseReadsTheChangeAndStatusColumnsByHeader(t *testing.T) {
 	}
 }
 
-// A pipe inside an inline code span, or escaped as \|, belongs to its cell (GFM): it never splits the delta cell.
+// A pipe escaped as \| belongs to its cell (GFM), and so does a bare pipe inside an inline code span: the kit reads
+// that leniently, where GitHub would split the cell, so retro rows should still escape it.
 const pipeRetro = "## Proposed kit deltas\n| Δ | Delta | Target file / § | Token |\n|---|---|---|---|\n" +
 	"| Δ1 | Open alarms by `alarm:|bql:select * from openAlarms` (or `getOpenAlarms()`) | `types/d.md` § `Real alarms` | `[ev: x]` |\n" +
 	"| Δ2 | The operators `\\|\\|=` and a \\| b are kept | toolbelt/x.sh | t |\n" +
