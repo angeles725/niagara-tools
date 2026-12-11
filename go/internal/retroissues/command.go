@@ -66,13 +66,18 @@ func Command(run retrogh.Runner) cli.Main {
 		if o.checkUnlinked {
 			return a.checkUnlinked()
 		}
+		if o.auto { // before the denylist is read: a fresh stub or an opt-out must not depend on a denylist that loads
+			if code, stop := a.autoPreflight(); stop {
+				return code
+			}
+		}
 		rules, found, err := clientdenylist.Load(denylistPath(s))
 		if err != nil {
 			a.errf("%v", err)
 			return ExitUsage
 		}
 		if o.auto {
-			if code, stop := a.autoPreflight(found); stop {
+			if code, stop := a.autoReady(found); stop {
 				return code
 			}
 		}

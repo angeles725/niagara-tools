@@ -108,10 +108,10 @@ func (a *app) laterCmd() string {
 	return "retro-issues.sh --apply --write-back " + strings.Join(names, " ")
 }
 
-// autoPreflight decides whether --auto may file: with nothing to file it says so (silently under --if-filled); with
-// something to file but no opt-in, gh login or denylist it prints ONE line naming what is missing and the command to run
-// later, and files nothing. stop reports that Command must return code now.
-func (a *app) autoPreflight(denylistFound bool) (code int, stop bool) {
+// autoPreflight is the first half of the --auto decision and needs neither the denylist nor gh: with nothing to file it
+// says so (silently under --if-filled), and with the RETRO_ISSUES_NO_AUTO opt-out it prints ONE line naming the command to
+// run later. stop reports that Command must return code now.
+func (a *app) autoPreflight() (code int, stop bool) {
 	ds, _, err := collect(a.o)
 	if err != nil {
 		a.errf("%v", err)
@@ -123,10 +123,18 @@ func (a *app) autoPreflight(denylistFound bool) (code int, stop bool) {
 		}
 		return ExitOK, true
 	}
+	if a.s.Env("RETRO_ISSUES_NO_AUTO") != "" {
+		a.outf("retro-issues: not filed: RETRO_ISSUES_NO_AUTO is set; later run: %s\n", a.laterCmd())
+		return ExitOK, true
+	}
+	return ExitOK, false
+}
+
+// autoReady is the second half, once the denylist is loaded: with something to file but no denylist or gh login it prints
+// ONE line naming what is missing and the command to run later, and files nothing.
+func (a *app) autoReady(denylistFound bool) (code int, stop bool) {
 	var missing string
 	switch {
-	case a.s.Env("RETRO_ISSUES_NO_AUTO") != "":
-		missing = "RETRO_ISSUES_NO_AUTO is set"
 	case !denylistFound:
 		missing = "no client denylist ($NIAGARA_CLIENT_DENYLIST, default ~/.config/niagara-private/client-denylist.txt)"
 	default:

@@ -111,3 +111,39 @@ func TestAutoUsageErrors(t *testing.T) {
 		}
 	}
 }
+
+// A malformed denylist must not make a fresh stub fail: with nothing to file, the denylist is never read.
+func TestAutoIfFilledOnAFreshStubIgnoresAMalformedDenylist(t *testing.T) {
+	e := newEnv(t)
+	e.write(e.denylist, "(unclosed\n")
+	p := e.kitRetro("2026-02-01-stub.md", retroWith("pending", "| Δ1 | <the change, one line> | `<kit file>` § `<exact heading>` | `[ev: corpus B<n>]` |\n"))
+	code, out, errs := e.run("--auto", "--if-filled", p)
+	if code != 0 || out != "" || errs != "" || len(e.gh.calls) != 0 {
+		t.Errorf("exit %d, out %q, err %q, gh %q: a stub has nothing to file and must not read the denylist", code, out, errs, e.gh.calls)
+	}
+	if code, out, errs = e.run("--auto", p); code != 0 || !strings.Contains(out, "nothing to file") || errs != "" {
+		t.Errorf("without --if-filled: exit %d, out %q, err %q", code, out, errs)
+	}
+}
+
+// With something to file, a malformed denylist is still the loud usage error it was, and nothing is filed.
+func TestAutoWithARowToFileAndAMalformedDenylistStaysAUsageError(t *testing.T) {
+	e, p := autoEnv(t)
+	e.write(e.denylist, "(unclosed\n")
+	code, out, errs := e.run("--auto", p)
+	if code != 3 || out != "" || !strings.HasPrefix(errs, "retro-issues: denylist") || e.gh.called("issue") != 0 {
+		t.Errorf("exit %d, out %q, err %q, gh %q", code, out, errs, e.gh.calls)
+	}
+}
+
+// The opt-out is decided before the denylist is read too: a malformed denylist does not turn it into an error.
+func TestAutoOptOutIgnoresAMalformedDenylist(t *testing.T) {
+	e, p := autoEnv(t)
+	e.write(e.denylist, "(unclosed\n")
+	e.env = map[string]string{"RETRO_ISSUES_NO_AUTO": "1"}
+	code, out, errs := e.run("--auto", p)
+	want := "retro-issues: not filed: RETRO_ISSUES_NO_AUTO is set; later run: retro-issues.sh --apply --write-back " + p + "\n"
+	if code != 0 || out+errs != want || len(e.gh.calls) != 0 {
+		t.Errorf("exit %d\nout+err %q\nwant    %q\ngh %q", code, out+errs, want, e.gh.calls)
+	}
+}
