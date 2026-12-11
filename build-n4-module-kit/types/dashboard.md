@@ -695,6 +695,14 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   component in a category the dashboard user can read, besides the service. `[CERT]` web-rt
   `BWebServlet.java:176,181-183` (4.15.6.20; the retro read `:163-178`).
   `[ev: retro client-e-dashboard-live-check Δ19]`
+- **Commissioning checklist and the module manual say where the servlet goes and when its path mounts:** one
+  servlet instance, in `Services` next to the module's service (drag it from the palette; a servlet inside the
+  module's service is not the convention and is not counted by `Sys.getServices`, see the servlet-finding rule
+  above), and a servlet added, moved or deleted in a RUNNING station (re)mounts its path only at the next station
+  start, so the first check after placing it is a restart and then the page, not the page at once. A module whose
+  setup code adds the servlet itself still tells the integrator this, for the case where the setup is off or a
+  servlet is already there. The scaffold ships no commissioning file of its own: the line goes in the module's
+  commissioning checklist and its integration manual. `[ev: retro wymx-planta3-module Δ8]`
 - **A write made with the user's Context also needs `operatorInvoke` on every written POINT:** the gate above checks
   `OPERATOR_WRITE` on the service, but `BUser.checkInvoke` asks `operatorInvoke` on the target of an operator-flag
   action (`BUser.java:2050-2058` in 4.15.6.20; the retro read `:1680-1686`). Without it every write answers 403
