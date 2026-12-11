@@ -70,6 +70,8 @@ var Gates = []Gate{
 	{Name: "gen-lint-index --check + --check-guides", Step: "gen-lint-index*",
 		Triggers: []string{toolbelt + "**", "build-n4-module-kit/types/*.md"}},
 	{Name: "gen-retro-index --check", Step: "gen-retro-index*", Triggers: []string{"build-n4-module-kit/retros/**", toolbelt + "gen-retro-index.sh"}},
+	{Name: "retro-issues --check-unlinked", Step: "retro-issues --check-unlinked*",
+		Triggers: []string{"build-n4-module-kit/retros/**", toolbelt + "retro-issues.sh", "go/internal/retroissues/**"}},
 	{Name: "gen-build-state --check", Step: "gen-build-state*",
 		Triggers: []string{"build-n4-module-kit/ledger.d/**", "build-n4-module-kit/BUILD-STATE.src.md", toolbelt + "gen-build-state.sh"}},
 	{Name: "gen-changelog --check", Step: "gen-changelog*", Triggers: []string{"changelog.d/**", "scripts/gen-changelog.sh"}},
