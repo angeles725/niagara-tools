@@ -837,6 +837,11 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   bounded `timeQuery` (`types/queries.md` § 6). A browser ACK goes through BajaScript `AlarmSpace.ackAlarms`.
   `[CERT-doc]` `devguide alarm.txt:207-216,308-333`; `[CERT]` `bajaScript-ux AlarmSpace.js:271`.
   `[ev: retro client-e-dashboard-live-check Δ24]`
+- **Acknowledging needs operatorWrite on the record's alarm class, nothing more:** measured live on 4.14.0.162
+  with an operator-only user, operatorWrite on the class is enough (no admin write on the class, no write on the
+  AlarmService), and a class the user may only read is refused. The help page's "admin write on the Alarm Class"
+  is stricter than the station. Give the dashboard's operator role operatorWrite on exactly the classes its page
+  acknowledges. `[ev: mcp-n4-kit/README.md § Writing safely]` `[ev: issue #1383]`
 - ACK from a plain servlet is the hard part (chihuahua only got it via BajaScript) — spike `svc.getAlarmDb().getDbConnection(cx).getRecord(BUuid)` → `svc.ackAlarm(live)` (`BAlarmDatabase.java:100`, `AlarmDbConnection.java:176`) before committing.
 
 ## Module packaging (palette + lexicon)
