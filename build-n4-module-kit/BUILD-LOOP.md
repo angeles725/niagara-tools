@@ -364,6 +364,19 @@ In the inner loop run only what the tier needs (P0: build the touched group; P1:
 existing pure suite); the full builds and the non-skippable floor run once at task close — §5.
 `[ev: retro change-tier-time-budgets Δ3]`
 
+Before each work-unit commit that touches a Baja adapter, run `build.sh --compile-only <module-root> <MOD>
+<niagara_home>`: javac (Java 8 source and target, no annotation processing) over `<MOD>-{rt,ux,wb,doc}/src` against
+`<niagara_home>/modules/*.jar` and `<niagara_home>/bin/ext/*.jar` (the NRE annotations and the servlet API live in
+`bin/ext`), with no gradle, no Slot-o-Matic, no signing, no jar and nothing written to the module
+or the home; `--profiles` picks the parts. A compile error prints javac's diagnostics and exits 30 (no source, or no
+jar in `modules/`, is exit 10). Pure JUnit never compiles the adapters, so a helper a refactor deleted passes the pure
+suite and fails only at gradle. Slot-o-Matic does not run: a property whose generated getter is not in the source yet
+(a fresh scaffold, or a slot added since the last gradle build) fails as `cannot find symbol get<Slot>()`, so run one
+gradle build first. Third-party jars are not on the class path either, so a clean `--compile-only` does not replace
+the gradle build. Live run on a 4.15.6 mirror (2026-12-11): a fresh dashboard scaffold compiles except its two
+Slot-o-Matic getters. `[ev: code go/internal/buildmodule/compileonly.go]`
+`[ev: retro client-e-dashboard-live-check Δ30]`
+
 `run-pure-test.sh` compiles only the test and the pure sources it references, so a helper a refactor deleted from a Baja
 adapter passes it and fails only at gradle. Export `NIAGARA_HOME=<mirror>` and it also compiles every source under the
 part's `src/` with `javac -proc:none` against the jars of `<mirror>/modules` and the `build/libs/*.jar` of the
@@ -1418,7 +1431,13 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `build.sh: WARN — mirror build: the jar is signed with the throwaway key of the mirror user home (…), not your signing profile, so it cannot be installed on a station.`
   and names the route that works: the same gradle tasks (clean, slotomatic, jar, Java 8 toolchain) with
   `-Pniagara_home=<mirror>` under your real `HOME`, which signs with your profile. A mirror build proves the module
-  compiles; it is not the jar to deploy. `[ev: code go/internal/buildmodule/signing_mirror.go]`
+  compiles; it is not the jar to deploy. `build.sh --sign-with-user-profile <module-root> <MOD> <mirror>` runs that
+  route: the same gradle tasks under your real `HOME` with no `user.home` isolation, so the plugin signs with your
+  own profile; it prints `==> signing with your own profile…` instead of the isolation line and the throwaway-key
+  WARN, then the verify gate and report-module run as in any build (`--expected-signer` still applies; with no
+  profile the plugin signs with its default key, which only an expected signer catches). Do not re-sign by hand
+  with jarsigner. It cannot be combined with `--compile-only` (exit 2).
+  `[ev: code go/internal/buildmodule/signing_mirror.go]` `[ev: code go/internal/buildmodule/mirror.go]`
   `[ev: retro client-e-dashboard-live-check Δ28]`
 - **A plugin pin the niagara_home does not ship is replaced, or refused naming both sides:** each install ships ONE
   niagara-module plugin, and the module's own pin (`gradle.properties`, else the `settings.gradle.kts` default) may name

@@ -89,6 +89,12 @@ func Main(args []string, s cli.Stdio) int {
 	defer b.cleanup()
 	stop := b.cleanupOnSignal()
 	defer stop()
+	if opt.compileOnly {
+		if code = b.compileOnly(); code == proceed {
+			code = ExitOK
+		}
+		return code
+	}
 	for _, step := range steps {
 		if code = step(b); code != proceed {
 			break

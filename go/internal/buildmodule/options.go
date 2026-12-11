@@ -24,6 +24,8 @@ type options struct {
 	// gradleProps are the --gradle-prop values as gradle takes them (-Pk=v), in order.
 	gradleProps                                                                 []string
 	legacy, werror, firstDeploy, intoHome, skipPreflight, skipReport, skipDrift bool
+	compileOnly                                                                 bool // --compile-only: javac the sources, no gradle (compileonly.go)
+	userProfile                                                                 bool // --sign-with-user-profile: gradle under the real HOME (mirror.go)
 	root, mod, home                                                             string
 }
 
@@ -33,6 +35,7 @@ func (o *options) switches() map[string]*bool {
 		"--legacy": &o.legacy, "--werror": &o.werror, "--first-deploy": &o.firstDeploy,
 		"--install-into-home": &o.intoHome, "--no-preflight": &o.skipPreflight,
 		"--no-report": &o.skipReport, "--no-drift-check": &o.skipDrift,
+		"--compile-only": &o.compileOnly, "--sign-with-user-profile": &o.userProfile,
 	}
 }
 
@@ -103,6 +106,10 @@ func parseArgs(args []string, s cli.Stdio) (o options, code int) {
 	}
 	if o.baselineRef != "" && o.firstDeploy {
 		fmt.Fprintln(s.Err, msgBaselineRefFirstDeploy) // a never-deployed module has no deployed ref
+		return o, ExitUsage
+	}
+	if o.compileOnly && o.userProfile {
+		fmt.Fprintln(s.Err, msgCompileSignExclusive) // one compiles without gradle, the other signs with it
 		return o, ExitUsage
 	}
 	if o.deployTarget != "" && (o.baselineRef != "" || o.firstDeploy) {

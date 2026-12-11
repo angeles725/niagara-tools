@@ -5,10 +5,11 @@
 #
 # Usage: build.sh [--profiles rt,ux,wb,doc] [--target-version X.Y] [--plugin-version V] [--ui-profile P] [--legacy]
 #                 [--gradle-prop k=v]... [--werror] [--no-preflight] [--no-report] [--no-drift-check]
-#                 [--install-into-home] [--first-deploy | --schema-baseline-ref <deployed-ref> | --target <name>]
+#                 [--install-into-home] [--sign-with-user-profile] [--first-deploy | --schema-baseline-ref <deployed-ref> | --target <name>]
 #                 [--build-state <file>]
 #                 [--feature-doc <file>]
 #                 <module-root> <MOD> [niagara_home]
+#        build.sh --compile-only [--profiles rt,ux,wb,doc] <module-root> <MOD> [niagara_home]
 #        build.sh --restore-mirror <mirror>/.mirror-replaced/<MOD>-<profile>.jar.<sha12>
 #   <module-root>   the dir holding ./gradlew and <MOD>/<MOD>-{rt,ux,wb}/ (the GROUP dir). When neither it nor
 #                   an ancestor holds ./gradlew (the REPO root was passed), the error lists every gradle root
@@ -18,6 +19,23 @@
 #                   gradle's :jar step copies the jar into <niagara_home>/modules, so a marker-less home exits 10.
 #   --install-into-home  opt in to building into a real (marker-less) niagara_home; its modules/ jar is replaced.
 #                   [ev: retro r10-buildsh-mirror-guard]
+#   --compile-only  builds nothing: javac of every .java under <module-root>/<MOD>/<MOD>-{rt,ux,wb,doc}/src (--profiles
+#                   picks the parts) against <niagara_home>/modules/*.jar, Java 8 source and target, no annotation
+#                   processing. No gradle, no Slot-o-Matic, no signing, no jar, nothing written under the module or
+#                   the home (the classes go to a temporary directory removed at the end); any niagara_home with jars
+#                   in modules/ will do, a mirror is not required. It is the fast check before each work-unit commit
+#                   that touches an adapter: a pure JUnit run never compiles the Baja adapters, so a helper a refactor
+#                   deleted fails only at gradle's compile. javac's diagnostics are the output; a failed compile is
+#                   exit 30 (gradle is not run), no source or no jar is exit 10, with --sign-with-user-profile exit 2.
+#                   Third-party jars and sources Slot-o-Matic generates are not on the class path.
+#                   [ev: retro client-e-dashboard-live-check Δ30]
+#   --sign-with-user-profile  a mirror build is signed by the mirror user home's throwaway key and can never be
+#                   installed; this runs the same gradle tasks (clean, slotomatic, jar, Java 8 toolchain,
+#                   -Pniagara_home=<niagara_home>) under your REAL HOME instead, with no user.home isolation, so the
+#                   signing plugin signs with your own profile; the verify gate and report-module follow as in any
+#                   build. One "==> signing with your own profile" line replaces the isolation line and the
+#                   mirror-signing WARN. No profile content is read or printed. Use it for the jar to deploy, not
+#                   for the inner loop. Excludes --compile-only (exit 2). [ev: retro client-e-dashboard-live-check Δ28]
 #   --plugin-version / $NIAGARA_PLUGIN_VERSION   forwarded as -PniagaraPluginVersion (each install ships ONE
 #                   niagara-module plugin: 4.13.2 -> 7.3.40, 4.14 -> 7.6.17, 4.15.3 -> 7.6.22); also forwarded to
 #                   preflight.sh --plugin-version so its plugin-pin check tests the version gradle will actually
@@ -230,7 +248,7 @@
 # Exit: 0 chain passed (or mirror restored) · 1 a copy the run needs failed (temporary dir, baseline, --restore-mirror,
 #   --schema-baseline-ref extraction) · 2 usage (and the --schema-baseline-ref refusals above) · 10 environment (preflight FAIL, no JDK 8, not a niagara_home, a real niagara_home
 #   without --install-into-home, no profile) ·
-#   30 gradle failed · 31 :clean locked · 32 post-jar modules/ copy locked · 33 mirror path or $HOME has whitespace ·
+#   30 gradle failed (under --compile-only: javac failed) · 31 :clean locked · 32 post-jar modules/ copy locked · 33 mirror path or $HOME has whitespace ·
 #   34 Slot-o-Matic skipped a file in a passing gradle run · 50 gate or report-module FAIL ·
 #   51 deployed-baseline drift (Δ2) · 52 drift gate cannot verify · 53 report-module INCOMPLETE (a floor check SKIPped)
 set -u
