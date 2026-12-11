@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MinimalDash — device model</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #e6e8eb; overflow: hidden; font-family: sans-serif; }
+    canvas { display: block; }
+    .caption { position: absolute; top: 8px; color: #555; font-size: 14px; }
+    #cap-front { left: 12px; }
+    #cap-three-quarter { left: calc(50% + 12px); }
+    #message { margin: 2rem; color: #a00; }
+  </style>
+</head>
+<body>
+  <!-- One device on a neutral background, a front view and a three-quarter view side by side:
+         model.html?device=<id>
+       <id> is one of MinimalDashDevices.ids() (js/devices/index.js); without it the first one. A model edit is
+       checked here without a running station (types/dashboard.md § 3D device models in the build-n4-module kit).
+       three.js (the r160 global build, rc/vendor/three.min.js) is vendored by the module, not scaffolded:
+       frontend-standard.md § Vendored libraries. -->
+  <div class="caption" id="cap-front">front</div>
+  <div class="caption" id="cap-three-quarter">three-quarter</div>
+  <script src="vendor/three.min.js?v=1.0.0"></script>
+  <script src="js/devices/textures.js?v=1.0.0"></script>
+  <script src="js/devices/index.js?v=1.0.0"></script>
+  <script src="js/devices/model-view.js?v=1.0.0"></script>
+  <script src="js/devices/model-main.js?v=1.0.0"></script>
+</body>
+</html>

@@ -6,7 +6,8 @@
 #                        [--size WxH] [--budget ms]
 #   First form: shoot a URL that is already served. Second form: start dashboard-preview (--rc <rc-dir>) on a port the
 #   OS hands out, record its PID in <state>/server-<port>.pid, wait until the page answers, shoot <path> (default
-#   /hmi), then stop exactly that process (by the PID it started, never by a command-line pattern) and remove the
+#   /hmi; a query is part of it, e.g. --path '/model.html?device=<id>', the dashboard scaffold's single-device
+#   model page), then stop exactly that process (by the PID it started, never by a command-line pattern) and remove the
 #   file, also when the shot fails or the run is interrupted. A SIGKILL of preview-shot leaves the server running:
 #   its PID is in the state file; check it with `ps -p <pid>` before `kill <pid>`.
 #   The browser is run as: --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader (software WebGL: the
