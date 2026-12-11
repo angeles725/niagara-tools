@@ -202,6 +202,33 @@ record, so it updates THIS `kit` self-section. Same `build-state.v1` envelope an
 §7 close gate — this is the kit's no-registro fix applied to its own evolution.
 Its `last_change:`, `open_issues:` items and session log are GENERATED from `ledger.d/` (`toolbelt/kit-state.sh build-state`): add a fragment, never edit those lines; the other kit fields are edited in `BUILD-STATE.src.md`.
 
+<!-- build-state.v1 -->
+module: WymxPlanta3
+module_repo: <client-repo>  # DECLARED — separate client git repo (no remote), branch main
+module_root: <client-repo>/WymxPlanta3  # DECLARED
+source_of_truth: <client-repo>@main@cf04574  # DECLARED
+type: dashboard
+profiles: rt,ux,doc                 # -doc is scaffolded but build.sh builds only rt and ux, so no doc jar exists
+target_version: 4.15                # DECLARED — built against the n41562 mirror (4.15.6.20)
+plugin_version: 7.6.22
+last_build: 2026-12-10
+bytecode_major: 52
+signed: yes                         # angelessigner (ANGELESS); jarsigner verifies both jars
+verify_gate: pass                   # 32 passed, 0 failed; report-module 0 FAIL, INCOMPLETE only from -doc env faults
+deployed: no
+target_station: unknown             # client plant supervisor/JACE — not reached this session
+pure_tests: 216                     # rt model 61 + ux 155 JUnit; plus 101 node tests and 48 rt login tests; station tests registered, not run
+open_issues:
+  - nothing proven on a station: alarm ack from a servlet, CSRF with a real browser, Operador permissions, history enabled on the frozen default, DXM700 polling through the link
+  - the -doc part has no jar (build.sh builds rt and ux only) and its lints report env faults
+  - particle registers on the DXM700 (Apex R3p channels) and the dew scale are unconfirmed (docs/wiring-map.md)
+  - planta3-fachada.png is 408x272; the original is pending from the client
+retro_required: true
+retro_pending: true
+last_commit: cf04574
+last_session: 2026-12-10 · wymx-planta3-module: packaged the client 3D dashboard as signed WymxPlanta3 (rt sensors/transmitters with stock alarms and histories, ux station API, client login template); built and verified, not deployed
+<!-- /build-state.v1 -->
+
 Split-retro fold rule (from Campaign 2): when a retro's remaining lesson has a LATER PR that will carry it, revert its retro header (and so its generated INDEX row) to `pending`; when it has NO later home, fold it now — reverting would orphan the lesson.
 
 <!-- build-state.v1 -->
