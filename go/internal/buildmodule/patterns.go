@@ -25,8 +25,12 @@ const (
 	m2Depth = 8
 )
 
-// autoProfiles are the profiles auto-detection tries, in build order.
-var autoProfiles = []string{"rt", "ux", "wb"}
+// autoProfiles are the profiles auto-detection tries, in build order. The help part (doc) is last: its
+// bajadocs read the code parts (retro wymx-planta3-module Δ1).
+var autoProfiles = []string{"rt", "ux", "wb", "doc"}
+
+// docProfile is the help part: it registers no type, so slot-o-matic has nothing to generate for it.
+const docProfile = "doc"
 
 // uiProfiles are the values --ui-profile takes.
 var uiProfiles = map[string]bool{"hmi": true, "lan": true, "both": true, "unknown": true}

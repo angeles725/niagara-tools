@@ -79,6 +79,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		for _, m := range perArtifact {
 			r.step(a, m)
 		}
+		r.docPartNote(a)
 	}
 	mod := artifact{"(module)", o.root}
 	for _, m := range perModule {

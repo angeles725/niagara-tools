@@ -25,6 +25,14 @@ func TestProfileSelection(t *testing.T) {
 		}, nil, "rt ux", ""},
 		{"sources without a gradle file are a scaffold", func(f *fixture) { os.Remove(f.root + "/Foo/Foo-rt/Foo-rt.gradle.kts") }, nil, "ux", "==> skipping Foo-rt: scaffold"},
 		{"an html file is a source", func(f *fixture) { f.write(f.root+"/Foo/Foo-wb/src/rc/v.html", "") }, nil, "rt ux wb", ""},
+		// Δ1 (retro wymx-planta3-module): the help part of a --with-doc scaffold gets its jar.
+		{"a -doc part with help pages is built, last", func(f *fixture) {
+			f.write(f.root+"/Foo/Foo-doc/Foo-doc.gradle.kts", "")
+			f.write(f.root+"/Foo/Foo-doc/src/doc/index.html", "")
+		}, nil, "rt ux doc", ""},
+		{"a -doc part with no help pages is a scaffold", func(f *fixture) {
+			f.write(f.root+"/Foo/Foo-doc/Foo-doc.gradle.kts", "")
+		}, nil, "rt ux", "==> skipping Foo-doc: scaffold without sources (pass --profiles to force)\n"},
 		{"no profile has sources", func(f *fixture) {
 			os.RemoveAll(f.root + "/Foo/Foo-rt/src/com")
 			os.RemoveAll(f.root + "/Foo/Foo-ux/src/rc")
@@ -50,5 +58,17 @@ func TestProfileSelection(t *testing.T) {
 		if got := strings.Join(built, " "); got != c.profiles {
 			t.Errorf("%s: gradle built %q, want %q", c.name, got, c.profiles)
 		}
+	}
+}
+
+// TestDocPartTasks (retro wymx-planta3-module Δ1): a -doc part registers no type, so gradle gets its clean and jar
+// tasks and no slotomatic; the code parts keep clean, slotomatic and jar.
+func TestDocPartTasks(t *testing.T) {
+	f := newFixture(t)
+	f.write(f.root+"/Foo/Foo-doc/Foo-doc.gradle.kts", "")
+	f.write(f.root+"/Foo/Foo-doc/src/doc/index.html", "")
+	f.wants("build", f.build(), ExitOK, "==> build (Java 8 + slotomatic): :Foo-rt:clean :Foo-rt:slotomatic :Foo-rt:jar :Foo-ux:clean :Foo-ux:slotomatic :Foo-ux:jar :Foo-doc:clean :Foo-doc:jar\n")
+	if got := f.call("gradlew"); strings.Contains(got, ":Foo-doc:slotomatic") {
+		t.Errorf("gradle was asked for slotomatic on the doc part: %s", got)
 	}
 }

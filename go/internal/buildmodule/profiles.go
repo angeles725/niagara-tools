@@ -9,7 +9,7 @@ import (
 )
 
 // selectProfiles decides which <MOD>-<profile> projects gradle builds: --profiles as given, else every
-// rt/ux/wb directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
+// rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
 // one has no sources): it is reported and skipped.
 func (b *build) selectProfiles() int {
 	if b.opt.profiles != "" {
@@ -39,11 +39,16 @@ func (b *build) selectProfiles() int {
 	return proceed
 }
 
-// tasks are the gradle tasks of the selected profiles: clean, slotomatic and jar of each, in order.
+// tasks are the gradle tasks of the selected profiles: clean, slotomatic and jar of each, in order; the doc
+// part has no slotomatic (it registers no type).
 func (b *build) tasks() []string {
 	var tasks []string
 	for _, p := range b.profiles {
 		project := ":" + b.jarName(p) + ":"
+		if p == docProfile {
+			tasks = append(tasks, project+"clean", project+"jar")
+			continue
+		}
 		tasks = append(tasks, project+"clean", project+"slotomatic", project+"jar")
 	}
 	return tasks

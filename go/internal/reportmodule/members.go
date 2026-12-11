@@ -38,7 +38,10 @@ type member struct {
 	floor bool
 	// home: the member takes the installation, `--niagara-home <dir>` before its input when report-module
 	// was given one; without it the member reads NIAGARA_HOME from the environment it inherits.
-	home    bool
+	home bool
+	// onDoc: the member also runs on a -doc artifact (help pages only: no Java, no rc, no types). Every other
+	// member without a suffix is skipped there, one SKIP row in all (docPartNote), not an env fault per lint.
+	onDoc   bool
 	special func(r *report, a artifact)
 }
 
@@ -57,13 +60,13 @@ var (
 
 // perArtifact is every per-artifact step, in report order (the bash §1-§6).
 var perArtifact = []member{
-	{script: "verify-module", special: (*report).verifyModule, floor: true},
+	{script: "verify-module", special: (*report).verifyModule, floor: true, onDoc: true},
 	{script: "slot-coverage", special: (*report).slotCoverage},
 	{script: "lint-timers", special: (*report).lintTimers},
 	{script: "verify-module", special: (*report).plano},
-	{script: "lint-lexicon-ascii", special: (*report).lexiconASCII},
+	{script: "lint-lexicon-ascii", special: (*report).lexiconASCII, onDoc: true},
 	// kit-backlog B11.6: the lexicon-ascii companion; a clean or lexicon-less artifact prints nothing.
-	{script: "lint-lexicon-apostrophe", in: inArtifact, f: warnOnly},
+	{script: "lint-lexicon-apostrophe", in: inArtifact, f: warnOnly, onDoc: true},
 	{script: "lint-delays", f: failWarn},
 	{script: "lint-demand-scope", f: warnOnly},
 	{script: "lint-silent-protection", f: filter{sel: "FAIL|WARN|ADVISORY"}},
