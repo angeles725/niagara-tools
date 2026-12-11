@@ -670,7 +670,7 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
 - **A cursor returns the SAME record object each pass:** keep a record with `newCopy()`, never the reference.
   `[CERT-doc]` `devguide history.txt:34,155`. `[ev: retro client-e-dashboard-live-check Δ23]`
 
-## 3D device models — source, variant and a single-device render `[ev: retro wymx-planta3-module Δ10]` `[ev: retro wymx-planta3-module Δ9]`
+## 3D device models `[ev: retro wymx-planta3-module Δ10]`
 - **Each third-party device drawn in the viewer records where its shape came from, in a comment at its builder:** the
   source (manual or datasheet title, revision, the figure numbers the shape was read from) and the exact model
   variant drawn, spelled as the source prints it. A builder with no such comment is a review finding.
@@ -695,9 +695,10 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   (`rc/vendor/three.min.js`, `frontend-standard.md` § Vendored libraries: the scaffold does not ship it) and says so
   on the page when it is missing. Shoot a model with the kit's headless preview, which serves the page from the
   `-ux` `src/rc` directory:
-  `toolbelt/preview-shot.sh --serve <module>-ux/src/rc <file>.png --path '/model.html?device=<id>'`. Run on 2026-12-11 with the
-  scaffold's sample device and a three.js global build, it answered and drew both views. The page is a static
-  `rc/` file, so it also ships in the `-ux` jar (delete it before a release that must not serve it). `[ev: retro wymx-planta3-module Δ9]`
+  `toolbelt/preview-shot.sh --serve <module>-ux/src/rc <file>.png --path '/model.html?device=<id>'`.
+  Run on 2026-12-11 with the scaffold's sample device and a three.js global build, it answered and drew both
+  views. The page is a static `rc/` file, so it also ships in the `-ux` jar (delete it before a release that must
+  not serve it). `[ev: retro wymx-planta3-module Δ9]`
 
 ## Plano overlay
 - **The frame must carry EXACTLY ONE `aspect-ratio` declaration, equal to `IMG_W/IMG_H` — and the fix for a stale one is to DELETE it, never to shadow it:** the zone overlay aligns only when four values agree with the plano image (the `#plano` image, `IMG_W/IMG_H`, the zones `viewBox`, and the frame `aspect-ratio`); a leftover `.frame{aspect-ratio:1247/771}` masked by a higher-specificity `#frame` rule silently returns the offset if the id is renamed. Treat the four as one atomic unit; check `grep -c 'aspect-ratio'` for the plano frame == 1. [ev: retro dashboardpan-hmi-touch-ux Δ9] `[ev: corpus B797 §797.1, §797.2]`
@@ -732,20 +733,21 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   setup code adds the servlet itself still tells the integrator this, for the case where the setup is off or a
   servlet is already there. The scaffold ships no commissioning file of its own: the line goes in the module's
   commissioning checklist and its integration manual. `[ev: retro wymx-planta3-module Δ8]`
-- **The scaffolded service commissions itself: its `autoSetup` slot (boolean, default true):** `scaffold-module.sh --type dashboard`
-  emits `BModuleAService` with the slot, and `stationStarted()` runs `setup.AutoSetupActivator.apply(this)`
-  (`templates/dashboard-login`) through the same `LoginActivation.guarded` as the login, so a step that throws never
-  stops the station starting. Its three steps are each guarded apart and never change or remove what exists: (1) a
-  `WsGrid` wire-sheet position, in slot order, for every component below the service that has no `wsAnnotation`;
-  (2) the alarm classes `<Module>_Warning` and `<Module>_Alarm` (`AutoSetup.CLASSES`; rename them to the names the
-  module's points use) under the `AlarmService` when no class of that name exists anywhere below it, routed
-  alarm→routeAlarm to the `ConsoleRecipient` found by type; (3) the ux servlet beside the service, only when a walk of
-  the component tree (never `Sys.getServices`) finds none, `BTypeSpec.make("<Module>:<Module>Servlet").getResolvedType()`
-  resolves (the rt part cannot import ux) and the slot name is free. The login's and the setup's results are OR-ed
-  into one station save. Without it a first install answers 404 and sends its alarms to `defaultAlarmClass`. The
-  rules are the pure `setup/model/AutoSetup` (tests `AutoSetupTest`, `WsGridTest`); the activator uses Baja types and
-  only the module's build compiles it. A servlet added this way still mounts at the next station start, see the
-  checklist rule above. `[ev: retro wymx-planta3-module Δ6]`
+- **The scaffolded service commissions itself, through its `autoSetup` slot (boolean, default true):**
+  `scaffold-module.sh --type dashboard` emits `BModuleAService` with the slot, and `stationStarted()` runs
+  `setup.AutoSetupActivator.apply(this)` (`templates/dashboard-login`) through the same `LoginActivation.guarded` as
+  the login, so a step that throws never stops the station starting. Its three steps are each guarded apart and
+  never change or remove what exists: (1) a `WsGrid` wire-sheet position, in slot order, for every component below
+  the service that has no `wsAnnotation`; (2) the alarm classes `<Module>_Warning` and `<Module>_Alarm`
+  (`AutoSetup.CLASSES`; rename them to the names the module's points use) under the `AlarmService` when no class of
+  that name exists anywhere below it, routed alarm→routeAlarm to the `ConsoleRecipient` found by type; (3) the ux
+  servlet beside the service, only when a walk of the component tree (never `Sys.getServices`) finds none, the type
+  resolves by name (the rt part cannot import ux: `BTypeSpec.make("<Module>:<Module>Servlet")`, then
+  `getResolvedType()`) and the slot name is free. The login's and the setup's results are OR-ed into one station
+  save. Without it a first install answers 404 and sends its alarms to `defaultAlarmClass`. The rules are the pure
+  `setup/model/AutoSetup` (tests `AutoSetupTest`, `WsGridTest`); the activator uses Baja types and only the module's
+  build compiles it. A servlet added this way still mounts at the next station start, see the checklist rule above.
+  `[ev: retro wymx-planta3-module Δ6]`
 - **A write made with the user's Context also needs `operatorInvoke` on every written POINT:** the gate above checks
   `OPERATOR_WRITE` on the service, but `BUser.checkInvoke` asks `operatorInvoke` on the target of an operator-flag
   action (`BUser.java:2050-2058` in 4.15.6.20; the retro read `:1680-1686`). Without it every write answers 403
