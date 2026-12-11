@@ -670,7 +670,7 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
 - **A cursor returns the SAME record object each pass:** keep a record with `newCopy()`, never the reference.
   `[CERT-doc]` `devguide history.txt:34,155`. `[ev: retro client-e-dashboard-live-check Δ23]`
 
-## 3D device models — source and variant of a third-party model `[ev: retro wymx-planta3-module Δ10]`
+## 3D device models — source, variant and a single-device render `[ev: retro wymx-planta3-module Δ10]` `[ev: retro wymx-planta3-module Δ9]`
 - **Each third-party device drawn in the viewer records where its shape came from, in a comment at its builder:** the
   source (manual or datasheet title, revision, the figure numbers the shape was read from) and the exact model
   variant drawn, spelled as the source prints it. A builder with no such comment is a review finding.
@@ -684,6 +684,20 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   detail that differs between variants.
 - **The commissioning checklist and the review carry the same two questions:** where does each model's shape come
   from, and is it the variant that is installed.
+- **A model edit is checked alone, with no station and no ad-hoc HTTP server:** the dashboard scaffold emits
+  `-ux/src/rc/model.html`, which reads `?device=<id>` (the first id without one), builds that one device from
+  `js/devices/index.js` and draws it on a neutral background in two views side by side, front and three-quarter.
+  The contract of a device is `{ id, kind, root, apply(state), update(dt, t) }`: `root` is a `THREE.Group` in metres,
+  its origin the centre of the back face (the mounting surface) and its front local +Z; `ids()` lists the ids the
+  page accepts and `create(THREE, id)` builds one from the namespace it is given, never a global. A canvas texture
+  (`js/devices/textures.js`) returns `null` without a DOM, so a model builds in node with a stub
+  (`srcTest/rc/spec/<Module>DevicesSpec.js`, `node` exit 0). The page loads the vendored three.js global
+  (`rc/vendor/three.min.js`, `frontend-standard.md` § Vendored libraries: the scaffold does not ship it) and says so
+  on the page when it is missing. Shoot a model with the kit's headless preview, which serves the page from the
+  `-ux` `src/rc` directory:
+  `toolbelt/preview-shot.sh --serve <module>-ux/src/rc <file>.png --path '/model.html?device=<id>'`. Run on 2026-12-11 with the
+  scaffold's sample device and a three.js global build, it answered and drew both views. The page is a static
+  `rc/` file, so it also ships in the `-ux` jar (delete it before a release that must not serve it). `[ev: retro wymx-planta3-module Δ9]`
 
 ## Plano overlay
 - **The frame must carry EXACTLY ONE `aspect-ratio` declaration, equal to `IMG_W/IMG_H` — and the fix for a stale one is to DELETE it, never to shadow it:** the zone overlay aligns only when four values agree with the plano image (the `#plano` image, `IMG_W/IMG_H`, the zones `viewBox`, and the frame `aspect-ratio`); a leftover `.frame{aspect-ratio:1247/771}` masked by a higher-specificity `#frame` rule silently returns the offset if the id is renamed. Treat the four as one atomic unit; check `grep -c 'aspect-ratio'` for the plano frame == 1. [ev: retro dashboardpan-hmi-touch-ux Δ9] `[ev: corpus B797 §797.1, §797.2]`
