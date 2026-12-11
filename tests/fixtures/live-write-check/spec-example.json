@@ -1,0 +1,35 @@
+{
+  "module": "example-dashboard",
+  "api_base": "/dash",
+  "scratch": {"parent": "/Drivers", "name": "LiveWriteCheck"},
+  "points": [
+    {"name": "ahuSetpoint", "type": "control:NumericWritable"},
+    {"name": "ahuPulse", "type": "control:BooleanWritable",
+     "set": [{"slot": "minActiveTime", "value": "0", "value_type": "baja:RelTime"}]},
+    {"name": "vavSetpoint", "type": "control:NumericWritable", "requires_partners": ["vavLow", "vavHigh"]},
+    {"name": "vavLow", "type": "control:NumericWritable"},
+    {"name": "vavHigh", "type": "control:NumericWritable"}
+  ],
+  "links": [
+    {"from": "ahuSetpoint", "to": "/Facade/Ahu1", "to_slot": "setpoint"},
+    {"from": "ahuPulse", "to": "/Facade/Ahu1", "to_slot": "resetPulse"},
+    {"from": "vavSetpoint", "to": "/Facade/Vav1", "to_slot": "setpoint"},
+    {"from": "vavLow", "to": "/Facade/Vav1", "to_slot": "limitLow"},
+    {"from": "vavHigh", "to": "/Facade/Vav1", "to_slot": "limitHigh"}
+  ],
+  "checks": [
+    {"name": "connection", "method": "GET", "path": "/api/ping", "expect_status": 200, "expect_jq": ".ok == true"},
+    {"name": "refused without credentials", "method": "POST", "path": "/api/ahu/setpoint", "auth": false,
+     "body": {"value": 21}, "expect_status": 401},
+    {"name": "ahu setpoint write", "method": "POST", "path": "/api/ahu/setpoint", "body": {"value": 21},
+     "headers": {"X-Requested-With": "XMLHttpRequest"}, "expect_status": 200, "expect_jq": ".ok == true"},
+    {"name": "vav above the upper bound", "method": "POST", "path": "/api/vav/setpoint/validate", "body": {"value": 26.01},
+     "expect_status": [400, 422], "expect_contains": "bound"}
+  ],
+  "races": [
+    {"name": "two writes at once, one busy",
+     "requests": [{"method": "POST", "path": "/api/vav/setpoint", "body": {"value": 20}},
+                  {"method": "POST", "path": "/api/vav/setpoint", "body": {"value": 22}}],
+     "expect_statuses": [200, 423]}
+  ]
+}

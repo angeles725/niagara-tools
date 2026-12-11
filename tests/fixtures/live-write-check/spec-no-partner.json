@@ -1,0 +1,12 @@
+{
+  "scratch": {"parent": "/Drivers", "name": "LiveWriteCheck"},
+  "points": [
+    {"name": "vavSetpoint", "type": "control:NumericWritable", "requires_partners": ["vavLow", "vavHigh"]},
+    {"name": "vavLow", "type": "control:NumericWritable"}
+  ],
+  "links": [
+    {"from": "vavSetpoint", "to": "/Facade/Vav1", "to_slot": "setpoint"},
+    {"from": "vavLow", "to": "/Facade/Vav1", "to_slot": "limitLow"}
+  ],
+  "checks": [{"name": "c", "method": "GET", "path": "/x", "expect_status": 200}]
+}

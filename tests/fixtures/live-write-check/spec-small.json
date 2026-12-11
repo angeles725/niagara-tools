@@ -1,0 +1,10 @@
+{
+  "module": "small",
+  "scratch": {"parent": "/Drivers", "name": "LiveWriteCheck"},
+  "points": [{"name": "sp", "type": "control:NumericWritable"}],
+  "links": [{"from": "sp", "to": "/Facade/Ahu1", "to_slot": "setpoint"}],
+  "checks": [
+    {"name": "write", "method": "POST", "path": "/api/sp", "body": {"value": 1}, "expect_status": 200},
+    {"name": "read", "method": "GET", "path": "/api/sp", "expect_status": 200, "expect_jq": ".v == 1"}
+  ]
+}
