@@ -1,4 +1,4 @@
-<!-- review-status: pending -->
+<!-- review-status: folded -->
 <!-- module: WymxPlanta3 -->
 <!-- deltas: 10 -->
 # 2026-12-10 · WymxPlanta3 · wymx-planta3-module
@@ -70,4 +70,4 @@ the user confirmed the dashboard, alarm classes and wire sheet on the station.
 - Workers cannot delete files. Plan the parent's `git rm` step into each handoff instead of leaving dead placeholders.
 
 ---
-**Status**: PENDING — INDEX row generated from the header: `| 2026-12-10-wymx-planta3-module.md | WymxPlanta3 | 2026-12-10 | pending | 8 |`
+**Status**: FOLDED — all 10 deltas applied on branch fold/wymx-planta3-deltas, one commit each (`Fixes #1400` … `#1409`): `toolbelt/build.sh`, `toolbelt/report-module.sh`, `toolbelt/run-pure-test.sh`, `toolbelt/lint-servlet.sh`, `toolbelt/lint-ws-placement.sh`, `types/dashboard.md`, `types/logic-authoring.md`, `types/service.md`, `templates/dashboard-login` and the MinimalDash fixture. `[ev: retro wymx-planta3-module]`
