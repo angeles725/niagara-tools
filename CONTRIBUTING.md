@@ -384,13 +384,31 @@ written**; the issue is the durable record, the retro row keeps its number. Fold
 build-n4-module-kit/toolbelt/retro-issues.sh <retro.md>...                    # dry run: the plan, nothing written
 build-n4-module-kit/toolbelt/retro-issues.sh --apply --write-back <retro.md>  # file them; append " #N" to each kit row
 build-n4-module-kit/toolbelt/retro-issues.sh --check                          # list the retro-delta issues still open
+build-n4-module-kit/toolbelt/retro-issues.sh --auto <retro.md>                # --apply --write-back when it can, else one line
+build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked [<retro.md>...|all]  # offline (CI): rows with no #N
 ```
+
+- **It runs without a manual step.** `toolbelt/new-retro.sh` hands the retro it writes to `retro-issues.sh --auto
+  --if-filled` (skip it with `new-retro.sh ... --no-issues`). `--auto` files with `--apply --write-back` only when
+  `gh` is authenticated and the denylist exists; otherwise it files nothing and prints ONE line naming what is missing
+  and the exact command to run later (`retro-issues: not filed: <what is missing>; later run: retro-issues.sh --apply
+  --write-back <retro>`, exit 0, never silent). `RETRO_ISSUES_NO_AUTO=1` opts out the same way. A fresh stub holds no
+  filled row (its `<placeholder>` rows are never filed), so `--if-filled` keeps it silent: **after filling the stub, run
+  `retro-issues.sh --auto <retro>`** (a hook-less flow has no later trigger; the CI lock below catches a forgotten
+  run). The denylist and `gh` credentials stay on the machine: CI never sees them.
+- **The CI lock.** `retro-issues.sh --check-unlinked all` needs no `gh` and no denylist and runs in the `lint-sweeps`
+  job: it lists every kit delta row (the rows the filer would file: same area selection) that has no trailing `#N` and
+  is not `APPLIED`/`DISMISSED`, and exits 1 when any. `all` (the default) checks the retros under
+  `build-n4-module-kit/retros/` whose `review-status` is `pending`: a `folded` retro is history whose deltas the fold
+  audit already cites or defers, so the 470+ folded retros never turn main red. A retro named on the command line is
+  checked whatever its status. To clear a failure, run `--apply --write-back` on the retro where `gh` is set up, or mark
+  the row `APPLIED`/`DISMISSED`.
 
 - **Which rows.** The rows of a retro's delta table (`## Proposed kit deltas`, `## Deltas`, ...) whose target is
   `mcp-n4` or `build-n4-module`: an explicit name (`mcp-n4`, `n4_*` tool, `build-n4-module`) wins, then the kit words
   (`kit`, `toolbelt`, `BUILD-LOOP`, `go/internal`) unless the row is about the research kit; `--area` overrides,
   `--only <id>` picks rows. An `APPLIED`/`DISMISSED` row is skipped; a row that already ends in `#N` is tracked and
-  skipped.
+  skipped. An unfilled `<placeholder>` row of a `new-retro.sh` stub is not a delta yet and is skipped too.
 - **Issue shape.** Title `<area>: <delta summary>` (at most 100 characters); body with the delta, its target and
   evidence, `**Source:** retro <stem> Δ<id>` and the hidden marker `<!-- retro-delta: <stem> Δ<id> -->`; labels
   `retro-delta` and `area:mcp-n4` / `area:build-n4-module` (created when missing).
