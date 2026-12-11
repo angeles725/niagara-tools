@@ -2,7 +2,10 @@
 # lint-servlet.sh — BWebServlet security lint for Niagara N4 Java modules (Campaign 8 PR12, B813).
 #
 # Scans *.java files under <src-dir> that extend BWebServlet or declare doGet/doPost/service
-# handlers. Dot-directories and *-worktrees sub-directories are pruned (D9b). Reports per-check rows.
+# handlers. The class header is read as one text with comments blanked, so `extends` and BWebServlet may
+# sit on one line, on separate lines or apart by a comment (`class B extends` / `    BWebServlet {`); a servlet
+# with nothing to report prints no row (the report-module member tells that PASS "clean" from SKIP "no
+# BWebServlet" by reading the same header, go/internal/reportmodule declaresServlet) [ev: retro wymx-planta3-module Δ3]. Dot-directories and *-worktrees sub-directories are pruned (D9b). Reports per-check rows.
 #
 # Checks:
 #   auth          FAIL  a doGet/doPost/service handler body contains a write (.setDouble/.setFloat/
@@ -106,6 +109,7 @@
 # Mutation: LSV2f -- taking the first catch within 4 lines of the try's end judges a multi-catch by its IOException clause
 # Mutation: LSV2g -- finding the try by the "try {" regex FAILs a parse inside try (Reader r = open()) { ... }
 # Mutation: LSV2h -- dropping the re-read check WARNs `catch (NumberFormatException e) { return range.get(tag); }`
+# Mutation: LSV13 -- matching the class header one line at a time skips a servlet whose `extends` and BWebServlet sit on different lines
 # Mutation: LSV8 -- not reading rc/ drops the evidence on the unfingerprinted max-age and the whole row of the gated one
 # Mutation: LSV11 -- climbing past a build.gradle / module-include.xml names another module's rc/ reference
 # Mutation: LSV12 -- dropping the rc/ read error passes clean with no evidence and exit 0

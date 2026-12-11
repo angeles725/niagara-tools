@@ -1,8 +1,8 @@
 // Package servlet is the lint-servlet rule: a static security lint over the BWebServlet sources of a
 // module (Campaign 8 PR12, corpus B813). Port of the awk in toolbelt/lint-servlet.sh (the wrapper keeps the
 // user-facing contract and its header documents every check and its mutation pins). Per-file rule: a
-// file is a servlet when a line extends BWebServlet or declares a doGet/doPost/service handler, and every
-// row is read from that one file, in the awk's order: per handler auth, unbounded-set, log-in-handler and
+// file is a servlet when a class header extends BWebServlet (on one line or several) or declares a
+// doGet/doPost/service handler, and every row is read from that one file, in the awk's order: per handler auth, unbounded-set, log-in-handler and
 // api-response-headers; then catch-no-400, input-400, cache-nofinger and csrf-xrw-only over the file; then
 // handler-size per method over 80 lines (FAIL in a strict module, lint.ModuleMode).
 package servlet
@@ -66,6 +66,14 @@ const (
 	msgHandler  = "method %s() spans %d lines (> %d) inside the servlet -- move its route group into a" +
 		" ux/route/<Route>Handler class (types/dashboard.md § DUX1)"
 )
+
+// Declared reports whether the code lines (comments blanked, literal contents removed) hold a class header
+// that extends BWebServlet. The header is read as one text, so `extends` and BWebServlet may sit on different
+// lines or be apart by a comment (retro wymx-planta3-module Δ3); lint-servlet's report-module member uses it to
+// tell a clean servlet from a module with none.
+func Declared(lines []string) bool {
+	return servletDecl.MatchString(strings.Join(lines, "\n"))
+}
 
 // block is the text of the handler body that opens at or after line start (0-based): the lines, each
 // prefixed by " ", from start to the line where the brace depth counted over them returns to 0 (a "}" at
@@ -190,12 +198,12 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	// "}" or "Integer.parseInt(" inside a string is no code either.
 	code := f.Stripped()
 	lines, _ := javasrc.BlankLiterals(code, nil)
-	isServlet := false
+	isServlet := Declared(lines)
 	for _, ln := range lines {
-		if servletDecl.MatchString(ln) || handler.MatchString(ln) {
-			isServlet = true
+		if isServlet {
 			break
 		}
+		isServlet = handler.MatchString(ln)
 	}
 	if !isServlet {
 		return nil, nil

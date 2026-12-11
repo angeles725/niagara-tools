@@ -17,7 +17,7 @@ const (
 var (
 	// web: the file is web code (a servlet, a route handler taking a WebOp, a web-module servlet).
 	web = regexp.MustCompile(`(^|[^A-Za-z0-9_$])(BWebServlet|HttpServlet|WebOp|HttpServletRequest)([^A-Za-z0-9_$]|$)`)
-	// bwebServlet: the class declaration line that the no-csrf row anchors at.
+	// bwebServlet: the class header the no-csrf row anchors at (matched over the joined lines).
 	bwebServlet = regexp.MustCompile(`extends[[:space:]]+BWebServlet([^A-Za-z0-9_$]|$)`)
 
 	// selfPermission: a permission read off the servlet itself or off the user itself (BUser is a component

@@ -30,6 +30,7 @@ package servletwriteguard
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
@@ -137,16 +138,17 @@ func guarded(earlier, here []check, at int, w map[string]bool) bool {
 	return false
 }
 
-// noCsrf is the no-csrf row: a BWebServlet file with a write and no CSRF check, at its class line.
+// noCsrf is the no-csrf row: a BWebServlet file with a write and no CSRF check, at its `extends` line.
 func noCsrf(code, lines []string, plain, csrfDispatch map[string]bool) (lint.Finding, bool) {
 	if anyLine(lines, csrfCall.MatchString) || anyLine(code, xrw.MatchString) || !hasWrite(lines, plain) ||
 		namesAny(lines, csrfDispatch) {
 		return lint.Finding{}, false
 	}
-	for i, ln := range lines {
-		if bwebServlet.MatchString(ln) {
-			return lint.Finding{Check: "no-csrf", Line: i + 1, Msg: msgNoCsrf}, true
-		}
+	// The header is read as one text: `extends` and BWebServlet may sit on different lines (retro
+	// wymx-planta3-module Δ3); the row is at the line of `extends`.
+	text := strings.Join(lines, "\n")
+	if loc := bwebServlet.FindStringIndex(text); loc != nil {
+		return lint.Finding{Check: "no-csrf", Line: 1 + strings.Count(text[:loc[0]], "\n"), Msg: msgNoCsrf}, true
 	}
 	return lint.Finding{}, false
 }
