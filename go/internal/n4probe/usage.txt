@@ -1,5 +1,6 @@
 usage: n4-probe stall --url URL [common flags]
-       n4-probe pulse --press URL [--press-body JSON] --observe URL --field PATH [--field PATH ...] [common flags]
+       n4-probe pulse --press URL [--press-body JSON] --observe URL --field PATH [--field PATH ...]
+                      [--expect-release D] [common flags]
 
 Live probe of a station HTTP API: one observer (one request in flight), a rate cap and a fixed run length.
 
@@ -9,6 +10,8 @@ Live probe of a station HTTP API: one observer (one request in flight), a rate c
           --press (body --press-body, default {}, application/json), then GET --observe at the rate and print
           a line each time a field changes (ms since the press was sent, field, old -> new). Stops when every
           field has changed and is back at its baseline (the release) or at the duration.
+          --expect-release D (at least 3s, at most --duration; Clock tickets can be ~3 s late, so a shorter
+          expectation is refused) adds a line comparing the measured release with D.
           Exit 0 released, 3 not released within the duration, 1 press or baseline transport failure.
 
 Common flags:
