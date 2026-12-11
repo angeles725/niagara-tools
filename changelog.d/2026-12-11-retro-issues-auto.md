@@ -14,3 +14,7 @@
 
 - A `|` inside an inline code span (`` `alarm:|bql:select * from openAlarms` ``) or escaped as `\|` stays in its table cell. `retro-issues.sh` used to cut the delta at the pipe: the issue title and body carried half the text, and `--write-back` put ` #N` in the middle of the cell. `go/internal/retrorows` now has one cell splitter that `Parse` (the filer, `--check-unlinked`, the fold audit) and `AppendIssue` (the write-back) share, so the number lands at the end of the delta cell. A stray backtick that would pair across two cells is ignored when the escape-only reading gives the width of the table header, so no existing retro row reads differently except the ones that carried a pipe in a code span.
 - The client-e retro's Δ24 (#1389) is restored: its query text is whole again and ` #1389` closes the delta cell.
+
+### Fixed — CI runs again
+
+- `.github/workflows/ci.yml` had a step name with an unquoted `Scope: kit` since 2026-11-26. GitHub could not parse the file (`mapping values are not allowed`), so every CI run since then failed in 0 s and no PR got the go, bats, lint-sweeps or changelog jobs. The step name no longer holds `: `.
