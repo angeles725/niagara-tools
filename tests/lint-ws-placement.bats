@@ -156,3 +156,16 @@ wrap() {
   [ "$status" -eq 3 ]
   [[ "$output" == *"Mod/src/com/x/locked"* ]]
 }
+
+@test "WSP2: a type whose frozen component properties get no wire-sheet position WARNs once, naming the first; WsGrid or wsAnnotation, a value type or a primitive is clean (retro wymx-planta3-module Δ5)" {
+  # Mutation: WSP2 -- dropping the frozen-property rule leaves a service of fixed children clean, as the station found it
+  printf 'package com.x;\n\n@NiagaraType\n@NiagaraProperty(\n  name = "tx1",\n  type = "BTransmitter",\n  defaultValue = "new BTransmitter()"\n)\n@NiagaraProperty(\n  name = "tx2",\n  type = "BTransmitter",\n  defaultValue = "new BTransmitter()"\n)\npublic class BHolder extends BAbstractService\n{\n}\n' > "$SRC/BHolder.java"
+  printf 'package com.x;\n\n@NiagaraProperty(name = "tx1", type = "BTransmitter", defaultValue = "new BTransmitter()")\npublic class BGridded extends BAbstractService\n{\n  private static final WsGrid GRID = WsGrid.standard();\n}\n' > "$SRC/BGridded.java"
+  printf 'package com.x;\n\n@NiagaraProperty(name = "a", type = "BStatusNumeric", defaultValue = "new BStatusNumeric()")\n@NiagaraProperty(name = "b", type = "boolean", defaultValue = "true")\npublic class BValues extends BComponent\n{\n}\n' > "$SRC/BValues.java"
+  run "$WSP" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "WARN  lint-ws-placement  $SRC/BHolder.java:4  WSP2: BHolder declares 2 frozen component properties (first: tx1, type BTransmitter) and never mentions wsAnnotation or WsGrid"* ]] || { echo "$output"; false; }
+  [ "$(printf '%s\n' "$output" | grep -c '^WARN')" -eq 1 ]
+  run "$WSP" --strict "$TMPDIR_T/Mod"
+  [ "$status" -eq 1 ]
+}
