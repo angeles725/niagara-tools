@@ -160,6 +160,10 @@ BObject svc = serviceRef.resolve(null, cx).get();
 
 Warning: resolves the **first-registered** instance — same semantics as `Sys.getService`. Avoid if multiple instances may be registered and you need a specific one.
 
+To find the instances of a service type (to count them, or to add one only when none exists), do not use
+`Sys.getServices(type)`: an instance placed outside the service container is not registered and is not returned.
+Walk the component tree or run a BQL query instead (`types/service.md` § 3). `[ev: retro wymx-planta3-module Δ7]`
+
 ### `h:` handle scheme — BOG-document-local links `[ev: corpus B5 §5.2.4]`
 
 - A handle (`h:N`) is **unique within one component space, not globally** (devguide `naming.txt:100`) — the same `h:5` in two BOG files or two stations refers to two distinct entities. `[ev: corpus B1308 §1308.2 C2]`
