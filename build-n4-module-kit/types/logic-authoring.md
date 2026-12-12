@@ -908,7 +908,8 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
   uses, raise `capacity` or move the view to a longer interval, and say so when a window is not covered
   (`types/dashboard.md` § Charts on an HMI). `[ev: issue #911]` (retro R9 ΔB3)
 - **Readers use `out.value`** in BQL, not the `out` display string; units and min/max facets on the point give the
-  implied tags (`n:qudtUnit`, `h4:minVal`/`maxVal`) for free (corpus B1256 §1256.2, §1256.6).
+  implied tags `h4:minVal`/`maxVal` for free on 4.14.0.162 and 4.15.6.20, and `n:qudtUnit` on 4.15 and later only
+  (read on 4.15.6.20; 4.14.0.162 has no such tag) (corpus B1256 §1256.2, §1256.6). `[ev: corpus B1488 §1488.4]`
 - **CSV export needs no servlet code:** the stock `…|view:file:ITableToCsv?fileName=<name>` ORD view downloads any
   table, a history query included (devguide 4.15.6.20 `servlets/exporters.txt:24`).
 - **A history ext cannot sit on a custom `BComponent`:** `BPointExtension.isParentLegal` accepts only a `BControlPoint` (control-rt vineflower `javax/baja/control/BPointExtension.java:64-66`), and the typed exts narrow it further (`BNumericIntervalHistoryExt` → `BNumericPoint`, history-rt vineflower `javax/baja/history/ext/BNumericIntervalHistoryExt.java:78-80`). Log a custom component's value through a point linked to it [INFER].

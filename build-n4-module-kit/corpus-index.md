@@ -1,10 +1,10 @@
-# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1462)
+# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1488)
 
 The niagara-research corpus carries a COMPLETE N4 module-authoring body — the RT campaign (B729–B746),
 the Wire-Sheet + organization work (B747–B750), the WB/UX authoring taxonomy (B751–B753), and the
 module-authoring axes (B754–B760: versioning/upgrade-safety, bits, build/signing, integration, tags,
 lexicon, and a consolidated audit). Later campaigns extended it with exemplar, own-module, distribution and
-platform blocks, the N4 Developer course focus and the running-station topics (B4–B1462), so the title names the full range it cites. This index points the builder at the
+platform blocks, the N4 Developer course focus and the running-station topics (B4–B1488), so the title names the full range it cites. This index points the builder at the
 block that answers each need. `[ev: retro kit-meta-hygiene-2026-10-01 Δ2]`
 
 **How to use it:** `corpus-nav FIRST` when you have a TERM to look up (`corpus-nav find "<topic>"`); use THIS
@@ -512,6 +512,11 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1453** | The `bin\` launchers and the `nre <class>` tool set from code: which class each exe boots, the full `hdbt` and `n4mig` usage, and the headless tools with no exe of their own (DependencyChecker, PaletteGenerator, RecompileTool) | BUILD-LOOP |
 | **B1410** | DataRecoveryService defaults vs the guide: save-limit fault (3 saves in 15 min), persistent capacity triggers a save at 75 %, Service Enabled true | `types/logic.md` |
 | **B1462** | Persistence map: TRANSIENT as the only gate, JACE auto-save 24 h with no backup, DataRecoveryService and Non-Critical, writable levels and override expiry at start, history/alarm/audit stores, files and backup excludes | `types/logic.md` |
+| **B1477** | Audit completeness on 4.14.0.162: a record needs a user in the Context, so links, schedules, timers, programs, driver reads and auto-save change a station with no record, and an ASYNC action is audited only if its `post` keeps the Context; plus the live thread-dump note (`jcmd <pid> Thread.print` on an idle station) with the thread names seen and not seen | `types/diagnostics.md`, `types/logic.md` |
+| **B1482** | What a clock change does to a station: only a step of 1 s or more is announced (`clockChanged`), relative tickets ignore it and absolute ones follow it, an interval history drops records after a step back, DST and a zone change are not clock changes, and who overrides `clockChanged` (4.14.0.162 against 4.15.6.20) | `types/issues-and-gotchas.md`, `types/logic.md` |
+| **B1484** | The spy pages as a map: the `Spy.ROOT` tree, a component's own page, who may read (a super user, or a Context with no user), `Spy` against `SpyDir` and `BObject.spy`, the engine hogs page as a child page that sorts every component, and 4.14.0.162 GET links against 4.15.6.20 POST buttons | `types/observability.md`, `types/logic.md` |
+| **B1487** | What survives a power loss: the DataRecoveryService (raises the `dataRecoverySave` station fault and stays `Ready`), the 4 KB history page and 10-block alarm cache a cut loses, files outside the recorded spaces, and the station save steps (`.working`, sync, rename) | `types/logic.md` |
+| **B1488** | Implied tags and relations: computed on every call, only a rule index and an implied-tag index cache, a direct tag beats an implied one, `hs` against `h4` (device `equip`, `siteRef` reach), `n:qudtUnit` in 4.15.6.20 only, and what to index | `types/logic.md`, `types/logic-authoring.md` +1 |
 
 ---
 
