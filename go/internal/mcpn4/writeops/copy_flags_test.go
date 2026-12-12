@@ -38,7 +38,7 @@ func addKids(node *pyjson.Object, kids ...any) {
 
 func copyPlanOf(t *testing.T, tree *pyjson.Object) (*plan.Planned, string, string) {
 	t.Helper()
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,14 +132,14 @@ func TestACopyCallsOutAReadonlySlotOffItsDefault(t *testing.T) {
 // (f) Without the registry channel, or for a type the station does not describe, nothing is planned.
 func TestACopyRefusesWhenItCannotReadTheTypes(t *testing.T) {
 	c := copyClient(t, gwTree())
-	_, err := writeops.CopyComponent.Plan(&c.loads, copyArgs("Gw3"))
+	_, err := writeops.CopyComponent.PlanWith(&c.loads, copyArgs("Gw3"), nil, nil)
 	if err == nil || err.Error() != "a copy needs the station's type definitions (registry channel) to leave "+
 		"runtime slots out; this client cannot read them" {
 		t.Errorf("no registry: err = %v", err)
 	}
 	tree := gwTree()
 	addKids(tree, obj("nm", "p", "n", "W", "t", "acme:Widget", "s", []any{obj("nm", "p", "n", "x", "t", "baja:String", "v", "1")}))
-	_, err = writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	_, err = writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err == nil || err.Error() != "the station did not describe type 'acme:Widget'; a copy cannot tell its "+
 		"runtime slots from its configuration" {
 		t.Errorf("unknown type: err = %v", err)
@@ -151,7 +151,7 @@ func TestACopyRefusesWhenItCannotReadTheTypes(t *testing.T) {
 // second call or be refused.
 func TestACopyLoadsItsTypesInOneRegistryCall(t *testing.T) {
 	c := &asked{typed: copyClient(t, gwTree())}
-	if _, err := writeops.CopyComponent.Plan(c, copyArgs("Gw3")); err != nil {
+	if _, err := writeops.CopyComponent.PlanWith(c, copyArgs("Gw3"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(c.calls) != 1 {
@@ -163,7 +163,7 @@ func TestACopyLoadsItsTypesInOneRegistryCall(t *testing.T) {
 func TestACopyRefusesAMalformedRegistryReply(t *testing.T) {
 	c := copyClient(t, gwTree())
 	c.types = []any{}
-	_, err := writeops.CopyComponent.Plan(c, copyArgs("Gw3"))
+	_, err := writeops.CopyComponent.PlanWith(c, copyArgs("Gw3"), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "the station did not describe type ") {
 		t.Errorf("err = %v", err)
 	}

@@ -64,7 +64,7 @@ func copyArgs(names ...any) *pyjson.Object {
 }
 
 func TestACopyAddsTheConfiguredSubtreeOncePerNewNameWithoutRuntimeSlots(t *testing.T) {
-	p, err := writeops.CopyComponent.Plan(copyClient(t, gwTree()), copyArgs("Gw3", "Gw4"))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, gwTree()), copyArgs("Gw3", "Gw4"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestACopyRefusesBadNamesAndAMissingSource(t *testing.T) {
 		{copyArgs("Gw"), "a child named 'Gw' already exists under " + net},
 		{obj("parent_ord", net, "name", "Ghost", "new_names", []any{"X"}), "component 'Ghost' not found under " + net},
 	} {
-		if _, err := writeops.CopyComponent.Plan(copyClient(t, gwTree()), tc.args); err == nil || err.Error() != tc.want {
+		if _, err := writeops.CopyComponent.PlanWith(copyClient(t, gwTree()), tc.args, nil, nil); err == nil || err.Error() != tc.want {
 			t.Errorf("%s: err = %v, want %q", js(t, tc.args), err, tc.want)
 		}
 	}
@@ -118,7 +118,7 @@ func TestACopyRefusesASubtreeDeeperThanItCanCapture(t *testing.T) {
 	}
 	kids, _ := tree.Get("s")
 	tree.Set("s", append(kids.([]any), deep))
-	_, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	_, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "deeper than the copy depth") {
 		t.Errorf("err = %v", err)
 	}
@@ -131,7 +131,7 @@ func TestACopyNotesThatLinksAreNotCopied(t *testing.T) {
 	tree.Set("s", append(kids.([]any), obj("nm", "p", "n", "Link", "t", "baja:Link", "s", []any{
 		obj("nm", "p", "n", "sourceOrd", "v", "h:30"), obj("nm", "p", "n", "sourceSlotName", "v", "out"),
 		obj("nm", "p", "n", "targetSlotName", "v", "x")})))
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestACopyNotesThatLinksAreNotCopied(t *testing.T) {
 func TestACopyReadBackChecksEveryCopyUnderItsAssignedName(t *testing.T) {
 	c := copyClient(t, gwTree())
 	args := copyArgs("Gw3", "Gw4")
-	p, err := writeops.CopyComponent.Plan(c, args)
+	p, err := writeops.CopyComponent.PlanWith(c, args, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestACopyLeavesOutChildrenTheLoadListsWithoutAType(t *testing.T) {
 	// absoluteAddress lives on the proxy extension, whose type declares it readonly and transient.
 	addKids(under(tree, "points/Setpoint/proxyExt"), obj("nm", "p", "n", "absoluteAddress", "t", "modbusCore:FlexAddress", "s", []any{
 		obj("nm", "p", "n", "address", "t", "baja:String", "v", "40005")}))
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestACopyLeavesOutAlarmExtensionState(t *testing.T) {
 		obj("nm", "p", "n", "toFaultTimes", "t", "alarm:AlarmTimestamps", "v", "x"),
 		obj("nm", "p", "n", "offnormalAlgorithm", "t", "alarm:BooleanChangeOfStateAlgorithm", "s", []any{
 			obj("nm", "p", "n", "alarmValue", "t", "baja:Boolean", "v", "true")})})))
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

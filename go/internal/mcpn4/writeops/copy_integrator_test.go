@@ -60,7 +60,7 @@ func TestACopyLeavesOutAFrozenSlotMadeTransient(t *testing.T) {
 func TestACopyRefusesAMalformedChild(t *testing.T) {
 	tree := gwTree()
 	addKids(under(tree, "points/Setpoint"), "junk")
-	_, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyArgs("Gw3"))
+	_, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyArgs("Gw3"), nil, nil)
 	if err == nil || err.Error() != "malformed station reply: a child of 'points/Setpoint' is not an object" {
 		t.Errorf("err = %v", err)
 	}

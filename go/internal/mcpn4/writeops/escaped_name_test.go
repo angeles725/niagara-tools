@@ -16,14 +16,14 @@ func TestACopyReadsASourceWhoseNameHasStationEscapes(t *testing.T) {
 		obj("nm", "p", "n", "fallback", "t", "baja:StatusNumeric", "s", []any{obj("nm", "p", "n", "value", "v", "0.0")})})
 	parent := obj("", obj("h", "10", "t", "baja:Folder"), src, obj("h", "40", "t", "control:NumericWritable"))
 	c := &typed{loads: loads{nodes: obj(net, parent, net+"/"+src, obj("", tree))}, types: fixture(t, "copy-contracts.json")}
-	p, err := writeops.CopyComponent.Plan(c, obj("parent_ord", net, "name", src, "new_names", []any{"FanSpeed"}))
+	p, err := writeops.CopyComponent.PlanWith(c, obj("parent_ord", net, "name", src, "new_names", []any{"FanSpeed"}), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := js(t, p.Ops[0]); !strings.Contains(got, `"n": "FanSpeed"`) || !strings.Contains(got, "control:NumericWritable") {
 		t.Errorf("op = %s", got)
 	}
-	if _, err := writeops.CopyComponent.Plan(c, obj("parent_ord", net, "name", src, "new_names", []any{"Fan$20Speed"})); err == nil {
+	if _, err := writeops.CopyComponent.PlanWith(c, obj("parent_ord", net, "name", src, "new_names", []any{"Fan$20Speed"}), nil, nil); err == nil {
 		t.Errorf("an escaped new name was accepted")
 	}
 }
@@ -32,7 +32,7 @@ func TestACopyReadsASourceWhoseNameHasStationEscapes(t *testing.T) {
 func TestAnExistingNameRefusesMalformedEscapesAndSeparators(t *testing.T) {
 	for _, bad := range []string{"a$2", "a$zz", "a/b", "a|b", "$", "", "a b"} {
 		c := &loads{nodes: obj(net, obj("", obj("h", "10"), bad, obj("h", "40")))}
-		_, err := writeops.CopyComponent.Plan(c, obj("parent_ord", net, "name", bad, "new_names", []any{"X"}))
+		_, err := writeops.CopyComponent.PlanWith(c, obj("parent_ord", net, "name", bad, "new_names", []any{"X"}), nil, nil)
 		if err == nil || !strings.Contains(err.Error(), "must be a plain slot name") {
 			t.Errorf("%q: err = %v", bad, err)
 		}

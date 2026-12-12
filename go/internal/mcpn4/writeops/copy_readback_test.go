@@ -14,7 +14,7 @@ func readBackCopy(t *testing.T, nn string, copy *pyjson.Object) (string, string)
 	t.Helper()
 	c := copyClient(t, gwTree())
 	args := copyArgs("Gw3")
-	p, err := writeops.CopyComponent.Plan(c, args)
+	p, err := writeops.CopyComponent.PlanWith(c, args, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestACopyRefusesTooManyOrMalformedNames(t *testing.T) {
 		{obj("parent_ord", net, "name", "Gw", "new_names", "Gw3"), refuse},
 		{obj("parent_ord", net, "name", "a/b", "new_names", []any{"Gw3"}), "name must be a plain slot name"},
 	} {
-		_, err := writeops.CopyComponent.Plan(copyClient(t, gwTree()), tc.args)
+		_, err := writeops.CopyComponent.PlanWith(copyClient(t, gwTree()), tc.args, nil, nil)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: err = %v, want %q", js(t, tc.args), err, tc.want)
 		}

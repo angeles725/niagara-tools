@@ -6,6 +6,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
 )
 
 // CopyComponent is n4_copy_component: the configuration of one child of parent_ord (type, plain
@@ -14,7 +15,7 @@ import (
 // remove-on-clone (stripFlags) and links are not copied; the plan lists them. The status of a
 // Status value off its default is carried whole with its value (carriedStatus). The inverse removes
 // every copy under the name the station assigned.
-var CopyComponent = plan.Impl{ScopeOrds: copyScope, Plan: copyPlan, Inverse: copyInverse, Readback: copyReadback}
+var CopyComponent = plan.Impl{ScopeOrds: copyScope, PlanWith: copyPlan, Inverse: copyInverse, Readback: copyReadback}
 
 const (
 	// CopyDepth is how many levels below the source a copy captures: a Modbus device reaches its
@@ -34,7 +35,7 @@ type copyData struct {
 
 func copyScope(args *pyjson.Object) []any { return []any{str(args, "parent_ord")} }
 
-func copyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
+func copyPlan(c plan.Client, args *pyjson.Object, _ *plan.State, sess *session.Session) (*plan.Planned, error) {
 	names, err := copyNames(args)
 	if err != nil {
 		return nil, err
@@ -82,6 +83,13 @@ func copyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	notes = append(notes, src.linksNote()...)
 	notes = append(notes, dupNotes...)
 	notes = append(notes, fallbackNotes(source, body)...)
+	hist := newHistoryCheck(c, sess)
+	exts := hist.find(src)
+	notes = append(notes, hist.arrival(exts)...)
+	for _, n := range names {
+		notes = append(notes, hist.collisions(exts, parentOrd, n)...)
+	}
+	notes = append(notes, hist.closing()...)
 	notes = append(notes, licenceNotes...)
 	targets := pyjson.NewObject()
 	targets.Set(parentOrd, parentH)

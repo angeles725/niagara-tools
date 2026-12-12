@@ -1724,6 +1724,20 @@ Tool rules:
   The plan also notes every writable point (the source or one inside it) whose `fallback`
   is not null: the fallback is the output when no priority input is set, so each copy
   commands its device with it on first communication. A note, never a refusal.
+  A history extension inside the copy (a `*HistoryExt` type) arrives disabled with no id:
+  `enabled` and `historyConfig/id` are default-on-clone, which a copy skips, so nothing
+  collides at the copy. The plan says so per extension. When it is enabled, a copy whose
+  `historyName` resolves to an id another extension already holds is faulted
+  `Duplicate history id` and records nothing; the plan flags it as `will_collide: /<station>/<name>`
+  and names the extension that holds it. A literal `historyName` (no `%`) is flagged on its
+  own: it resolves the same id on every copy. The id is resolved from the ORD alone, as
+  `n4_add_history` does (other tokens are noted as not checked). The check costs one extra
+  BQL read of every `history:HistoryExt` (the `n4_add_history` read), made only when the copy holds a
+  history extension; a read that fails is a note, not a refusal. The plan cannot see an orphaned
+  history of that id (enabling would adopt it). Read-only: no token change, nothing journaled.
+  A station whose `enabled` slot is not default-on-clone gets a note that the copy carries its
+  `enabled` value instead. Not shown yet: whether the station's add keeps the extension disabled
+  (lab check, gap B1485-G3).
 - `n4_apply(parent_ord, golden, rows)` applies a golden deployed template instance to a
   table of 1 to 30 rows `{name, configs: {<config slot>: <value>}}` (the bulk-sheet
   columns): each row copies `golden` (a child of `parent_ord` whose child `templateConfig`
@@ -1773,7 +1787,10 @@ Tool rules:
   `Hex:-1`): with a writable Modbus point already on the target (each target is read once, four
   levels deep), with another copy, or with a source point on its own device; and writable points
   with a non-null fallback, as `n4_copy_component` does. The read-back compares every copy with the plan; the
-  inverse removes every copy. A client B field job replicated 112 points with 630 calls
+  inverse removes every copy. History extensions in a copied point are noted as in
+  `n4_copy_component` (arrive disabled with no id; `will_collide` when the id a copy would
+  resolve in its target folder is held by another extension, one read for the whole plan).
+  A client B field job replicated 112 points with 630 calls
   in 39 minutes and ran out of budget; this is one dry run and one execution.
 - `n4_deploy_template(template_file, parent_ord, name?, settings?)` deploys a component
   template (`.ntpl`, a file on the machine the server runs on) under `parent_ord` in one
