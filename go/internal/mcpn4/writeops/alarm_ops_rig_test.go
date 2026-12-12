@@ -23,9 +23,10 @@ import (
 // force cleared it. ords and calls keep what reached it.
 type opsDB struct {
 	source, notes, srcState, ackState, cleared map[string]string
-	refuse                                     []any // what the channel answers: the classes the user may not change
-	noApply                                    bool  // the channel leaves the records unchanged
-	vanish                                     bool  // forceClear removes the records
+	refuse                                     []any  // what the channel answers: the classes the user may not change
+	noApply                                    bool   // the channel leaves the records unchanged
+	vanish                                     bool   // forceClear removes the records
+	classes                                    string // the answer to the alarm class query
 	ords, calls                                []string
 }
 
@@ -42,6 +43,9 @@ func newOpsDB() *opsDB {
 // GetOrd answers the two selects of the tools with the records the clause names that exist.
 func (d *opsDB) GetOrd(ord string, _ float64, _ int) (string, bool, error) {
 	d.ords = append(d.ords, ord)
+	if strings.Contains(ord, "from alarm:AlarmClass") {
+		return d.classes, false, nil
+	}
 	var b strings.Builder
 	forClear := strings.Contains(ord, "alarmData.forceCleared")
 	if forClear {
