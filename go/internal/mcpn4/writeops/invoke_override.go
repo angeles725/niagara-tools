@@ -16,9 +16,17 @@ import (
 // a control:Override with duration 0: WritableSupport.override (:237-253) turns a duration of 0 into the
 // point's maxOverrideDuration (no expiry when that is 0 too), the same duration the station's own
 // default (getActionParameterDefault, :321-329) carries. auto takes no argument (:92, :288).
-func defaultOverride() *pyjson.Object {
-	return obj("nm", "p", "t", "control:Override", "s", []any{
-		obj("nm", "p", "n", "duration", "t", "baja:RelTime", "v", "0")})
+func defaultOverride() *pyjson.Object { return overrideArg("control:Override", "0") }
+
+// overrideArg is a control:Override (or a subtype: control:NumericOverride) argument: its duration
+// in milliseconds (BOverride.duration, a baja:RelTime encoded as its millisecond count) followed by
+// the subtype's own slots (BNumericOverride.value, BNumericOverride.java:26).
+func overrideArg(typ, ms string, own ...*pyjson.Object) *pyjson.Object {
+	kids := []any{obj("nm", "p", "n", "duration", "t", "baja:RelTime", "v", ms)}
+	for _, o := range own {
+		kids = append(kids, o)
+	}
+	return obj("nm", "p", "t", typ, "s", kids)
 }
 
 // takesOverride is true for the state actions that need that argument.
