@@ -15,19 +15,7 @@ const maxSupertypes = 32
 // that typeSpec or one of its supertypes declares; nil when none declares it (a dynamic slot, an
 // action, a misspelled name) or the station's answer is not of the documented shape.
 func DeclaredDefault(tl TypeLoader, typeSpec, name string) (*pyjson.Object, error) {
-	var types *pyjson.Object
-	entry := func(spec string) (*pyjson.Object, bool, error) {
-		if e, ok := lookup(types, spec); ok {
-			return e, true, nil
-		}
-		reply, err := tl.LoadTypes([]string{spec})
-		if err != nil {
-			return nil, false, err
-		}
-		types, _ = reply.(*pyjson.Object)
-		e, ok := lookup(types, spec)
-		return e, ok, nil
-	}
+	entry := registryEntries(tl)
 	slot, err := walkDeclared(entry, typeSpec, func(slot *pyjson.Object) bool {
 		_, typed := field(asObject(field(slot, "v")), "t").(string)
 		return field(slot, "n") == name && typed

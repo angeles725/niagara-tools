@@ -30,7 +30,16 @@ func (t *Tools) ListScheduleKinds(*pyjson.Object) (*pyjson.Object, error) {
 	for _, e := range schedule.EventKinds {
 		fields := make([]any, 0, len(e.Fields))
 		for _, f := range e.Fields {
-			fields = append(fields, obj("name", f.Name, "values", f.Values))
+			field := obj("name", f.Name, "values", f.Values)
+			if details := f.Details(); details != nil {
+				marked := make([]any, 0, len(details))
+				for _, d := range details {
+					marked = append(marked, obj("value", d.Value, "ordinal", d.Ordinal, "since", d.Since,
+						"description", d.Description))
+				}
+				field.Set("value_details", marked)
+			}
+			fields = append(fields, field)
 		}
 		events = append(events, obj("name", e.Name, "type", e.Type, "purpose", e.Purpose,
 			"in_calendar", e.Name != "reference", "fields", fields))

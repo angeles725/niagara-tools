@@ -77,6 +77,11 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 			set(out, "requested", rb.requested, "accepted", rb.accepted, "observed", rb.observed, "verdict", rb.verdict)
 		}
 	}
+	if planned.ReplyKeys != nil { // what the tool says about the batch beyond its read-back
+		for _, k := range planned.ReplyKeys.Keys() {
+			out.Set(k, get(planned.ReplyKeys, k))
+		}
+	}
 	inverse = append(list(runs.Inverse), inverse...) // links first: undoing must precede removing their ends
 	out.Set("inverse", inverse)
 	if o, ok := get(out, "observed").(*pyjson.Object); ok { // promote the headline evidence of a tool

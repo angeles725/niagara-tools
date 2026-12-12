@@ -2248,10 +2248,40 @@ How a station stores them (schedule-rt 4.15, confirmed live on a 4.15.6.20 lab s
 schedule's Status type (flags `o1`); special events are `schedule:DailySchedule` children of
 `schedule/specialEvents` whose slot order is their priority, with the day rule in `days` and the
 ranges in `day`. Live checks: a range added without `effectiveValue` is ignored by the station
-(out did not change); the week-of-month set takes 16 values (`Any Week`=0, `Week 1`..`Week 5`=1-5,
+(out did not change); the week-of-month set takes 16 values on 4.15.6.20 (`Any Week`=0, `Week 1`..`Week 5`=1-5,
 `Last 7 Days`=6, `Calendar Week 1`..`6`=7-12, `7 Days Before Last 7/14/21`=13-15, from the
-station's type registry); a date special event for the current day switched `out` to its value and
+station's type registry), see "Week-of-month values by version" below; a date special event for the current day switched `out` to its value and
 `outSource` to `Special Event: <name>` at once, and removing it switched it back.
+
+### Week-of-month values by version
+
+The week-of-month rule of a `week_and_day` or `custom` special event or calendar date holds one more
+set of values on a 4.15 station than on a 4.14 one (block 1490, #1335):
+
+| Station | `BWeekOfMonthSchedule.getMax()` | Values | Names |
+|---|---|---|---|
+| 4.14.0.162 | 12 | 13 (0 to 12) | `*` (any week) = 0, `week1` to `week5` = 1-5, `last7days` = 6, `calendarWeek1` to `calendarWeek6` = 7-12 |
+| 4.15.6.20 | 15 | 16 (0 to 15) | those, plus `before_last7`, `before_last14`, `before_last21` = 13, 14, 15 ("7 Days Before Last 7 / 14 / 21": the 7-day block that ends 7, 14 or 21 days before the end of the month) |
+
+- `n4_list_schedule_kinds` marks the three values with `since: "4.15"` and a one-line description
+  (`value_details` of the `week` field of `week_and_day` and the `weeks` field of `custom`); no other
+  value or rule is marked.
+- `n4_set_schedule` (`add_special_event`, `add_date`) refuses a `week_and_day` or `custom` rule that uses
+  a value above the station's own maximum, before anything is sent, with one message naming the value
+  and the maximum (`week-of-month value 13 (before_last7) is above this station's maximum 12 ...`). The
+  maximum is the station's (`week_of_month_max` of `n4_read_schedule`, from its type registry); no
+  version number is compared. When the registry gives no range the value is not refused and the notes
+  say it was not checked.
+- A write that uses 13 to 15 on a station that accepts them says in `plan.notes` and in the reply's
+  `notes`: *not exportable to a station older than 4.15.5*. On 4.15.6.20 a schedule that holds one of
+  the values and is exported to a remote older than 4.15.5 throws "The remote station is not
+  compatible with Special Event types in the schedule at <path>. Niagara 4.15.5 or greater is
+  required." (`ScheduleUtil.checkRemoteMustSupportSevenDaysBeforeEventValues`, called from
+  `BScheduleChannel` and `BNiagaraScheduleExport`). Not verified live: the fault text on an export
+  descriptor, and what a 4.14.0.162 station does if a value 13 to 15 reaches it (gap B1490-G10), which
+  is why the tool refuses it first. No help page of either version names the new values.
+- Out of scope: detecting whether a schedule is exported, the version of the subordinate, and
+  translating a 4.15 rule into an equivalent 4.14 one.
 
 ### Reading a schedule
 
@@ -2267,6 +2297,22 @@ the station holds without a value is listed with `value: null, ignored: true`. T
 out every slot that holds its type's default (a 00:00 start, a false `alwaysEffective`); the tool
 fills those from the station's type registry and refuses, naming the slot, rather than guess one
 the registry does not describe.
+
+Four more facts decide whether an edit of a schedule is safe (block 1490, #1333). They come from
+the same single load (the type registry is read once per session) and none is guessed: a value
+the tool cannot read is `null` with a line under `notes`.
+
+| Key | What it says | Where it comes from |
+|---|---|---|
+| `last_modified` | the schedule's `lastModified` slot as the station encodes it (not new) | `BControlSchedule` `lastModified`, set by `modified()` (`BControlSchedule.java:322-326`) |
+| `imported` | `{value, ext_type}`: `value` is true when the schedule has a child named `ext`, and `ext_type` is that child's type (an import extension: another station owns the schedule) | the stock editor's own test, `source.get("ext") != null` (`BScheduleSnapshotHandler.java:157-166`) |
+| `cleanup_expired_events` | the `cleanupExpiredEvents` slot; when true the station deletes a one-time event whose end has passed right after a write, with no audit record | `BControlSchedule.java:88`, and `execute` ending with `cleanup` (`:205-212`); `null` with a note for a trigger schedule, which has no such slot |
+| `week_of_month_max` | the highest week-of-month value the station's rule accepts: `getMax()` is 12 on 4.14.0.162 (13 values) and 15 on 4.15.6.20 (16 values, the three added are `7 Days Before Last 7 / 14 / 21`) | the facets (`x`) of the `set` slot of `schedule:WeekOfMonthSchedule` in the station's type registry; `null` with a note when the registry does not give a range |
+| `editor_readonly` | `{value, reasons: {parent_slot_readonly, no_operator_write, has_ext_child}}`: what the stock editor would answer | the three reasons of `BScheduleSnapshotHandler.java:157-166`; only `has_ext_child` is in the load, so the other two are `null` and `value` is `true` when the schedule is imported and `null` otherwise (never `false`: two reasons were not read) |
+
+The recorded 4.15.6.20 registry (the fixture of the tests) does not carry a range for the week-of-month
+set, so against it `week_of_month_max` is `null` with its note: whether a real station's registry gives the
+range in the slot's `x` facets has to be checked on a lab station (the live check of #1333).
 
 ### Auditing every schedule
 
@@ -2418,6 +2464,96 @@ calendar back identical). A date cannot be removed and added under the same name
 replace it in two calls, so each rolls back on its own. The rollback compares each date part by
 its rule, so a date the station restores with another month reads as a mismatch. `times` (["06:00", "18:30"]) replaces a
 trigger's firing times with one set.
+
+### Settling after a write: `out_after`, `settled`, `removed_by_cleanup`
+
+A schedule write is followed by an asynchronous recalculation: `modified()` sets `lastModified` and then
+calls `execute`, an ASYNC action (queued on the schedule thread, not run inline) that recomputes `out`,
+`nextTime` and `nextValue` and, when `cleanupExpiredEvents` is true, runs `cleanup`
+(`BControlSchedule.java:205-212`, `:322-326`; the class is identical on 4.15.6.20). The read-back compares
+only the ranges the tool wrote, so it never said what the schedule now outputs, and a read taken a moment
+too early shows the old `out` (block 1490 section 1490.3.4, #1336):
+
+- After the sets and the read-back an executed `n4_set_schedule` polls `last_modified`, `out`,
+  `out_source`, `next_time` and `next_value` for at most `settle_seconds` (default 10, 0 to 30) and
+  reports `out_after` (those five values, in `n4_read_schedule`'s shape) and `settled`. The first
+  reading is the read-back's own; each poll is one read of the schedule (load depth 2), taken 250 ms
+  after the last (at most four polls a second, never one past `settle_seconds`; `0` polls none).
+  `settled` is `true` when `lastModified` is later than the plan found (`last_modified_before` in the
+  reply) and two consecutive readings agree; otherwise `false` with the last reading. A schedule that is
+  merely slow is `settled: false`, never a failure, and the verdict class is the read-back's, as before.
+- `out_after` is a reading of the station, not a proof of the rule's result: it is what the schedule
+  output when last read, and a rule that decides otherwise at another time is not evaluated.
+- A trigger schedule has no `out`: `out_after` and `settled` are `null`.
+- The dry run never polls. The reply also carries `last_modified_before`.
+- With `allow_expired: true` an expired date or date range event is deleted by the station's own
+  `cleanup` right after the write (no audit record) when `cleanup_expired_events` is true; the plan notes
+  and the reply's `notes` say it is expected to go, and a read-back that finds only those events missing
+  is `verdict: "removed_by_cleanup"` with the names in `removed_by_cleanup`, not `mismatch`. Any other
+  difference stays a `mismatch`, and with cleanup off a missing event is a `mismatch`.
+- Not run live: that a BOX set moves `lastModified` (the same live check as `expect_last_modified`). If
+  it does not, `settled` stays `false` for a write that changed nothing the station reports, after
+  `settle_seconds`.
+- Out of scope: computing what the schedule should output, and changing `cleanupExpiredEvents` (use the
+  slot tools).
+
+### Refusing a write on a schedule that changed since it was read
+
+`n4_set_schedule` replaces a whole day (or the whole special events list) with one BOX set, so a person
+who saved the same schedule in the HTML5 editor or Workbench between the caller's `n4_read_schedule` and
+the write would be overwritten, and the read-back (which compares only what the tool wrote) would still
+say `verified`. The station offers no version token (`getSnapshot` returns a copy that includes
+`lastModified`, `save` ignores the incoming one, `ScheduleUtil.java:226`; no editor script mentions it),
+so the only guard is a compare of the schedule's `lastModified` (block 1490 sections 1490.3 and 1490.6,
+#1332):
+
+- `expect_last_modified` (optional) is the string `n4_read_schedule` returned as `last_modified`. In the
+  same call, after validation and before the first set, the tool compares it with the schedule's
+  `lastModified` as the plan has just loaded it (so the dry run and the execution each read it). A
+  different value sends nothing and refuses with `stale_schedule`, naming the expected and the current
+  value; no token is consumed and no journal entry exists (the refusal is the plan's, as every other).
+  The dry run reports the same comparison as `expect_last_modified: {expected, current, match, note}`.
+- It **narrows the window and does not close it**: the station has no lock and no compare-and-set, so
+  the check and the write are two steps. A change made by a path that does not move `lastModified` is not
+  seen either.
+- A trigger schedule is not a control schedule and has no such slot (class tree, `P/q01` a6): given the
+  argument it is refused with that reason. The recorded 4.15.6.20 trigger in the test fixture does hold a
+  `lastModified` slot, which the read still returns as `last_modified`; the refusal follows the issue's
+  rule (a trigger has none) rather than the fixture.
+- An executed write returns `last_modified` as the read-back saw it (also without the argument), so a
+  caller can chain a second write with `expect_last_modified` set to it.
+- `BControlSchedule`, `BScheduleSnapshotHandler` and `BScheduleRpc` are identical on 4.15.6.20 by
+  `javap -c -p` after normalisation. `modified()` sets `lastModified` to the clock time and then runs
+  `execute` (`BControlSchedule.java:322-326`); the editor's save sets it again
+  (`BScheduleSnapshotHandler.java:55-69`).
+- **Live check still to run on a lab station** (the [INFER] of the issue, not yet run): a BOX set of a
+  day, and of the events list, reaches `modified()` through the child-change hook
+  (`BAbstractSchedule.java:56-66`, `:232-258`) and so moves `lastModified`. If it does not, the argument
+  is withdrawn, not weakened. Result and date go here when it is run.
+- Out of scope: closing the window, naming who made the other change, the editor's own save call.
+
+### Imported schedules
+
+A schedule imported from another station (`NiagaraScheduleImportExt`, as a child named `ext`) is owned by
+that station: the stock editor opens it read-only in every tab, and the master pushes its own copy again
+at its next change (block 1490 section 1490.6.3 and block 1469 section 1469.4, #1334). The write tools
+do not leave that to chance:
+
+- `n4_set_schedule` (every part of it: `weekly`, `default_output`, `add_special_event`,
+  `remove_special_event`, `add_date`, `remove_date`, `times`) refuses a schedule that has an `ext` child
+  at the dry run, before any token and before anything is sent, with "this schedule is imported; its
+  master overwrites a local edit at its next change or pull".
+- `allow_imported: true` writes anyway and repeats the sentence in the plan's `notes` and in the reply's
+  `notes`. A plain schedule is unaffected, with or without the argument.
+- The test is the stock editor's own, the one `n4_read_schedule` shows as `imported`: the editor's
+  read-only answer includes `source.get("ext") != null` (`BScheduleSnapshotHandler.java:157-166`, the same
+  on 4.15.6.20). The lock is advice to the widget, not a guard: the save RPC never reads it
+  (`BScheduleRpc.java:124-146`), and a BOX component write is not stopped by it either, so the refusal is
+  the tool's own.
+- Not observed: what a scripted write on an imported schedule does on a live station (gap B1490-G3). The
+  export pushes when the master's `lastModified` differs from the one it stored, so a local edit lasts
+  until the master changes or the subordinate pulls (block 1469: no merge, no conflict report, no alarm).
+- Out of scope: creating or editing the export and import descriptors, and writing to the master.
 
 ### Recipe: a schedule that drives a point
 

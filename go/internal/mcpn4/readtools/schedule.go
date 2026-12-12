@@ -23,9 +23,8 @@ func (t *Tools) ReadSchedule(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, toolError("this client cannot read the station's type registry, which " +
 			"n4_read_schedule needs to fill the slots a station leaves out")
 	}
-	model, err := schedule.Read(nodes, func(typeSpec, name string) (*pyjson.Object, error) {
-		return plan.DeclaredDefault(tl, typeSpec, name)
-	})
+	declared := func(typeSpec, name string) (*pyjson.Object, error) { return plan.DeclaredDefault(tl, typeSpec, name) }
+	model, err := schedule.Read(nodes, declared)
 	if err != nil {
 		return nil, toolError("%s: %s", ord, err.Error())
 	}
@@ -33,6 +32,16 @@ func (t *Tools) ReadSchedule(args *pyjson.Object) (*pyjson.Object, error) {
 	for _, k := range model.Keys() {
 		v, _ := model.Get(k)
 		out.Set(k, v)
+	}
+	facts, notes := schedule.Facts(nodes, declared, func(typeSpec, name string) (*pyjson.Object, error) {
+		return plan.DeclaredSlot(tl, typeSpec, name)
+	})
+	for _, k := range facts.Keys() {
+		v, _ := facts.Get(k)
+		out.Set(k, v)
+	}
+	if len(notes) > 0 {
+		out.Set("notes", notes)
 	}
 	out.Set("elapsed_ms", elapsed)
 	return out, nil

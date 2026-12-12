@@ -92,3 +92,28 @@ var (
 
 // Days are the weekly schedule's day slot names, in the order the tools return them.
 var Days = []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+
+// ValueDetail is one value of a rule field that needs a word about it: the value as given, its
+// ordinal on the station, the station version that introduced it and what it is.
+type ValueDetail struct {
+	Value, Since, Description string
+	Ordinal                   int
+}
+
+// weekDetails are the week-of-month values a 4.14 station does not have: its rule holds 13 values
+// (getMax() 12), a 4.15 station 16 (getMax() 15), and a schedule that uses one of the new values
+// cannot be exported to a station older than 4.15.5.
+var weekDetails = []ValueDetail{
+	{"before_last7", "4.15", "the 7-day block that ends 7 days before the end of the month", FirstSevenDaysBefore},
+	{"before_last14", "4.15", "the 7-day block that ends 14 days before the end of the month", FirstSevenDaysBefore + 1},
+	{"before_last21", "4.15", "the 7-day block that ends 21 days before the end of the month", FirstSevenDaysBefore + 2},
+}
+
+// Details are the values of the field marked with the version that introduced them (the week
+// fields); nil for every other field.
+func (f Field) Details() []ValueDetail {
+	if f.Name == "week" || f.Name == "weeks" {
+		return weekDetails
+	}
+	return nil
+}
