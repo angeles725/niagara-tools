@@ -117,19 +117,6 @@ func durationArg(args *pyjson.Object, action string) (string, error) {
 	return ms.(string), nil
 }
 
-// expiryNotes says how long an override holds: duration 0 (the default) takes the point's
-// maxOverrideDuration (WritableSupport.java:236-247), so it has no expiry when that is 0 too.
-func expiryNotes(nodes *pyjson.Object, ms string) []any {
-	if ms == "" || ms == "0" {
-		if overrideNeverExpires(nodes) {
-			return []any{msgOverrideNoExpiry}
-		}
-		return nil
-	}
-	return []any{"the override lasts " + ms + " ms and then the point returns to auto (WritableSupport.override cuts " +
-		"a longer duration to the point's maxOverrideDuration facet when that is set)"}
-}
-
 // writableStatePlan plans override, emergencyOverride, emergencyActive, emergencyInactive and emergencyAuto.
 func writableStatePlan(c plan.Client, ordText string, h any, nodes, args *pyjson.Object, ms string) (*plan.Planned, error) {
 	action := str(args, "action")
@@ -139,6 +126,7 @@ func writableStatePlan(c plan.Client, ordText string, h any, nodes, args *pyjson
 	arg := obj("h", h, "a", action)
 	notes := []any{"no inverse: " + action + " changes the control state and is not restored automatically"}
 	var value any
+	var dur *durationPlan
 	if need := needs[action]; need == numericWritable {
 		v, err := numberArg(args, action)
 		if err != nil {
@@ -147,7 +135,9 @@ func writableStatePlan(c plan.Client, ordText string, h any, nodes, args *pyjson
 		value = v
 		if action == "override" {
 			arg.Set("b", overrideArg(numericOverride, ms0(ms), obj("nm", "p", "n", "value", "t", "baja:Double", "v", pyjson.FloatRepr(v))))
-			notes = append(notes, expiryNotes(nodes, ms)...)
+			var dn []any
+			dur, dn = overrideDuration(c, nodes, ms)
+			notes = append(notes, dn...)
 		} else {
 			arg.Set("b", plan.ToBSON("baja:Double", v))
 		}
@@ -168,7 +158,7 @@ func writableStatePlan(c plan.Client, ordText string, h any, nodes, args *pyjson
 	targets := pyjson.NewObject()
 	targets.Set(ordText, h)
 	return &plan.Planned{Ops: []any{invokeOp(arg)}, Inverse: []any{}, Targets: targets, Notes: notes,
-		Data: expectFor(action, value)}, nil
+		Data: expectFor(action, value).withDuration(dur)}, nil
 }
 
 func ms0(ms string) string {
@@ -180,15 +170,16 @@ func ms0(ms string) string {
 
 // overrideFor is the argument and notes of active and inactive: the control:Override of the duration
 // asked (0 by default) when typ is a control:BooleanWritable; none for another component.
-func overrideFor(c plan.Client, nodes *pyjson.Object, action, ms string) (*pyjson.Object, []any, error) {
+func overrideFor(c plan.Client, nodes *pyjson.Object, action, ms string) (*pyjson.Object, []any, *durationPlan, error) {
 	if !takesOverride(action) {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
 	if !overrideTarget(c, rootType(nodes)) {
 		if ms != "" {
-			return nil, nil, plan.ToolError("duration_ms needs a " + booleanWritable + ", got " + pyjson.StrRepr(rootType(nodes)))
+			return nil, nil, nil, plan.ToolError("duration_ms needs a " + booleanWritable + ", got " + pyjson.StrRepr(rootType(nodes)))
 		}
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
-	return overrideArg("control:Override", ms0(ms)), expiryNotes(nodes, ms), nil
+	dur, notes := overrideDuration(c, nodes, ms)
+	return overrideArg("control:Override", ms0(ms)), notes, dur, nil
 }

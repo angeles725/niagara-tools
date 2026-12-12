@@ -1,6 +1,7 @@
 package writeops_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -101,7 +102,7 @@ func TestStateActionReadBack(t *testing.T) {
 		for i := 0; i < len(tc.extra); i += 2 {
 			args.Set(tc.extra[i].(string), tc.extra[i+1])
 		}
-		c := &loads{nodes: obj(boolWritable, obj("", obj("h", "5", "t", tc.typ)))}
+		c := &loads{nodes: withStation(obj(boolWritable, obj("", obj("h", "5", "t", tc.typ))))}
 		p, err := writeops.InvokeAction.Plan(c, args)
 		if err != nil {
 			t.Fatalf("%s: plan: %v", tc.name, err)
@@ -114,6 +115,15 @@ func TestStateActionReadBack(t *testing.T) {
 		gotObserved := "" // JSON null is a present observed, "" none
 		if observed != nil {
 			gotObserved = js(t, observed)
+		}
+		// #1186: the actions that set or clear the override timer also report expires (these points
+		// send no overrideExpiration: null) and the effective duration of the dry run (no limit: 0).
+		switch {
+		case tc.observed == "":
+		case tc.action == "active" || tc.action == "inactive" || tc.action == "override":
+			tc.observed = strings.TrimSuffix(tc.observed, "}") + `, "effective_duration": 0, "expires": null, "audit_note": "` + noteText + `"}`
+		case tc.action == "auto":
+			tc.observed = strings.TrimSuffix(tc.observed, "}") + `, "expires": null}`
 		}
 		if verdict != tc.verdict || js(t, requested) != tc.requested || gotObserved != tc.observed || accepted != "reply" {
 			t.Errorf("%s:\n got  %s %s %s\n want %s %s %s", tc.name, verdict, js(t, requested), gotObserved,
@@ -155,7 +165,7 @@ func (s *seq) LoadTree(ord string, _ int, _ box.LoadOptions) (*pyjson.Object, er
 func TestStateReadBackReadsAgainWhileOutHasNotCaughtUp(t *testing.T) {
 	defer writeops.SetStateReadWait(time.Millisecond)()
 	args := obj("ord", boolWritable, "action", "active")
-	plan := &loads{nodes: obj(boolWritable, obj("", obj("h", "5", "t", "control:BooleanWritable")))}
+	plan := &loads{nodes: withStation(obj(boolWritable, obj("", obj("h", "5", "t", "control:BooleanWritable"))))}
 	p, err := writeops.InvokeAction.Plan(plan, args)
 	if err != nil {
 		t.Fatal(err)
@@ -163,7 +173,7 @@ func TestStateReadBackReadsAgainWhileOutHasNotCaughtUp(t *testing.T) {
 	c := &seq{next: []*pyjson.Object{outNodes("control:BooleanWritable", "baja:StatusBoolean", "false", atFallback),
 		outNodes("control:BooleanWritable", "baja:StatusBoolean", "true", atLevel8)}}
 	_, _, observed, verdict, err := writeops.InvokeAction.Readback(c, args, p, []any{"reply"}, p.Inverse)
-	if err != nil || verdict != "verified" || js(t, observed) != `{"value": true, "level": 8}` || c.n != 2 {
+	if err != nil || verdict != "verified" || js(t, observed) != `{"value": true, "level": 8, "effective_duration": 0, "expires": null, "audit_note": "`+noteText+`"}` || c.n != 2 {
 		t.Errorf("verdict %q, observed %s, reads %d, err %v", verdict, js(t, observed), c.n, err)
 	}
 }

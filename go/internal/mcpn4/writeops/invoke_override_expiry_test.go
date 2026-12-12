@@ -26,7 +26,7 @@ func TestTheOverrideDryRunNotesWhenItHasNoExpiry(t *testing.T) {
 		if tc.facets != "" {
 			root.Set("facets", obj("t", "baja:Facets", "v", tc.facets))
 		}
-		c := &typed{loads: loads{nodes: obj(boolWritable, root)}, types: types}
+		c := &typed{loads: loads{nodes: withStation(obj(boolWritable, root))}, types: types}
 		p, err := writeops.InvokeAction.Plan(c, obj("ord", boolWritable, "action", "inactive"))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

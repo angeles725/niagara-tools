@@ -3,9 +3,11 @@ package blackbox
 // n4_invoke_action (port of test_tools_write TestInvokeAction).
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest/boxstation"
 )
@@ -100,7 +102,8 @@ func TestStateActionsAreVerifiedFromOutAndItsActiveLevel(t *testing.T) {
 	r.Set(c.Handle, "out", StatusNumeric(21.5, level8))
 	args := Args{"ord": ord, "action": "override", "arg": 21.5, "arg_type": "baja:Double", "duration_ms": 0.0}
 	out := r.Srv.RunWrite("n4_invoke_action", args)
-	if out["verdict"] != "verified" || !reflect.DeepEqual(out["observed"], map[string]any{"value": 21.5, "level": 8.0}) {
+	obs, _ := out["observed"].(map[string]any)
+	if out["verdict"] != "verified" || obs["value"] != 21.5 || obs["level"] != 8.0 {
 		t.Errorf("verified: out = %v", out)
 	}
 	r.Set(c.Handle, "out", StatusNumeric(20.0, level8))
@@ -124,6 +127,31 @@ func TestSetReadBackMismatchIsReported(t *testing.T) {
 	r.Station.Do(func(*boxstation.Station) { lying = true })
 	out := r.Srv.OK("n4_invoke_action", Execute(args, plan["confirmation_token"]))
 	if out["verdict"] != "mismatch" {
+		t.Errorf("out = %v", out)
+	}
+}
+
+// #1186: the dry run states the effective duration the point's maxOverrideDuration gives, and the
+// executed reply carries it with the station's overrideExpiration, which the verdict is held to.
+func TestOverrideStatesAndVerifiesTheEffectiveDuration(t *testing.T) {
+	r, c, ord, _ := spRig(t, nil)
+	r.Station.Do(func(st *boxstation.Station) {
+		st.Respond = func(_ *boxstation.Station, action string, _ *boxstation.Node) (any, bool) {
+			return nil, action == "override"
+		}
+	})
+	r.addProp(c.Handle, "facets", "baja:Facets", "maxOverrideDuration=r:60000", "")
+	r.Set(c.Handle, "out", StatusNumeric(21.5, "20;activeLevel=e:8@control:PriorityLevel"))
+	expires := time.Now().Add(time.Minute).Format("2006-01-02T15:04:05.000-07:00")
+	r.addProp(c.Handle, "overrideExpiration", "baja:AbsTime", expires, "")
+	args := Args{"ord": ord, "action": "override", "arg": 21.5, "arg_type": "baja:Double"}
+	plan := r.Srv.Dry("n4_invoke_action", args)
+	if notes := fmt.Sprint(Dig(plan, "plan", "notes")); !strings.Contains(notes, "effective 60000 ms") {
+		t.Errorf("notes = %s", notes)
+	}
+	out := r.Srv.OK("n4_invoke_action", Execute(args, plan["confirmation_token"]))
+	if out["verdict"] != "verified" || out["effective_duration"] != 60000.0 || out["expires"] != expires ||
+		!strings.Contains(fmt.Sprint(out["audit_note"]), "no audit record") {
 		t.Errorf("out = %v", out)
 	}
 }

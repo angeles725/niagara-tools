@@ -13,7 +13,7 @@ import (
 
 func statePlan(t *testing.T, typ string, kv ...any) (string, string, error) {
 	t.Helper()
-	c := &loads{nodes: obj(boolWritable, obj("", obj("h", "5", "t", typ)))}
+	c := &loads{nodes: withStation(obj(boolWritable, obj("", obj("h", "5", "t", typ))))}
 	args := obj("ord", boolWritable)
 	for i := 0; i < len(kv); i += 2 {
 		args.Set(kv[i].(string), kv[i+1])
