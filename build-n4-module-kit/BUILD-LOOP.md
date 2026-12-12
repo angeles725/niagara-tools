@@ -484,6 +484,11 @@ and exits 1 naming any missing file or CRC mismatch, because plat exits 0 even a
 `/mnt/<drive>`. `--dry-run` prints the two plat calls. It copies a running station: run `n4_save_station` first.
 (issue #1169)
 
+**Read a backup `.dist` before a restore:** `toolbelt/dist-manifest-report.sh <file.dist> [--facts FILE]` prints
+what its `META-INF/dist.xml` will make the installer check (dependencies, host id, directories it empties first)
+without extracting anything; exit 1 names each dependency the target does not meet. Details and the names not yet
+checked against a real backup file: `types/distribution.md` section 12. (issue #1305)
+
 **Post-jar copy lock (exit 32):** the plugin's LAST step copies the new jar into `<niagara_home>/modules/`; a
 Windows-side process (Workbench, a station) holding the old jar open on a `/mnt/c` mount makes that copy fail with
 `FileAlreadyExistsException` — invisible to `preflight.sh`'s jar-lock scan, which SKIPs 9p/drvfs mounts by design.

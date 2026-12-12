@@ -558,6 +558,18 @@ the backup refers to must be installable at restore time (keep the versioned jar
 passphrase; a backup without it means re-entering every device/integration secret.
 `[ev: corpus B39 §39.1.4]` `[ev: corpus B39 §39.10]`
 
+**Read a backup `.dist` before a restore.** `toolbelt/dist-manifest-report.sh <file.dist> [--facts restore_facts.json]`
+prints what the file's `META-INF/dist.xml` says, from the file alone: installable name (`backupdist`), host id, licence
+mode, target OS, every exact dependency, the number of platform accounts (never a name or a hash), the directory rules
+and the directories marked clean (the installer empties those first), the counts of `*.hdb`, `*.adb`, `.kr` and
+`keystore` entries, and whether the passphrase validator is present (without the passphrase the file cannot be
+installed). With `--facts` it lists each dependency the target does not meet, the file's version beside the target's,
+and exits 1. It reads the entry list and that one entry only, extracts nothing, refuses an entry name with `..` or an
+absolute path, and treats the file as untrusted input. The element and attribute names are code-derived
+(`DistributionManifest.java`, `BundleManifest.java`, `BDependency.java`, `BBackupService.java`), not yet checked against
+a real backup `.dist`; `--help` lists which were seen in real install-type `.dist` files and which were not.
+`[ev: issue #1305]`
+
 **Retention.** Provisioning backup jobs keep every `.dist` forever by default; set a retention
 policy (by age or by number of runs) on the job prototype, or the Supervisor disk fills silently.
 `[ev: corpus B39 §39.2.5]`
