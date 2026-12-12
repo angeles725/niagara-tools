@@ -1,0 +1,14 @@
+-- args --
+--strict
+@DIR@/M
+-- want --
+exit 1
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/A.java:1  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+-- stderr --
+-- M/M-rt/src/A.java --
+class A { void a() throws Exception { Class.forName("com.acme.mod.ux.Helper"); } }
+-- M/M-ux/src/com/acme/mod/ux/Helper.java --
+package com.acme.mod.ux;
+public class Helper {
+  void own() throws Exception { Class.forName("com.acme.mod.ux.Helper"); }
+}

@@ -1,0 +1,35 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:9  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:12  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:14  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+-- stderr --
+-- M/M-rt/src/com/acme/mod/BSvc.java --
+package com.acme.mod;
+class BSvc {
+  void start() throws Exception {
+    // cross-part-ok: guarded by Sys.getProfile(), loaded on a station that has both parts
+    Class.forName("com.acme.mod.ux.Helper");
+    // cross-part-ok: the wb editor is registered by name in a lab station only
+    cl.loadClass("com.acme.mod.wb.Editor");
+    // cross-part-ok:
+    Class.forName("com.acme.mod.ux.Helper");
+    // cross-part-ok: two lines up
+
+    Class.forName("com.acme.mod.ux.Helper");
+    int x = 1; // cross-part-ok: trails code
+    Class.forName("com.acme.mod.ux.Helper");
+  }
+}
+-- M/M-ux/src/com/acme/mod/ux/Helper.java --
+package com.acme.mod.ux;
+public class Helper {
+  void own() throws Exception { Class.forName("com.acme.mod.ux.Helper"); }
+}
+-- M/M-wb/src/com/acme/mod/wb/Editor.java --
+package com.acme.mod.wb;
+public class Editor {
+  void own() throws Exception { cl.loadClass("com.acme.mod.wb.Editor"); }
+}
