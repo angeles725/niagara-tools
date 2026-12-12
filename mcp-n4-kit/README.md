@@ -1177,6 +1177,9 @@ Every write call goes through these layers:
    `station:|slot:/` or `station:|slot:/Services` does not qualify (creating a role changes who may do
    what), and the refusal says so. `n4_create_user` needs the same for
    `station:|slot:/Services/UserService` (creating an account changes who may log in).
+   A launcher that passes only `--write-scope 'station:|slot:/'` therefore adds the two entries beside it
+   (`--write-scope` repeats). The 4.15 hierarchy service adds a `hierarchy_RoleHierarchies` child to every
+   new role; `n4_rollback` of an `n4_create_role` batch removes it with the role.
 5. **Dry run.** `dry_run` defaults to true: the reply is the exact BOX ops and their
    inverse, a `plan_hash` and a `confirmation_token`; nothing is sent to the station.
    The token is bound to the whole plan, its notes and warnings included: a create
