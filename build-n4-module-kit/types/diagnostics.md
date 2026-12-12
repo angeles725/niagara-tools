@@ -174,3 +174,32 @@ to them. The length of the pause is not measured here; an older block quotes 100
 - A call that is meant (a laboratory-only path, an install-time step) stays, with its reason on the line above:
   `// gc-ok: <reason>`. A marker with no reason, one further up, or one that trails code does not silence it.
 - The console `gc` verb in § 4.1 is not module code and stays: a pause on a controller heap, not on a live plant.
+
+## 6 · A heap guard for an expensive operation `[ev: corpus B1489 §1489.3.1]`
+
+An operation that can exhaust the heap (a large load, a discovery, a bulk import) may refuse before it starts. The one
+guard of that kind in a vendor module is the Spyder check, and it is a poor model to copy. Four rules for a module's
+own guard (Spyder classes at `organized/honeywellSpyderTool/honeywellSpyderTool/vineflower`, 4.14.0.162):
+
+1. **Compare the free heap against `Runtime.getRuntime().maxMemory()`, not the committed heap.** The Spyder check
+   divides `freeMemory()` by `totalMemory()`, the heap committed so far and not `-Xmx`
+   (`BSpyderConfigurationService.java:119-122`); on a heap that can still grow it can refuse well before `-Xmx` is
+   reached `[INFER]` `[ev: corpus B1489 §1489.3.1]`. The room left is `maxMemory() - (totalMemory() - freeMemory())`
+   `[INFER]` (arithmetic on the three `Runtime` methods). The controller's own low-heap test also reads the committed
+   heap, and acts only when it already equals the maximum (`BSystemPlatformServiceQnx.java:727-732`).
+2. **Never force a collection to take the reading.** The Spyder check calls `Runtime.getRuntime().gc()` first, on every
+   call, on the caller's thread (`BSpyderConfigurationService.java:118`); § 5 says what a forced collection costs and
+   `toolbelt/lint-no-forced-gc.sh` WARNs the call. The controller test re-tests after a forced collection
+   (`BSystemPlatformServiceQnx.java:737-738`); that one is the platform's own.
+3. **Log the refusal with the numbers** (free, used, maximum and the limit). The Spyder check and its three callers have
+   no log call; the refusal is a lexicon key `HeapLimitReached` (`BDeviceModeActions.java:243-246`)
+   `[ev: corpus B1489 §1489.3.1]`. The controller test logs `Low HeapSpace: heapFree ... < minFree ...` at WARNING
+   (`BSystemPlatformServiceQnx.java:741-743`).
+4. **Keep the limit as a documented slot with its unit and default, and put the limit in the refusal text.** The Spyder
+   share is a slot, default 30, unit percent, facets 0 to 100 (`BSpyderConfigurationService.java:50`), but its refusal
+   text is "Cannot perform action. Heap space has reached the configured Limit." and names no number
+   (`honeywellSpyderTool.lexicon:1546`).
+
+The Spyder classes were read in 4.14.0.162 only: there is no Spyder module in the 4.15.6.20 install, so the check is
+not verified there (block 1489, gap B1489-G4) `[ev: corpus B1489 §1489.3.1]`. No lint checks rules 1, 3 and 4 yet;
+rule 2 is `lint-no-forced-gc`. `ORCHESTRATION.md` § 3.b item 14 asks the four at design time.

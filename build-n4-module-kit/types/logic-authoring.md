@@ -545,7 +545,8 @@ if (url.isEmpty()) {
   late (`TicketQueue.check/scan`, `EngineManager.execute:197-199`), so the cause is outside the queue code read;
   `Clock.ticks` is a native tick count (`Clock.java:35-38`) that is not in the corpus [INFER: tick source pause].
   A pulse or timeout design states its accuracy, and a timing test reads the ledger, fallback and `out` at <= 4 Hz
-  through ONE observer (`BUILD-LOOP.md` § 6.b item 11). `[ev: issue #986]`
+  through ONE observer (`BUILD-LOOP.md` § 6.b item 11). `[ev: issue #986]` What a module that holds an output for
+  a time must do on a failed release, a stop and a restart is in § Holding an output for a time. `[ev: issue #1262]`
 - **Reuse kitControl before hand-rolling a block:** `OneShot` for a pulsed command (`Time` default 0.5 s, `Fire`
   action; `KitControl/kitControl-OneShot.txt`), `MinMaxAvg` for a zone minimum or maximum, `Reset` for a reset curve,
   `StatusDemux` for the health flags of a point (the retro names these four; only `OneShot` was read in the guide).
@@ -553,6 +554,43 @@ if (url.isEmpty()) {
   `SlotPath.unescape(name)` (a frozen slot's to `toFriendly`), and a dynamic `BEnumRange` takes its lexicon from the
   `lexicon=<module>` option (`devguide localization.txt:36-44,64-70`; `types/value-types.md`).
   `[ev: retro client-e-dashboard-live-check Δ26]`
+
+## Holding an output for a time (a pulse, an override, a hold) `[ev: issue #1262]`
+
+A module that switches an output on and releases it later keeps a record of what it must release. Three failures are
+easy to write and the ticket-accuracy bullet above does not cover them: the record is dropped although the release
+failed, so the output stays on; the component stops (service disabled, module removed, station stop) with a hold open
+and nothing releases it; a persisted record is re-armed with a fresh timer after a restart, so the output stays on for
+the outage, plus the start time, plus the full delay. A read-only review of a production module found all three, with
+the bodies read and nothing run `[ev: issue #1262]`. The design answers five items:
+
+1. **Remove the record only after a successful release.** On a failure keep it, retry on the next tick with a bounded
+   count, and surface the failure (a status slot or an alarm). A record removed in a `finally` block after a failed
+   release leaves the output on with nothing left to release it; when the writable's fallback holds the pulse value
+   (`types/logic-authoring.md` § Authoring a driver, the `fallback` item), only a successful release turns the output
+   off. `[ev: issue #1262]`
+2. **At `stopped()` release every open hold**, or log each one that could not be released; a `stopped()` that only
+   cancels the ticker releases nothing. Gate the ticker on `isOperational()` (`types/security.md` § 5.1), so a disabled
+   service stops acting. `stopped()` runs on the console thread or on the platform service thread, by how the station
+   stops (`types/logic.md`, callback threads). `[ev: issue #1262]` `[ev: corpus B1420 §1420.10]`
+3. **A persisted record re-armed at start has one stated meaning:** re-arm with the time left (store the due time as a
+   `BAbsTime`, a clock that survives the outage, `types/logic.md` timer layer 1 `[INFER]`), or release at
+   `atSteadyState()`. State the longest time the output can stay on across a restart. Steady state is 10 s after start
+   (`organized/baja/baja/vineflower/com/tridium/sys/station/Station.java:330-333`), so a record re-armed with the full
+   delay keeps the output on for the outage plus that time plus the delay `[INFER]`. The outage duration of an output
+   was not run: it needs a station (gap B1481-G1, the same question for tuning writes). `[ev: issue #1262]`
+   `[ev: corpus B1481 §1481.3]`
+4. **The release writes with the user's Context when there is one, or records one audit event.** An invoke with a null
+   Context has no permission check and writes no audit row: the slot map checks the invoke permission only when the
+   Context holds a user
+   (`organized/baja/baja/vineflower/com/tridium/sys/schema/ComponentSlotMap.java:1322-1326`) and writes the `Invoked`
+   record only then (same file, `:1365-1366`) `[ev: corpus B1129 §2]`. An automatic change writes its own audit
+   record (`types/logic.md`; `ORCHESTRATION.md` § 3.b item 9).
+5. **Say which of the four a lab check proved.** A failed release is tested by making the writable refuse the write.
+   `[ev: issue #1262]`
+
+No lint checks this yet (a later lint could flag a persisted-record removal inside `finally` in a method that writes a
+writable). `ORCHESTRATION.md` § 3.b item 15 asks the five at design time.
 
 ## Schedule integration `[ev: corpus B874]`
 
@@ -1070,7 +1108,8 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
      Comm Loss Defaults false (the default) the DOs and AOs go OFF and 0.0 V 8 seconds after communication with the
      controller is lost (`niagara-help/guides-clean/Nrio/NdioBoardIOproperties.txt:20`).
 
-  The advice stands: a writable that drives equipment gets a non-null `fallback` equal to the safe value.
+  The advice stands: a writable that drives equipment gets a non-null `fallback` equal to the safe value. The time
+  line of a restart (when the first write reaches the field) is in § Output across restart.
 - **`writeOnUp=true` (verify it is set):** `BTuningPolicy.writeOnUp` defaults `true` (`BTuningPolicy.java:206`), so a proxy point whose TuningPolicy uses the default is self-correcting — on device-UP it replays the last desired write. If `writeOnUp` is `false`, a write that was issued while the device was DOWN is silently dropped and the relay never receives the command. (`Tuning.java:201-204`.) Do NOT override `writeOnUp=false`.
 - **Verify the write landed — read the DOWN/STALE status bit:** `set()` returning normally does NOT mean the device received the command; it means Niagara queued it. Always check the proxy point's `BStatus.isDown()` / `isStale()` bit after a write and surface it via an alarm or a health-status slot.
 - **Device-side `relinquishDefault`:** configure the field device's own relinquish-default so the device falls back safely (e.g. valve closed) when the network drops, independent of the Niagara priority array.
@@ -1104,6 +1143,69 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
 - REVIEW — synchronous I/O in the write path (a `write()` callback that blocks on device I/O can freeze the engine thread).
 
 **NOTE:** `writeOnUp`, `writeOnStart`, and `writeOnEnabled` all default `true` in `BTuningPolicy` — the DOWN self-correction behavior is ON by default. A fresh out-of-box proxy point is self-correcting; do not override these flags unless you understand the consequence.
+
+## Output across restart `[ev: corpus B1481 §1481.8]`
+
+What reaches the field after a station start, for a module that drives outputs through a writable and a proxy point.
+The `fallback` item of § Authoring a driver answers "the logic has no valid input"; this section only links to it.
+Code lines are in the Tridium source of 4.14.0.162 under `organized/docSource/docSource-doc/extracted`: `driver-rt`
+(`Tuning.java`, `BTuningPolicyMap.java`), `control-rt` (`BBooleanWritable.java`), `nrio-rt` (`BNrioNetwork.java`) and
+`bacnet-rt` (`BBacnetProxyExt.java`, `PointCmd.java`). The tuning, start and NRIO write code is unchanged in
+4.15.6.20 `[ev: corpus B1481 §1481.10]`.
+
+**Time line, from code reading.** Every figure marked [INFER] is a sum of cited lines, not a measurement; the gaps are
+B1481-G1 (time and value of the first field write), G2 (NRIO), G3 (the BACnet level left on the device) and G4 (a
+device saved as down) `[ev: corpus B1481 §1481.3]`:
+
+- Steady state is 10 000 ms after start (`organized/baja/baja/vineflower/com/tridium/sys/station/Station.java:330-333`).
+  Before it no proxy point writes: the point is in the `stop` state (`Tuning.java:516`) and the write path returns
+  (`Tuning.java:253`, `:332`) `[ev: corpus B1481 §1481.3]`.
+- The start, up and enabled writes are each scheduled 5 s ahead (`Tuning.java:201-217`, `:725`) and served by a
+  tuning pass of 200 ms to 20 s (`BTuningPolicyMap.java:185-212`): the start write goes out 5 to 25 s after steady
+  state, so 15 to 35 s after Station Started `[INFER]` (G1) `[ev: corpus B1481 §1481.2]`.
+- NRIO sends no output frame until steady state plus 30 s (`BNrioNetwork.java:1497-1511`), so 40 s or more after
+  Station Started `[INFER]` (G1, G2) `[ev: corpus B1481 §1481.3]`.
+- The BACnet proxy's remembered write level restarts at 0 (`BBacnetProxyExt.java:1935`, set at `:966`) and the clear
+  step needs a level above 0 (`PointCmd.java:215-216`): the station sends no NULL to the level it used before the
+  restart, which leaves it as it was on the device `[INFER]` (G3) `[ev: corpus B1481 §1481.5]`.
+- `setMinInactiveTimeOnStart` is false by default (`BBooleanWritable.java:837`), and a `BooleanWritable` keeps its
+  last state in a field, `wasActive`, that restarts false (`BBooleanWritable.java:1229`)
+  `[ev: corpus B1481 §1481.7]`.
+
+**The eleven rules** (each is from code reading, none measured on a station) `[ev: corpus B1481 §1481.8]`:
+
+1. **Decide the safe state per output, on paper, before choosing settings:** what it does (a) while the station is
+   down, (b) in the first minute after it starts, (c) when the logic has no valid input.
+   `ORCHESTRATION.md` § 3.b item 16 asks the three at design time.
+2. **(c) is the Fallback.** See the `fallback` item of § Authoring a driver; nothing is repeated here.
+3. **(a) belongs to the device, not to the station.** NRIO: set Enable Comm Loss Defaults and the per-output values
+   (default off: OFF and 0 V 8 s after the controller is lost,
+   `niagara-help/guides-clean/Nrio/NdioBoardIOproperties.txt:20`). A BACnet controller: its own program or comm-loss
+   feature, because the priority array keeps the last command. Modbus: a device watchdog or a hard-wired interlock.
+4. **BACnet Relinquish Default:** set it on the device to the safe value. A point that must hand control back to the
+   device is the exception to the `fallback` item (null Fallback, device Relinquish Default); a non-null Fallback keeps
+   slot 16 written `[INFER]`.
+5. **One level per writer on BACnet.** Keep automatic logic on one fixed level per point, never move it between
+   levels, and after an outage read the device's active level (the `priorityArray` facet) on points where operators
+   use overrides (the time line above, G3).
+6. **Write On Start per output type.** True for outputs whose device may have lost its value or that must follow the
+   schedule at once (setpoints, enables): the cost is one write per point 5 to 25 s after steady state `[INFER]` (G1).
+   False only where a start-up write is harmful or the network is large, and then the device keeps its old value until
+   the command changes. Never false on NRIO outputs: the image restarts at OFF and 0 V (G2).
+7. **Write On Up true** on anything that commands (the `writeOnUp` item of § Authoring a driver); after a restart it is
+   also the flag that acts for a device saved as down (G4).
+8. **Min on and off.** For compressors and motors set Min Active Time, Min Inactive Time and Set Min Inactive Time On
+   Start on the `BooleanWritable`, or enforce the delay in the device. With the third one false, the first start after a
+   restart is not delayed `[INFER]`. When it is true and Min Inactive Time is above 0, `started()` writes false on In6
+   for that time (`BBooleanWritable.java:1016-1036`).
+9. **Do not let a start-up value from stale inputs reach equipment:** set `propagateFlags` on the logic so a stale or
+   down sensor makes the command invalid and the writable drops to its Fallback (`types/logic.md` LC4).
+10. **Overrides:** give the station a `maxOverrideDuration` so no permanent override returns after a restore of an old
+    bog; save the station after releasing a long override; after an unclean stop, list the overrides.
+11. **Module code:** gate writes to hardware on `Sys.atSteadyState()` and expect the first field write 15 to 35 s after
+    Station Started (40 s or more on NRIO), the time line above `[INFER]` (G1, G2).
+
+No lint checks this yet. The one-line version for the fail-safe checklist is in `types/logic.md` LC4.
 
 ## Adding a block icon `[ev: corpus B738 §738.4]`
 

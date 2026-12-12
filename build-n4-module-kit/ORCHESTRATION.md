@@ -91,6 +91,23 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
     position stays the same after a reorder or a copy (`types/logic.md`, staggered startup). Both orders follow the
     slots (`EngineManager.java:82-86`, `[ev: corpus B1416 §1416.1]`; live `[ev: corpus B1464 §1464.2]`). A read by
     hand: no lint checks this yet. `[ev: issue #1272]`
+13. For an RPC that applies a client copy of a component (an editor that saves a whole copy back): answer the six items
+    of `types/security.md` § 2.8 (a version token compared inside the RPC, the browser's rules re-run on the station,
+    the widget's read-only answer enforced, the Context or an own audit record, what happens to children the copy lacks,
+    a failed merge never swallowed). No lint checks this yet. `[ev: corpus B1490 §1490.6]` `[ev: issue #1342]`
+14. For an operation that can exhaust the heap (a large load, a discovery, a bulk import): answer the four rules of
+    `types/diagnostics.md` § 6 (free heap against `maxMemory()`, no forced collection, the refusal logged with the
+    numbers, the limit a documented slot and named in the refusal text). No lint checks rules 1, 3 and 4 yet.
+    `[ev: corpus B1489 §1489.3.1]` `[ev: issue #1327]`
+15. For a module that holds an output for a time (a pulse, an override, a hold): answer the five items of
+    `types/logic-authoring.md` § Holding an output for a time (a record removed only after a successful release, a
+    release at `stopped()`, the meaning of a persisted record after a restart, the Context or an audit event, which lab
+    check proved which). No lint checks this yet. `[ev: issue #1262]`
+16. Output across restart, for every output the module drives: what it does (a) while the station is down, (b) in the
+    first minute after start, (c) when the logic has no valid input. The first field write comes 15 to 35 s after
+    Station Started (40 s or more on NRIO), so a module that needs a defined output earlier relies on the device
+    (`types/logic-authoring.md` § Output across restart, from code reading). No lint checks this yet.
+    `[ev: corpus B1481 §1481.8]` `[ev: issue #1248]`
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 
 ### 3.c Writer prompt template — fixed clauses
