@@ -904,6 +904,9 @@ See also `types/wb-widgets.md §Plugin-extensible device-type manager via SPI` f
 - **Session-keyed learn state:** `BNiagaraFileManager`'s `State` saves the Fox session id it learned under and drops the cached learn roots when the id changes on restore (`file/BNiagaraFileManager.java:238-266`), so a reconnect never shows a stale learn table. Do NOT keep session learn state in a static map.
 - **Offline `.bog` guard:** `BStationMgrTable.reload()` checks `getSpace().getType().is(BBogSpace.TYPE)` and never subscribes `FoxService.serverConnections` against an offline `.bog` (`BStationMgrTable.java:43-48`); gate live-only work the same way.
 - **`CredentialsColumn` lease + `newCopy`:** the column's `load()` leases the `BClientCredentials` and returns `val.newCopy()` with the `BPassword` copied in; `save()` copies the same way (`BStationManager.java:330-370`). Never hand the live `BCredentials` to the edit row.
+- **History ids an import descriptor stores:** a driver that creates, copies or renames history extensions, or imports
+  histories, reads `types/logic-authoring.md` § History identity (six rules: the stored id, rename, move, copy, delete,
+  import). `[ev: corpus B1485 §1485.6]`
 - **Shorthand `HistoryId`:** match an existing import with `id.equals(impId) || impId.equals(id.toShorthand(stationName))` (`history/NiagaraImportLearn.java:85-86`); `BHistoryId.make(deviceName, historyName)` builds an id (history-rt `BHistoryId.java:54`).
 
 [ev: corpus B1097]
