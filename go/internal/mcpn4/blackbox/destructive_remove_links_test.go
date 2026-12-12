@@ -69,8 +69,10 @@ func TestAnAcknowledgedRemoveListsTheLinksAndExecutes(t *testing.T) {
 	reply := d.Srv.Dry("n4_remove_component", acknowledged(removeArgs(k.Name)))
 	plan := planOf(reply)
 	want := []any{
-		map[string]any{"target": Folder + "/" + a.Name, "target_slot": "in10", "source_path": "", "source_slot": "out"},
-		map[string]any{"target": Folder + "/" + b.Name, "target_slot": "in10", "source_path": "", "source_slot": "out"}}
+		map[string]any{"target": Folder + "/" + a.Name, "target_slot": "in10", "source_path": "", "source_slot": "out",
+			"target_slot_flags_fan_in": false, "other_links_into_slot": []any{}},
+		map[string]any{"target": Folder + "/" + b.Name, "target_slot": "in10", "source_path": "", "source_slot": "out",
+			"target_slot_flags_fan_in": false, "other_links_into_slot": []any{}}}
 	if !same(plan["outgoing_links_broken"], want) {
 		t.Errorf("outgoing_links_broken = %v", plan["outgoing_links_broken"])
 	}

@@ -62,7 +62,8 @@ func TestCompactSummaryCountsOutgoingLinksAndInputsLinkedFromOutside(t *testing.
 	args := acknowledged(removeArgs(k.Name))
 	args["compact"] = true
 	if got := planOf(d.Srv.Dry("n4_remove_component", args))["inverse_summary"]; !same(got, map[string]any{
-		"components": float64(1), "links_inside": float64(0), "unlinked_inputs": float64(0), "outgoing_links": float64(2), "inverse_ops": float64(3)}) {
+		"components": float64(1), "links_inside": float64(0), "unlinked_inputs": float64(0), "outgoing_links": float64(2), "inverse_ops": float64(3),
+		"outgoing_links_fan_in": float64(0), "outgoing_links_with_other_links": float64(0)}) {
 		t.Errorf("outgoing: inverse_summary = %v", got)
 	}
 	nn := d.linkedGroup()

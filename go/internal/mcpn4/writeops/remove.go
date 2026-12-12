@@ -128,6 +128,12 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 			"so deeper ones are not counted) and a rollback cannot bring them back (see snapshot_truncated"+
 			listed+"); export or note them before removing")
 	}
+	if scope != nil {
+		notes, err = linkRemovalNotes(c, parentOrd, nm, box.Node(nodes, ""), notes)
+	}
+	if err != nil {
+		return nil, err
+	}
 	if scope == nil {
 		notes, err = scanNotes(c, args, nodes, s.handles, keys, notes)
 	} else {
@@ -143,7 +149,7 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 		return nil, plan.ToolError("internal: the remove plan of " + pyjson.StrRepr(nm) + " has no re-add op to hash")
 	}
 	if compact, _ := args.Get("compact"); compact == true {
-		if p.Summary, err = inverseSummary(c, inverse, first); err != nil {
+		if p.Summary, err = inverseSummary(c, inverse, first, keys); err != nil {
 			return nil, err
 		}
 	}

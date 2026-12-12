@@ -99,15 +99,21 @@ func (s *echoStation) ClearHandles()                {}
 
 func esPlan(t *testing.T, name string, extra ...any) (*plan.Planned, error) {
 	t.Helper()
+	return esPlanOn(t, newEchoStation(), esP, name, extra...)
+}
+
+// esPlanOn plans the remove of name under parent on station s, with the scope the folder holds.
+func esPlanOn(t *testing.T, s *echoStation, parent, name string, extra ...any) (*plan.Planned, error) {
+	t.Helper()
 	scope, err := ord.NewScope([]string{esFolder})
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := obj("parent_ord", esP, "name", name)
+	args := obj("parent_ord", parent, "name", name)
 	for i := 0; i < len(extra); i += 2 {
 		args.Set(extra[i].(string), extra[i+1])
 	}
-	return writeops.RemoveComponent.PlanWith(newEchoStation(), args, &plan.State{Scope: scope}, nil)
+	return writeops.RemoveComponent.PlanWith(s, args, &plan.State{Scope: scope}, nil)
 }
 
 func esJSON(t *testing.T, v any) string {

@@ -58,11 +58,15 @@ func linkScan(c plan.Client, args *pyjson.Object, scope *ord.Scope, nodes *pyjso
 	for i, f := range found { // the target's handle is for the rollback, not the plan's list
 		o := f.(*pyjson.Object)
 		shown[i] = obj("target", get(o, "target"), "target_slot", get(o, "target_slot"),
-			"source_path", get(o, "source_path"), "source_slot", get(o, "source_slot"))
-		inverse = append(inverse, obj("outgoing_link", o))
+			"source_path", get(o, "source_path"), "source_slot", get(o, "source_slot"),
+			"target_slot_flags_fan_in", get(o, "target_slot_flags_fan_in"),
+			"other_links_into_slot", get(o, "other_links_into_slot"))
+		inverse = append(inverse, obj("outgoing_link", obj("target", get(o, "target"),
+			"target_slot", get(o, "target_slot"), "source_path", get(o, "source_path"),
+			"source_slot", get(o, "source_slot"), "target_h", get(o, "target_h"))))
 	}
 	keys.Set("outgoing_links_broken", shown)
-	return append(notes, head+scanBroken(len(found))+scanBlind(root, false)), inverse, nil
+	return append(append(notes, head+scanBroken(len(found))+scanBlind(root, false)), slotFateNotes(shown)...), inverse, nil
 }
 
 // scanOutgoingFrom loads root to LinkScanDepth and returns its outgoing links with each target's
