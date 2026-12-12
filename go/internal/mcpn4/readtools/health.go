@@ -33,14 +33,15 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	base := strArg(args, "base", RootOrd)
 	maxRows, timeout := intArg(args, "max_rows", bql.DefaultMaxRows), intArg(args, "timeout_s", 60)
 	maxNotOk := intArg(args, "max_not_ok", 50)
-	if boolArg(args, deviceDetailArg, false) && !boolArg(args, "drivers", false) {
-		return nil, toolError("%s", detailNeedsDrivers)
+	if err := refuseWithoutDrivers(args); err != nil {
+		return nil, err
 	}
 	platform := boolArg(args, "platform", false)
 	samples, gap, err := cpuSamplingArgs(args)
 	if platform && err != nil {
 		return nil, err
 	}
+	poll, tuning := boolArg(args, pollArg, false), boolArg(args, tuningArg, false)
 	start := t.Ctx.Clock()
 	out := pyjson.NewObject()
 	depth := systemLoadDepth
@@ -55,7 +56,7 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	keyed, rowCount, failed, cut := map[string][]*pyjson.Object{}, 0, []string{}, false
 	live := map[string]int{} // what the station holds, by section: only for the whole station
 	slot, _ := bql.BaseSlot(base)
-	for _, q := range healthQueries {
+	for _, q := range healthQueriesFor(tuning) {
 		res, err := t.healthStatus(q, base, maxRows, timeout, maxNotOk)
 		if err != nil {
 			return nil, err
@@ -87,6 +88,16 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 				intArg(args, "max_bad", defaultMaxBad), cut)
 			if boolArg(args, deviceDetailArg, false) {
 				if err := t.addDeviceDetail(drivers, keyed["devices"], keyed["points"], base, maxRows, timeout); err != nil {
+					return nil, err
+				}
+			}
+			if poll {
+				if err := t.addPollStatistics(drivers, base, maxRows, timeout); err != nil {
+					return nil, err
+				}
+			}
+			if tuning {
+				if err := t.addTuning(drivers, keyed["points"], base, maxRows, timeout); err != nil {
 					return nil, err
 				}
 			}

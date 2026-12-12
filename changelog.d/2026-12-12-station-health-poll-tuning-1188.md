@@ -1,0 +1,6 @@
+### Added — mcp-n4 `n4_station_health`: poll statistics and a tuning-policy audit per driver network (#1188)
+
+- `poll=true` (needs `drivers=true`; two BQL requests, sent only when on) adds `poll` to each network entry of `drivers`: per poll scheduler the busy percent, the three cycle times beside their configured rates and the statistics start, read from `driver:PollScheduler` and, for BACnet, `bacnet:BacnetPoll`. `warnings` quote the Drivers guide when busy is 75 % or more or a cycle time exceeds its rate; a scheduler whose statistics still read `-` is `measured: false` with `null` figures and no warning.
+- `tuning=true` (needs `drivers=true`; one more request: the proxy's `tuningPolicyName` rides in the points query) adds `tuning` per network: each `driver:TuningPolicy` (stale, minimum and maximum write time, write on start/up/enabled, proxy points on it) and `findings` (`only the default policy`, `stale time 0`, `write on start on every policy`).
+- A failed query leaves `poll` or `tuning` `null` with `poll_note` / `tuning_note`; the rest of the reply is unchanged. Without either option the reply and the requests are those of before.
+- Not yet read on a station: the column names are the research block's proposal (niagara-research block 1474), tested against a fake station; the README carries the live-check note, pending the lab run on 4.14.0.162.

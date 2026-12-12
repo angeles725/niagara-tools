@@ -668,6 +668,40 @@ BACnet/IP: check the shared network path, the station's interface, switches or r
 devices' power), `{kind: "single", ...}` when exactly one of 2 or more devices is bad and it is down (check
 that device's address and power), else `null`. A value the station did not give is `null`, never a
 guess; `drivers.device_detail_note` names a detail query that failed.
+`poll=true` (needs `drivers=true`, refused otherwise; two more BQL requests, sent only when it is on)
+adds `poll` to each network entry: a list with one entry per poll scheduler below the network, read by
+`select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate,
+normalRate, slowRate, statisticsStart from driver:PollScheduler` and the same select `from bacnet:BacnetPoll`
+(a BACnet network has its own scheduler, which is not a `driver:PollScheduler`). An entry is `scheduler` (its
+slot path), `source`, `measured`, `busy_percent` and `busy` (the station's text, `80% (8000ms/10000ms)`),
+`average_poll`, `total_polls`, `cycles` (`fast`, `normal`, `slow`, each `cycle_ms` and `rate_ms` with the
+station's own `cycle` and `rate` text) and `statistics_start`. The statistics are strings that read `-` until
+the scheduler has polled: such a figure is `null`, and `measured` is `false` when no busy or cycle figure could
+be read, never a guess. `warnings` quotes the Drivers guide ("How busy is too busy?") when `busy_percent` is 75
+or more (the guide's 75 % is a steady-state target for a network polling only its permanently subscribed
+points, not a hard limit: "a busy time near 100% does not necessarily indicate a problem") and for each cycle
+time longer than its rate ("the objects in the poll list are being polled as quickly as the driver can").
+`poll` is `null` with `poll_note` when its select failed or the network has no scheduler row; the rest of the
+reply is unchanged. `tuning=true` (needs `drivers=true`; one more BQL request) adds `tuning` to each network
+entry from `select slotPath, staleTime, minWriteTime, maxWriteTime, writeOnStart, writeOnUp, writeOnEnabled from
+driver:TuningPolicy`, plus the proxy's `tuningPolicyName` as a sixth column of the points query (so the count of
+proxy points per policy costs no request): `policies` (`policy`, `name`, `stale_time`, `min_write_time`,
+`max_write_time` as the station writes them, `write_on_start`, `write_on_up`, `write_on_enabled`, `points`),
+`points_unmatched` (proxy points naming no listed policy) and `findings`: `only the default policy` (one policy,
+and it is the defaults: stale and minimum write time 0, write on start, up and enabled all true), `stale time 0`
+and `write on start on every policy` (every policy). A value the station did not give is `null` and no finding
+rests on it; `tuning` is `null` with `tuning_note` when its select failed or the network lists no policy.
+Source of the figures: Drivers guide "How busy is too busy?" and "About tuning policies"; slots from
+`BPollScheduler`, `BBacnetPoll` and `BTuningPolicy` (niagara-research block 1474).
+
+Live-check notes of the `poll` and `tuning` selects (every BQL predicate literal needs one):
+
+| Predicate | Live check |
+|---|---|
+| `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate, normalRate, slowRate, statisticsStart from driver:PollScheduler` | not yet read on a station: column names are the research block's proposal, tested against a fake station only; lab proof on 4.14.0.162 pending (#1188) |
+| the same select `from bacnet:BacnetPoll` | not yet read on a station, as above |
+| `select slotPath, staleTime, minWriteTime, maxWriteTime, writeOnStart, writeOnUp, writeOnEnabled from driver:TuningPolicy` | not yet read on a station, as above |
+| `proxyExt.tuningPolicyName` column of the control point select | not yet read on a station, as above |
 `platform=true` adds `platform`, platform capacity and what is about to expire, from five more
 spy page reads (a station user allowed to read spy pages) and one BOX load: `heap` (`used_kb` and `committed_kb`
 from `spy:/sysInfo`, `max_kb` the sum of the defined maxima of the heap pools on

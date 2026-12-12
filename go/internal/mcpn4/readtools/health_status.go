@@ -34,6 +34,9 @@ func (t *Tools) healthStatus(q healthQuery, base string, maxRows, timeout, maxNo
 	case q.proxy:
 		names = append(names, proxyColumn)
 	}
+	if q.policy {
+		names = append(names, policyColumn)
+	}
 	columns, raw, cut, _, err := t.query(base, q.query, maxRows, timeout)
 	var rows []*pyjson.Object
 	if err == nil {
