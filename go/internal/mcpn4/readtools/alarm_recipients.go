@@ -31,7 +31,8 @@ type alarmRouting struct {
 
 // alarmRoutes reads the links into each recipient's routeAlarm action (at most
 // maxAlarmRecipients recipients) and adds {path, type, link_name} to the "recipients" of the class
-// each one comes from; audit adds each recipient's settings and problems (alarm_recipient_audit.go).
+// each one comes from; audit adds each recipient's settings and problems (alarm_recipient_audit.go)
+// and a Station recipient's delivery (alarm_station_delivery.go).
 func (t *Tools) alarmRoutes(classes, recipients []*pyjson.Object, timeout int, audit bool) (*alarmRouting, error) {
 	byPath := map[string]*pyjson.Object{}
 	for _, c := range classes {
@@ -82,6 +83,9 @@ func (t *Tools) alarmRoutes(classes, recipients []*pyjson.Object, timeout int, a
 			}
 		}
 		out.recipients = append(out.recipients, entry)
+	}
+	if audit {
+		t.addDeliveryAudit(out.recipients, timeout)
 	}
 	return out, nil
 }

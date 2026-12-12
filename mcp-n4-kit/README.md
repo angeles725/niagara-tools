@@ -494,14 +494,14 @@ handle is resolved against one load of the folder holding the classes, and each 
 `recipients: [{path, type, link_name}]`; `recipients` lists each recipient with its `classes`,
 `unresolved_links` the `routeAlarm` links whose source is not a listed class.
 `n4_list_alarm_classes(audit=true)` answers "where do my alarms go" from the same reads (no extra
-request): `unrouted_classes` `[{path, name}]` are the classes no recipient is linked to
+request, except one BQL select over `niagaraDriver:NiagaraStation` when a Station recipient exists): `unrouted_classes` `[{path, name}]` are the classes no recipient is linked to
 (`unrouted_note` when an unresolved link or an unread recipient may route one of them),
 `audit_counts` counts classes, unrouted classes, recipients read and recipients with problems,
 and each recipient gains `settings`, `at_default`, `masked_slots` and `problems`. `settings` fails
 closed: a value is returned only for an allowlisted slot of a known type (every recipient type:
 `transitions`, `daysOfWeek`, `timeRange`, `routeAcks`; `email:EmailRecipient` also `to`, `cc`, `bcc`,
-`emailAccount`, `language`; `alarm:StationRecipient` also `remoteStation`, `lastFailureCause`,
-`status`, `persistent`, `retryInterval`; `alarm:ConsoleRecipient` also `status`, `defaultTimeRange`).
+`emailAccount`, `language`; `alarm:StationRecipient` also `remoteStation` (the type has no
+`lastFailureCause`, `status`, `persistent` or `retryInterval` slot); `alarm:ConsoleRecipient` also `status`, `defaultTimeRange`).
 Every other slot, and every slot of any other recipient type (a custom webhook or Telegram
 recipient included), reads `"<set>"` or `""` and is named in `masked_slots`. An email recipient's
 `to`, `cc`, `bcc`, `emailAccount` and a station recipient's `remoteStation` read as `""` when the
@@ -509,7 +509,23 @@ station omits them at their empty default, named in `at_default`. `problems` rea
 and never quotes one off the allowlist: an email recipient with no address in `to`, `cc` or `bcc`,
 or one that is not an email address; a station recipient with no `remoteStation`; `transitions` or
 `daysOfWeek` empty; an empty `url`, `chatId` or `webhook` slot; a last delivery failure
-(`lastFailureCause`, its text quoted only where allowlisted).
+(`lastFailureCause`, only on a type that has the slot, its text quoted only where allowlisted).
+A Station recipient's delivery state is not on the recipient but on the `alarms` extension of the
+NiagaraStation its `remoteStation` names, so each one with a `remoteStation` also gains
+`delivery: {station_exists, station, enabled, status, last_send, last_send_failure,
+last_send_failure_cause, worker_state}` from one `select slotPath, name, enabled, status,
+alarms.workerState, alarms.lastSendTime.encodeToString, alarms.lastSendFailureTime.encodeToString,
+alarms.lastSendFailureCause from niagaraDriver:NiagaraStation` (times as ISO text, `null` when never;
+the cause cut to 200 characters), and the problems `station_not_found` (no station of that name),
+`station_disabled`, `station_fault` and `send_failing` (the failure time is later than the send
+time, or a failure exists and no send succeeded; the cause is quoted). When the station list was
+not read, is cut at the row limit without the name, or holds the name twice, `delivery` is `null`
+with `delivery_note` and the problem `delivery_unread`: the recipient is not counted as clean. A
+Station recipient with an empty `remoteStation` has `delivery: null` with a note.
+Live check (not yet run on a station, #1212): on Niagara 4.14.0.162 run the select above against a
+station with a Station recipient and confirm the four `alarms.*` column names answer (a 400 means a
+name is wrong: the audit then reports `delivery_unread`), the `status` and `enabled` text of a
+disabled and of a faulted NiagaraStation, and that a refused send moves `lastSendFailureTime`.
 Creating an alarm class has no dedicated tool; the recipe is three ordinary writes, each with its
 dry run and token: `n4_create_component(parent_ord: "station:|slot:/Services/AlarmService",
 name: "Critical", type: "alarm:AlarmClass")`; `n4_set_slot(ord: "station:|slot:/Services/AlarmService/Critical",

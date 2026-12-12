@@ -30,7 +30,7 @@ var (
 	// safeSlots are the slots of a known recipient type whose value is returned.
 	safeSlots = map[string][]string{
 		"email:EmailRecipient":   append([]string{"to", "cc", "bcc", "emailAccount", "language"}, routeSlots...),
-		"alarm:StationRecipient": append([]string{"remoteStation", "lastFailureCause", "status", "persistent", "retryInterval"}, routeSlots...),
+		"alarm:StationRecipient": append([]string{"remoteStation"}, routeSlots...),
 		"alarm:ConsoleRecipient": append([]string{"status", "defaultTimeRange"}, routeSlots...),
 	}
 	// emptyDefaults are the route slots a load omits at their type default, which is empty
@@ -128,7 +128,8 @@ func recipientProblems(raw map[string]string, names []string, kind string, safe 
 			problems = append(problems, fmt.Sprintf(probNoEndpoint, name))
 		}
 	}
-	if v, ok := text("lastFailureCause"); ok && v != "" {
+	// a BStationRecipient has no lastFailureCause; its delivery state is read from the station (#1212)
+	if v, ok := text("lastFailureCause"); ok && v != "" && kind != stationRecipientType {
 		if safe["lastFailureCause"] {
 			problems = append(problems, fmt.Sprintf(probLastFailure, cutSetting(v)))
 		} else {
