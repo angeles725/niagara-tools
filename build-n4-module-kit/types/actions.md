@@ -34,6 +34,8 @@ needed for audit and per-user checks). If both `doX()` and `doX(Context)` exist,
 first and the Context one never runs. `toolbelt/lint-action-handler.sh` WARNs that pair (G1) and FAILs an action
 with no public `do<X>` of the action's return type, which the type refuses at load.
 [ev: corpus B1231 §1231.4]
+Not documented by Tridium: the `do<X>` lookup and its load errors; the developer guide's `@NiagaraAction` section
+(`slot-o-matic.txt:352-360`) names the annotation attributes only. The rule rests on the sources above.
 
 **The caller is `cx.getUser()` of the handler's Context, not the current thread.** Null-check it: a link, a timer or a
 queued `ASYNC` action passes no Context (§ 2, § 3). A module can also cast `Thread.currentThread()` to
@@ -67,6 +69,9 @@ handler for short, bounded work; for long or unbounded work override `post()` (b
 `toolbelt/lint-async-blocking.sh` (G28) flags an `ASYNC` handler that blocks; it stays WARN-only and never becomes a
 FAIL. `[ev: course Lab Instructions.txt:1644-1647,1711-1721]`
 `[ev: retro n4-course-handson-services-history-threading Δ2]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44,46` "all timer callbacks and async actions
+in the VM share the same engine manager thread, so developers should be cautious not to consume this thread except for
+short periods".
 
 **Which thread, exactly** (baja and fox-rt 4.14.0.162 vineflower; 4.15 not verified) `[ev: retro n4-course-threading-jobs-doctrine Δ3]` `[ev: corpus B1238 §1238.3-§1238.5]`:
 - A plain action invoked from Workbench runs inline on that session's ONE serial `Fox:Dispatcher:<hash>` thread
@@ -121,6 +126,8 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   `BRdbmsHistoryDeviceExt.java:120-124`); declare the flag on such an action yourself when it destroys data.
 - **Combine with `|`:** `flags = Flags.OPERATOR | Flags.CONFIRM_REQUIRED` when operators may run it. Leave
   `OPERATOR` off unless an operator really must be able to do it (`types/security.md` § 2.2: destructive means admin).
+- **Not documented by Tridium:** no developer-guide page says a destructive action needs `CONFIRM_REQUIRED`; the name
+  convention and the gate are a local rule.
 - **The gate:** `toolbelt/lint-confirm-required.sh <src-root>` FAILs a `@NiagaraAction` whose name matches and whose
   `flags` lack `CONFIRM_REQUIRED`. A waiver is `// lint-confirm-required: waived <reason>` on the line of the
   `@NiagaraAction` or on a `//` comment line directly above it; the reason is mandatory, and a bare marker FAILs on
@@ -232,6 +239,9 @@ consumers:
   the `transports` rule. [CERT] `com/tridium/box/BSysChannel.java:200-201` (4.14 vineflower)
   `toolbelt/lint-niagara-rpc.sh` FAILs a last parameter that is not `Context` (`no-context`) and WARNs when
   `transports` omits box while a JS in the root calls `baja.rpc(` (`no-box-transport`).
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/niagaraRpc.txt:6`: an RPC "can be invoked from FOX, BOX
+  (and BajaScript) and through a Web Servlet" (the transports). Not documented by Tridium: the `unrestricted` and
+  write-check rules (the page defers to the `NiagaraRpc` interface comments).
 
 **Gotcha:** a custom `-ux` view that needs a server-side callable should use `@NiagaraRpc`
 (the bajaux-native path: BOX session on `baja.rpc`, CSRF filter on `/rpc`), NOT `@NiagaraAction` (which is

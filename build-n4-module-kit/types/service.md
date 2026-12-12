@@ -48,6 +48,8 @@ public final class BFooService extends BAbstractService {
   interface type as well when callers should find the service by that abstraction. `[ev: corpus B1419 §1419.1]`
 - Verify-gate read: every service class has a `getServiceTypes` that returns a non-empty array containing `TYPE`.
 - `lint-service-types.sh` FAILs an empty or `null` `getServiceTypes()`; WARNs when `TYPE` is absent.
+- Not documented by Tridium: no developer-guide page states the `getServiceTypes()` contract; it rests on
+  `ServiceManager` behaviour (source above).
 
 ## 2 · Where it lives and how it registers
 

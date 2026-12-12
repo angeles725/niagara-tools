@@ -28,6 +28,10 @@ Every `subscribe()` call in `started()` MUST have a matching `unsubscribe()` (or
 
 **Lint:** `toolbelt/lint-subscribe-without-unsubscribe.sh` WARNs a `.subscribe(` call in a file with no `unsubscribe` / `unsubscribeAll` anywhere in it (a per-file check, not a `started()`/`stopped()` pairing). `report-module.sh` runs it on each `-rt` part as WARN rows only (`--strict` makes the lint itself exit 1); `verify-module.sh` does not run it.
 
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/remoteProgramming.txt:86,92`: a component stays subscribed
+while "There are one or more active Subscribers"; `Subscriber` keeps the list of components and `unsubscribeAll()`
+cleans it up.
+
 - **`BEventService` routing — routing IS the Baja link graph, no imperative registry:** `BEventSource.routeTo(name, routable)` = `add(name, consumer)` + `linkTo(source.event → consumer.process)`. `BEventFilter` chains (consumer = process action, producer = event topic). `BEventRecipient` is terminal async delivery via `ThreadPoolWorker`. The event envelope is a uniform `BEvent` (uuid / timestamp / source ORD / open value). Cross-station delivery uses `BStationRecipient` (Fox `EventChannel`). `BComponentEventSource` wraps a `Subscriber.event(BComponentEvent)` into a `BEvent`; `BComponentTypeEventSource` uses `TypeSubscriber` internally — the event module is an OVERLAY on the B867 subscription primitives. **License required:** `tridium:eventService`. `[ev: corpus B873 §873.1-4]`
 - **EXCEPTION — analytics nodes register by TYPE, not by an agent:** a custom analytics node is a `@NiagaraType` subclass of `javax.bajax.analytics.algorithm.BOutputBlock` (implement `getValue`/`getTrend`, or `BFunctionBlock.apply` for single-input); inputs are `BBlockPin` `@NiagaraProperty` wired by `BLink` DAG edges; registered by a plain `module.xml <type>` with NO `@AgentOn`; external feed = the duck-typed `AnalyticDataSource.Provider`. `[ev: corpus B773]`
   **Documented scope** `[ev: retro devguide415-r2-security-tags-analytics Δ9]`: the 4.15.6.20 developer guide covers only
@@ -841,6 +845,10 @@ operator's view, so decide it at first authoring. The pair-order WARN is owed Go
 slotomatic builds the generated Javadoc of a `@NiagaraProperty` / `newProperty(...)` field from the `//` comment block directly above the declaration, but keeps ONLY the LAST line of a multi-line block — every earlier line is discarded. A three-line comment whose last line is a sentence fragment ("compressors. 0 (default) = disabled, same convention as …") becomes a mid-sentence, near-meaningless Javadoc; it recurred on several slots in one feature before being recognized as structural.
 
 **Authoring rule:** write the LAST line of any multi-line source comment above a `@NiagaraProperty` as a complete, standalone sentence (what the slot is, its unit, what `0`/default means) — it is the only line slotomatic keeps. Put longer rationale ABOVE it, or in the class doc, knowing it will not reach the generated Javadoc. Check the regenerated AUTO region after slotomatic runs; `toolbelt/lint-slotomatic-markers.sh` WARNs `slotomatic-doc-line` on a block whose last line continues the line before it (a report-module member, so every build shows it). `[ev: retro comppan-fase2-amps-alarms Δ7]`
+
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/slot-o-matic.txt:544-582`: the example shows the `BEGIN
+BAJA AUTO GENERATED CODE` / `END` region with one `/*@ $...$ @*/` stamp line; the guide says nothing of the doc-line
+rule.
 
 ## BFacets key reference card `[ev: corpus B1106]`
 

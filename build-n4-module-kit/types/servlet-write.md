@@ -6,6 +6,9 @@ and the caller's permission **on the component being written**, never on the ser
 `toolbelt/lint-servlet-write-guards.sh` flags code that drops either one; `tests/lint-servlet-write-guards.bats`
 lints the template below, so the template and the lint cannot drift apart.
 `[ev: retro mcpn4-history-batch-tools Δ6]` `[ev: retro kit-p1-security-guards Δ2]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/csrfProtection.txt:36` "A CSRF token is generated
+per session and must be passed with every request that is intended to be protected". Not documented by Tridium: the
+permission check on the written target (`BIProtected`; the guide's source is the javadoc cited in the lint header).
 
 ## Template
 
@@ -111,3 +114,6 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   takes the check from it: a type the servlet names in code, declared in the servlet's own directory by a file named
   after it, that calls `verifyCsrfToken(` (a dispatch class in another directory is not seen).
   `[ev: retro kit-p1-security-guards Δ4]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/csrfProtection.txt:102-110`:
+  `CsrfUtil.verifyCsrfToken(request)` "may be used only for code that cannot use the CsrfProtectedFilter"; the filter
+  is `csrfProtection.txt:12-32`.
