@@ -15,3 +15,13 @@ func SetStateNow(f func() time.Time) func() {
 	stateNow = f
 	return func() { stateNow = old }
 }
+
+// SetStateReadBudget sets how long the state read-back keeps re-reading and returns the restore.
+func SetStateReadBudget(d time.Duration) func() {
+	old := stateReadBudget
+	stateReadBudget = d
+	return func() { stateReadBudget = old }
+}
+
+// StateReadBudget is how long the state read-back keeps re-reading.
+func StateReadBudget() time.Duration { return stateReadBudget }
