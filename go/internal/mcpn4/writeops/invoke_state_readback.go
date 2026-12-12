@@ -16,6 +16,8 @@ type stateExpect struct {
 	value    any // bool or float64
 	level    int
 	notLevel int
+	expiry   int           // what overrideExpiration must hold (expiryNone, expiryAbsent, expiryPlanned)
+	dur      *durationPlan // the dry run's effective duration, for expiryPlanned
 }
 
 // expectFor is the state out must reach after action (WritableSupport.java:213-259): the manual
@@ -23,21 +25,21 @@ type stateExpect struct {
 func expectFor(action string, value any) stateExpect {
 	switch action {
 	case "active":
-		return stateExpect{true, overrideLevel, 0}
+		return stateExpect{true, overrideLevel, 0, expiryPlanned, nil}
 	case "inactive":
-		return stateExpect{false, overrideLevel, 0}
+		return stateExpect{false, overrideLevel, 0, expiryPlanned, nil}
 	case "override":
-		return stateExpect{value, overrideLevel, 0}
+		return stateExpect{value, overrideLevel, 0, expiryPlanned, nil}
 	case "emergencyActive":
-		return stateExpect{true, emergencyLevel, 0}
+		return stateExpect{value: true, level: emergencyLevel}
 	case "emergencyInactive":
-		return stateExpect{false, emergencyLevel, 0}
+		return stateExpect{value: false, level: emergencyLevel}
 	case "emergencyOverride":
-		return stateExpect{value, emergencyLevel, 0}
+		return stateExpect{value: value, level: emergencyLevel}
 	case "emergencyAuto":
 		return stateExpect{notLevel: emergencyLevel}
 	}
-	return stateExpect{notLevel: overrideLevel} // auto
+	return stateExpect{notLevel: overrideLevel, expiry: expiryAbsent} // auto
 }
 
 // stateReadWait is the pause between reads while out has not reached the state (the station
@@ -52,6 +54,7 @@ func stateReadback(c plan.Client, args *pyjson.Object, d stateExpect, reply any)
 	requested := pyjson.NewObject()
 	requested.Set("action", str(args, "action"))
 	var observed any
+	var exp expiryReading
 	verdict := "unverified"
 	for i := 0; i < stateReadTries; i++ {
 		_, nodes, err := plan.Handle(c, str(args, "ord"), 2)
@@ -62,12 +65,14 @@ func stateReadback(c plan.Client, args *pyjson.Object, d stateExpect, reply any)
 		if !ok {
 			break
 		}
-		observed, verdict = out, stateVerdict(d, out)
+		exp = readExpiry(nodes)
+		observed, verdict = out, expiryVerdict(d, stateVerdict(d, out), exp)
 		if verdict != "mismatch" {
 			break
 		}
 		time.Sleep(stateReadWait)
 	}
+	d.annotate(observed, exp)
 	if observed != nil {
 		if d.value != nil {
 			requested.Set("value", d.value)

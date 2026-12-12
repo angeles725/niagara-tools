@@ -92,10 +92,12 @@ func goPlan(c *pyjson.Object) *pyjson.Object {
 // Python sent none; every other byte, the notes and the read-back included, is still compared.
 // declared difference: the dry run also notes an override with no expiry (#1064 item 2), a note
 // the Python never had; it is dropped with the argument.
+// declared difference: the dry run also states the effective duration or that the limit could not
+// be read (#1186), notes the Python never had; they are dropped with the argument.
 func withoutOverride(p *plan.Planned) {
 	notes := []any{}
 	for _, n := range p.Notes {
-		if s, ok := n.(string); !ok || !strings.HasPrefix(s, "the override has no expiry:") {
+		if s, ok := n.(string); !ok || !isDurationNote(s) {
 			notes = append(notes, n)
 		}
 	}
@@ -106,6 +108,15 @@ func withoutOverride(p *plan.Planned) {
 			o.Set("arg", obj("h", get(arg, "h"), "a", get(arg, "a")))
 		}
 	}
+}
+
+func isDurationNote(s string) bool {
+	for _, prefix := range []string{"the override has no expiry:", "override duration:", "the override lasts ", "the maxOverrideDuration limit could not be read"} {
+		if strings.HasPrefix(s, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func describe(err error) *pyjson.Object {

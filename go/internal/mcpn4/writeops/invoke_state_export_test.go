@@ -8,3 +8,10 @@ func SetStateReadWait(d time.Duration) func() {
 	stateReadWait = d
 	return func() { stateReadWait = old }
 }
+
+// SetStateNow sets the clock the read-back compares overrideExpiration with and returns the restore.
+func SetStateNow(f func() time.Time) func() {
+	old := stateNow
+	stateNow = f
+	return func() { stateNow = old }
+}

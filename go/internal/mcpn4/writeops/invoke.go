@@ -110,7 +110,7 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		if hasArg || hasArgType {
 			return nil, plan.ToolError("action " + pyjson.StrRepr(action) + " takes no arg")
 		}
-		b, notes, err := overrideFor(c, nodes, action, ms)
+		b, notes, dur, err := overrideFor(c, nodes, action, ms)
 		if err != nil {
 			return nil, err
 		}
@@ -121,7 +121,7 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		var data any
 		switch action {
 		case "active", "inactive", "auto":
-			data = expectFor(action, nil)
+			data = expectFor(action, nil).withDuration(dur)
 		case "ping":
 			note = "no inverse: ping only asks the driver to check the device and changes no setting"
 			data = readPing(c, ordText, nodes) // the health before; the read-back reads it again

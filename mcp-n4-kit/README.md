@@ -1414,8 +1414,15 @@ Tool rules:
   hold level 8; the `emergency*` ones hold level 1, outrank level 8 and start no timer, so
   they hold until `emergencyAuto`; `auto` relinquishes level 8 and `emergencyAuto` level 1.
   `active`, `inactive` and `override` take `duration_ms` (default 0: the point applies its
-  `maxOverrideDuration`, or no expiry when that is 0, which the dry run notes; a longer duration
-  is cut to `maxOverrideDuration` when that is set). `override` and `emergencyOverride` take
+  `maxOverrideDuration`, or no expiry when that is 0; a longer duration is cut to
+  `maxOverrideDuration` when that is set). The dry run states the duration the station will apply
+  (#1186): a note with the requested duration, the limit (the point's own `maxOverrideDuration`
+  facet and, only when the point has none, the station's `sysInfo` facet, as
+  `WritableSupport.getMaxOverrideDuration` does) and the effective duration: the request when it is
+  above 0 and within the limit, the limit when the request is 0 or above it, no expiry when both
+  are 0. A limit the tool cannot read (the facet or the station root does not load) is said so in
+  the note, the effective duration is then unknown, and the call is not refused. The note is part
+  of the plan the token is bound to. `override` and `emergencyOverride` take
   `arg` = the number to hold (`arg_type` `baja:Double` or none); `override` sends a
   `control:NumericOverride` {duration, value}, `emergencyOverride` a `baja:Double`;
   `emergencyActive`, `emergencyInactive`, `emergencyAuto` and `auto` take no argument.
@@ -1429,7 +1436,17 @@ Tool rules:
   the verdict is `verified` when they are what the action sets (`active`/`inactive`/`override`:
   that value at level 8; `emergency*`: that value at level 1; `auto`: no longer level 8;
   `emergencyAuto`: no longer level 1; `requested` shows `value` and `level` or `level_not`),
-  `mismatch` when not, `unverified` when `out` or its `activeLevel` cannot be read. It reads
+  `mismatch` when not, `unverified` when `out` or its `activeLevel` cannot be read. For
+  `active`, `inactive` and `override` it also reads `overrideExpiration` (#1186): `verified`
+  needs it to agree with the effective duration of the dry run (the host clock plus that duration,
+  within 5 s; null when there is no expiry), else `mismatch`; an unreadable expiration is
+  `unverified`; with an unknown limit the expiration is reported but not checked. `auto` is
+  `verified` only when `overrideExpiration` is null too. The reply carries `effective_duration`
+  (ms; 0 = no expiry; null when the limit was unknown), `expires` (the station's
+  `overrideExpiration`, null when none) and `audit_note`: the station's audit record keeps the
+  duration as sent (`permanent` for 0) and the automatic release at expiry writes no audit record.
+  The expiration is compared with the host clock, so a station clock more than a few seconds off
+  reads as `mismatch`. It reads
   again up to 3 times, 250 ms apart, before it reports a mismatch (the station recomputes `out`
   on its engine thread). `[ev: retro lab-415-bench-session-2 Δ9]` Encodings from control-rt
   4.15 (`BNumericWritable`, `BBooleanWritable`, `BNumericOverride`, `WritableSupport`); not yet
