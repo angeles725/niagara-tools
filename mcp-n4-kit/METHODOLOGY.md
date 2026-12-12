@@ -113,7 +113,9 @@ Default mode is read-only: write tools exist only with `--allow-writes`
      station fault, in the retro (step 10). `[ev: issue #985]`
 7. `n4_find_dangling_outputs` over the touched subtree. After a history rollout, `n4_read_history`
    (last N records of a few of the new histories) proves records arrive; the configuration read-back alone does not.
-8. `n4_save_station` and report `persisted` with its `evidence`; `unknown` is not success.
+8. `n4_save_station` and report `persisted` with its `evidence`; `unknown` is not success. It is also the required
+   step before any forced station stop (no daemon, no console to save from): only a `verified` save with its evidence
+   (the config.bog change, or the station save job) proves the running config reached the disk. `[ev: issue #985]`
 9. Keep every `batch_id` in the report so the human can ask for `n4_rollback`.
 10. Write the session retro: call `n4_session_retro_draft` (or run
     `go/bin/retro-draft --write --station NAME --state-dir DIR`, which writes
