@@ -5,7 +5,7 @@
 # line after "--" and the n4call flags, one line per run).
 # Knobs: FAKE_FAIL_TOOL=<tool> (that tool's execution is a tool error), FAKE_NO_ROLLBACK=1 (n4_rollback answers
 # verified but changes nothing), FAKE_REFUSE_ROLLBACK=<batch id> (rolling that batch back is a tool error),
-# FAKE_VERDICT=<word> (the verdict of an executed write).
+# FAKE_VERDICT=<word> (the verdict of an executed write), FAKE_HANG_ROLLBACK=1 (a call that holds an n4_rollback never answers).
 set -u
 : "${FAKE_DIR:?}"
 calls="" execute=0 destructive=0 flags=""
@@ -25,6 +25,7 @@ if [ "$execute" -eq 1 ]; then # the real n4call refuses a destructive write that
     echo "fake n4call: n4_rollback is destructive and needs --allow-destructive and its own execute: true" >&2; exit 2
   fi
 fi
+if [ "${FAKE_HANG_ROLLBACK:-}" = 1 ] && jq -e 'select(.tool == "n4_rollback")' "$calls" >/dev/null 2>&1; then exec sleep 30; fi # a hung station
 touch "$FAKE_DIR/tree" "$FAKE_DIR/links" "$FAKE_DIR/batches.jsonl" "$FAKE_DIR/rolled"
 emit() { jq -nc --arg t "$1" --arg p "$2" --argjson e "$3" --argjson r "$4" '{tool: $t, phase: $p, error: $e, result: $r}'; }
 elapsed() { echo $((RANDOM % 90 + 5)); }

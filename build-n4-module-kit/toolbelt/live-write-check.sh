@@ -3,7 +3,7 @@
 #
 # Usage: live-write-check.sh --spec FILE [--show-calls]                          (dry run: the default)
 #        live-write-check.sh --spec FILE --run --station NAME=URL --i-own-this-station NAME --env-file FILE
-#                            [--insecure-tls] [--state-dir DIR] [--credential-env PREFIX]
+#                            [--insecure-tls] [--state-dir DIR] [--credential-env PREFIX] [--cleanup-timeout SECONDS]
 #                            [--server-arg ARG]... [--n4call BIN] [--mcp-n4 BIN] [--curl BIN]
 #
 # Why: on a fresh station every facade write slot is unlinked, so no write path can be checked, and a fixture linked
@@ -34,6 +34,11 @@
 # request yet; n4-probe times a pulse and an API stall only); curl gets the user and password of --env-file
 # (N4_PROBE_USER, N4_PROBE_PASSWORD, mode 0600) on its stdin config, never on a command line. The server reads its
 # own credentials from <PREFIX>_USER and <PREFIX>_PASSWORD in the environment (--credential-env, default MCP_N4).
+# Cleanup bound: every station call of the cleanup (each rollback and the end-state read) is run under timeout(1) with
+# --cleanup-timeout SECONDS (default: $LWC_CLEANUP_TIMEOUT, else 60; a number above 0, decimals allowed), so a hung station
+# cannot block the trap forever. A call that times out counts as a failed rollback: the batch id of what it left behind is
+# printed ("ROLLBACK FAILED ... remove it by hand"), the work dir is kept and the exit code is 1. The fixture and the checks
+# are not bounded by it (the checks have curl's own --max-time 20).
 # Timing claims (a pulse release) are not checked here: measure them with n4-probe pulse, one observer, at most 4 Hz.
 #
 # Spec file (JSON; examples: tests/fixtures/live-write-check/spec-example.json):
@@ -77,13 +82,14 @@ usage() {
   cat <<'EOF'
 usage: live-write-check.sh --spec FILE [--show-calls]
        live-write-check.sh --spec FILE --run --station NAME=URL --i-own-this-station NAME --env-file FILE
-                           [--insecure-tls] [--state-dir DIR] [--credential-env PREFIX] [--server-arg ARG]...
-                           [--n4call BIN] [--mcp-n4 BIN] [--curl BIN]
+                           [--insecure-tls] [--state-dir DIR] [--credential-env PREFIX] [--cleanup-timeout SECONDS]
+                           [--server-arg ARG]... [--n4call BIN] [--mcp-n4 BIN] [--curl BIN]
 Without --run it prints the fixture plan and contacts nothing. See the header of this script for the spec format.
 EOF
 }
 
 SPEC="" RUN=0 SHOW_CALLS=0 STATION_ARG="" OWN="" ENV_FILE="" INSECURE=0 STATE_DIR="" CRED_PREFIX="MCP_N4"
+CLEANUP_TIMEOUT="${LWC_CLEANUP_TIMEOUT:-60}" BOUND=""
 N4CALL="$GO_DIR/bin/n4call" MCP_N4="$GO_DIR/bin/mcp-n4" CURL="curl"
 SERVER_ARGS=()
 
@@ -93,7 +99,7 @@ while [ $# -gt 0 ]; do
     --run) RUN=1 ;;
     --show-calls) SHOW_CALLS=1 ;;
     --insecure-tls) INSECURE=1 ;;
-    --spec|--station|--i-own-this-station|--env-file|--state-dir|--credential-env|--server-arg|--n4call|--mcp-n4|--curl)
+    --spec|--station|--i-own-this-station|--env-file|--state-dir|--credential-env|--cleanup-timeout|--server-arg|--n4call|--mcp-n4|--curl)
       [ $# -ge 2 ] || { usage >&2; die 2 "$1 needs a value"; }
       case "$1" in
         --spec) SPEC="$2" ;;
@@ -102,6 +108,7 @@ while [ $# -gt 0 ]; do
         --env-file) ENV_FILE="$2" ;;
         --state-dir) STATE_DIR="$2" ;;
         --credential-env) CRED_PREFIX="$2" ;;
+        --cleanup-timeout) CLEANUP_TIMEOUT="$2" ;;
         --server-arg) SERVER_ARGS+=("$2") ;;
         --n4call) N4CALL="$2" ;;
         --mcp-n4) MCP_N4="$2" ;;
@@ -113,6 +120,9 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if ! { [[ "$CLEANUP_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?$ ]] && ! [[ "$CLEANUP_TIMEOUT" =~ ^0+(\.0+)?$ ]]; }; then
+  die 2 "the cleanup timeout must be a number of seconds above 0 (--cleanup-timeout or LWC_CLEANUP_TIMEOUT), got: $CLEANUP_TIMEOUT"
+fi
 command -v jq >/dev/null 2>&1 || die 3 "jq is not on PATH (it reads the spec and builds the calls file)"
 [ -n "$SPEC" ] || { usage >&2; die 2 "--spec FILE is required"; }
 if ! { [ -f "$SPEC" ] && [ -r "$SPEC" ]; }; then die 2 "spec file not readable: $SPEC"; fi
@@ -291,9 +301,12 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/$PROG.XXXXXX")" || die 3 "cannot make a work 
 UP_OUT="$WORK/up.out" BATCHES="$WORK/batches.tsv" STATUS=0 FIXTURE_STARTED=0 CLEANED=0 RACE_PIDS=()
 
 # n4call <calls file> <out file> [n4call flags...]: the server is the operator's command line, after --
+# While BOUND is set (the cleanup sets it) the call runs under timeout(1): exit 124 is a timeout, 137 one that needed a KILL.
 n4call() {
   local calls="$1" out="$2"; shift 2
-  "$N4CALL" --calls "$calls" "$@" -- "${SERVER[@]}" >"$out" 2>>"$WORK/n4call.err"
+  local -a bound=()
+  [ -z "$BOUND" ] || bound=(timeout -k 5 "$BOUND")
+  "${bound[@]}" "$N4CALL" --calls "$calls" "$@" -- "${SERVER[@]}" >"$out" 2>>"$WORK/n4call.err"
 }
 
 # snapshot <label>: the normalized, session-free read of the watched state, in $WORK/<label>.state
@@ -313,11 +326,12 @@ snapshot() {
 # ---- the cleanup: runs on success, failure and interruption -------------------------------------------------------------
 # shellcheck disable=SC2329  # run by the EXIT trap below
 cleanup() {
-  local rc=$? tool id n=0 bad=0
+  local rc=$? tool id n=0 bad=0 rbrc
   trap '' INT TERM HUP
   trap - EXIT
   [ "$CLEANED" -eq 0 ] || exit "$rc"
   CLEANED=1
+  BOUND="$CLEANUP_TIMEOUT"
   if [ "${#RACE_PIDS[@]}" -gt 0 ]; then kill "${RACE_PIDS[@]}" 2>/dev/null; wait "${RACE_PIDS[@]}" 2>/dev/null; fi
   if [ "$FIXTURE_STARTED" -eq 1 ]; then
     say "cleanup: rolling the fixture back, newest batch first"
@@ -329,11 +343,13 @@ cleanup() {
         n=$((n + 1))
         jq -nc --arg st "$STATION" --arg b "$id" '{tool: "n4_connect", args: {station: $st, expected_station: $st}},
           {tool: "n4_rollback", write: true, execute: true, args: {batch_id: $b}}' >"$WORK/rb.$n.calls"
-        if n4call "$WORK/rb.$n.calls" "$WORK/rb.$n.out" --execute --allow-destructive \
-           && jq -e 'select(.tool == "n4_rollback" and .phase == "execute") | .error == false' "$WORK/rb.$n.out" >/dev/null 2>&1; then
+        n4call "$WORK/rb.$n.calls" "$WORK/rb.$n.out" --execute --allow-destructive; rbrc=$?
+        if [ "$rbrc" -eq 0 ] && jq -e 'select(.tool == "n4_rollback" and .phase == "execute") | .error == false' "$WORK/rb.$n.out" >/dev/null 2>&1; then
           say "  rolled back $tool batch $id"
         else
-          bad=1; err "  ROLLBACK FAILED for $tool batch $id: remove it by hand (n4_rollback batch_id=$id)"
+          bad=1
+          if [ "$rbrc" -eq 124 ] || [ "$rbrc" -eq 137 ]; then err "  the rollback of batch $id timed out after ${CLEANUP_TIMEOUT}s (--cleanup-timeout)"; fi
+          err "  ROLLBACK FAILED for $tool batch $id: remove it by hand (n4_rollback batch_id=$id)"
         fi
       done < <(tac "$BATCHES")
     else
