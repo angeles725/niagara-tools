@@ -204,6 +204,61 @@ enforces itself (`:138-171`).
 - **Two wires, one rule:** `baja.rpc` rides BOX `sys/rpc` and `/rpc` is plain HTTP with CSRF; `transports` names each
   wire the method serves (`types/data-access.md` § 8).
 
+### 2.8 An RPC that applies a client copy: token, validator, read-only, Context `[ev: corpus B1490 §1490.6]`
+
+An "edit it in the browser, save it back" feature fetches a copy of a component, lets the client edit it and sends the
+whole copy to one RPC that merges it into the live component. The stock schedule editor is that pattern, and a
+module author copies it. Four things the browser hides are open to a second client (the Workbench, a script, a direct
+call). Worked example: the stock `save` of the schedule editor, 4.14.0.162; the classes named are identical in
+4.15.6.20 `[ev: corpus B1490 §1490.8]`. For such an RPC:
+
+1. **Carry a version token, and compare it inside the RPC.** A slot such as `lastModified`, read from the live
+   component and refused when it differs from the copy's; a component with no such slot gets one. The stock merge skips
+   `lastModified` and nothing compares it
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:226`), so the second of two saves
+   removes what the first added after the second's read and reverts what it changed
+   `[ev: corpus B1490 §1490.6.1]` `[ev: corpus B1490 §1490.6.2]`. The merge is a whole-tree replace, not a patch: it
+   removes every live non-frozen child the copy lacks
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:279-286`)
+   `[ev: corpus B1490 §1490.3.3]`. A check just before the write narrows the window and does not close it
+   `[INFER]` `[ev: corpus B1490 §1490.6.3]`.
+2. **Re-run on the station every rule the browser checks.** A second client skips the browser. The editor checks
+   overlap and start-before-finish in the browser
+   (`organized/schedule/schedule-ux/vineflower/rc/baja/fe/TimeScheduleEditor.js:72-118`); `save` accepts a date range
+   that starts after its end and 31 February, because `ScheduleValidator` runs only in the `validateSchedule` RPC
+   (`organized/schedule/schedule-ux/vineflower/com/tridium/schedule/ux/rpc/BScheduleRpc.java:73`), the Workbench field
+   editor and the Hx events table `[ev: corpus B1490 §1490.5.2]`. The validator hook `save` does call iterates
+   properties of type `BIScheduleValidator`
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:355-362`), and no class under
+   `organized/` implements that interface, so the call validates nothing in a stock station
+   `[ev: corpus B1490 §1490.5.2]`.
+3. **Refuse when the component is read-only in the same sense the widget shows: every input of that answer, not only
+   the permission.** The widget goes read-only when the parent slot is read-only, the user lacks operator write, or the
+   schedule has an `ext` child (an imported schedule)
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/BScheduleSnapshotHandler.java:163`). `save` checks
+   only operator write on the schedule
+   (`organized/schedule/schedule-ux/vineflower/com/tridium/schedule/ux/rpc/BScheduleRpc.java:125`), so an imported
+   schedule and a read-only parent slot are writable by a direct call `[ev: corpus B1490 §1490.4]`. Compute the
+   answer in one method that both the options call and the write call use.
+4. **Say whether the writes carry the user's Context, or the method writes its own record; never leave both out.**
+   The slot map checks permission per slot and writes its record only when the Context holds a user
+   (`organized/baja/baja/vineflower/com/tridium/sys/schema/ComplexSlotMap.java:662-666`). The stock merge writes
+   without a Context
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:234`), so it gets neither, and its
+   helper writes its own audit record only when a user name exists
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:208`)
+   `[ev: corpus B1490 §1490.3.3]`. § 1.1 has the general null-Context hazard.
+5. **Say what happens to the children the client copy does not have.** A replace deletes them (rule 1); a patch
+   leaves them. Choose, and state it in the design.
+6. **Never swallow a failed merge and fall back to a plain copy without telling the caller.** The stock helper
+   catches any exception, prints the stack trace and runs `copyFrom`; the caller sees success and nothing is audited
+   (`organized/schedule/schedule-rt/vineflower/com/tridium/schedule/ScheduleUtil.java:200-203`)
+   `[ev: corpus B1490 §1490.3.3]`.
+
+The stock class fails rules 1 to 3 and 6. The write check of § 2.7 is needed and covers none of the six. No lint checks
+this yet (`lint-niagara-rpc` reads the permission check of one method body, § 2.7; `lint-null-context-write` an
+explicit null Context, § 1.1). `ORCHESTRATION.md` § 3.b item 13 asks the six at design time.
+
 ---
 
 ## 3 · CSRF + secrets

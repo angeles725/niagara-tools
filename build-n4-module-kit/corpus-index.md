@@ -1,10 +1,10 @@
-# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1489)
+# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1490)
 
 The niagara-research corpus carries a COMPLETE N4 module-authoring body — the RT campaign (B729–B746),
 the Wire-Sheet + organization work (B747–B750), the WB/UX authoring taxonomy (B751–B753), and the
 module-authoring axes (B754–B760: versioning/upgrade-safety, bits, build/signing, integration, tags,
 lexicon, and a consolidated audit). Later campaigns extended it with exemplar, own-module, distribution and
-platform blocks, the N4 Developer course focus and the running-station topics (B4–B1489), so the title names the full range it cites. This index points the builder at the
+platform blocks, the N4 Developer course focus and the running-station topics (B4–B1490), so the title names the full range it cites. This index points the builder at the
 block that answers each need. `[ev: retro kit-meta-hygiene-2026-10-01 Δ2]`
 
 **How to use it:** `corpus-nav FIRST` when you have a TERM to look up (`corpus-nav find "<topic>"`); use THIS
@@ -523,6 +523,8 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1487** | What survives a power loss: the DataRecoveryService (raises the `dataRecoverySave` station fault and stays `Ready`), the 4 KB history page and 10-block alarm cache a cut loses, files outside the recorded spaces, and the station save steps (`.working`, sync, rename) | `types/logic.md` |
 | **B1488** | Implied tags and relations: computed on every call, only a rule index and an implied-tag index cache, a direct tag beats an implied one, `hs` against `h4` (device `equip`, `siteRef` reach), `n:qudtUnit` in 4.15.6.20 only, and what to index | `types/logic.md`, `types/logic-authoring.md` +1 |
 | **B1489** | Station memory on 4.14.0.162: the heap is `-Xmx` in `nre.properties` (Supervisor) or the JACE pool files, `HeapLimitReached` is a Spyder-tool check after a forced GC (not a core guard), what grows the heap, and an `OutOfMemoryError` caught by the engine thread | `types/diagnostics.md` |
+| **B1490** | The HTML5 schedule editor on 4.14.0.162 and 4.15.6.20: the browser sends the whole edited copy to `ScheduleRpc.save`, which merges it into the live component under one operator-write check; no version token, no server-side validation of what the browser checks, a read-only answer the RPC ignores, writes without a Context, and a failed merge that falls back to a plain copy | `types/security.md` |
+| **B1129** | `invoke()` enforces the action permission (`checkInvoke`) through the user of the Context, `post()` drops the Context and does not enforce the caller's RBAC, and a null Context has no user so the check is skipped | `types/logic-authoring.md`, `types/security.md` |
 | **B1476** | Where a station can lose an alarm before delivery on 4.14.0.162: the alarm store evicts the oldest alarm time (default capacity 500) without reading ack or delivery state, the Station path replays from the alarm database above a `lastSendTime` mark that can pass unsent records, a disabled or faulted station drops silently, and the stock `BRecoverableRecipient` disk queue retries once | `types/driver-authoring.md` |
 | **B1479** | NiagaraNetwork over foxs under failure on 4.14.0.162: a refusal is silent with the cause on the client connection, the link returns on the 5-minute ping, proxy points keep the last value with `down` and do not go `stale`, a history trigger fired while the station is down is dropped, and writes are not replayed | `types/driver-authoring.md`, `types/logic-authoring.md` |
 | **B1464** | A minimal `BPointExtension` live on 4.14.0.162: `onExecute` fires on every point cycle in slot order and reverses after a reorder (`n4_reorder_slots`), plus two schema traps (a frozen property without a public setter, a second extension of the same type) | `types/logic.md` |

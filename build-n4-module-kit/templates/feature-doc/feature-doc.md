@@ -31,6 +31,8 @@ Restart table: per stateful element its slot and flags, the value at the first e
 boot does, and the loss window (`ORCHESTRATION.md` §3.b item 11). Or `Restart table: waived (<reason>)`.
 Order dependence: does one element need another's result from the same cycle? Merge them or document the order
 (`ORCHESTRATION.md` §3.b item 12).
+Output across restart: per output what it does while the station is down, in the first minute after start and when
+the logic has no valid input (`ORCHESTRATION.md` §3.b item 16).
 
 ## Tasks
 | ID | S# | Scope | Route | Commit |
