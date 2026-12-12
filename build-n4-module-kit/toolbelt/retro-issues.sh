@@ -17,7 +17,11 @@
 #   `--auto --if-filled` on the stub it writes (skip it with new-retro.sh --no-issues).
 #   --check-unlinked needs no gh and no denylist (CI runs it): it lists every kit delta row (the rows the filer would
 #   file) with no trailing #N that is not APPLIED/DISMISSED, exit 1 when any. `all` (the default) checks the retros under
-#   retros/ whose review-status is pending; a retro named on the command line is checked whatever its status.
+#   retros/ and the sibling mcp-n4-kit/retros whose review-status is pending, and the open-marked rows of the folded ones;
+#   a retro named on the command line is checked whatever its status.
+#   A folded retro is history: the filer and --check-unlinked skip all its rows (counted as "skipped (history)") except
+#   the ones whose delta cell starts with OPEN, DEFERRED or PARTLY APPLIED (bold allowed): those are still open, so they
+#   are filed (and checked) like the rows of a pending retro. This holds for a folded retro named on the command line too.
 # exit:  0 planned / done · 1 an issue refused by the scrub, a gh failure under --apply, open issues under --check, or unlinked rows under --check-unlinked · 3 usage/env
 #
 # Implementation: the Go module at <repo>/go (go/internal/retroissues); go/go-tool.sh builds go/bin/retro-issues on demand.

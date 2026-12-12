@@ -151,5 +151,8 @@ func summary(gs []*group, sk skipped, apply bool) string {
 	if sk.placeholder > 0 { // only when there is one, so a retro without stub rows prints the line it always did
 		parts = append(parts, fmt.Sprintf("%d skipped (placeholder)", sk.placeholder))
 	}
+	if sk.history > 0 { // folded retros only: a run without one prints the line it always did
+		parts = append(parts, fmt.Sprintf("%d skipped (history)", sk.history))
+	}
 	return "retro-issues: " + strings.Join(parts, ", ")
 }

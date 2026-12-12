@@ -25,25 +25,27 @@ func reviewStatus(text string) string {
 	return ""
 }
 
-// pendingRetros lists the retros under <kitRoot>/retros whose review-status is pending. A folded retro is history: its
-// deltas are cited or deferred, which the fold audit owns.
-func pendingRetros(kitRoot string) ([]string, error) {
-	all, err := filepath.Glob(filepath.Join(kitRoot, "retros", "*.md"))
-	if err != nil {
-		return nil, err
-	}
-	sort.Strings(all)
+// retrosToCheck lists the retros `all` checks, under <kitRoot>/retros and the sibling mcp-n4-kit/retros: the pending
+// ones, whole, and the folded ones, which collect reduces to their open-marked rows (OPEN, DEFERRED, PARTLY APPLIED).
+func retrosToCheck(kitRoot string) ([]string, error) {
 	var out []string
-	for _, f := range all {
-		if filepath.Base(f) == "INDEX.md" {
-			continue
-		}
-		b, err := os.ReadFile(f)
+	for _, d := range kitRetroDirs(kitRoot) {
+		all, err := filepath.Glob(filepath.Join(d.dir, "*.md"))
 		if err != nil {
 			return nil, err
 		}
-		if reviewStatus(string(b)) == "pending" {
-			out = append(out, f)
+		sort.Strings(all)
+		for _, f := range all {
+			if filepath.Base(f) == "INDEX.md" {
+				continue
+			}
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return nil, err
+			}
+			if st := reviewStatus(string(b)); st == "pending" || st == "folded" {
+				out = append(out, f)
+			}
 		}
 	}
 	return out, nil
@@ -51,7 +53,8 @@ func pendingRetros(kitRoot string) ([]string, error) {
 
 // checkUnlinked is the CI gate of CONTRIBUTING.md § 6.3: every kit delta row of the retros it checks must end in #N or
 // be APPLIED/DISMISSED (the rows the filer would otherwise file). `all`, or no retro at all, checks the pending retros
-// of the kit; a retro named on the command line is checked whatever its review-status. It never calls gh and never
+// of the kit and the open-marked rows of its folded retros (the history rows of a folded retro are never checked); a
+// retro named on the command line is checked whatever its review-status, with the same folded rule. It never calls gh and never
 // loads the denylist. Exit 1 when a row is unlinked.
 func (a *app) checkUnlinked() int {
 	files := a.o.files
@@ -68,12 +71,12 @@ func (a *app) checkUnlinked() int {
 			a.errf("`all` needs the kit root ($%s, or --kit-root)", KitRootEnv)
 			return ExitUsage
 		}
-		pending, err := pendingRetros(a.o.kitRoot)
+		retros, err := retrosToCheck(a.o.kitRoot)
 		if err != nil {
 			a.errf("%v", err)
 			return ExitUsage
 		}
-		checked = append(checked, pending...)
+		checked = append(checked, retros...)
 	}
 	a.o.files = checked
 	ds, sk, err := collect(a.o)

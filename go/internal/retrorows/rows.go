@@ -33,7 +33,50 @@ var (
 	trailIssue = regexp.MustCompile(`\s+#([0-9]+)\s*$`)
 	changeHead = regexp.MustCompile(`\b(delta|change|proposal|proposed)\b`)
 	doneRe     = regexp.MustCompile(`^\**(APPLIED|DISMISSED|SHIPPED|REJECTED|FOLDED|PARKED)\b`)
+	leadDateRe = regexp.MustCompile(`^\s*\d{4}-\d{2}-\d{2}`)
+	openRe     = regexp.MustCompile(`^\**(OPEN|DEFERRED|PARTLY APPLIED)(?:$|[^A-Za-z0-9_-])`)
 )
+
+// OpenMark says a delta is still open although its retro is folded: "OPEN", "DEFERRED" or "PARTLY APPLIED" when the
+// delta text starts with it (a bold lead is fine, a longer word like "OPENED" or "OPEN-ended" is not), else "". Done
+// (APPLIED, DISMISSED...) never reads a "PARTLY APPLIED" row as applied: the text starts with PARTLY.
+func OpenMark(text string) string {
+	if m := openRe.FindStringSubmatch(strings.TrimSpace(text)); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// WithoutOpenLead drops the open-status lead OpenMark reads (the mark, an optional date, an optional parenthesised
+// note, bold and the separating punctuation), so an issue title starts with the change itself. A text with no lead,
+// or nothing after it, is returned trimmed.
+func WithoutOpenLead(text string) string {
+	t := strings.TrimSpace(text)
+	m := OpenMark(t)
+	if m == "" {
+		return t
+	}
+	r := strings.TrimLeft(t, "*")[len(m):]
+	r = strings.TrimSpace(leadDateRe.ReplaceAllString(r, ""))
+	if strings.HasPrefix(r, "(") {
+		depth := 0
+		for i, c := range r {
+			if c == '(' {
+				depth++
+			} else if c == ')' {
+				if depth--; depth == 0 {
+					r = r[i+1:]
+					break
+				}
+			}
+		}
+	}
+	r = strings.TrimLeft(r, "*.:;- \t")
+	if r == "" {
+		return t
+	}
+	return r
+}
 
 // splitCells splits a table row on its separating pipes (see cellPipes), trimmed, without the outer pipes; an escaped
 // pipe reads as a plain "|". width is the cell count of the table's header (0 = unknown): a stray backtick can pair

@@ -29,6 +29,7 @@ func (d delta) marker() string { return retrogh.Marker(d.src, d.row.ID) }
 // counts of what a run skipped.
 type skipped struct {
 	noArea, applied int
+	history         int      // a row of a folded retro that is not marked open: history, never filed
 	placeholder     int      // a row new-retro's stub left unfilled: not a delta yet
 	tracked         []string // "tracked #N: retro <src> <id>"
 }
@@ -37,18 +38,9 @@ type skipped struct {
 // new-retro renders this constant and the filer skips exactly this text; any other <...> text is a real delta.
 const PlaceholderDelta = "<the change, one line>"
 
-// inKit reports whether path is a retro under <kitRoot>/retros.
-func inKit(kitRoot, path string) bool {
-	if kitRoot == "" {
-		return false
-	}
-	abs, err1 := filepath.Abs(path)
-	root, err2 := filepath.Abs(filepath.Join(kitRoot, "retros"))
-	return err1 == nil && err2 == nil && strings.HasPrefix(abs, root+string(filepath.Separator))
-}
-
 // collect reads every retro and returns its rows that are still to be filed. A retro outside the kit with no alias is
-// an error that names its position on the command line, never its stem.
+// an error that names its position on the command line, never its stem. Of a folded retro only the rows marked open
+// (OPEN, DEFERRED, PARTLY APPLIED) count: the rest is history.
 func collect(o options) (ds []delta, sk skipped, err error) {
 	named := map[string]int{} // src -> the retro (1-based) that holds it: two retros under one name share every marker
 	for n, path := range o.files {
@@ -68,10 +60,8 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 			return nil, sk, fmt.Errorf("retros #%d and #%d of the command line share the name %s: give each retro its own --alias", m, n+1, src)
 		}
 		named[src] = n + 1
-		def := ""
-		if kit {
-			def = retrorows.AreaBuild
-		}
+		def := kitDefaultArea(o.kitRoot, path)
+		folded := reviewStatus(string(b)) == "folded"
 		for _, r := range retrorows.Parse(string(b)) {
 			d := delta{src: src, path: path, inKit: kit, row: r}
 			switch {
@@ -79,6 +69,9 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 				continue
 			case r.Text == PlaceholderDelta:
 				sk.placeholder++
+				continue
+			case folded && retrorows.OpenMark(r.Text) == "":
+				sk.history++
 				continue
 			case r.Done != "":
 				sk.applied++
@@ -95,7 +88,7 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 				sk.noArea++
 				continue
 			}
-			d.title = d.area + ": " + retrorows.Summary(r.Text, 98-len(d.area))
+			d.title = d.area + ": " + retrorows.Summary(retrorows.WithoutOpenLead(r.Text), 98-len(d.area))
 			d.tok = retrodup.Tokens(d.title, r.Text+" "+r.Target)
 			ds = append(ds, d)
 		}

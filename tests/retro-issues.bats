@@ -41,3 +41,16 @@ setup() {
   [[ "$output" == *"denylist"* ]]
   [ ! -s "$GH_LOG" ]
 }
+
+@test "RI4: a folded retro files only its OPEN / DEFERRED / PARTLY APPLIED rows, the rest is history" {
+  # shellcheck disable=SC2016  # backticks are retro markdown, not a command substitution
+  printf '%s\n' '<!-- review-status: folded 2026-01-03 -->' '## Proposed kit deltas' '| Δ | Delta | Target | Token |' '|---|---|---|---|' \
+    '| Δ1 | **A history row.** shipped long ago | `go/internal/mcpn4/x.go` | t |' \
+    '| Δ2 | OPEN. **n4_bar drops a key.** still wanted | `go/internal/mcpn4/y.go` | t |' > "$BATS_TEST_TMPDIR/2026-01-03-oldfolded.md"
+  PATH="$FAKE:$PATH" run "$T" --alias oldfolded=BETA "$BATS_TEST_TMPDIR/2026-01-03-oldfolded.md"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"retro BETA Δ2"* ]]
+  [[ "$output" != *"retro BETA Δ1"* ]]
+  [[ "$output" == *"1 to create"* ]]
+  [[ "$output" == *"1 skipped (history)"* ]]
+}
