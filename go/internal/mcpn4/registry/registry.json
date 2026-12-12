@@ -2887,7 +2887,7 @@
   },
   {
    "name": "n4_set_flags",
-   "description": "Set the flags of one slot of a component: either flags, the complete new set that replaces the current one (an empty string clears every flag), or add and/or remove, letters changed in the current set so the letters the slot already holds are kept. The plan shows the current and the requested flags with their names; the inverse restores the previous flags exactly, and the read-back loads the slot again and compares the two sets. Refused: both forms or neither, an unknown or repeated flag letter, a letter both added and removed, a slot the component does not have, a set equal to the current one, and a slot whose current flags cannot be read (not sent by the station and its type contract unreadable). Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "description": "Set the flags of one slot of a component: either flags, the complete new set that replaces the current one (an empty string clears every flag), or add and/or remove, letters changed in the current set so the letters the slot already holds are kept. The plan shows the current and the requested flags with their names; the inverse restores the previous flags exactly, and the read-back loads the slot again and compares the two sets. Refused: both forms or neither, an unknown or repeated flag letter, a letter both added and removed, a slot the component does not have, a set equal to the current one, and a slot whose current flags cannot be read (not sent by the station and its type contract unreadable). Adding the no-audit flag A (through flags or add) is refused at the dry run, before any token, unless the call passes allow_no_audit=true: a slot with that flag leaves the station's audit trail, so writes to it and invocations of it are not recorded in AuditHistory, whoever the user is; with the argument the plan carries a note saying so. Removing A is never gated; a rollback that puts back an A the slot had carries the same note. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2910,6 +2910,11 @@
      "remove": {
       "type": "string",
       "description": "Instead of flags: letters to remove from the slot's current flags, each once (same letters as flags)"
+     },
+     "allow_no_audit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Needed to add the no-audit flag A (through flags or add): a slot with that flag leaves the audit trail, so writes to it and invocations of it are not recorded in AuditHistory. Without it that call is refused at the dry run, before any token; removing A never needs it"
      },
      "dry_run": {
       "type": "boolean",

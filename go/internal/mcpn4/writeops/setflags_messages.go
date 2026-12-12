@@ -50,3 +50,16 @@ func flagsUndescribedNote(slot, typ, end string) string {
 		"answered with no contract, so it may be a frozen slot of an undescribed type at flags nobody can read: " +
 		"then the inverse \"\" (and the rollback) would not restore them; read the slot's flags another way first"
 }
+
+// flagsNoAuditRefusalMsg is the dry run's refusal to add the no-audit flag without allow_no_audit.
+func flagsNoAuditRefusalMsg(slot, ord string) string {
+	return "refusing to add the no-audit flag (A) to slot " + pyjson.StrRepr(slot) + " on " + ord +
+		": a slot with that flag leaves the station's audit trail, so writes to it and invocations of it are " +
+		"not recorded in AuditHistory, whoever the user is; pass allow_no_audit=true to accept that"
+}
+
+// noAuditNote is the plan note of a change (or a rollback) that leaves a slot with the no-audit flag.
+func noAuditNote(slot, ord string) string {
+	return "slot " + pyjson.StrRepr(slot) + " on " + ord + " leaves the audit trail (flag A, no-audit): writes to it " +
+		"and invocations of it will not be recorded in AuditHistory"
+}

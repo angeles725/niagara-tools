@@ -1349,8 +1349,14 @@ Tool rules:
   `a` async, `n` no-run, `d` default-on-clone, `c` confirm-required, `o` operator,
   `x` execute-on-change, `f` fan-in, `A` no-audit, `p` composite, `R`
   remove-on-clone, `m` metadata, `N` non-critical, `L` link-target, `1` to `4`
-  user-defined. The plan notes show the current and the requested flags with their
-  names. The current flags are the ones the station sends on the slot; a frozen slot
+  user-defined. Adding `A` (through `flags` or `add`) is refused at the dry run, before any
+  token, unless the call passes `allow_no_audit=true`: a slot with that flag leaves the
+  station's audit trail, so writes to it and invocations of it are not recorded in
+  AuditHistory, whoever the user is, and the refusal says so. With the argument the plan
+  carries a note with the same text. Removing `A` is never gated, and a set that already
+  holds `A` and keeps it needs no argument; an `n4_rollback` that puts back an `A` the
+  slot had is allowed and its plan carries the same note (#1187). The plan notes show the
+  current and the requested flags with their names. The current flags are the ones the station sends on the slot; a frozen slot
   at its declared flags carries none, so they are read from its type contract
   (registry channel). The inverse restores exactly those flags. Refused: an unknown
   or repeated letter, a slot the component does not have, a set equal to the current
