@@ -263,6 +263,11 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
   running component the slot map runs only a user-permission check, skipped for a null Context or a super user
   (`organized/baja/baja/vineflower/com/tridium/sys/schema/ComponentSlotMap.java:1684-1685`). Code that adds a link calls
   `target.checkLink(source, sourceSlot, targetSlot, cx)` itself and adds the link only when the result `isValid()`.
+  `toolbelt/lint-code-link-check.sh <src-root>` WARNs a method that calls `.linkTo(` or `new BLink(` and never calls
+  `checkLink(` (a `-wb` part is not read; `// link-check-ok: <reason>` directly above the method waives it). The check
+  matters because the checked route refuses a second link into the same slot ("Target property is already linked", live,
+  4.14.0.162), while an unchecked one is accepted and the slot holds the last source that changed `[INFER]`.
+  [ev: issue #1253] [ev: corpus B1468 §1468.1]
   [ev: retro devguide415-runtime-api-corrections Δ10] [ev: retro devguide415-r2-runtime-contracts-formats Δ3]
   [ev: retro r8-t9e-status-links Δ2]
 

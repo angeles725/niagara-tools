@@ -19,6 +19,7 @@ import javax.baja.sys.BComplex;
 import javax.baja.sys.BComponent;
 import javax.baja.sys.BObject;
 import javax.baja.sys.Flags;
+import javax.baja.sys.LinkCheck;
 import javax.baja.sys.Sys;
 import javax.baja.sys.Type;
 import javax.baja.util.BTypeSpec;
@@ -118,7 +119,11 @@ public final class AutoSetupActivator
       alarms.add(name, ac);
       changed = true;
       BAlarmRecipient console = consoleRecipient(alarms);
-      if (console != null)
+      LinkCheck check = console == null ? null
+        : console.checkLink(ac, BAlarmClass.alarm, BAlarmRecipient.routeAlarm, null);
+      if (check != null && !check.isValid())
+        LOG.warning("alarm class " + name + " created; console route refused: " + check.getInvalidReason());
+      else if (console != null)
       {
         console.linkTo(ac, BAlarmClass.alarm, BAlarmRecipient.routeAlarm);
         LOG.info("alarm class " + name + " created and routed to " + console.getName());

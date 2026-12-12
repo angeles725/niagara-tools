@@ -1,0 +1,36 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-code-link-check  @DIR@/src/A.java:5  A.wire() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:8  A.named() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:11  A.raw() adds a link in code with new BLink(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:14  A.qualified() adds a link in code with new BLink(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:17  A.A() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:20  A.later() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.*;
+public class A extends BComponent {
+  void wire(BComponent s, BComponent t) {
+    t.linkTo(s, s.getSlot("out"), t.getSlot("in"), null);
+  }
+  void named(BComponent s, BComponent t) {
+    t.linkTo("l1", s, s.getSlot("out"), t.getSlot("in"));
+  }
+  void raw(BComponent s, BComponent t) {
+    t.add("l2", new BLink(s, s.getSlot("out"), t.getSlot("in"), true));
+  }
+  void qualified(BComponent t) {
+    t.add("l3", new javax.baja.sys.BLink(a, b, c, true));
+  }
+  A(BComponent s, BComponent t) {
+    t.linkTo(s, a, b);
+  }
+  void later(BComponent s, BComponent t) {
+    Runnable r = () -> t.linkTo(s, a, b);
+    t.linkTo(s, a, b);
+    r.run();
+  }
+}
