@@ -200,6 +200,13 @@ Proven end-to-end on DashboardPan (2026-08). A browser dashboard for an HMI, ser
   record's takes a later time (`AuditPolicy`, a pure class with a test for each case). The read side asks the history
   first and reads the old ring as the fallback for the changes made before the upgrade; nothing writes to the ring
   again. Like every audit append, it never fails the write. `[ev: issue #912]` (retro R9 ΔB4)
+- **A bounded audit store rolls: the module states its capacity and its export route.** A history created with no
+  capacity set keeps 500 records and the full policy `roll`
+  (`organized/docSource/docSource-doc/extracted/history-rt/javax/baja/history/BHistoryConfig.java:386`, `:415`), and
+  `roll` overwrites the oldest record in place, so once the store is full the oldest changes are gone unless they
+  were exported `[ev: corpus B410 §410.1]`. The module's manual and its design shard state (1) the capacity in
+  records and the time those records cover at the expected change rate, and (2) the export route: who exports,
+  how often, and where to. `[INFER]` `[ev: corpus B1471 §1471.3.3, §1471.8 row L9]`
 ### Write path — a station save after every write `[ev: retro lint-dashboard-write-save Δ1] [ev: retro lint-dashboard-write-save Δ2]`
 
 A dashboard write (a command, a setpoint, a schedule range, a special event) changes the running station only:
@@ -433,6 +440,13 @@ static handler picks it.
 
 ## Critical-write step-up auth `[ev: corpus B803]`
 - Niagara ships NO core credential step-up — `Flags.CONFIRM_REQUIRED` is a UX-only confirm; the `electronicSignature` module is the only true sign-before-invoke. Step-up is MODULE-level code. `[ev: corpus B803]`
+- **What step-up does not give: it is not an electronic signature.** It re-verifies the user and records nothing else.
+  The pattern above has no reason or meaning field, no full name of the signer in the record and no second signer.
+  The `electronicSignature` add-on adds a mandatory reason
+  (`niagara-help/docs-text/docEsignature.txt:649`, `:774`), a single or dual signature with remote approval of the
+  second (`:150-162`, `:684-690`) and a secured history whose record names the signers `[CERT-doc]`. A site that
+  needs those uses the add-on or a module feature designed for them. This card lists what is and is not recorded; it
+  says nothing on compliance with any norm. `[INFER]` `[ev: corpus B1471 §1471.5, §1471.2, §1471.8 row L8]`
 - A mutating `-ux` endpoint whose target is a CRITICAL control adds, ON TOP of the B763 five gates: (1) a SERVER-SIDE criticality allowlist of target ORDs/actions that REQUIRE step-up (never client-decided); (2) re-verify the session user through their auth scheme SERVER-SIDE; (3) issue a fresh short-TTL step-up TOKEN (2–5 min) bound to `(sessionId + user + target ORD + purpose)`, checked server-side on the write — NEVER client-only. `[ev: corpus B803]`
 - SAML/SSO caveat: a SAML user cannot be re-verified server-side mid-session (the browser→IdP redirect hierarchy is [CERT]; the "no in-request re-verify" runtime block is [INFER], B803-G1 pending a live-station confirm) — either reject with "re-login required" or trust the session + a short TTL. `[ev: corpus B803]`
 - CSRF: verify the REAL token `x-niagara-csrfToken` (double-submit against the session token), not
