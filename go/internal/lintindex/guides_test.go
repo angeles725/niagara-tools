@@ -148,3 +148,40 @@ func TestRealKitEveryLintHasAGuide(t *testing.T) {
 		t.Fatalf("exit %d: %s%s", code, out, errs)
 	}
 }
+
+func TestStaleProposed(t *testing.T) {
+	t.Parallel()
+	lints := []string{"lint-alpha.sh", "lint-beta-gamma.sh"}
+	guides := []Guide{{"types/g.md", "" +
+		"**Proposed lint checks** (not yet in verify-module.sh):\n" + // 1: opens a block
+		"- `alpha` — flags a.\n" + // 2: names a shipped lint
+		"- `delta` — flags d.\n" + // 3: no such lint
+		"\n" + // 4: ends the block (and holds no name)
+		"- `beta-gamma` is a lint candidate.\n" + // 5: its own words say candidate
+		"Lint candidate: `lint-beta-gamma.sh` flags b.\n" + // 6: keyword + script name
+		"Lint candidate: `lint-delta.sh` flags d.\n" + // 7: no such lint
+		"Lint candidate `lint-alpha.sh` (implemented, `toolbelt/lint-alpha.sh`): flags a.\n" + // 8: says implemented
+		"A proposed `lint-beta` check is not yet there; see lint-beta-gamma.\n" + // 9: lint-beta is not lint-beta-gamma, but lint-beta-gamma is
+		"`lint-alpha.sh` flags a.\n"}} // 10: no keyword
+	got := StaleProposed(guides, lints)
+	want := []string{
+		"types/g.md:2: `alpha` is called proposed, candidate or not yet, but toolbelt/lint-alpha.sh exists",
+		"types/g.md:5: `beta-gamma` is called proposed, candidate or not yet, but toolbelt/lint-beta-gamma.sh exists",
+		"types/g.md:6: `lint-beta-gamma.sh` is called proposed, candidate or not yet, but toolbelt/lint-beta-gamma.sh exists",
+		"types/g.md:9: `lint-beta-gamma` is called proposed, candidate or not yet, but toolbelt/lint-beta-gamma.sh exists",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("StaleProposed =\n%q\nwant\n%q", got, want)
+	}
+}
+
+func TestMainCheckGuidesWarnsStaleProposed(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{"lint-named.sh": lint("lint-named.sh", "n", "u", "e")}
+	root, _ := kitWithGuides(t, files, map[string]string{"g.md": "Proposed lint check: `lint-named.sh` flags n.\n"})
+	code, out, errs := run("", "--check-guides", root)
+	wantErr := "gen-lint-index: WARN types/g.md:1: `lint-named.sh` is called proposed, candidate or not yet, but toolbelt/lint-named.sh exists\n"
+	if code != 0 || errs != wantErr || !strings.HasPrefix(out, "gen-lint-index: every lint under ") {
+		t.Errorf("stale proposed: got (%d, %q, %q)", code, out, errs)
+	}
+}

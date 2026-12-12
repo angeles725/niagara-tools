@@ -156,7 +156,8 @@ func Generate(root string, diag io.Writer) (string, int) {
 }
 
 // checkGuides runs the --check-guides gate over the lints of root: exit ExitStale when a lint is named by no guide
-// and is not kit-scope, ExitEnv when root has no types/.
+// and is not kit-scope, ExitEnv when root has no types/. It also WARNs (exit unchanged) on every guide line that
+// calls a shipped lint proposed, a candidate or not yet (StaleProposed).
 func checkGuides(root string, s cli.Stdio) int {
 	if _, ok := gen.SubDir(tool, root, "types", s); !ok {
 		return ExitEnv
@@ -167,6 +168,18 @@ func checkGuides(root string, s cli.Stdio) int {
 		return ExitEnv
 	}
 	named, kit, bad := CheckGuides(rows, s.Err)
+	guides, err := ReadGuides(root)
+	if err != nil {
+		fmt.Fprintf(s.Err, "gen-lint-index: cannot read the guides under %s/types: %v\n", root, err)
+		return ExitEnv
+	}
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Name
+	}
+	for _, w := range StaleProposed(guides, names) {
+		fmt.Fprintf(s.Err, "gen-lint-index: WARN %s\n", w)
+	}
 	if bad > 0 {
 		return ExitStale
 	}

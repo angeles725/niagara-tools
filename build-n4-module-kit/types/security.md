@@ -563,10 +563,12 @@ Do not reproduce them.
 | `FilePath("^")` root enumeration without a permission check | Lets authenticated users list all station files | corpus B57 (AP-33, filesystem listing without RBAC) |
 | `BqlQuery.make("...select...where name='" + userInput + "'")` | BQL injection | corpus B65 AP-21 |
 
-**Proposed lint checks** (not yet in verify-module.sh):
-- `null-context-write` — flag `set(slot, val, null)` / `invoke(action, val, null)` outside framework internals.
-- `bql-string-concat` — flag `BqlQuery.make(...)` with a `+` operand.
-- `arbitrary-ord-input` — flag `BOrd.make(x)` where `x` is a request parameter without a prefix guard.
+**Shipped lint checks** (advisory WARN rows in `report-module.sh`; not in `verify-module.sh`):
+- `toolbelt/lint-null-context-write.sh` — flags `set(slot, val, null)` / `invoke(action, val, null)` with a null
+  `Context` (a framework-internal seed write is no row).
+- `toolbelt/lint-bql-string-concat.sh` — flags `BqlQuery.make(...)` or a `bql:` ORD built with a `+` operand.
+- `toolbelt/lint-arbitrary-ord.sh` — flags `BOrd.make(x)` where `x` is a variable (FP-prone, so WARN only); waive a
+  reviewed call with a reason marker.
 
 ---
 
