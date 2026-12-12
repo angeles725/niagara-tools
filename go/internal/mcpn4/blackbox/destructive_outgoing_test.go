@@ -50,7 +50,8 @@ func TestAScanRootListsTheOutgoingLinksThatTheRemoveWouldBreak(t *testing.T) {
 	args["link_scan_ord"] = Folder
 	plan := planOf(d.Srv.Dry("n4_remove_component", args))
 	if !same(plan["outgoing_links_broken"], []any{map[string]any{"target": Folder + "/" + other,
-		"target_slot": "in10", "source_path": "Src", "source_slot": "out"}}) {
+		"target_slot": "in10", "source_path": "Src", "source_slot": "out", "target_slot_flags_fan_in": false,
+		"other_links_into_slot": []any{}}}) {
 		t.Errorf("outgoing_links_broken = %v", plan["outgoing_links_broken"])
 	}
 	if len(noteWith(plan["notes"], noteUnseen)) != 0 || len(noteWith(plan["notes"], "scanned", Folder)) == 0 {

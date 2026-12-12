@@ -30,7 +30,7 @@ func firstObj(ops []any) (*pyjson.Object, bool) {
 }
 
 // inverseSummary is plan.inverse_summary of a compact dry run: what the snapshot holds, counted.
-func inverseSummary(c plan.Client, inverse []any, first *pyjson.Object) (*pyjson.Object, error) {
+func inverseSummary(c plan.Client, inverse []any, first, keys *pyjson.Object) (*pyjson.Object, error) {
 	_, nested, err := flatten(0, get(first, "b"), registryOracle(c, get(first, "b")))
 	if err != nil {
 		return nil, err
@@ -43,6 +43,20 @@ func inverseSummary(c plan.Client, inverse []any, first *pyjson.Object) (*pyjson
 	if err != nil {
 		return nil, err
 	}
-	return obj("components", 1+len(nested), "links_inside", len(relinks), "unlinked_inputs", len(unlinked),
-		"outgoing_links", len(outgoing), "inverse_ops", len(inverse)), nil
+	s := obj("components", 1+len(nested), "links_inside", len(relinks), "unlinked_inputs", len(unlinked),
+		"outgoing_links", len(outgoing), "inverse_ops", len(inverse))
+	if broken, ok := get(keys, "outgoing_links_broken").([]any); ok { // #1344: the new fields, counted
+		fanIn, withOthers := 0, 0
+		for _, e := range broken {
+			if get(e.(*pyjson.Object), "target_slot_flags_fan_in") == true {
+				fanIn++
+			}
+			if others, _ := get(e.(*pyjson.Object), "other_links_into_slot").([]any); len(others) > 0 {
+				withOthers++
+			}
+		}
+		s.Set("outgoing_links_fan_in", fanIn)
+		s.Set("outgoing_links_with_other_links", withOthers)
+	}
+	return s, nil
 }

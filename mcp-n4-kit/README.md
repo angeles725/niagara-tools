@@ -1807,7 +1807,23 @@ Destructive tools use the same pipeline:
   When the scan finds any,
   the dry run refuses and lists each one (`target (target_slot <- source_slot)`);
   repeat it with `acknowledge_links: true` to remove anyway, and the plan lists them in
-  `outgoing_links_broken`. The inverse records each one as an `outgoing_link` (target
+  `outgoing_links_broken`: each entry carries `target_slot_flags_fan_in` (whether the target
+  slot has the Fan In flag) and `other_links_into_slot` (name, source ORD and source slot of
+  each other link stored on that target for the same slot whose source is not in the removed
+  subtree, `[]` when there is none; a source outside the loaded scan root stays the `h:<handle>`
+  ORD the link stores). The plan notes say, in one fixed sentence: "the target slot returns to
+  its declared default when its link is removed; a link that stays does not write it again
+  until its own source changes". When `other_links_into_slot` is not empty that sentence
+  comes as a `WARN:` line naming the surviving sources (the refusal text lists them too).
+  Removing a link component itself (its parent is the target) gets the same sentence or
+  WARN, read from a two-level load of the target. Notes only: the refusal rule, the token and
+  the inverse are unchanged, and `compact: true` adds `outgoing_links_fan_in` and
+  `outgoing_links_with_other_links` (counts) to `plan.inverse_summary` without changing
+  `plan_hash`. The sentence is from the station code (`BLink.deactivate`, a frozen target
+  property goes to its default; the other links of the slot are not consulted); the live
+  check on a lab station (remove a source component, not the link, that feeds one of two
+  links into a Fan In slot, then read the target) has NOT been run yet, so for a removed
+  source subtree the sentence is inferred, not observed. The inverse records each one as an `outgoing_link` (target
   ORD and handle, target slot, source path inside the component, source slot), and
   `n4_rollback` re-creates it after the component (both ends in today's write scope,
   else the rollback refuses; a target that is gone or was replaced is not linked). Its

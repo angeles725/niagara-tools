@@ -50,11 +50,15 @@ func linksRefusal(head, root string, found []any) string {
 		if p := pyjson.Str(get(o, "source_path")); p != "" {
 			source = p + "/" + source
 		}
-		each = append(each, pyjson.Str(get(o, "target"))+" ("+pyjson.Str(get(o, "target_slot"))+" <- "+source+")")
+		item := pyjson.Str(get(o, "target")) + " (" + pyjson.Str(get(o, "target_slot")) + " <- " + source + ")"
+		if others, _ := get(o, "other_links_into_slot").([]any); len(others) > 0 {
+			item += " [WARN: " + survivorList(others) + " stay]"
+		}
+		each = append(each, item)
 	}
 	return head + ": the remove would break " + strconv.Itoa(len(found)) + " link(s) from this subtree into " +
 		"components outside it: " + strings.Join(each, ", ") + "; links stored outside " + root + " are not " +
-		"detected. " + strings.ToUpper(linksFate[:1]) + linksFate[1:] + ". Repeat the dry run with " +
+		"detected. " + strings.ToUpper(linksFate[:1]) + linksFate[1:] + ". On each target: " + slotFate + ". Repeat the dry run with " +
 		"acknowledge_links: true to remove anyway: refusing"
 }
 
@@ -75,4 +79,28 @@ func scanTooLarge(root string, n int, narrowed bool) string {
 	return what + " is too large to scan for outgoing links: it holds " + strconv.Itoa(n) + " node(s) to depth " +
 		strconv.Itoa(LinkScanDepth) + ", more than " + strconv.Itoa(LinkScanNodeBudget) + "; " + ask +
 		" (the scan is never skipped): refusing"
+}
+
+// slotFateNotes is what the remove does to the target slot of each broken link: the fixed sentence
+// once when some target keeps no other link into the slot, and one WARN line per target that does.
+func slotFateNotes(shown []any) []any {
+	var notes []any
+	plain := false
+	for _, e := range shown {
+		o := e.(*pyjson.Object)
+		others, _ := get(o, "other_links_into_slot").([]any)
+		if len(others) == 0 {
+			plain = true
+			continue
+		}
+		what := pyjson.Str(get(o, "target")) + " (" + pyjson.Str(get(o, "target_slot")) + ")"
+		if get(o, "target_slot_flags_fan_in") == true {
+			what += " [Fan In]"
+		}
+		notes = append(notes, slotWarn(what, others))
+	}
+	if plain {
+		notes = append([]any{"each broken link's target slot: " + slotFate}, notes...)
+	}
+	return notes
 }

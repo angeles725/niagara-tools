@@ -81,10 +81,7 @@ func outgoing(node *pyjson.Object, path string, handles map[string]string, found
 			}
 			continue
 		}
-		slots := pyjson.NewObject()
-		for _, k := range kidsOf(child, 1) {
-			slots.Set(name(k), get(k, "v"))
-		}
+		slots := slotsOf(child)
 		tail, err := sourceTail(slots)
 		if err != nil {
 			return nil, err
@@ -102,7 +99,9 @@ func outgoing(node *pyjson.Object, path string, handles map[string]string, found
 		}
 		if _, inside := handles[key]; !inside {
 			found = append(found, obj("path", path, "target_slot", get(slots, "targetSlotName"),
-				"source_path", source, "source_slot", get(slots, "sourceSlotName"), "h", here))
+				"source_path", source, "source_slot", get(slots, "sourceSlotName"), "h", here,
+				"fan_in", slotFanIn(node, get(slots, "targetSlotName")),
+				"others", survivors(node, name(child), get(slots, "targetSlotName"), handles)))
 		}
 	}
 	return found, nil
@@ -126,6 +125,10 @@ func matchOutgoing(nodes *pyjson.Object, scanOrd string, handles map[string]stri
 		return nil, err
 	}
 	out := make([]any, 0, len(found))
+	ords := map[string]string{}
+	if withHandle {
+		ords = handleOrds(nodes, scanOrd)
+	}
 	for _, f := range found {
 		target, err := ord.JoinOrd(scanOrd, get(f, "path").(string))
 		if err != nil {
@@ -135,6 +138,8 @@ func matchOutgoing(nodes *pyjson.Object, scanOrd string, handles map[string]stri
 			"source_path", get(f, "source_path"), "source_slot", get(f, "source_slot"))
 		if withHandle {
 			entry.Set("target_h", get(f, "h"))
+			entry.Set("target_slot_flags_fan_in", get(f, "fan_in"))
+			entry.Set("other_links_into_slot", resolveSources(get(f, "others").([]any), ords))
 		}
 		out = append(out, entry)
 	}
