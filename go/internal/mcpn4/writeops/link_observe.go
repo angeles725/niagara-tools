@@ -81,7 +81,7 @@ func linkReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies, 
 		return nil, nil, nil, "", err
 	}
 	if len(inverse) == 0 { // refused by the station (see linkInverse)
-		return nil, result, nil, "failed", nil
+		return nil, result, linkFanInHint(c, args, result), "failed", nil
 	}
 	name := get(inverse[0].(*pyjson.Object), "n")
 	src, err := handleOrd(p.Data.(linkData).srcH)

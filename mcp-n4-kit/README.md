@@ -1340,6 +1340,17 @@ Tool rules:
   `n4_rollback` of the batch removes every link it created. The single form's reply is unchanged,
   except that a missing argument is now refused as a tool error with the same text (`missing
   required argument: source_ord`) instead of a -32602 error.
+- A link the station refuses with "Target property is already linked" (a second link into a slot that
+  has one) keeps the station's text in `accepted` and the verdict `failed`, as before, and adds to
+  `observed` (to each entry's `observed` in the batch form) the target slot's flags read as
+  `n4_set_flags` reads them: `{target_flags, fan_in, hint}`. A slot without the Fan In flag (`f`) gets
+  the hint to set it with `n4_set_flags` (with it the slot holds the value of the last source that
+  changed, and removing one link resets it); a slot that has `f` already gets the hint that the refusal
+  has another cause, with the station's text unchanged. On a writable's `inN` the hint gives the flags
+  and suggests nothing, because whether `f` lifts the refusal there was not tried. The flag is never set
+  for the caller, the dry run is unchanged, and an accepted link or any other refusal has no hint; if the
+  flags cannot be read the reply is as before. [live: one kitControl `Add` input, `inA` from `sL` to `sfL`
+  made the second link accepted; a writable's `inN` was not tried; issue #1345]
 - Moving or resizing wire-sheet blocks has no dedicated tool: it is `n4_set_slot` on the block's
   `wsAnnotation` with `value_type` `baja:Simple`, `simple_type` `baja:WsAnnotation` and the value
   `"x,y,w"` (the same text `n4_create_component` `wire_sheet` writes), and the batch form `writes`
