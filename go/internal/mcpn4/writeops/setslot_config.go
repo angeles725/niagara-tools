@@ -90,7 +90,7 @@ func instanceHandle(c plan.Client, ordText, targetOrd string) (string, error) {
 
 // configReadback is the verdict of a templateConfig write: the propagated target must hold the
 // value too.
-func configReadback(c plan.Client, t *configTarget, valueType string, requested any, v string) (string, error) {
+func configReadback(c plan.Client, t *configTarget, valueType, wireType string, requested any, v string) (string, error) {
 	if t == nil || v != "verified" {
 		return v, nil
 	}
@@ -101,6 +101,10 @@ func configReadback(c plan.Client, t *configTarget, valueType string, requested 
 	observed, err := plan.Observe(nodes, t.slot, valueType)
 	if err != nil {
 		return "", err
+	}
+	if wireType == facetsType {
+		_, v = facetsReadback(observed, requested)
+		return v, nil
 	}
 	return verdict(observed, requested), nil
 }

@@ -164,6 +164,9 @@ func setSlotReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replie
 	}
 	data := p.Data.(setSlotData)
 	v := verdict(observed, data.requested)
+	if data.wireType == facetsType {
+		observed, v = facetsReadback(observed, data.requested)
+	}
 	if data.wireType == octetStringType && sameOctets(observed, data.requested) {
 		v = "verified"
 	}
@@ -174,7 +177,7 @@ func setSlotReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replie
 			}
 		}
 	}
-	if v, err = configReadback(c, data.config, valueType, data.requested, v); err != nil {
+	if v, err = configReadback(c, data.config, valueType, data.wireType, data.requested, v); err != nil {
 		return nil, nil, nil, "", err
 	}
 	return data.requested, replies[0], observed, v, nil
