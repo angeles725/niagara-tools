@@ -171,6 +171,13 @@ rule change" step (`$KIT/types/logic.md` § Ship a tag dictionary). `[ev: corpus
 **Design checklist item — power cut:** for every file or history the module writes, the design answers "what does this
 module lose on a power cut?" (`$KIT/types/logic.md` § Restart & persistence). `[ev: corpus B1487 §1487.3.5]`
 
+**Design checklist item — a write to a writable:** the design names the input level (`in8`, `in16`, an emergency
+override) and why; it releases by setting that input to null, never by writing a neutral value; it does not repeat an
+unchanged write on a timer (a field-bus driver relies on Write On Start, Write On Up and Write On Enabled of the
+tuning policy); a non-null `fallback` with a linked `in16` on a prioritized BACnet point needs a lab check
+(`$KIT/types/logic-authoring.md` § Authoring a driver, "Choose the input level on purpose").
+`[ev: corpus B1467 §1467.4]` `[ev: corpus B1467 §1467.5]`
+
 ## Execution Steps
 
 1. **Orient guard (FIRST):** run `$KIT/toolbelt/orient-guard.sh <module-root>` — asserts that the module root is under

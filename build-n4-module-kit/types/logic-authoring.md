@@ -937,9 +937,12 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
   `javax/baja/history/ext/BHistoryExt.java:119`, same copy), so a palette-shipped ext is dead until commissioning
   enables it or code calls `setEnabled(true)`; a Paste Special copy also arrives disabled with an empty History
   Name (corpus B1257 row L10.20, §1257.10). `[ev: retro devguide415-r2-control-alarms-schedules Δ3]` `[ev: retro n4-course-parity-observability-horizons Δ5]`
-- **Keep `historyName` a script** (default `%parent.name%`, same file `:122`): a literal name loses the automatic
-  numbering, so a duplicated ext collides (4.15.6.20 guide `Histories/aHistoryNames.txt:7,11` "By default, when a history extension is added"); never rename a
-  history from the History space (it splits too, corpus B1324 row 9).
+- **Keep `historyName` a script** (default `%parent.name%`, same file `:122`): a literal name collides on a copy,
+  because a copy resolves the same string; the station adds no suffix (`resolveHistoryName` is a pure format,
+  `javax/baja/history/ext/BHistoryExt.java:516-519`; the "NumericWritable1" of the help,
+  `Histories/aHistoryNames.txt:7-9`, is the point's own slot name, which the Workbench makes unique when it adds or
+  pastes the point `[INFER]`); never rename a history from the History space (it splits too, corpus B1324 row 9).
+  The six rules of the history id: `### History identity` below. `[ev: corpus B1485 §1485.4, §1485.7 row 6]`
 - **Size it:** `capacity` defaults to 500 records (`javax/baja/history/BHistoryConfig.java:93`, same copy) — at a
   15 min interval that is about five days; set it for defrost and compressor trends.
 - **On the history of a station totalizer leave Min and Max Rollover unspecified.** The delta view treats a lower
@@ -960,6 +963,49 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
 - **CSV export needs no servlet code:** the stock `…|view:file:ITableToCsv?fileName=<name>` ORD view downloads any
   table, a history query included (devguide 4.15.6.20 `servlets/exporters.txt:24`).
 - **A history ext cannot sit on a custom `BComponent`:** `BPointExtension.isParentLegal` accepts only a `BControlPoint` (control-rt vineflower `javax/baja/control/BPointExtension.java:64-66`), and the typed exts narrow it further (`BNumericIntervalHistoryExt` → `BNumericPoint`, history-rt vineflower `javax/baja/history/ext/BNumericIntervalHistoryExt.java:78-80`). Log a custom component's value through a point linked to it [INFER].
+
+### History identity: six rules for a module that adds, copies, renames or drives history extensions
+
+Read on 4.14.0.162 (the classes are identical in 4.15.6.20 by bytecode); no station was restarted, so each timing
+below is by code reading until the live check of gap B1485-G1 runs. `BHistoryExt` is
+`javax/baja/history/ext/BHistoryExt.java` of history-rt. `[ev: corpus B1485 §1485.1]`
+
+1. **The id is stored, not computed.** It is `/<station name>/<historyName pattern formatted against the extension>`,
+   written to `historyConfig.id`; everything that asks for a point's history id reads that stored value
+   (`BHistoryExt.java:516-519,572-575`). `%name%` is the extension's own name and `%parent.name%` the point's `[INFER]`.
+   Check: the History Ext Manager's id column, or the extension's `historyConfig.id` on the property sheet.
+2. **A rename resolves later.** Renaming the point, a folder above it, or the extension changes nothing at once: the open
+   history keeps its old id. The pattern is resolved again at the next start of the extension (on a JACE a reboot),
+   when `enabled` goes false to true, when `historyName` is edited, or by the `updateHistoryId` action
+   (`BHistoryExt.java:264-275,307-309,320-325,685-692`). If the new id is free, the existing history is renamed in
+   place with its records; it splits only when the target id is already held, or when someone renames it in the
+   History space. A disabled extension waits for the day it is enabled. Check: after the rename the id column still
+   shows the old name; run `updateHistoryId` and it shows the new one.
+3. **A move restarts the extension.** The component and its handle stay; the extension stops and starts, so a pattern
+   with a literal or `%parent.name%` keeps the id, and a pattern that names an ancestor (`%parent.parent.name%`)
+   renames the history at once (`BHistoryExt.java:567-575`). Check: the id column right after the move.
+4. **A copy arrives disabled with no id.** `enabled` and `historyConfig.id` are default-on-clone, so a Paste Special
+   copy collides with nothing until someone enables it; then a second extension that resolves the same id (a literal
+   name, or the same point name in another folder) goes to fault `Duplicate history id: <id>` and writes nothing
+   (`BHistoryExt.java:595-613`). The Workbench Duplicate command is read as the same copy `[INFER]`. Check: the
+   extension's status and fault text, and an empty History Name in the Ext Manager before it is enabled.
+5. **A delete leaves the history orphaned for good.** Nothing in the station removes it; it stops growing and keeps its
+   disk space and its place in the history limit. A new extension that resolves the same id adopts it, only when it is
+   enabled, has the same record type and has the same interval; with another type or interval the old data is renamed
+   `<name>_cfg0` and a new history starts under the old name (`BHistoryExt.java:593-633`;
+   `javax/baja/history/db/HistoryDatabaseConnection.java:194-222`). Check: the History space still lists the
+   history after the delete; after the new extension is enabled, its id column and the record count.
+6. **An import descriptor stores the remote id.** A Supervisor's import descriptor uses the one stored id both to ask
+   the JACE and to name the local copy; when the JACE resolves a new name, the descriptor faults at every run, and the
+   local history keeps its old records and gets none new (`BHistoryExt.java:685-692`;
+   `com/tridium/nd/history/BNiagaraHistoryImport.java:92-107`). Check: the descriptor's status after the JACE
+   resolves, and the History space of the Supervisor.
+
+The decision comes before the rename: if a consumer (import, export, chart, PX binding) keys on the id, set
+`historyName` to a literal equal to the stored name first, then rename; if the ids should follow, rename, run
+`updateHistoryId` the same day, and re-point the consumers. Never create a new point with the old name before the old
+one resolved. A template upgrade restores the extension and its id under the conditions of rule 5
+(`types/distribution.md` § Upgrading a deployed template). `[ev: corpus B1485 §1485.2 to §1485.6, §1485.9]`
 
 ## Slot types for externally written values `[ev: corpus B823]`
 When a value is written by an EXTERNAL client (oBIX/write-server, the -ux servlet, a fox/BajaScript client), the slot
@@ -1079,9 +1125,10 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
   A non-null `fallback` with a linked `in16` on a prioritized BACnet point shares device slot 16 and needs a lab
   check: that effect on a device is not run `[INFER]`. 4.15.6.20 adds an `ignoreFallback` switch that 4.14.0.162 does
   not have `[ev: corpus B1467 §1467.6]`.
-  `[ev: corpus B1467 §1467.4]` `[ev: corpus B1467 §1467.5]` It extends the in8 rules at `:1021-1025` and the non-null
-  `fallback` rule at `:1053`, the Fallback note at `types/driver-authoring.md:999-1003` and the tuning-policy flags at
-  `types/driver-authoring.md:395-397`. No lint checks this yet (a periodic handler that invokes `set` or `override`
+  `[ev: corpus B1467 §1467.4]` `[ev: corpus B1467 §1467.5]` It extends the in8 rules at `:1061-1065` and the non-null
+  `fallback` rule at `:1095`, the Fallback note at `types/driver-authoring.md:1013-1017` and the tuning-policy flags at
+  `types/driver-authoring.md:395-397`. The design-checklist line is in `skill/SKILL.md` (Design checklist item — a
+  write to a writable). No lint checks this yet (a periodic handler that invokes `set` or `override`
   without comparing the output first).
 - **A pulse source (`BBooleanWritable`) keeps `minActiveTime` = `minInactiveTime` = 0:** a minimum timer holds each
   change of `out` at priority level 6 for its duration (`User/aMinOnMinOffTimes.txt:9-11`; both default to zero). With

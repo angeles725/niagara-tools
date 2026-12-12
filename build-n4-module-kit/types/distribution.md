@@ -384,7 +384,11 @@ instance are wiped (`Templates/UpgradingADeployedTemplate`).
 - **Restored:** the root's wire-sheet position, display name and plain properties (not transient, not
   components); the templateConfig values (properties neither readonly nor hidden) and passwords; links into and
   out of the instance and links from outside to its children; relations, tags and px-edit values; each history
-  extension's `historyName` and `enabled`, so trends keep their ids.
+  extension's `historyName` and `enabled`. A trend keeps its id only when the restored extension is enabled,
+  resolves the same name and has the same record type and interval: it then adopts the history that the removal
+  left orphaned; otherwise the old data is renamed `<name>_cfg0`. See `types/logic-authoring.md` § History identity,
+  rule 5. `[ev: code history-rt javax/baja/history/ext/BHistoryExt.java:595-633]`
+  `[ev: code history-rt javax/baja/history/db/HistoryDatabaseConnection.java:194-222]` `[ev: corpus B1485 §1485.5]`
 - **Lost:** every component added, removed or renamed inside the instance; every value set inside it that is not
   a config; links between children the new version does not have; history extensions added there by hand.
 
