@@ -76,3 +76,11 @@ NEG_MSG='mid-test ! negation: errexit never fires on a negated command, so it ne
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "BEX-scope: the header declares Scope: kit and states why the general rule is kit-only (no guide names it)" {
+  scope="$(grep -A1 '^# Scope: kit' "$L")"
+  [[ "$scope" == *'kit-only on purpose'* ]]
+  [[ "$scope" == *'only the'* ]]
+  run grep -rlF 'lint-bats-errexit' "$KIT/types"
+  [ "$status" -eq 1 ]
+}

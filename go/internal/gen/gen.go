@@ -31,12 +31,21 @@ const (
 // none, as the bash tools did) the root is the rootEnv variable the toolbelt wrapper exports. On a
 // usage error or no root it prints why to s.Err and returns ok false: exit ExitEnv.
 func ParseArgs(tool, rootEnv string, args []string, s cli.Stdio) (check bool, root string, ok bool) {
+	return ParseArgsUsage(tool, rootEnv, DefaultSynopsis, args, s)
+}
+
+// DefaultSynopsis is the argument synopsis ParseArgs prints in its usage line.
+const DefaultSynopsis = "[--check] [<kit-root>]"
+
+// ParseArgsUsage is ParseArgs for a generator that takes a flag of its own (and strips it before the call): a usage
+// error prints `usage: <tool>.sh <synopsis>`, so the line names every flag the command accepts.
+func ParseArgsUsage(tool, rootEnv, synopsis string, args []string, s cli.Stdio) (check bool, root string, ok bool) {
 	for _, a := range args {
 		switch {
 		case a == "--check":
 			check = true
 		case strings.HasPrefix(a, "-") || root != "":
-			fmt.Fprintf(s.Err, "usage: %s.sh [--check] [<kit-root>]\n", tool)
+			fmt.Fprintf(s.Err, "usage: %s.sh %s\n", tool, synopsis)
 			return false, "", false
 		default:
 			root = a

@@ -58,6 +58,26 @@ func TestParseArgs(t *testing.T) {
 	}
 }
 
+// TestParseArgsUsageNamesTheCommandsOwnSynopsis: a generator with a flag of its own passes its synopsis and a
+// usage error prints that one; ParseArgs, which the other generators call, keeps the shared line.
+func TestParseArgsUsageNamesTheCommandsOwnSynopsis(t *testing.T) {
+	t.Parallel()
+	const synopsis = "[--check] [--check-guides] [<kit-root>]"
+	o, e, s := stdio("")
+	check, root, ok := ParseArgsUsage("gen-x", rootEnv, synopsis, []string{"-x"}, s)
+	if want := "usage: gen-x.sh " + synopsis + "\n"; check || root != "" || ok || o.String() != "" || e.String() != want {
+		t.Errorf("got (%v, %q, %v, %q, %q), want usage %q", check, root, ok, o.String(), e.String(), want)
+	}
+	o, e, s = stdio("def")
+	if check, root, ok = ParseArgsUsage("gen-x", rootEnv, synopsis, []string{"--check"}, s); !check || root != "def" || !ok || o.String() != "" || e.String() != "" {
+		t.Errorf("valid arguments: got (%v, %q, %v, %q, %q)", check, root, ok, o.String(), e.String())
+	}
+	o, e, s = stdio("")
+	if _, _, ok = ParseArgs("gen-x", rootEnv, []string{"--check-guides"}, s); ok || o.String() != "" || e.String() != "usage: gen-x.sh [--check] [<kit-root>]\n" {
+		t.Errorf("ParseArgs keeps the shared usage: got (%v, %q, %q)", ok, o.String(), e.String())
+	}
+}
+
 func TestSubDir(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

@@ -10,7 +10,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-const usageLine = "usage: gen-lint-index.sh [--check] [<kit-root>]\n"
+const usageLine = "usage: gen-lint-index.sh [--check] [--check-guides] [<kit-root>]\n"
 
 // kit makes a kit root whose toolbelt/ holds the given files.
 func kit(t *testing.T, files map[string]string) (root, tb string) {
