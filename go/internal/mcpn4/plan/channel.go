@@ -10,7 +10,7 @@ import (
 )
 
 // Channel ops: a write that is one BOX call on a channel other than the session's (the alarm
-// channel's ackAlarms), planned as {channel, key, body}, journaled like any op and sent through a
+// channel's ackAlarms, addNoteToAlarms, forceClear), planned as {channel, key, body}, journaled like any op and sent through a
 // client that can Call. The ssc and sync paths are unchanged.
 
 // ChannelCaller is a client that can make one BOX call on any channel (box.Client.Call).
@@ -20,7 +20,7 @@ type ChannelCaller interface {
 
 // ChannelAllowList is every channel op the engine sends, as channel: keys (data). Any other
 // channel or key is refused before sending: a channel op can only do what a tool was built for.
-var ChannelAllowList = map[string][]string{"alarm": {"ackAlarms"}, "history": {"deleteHistories"}}
+var ChannelAllowList = map[string][]string{"alarm": {"ackAlarms", "addNoteToAlarms", "forceClear"}, "history": {"deleteHistories"}}
 
 // Refusals of a channel op, as data.
 const (

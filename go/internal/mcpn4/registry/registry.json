@@ -3514,6 +3514,119 @@
    "needs_session": false
   },
   {
+   "name": "n4_alarm_note",
+   "description": "Add one note to each of 1 to 100 alarm records, chosen by uuid (as n4_read_alarms returns them), through the station's alarm channel (addNoteToAlarms): for each record the station puts '## <time> - <connected user> ##' and the note before the alarmData key notes (newest first), then routes the record to its recipients and source again, so a console or email recipient may see it once more. notes is required, non-empty and at most 1000 characters (the station silently ignores an empty note). The dry run reads each record first and refuses, naming them, any uuid with no record and any record whose source is outside the write scope (or is not a slot path). The station needs operatorWrite on each record's alarm class; a class it refuses is named in observed.permission_failed_classes and makes the verdict mismatch. The read-back re-reads alarmData.notes of every record: verified when each holds the note once more than before the call; mismatch when one does not. A note cannot be removed: there is no inverse and n4_rollback cannot reverse it. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uuids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Alarm record uuids (1 to 100), e.g. b65e6bcf-0b8a-4d0c-9a77-3c1d2e4f5a6b, as n4_read_alarms returns them"
+     },
+     "notes": {
+      "type": "string",
+      "description": "The note text (1 to 1000 characters); the station adds the time and the user"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "uuids",
+     "notes"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
+   "name": "n4_alarm_force_clear",
+   "description": "Force-clear 1 to 100 alarm records, chosen by uuid (as n4_read_alarms returns them), through the station's alarm channel (forceClear): each record is set to sourceState normal and ackState acked, gets the alarmData key forceCleared = the connected user, an ack time and a normal time when it had none, is routed to its recipients and source and is audited. The record is kept in the alarm database as a closed record; the source component is not touched, so a condition that still holds raises a new alarm. The station needs adminWrite (not operatorWrite) on each record's alarm class; a class it refuses is named in observed.permission_failed_classes and makes the verdict mismatch. The dry run reads each record first and refuses, naming them, any uuid with no record, any record whose source is outside the write scope (or is not a slot path) and any record already normal and acked. The read-back re-reads the records: verified when each is normal and acked and the station named no refused class; mismatch otherwise (a record that is gone is a mismatch: the station keeps it). A force clear cannot be undone: there is no inverse and n4_rollback cannot reverse it. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "uuids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Alarm record uuids (1 to 100), e.g. b65e6bcf-0b8a-4d0c-9a77-3c1d2e4f5a6b, as n4_read_alarms returns them"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "uuids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
+   "name": "n4_alarm_ext_enable",
+   "description": "Enable or disable the toOffnormal transition of 1 to 50 alarm extensions (ords, each station:|slot:/... of an alarm:AlarmSourceExt under the write scope) in one call of the AlarmService action enableToOffnormal (enabled=true) or disableToOffnormal (enabled=false), as the Workbench Alarm Extension Manager does: the argument is a baja:Vector of baja:Ord properties o0, o1, ... and the station runs a background job that sets the toOffnormal bit of each extension's alarmEnable. Extensions that already have the wanted state are left out of the call and named in a note; when none changes the dry run says so and issues no token. Disabling also returns an extension in offnormal to normal. The dry run refuses an ORD that is not an alarm extension (by the station's type registry) or cannot be loaded. The read-back polls each extension's alarmEnable (hex bit mask, toOffnormal is bit 1): verified when every extension changed has the wanted bit; mismatch when one has not after the poll timeout. The inverse is the opposite call on the extensions that changed; n4_rollback replays only sync ops, so undo it by calling this tool again with the opposite enabled on the same ords. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Alarm extension ORDs (1 to 50, each given once), e.g. station:|slot:/Drivers/Net/Dev/points/Temp/AlarmExt"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "true enables toOffnormal (enableToOffnormal), false disables it (disableToOffnormal)"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "ords",
+     "enabled"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "idempotentHint": true
+   },
+   "needs_session": false
+  },
+  {
    "name": "n4_remove_history",
    "description": "Delete one history and all its records on the station (history channel deleteHistories); for lab clean-up. No inverse: the records are gone and n4_rollback cannot restore them. Needs acknowledge_data_loss: true to plan. The dry run (history_removal) lists the history id, its record count and the extensions recording into it; it refuses a history no extension records into (its slot path is unknown, so outside every write scope), an extension outside the write scope, and an enabled extension unless allow_enabled_extension: true. The read-back verifies the history can no longer be read. Dry run by default; to execute, repeat the call with dry_run=false and the confirmation_token from the dry run.",
    "inputSchema": {
