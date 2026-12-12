@@ -35,6 +35,20 @@ first and the Context one never runs. `toolbelt/lint-action-handler.sh` WARNs th
 with no public `do<X>` of the action's return type, which the type refuses at load.
 [ev: corpus B1231 §1231.4]
 
+**The caller is `cx.getUser()` of the handler's Context, not the current thread.** Null-check it: a link, a timer or a
+queued `ASYNC` action passes no Context (§ 2, § 3). A module can also cast `Thread.currentThread()` to
+`com.tridium.util.ContextThread` and call `getContext()`; it compiles on every version (the 174-byte interface is in
+`modules/baja.jar` of 4.13.2.18, 4.14.0.162 and 4.15.6.20, same hash). It gives a user only on a Fox thread: of the 26
+files of the 4.14 decompiled tree that name it, one class implements it, `FoxServerThread extends Thread implements
+ContextThread`, which returns the session Context (`com/tridium/fox/sys/BFoxServerConnection.java:168-176`). A servlet
+(Jetty) thread, the engine thread and a link or timer call are not one, so there the module gets no user (a reviewed
+production module logs "unknown"). `com.tridium` is also outside the Baja specification
+(`niagara-help/devguide-clean/apiInfo.txt:54`); the course says to take the Context parameter "in case you need it for
+permissions-checking" (`niagara-help/versions/4.15.6.20/course-text/2 Slots.txt:96-98`). `lint-private-api-import`
+WARNs an import or a fully qualified use of `ContextThread` like any `com.tridium` use; the dedicated message that
+points here is not built yet (a Go rule change, proposed in #1258).
+`[ev: corpus B899 §899.4]` Source of the check: `~/niagara-research/docs/module-api-conformance-2026-11-30.md` §11e.
+
 ## 2 · Threading model — ordinary vs `ASYNC`
 
 - An **ordinary** action runs **synchronously on the invoker's thread** (the servlet thread,
@@ -90,7 +104,7 @@ FAIL. `[ev: course Lab Instructions.txt:1644-1647,1711-1721]`
 | `ASYNC` | 0x10 | coalesce + run on the shared engine thread (see §2) |
 | `OPERATOR` | 0x100 | invocable with operator-level permission (else admin-invoke is required) |
 | `CONFIRM_REQUIRED` | 0x80 | Workbench shows a confirmation dialog before invoking |
-| `NO_AUDIT` | 0x800 | suppress the action-invocation audit entry |
+| `NO_AUDIT` | 0x800 | no `Invoked` audit record for a caller with a user; a timer, link or queued call has none anyway (§ 3) |
 
 **`CONFIRM_REQUIRED`** is the right guard for destructive / irreversible actions — a
 `faultReset`, `resetStatistics`, `clearLastTimestamp`, `changeDeviceUuid`. Zero-cost safety
@@ -124,9 +138,29 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   [ev: code webEditors-ux rc/fe/feDialogs.js:111-123,801]
   [ev: devguide `slot-o-matic.txt`] [ev: code docSource BRdbmsHistoryDeviceExt.java:107-110,120-124]
 
-**`NO_AUDIT`** belongs on internal callback actions (a `HIDDEN|ASYNC` timer tick that fires
-every cycle). Without it, a per-minute callback **floods the audit trail**. Tridium's own code
-consistently sets `HIDDEN|NO_AUDIT|ASYNC` on internal callbacks (escalateAlarms, expire,
+**`NO_AUDIT` removes the audit record of a caller that has a user; nothing else.** The `Invoked` record is written
+only when the invoke carries a user and the action has no `NO_AUDIT` flag
+(`com/tridium/sys/schema/ComponentSlotMap.java:1365-1367`, 4.14.0.162). The devguide says the same: "Component
+modifications are only audited when the modification method is passed a non-null Context with a non-null BUser"
+(`niagara-help/devguide-clean/security/security.txt:215`). So:
+
+1. **A timer, a link and the default async queue invoke with no user, so they never write a record, with or without
+   the flag.** A timer ticket calls `EngineUtil.invoke(component, action, arg, null)`
+   (`com/tridium/sys/engine/NClockTicket.java:98`); a link calls `getTargetComponent().invoke(targetAction, arg)`
+   (`javax/baja/sys/BLink.java:709,772,804`), which passes a null Context
+   (`javax/baja/sys/BComponent.java:585-587`); the default `post()` of an `ASYNC` action drops the Context
+   (`BComponent.java:590-593`, `com/tridium/sys/engine/EngineManager.java:310`). Observed live (a lab station,
+   4.14.0.162, 2026-11-30): an override that ended by its timer left no audit record. A per-minute callback therefore
+   cannot flood the audit trail. The same call sequence is in 4.15.6.20 (by bytecode).
+   `[ev: corpus B1477 §1477.3]` `[ev: corpus B1477 §1477.8]`
+2. **`NO_AUDIT` matters only when a caller with a user Context can reach the action;** it then removes that caller's
+   record. That is the reason to put it on a hidden internal callback that a person's call could still reach
+   (`[INFER]`: it is what Tridium's own flags are for), not to "keep the trail clean" of timer ticks.
+   `[ev: corpus B1477 §1477.6]`
+3. **On an action a person operates, the flag removes that person's record: do not set it there.** No lint checks
+   this yet (proposed as #1208).
+
+Tridium's own code consistently sets `HIDDEN|NO_AUDIT|ASYNC` on internal callbacks (escalateAlarms, expire,
 retrieveResults). [ev: code `Flags.java` NO_AUDIT=0x800]
 
 Timer-callback actions are conventionally `HIDDEN|ASYNC` (+ `NO_AUDIT`). [ev: code alarm-rt `BAlarmService.java:168` escalateAlarms = `newAction(2068)` = HIDDEN|ASYNC|NO_AUDIT]

@@ -136,7 +136,10 @@ public void spy(SpyWriter out) throws Exception {
 
 [ev: code modbusCore-rt `BModbusNetwork.java` and `BModbusDevice.java` — both call `super.spy(out)`]
 
-**HogsPage:** `spy:/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager)
+**HogsPage:** `/spy/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager,
+`com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path
+`sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the `engineManager?hogs` form was not
+tried)
 lists top CPU consumers on the engine thread (long `ASYNC` handlers, expensive `execute()` cycles). The page builds
 an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large
 station. `[ev: corpus B1484 §1484.7]`

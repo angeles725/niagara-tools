@@ -4,8 +4,20 @@ A control module: `BComponent`s with real control logic, no UI. Exemplar to READ
 
 Seed pointers for the surface not yet proven; the sections below are proven from the ColdRoomPan-rt build:
 
-- **Control engine:** logic runs on `execute()` / `changed()` / `atSteadyState()` on the engine thread — guard so it never throws there. Study the Control Engine in corpus (`corpus-nav show 6`) + kitControl (`BTstat` hysteresis: `sp ± diff/2`, HOLD between = deadband). `differential` is a band in degrees.
-- **Engine-thread cost — HogsPage diagnostic:** visit `/spy/sysManagers/engineManager/hogs` (the `$HogsPage`, a child page `hogs` of the engine manager) to see the top engine-thread consumers; the jstack thread to trace is `"Nre:Engine"` (vineflower baja 4.14.0.162 `com/tridium/sys/engine/EngineManager.java:560`). Five-tier severity: `< 10 ms` OK · `10–50 ms` attention · `50–200 ms` move work to a driver worker · `200–1000 ms` critical · `> 1000 ms` probable blocking I/O. `$HogsPage` resets on station restart — collect while the station is live. The page builds an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large station. `[ev: corpus B31 §31.1.5]` `[ev: corpus B1484 §1484.7]`
+- **Control engine — which thread runs what:** `execute()` and `atSteadyState()` run on the engine thread (`Nre:Engine`: one thread serves every timer callback and every queued `ASYNC` action, `com/tridium/sys/engine/EngineManager.java:558-578`); `changed()` runs on the thread that set the slot.
+  An ordinary action and a link run "on the callers thread synchronously"
+  (`niagara-help/devguide-clean/execution.txt:44`); a link sets its target on the thread that set the source slot,
+  with a null Context (`com/tridium/sys/engine/SlotKnobs.java:31-46`,
+  `com/tridium/sys/schema/ComponentSlotMap.java:705-711`, `javax/baja/sys/BLink.java:719-760`); the engine thread is
+  kept for "timer callbacks and async actions" (`execution.txt:46`). So `changed()` runs on `Nre:Engine` when a timer
+  or an `ASYNC` action set the slot, on a Fox circuit thread for a Workbench property edit, on the driver's thread for
+  a proxy point a driver updated `[INFER]`, and on the source slot's thread for a link. One component's `changed()`
+  can therefore run on several threads at once: fields shared by `changed()` and a timer action need their own
+  protection, and a slow `changed()` blocks whichever thread set the slot. Guard every callback so it never throws.
+  The thread names are not confirmed live (gap B1470-G3). `[ev: corpus B1470 §1470.4]` `[ev: corpus B1474 §1474.7]`
+  Study the Control Engine in corpus (`corpus-nav show 6`) + kitControl (`BTstat` hysteresis: `sp ± diff/2`, HOLD
+  between = deadband). `differential` is a band in degrees.
+- **Engine-thread cost — HogsPage diagnostic:** visit `/spy/sysManagers/engineManager/hogs` (the `$HogsPage`, a child page `hogs` of the engine manager, registered at `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path `sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the `engineManager?hogs` form was not tried and is not used in the guides) to see the top engine-thread consumers; the jstack thread to trace is `"Nre:Engine"` (vineflower baja 4.14.0.162 `com/tridium/sys/engine/EngineManager.java:560`). Five-tier severity: `< 10 ms` OK · `10–50 ms` attention · `50–200 ms` move work to a driver worker · `200–1000 ms` critical · `> 1000 ms` probable blocking I/O. `$HogsPage` resets on station restart — collect while the station is live. The page builds an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large station. `[ev: corpus B31 §31.1.5]` `[ev: corpus B1484 §1484.7]`
 - **Links, not polling:** inputs arrive via Niagara links; read input `BStatus` and fail safe on invalid/null. Empirical polling limits (N4 decompilation + B15; not Tridium-published): 1–2 k points @1 s safe; 5 k @5 s safe; 5 k @1 s marginal; above 5 k @1 s engine overload risk accumulates `[INFER]`. `[ev: corpus B15]`
 - **Slots:** computed outputs = `TRANSIENT|SUMMARY|READONLY`; config = `SUMMARY|OPERATOR`. Same facet/BDouble rules as METHODOLOGY.md.
 - **No servlet, no `-ux`** unless paired with a dashboard (then also read types/dashboard.md).

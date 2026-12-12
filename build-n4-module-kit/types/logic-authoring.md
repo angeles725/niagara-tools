@@ -1025,7 +1025,25 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
   READONLY slot (`BNumericWritable.java:47-51,110-115`, `BBooleanWritable.java:47-51,92-96,111-115` in 4.15.6.20).
   Our own code still sets `in8` (rule above); a commissioning note tells the integrator to link logic into
   `in9`-`in16`. `[ev: retro client-e-dashboard-live-check Δ6]`
-- **Set a non-null `fallback`:** the `fallback` slot is the value the writable holds when ALL 16 priority levels are null (the relinquished state). If `fallback` is null on a `BBooleanWritable`, the relay HOLDS its last command on station stop/reload — 22 PANCCADIA relays exhibited this until the fallback was set. (`BBooleanWritable.java:726`: `fallback = newProperty(0, new BStatusBoolean(false, ...))`.)
+- **Set a non-null `fallback`:** the `fallback` slot is the value the writable holds when ALL 16 priority levels are null (the relinquished state). (`BBooleanWritable.java:726`: `fallback = newProperty(0, new BStatusBoolean(false, ...))`.) A null `fallback` writes nothing, and what the output does then depends on WHEN:
+  1. **While the station runs, the output stays where it is.** An NRIO point whose write value is null skips the write,
+     and the image keeps its last bit (`com/tridium/nrio/points/BNrio16WriteProxyExt.java:216-221`, 4.14.0.162
+     docSource). This is the case of the 22 field relays: a run-time observation on a running station, not a
+     restart. `[ev: corpus B1481 §1481.4]`
+  2. **Across a station restart, an NRIO output that nothing writes is sent as OFF or 0 V in the first frame.** The
+     module's output image starts at 0 (`com/tridium/nrio/BNrio16Module.java:906-907`), is marked for a forced write
+     at start and at steady state (`:915`, `:705-709`), and one thread sends the whole image from steady state plus
+     30 s (`com/tridium/nrio/BNrioNetwork.java:1497-1511`, `:1537`). `[INFER]` composed from those lines, NOT
+     measured (gap B1481-G2: it needs an IO module). `[ev: corpus B1481 §1481.4]`
+  3. **A prioritized BACnet point with a null output sends a NULL with no priority** (the code comment: "no level (=16
+     for prioritized points)"), which clears the module's slot 16 on the device
+     (`[ev: code docSource BBacnetProxyExt.java:932-946]`, `[ev: code docSource PointCmd.java:186-211]`);
+     the device then falls to its own Relinquish Default `[INFER]`.
+  4. **With the station stopped, the output follows the module's own comm-loss setting, not the station.** With Enable
+     Comm Loss Defaults false (the default) the DOs and AOs go OFF and 0.0 V 8 seconds after communication with the
+     controller is lost (`niagara-help/guides-clean/Nrio/NdioBoardIOproperties.txt:20`).
+
+  The advice stands: a writable that drives equipment gets a non-null `fallback` equal to the safe value.
 - **`writeOnUp=true` (verify it is set):** `BTuningPolicy.writeOnUp` defaults `true` (`BTuningPolicy.java:206`), so a proxy point whose TuningPolicy uses the default is self-correcting — on device-UP it replays the last desired write. If `writeOnUp` is `false`, a write that was issued while the device was DOWN is silently dropped and the relay never receives the command. (`Tuning.java:201-204`.) Do NOT override `writeOnUp=false`.
 - **Verify the write landed — read the DOWN/STALE status bit:** `set()` returning normally does NOT mean the device received the command; it means Niagara queued it. Always check the proxy point's `BStatus.isDown()` / `isStale()` bit after a write and surface it via an alarm or a health-status slot.
 - **Device-side `relinquishDefault`:** configure the field device's own relinquish-default so the device falls back safely (e.g. valve closed) when the network drops, independent of the Niagara priority array.
@@ -1044,7 +1062,7 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
 - **Value-type-agnostic proxy poll:** in `poll()`, inspect `getParentPoint().getOutStatusValue() instanceof BStatusNumeric|BStatusBoolean|BStatusString|BStatusEnum` to select the matching `readOk(...)` overload. The proxy ext MUST be value-type-agnostic — the parent control point owns the output type; never hardcode a single response type in the proxy ext. A hardcoded type forces a specific control point kind, breaks the generic proxy pattern, and produces type errors silently when the parent is a different point type. `[ev: corpus B955 §955.6]`
 
 **Lints (from `verify-module.sh --src` + `bog-audit.sh`):**
-- HARD — null `fallback` on an own-module-driven `BBooleanWritable` / `BNumericWritable` (CHECK11 in `bog-audit.sh`): the writable holds last command on stop/reload, masking the fault.
+- HARD — null `fallback` on an own-module-driven `BBooleanWritable` / `BNumericWritable` (CHECK11 in `bog-audit.sh`): a null fallback writes nothing, so the output stays where it is while the station runs and goes to the module's own state across a restart or a station stop (NRIO: OFF / 0 V), masking the fault; see the `fallback` item above.
 - HARD — no `pingEnabled` on the device network / no `tuningPolicies` slot referencing our policy.
 - WARN — `writeOnUp=false` on any tuning policy we control (defaults true; explicit false is a hazard).
 - REVIEW — synchronous I/O in the write path (a `write()` callback that blocks on device I/O can freeze the engine thread).
@@ -1167,7 +1185,7 @@ public void changed(Property p, Context cx) {
     try {
         // (3) business logic here
     } catch (Throwable t) {
-        logError("changed", t); // (4) NEVER let an exception escape to the engine thread
+        logError("changed", t); // (4) NEVER let an exception escape to the thread that set the slot
     }
 }
 
@@ -1200,7 +1218,7 @@ public void stopped() throws Exception {
 Summary of the three rules:
 1. **`super` FIRST in `changed`/`added`/`removed`**, `super` **LAST in `stopped`** — the framework uses these calls to maintain its own internal state; violating the order leaves the component in a half-initialized or half-stopped state.
 2. **`if (!isRunning()) return;`** immediately after `super.*` in `changed`/`added`/`removed` — guards against calls that arrive during start-up or shut-down before the component is fully operational.
-3. **Wrap the body in `try/catch(Throwable)`** in `changed` and related callbacks — an `Exception` from `changed` does not kill the engine thread: `ComponentSlotMap.fireComponentEvent` catches it and only calls `printStackTrace()` (`com/tridium/sys/schema/ComponentSlotMap.java:770-823`, baja vineflower; corpus B1113), so the rest of the callback is skipped and the trace never reaches the module log. `[ev: Cliente/panccadia-leon/Paccadia/ColdRoomPan/ColdRoomPan-rt/src/com/angeles/ColdRoomPan/BColdRoom.java:641-648; Cliente/panccadia-leon/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3838-3844]`
+3. **Wrap the body in `try/catch(Throwable)`** in `changed` and related callbacks — an `Exception` from `changed` does not kill the thread that set the slot (the engine thread, a Fox circuit thread or a driver thread; `types/logic.md` first bullet): `ComponentSlotMap.fireComponentEvent` catches it and only calls `printStackTrace()` (`com/tridium/sys/schema/ComponentSlotMap.java:770-823`, baja vineflower; corpus B1113), so the rest of the callback is skipped and the trace never reaches the module log. `[ev: Cliente/panccadia-leon/Paccadia/ColdRoomPan/ColdRoomPan-rt/src/com/angeles/ColdRoomPan/BColdRoom.java:641-648; Cliente/panccadia-leon/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3838-3844]`
 4. **Reject a bad value by reverting it and logging why — never by throwing.** `changed()` runs after the value is
    already set, so a throw does not undo it; write the previous or safe value back and log the reason (the course's
    TLS-version slot: `READONLY` + `HIDDEN` + a reverting `changed()`). [CERT-a] corpus B1416 §1416.4 row d
@@ -1537,7 +1555,35 @@ public class BWeatherService extends BAbstractService {
 
 Key decisions in this pattern:
 - **`serviceStarted` vs `stationStarted`** — start the `Worker` thread in `serviceStarted` (runs early, before the station is fully up); arm the periodic `Clock.Ticket` in `stationStarted` so it fires only after all services are running.
-- **`CoalesceQueue`** — collapses pending work items with the same key; if a provider is slow and a new tick fires before the previous dispatch completes, the duplicate is merged rather than queued twice. Use `Queue` (unbounded) when coalescing is not needed.
+- **`CoalesceQueue`** — collapses pending work items with the same key; if a provider is slow and a new tick fires before the previous dispatch completes, the duplicate is merged rather than queued twice.
+- **Give every queue behind a worker a size, and decide what happens when it is full.** `new Queue()` and `new
+  CoalesceQueue()` have a max size of `Integer.MAX_VALUE` (`javax/baja/util/Queue.java:13-15`,
+  `javax/baja/util/CoalesceQueue.java:15-17`, 4.14.0.162 vineflower): behind one blocked worker they grow in the heap
+  without limit, which is how the station's own alarm service fails (one shared worker, an unbounded `CoalesceQueue`:
+  a recipient that blocks stalls all routing and the queue grows). `[ev: corpus B667 §667.2]` `[ev: corpus B667
+  §667.3]` Pass a size to either, `new Queue(200)` or `new CoalesceQueue(200)`; use the plain `Queue(n)` when
+  coalescing is not needed. A full queue throws `QueueFullException` from `enqueue` (`Queue.java:93-95`;
+  `CoalesceQueue.enqueue` merges a duplicate first and throws only when it has to add: `CoalesceQueue.java:47-58`), so
+  the module chooses the policy: drop the oldest, drop the new item, or refuse the caller with a fault. The
+  `BWeatherService` excerpt above shows `new CoalesceQueue()` as shipped; size it in your own code.
+  `types/platform.md` asks for the same ("bounded caches and queues"). `[ev: corpus B1474 §1474.7]` No lint checks
+  this yet (a WARN lint for an unsized worker queue is proposed in #1204).
+
+```java
+private final Queue queue = new Queue(200);                  // plain FIFO, sized
+
+void offer(Runnable work) {                                  // policy: drop the OLDEST when full
+    try { queue.enqueue(work); }
+    catch (QueueFullException full) { queue.dequeue(); queue.enqueue(work); }
+}
+
+private final CoalesceQueue latest = new CoalesceQueue(200);  // duplicates merge, sized
+
+boolean offer(Invocation inv) {                              // policy: refuse the NEW one with a fault
+    try { latest.enqueue(inv); return true; }
+    catch (QueueFullException full) { return false; }       // the caller reports the refusal
+}
+```
 - **`changed()` re-arms the ticket** — cancels and re-creates the ticket when `updatePeriod` or `enabled` changes so the new interval takes effect immediately.
 - **Provider children in a `BFolder`** — retrieve via `getChildren(BProviderType.class)` or by walking sub-folders; each provider handles its own HTTP/network call or polling logic independently.
 - **`serviceStopped()` must cancel the ticket AND stop the worker** — in that order; failing to stop the worker leaves a daemon thread running after the service is torn down. `[ev: code BWeatherService.java]`
