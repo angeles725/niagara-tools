@@ -1,0 +1,5 @@
+### Fixed — `n4_read_audit` answers "no record" with its window instead of a filter warning (#1213)
+
+- `n4_read_audit` with a valid filter that matches nothing (a `target` never changed in the period) no longer carries `warning` ("the filter may name no field"), which read like an error and made "nobody changed this" impossible to answer. When the records query returns no rows the reply has `total_records: 0` (no `count(*)` is asked: it fails on an empty result on some stations) and a `window` `{asked, oldest_record, summary}`: the period or range asked and the oldest record the audit history still holds (one extra read, `order by timestamp asc`).
+- `warning` is kept only for what can be wrong: the window asked starts before the oldest record (a `start` bound or `period=last24Hours`), the oldest record could not be read, or the audit history holds no record at all. A failed records query still fails the call.
+- `n4_read_history` keeps its warning: its `status` filter reads a column the chosen history may not have, so an empty read whose count failed still does not prove "no record". The tool description, README and skill say so.
