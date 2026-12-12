@@ -178,6 +178,17 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
   `AuditHistory` with `userName` as passed, not the session user (seen live on 4.14.0.162). Pass the real
   operator's name from the action's Context, never a fixed module name that reads as a person, and do not treat a
   module-written audit row as proof of who acted. `[ev: corpus B1462 §1462.10]`
+- **Automatic changes an operator will ask about need their own audit record.** The station writes none for them: a
+  record needs a user in the Context and a timer invokes with a null Context [CERT]
+  (`V=organized/baja/baja/vineflower`: `V/com/tridium/sys/schema/ComponentSlotMap.java:1365-1367`,
+  `V/com/tridium/sys/engine/NClockTicket.java:98`). The cases: an override that expires, a trip, an auto-reset, a
+  sync, a scheduled job. Seen live (a lab station, 4.14.0.162, 2026-11-30): an override that the station ended after
+  60 s left no record for its end. `[CERT-live]` `[ev: corpus B1477 §1477.6]` Rule: the module writes its own
+  `AuditEvent` (six strings: `V/javax/baja/security/AuditEvent.java:32`) through `Sys.getAuditor()`, with an actor
+  name that reads as a machine, never as a person; Tridium does this for a change it makes at start-up,
+  `*** StationStartUp ***` (`V/com/tridium/user/AutoLogoffSettingsTransferUtil.java:102`) [CERT]; and a test reads
+  the record back. This agrees with the row above: for a change a person started, the person's name from the
+  Context; for a change nobody started, a machine name. `[ev: corpus B1477 §1477.2]` No lint checks this yet.
 
 ## Schema-safe evolution
 - **When a slot's shape MUST change and ADD-new-and-link is insufficient, use a `started()` self-migration:** (a) ADD the new typed slot; (b) in `started()` (or `atSteadyState()` if the station may carry saved data to migrate), detect the orphaned dynamic slot by name — `get(oldName) != null && getSlot(oldName).isDynamic()` — copy its value to the new slot, then remove the old slot; (c) leave the old slot deprecated-but-present for one release cycle until confirmed no station carries the old form. `BModule` is `final` with no `upgrade()` or `migrate()` callback; whole-station migration is the offline `migration-rt` tool (`BIFileMigrator` + converter SPIs) and is NOT available in-component. [ev: corpus B754 §754.3 · started-self-migration-recipe]

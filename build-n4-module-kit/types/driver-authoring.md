@@ -494,6 +494,61 @@ for behaviour: in a custom driver, on a transport timeout in the poll path call 
 - A failing device is retried once per `pingFrequency` counted from the last ATTEMPT, not the last success
   (corpus B1337 row 3).
 
+### Consuming NiagaraNetwork points — design checklist `[ev: corpus B1479 §1479.6]`
+
+Module logic on a Supervisor often reads points that arrive through the NiagaraNetwork. When the link to the remote
+station drops, such a point keeps its last value with status `down`, it is not marked `stale` by default, and it comes
+back only at the next ping. Items 1 to 4 are for code that reads or writes those points, item 5 for code that opens
+its own TLS client; a module that does either answers them in its design shard. Facts are 4.14.0.162. Extra path
+prefixes, all under niagara-research:
+`ND=organized/niagaraDriver/niagaraDriver-rt/vineflower/com/tridium/nd`,
+`FX=organized/fox/fox-rt/vineflower/com/tridium/fox`,
+`NV=organized/niagaraVirtual/niagaraVirtual-rt/vineflower/com/tridium/nv`,
+`DRV=organized/driver/driver-rt/vineflower/javax/baja/driver`,
+`PC=organized/platCrypto/platCrypto-rt/vineflower/com/tridium/platcrypto`, and `D` as in § 7.5.
+`[ev: corpus B1479 §1479.1]`
+
+1. **Test `status.isDown()` before using a proxy value, and say in the design what the output does meanwhile.**
+   Without the test the module computes on the last value for as long as the link is down. While the station is
+   down its point worker is stopped (`ND/point/BNiagaraPointDeviceExt.java:95-98`, `:118-125`), and a session close
+   tells every proxy that the session closed (`:220-235`) [CERT]; `pingFail` then gives the proxies `down` with the
+   last value kept (above; `[ev: corpus B1365 §1365.1]`). `[ev: corpus B1479 §1479.6]`
+2. **Do not count on `stale` for NiagaraNetwork points.** Without that a module waits for a status that never comes:
+   Stale Time 0 starts no timer (§ 4), and the close of the session clears the subscription error, so the points do
+   not go `fault` either (`NV/point/NiagaraProxyExtSupport.java:77-87`) [CERT].
+   If the logic must see `stale`, set a Stale Time on the NiagaraNetwork's tuning policy (not run).
+   `[ev: corpus B1479 §1479.7]` `[ev: corpus B1365 §1365.4]`
+3. **Expect up to one Ping Frequency before values return, and up to a day for imported histories.** Without it a
+   check run right after the remote station is back sees `down`, and a night outage leaves a day missing in the
+   Supervisor copy. While the station is down only the ping tries to connect: `doPing` calls
+   `engageNoRetry(pingInterest, 0L)` (`ND/BNiagaraStation.java:671-690`; `FX/sys/BFoxClientConnection.java:396-413`),
+   once per Ping Frequency, default 5 min (`D/driver-rt/javax/baja/driver/ping/BPingMonitor.java:155`); the
+   connection's Retry Period is also 5 min (`FX/sys/BFoxClientConnection.java:118`). A history import whose trigger
+   fires while the station is down is dropped (`DRV/util/BAbstractDescriptor.java:211-213`, `:229-233`), and
+   the next trigger is daily at 02:00 (`:82`; `[ev: corpus B1470 §1470.3]`) [CERT], so the copy can be a day late,
+   `[INFER]`. The timings were not run (gap B1479-G4). `[ev: corpus B1479 §1479.6]`
+4. **Writes made while the link was down are not replayed.** Without it a command given during the outage is gone
+   when the link returns, and the module believes it was applied. The NiagaraNetwork tuning policy forces Write On
+   Start, Write On Up and Write On Enabled to false (`ND/point/BNiagaraTuningPolicy.java:57-59`), so the `writeOnUp`
+   self-correction of a field-bus driver (`types/logic-authoring.md`, Authoring a driver) does not exist here, and a
+   proxy is read-only with a `write()` that returns false (`ND/point/BNiagaraProxyExt.java:163-165`, `:323-325`)
+   [CERT]. A proxy write is a Fox action sent once when it is invoked, `[INFER]`: when the status goes from `down`
+   to up, send again the command the logic still wants. `[ev: corpus B1470 §1470.3]` `[ev: corpus B1479 §1479.6]`
+5. **A module's own TLS client uses the station's socket factory, reports the exception text through
+   `pingFail(cause)`, and lists the Allowed Hosts approval as a commissioning step.** Without it a refusal reads as
+   a generic offline, or the module ships a trust-all manager. The station's own Fox client asks
+   `CertManagerFactory.getInstance()` for `getClientSocketFactory(ClientTlsParameters.DEFAULT)`
+   (`FX/sys/BFoxClientConnection.java:673`, `:707`, `:711`), which `BCertManagerService` answers
+   (`PC/core/BCertManagerService.java:222-227`).
+   On a connect failure that client stores the exception text as the last failure cause and calls
+   `pingFail(cause)` (`FX/sys/BFoxClientConnection.java:760-780`, `:524-526`) [CERT]; the `doPing` template above does
+   the same with the exception text, never a fixed string. A station-to-station connection with a certificate
+   problem fails with no prompt and the cause is on the ClientConnection
+   (`niagara-help/guides-clean/Platform/SSLAllowedHostsTab.txt:15`) [CERT-doc]; the integrator approves the host in
+   Allowed Hosts (`types/security.md` § 10.1). `[ev: corpus B1479 §1479.2]`
+
+No lint checks this yet (the trust-all lint is proposed in #1237).
+
 ### `configFatal` vs `configFail` — recovery reference card
 
 | Call | Status bit | Recovery | Cleared by |
@@ -659,8 +714,69 @@ Paths below: `D=organized/docSource/docSource-doc/extracted` (original Tridium s
   - `BDevice.alarmSourceInfo` / `ackAlarm` are the ping-health alarms, not this ext. [CERT] `D/driver-rt/javax/baja/driver/BDevice.java:590-593,689-696`
   - Catch `ServiceNotFoundException` when the station has no alarm service. [CERT] `BBacnetAlarmDeviceExt.java:163-165`
   - Sending station alarms TO a device is a `BAlarmRecipient` whose `handleAlarm` works off the engine
-    thread and skips down/disabled devices. [CERT-doc] `driverAlarm.txt:16`
+    thread and skips down/disabled devices. [CERT-doc] `driverAlarm.txt:16` Design it against the
+    checklist in § 7.5.1.
 
+### 7.5.1 · Custom alarm recipient — design checklist `[ev: corpus B1476 §1476.5]`
+
+A recipient that sends alarms out of the station (a webhook, a message bus, a device) is a `BAlarmRecipient`
+subclass. The stock recipients lose an alarm at each step below, and a module recipient repeats each loss unless
+its design closes it. Facts are 4.14.0.162. Extra path prefixes, all under niagara-research:
+`AL=organized/alarm/alarm-rt/vineflower`, `ND=organized/niagaraDriver/niagaraDriver-rt/vineflower/com/tridium/nd`.
+Once the alarm class has stored the record and before it fires the recipients, each loss is of the delivery or of
+the stored record [CERT] `D/alarm-rt/javax/baja/alarm/BAlarmClass.java:701-707`, `:720`. A module that ships a
+recipient answers the seven items in its design shard. `[ev: corpus B1476 §1476.1]`
+
+1. **Deliver off the alarm worker thread: `handleAlarm` only queues.** Without it one slow send stalls the routing
+   of every alarm class and every recipient, and the queue behind the worker grows in the heap. `routeAlarm` is an
+   `ASYNC` action queued on the service queue that one worker, `Alarm:ServiceWorker`, drains [CERT]
+   `D/alarm-rt/javax/baja/alarm/BAlarmClass.java:482`, `:644-651`; `D/alarm-rt/javax/baja/alarm/BAlarmService.java:587`,
+   `:1736`. The recipient's `doRouteAlarm` calls `handleAlarm` (`BAlarmRecipient.java:283-287`); that this runs
+   inline on the same worker follows from the action flags (`:239`), `[INFER]`. Hand the alarm to your own bounded
+   queue and worker (`types/logic-authoring.md`, bounded `Queue`). `[ev: corpus B667 §667.1]`
+   `[ev: corpus B667 §667.2]` `[ev: corpus B1476 §1476.1]`
+2. **Never drop without a log line and a failure slot.** Without it an alarm disappears and nothing tells the
+   operator. The stock Station recipient ends `handleAlarm` in an empty `catch`
+   (`AL/com/tridium/alarm/BStationRecipient.java:76-77`) and does nothing while the station is disabled or in fault
+   (`ND/alarm/BNiagaraAlarmDeviceExt.java:229`, `:263`, `:275`);
+   in `BRecoverableRecipient`, `sendAlarm` returning false ends the attempt with no queue and no status change
+   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:435-436`) [CERT]. `[ev: corpus B1476 §1476.4]`
+3. **Show queue size, last send and last failure as slots on the recipient itself.** Without them the state of the
+   delivery is somewhere else: the stock Station recipient declares only `transitions`, `routeAcks` and
+   `remoteStation` (`AL/com/tridium/alarm/BStationRecipient.java:43-48`), and its state sits on the station's
+   `alarms` extension. Copy the slots of `BRecoverableRecipient`: `status`, `lastSendTime`, `lastFailureTime`,
+   `lastFailureCause`, `queuedAlarmCount` (`AL/javax/baja/alarm/BRecoverableRecipient.java:85-91`) [CERT].
+   `[ev: corpus B1476 §1476.5]`
+4. **If delivery must survive an outage, keep a mark and replay from the alarm database; move the mark only to the
+   oldest unsent record.** Without a mark, what waited in memory is gone at a restart; with a mark that jumps, a
+   record below it is never sent. The stock Station path keeps `lastSendTime` in a persisted slot (flags 9 =
+   READONLY|SUMMARY: `ND/alarm/BNiagaraAlarmDeviceExt.java:107`; `D/baja/javax/baja/sys/Flags.java:183-186`) and
+   replays the records with `lastUpdate` above it (`BNiagaraAlarmDeviceExt.java:533`, `:352-368`), but it sets the mark
+   to the largest `lastUpdate` of a batch (`ND/alarm/BAlarmChannel.java:257-261`, `:276`) and its queue is memory
+   only (`BNiagaraAlarmDeviceExt.java:113`) [CERT]. A record dropped while the station was disabled, one queued at a
+   restart and the tail of a failed batch then sit below the mark, `[INFER]` (gap B1476-G1, not run); the rule "mark
+   = oldest unsent" is the design answer to that. `[ev: corpus B1476 §1476.3]`
+5. **Do not delete a queued item before the send succeeded.** Without it a failure leaves nothing to retry. The 4.14
+   disk retry of `BRecoverableRecipient` calls `handleAlarm` and then deletes the file, and `handleAlarm` catches its
+   own exception, so the delete does not depend on the send having worked
+   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:442-452`, `:569-573`) [CERT]; 4.15.6.20 deletes first and
+   sends after (bytecode, `[ev: corpus B1476 §1476.5]`). In your own queue, delete or advance the mark only after
+   the send returned success.
+6. **State the alarm database capacity the design needs.** Without it a waiting record can be evicted: at the default
+   500 records the trim removes the oldest alarm time on every append over capacity and reads neither ack state nor
+   delivery (`AD=AL/com/tridium/alarm/db/file`: `AD/AlarmStore.java:680-690`; `AD/BFileAlarmDbConfig.java:39-46`)
+   [CERT]. The replay of item 4 works only while the record is still in the database, so the loss threshold is a
+   count of alarms, not a length of time. Write in the module's commissioning notes the capacity the design needs
+   (`Services/AlarmService/alarmDbConfig/capacity`), above the alarms a site can raise in its longest outage.
+   `[ev: corpus B1476 §1476.2]` `[ev: corpus B1476 §1476.3]`
+7. **On 4.14 do not rely on the persistent queue of `BRecoverableRecipient`.** Without that care a failed alarm may
+   get one retry and then be deleted, and files a previous run left are not sent until a new failure counts the
+   directory again, `[INFER]`: the order of the calls is certain
+   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:373-382`, `:405-421`, `:569-573`), the outcome was never
+   run (gap B1476-G3). No shipped class extends it (0 of 53 510 files). Build the queue of items 4 and 5 yourself,
+   or test the behaviour on the real recipient before relying on it. `[ev: corpus B1476 §1476.5]`
+
+No lint checks this yet (two lints are proposed in #1238).
 ## 8 · Transport-specific twists — KNX and Z-Wave
 
 ### 8.1 · KNX (`eibnetIp` driver)
