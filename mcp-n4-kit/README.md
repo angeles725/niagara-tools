@@ -322,7 +322,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_read_history`, `n4_export_history`, `n4_read_audit`, `n4_users_audit`, `n4_histories_audit`, `n4_license_info`, `n4_read_alarms`, `n4_list_alarm_classes`, `n4_event_report`,
 `n4_alarm_health`,
 `n4_alarm_text_check`,
-`n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`,
+`n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`,
 `n4_station_runtime`, `n4_read_tags`,
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
@@ -1730,7 +1730,8 @@ Tool rules:
   AuditHistory, whoever the user is, and the refusal says so. With the argument the plan
   carries a note with the same text. Removing `A` is never gated, and a set that already
   holds `A` and keeps it needs no argument; an `n4_rollback` that puts back an `A` the
-  slot had is allowed and its plan carries the same note (#1187). The plan notes show the
+  slot had is allowed and its plan carries the same note (#1187); `n4_no_audit_slots` lists the slots that already have
+  `A`. The plan notes show the
   current and the requested flags with their names. The current flags are the ones the station sends on the slot; a frozen slot
   at its declared flags carries none, so they are read from its type contract
   (registry channel). The inverse restores exactly those flags. Refused: an unknown
@@ -2824,6 +2825,22 @@ note and is not listed there. `counts` holds the totals; `truncated` marks a lis
 `max_schedules`.
 
 ### Auditing the overrides
+
+`n4_no_audit_slots(base="station:|slot:/", depth=6, max_components=20000)` (#1187) lists the slots that
+carry the no-audit flag `A`, read-only (no plan, no token, nothing journaled). A slot with that flag leaves the
+station's audit trail: neither a write to it nor an invocation of it is recorded in AuditHistory, whoever the user
+is; `n4_set_flags` refuses to add it without `allow_no_audit=true`, and this read finds the ones already there. It
+does not judge them. It is one BOX load of `base` (each component down to `depth` levels below it, at most
+`max_components`, `truncated` when it stopped there), not BQL: no slot-flags column of a BQL select is known.
+The flags are read as `n4_set_flags` reads them: the ones the station sends on a slot (`flags_source`
+`instance`), else the flags its type contract declares (`contract`, from the type registry). A declared property
+the load omits at its default, and the declared actions and topics, are listed from the contract alone: an
+action's or topic's instance flags are not in the load, so a change made on one is not seen. Reply: `slots`
+`[{component (slot ORD), slot, kind (property, action, topic), flags, flags_source}]`, `counts`
+`{components_scanned, slots_scanned, flagged, unknown_flags}`, `truncated`, `how_read` and `notes`. When the type
+contracts cannot be read, a slot the station sends no flags for is counted in `unknown_flags`, never guessed,
+and `notes` says so. Live check not done yet: that a real station sends `f` on a slot as the fake does, and
+that its registry lists the actions flagged `A`.
 
 `n4_override_audit(base, levels=[1, 8], max_writables=5000)` (retro R8 delta N7) lists the writables
 that hold an override below `base` in one read-only call, so "no permanent overrides" needs no hand
