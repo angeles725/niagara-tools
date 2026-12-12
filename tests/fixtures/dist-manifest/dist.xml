@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture, written by hand from the element and attribute names of the code that writes dist.xml
+     (DistributionManifest.java:44-466, BundleManifest.java:60-260, BDependency.java:206-326, BBackupService.java:702-888).
+     No value here comes from a real file or a real host. -->
+<dist name="backupdist" vendor="Tridium" version="0" buildDate="2026-01-01T00:00:00.000+00:00" buildHost="synthetic-build-host" description="synthetic fixture" noRunningApp="true" noStation="true" reboot="true" absoluteElementPaths="false" hostId="Syn-0000-1111-2222-3333" licenseMode="Perpetual" reversibleEncodingValidator="SYNTHETIC-VALIDATOR-VALUE-9f3a" reversibleEncodingIterationCount="1000" reversibleEncodingSalt="00ff00ff">
+  <fileHandling>
+    <dir name="~stations" clean="true"/>
+    <dir name="~lexicon" clean="true"/>
+    <dir name="!lib" replace="always"/>
+  </fileHandling>
+  <dependencies>
+    <os name="syn-os-x64" vendor="Tridium" vendorVersion="10.0" rel="exact"/>
+    <arch name="syn-arch"/>
+    <nre name="syn-nre-core" vendor="Tridium" vendorVersion="4.14.0.162" rel="exact"/>
+    <vm name="syn-vm" vendor="Tridium" vendorVersion="11.0.1" rel="exact"/>
+    <dependency name="alphaModule" vendor="Tridium" vendorVersion="4.14.0.162" rel="exact"/>
+    <dependency name="betaModule" vendor="Tridium" vendorVersion="4.14.0.162" rel="exact"/>
+  </dependencies>
+  <exclusions/>
+  <provides/>
+  <platformUsers adminGroup="SynAdmins">
+    <user name="synuser1" description="synthetic" passwordHash="SYNTHETIC-HASH-VALUE-7c1d"/>
+    <user name="synuser2" description="synthetic" passwordHash="SYNTHETIC-HASH-VALUE-8e2f"/>
+  </platformUsers>
+</dist>

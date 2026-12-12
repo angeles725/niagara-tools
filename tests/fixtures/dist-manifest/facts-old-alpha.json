@@ -1,0 +1,4 @@
+{
+  "host": {"osName": "syn-os-x64", "osVersion": "10.0", "architecture": "syn-arch", "nreVersion": "4.14.0.162", "vmVersion": "11.0.1"},
+  "modules": {"alphaModule": "4.13.0.1", "betaModule": "4.14.0.162"}
+}
