@@ -625,8 +625,8 @@ Station health in one call: `n4_station_health(base="station:|slot:/", max_not_o
 the reads above into one reply, each section answered on its own. `system` is the station's
 SystemService (`/Services/PlatformServices/SystemService`) by its slot names: `currentCpuUsage`
 and `overallCpuUsage` in percent, `numCpus`, `totalPhysicalMemory` and `freePhysicalMemory` as the
-station reports them (it names no unit; the magnitude on the 4.15 station measured fits
-kilobytes) plus the derived
+station reports them (both are kilobytes: the platform classes store `bytes / 1024`,
+`BSystemPlatformServiceWin32.java:67-68`, 4.14.0.162; the station itself names no unit), plus the derived
 `memory_used_percent`, `niagaraVersion`, `hostId`, `model`, `stationName`, `systemTime`, `osName`,
 `javaVmVersion`. `points`, `networks` and `devices` each run one query that selects `status.bits`
 (the status as a number, which no locale translates) and report `total`, `ok`, `by_flag` (a count
@@ -671,9 +671,11 @@ guess; `drivers.device_detail_note` names a detail query that failed.
 spy page reads (a station user allowed to read spy pages) and one BOX load: `heap` (`used_kb` and `committed_kb`
 from `spy:/sysInfo`, `max_kb` the sum of the defined maxima of the heap pools on
 `spy:/util/JMX Info`, `fraction` = used over max), `cpu` and `memory` (the system section again;
-the CPU usage slots hold -1 until the SystemService is polled on subscription, so the system
-section loads it once more when they are missing, and `cpu` is `null` with `cpu_note` when they
-stay unmeasured), `history_db` (`histories` and `records` summed from `spy:/localHistory`; `bytes`
+the first reading of the CPU usage slots after a station start can be -1, so the system
+section loads the service once more when they are missing, and `cpu` is `null` with `cpu_note`
+when they stay unmeasured; the cause is not stated: the 4.14 code polls the service every second
+whether or not anything subscribes (`BPlatform.java:56`, `:262-272`; `BSystemPlatformServiceWin32.java:79-85`),
+and the live check on a station just started is still open), `history_db` (`histories` and `records` summed from `spy:/localHistory`; `bytes`
 is always `null`: no read-only page gives the size of the history files), `licence` (the license
 section's nearest expiry; `never_expires: true` when nothing is dated), `certificates` (the
 station's own key store certificates first, `store: "station"`, read from the
@@ -690,8 +692,10 @@ of the spy metrics page (`spy:/metrics`): `resources` (`type`, `used`, `limit`, 
 where the station shows no limit, and `live`) and `recount` (when the capacity recount last ran
 or failed). The two counts of a resource are different things. `used` is the licence's own tally:
 quote it against `limit` for licensing; it only grows (removing a component does not decrement
-it) until a capacity recount, about every ten minutes on a licensed station, or a station
-restart. `live` is what the station really holds now: networks, devices and proxy points of the
+it) until a capacity recount or a station restart. The recount thread pauses 5 minutes between
+passes (`INTERVAL = 300000` and `Thread.sleep(300000L)`, `Metrics.java:419`, `:462`, 4.14.0.162), so a
+recount comes about every 5 minutes plus the time of the count; the vendor guide says approximately
+10 minutes (`CheckingCapacityLicensingStatus`). `live` is what the station really holds now: networks, devices and proxy points of the
 whole station (`null` for links, histories and schedules, which this tool does not count, when
 `base` is a subtree, or when the count is not whole). `may_be_inflated: true` with an
 `inflation_note` says the tally can be above reality: a `used` greater than its `live`, or a
@@ -1312,6 +1316,18 @@ Every write call goes through these layers:
 8. **Audit.** Every write call, dry, executed or refused, appends a line to
    `<state-dir>/audit.jsonl`; arguments whose key contains `pass`, `secret`, `token`
    or `credential` are replaced by `***`.
+   *Who the audit names.* Every write goes in as the one station user the server logs in
+   with (over `HTTPBasicScheme`), so the station's AuditHistory (`n4_read_audit`, field
+   `user`) names that account for every write made through mcp-n4, not the person at the
+   keyboard. For a write session that must be traceable to a person, give each operator a
+   station user and connect with it (`n4_connect`). The server's own records name no
+   person either: an `n4_list_batches` row holds `batch_id`, `tool`, `station_name`, `ts`,
+   `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`
+   (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
+   rollback keys (`plan/engine.go:140-142`); an `audit.jsonl` line holds `ts`, `tool`,
+   `batch_id`, `dry_run`, `outcome`, `reason` and `args_redacted` (`plan/record.go:15-16`).
+   None of them carries the operator, the station user or a client name (read from the
+   code of this repository; no station was read).
 9. **Read-back.** After executing, the node is reloaded and the reply carries
    `{requested, accepted, observed, verdict}`: `verified`, `partial` (a rollback that
    did not bring back every piece of configuration, listed in the reply), `mismatch`
@@ -2087,6 +2103,10 @@ Destructive tools use the same pipeline:
   run refuses it. The zip is a copy of the files on disk, not the `.dist` Workbench's
   Backup Station streams through Fox or the platform; it serves stations whose
   directory this machine can read (a local or mounted station), not a remote JACE.
+  The refusal names the scripted route for a station the platform daemon manages:
+  `build-n4-module-kit/toolbelt/station-pull.sh --station <name> --dest <empty dir>`
+  copies the station through the platform with every file CRC-checked and zips it;
+  Workbench's Backup Station stays the fallback for a station the daemon does not manage.
 - `n4_ack_alarm(uuids, notes)` acknowledges 1 to 100 alarm records by uuid (as
   `n4_read_alarms` returns them) with one call on the station's alarm channel:
   `ackAlarms` with body `{ids: [<uuid>...], notes?}` (box-rt `BAlarmChannel.ackAlarms`;
@@ -2449,6 +2469,41 @@ schedule:ControlSchedule`), null when the source is something else or the handle
 `permanent`, `timed`, `unreadable` and `by_level` (every level the out texts show); `counts.permanent`
 0 is the proof that no override is left without an expiry. A type the station refuses goes under
 `unreadable` and the others are still read; `truncated` marks a read cut at `max_writables`.
+
+The audit trail alone cannot show when an override ended. An override that ends by its timer
+leaves no AuditHistory record: at expiry the engine invokes `auto` with a null Context
+(`NClockTicket.java:98`) and `invoke` audits only when a user is present
+(`ComponentSlotMap.java:1322-1326`, `:1365-1367`; 4.14.0.162). Observed on UMBRELLA_LAB,
+4.14.0.162, 2026-11-30: after a 60 s override the audit held `Invoked active` with value
+`permanent` and no record for the expiry. The record of the override also keeps the argument
+as sent (`permanent` for duration 0), even when the station clamped it to the point's
+`maxOverrideDuration`; `n4_invoke_action` states the effective duration in its dry run and
+read-back, and `n4_override_audit` reads the expiry the writable holds now.
+
+### Is the e-signature add-on in use
+
+Jars on disk prove neither a licence nor use: a station can hold the `electronicSignature`
+modules and not run the add-on. Three read-only calls settle it:
+
+1. `n4_license_info(feature="eSignature")`: the licence feature is `tridium:eSignature`, checked
+   when the add-on starts (`BSecuredDashboardConfiguration.java:684`). A feature absent or
+   expired means the add-on does not run; `status` other than `ok` means the licence was not read.
+2. `n4_bql_query` counting the secured point types, one `select slotPath from
+   electronicSignature:<Type>` per type (`SecuredBooleanPoint`, `SecuredNumericPoint`,
+   `SecuredEnumPoint`, `SecuredStringPoint` and the four `...Writable`): the rows are the points
+   under signature. A type the station does not have gives an error or no rows, which reads
+   as none.
+3. `n4_read_slots` of the `electronicSignature:SecuredDashboardConfiguration` component (found
+   with `select slotPath from electronicSignature:SecuredDashboardConfiguration`): `isLicensed`,
+   `usedPointCount`, `maxPointCount`, and `capacity` and `fullPolicy` of its two secured
+   histories (`securedHistoryConfig`, `securedAlarmHistoryConfig`: `SecuredPointsHistory`
+   and `SecuredAlarmsHistory`). A history config left as created holds the `BHistoryConfig`
+   default, 500 records and `roll` (`BSecuredDashboardConfiguration.java:293`, `:295`): at that
+   size the oldest signed records are overwritten, so say so when the trail is evidence.
+
+Not run on a station with the add-on (gaps B1471-G4 and B1471-G7 of the research corpus): the
+BQL type names and slots above are read from the module's code, so treat a refusal as "name to
+check", not as "add-on absent". It makes no claim about Part 11 compliance.
 
 ### Listing deployed template instances
 
