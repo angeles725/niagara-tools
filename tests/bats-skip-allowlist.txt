@@ -33,6 +33,7 @@
 # Local-only evidence: a Niagara install, a browser, the installed skill launcher.
 ^no niagara_home/JDK 8 for the real round-trip \(local-only bless evidence, never a fake PASS\)$
 ^no Chrome \(set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH\)$
+^no Niagara modules \(baja.jar, driver-rt.jar, alarm-rt.jar\) for the spy recipe compile \(local-only\)$
 ^launcher not installed on this machine$
 
 # The complement of the npm install: with the pinned eslint under toolbelt/eslint the PATH fallback is unreachable.

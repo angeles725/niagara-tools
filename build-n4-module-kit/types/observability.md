@@ -127,8 +127,10 @@ table. [ev: code modbusCore-rt `BModbusNetwork.java` spy() — startProps/trTitl
 `spy(SpyWriter)` is a method of `BObject`, not of `Spy`: it is how a component prints its own page, and it is not
 what `Spy.ROOT.add` calls. `[ev: code baja javax/baja/sys/BObject.java:145]` `[ev: corpus B1484 §1484.2, §1484.4]`
 
-`BDeviceNetwork` and `BDevice` already implement `spy()` with framework-supplied rows
-(comm state, device address). Always call `super.spy(out)` first:
+Every component already prints a base page: `BComplex.spy` prints its slots, knobs and relations, and `BDeviceNetwork`
+adds a "License Limits" table before it calls `super.spy(out)`; `BDevice` adds no override of its own. Always call
+`super.spy(out)` first, so the framework rows come before yours:
+`[ev: code baja javax/baja/sys/BComplex.java:475]` `[ev: code driver-rt javax/baja/driver/BDeviceNetwork.java:470-484]`
 
 ```java
 @Override
@@ -142,7 +144,44 @@ public void spy(SpyWriter out) throws Exception {
 
 [ev: code modbusCore-rt `BModbusNetwork.java` and `BModbusDevice.java` — both call `super.spy(out)`]
 
-No lint checks this yet: neither recipe is compiled in a kit fixture, so a wrong recipe shows only at a build.
+`tests/spy-recipes-compile.bats` compiles both recipes above, and the registration in `started()`, against the
+platform jars (`baja.jar`, `driver-rt.jar`, `alarm-rt.jar`) with `javac --release 8`, and checks that the old
+`implements SpyDir` form is refused. It skips when no Niagara install is on the host.
+
+### Cost of a spy page: five checks before you add one
+
+A page is code the station runs on someone else's request. Check each item before you publish a page; the evidence line
+of each is a platform page that follows it or one that does not. (4.14.0.162; nothing was measured on a large station,
+gap B1484-G9, and no row threshold exists beyond the platform's own 1000.) `[ev: corpus B1484 §1484.7]`
+
+1. **It runs on a web-server thread, for a super user, and must finish fast.** `BSpyServlet.doGet` calls
+   `spy.write(out)` on the request thread, never on `Nre:Engine`, and the servlet has no row or byte limit, so only your
+   page bounds the work. `[ev: code web-rt com/tridium/web/servlets/BSpyServlet.java:37,90]`
+2. **Take no lock that other threads hold while they work: not the component's own monitor, not a queue's.** Copy the
+   numbers under a short lock, release it, then print. The platform pages that hold one: `Metrics` holds `Metrics.lock`
+   for the whole page `[ev: code baja com/tridium/sys/metrics/Metrics.java:325-336]`; the engine's async queue page
+   holds the monitor of the queue the engine itself uses
+   `[ev: code baja com/tridium/sys/engine/EngineManager.java:510-535]`;
+   a BACnet network's page holds `synchronized (this)`, its own monitor, while it prints one row per device id
+   `[ev: code bacnet-rt javax/baja/bacnet/BBacnetNetwork.java:731-742]` `[ev: corpus B1470 §1470.4]`.
+3. **No I/O, no ORD resolve, no job and no remote call while the page is written.** The data recovery page holds two
+   monitors and resolves each source ORD while it writes, so one slow source holds the page and both monitors
+   `[ev: code platDataRecovery-rt com/tridium/platDataRecovery/BDataRecoveryService.java:2777-2800]`.
+4. **Cap the rows and say when a cap cut the list.** The engine's queue and timer pages stop at 1000 rows and print a
+   `more...` row `[ev: code baja com/tridium/sys/engine/EngineManager.java:510-535,718-748]`; the proxy-point list stops
+   at 1000 and prints the full count in its title
+   `[ev: code driver-rt javax/baja/driver/point/BTuningPolicyMap.java:127-163]`. `super.spy(out)` is not capped: the
+   base page prints one row per slot `[ev: code baja javax/baja/sys/BComplex.java:489-520]`,
+   so on a folder of thousands of children its size is unknown `[INFER]`.
+5. **Print counters from fields that are maintained anyway,** so the page costs a read and not a computation or a scan.
+   The basic network prints its totals from fields the driver already updates
+   `[ev: code basicDriver-rt com/tridium/basicdriver/BBasicNetwork.java:297-312]`. That page also moves its per-second
+   baseline on every print, so its rate depends on who reads it: a page should not change the state it reports.
+
+An mcp-n4 read of a spy page runs the same `write` on the station, so a slow page hurts every tool that reads it
+`[ev: issue #1277]`. The scaffold (`--type driver`, `logic`) emits no component with a spy page (a grep of
+`build-n4-module-kit/fixtures` for `spy` finds nothing, 2026-12-12), so there is no template to copy: start from the
+component recipe above and keep to these five.
 
 **HogsPage:** `/spy/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager,
 `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path
