@@ -1309,6 +1309,13 @@ Tool rules:
   unchanged, except that a missing `ord`, `slot`, `value` or `value_type` is now refused as a
   tool error with the same text (`missing required argument: ord`) instead of a -32602 error,
   because the schema no longer lists them as required.
+- `n4_set_slot` of a `baja:Facets` slot (`value_type` `baja:Simple`) reads the slot back by parsed key and
+  value, not by text (#1360): numbers compare by value across `i:`, `d:`, `f:` and `l:` (`min=i:18` read as
+  `min=d:18.0` is `verified`), the key order does not count, and a unit compares by name and, when both
+  sides carry them, by scale and offset (a unit the station stored without its scale is the same unit).
+  A key whose value differs, is missing or was added is a `mismatch` and `observed` is `{value, coerced:
+  {key: {sent, read}}}` (`null` for the side without the key); a facets text the tool cannot parse is
+  compared as text.
 - `n4_set_slot` on a template instance's `templateConfig`: the station copies a changed exposed slot to
   the target of the `ConfigBinding` whose `sourceSlot` names it (`BTemplateConfig.changed`, template-rt).
   The dry run finds that binding, places its `targetOrd` handle inside the instance (the templateConfig's
