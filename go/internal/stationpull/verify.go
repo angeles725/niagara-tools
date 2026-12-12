@@ -37,34 +37,41 @@ func fileCRC(p string) (uint32, error) {
 	return h.Sum32(), err
 }
 
-// Verify checks every listed row against the files under root and returns how many CRCs matched plus a
-// sorted list of problems. A row matches by name: its path when it has directories, else the file name
-// wherever the file sits. Rows with the same name are matched one to one with the copied files of that
-// name. A row whose CRC is 0 (not computed) needs the file to exist but is not counted as verified.
-func Verify(root string, rows []Row) (int, []string) {
+// Verify checks every listed row against the files under root. It returns how many CRCs matched, how many
+// of those rows matched by file name only (see below) and a sorted list of problems. A row that names a
+// directory (a/b.bog) is checked at exactly that relative path: another file of the same name elsewhere
+// never stands in for it. A row with a bare name carries no directory, so it falls back to the file name
+// wherever the file sits (the byName count tells how many verified rows relied on that). Rows with the
+// same name are matched one to one with the copied files of that name. A row whose CRC is 0 (not
+// computed) needs the file to exist but is not counted as verified.
+func Verify(root string, rows []Row) (verified, byName int, problems []string) {
 	files, err := copied(root)
 	if err != nil {
-		return 0, []string{"cannot read the copy: " + err.Error()}
+		return 0, 0, []string{"cannot read the copy: " + err.Error()}
 	}
-	byName := map[string][]Row{}
+	byKey := map[string][]Row{}
 	for _, r := range rows {
 		n := strings.TrimPrefix(strings.TrimPrefix(strings.ReplaceAll(r.Name, `\`, "/"), "./"), "/")
-		byName[n] = append(byName[n], r)
+		byKey[n] = append(byKey[n], r)
 	}
-	verified, problems := 0, []string{}
-	for name, rs := range byName {
+	problems = []string{}
+	for name, rs := range byKey {
+		bare := !strings.Contains(name, "/")
 		var local []string
 		for _, f := range files {
-			if f == name || strings.HasSuffix(f, "/"+name) || (!strings.Contains(name, "/") && path.Base(f) == name) {
+			if f == name || (bare && path.Base(f) == name) {
 				local = append(local, f)
 			}
 		}
 		v, p := matchRows(root, name, rs, local)
 		verified += v
+		if bare {
+			byName += v
+		}
 		problems = append(problems, p...)
 	}
 	sort.Strings(problems)
-	return verified, problems
+	return verified, byName, problems
 }
 
 func matchRows(root, name string, rows []Row, local []string) (int, []string) {
