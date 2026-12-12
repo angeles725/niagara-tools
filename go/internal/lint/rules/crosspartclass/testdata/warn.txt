@@ -1,0 +1,34 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:5  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:6  loadClass("com.acme.mod.wb.Editor") names a class of the -wb part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:7  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:8  forName("com.acme.mod.ux.Helper$Inner") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+WARN  lint-cross-part-class  @DIR@/M/M-rt/src/com/acme/mod/BSvc.java:9  forName("com.acme.mod.ux.Helper") names a class of the -ux part of this module: an rt class cannot see its ux or wb part (each part is its own jar and class loader); move what rt needs into rt, or have the ux part register itself with the rt service, or put "// cross-part-ok: <reason>" on the line above (types/structure.md § A class of another part loaded by name)
+-- stderr --
+-- M/M-rt/src/com/acme/mod/BSvc.java --
+package com.acme.mod;
+class BSvc {
+  void start() {
+    try {
+      Class.forName("com.acme.mod.ux.Helper");
+      cl.loadClass("com.acme.mod.wb.Editor");
+      Class.forName("com.acme.mod.ux.Helper", true, cl);
+      Class.forName("com.acme.mod.ux.Helper$Inner");
+      java.lang.Class.forName(
+          "com.acme.mod.ux.Helper");
+    } catch (Exception e) {}
+  }
+}
+-- M/M-ux/src/com/acme/mod/ux/Helper.java --
+package com.acme.mod.ux;
+public class Helper {
+  void own() throws Exception { Class.forName("com.acme.mod.ux.Helper"); }
+}
+-- M/M-wb/src/com/acme/mod/wb/Editor.java --
+package com.acme.mod.wb;
+public class Editor {
+  void own() throws Exception { cl.loadClass("com.acme.mod.wb.Editor"); }
+}

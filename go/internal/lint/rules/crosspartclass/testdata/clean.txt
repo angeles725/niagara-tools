@@ -1,0 +1,51 @@
+-- args --
+--strict
+@DIR@
+-- want --
+exit 0
+-- stderr --
+-- M/M-rt/src/com/acme/mod/BSvc.java --
+package com.acme.mod;
+class BSvc {
+  void start() throws Exception {
+    Class.forName("net.sourceforge.jtds.jdbc.Driver");
+    Class.forName("com.acme.mod.BOther");
+    Class.forName("com.acme.mod.shared.Util");
+    Class.forName("com.acme.mod.ux.Helper".concat(x));
+    Class.forName(name);
+    Class.forName("com.acme.mod.ux." + n);
+    Class.forName("com.acme.mod.ux");
+    Class.forName("com.acme.other.ux.Helper");
+    cl.loadClass(n);
+    Class.forName();
+    // Class.forName("com.acme.mod.ux.Helper");
+    String s = "Class.forName(\"com.acme.mod.ux.Helper\")";
+    Foo.forName("com.acme.mod.ux.Helper");
+  }
+}
+-- M/M-rt/src/com/acme/mod/shared/Util.java --
+package com.acme.mod.shared;
+public class Util {}
+-- M/M-rt/srcTest/com/acme/mod/BSvcTest.java --
+class BSvcTest { void t() throws Exception { Class.forName("com.acme.mod.ux.Helper"); } }
+-- M/M-rt/test/com/acme/mod/BSvcTest2.java --
+class BSvcTest2 { void t() throws Exception { Class.forName("com.acme.mod.ux.Helper"); } }
+-- M/M-ux/src/com/acme/mod/shared/Util2.java --
+package com.acme.mod.shared;
+public class Util2 {}
+-- M/M-ux/src/com/acme/mod/ux/Helper.java --
+package com.acme.mod.ux;
+public class Helper {
+  void own() throws Exception { Class.forName("com.acme.mod.ux.Helper"); }
+}
+-- M/M-wb/src/com/acme/mod/wb/Editor.java --
+package com.acme.mod.wb;
+public class Editor {
+  void own() throws Exception { cl.loadClass("com.acme.mod.wb.Editor"); }
+}
+-- M/M-ux/src/com/acme/mod/ux/Uses.java --
+package com.acme.mod.ux;
+class Uses { void t() throws Exception { Class.forName("com.acme.mod.BSvc"); Class.forName("com.acme.mod.wb.Editor"); } }
+-- N/N-ux/src/com/acme/other/ux/Helper.java --
+package com.acme.other.ux;
+public class Helper {}
