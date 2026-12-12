@@ -2,7 +2,8 @@
 // daemon credential read from a mode-0600 env file and never printed. Live on a 4.14.0.162 lab host:
 // `plat details -secure` and `plat liststations` answer over TLS port 5011. plat reads a missing credential
 // with System.console(), which is null when stdin is not a terminal (BAbstractPlatformCommand), so the
-// credential can only reach plat on its command line: -usr: and -pwd:, with -noinput so a wrong one fails.
+// credential is handed to `plat script` on standard input (never on the command line, #1181): -usr: and -pwd:,
+// with -noinput so a wrong one fails.
 package platread
 
 import (

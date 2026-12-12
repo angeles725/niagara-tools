@@ -71,8 +71,8 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	p := puller{s: s, cr: cr, exe: exe, o: o, dest: dest, local: local}
 	if o.dry {
-		fmt.Fprintln(s.Out, "plat "+strings.Join(p.fget(true), " "))
-		fmt.Fprintln(s.Out, "plat "+strings.Join(p.flist(true), " "))
+		fmt.Fprintln(s.Out, platread.DryCall(p.fget(true)))
+		fmt.Fprintln(s.Out, platread.DryCall(p.flist(true)))
 		return 0
 	}
 	return p.pull()

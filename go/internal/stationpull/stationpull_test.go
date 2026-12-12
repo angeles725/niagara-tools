@@ -98,8 +98,8 @@ func TestDryRunPrintsTheTwoPlatCallsMaskedAndRunsNothing(t *testing.T) {
 	conn := "-h:ip:localhost -p:5011 -secure -noinput -usr:admin -pwd:<masked>"
 	lines := strings.Split(strings.TrimSpace(out), "\n")
 	if len(lines) != 2 ||
-		lines[0] != "plat fget -recurse -overwrite:none "+conn+" ~stations/LAB "+filepath.Join(dest, "station") ||
-		lines[1] != "plat flist -recurse "+conn+" ~stations/LAB" {
+		lines[0] != "plat script  # stdin: fget -recurse -overwrite:none "+conn+" ~stations/LAB "+filepath.Join(dest, "station") ||
+		lines[1] != "plat script  # stdin: flist -recurse "+conn+" ~stations/LAB" {
 		t.Fatalf("lines:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(home, "bin", "plat.log")); err == nil {

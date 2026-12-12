@@ -13,6 +13,8 @@
 #      (files *.hdb;*.adb;*.lock;*backup*;console.*;config.bog.b*;config_backup*, directories
 #      history;alarm;webFileCache;dataRecovery; --exclude-files / --exclude-dirs replace them) and prints one
 #      summary line: archive, copied, verified, byname, zipped, bytes, excluded (byname = verified rows matched by bare file name). The password is masked everywhere.
+#   The password goes to plat on standard input (`plat script`), never on its command line (issue #1181), so a
+#   --dest or password with a space is refused.
 #   --dry-run prints the two plat command lines (password masked) and runs nothing.
 # exit:  0 ok · 1 plat copied nothing, a file is missing or a CRC differs (the names are printed) · 3 usage/env
 #

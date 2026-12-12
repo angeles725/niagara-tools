@@ -30,10 +30,10 @@ func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (c call) run(s cli.Stdio, cr cred) int {
 	if c.dry {
-		fmt.Fprintln(s.Out, "plat "+strings.Join(c.argv(cr, true), " "))
+		fmt.Fprintln(s.Out, DryCall(c.argv(cr, true)))
 		return 0
 	}
-	out, err := exec.Command(c.exe(), c.argv(cr, false)...).CombinedOutput()
+	out, err := cr.Run(c.exe(), c.argv(cr, false))
 	text := strings.ReplaceAll(strings.ReplaceAll(string(out), "\r", ""), cr.password, masked)
 	if answer := strings.Trim(Clean(text), "\n"); answer != "" { // no blank line for an empty answer
 		fmt.Fprintln(s.Out, answer)

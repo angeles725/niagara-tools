@@ -31,7 +31,13 @@ printf d > "$last/history/h.hdb"; printf e > "$last/console.log"; printf f > "$l
 	if err := os.WriteFile(rowsFile, []byte(rows), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// Like `plat script`: argv is "script" (recorded in log), the command arrives on stdin (log.stdin).
 	script := fmt.Sprintf(`echo "$*" >> %q
+cmd=$(head -n 1)
+echo "$cmd" >> %q.stdin
+set -- $cmd
+echo "Type 'quit' to exit, 'help' for instructions"
+printf '>'
 echo 'INFO [nre] Booting'
 case "$1" in
 fget) for a; do last="$a"; done
@@ -40,7 +46,7 @@ flist) cat %q;;
 esac
 echo 'javax.baja.sys.BajaRuntimeException: niagarad version ?'
 exit 0
-`, log, copyFiles, rowsFile)
+`, log, log, copyFiles, rowsFile)
 	if err := os.WriteFile(filepath.Join(home, "bin", "plat"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -84,11 +90,11 @@ func TestPullCopiesVerifiesAndZipsWithoutTheDefaultExclusions(t *testing.T) {
 	if got := strings.Join(zipNames(t, m[1]), ","); got != "LAB/a.txt,LAB/sub/my file.bog" {
 		t.Errorf("zip holds %s", got)
 	}
-	logged, _ := os.ReadFile(log)
+	logged, _ := os.ReadFile(log + ".stdin")
 	want := "fget -recurse -overwrite:none -h:ip:localhost -p:5011 -secure -noinput -usr:admin -pwd:" + secret +
 		" ~stations/LAB " + filepath.Join(dest, "station")
 	if !strings.Contains(string(logged), want) || !strings.Contains(string(logged), "flist -recurse ") {
-		t.Errorf("plat argv:\n%s", logged)
+		t.Errorf("plat stdin:\n%s", logged)
 	}
 	if strings.Contains(out+errs, secret) {
 		t.Error("password printed")
@@ -138,6 +144,43 @@ func TestAnAuthenticationFailureIsNamedAndMasked(t *testing.T) {
 	home, env := fixture(t, "echo 'javax.baja.security.AuthenticationException: bad -pwd:"+secret+"'\nexit 0\n")
 	code, out, errs := run(t, home, "--env", env, "--station", "LAB", "--dest", t.TempDir())
 	if code != 1 || !strings.Contains(errs, "AuthenticationException") || strings.Contains(out+errs, secret) {
+		t.Fatalf("exit %d out %q err %q", code, out, errs)
+	}
+}
+
+// The password must not be on plat's command line (#1181): every plat call's argv is exactly "script".
+func TestThePasswordIsNeverOnPlatsArgv(t *testing.T) {
+	home, env, log := fakePlat(t, listing(crc("alpha"), crc("bravo")), true)
+	if code, out, errs := run(t, home, "--env", env, "--station", "LAB", "--dest", t.TempDir()); code != 0 {
+		t.Fatalf("exit %d err %q out %q", code, errs, out)
+	}
+	argv, _ := os.ReadFile(log)
+	if string(argv) != "script\nscript\n" || strings.Contains(string(argv), secret) {
+		t.Errorf("plat argv %q, want two bare \"script\" calls and no password", argv)
+	}
+}
+
+// plat script splits on spaces, so a destination with a space is refused with a reason, not cut in two.
+func TestADestinationWithASpaceIsRefusedByPlatScript(t *testing.T) {
+	home, env, log := fakePlat(t, listing(crc("alpha"), crc("bravo")), true)
+	dest := filepath.Join(t.TempDir(), "my dest")
+	code, out, errs := run(t, home, "--env", env, "--station", "LAB", "--dest", dest)
+	if code != 1 || out != "" || !strings.Contains(errs, "contains whitespace") || strings.Contains(errs, secret) {
+		t.Fatalf("exit %d out %q err %q", code, out, errs)
+	}
+	if _, err := os.Stat(log); err == nil {
+		t.Error("plat ran")
+	}
+}
+
+// Under `plat script` (4.15.6.20, #1181) the trace follows the "> " prompt and starts with a space; the
+// copy fails with plat's reason even though plat exits 0.
+func TestAnAuthenticationFailureBehindTheScriptPromptIsNamed(t *testing.T) {
+	home, env := fixture(t, "cat > /dev/null\necho \"Type 'quit' to exit, 'help' for instructions\"\nprintf '> '\n"+
+		"echo ' javax.baja.security.AuthenticationException'\nprintf '\\tat x.Y.z(Y.java:1)\\n'\n"+
+		"echo 'Caused by: com.tridium.platform.daemon.DaemonAuthenticationException'\nexit 0\n")
+	code, out, errs := run(t, home, "--env", env, "--station", "LAB", "--dest", t.TempDir())
+	if code != 1 || out != "" || !strings.Contains(errs, "refused the user or password") || strings.Contains(errs, secret) {
 		t.Fatalf("exit %d out %q err %q", code, out, errs)
 	}
 }

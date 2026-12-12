@@ -464,16 +464,17 @@ about 9 s on a 4.14 lab station), so the loop is: `build.sh` installs the jar (t
 the plan. It stops only a station it started; a station run as a Windows service needs the platform daemon instead.
 (issue #848)
 
-**Read a platform daemon from the loop:** `toolbelt/plat-read.sh details|liststations|ipconfig` runs `plat <verb>`
-over TLS (`-secure`, port 5011) with the daemon user and password of a mode-0600 env file (`NIAGARA_PLAT_HOST`,
-`NIAGARA_PLAT_PORT`, `NIAGARA_PLAT_USER`, `NIAGARA_PLAT_PASSWORD`; default
+**Read a platform daemon from the loop:** `toolbelt/plat-read.sh details|liststations|ipconfig` runs the plat verb
+(through `plat script`) over TLS (`-secure`, port 5011) with the daemon user and password of a mode-0600
+env file (`NIAGARA_PLAT_HOST`, `NIAGARA_PLAT_PORT`, `NIAGARA_PLAT_USER`, `NIAGARA_PLAT_PASSWORD`; default
 `~/.config/niagara-private/lab-platform.env`). The password is masked in its output and the NRE boot log is dropped;
 `--dry-run` prints the call. plat reads a missing credential with `System.console()`, which is null without a
-terminal, so the credential reaches plat on its command line (`-usr:`/`-pwd:`, with `-noinput`): it is visible in
-the host's process list while plat runs, so use a lab-only daemon user. Verbs that change the host or a station are
-refused. `liststations` lists only the stations the daemon manages, not one `lab-station.sh` started. plat exits 0
-even after a stack trace (a wrong password prints `AuthenticationException`), so plat-read exits 1 and names the
-failure when the answer is a Java exception. (issue #850)
+terminal, so the credential reaches plat on the standard input of `plat script` (`-usr:`/`-pwd:`, with
+`-noinput`; issue #1181): plat's command line is only `script`, so `ps` and `/proc/<pid>/cmdline` do not show the
+password. The script splits a line on spaces, so a password or `--dest` with a space is refused. Verbs that change
+the host or a station are refused. `liststations` lists only the stations the daemon manages, not one
+`lab-station.sh` started. plat exits 0 even after a stack trace (a wrong password prints
+`AuthenticationException`), so plat-read exits 1 and names the failure when the answer is a Java exception. (issue #850)
 
 **Back up a daemon-managed station before a risky write:** `toolbelt/station-pull.sh --station NAME --dest DIR`
 copies `~stations/NAME` with `plat fget -recurse` (same env file and masking as plat-read.sh), checks every CRC
