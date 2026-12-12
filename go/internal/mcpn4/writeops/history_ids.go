@@ -1,6 +1,7 @@
 package writeops
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
@@ -27,9 +28,18 @@ type ordGetter interface {
 // stationHistoryIDs maps each history id the station's extensions hold to that extension's
 // slot path; cut is true when the table was cut at the byte or row cap.
 func stationHistoryIDs(c plan.Client) (ids map[string]string, cut bool, err error) {
+	ids, cut, err = readHistoryIDs(c)
+	if err != nil {
+		return nil, false, plan.ToolError(fmt.Sprintf(msgHistoryIDsUnread, err.Error()))
+	}
+	return ids, cut, nil
+}
+
+// readHistoryIDs is the read behind stationHistoryIDs; its error is the reason alone.
+func readHistoryIDs(c plan.Client) (ids map[string]string, cut bool, err error) {
 	g, ok := c.(ordGetter)
 	if !ok {
-		return nil, false, plan.ToolError(fmt.Sprintf(msgHistoryIDsUnread, "this client cannot run BQL"))
+		return nil, false, errors.New("this client cannot run BQL")
 	}
 	ord, err := bql.ComposeOrd(historyIDsBase, historyIDsQuery)
 	if err != nil {
@@ -37,7 +47,7 @@ func stationHistoryIDs(c plan.Client) (ids map[string]string, cut bool, err erro
 	}
 	text, cut, err := g.GetOrd(ord, historyIDsTimeout, bql.MaxResponseBytes)
 	if err != nil {
-		return nil, false, plan.ToolError(fmt.Sprintf(msgHistoryIDsUnread, err.Error()))
+		return nil, false, err
 	}
 	if cut {
 		text = bql.CompleteRecords(text)
@@ -47,7 +57,7 @@ func stationHistoryIDs(c plan.Client) (ids map[string]string, cut bool, err erro
 		err = fmt.Errorf("the answer has %d columns, not 2", len(columns))
 	}
 	if err != nil {
-		return nil, false, plan.ToolError(fmt.Sprintf(msgHistoryIDsUnread, err.Error()))
+		return nil, false, err
 	}
 	ids = map[string]string{}
 	for _, row := range rows { // by position: a localized station translates the headers

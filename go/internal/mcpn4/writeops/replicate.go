@@ -43,7 +43,7 @@ func replicaScope(args *pyjson.Object) []any {
 	return out
 }
 
-func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.Session) (*plan.Planned, error) {
+func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *session.Session) (*plan.Planned, error) {
 	points, targets, err := replicaArgs(args)
 	if err != nil {
 		return nil, err
@@ -54,6 +54,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 		return nil, err
 	}
 	sources, notes := map[string]*copySource{}, []any{}
+	hist, exts := newHistoryCheck(c, sess), map[string][]copiedExt{}
 	for _, p := range points {
 		src, err := loadCopySource(c, srcOrd, p, srcNodes)
 		if err != nil {
@@ -63,6 +64,8 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 		notes = append(notes, prefixed(p, strippedNotes(src.stripped))...)
 		notes = append(notes, src.linksNote()...)
 		notes = append(notes, fallbackNotes(p, src.body)...)
+		exts[p] = hist.find(src)
+		notes = append(notes, prefixed(p, hist.arrival(exts[p]))...)
 	}
 	d := replicaData{shared: map[int]string{}}
 	ops, inverse, handles := []any{}, []any{}, pyjson.NewObject()
@@ -75,6 +78,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 		dupNotes, shared := targetRegisters(t, points, sources, srcOrd, held)
 		notes = append(notes, dupNotes...)
 		for i, r := range copies {
+			notes = append(notes, prefixed(points[i], hist.collisions(exts[points[i]], t.ord, r.name))...)
 			if text, ok := shared[points[i]]; ok {
 				d.shared[len(d.copies)] = text
 			}
@@ -97,6 +101,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 	if err != nil {
 		return nil, err
 	}
+	notes = append(notes, hist.closing()...)
 	notes = append(notes, licenceNotes...)
 	head := "replicates " + strconv.Itoa(len(points)) + " point(s) onto " + strconv.Itoa(len(targets)) +
 		" target(s): " + strconv.Itoa(len(ops)) + " add(s) in one batch under one confirmation token, " +

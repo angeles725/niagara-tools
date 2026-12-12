@@ -40,8 +40,8 @@ const dupNote = "'M3': a writable Modbus point copied onto its source's device u
 	"Give each copy its own address with copies[].data_address."
 
 func TestACopyOverrideSetsEachCopysOwnAddressAndNotesTheDuplicates(t *testing.T) {
-	p, err := writeops.CopyComponent.Plan(copyClient(t, pointTree("control:NumericWritable", "40002")),
-		copyWith([]any{"M2", "M3"}, obj("name", "M2", "data_address", "40010")))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, pointTree("control:NumericWritable", "40002")),
+		copyWith([]any{"M2", "M3"}, obj("name", "M2", "data_address", "40010")), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,8 +60,8 @@ func TestACopyOverrideSetsEachCopysOwnAddressAndNotesTheDuplicates(t *testing.T)
 }
 
 func TestACopyOverrideCanChangeTheAddressFormat(t *testing.T) {
-	p, err := writeops.CopyComponent.Plan(copyClient(t, pointTree("control:NumericWritable", "40002")),
-		copyWith([]any{"M2"}, obj("name", "M2", "data_address", "0x0A", "address_format", "hex")))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, pointTree("control:NumericWritable", "40002")),
+		copyWith([]any{"M2"}, obj("name", "M2", "data_address", "0x0A", "address_format", "hex")), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestACopyOverrideAddsTheAddressOfAProxyAtItsDefault(t *testing.T) {
 	tree := pointTree("control:NumericWritable", "40002")
 	ext := child(tree, "proxyExt")
 	ext.Set("s", []any{child(ext, "status")})
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyWith([]any{"M2"}, obj("name", "M2", "data_address", "7")))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyWith([]any{"M2"}, obj("name", "M2", "data_address", "7")), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,8 +92,8 @@ func TestACopyOverrideAddsTheAddressOfAProxyAtItsDefault(t *testing.T) {
 
 // Two copies given the same address collide with each other: the second is noted.
 func TestACopyNotesTwoCopiesGivenTheSameAddress(t *testing.T) {
-	p, err := writeops.CopyComponent.Plan(copyClient(t, pointTree("control:NumericWritable", "40002")),
-		copyWith([]any{"M2", "M3"}, obj("name", "M2", "data_address", "40010"), obj("name", "M3", "data_address", "40010")))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, pointTree("control:NumericWritable", "40002")),
+		copyWith([]any{"M2", "M3"}, obj("name", "M2", "data_address", "40010"), obj("name", "M3", "data_address", "40010")), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestACopyNotesTwoCopiesGivenTheSameAddress(t *testing.T) {
 // A read-only point is not subject to the duplicate rule: its copy is planned as before, no note.
 func TestACopyOfANumericPointIsUnchangedAndNotNoted(t *testing.T) {
 	tree := pointTree("control:NumericPoint", "40002")
-	p, err := writeops.CopyComponent.Plan(copyClient(t, tree), copyWith([]any{"M3"}))
+	p, err := writeops.CopyComponent.PlanWith(copyClient(t, tree), copyWith([]any{"M3"}), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestACopyOverrideIsRefusedWhenItCannotApply(t *testing.T) {
 		{point, copyWith([]any{"M2"}, obj("name", "M2", "data_address", " ")),
 			"copies[].data_address of 'M2' must be a non-empty address"},
 	} {
-		if _, err := writeops.CopyComponent.Plan(copyClient(t, tc.tree), tc.args); err == nil || err.Error() != tc.want {
+		if _, err := writeops.CopyComponent.PlanWith(copyClient(t, tc.tree), tc.args, nil, nil); err == nil || err.Error() != tc.want {
 			t.Errorf("err = %v, want %s", err, tc.want)
 		}
 	}
@@ -150,7 +150,7 @@ func TestACopyOverrideIsRefusedWhenItCannotApply(t *testing.T) {
 func readBackPoint(t *testing.T, args *pyjson.Object, nn string, held *pyjson.Object) (string, string) {
 	t.Helper()
 	c := copyClient(t, pointTree("control:NumericWritable", "40002"))
-	p, err := writeops.CopyComponent.Plan(c, args)
+	p, err := writeops.CopyComponent.PlanWith(c, args, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
