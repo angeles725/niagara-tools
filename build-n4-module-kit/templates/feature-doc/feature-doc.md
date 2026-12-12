@@ -27,6 +27,10 @@ operator-facing UI behavior.
 States and guards, invalid-sensor behavior, min-on / min-off, config bounds, boot-critical expressions, and the
 latch, clear condition and HMI rendering of an automatic protective action (`ORCHESTRATION.md` §3.b). Or
 `Design shard: waived (<reason>)`.
+Restart table: per stateful element its slot and flags, the value at the first execution, what an input true at
+boot does, and the loss window (`ORCHESTRATION.md` §3.b item 11). Or `Restart table: waived (<reason>)`.
+Order dependence: does one element need another's result from the same cycle? Merge them or document the order
+(`ORCHESTRATION.md` §3.b item 12).
 
 ## Tasks
 | ID | S# | Scope | Route | Commit |

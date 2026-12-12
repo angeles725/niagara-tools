@@ -901,8 +901,15 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
   numbering, so a duplicated ext collides (4.15.6.20 guide `Histories/aHistoryNames.txt:7,11` "By default, when a history extension is added"); never rename a
   history from the History space (it splits too, corpus B1324 row 9).
 - **Size it:** `capacity` defaults to 500 records (`javax/baja/history/BHistoryConfig.java:93`, same copy) — at a
-  15 min interval that is about five days; set it for defrost and compressor trends. Counters (run hours, kWh) set
-  Min/Max Rollover for delta logging (corpus B1324 row 10).
+  15 min interval that is about five days; set it for defrost and compressor trends.
+- **On the history of a station totalizer leave Min and Max Rollover unspecified.** The delta view treats a lower
+  value as a rollover only when a maximum is specified (vineflower history-rt
+  `com/tridium/history/DeltaCursor.java:105-114`, read in 4.14.0.162 only). A station totalizer never wraps on its
+  own, so with a maximum every reset (`resetTotal`) and every fall-back to the last save after a power cut becomes a
+  false spike: 1000 to 0 with a maximum of 999,999 gives +998,999, and 1000 to 950 gives +999,949. With no maximum the
+  same two events give -1000 and -50: read a negative delta as "a reset or a loss happened here". Set Min and Max only
+  for a field meter counter that really wraps. The spike is computed from the formula, not measured on a station
+  [INFER] (gap B1478-G4). No lint checks this yet. `[ev: corpus B1478 §1478.4]` `[ev: corpus B1324 row 10]`
 - **Capacity × interval must cover the window a view reads:** a dashboard view of N days (run hours, a chart) needs
   `capacity` × `interval` ≥ N days (500 records at 5 min hold 42 h, not 7 days). Check it for every history a view
   uses, raise `capacity` or move the view to a longer interval, and say so when a window is not covered

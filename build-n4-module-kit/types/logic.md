@@ -207,6 +207,15 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
 - **A mode that holds an output OUTSIDE the command edges needs its own apply method wired into every setter:** a `continuous` fan runs with no edge firing, so `applyFanRunMode()` must be called from `atSteadyState` + `changed(modeSlot)` + defrost-exit, and every other writer of that output (e.g. `applyHoaOutputs`) must honor it — audit every code path that sets a decoupled output. [ev: retro coldroompan-fan-mode-defrost · L11]
 - **Ship an additive control phase DORMANT behind a config default (e.g. `suctionBand > 0`) so a fresh jar behaves exactly like the prior phase until commissioned:** the prior test suite leaves that config at default, stays green unchanged, and guards backward-compat for free. [ev: retro comppan-fase2-pressure-modulation · L12]
 - **For position-derived behavior (staggered startup), self-order by a GUARDED sibling tree-walk, not a coordinator component:** walk `getParent()`/`getChildren(BColdRoom.class)` in slot order inside a `try/catch → return 0` to derive plant-wide position — no new `@NiagaraType` coordinator + palette entry. [ev: retro soft-start-staggered-startup · L14]
+  **The walk is in slot order, so the design is fragile.** A station starts the siblings of a parent in slot order, and
+  a point runs its extensions in slot order (`com/tridium/sys/engine/EngineManager.java:82-86` in vineflower baja
+  4.14.0.162, `[ev: corpus B1416 §1416.1]`; live, the order reverses after a reorder, `[ev: corpus B1464 §1464.2]`). A
+  reorder in Workbench or a copy changes who is first with no code change. Either keep the position in a stored index
+  slot [INFER], or accept the order and write it in the design. The same holds for one source that serves several
+  links: it serves them in activation order, and editing a link moves it to the end (`SlotKnobs.java:68-76`,
+  `ComponentSlotMap.java:1097-1098`; the edit case is [INFER], `[ev: corpus B1468 §1468.1]`).
+  The reorder tool says the same: slot order is behaviour (`mcp-n4-kit/README.md:1614-1617`, `n4_reorder_slots`).
+  No lint reads an order dependence yet; it is a read by hand (`ORCHESTRATION.md` § 3.b item 12).
 
 - **HOA manual-override pattern for a control component:** one `double` `@NiagaraProperty` per output (`SUMMARY|OPERATOR`, `0=auto / 1=on / 2=off`), passed into the pure core via an overload with an all-AUTO array (keeps prior tests unchanged); apply the override LAST — OFF excludes from rotation, ON forces true ONLY if `(now − cmdSince) >= minOff` (never short-cycle); add the mode slots to `changed()`. [ev: retro hoa-manual-override-slots-pattern · L22]
 
@@ -576,6 +585,37 @@ the value that is in alarm) and give the recipe, which mcp-n4 runs as batches, e
   - **SequenceLinear / SequenceBinary** for non-critical staging of 2-10 loads from 0-100: one symmetric stage `delay` (1 s, kitControl `com/tridium/kitControl/hvac/BSequence.java:155`), and stages restart from 0 on start (corpus B1331 row 2).
   - **InterstartDelayControl** staggers starts station-wide (inrush). Its min on/off is the inherited `BBooleanWritable` `minActiveTime`/`minInactiveTime` (`BInterstartDelayControl extends BBooleanWritable`, `BInterstartDelayControl.java:35`), off by default: set both on every staged compressor. `[ev: retro devguide415-r3-packaging-extension-control Δ4]` `[ev: corpus B1351 §1351.1]`
   - **Timers are TRANSIENT.** `BooleanDelay` `out`/`outNot` carry TRANSIENT (flags 74, `timer/BBooleanDelay.java:82-83`) and `lastInput` is a plain field (`:88`), so a boot with In=true re-runs the on-delay and a min-off cannot survive a restart; `Counter.out` persists (flags 8, `util/BCounter.java:63`). `[ev: retro devguide415-r2-control-alarms-schedules Δ6]`
+  - **A latch is no memory across a restart.** `out` of the four latches and `clock` are TRANSIENT
+    (`util/BBooleanLatch.java:70`, `util/BLatch.java:91`) and the edge memory is two plain fields
+    (`util/BLatch.java:191-192`), so after a restart `out` is the type default with status ok, and a reader cannot tell
+    "never latched" from "latched false" [INFER]. Keep a trip, a lockout or a mode in a slot that is saved (a writable,
+    a `Counter`, a non-TRANSIENT slot of the module) [INFER], never in a latch. `[ev: corpus B1478 §1478.2]`
+  - **An edge detector fires again when its input is true after a start.** Its edge memory is a plain field that
+    starts false: `OneShot.lastInput`
+    (`com/tridium/kitControl/timer/BOneShot.java:266-285`, `:354`), the four `last*` fields of `Counter`
+    (`util/BCounter.java:346-355`, `:409-412`; its `started()` is empty, `:294-297`) and the latch's `lastClock`
+    (`util/BLatch.java:155-159`). A stale input is skipped (`BOneShot.java:272-273`), so the first valid true is a
+    rising edge [INFER]: a Counter counts one more on top of its saved count, a OneShot fires a new full pulse, a
+    latch latches again. Do not wire one straight to a command that must not repeat (a reset, a start pulse, an "add
+    one"). Links push the source value once at activation, before `started()` `[ev: corpus B1416 §1416.1]`. Not run
+    on a station (gap B1478-G1). `[ev: corpus B1478 §1478.3]`
+  - **A `DiscreteTotalizerExt` adds one change of state per restart** with the equipment running: `lastActive` is a
+    field that starts false (`control-rt javax/baja/control/ext/BDiscreteTotalizerExt.java:845`), so the first valid
+    active reading counts (`:750-772`). The outage itself is never added to the run time or the total [INFER]. Not
+    run on a station (gap B1478-G1). `[ev: corpus B1478 §1478.4]`
+  - **LoopPoint restarts from 0 with an empty integral.** `errorSum`, `lastError` and `pidOutput` are plain fields
+    (`BLoopPoint.java:1216-1225`) and `onExecute` copies `pidOutput` to `out` (`:851-860`): `out` is 0 until the first
+    calculation, one `executeTime` later [INFER]. Set Ramp Time when a jump at start would hurt. 4.15.6.20 has the same
+    text except `resetIntegral` (zeroes the integral; 4.14.0.162 sets the Max or Min output); every line number of these
+    rows is 4.14.0.162 and shifts in 4.15.6.20. `[ev: corpus B1478 §1478.1]`
+  - **`setMinInactiveTimeOnStart` is the one built-in minimum off at start, and it is off by default.** `in6` (the
+    hold) is TRANSIENT and `minTimer`, `wasActive` are fields
+    (`control-rt javax/baja/control/BBooleanWritable.java:437`, `:1229-1230`), so a minimum on or off hold that was
+    running is forgotten at a restart. Only when the slot is true
+    (default false, `:837`) and `minInactiveTime` is above 0 does `started()` hold level 6 inactive for that time
+    (`:1016-1036`). Set it, with `minInactiveTime`, on every compressor and pump writable. `[ev: corpus B1478 §1478.1]`
+  - No lint checks a latch used as memory, a boot edge or a restart value yet; the design reads them by hand
+    (`ORCHESTRATION.md` § 3.b item 11).
   - **LoopPoint ships inert:** `kP`=`kI`=`kD`=`bias`=0 (`BLoopPoint.java:119-122`), so a dropped loop outputs only the bias; it runs on its own `executeTime` ticket (500 ms, `:114`, `:340`), not on link changes (LC2). `[ev: retro devguide415-r2-control-alarms-schedules Δ7]`
   - **Tstat** has hysteresis but no lockout: pair it with a BooleanDelay or InterstartDelayControl. Totalizer, alarm and history extensions go only on point-based blocks (LoopPoint, InterstartDelayControl, Tstat), and an alarm ext that reads a totalizer sits BELOW it in slot order (4.15.6.20 guide, corpus B1331 rows 7-8). `[ev: retro devguide415-r2-control-alarms-schedules Δ8]`
 - **LC8 / Alarm extension chooser + inhibit** (4.15.6.20 guide `Alarms/TypesOfAlarmExtensions-AFC63D65.txt:11-23` "based upon numeric alarm high and low limits.") `[ev: retro devguide415-r2-control-alarms-schedules Δ2]` `[ev: corpus B1324]`: compressor fail-to-run → `BooleanCommandFailureAlarmExt` on the BooleanWritable (command vs sensed); run-hours service → `ElapsedActiveTimeAlarmExt` with a `DiscreteTotalizerExt` on the same point; temperatures → `OutOfRangeAlarmExt` (fixed limits) or `FloatLimitAlarmExt` (setpoint ± differential). Link `alarmInhibit` (a linkable `BStatusBoolean`, vineflower alarm-rt 4.14.0.162 `BAlarmSourceExt.java:186`) from defrost-active or compressor-off so an expected excursion does not alarm; `inhibitTime` holds the inhibit after release (guide `Alarms/alarm-AlarmSourceExt.txt:17-18` "true prevents all alarm generation due to any"). Write alarm texts against the record (`%alarmData.presentValue%`), not `%parent.out%`: the text is stored as BFormat and resolved when the record is read (corpus B1324 row 5).

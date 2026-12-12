@@ -78,6 +78,19 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
 10. For code that reads or writes NiagaraNetwork proxy points: answer the five items of `types/driver-authoring.md`
     § 5 "Consuming NiagaraNetwork points" (read, ping and history timing, write replay, socket factory).
     `[ev: issue #1245]`
+11. Restart table, for every stateful element the design adds or reuses (a latch, a one-shot, a counter, a timer, a
+    totalizer, a loop, a flag or an accumulator of the module): the slot and its flags, its value at the first
+    execution, what an input that is true at boot does, and the loss window if it accumulates. Or
+    `Restart table: waived (<reason>)`. What the stock kitControl objects do is in `types/logic.md` LC7; seed the
+    persisted state before the first cycle (`types/logic.md` LC10). The two-boot test (`--keep-home`, then
+    `--reuse-home`, `types/moduleTest.md`) covers an orderly restart only: the design says how a power cut differs
+    (`types/logic.md` "What does this module lose on a power cut?"). No lint checks this yet.
+    `[ev: corpus B1478 §1478.1]` `[ev: issue #1242]`
+12. Order dependence: does B need A's result from the same cycle? If so merge A and B, or document the required order.
+    A design that depends on sibling start order or point-extension order (a staggered-start walk) says how the
+    position stays the same after a reorder or a copy (`types/logic.md`, staggered startup). Both orders follow the
+    slots (`EngineManager.java:82-86`, `[ev: corpus B1416 §1416.1]`; live `[ev: corpus B1464 §1464.2]`). A read by
+    hand: no lint checks this yet. `[ev: issue #1272]`
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 
 ### 3.c Writer prompt template — fixed clauses
