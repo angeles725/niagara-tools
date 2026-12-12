@@ -29,7 +29,7 @@ func haTables() (points, exts []string, counts map[string]string) {
 	points = []string{haDev + "Temp", haDev + "NoHist", haDev + "Off", haDev + "Press", haDev + "Door",
 		haDev + "Level", haDev + "Amps", "slot:/Plant/Dev2/points/Amps", haService}
 	ext := func(point, typ, enabled, id, capacity, policy, interval, last string) string {
-		return strings.Join([]string{point + "/hist", "history:" + typ, enabled, id, capacity, policy, interval, last}, ",")
+		return strings.Join([]string{point + "/hist", "history:" + typ, enabled, id, capacity, policy, interval, last, "%parent.name%"}, ",")
 	}
 	exts = []string{
 		ext(haDev+"Temp", "NumericIntervalHistoryExt", "true", "/FakeStation/Temp", "1:1000", "roll", "false:300000", haAgo(2*time.Minute)),
@@ -52,7 +52,7 @@ func haRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 	routes := []boxstation.OrdRoute{
 		{Needle: "control:ControlPoint", Body: []byte("Slot Path\n" + strings.Join(points, "\n") + "\n")},
 		{Needle: "history:HistoryExt", Body: []byte("Slot Path,Type,Enabled,Id,Encode To String,Encode To String," +
-			"Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")},
+			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")},
 	}
 	for name, n := range counts {
 		routes = append(routes, boxstation.OrdRoute{Needle: "history:/FakeStation/" + name + "|bql:select count(*)",
@@ -99,18 +99,19 @@ func TestHistoriesAuditListsEveryFindingOfTheStation(t *testing.T) {
 	}
 	counts, _ := out["counts"].(map[string]any)
 	want := map[string]any{"points": 8.0, "history_exts": 7.0, "no_history": 1.0, "disabled": 1.0, "stale": 2.0,
-		"near_capacity": 1.0, "colliding_ids": 1.0}
+		"near_capacity": 1.0, "colliding_ids": 1.0, "pending_rename": 0.0, "unresolvable": 0.0,
+		"orphaned": nil, "service_histories": nil}
 	if !reflect.DeepEqual(counts, want) {
 		t.Errorf("counts = %v, want %v", counts, want)
 	}
 	if out["stale_min"] != "10m" || out["services_excluded"] != 1.0 {
 		t.Errorf("stale_min %v services_excluded %v", out["stale_min"], out["services_excluded"])
 	}
-	if out["truncated"] != false || out["count_reads"] != 5.0 || out["requests"] != 7.0 {
+	if out["truncated"] != false || out["count_reads"] != 5.0 || out["requests"] != 8.0 {
 		t.Errorf("truncated %v count_reads %v requests %v", out["truncated"], out["count_reads"], out["requests"])
 	}
 	if n := len(ordRequests(sv)); n != 7 {
-		t.Errorf("station requests = %d, want 7 (2 tables, 5 distinct record-capped ids)", n)
+		t.Errorf("station requests = %d, want 7 (2 tables, 5 distinct record-capped ids; the history page is a spy read)", n)
 	}
 }
 

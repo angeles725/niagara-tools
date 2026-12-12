@@ -22,7 +22,7 @@ func flatRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 	t.Helper()
 	ext := func(name, last string) string {
 		return flatDev + name + "/hist,history:NumericIntervalHistoryExt,true,/FakeStation/" + name +
-			",0:0,roll,false:300000," + last
+			",0:0,roll,false:300000," + last + ",%parent.name%"
 	}
 	exts := []string{ext("Flat", haAgo(time.Minute)), ext("Moving", haAgo(time.Minute)),
 		ext("Young", haAgo(time.Minute)), ext("Empty", "null")}
@@ -33,7 +33,7 @@ func flatRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 	routeOrds(sv,
 		boxstation.OrdRoute{Needle: "control:ControlPoint", Body: []byte("Slot Path\n" + strings.Join(points, "\n") + "\n")},
 		boxstation.OrdRoute{Needle: "history:HistoryExt", Body: []byte("Slot Path,Type,Enabled,Id,Encode To String," +
-			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")},
+			"Encode To String,Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")},
 		boxstation.OrdRoute{Needle: "history:/FakeStation/Flat?start=", Body: minMax("0.0", "0.0")},
 		boxstation.OrdRoute{Needle: "history:/FakeStation/Flat?end=", Body: count("600")},
 		boxstation.OrdRoute{Needle: "history:/FakeStation/Moving?start=", Body: minMax("20.1", "23.4")},
@@ -61,7 +61,7 @@ func TestHistoriesAuditFlagsAHistoryFlatForMoreThanTwoDays(t *testing.T) {
 	}
 	// Empty never recorded: no read. Flat, Moving, Young: one window read; Flat and Young (one
 	// value) also one count of the records before the window.
-	if out["flat_reads"] != 5.0 || out["requests"] != 7.0 || len(ordRequests(sv)) != 7 {
+	if out["flat_reads"] != 5.0 || out["requests"] != 8.0 || len(ordRequests(sv)) != 7 {
 		t.Errorf("flat_reads %v requests %v station requests %q", out["flat_reads"], out["requests"], ordRequests(sv))
 	}
 	for _, req := range ordRequests(sv) {
@@ -101,8 +101,9 @@ func TestHistoriesAuditWithoutFlatAnswersAsBefore(t *testing.T) {
 	}
 	counts, _ := out["counts"].(map[string]any)
 	want := map[string]any{"points": 4.0, "history_exts": 4.0, "no_history": 0.0, "disabled": 0.0, "stale": 1.0,
-		"near_capacity": 0.0, "colliding_ids": 0.0}
-	if !reflect.DeepEqual(counts, want) || out["requests"] != 2.0 || len(ordRequests(sv)) != 2 {
+		"near_capacity": 0.0, "colliding_ids": 0.0, "pending_rename": 0.0, "unresolvable": 0.0,
+		"orphaned": nil, "service_histories": nil}
+	if !reflect.DeepEqual(counts, want) || out["requests"] != 3.0 || len(ordRequests(sv)) != 2 {
 		t.Errorf("counts %v requests %v station requests %d", counts, out["requests"], len(ordRequests(sv)))
 	}
 }

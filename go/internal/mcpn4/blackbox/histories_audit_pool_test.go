@@ -27,13 +27,13 @@ func poolRig(t *testing.T, counts map[int]string, flat bool) (*Rig, *boxstation.
 		p := fmt.Sprintf("slot:/Pool/P%d", i)
 		points = append(points, p)
 		exts = append(exts, strings.Join([]string{p + "/hist", "history:NumericIntervalHistoryExt", "true",
-			fmt.Sprintf("/FakeStation/H%d", i), "1:1000", "roll", "false:300000", haAgo(time.Minute)}, ","))
+			fmt.Sprintf("/FakeStation/H%d", i), "1:1000", "roll", "false:300000", haAgo(time.Minute), fmt.Sprintf("H%d", i)}, ","))
 	}
 	r, sv := servletRig(t, nil)
 	routes := []boxstation.OrdRoute{
 		{Needle: "control:ControlPoint", Body: []byte("Slot Path\n" + strings.Join(points, "\n") + "\n")},
 		{Needle: "history:HistoryExt", Body: []byte("Slot Path,Type,Enabled,Id,Encode To String,Encode To String," +
-			"Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")}}
+			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")}}
 	delay := 40 * time.Millisecond
 	for i := 0; i < poolHistories; i++ {
 		id := fmt.Sprintf("history:/FakeStation/H%d", i)
@@ -76,7 +76,7 @@ func TestHistoriesAuditReadsRecordCountsFourAtATimeAndKeepsTheReply(t *testing.T
 	if got := haPaths(out["near_capacity"], "history_id"); !reflect.DeepEqual(got, []string{"/FakeStation/H3", "/FakeStation/H7"}) {
 		t.Errorf("near_capacity = %q, want the ext order H3, H7", got)
 	}
-	if out["count_reads"] != 10.0 || out["requests"] != 12.0 || len(ordRequests(sv)) != 12 {
+	if out["count_reads"] != 10.0 || out["requests"] != 13.0 || len(ordRequests(sv)) != 12 {
 		t.Errorf("count_reads %v requests %v station requests %d", out["count_reads"], out["requests"], len(ordRequests(sv)))
 	}
 	notes, _ := out["notes"].([]any)

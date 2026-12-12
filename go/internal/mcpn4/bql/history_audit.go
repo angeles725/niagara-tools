@@ -13,10 +13,12 @@ import (
 
 // HistoriesAuditExtQuery reads each history extension, by position: slot path, type, enabled,
 // history id, capacity (BCapacity "1:1000"), full policy ("roll" or "stop"), collection
-// interval (BCollectionInterval "false:300000", "true:0" for COV) and the last record time.
+// interval (BCollectionInterval "false:300000", "true:0" for COV), the last record time and the
+// historyName pattern (BFormat "%parent.name%"; n4_histories_audit pending_rename, #1294).
 const HistoriesAuditExtQuery = "select slotPath, type, enabled, historyConfig.id, " +
 	"historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, " +
-	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString from history:HistoryExt"
+	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, " +
+	"historyName.encodeToString from history:HistoryExt"
 
 // HistoriesAuditPointQuery reads the slot path of each control point.
 const HistoriesAuditPointQuery = "select slotPath from control:ControlPoint"

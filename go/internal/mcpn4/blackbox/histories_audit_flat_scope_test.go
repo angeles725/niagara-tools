@@ -28,7 +28,7 @@ func flatScopeRig(t *testing.T, pointsRead bool) (*Rig, *boxstation.Servlets) {
 	var exts, points, status []string
 	for _, n := range names {
 		exts = append(exts, flatDev+n+"/hist,history:NumericIntervalHistoryExt,true,/FakeStation/"+n+",0:0,roll,"+
-			intervals[n]+","+haAgo(time.Minute))
+			intervals[n]+","+haAgo(time.Minute)+",%parent.name%")
 		points = append(points, flatDev+n)
 		facets, bits := "precision=i:1", "0"
 		if n == "Temp" {
@@ -47,7 +47,7 @@ func flatScopeRig(t *testing.T, pointsRead bool) (*Rig, *boxstation.Servlets) {
 	routes = append(routes,
 		boxstation.OrdRoute{Needle: "control:ControlPoint", Body: []byte("Slot Path\n" + strings.Join(points, "\n") + "\n")},
 		boxstation.OrdRoute{Needle: "history:HistoryExt", Body: []byte("Slot Path,Type,Enabled,Id,Encode To String," +
-			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")})
+			"Encode To String,Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n")})
 	for _, n := range names {
 		routes = append(routes,
 			boxstation.OrdRoute{Needle: "history:/FakeStation/" + n + "?start=", Body: []byte("min(value),max(value)\n0.0,0.0\n")},
@@ -86,7 +86,7 @@ func TestHistoriesAuditFlatWithoutScopeOrDownKeepsEveryFlatHistory(t *testing.T)
 			t.Errorf("the point status was read without flat_scope or flat_down: %s", req)
 		}
 	}
-	if out["requests"] != 10.0 {
+	if out["requests"] != 11.0 {
 		t.Errorf("requests %v", out["requests"])
 	}
 }
@@ -102,8 +102,8 @@ func TestHistoriesAuditFlatScopeSensorsKeepsIntervalHistoriesAndUnits(t *testing
 			t.Errorf("a setting history was read: %s", req)
 		}
 	}
-	// the two base reads, one point read, then a window read and a count for each of the three sensors
-	if out["requests"] != 9.0 || out["flat_reads"] != 7.0 {
+	// the two base reads, the id list, one point read, then a window read and a count for each of the three sensors
+	if out["requests"] != 10.0 || out["flat_reads"] != 7.0 {
 		t.Errorf("requests %v flat_reads %v", out["requests"], out["flat_reads"])
 	}
 }
