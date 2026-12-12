@@ -14,8 +14,10 @@ import (
 
 // bogSettle (seconds) is how long the read-back waits before its one retry of a config.bog that
 // is unreadable right after the save (overamps retro row M9): the station writes
-// config.bog.working, moves config.bog to its backup, then renames the working file over it
-// (baja Station.java:466-492), so the file can be briefly absent.
+// config.bog.working, syncs it and renames it over config.bog (baja Station.java:466-492); on a
+// host with a backup count above 0 (a PC, default 3) it first moves config.bog to its backup, so
+// the file can be briefly absent. With a count of 0 (JACE-8000 and JACE-9000) the rename alone
+// replaces it and the retry never fires.
 const bogSettle = 1.0
 
 // bogPath is os.path.join(home, "config.bog") for the non-empty home a plan checks.

@@ -22,10 +22,15 @@ type saveStation struct {
 	rewrites bool
 	saves    int
 	onSave   func()
+	logs     map[string]string // readLog text by job handle (save_items_internal_test.go)
+	logErr   error             // readLog fails with it
 }
 
 func (s *saveStation) SSC(key string, arg any) (any, error) {
 	a := arg.(*pyjson.Object)
+	if key == "invokeAction" && get(a, "a") == "readLog" {
+		return s.readLog(get(a, "h").(string))
+	}
 	if key != "invokeAction" || get(a, "a") != "save" || get(a, "h") != "2" {
 		return s.tstation.SSC(key, arg)
 	}
