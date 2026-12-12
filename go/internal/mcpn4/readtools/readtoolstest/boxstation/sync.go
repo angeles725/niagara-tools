@@ -3,7 +3,6 @@ package boxstation
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 )
 
@@ -103,7 +102,7 @@ func (st *Station) sync(op map[string]any) (any, error) {
 		child.Name = name
 		return []any{}, nil
 	case "o": // ReorderOp: parent handle, the slot names joined with ";" in "o"
-		return nil, reorder(parent, op["o"])
+		return nil, st.reorder(parent, op["o"])
 	case "f":
 		return setFlags(parent, name, op)
 	case "v":
@@ -117,24 +116,4 @@ func (st *Station) sync(op map[string]any) (any, error) {
 		return nil, fmt.Errorf("KeyError: '%s'", name)
 	}
 	return nil, fmt.Errorf("ValueError: unknown sync op %v", op["nm"])
-}
-
-// reorder applies a ReorderOp as the station does (baja ComponentSlotMap.reorder): the names must
-// be every child once; the children then hold that order.
-func reorder(parent *Node, list any) error {
-	names := strings.Split(fmt.Sprint(valueOr(list)), ";")
-	if len(names) != len(parent.Children) {
-		return fmt.Errorf("ArrayIndexOutOfBoundsException: actual count %d != param count %d",
-			len(parent.Children), len(names))
-	}
-	kids := make([]*Node, 0, len(names))
-	for _, n := range names {
-		c := parent.Child(n)
-		if c == nil || slices.Contains(kids, c) {
-			return fmt.Errorf("KeyError: '%s'", n)
-		}
-		kids = append(kids, c)
-	}
-	parent.Children = kids
-	return nil
 }
