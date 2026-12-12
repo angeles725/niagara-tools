@@ -17,7 +17,7 @@
 | Δ | Delta | Target file / § | Token |
 |---|---|---|---|
 | Δ1 | APPLIED 2026-11-19. ok / not-ok filters use `status.isOk` (live-checked) | `go/internal/mcpn4/bql/history_audit.go` | `[ev: retro mcpn4-status-isok Δ1]` |
-| Δ2 | OPEN. A BQL where-clause that the fake station accepts but a station silently resolves to nothing cannot be caught offline: every new BQL predicate shipped by a tool carries a live-check note (station version + date) in its source comment, and the retro of the feature lists the predicates still unchecked as an open delta | `go/internal/mcpn4/bql/` doc comments + BUILD-LOOP §5 kit tooling doctrine | `[ev: retro mcpn4-status-isok Δ2]` |
+| Δ2 | APPLIED (found landed 2026-12-11: `go/internal/mcpn4/bql/live_check_test.go` fails on a BQL predicate whose source file carries no live-check note; `BUILD-LOOP.md` § kit tooling states the rule). Was open: a BQL where-clause that the fake station accepts but a station silently resolves to nothing cannot be caught offline: every new BQL predicate shipped by a tool carries a live-check note (station version + date) in its source comment, and the retro of the feature lists the predicates still unchecked as an open delta | `go/internal/mcpn4/bql/` doc comments + BUILD-LOOP §5 kit tooling doctrine | `[ev: retro mcpn4-status-isok Δ2]` |
 
 ## Lessons
 - A BQL field that does not exist is not an error: it is an empty answer. The M1 warning covers projected columns; a where-clause on a missing field still returns zero rows silently.
