@@ -1367,8 +1367,9 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
      `niagara_home`; they cannot see a vendor/version mismatch (any static-init exception, not only a bad unit id), so a
      smoke on a different overlay or release does not satisfy this gate.
      `[ev: retro panccadia-commissioning-lessons Δ10]`
-  2. **Full station backup before any `-rt` install.** Take a platform/station backup (a Backup `.dist`: station
-     `.bog` + histories + alarms + module refs + platform config — `types/distribution.md` § 12), not only the module
+  2. **Full station backup before any `-rt` install.** Take a platform/station backup (a Backup `.dist`: the station
+     folders, platform config and module refs, **no histories and no alarms** when made online, taken with Backup
+     Station so it saves first — `types/distribution.md` § 12), not only the module
      jars that `ng-deploy.sh` copies; write where it is stored and the restore path into the deploy notes. A module-jar
      backup protects code, not the operator's persisted state. `[ev: retro station-backup-before-deploy Δ1]`
   3. **Revert build ready** (§4.c) and **every shipped jar archived under a VERSIONED file name outside `modules/`**
