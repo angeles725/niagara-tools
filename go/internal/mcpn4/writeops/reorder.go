@@ -20,12 +20,17 @@ import (
 // as a property and calls BComponent.reorder, which throws unless the list holds exactly every
 // dynamic property (ComponentSlotMap.java:2080-2092 under .../com/tridium/sys/schema/: the count
 // must equal the dynamic count, a frozen slot is a FrozenSlotException). So the plan refuses
-// anything but a permutation of the dynamic children, and the inverse is the previous order.
+// anything but a permutation of the dynamic children, and the inverse is the previous order. The
+// lookup is getProperty (ReorderOp.java commit): a dynamic action or topic is no property, so only
+// dynamic properties can be listed (#1184); whether a parent that also holds dynamic actions or
+// topics accepts the order of its properties is a live check.
 var ReorderSlots = plan.Impl{ScopeOrds: reorderScope, Plan: reorderPlan, Readback: reorderReadback}
 
 // msgReorderBehaviour is the plan note on why the order matters.
 const msgReorderBehaviour = "Slot order is behaviour: point extensions run onExecute in slot order on every " +
-	"point cycle. Frozen slots do not move; the inverse restores the previous order."
+	"point cycle. Frozen slots do not move; the inverse restores the previous order. Only dynamic properties are " +
+	"listed and moved: dynamic actions and topics are not in the BOX load and a ReorderOp looks every name up as a " +
+	"property, so they cannot be named or reordered."
 
 type reorderData struct {
 	parentOrd string
