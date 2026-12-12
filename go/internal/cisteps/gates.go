@@ -58,7 +58,7 @@ var Gates = []Gate{
 		Triggers: []string{mcpTree}},
 	{Name: "go test (readers of scripts, tests and hooks)", Twins: []string{goStep},
 		Pkgs: []string{"internal/checkbatsskips", "internal/checkclientsource", "internal/cisteps", "internal/foldaudit",
-			"internal/guardpins", "internal/obixlinkaudit", "internal/prepush", "internal/schemarisk", "internal/skillinstall"},
+			"internal/guardpins", "internal/obixlinkaudit", "internal/prepush", "internal/schemarisk", "internal/skillfm", "internal/skillinstall"},
 		Triggers: []string{"scripts/*.sh", "scripts/lib/*.sh", ".githooks/*", ".github/workflows/*.yml", "tests/bats-skip-allowlist.txt",
 			fixtures, "*-kit/skill/**", kitTree + "/toolbelt/lint-*.sh"}},
 	// A changed bats file or bats helper can break shell-hygiene.bats, which the other bats lints do not run (issue #1052).

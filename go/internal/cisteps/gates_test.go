@@ -106,6 +106,29 @@ func TestChangedPlansGateRowsOnlyWithTheGatesFlag(t *testing.T) {
 	}
 }
 
+// TestAChangedSkillCardRunsTheFrontmatterGate: a changed skill/SKILL.md or skill/prompt.md replays the strict
+// frontmatter parse of internal/skillfm (issue #1175), and so does a change to the parser; an ordinary .md does not.
+func TestAChangedSkillCardRunsTheFrontmatterGate(t *testing.T) {
+	runs := func(path string) bool {
+		for _, g := range SelectGates([]string{path}) {
+			for _, p := range g.Pkgs {
+				if p == "internal/skillfm" {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for _, f := range []string{"build-n4-module-kit/skill/SKILL.md", "mcp-n4-kit/skill/prompt.md", "go/internal/skillfm/skillfm.go"} {
+		if !runs(f) {
+			t.Errorf("%s: the skillfm gate is not planned", f)
+		}
+	}
+	if runs("build-n4-module-kit/METHODOLOGY.md") {
+		t.Error("an ordinary card plans the skillfm gate")
+	}
+}
+
 // TestGateCommandsNameScriptsTheRepositoryHas: a Cmd gate that names a scripts/*.sh the repository lacks would
 // skip forever in the fixtures and fail nowhere.
 func TestGateCommandsNameScriptsTheRepositoryHas(t *testing.T) {
