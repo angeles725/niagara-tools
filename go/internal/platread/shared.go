@@ -1,9 +1,13 @@
 package platread
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
@@ -59,3 +63,48 @@ func Clean(output string) string {
 	}
 	return strings.Join(kept, "\n")
 }
+
+// Plat reads its commands from standard input under `plat script` (BPlatformCommandScript, 4.15.6.20
+// decompiled: with no -f it reads System.in line by line, rebuilds each line as a command string and parses
+// it inside the JVM; "quit" ends it, and -echo, which would print the line, stays off). So the password
+// travels on a pipe, not in /proc/<pid>/cmdline (#1181). The script splits a line on single spaces and has no
+// quoting, so a space in any argument is refused up front rather than silently splitting it.
+
+// DryCall is what a dry run prints for the plat command args: plat's own argv is only `script`.
+func DryCall(args []string) string { return "plat script  # stdin: " + strings.Join(args, " ") }
+
+// Run runs the plat command args (verb first, the credential included) through `plat script` on exe, with
+// the command on stdin, and returns plat's combined output with the script's prompts removed.
+func (c cred) Run(exe string, args []string) ([]byte, error) {
+	for _, a := range args {
+		if strings.IndexFunc(a, unicode.IsSpace) >= 0 || strings.ContainsAny(a, "\x00") {
+			what := "argument " + c.Mask(a)
+			if strings.Contains(a, c.password) {
+				what = "the platform password"
+			}
+			return nil, fmt.Errorf("%s contains whitespace; plat script splits its command on spaces", what)
+		}
+	}
+	cmd := exec.Command(exe, "script")
+	cmd.Stdin = strings.NewReader(strings.Join(args, " ") + "\nquit\n")
+	out, err := cmd.CombinedOutput()
+	return []byte(stripPrompts(string(out))), err
+}
+
+// stripPrompts drops what `plat script` prints around the answer: the banner and the "> " prompt, which
+// precedes the first output line of each command (a line that is only the prompt goes entirely).
+func stripPrompts(out string) string {
+	lines := strings.Split(out, "\n")
+	kept := lines[:0]
+	for _, line := range lines {
+		bare := strings.TrimRight(line, "\r")
+		text := promptPrefix.ReplaceAllString(bare, "")
+		if text == "Type 'quit' to exit, 'help' for instructions" || (strings.TrimSpace(text) == "" && text != bare) {
+			continue
+		}
+		kept = append(kept, promptPrefix.ReplaceAllString(line, ""))
+	}
+	return strings.Join(kept, "\n")
+}
+
+var promptPrefix = regexp.MustCompile(`^(> ?)+`)

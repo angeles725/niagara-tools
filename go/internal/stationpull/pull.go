@@ -1,6 +1,7 @@
 package stationpull
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -31,8 +32,9 @@ func (p puller) flist(shown bool) []string {
 // plat runs one plat call and returns its cleaned, masked output. A non-zero exit is not an error:
 // plat's exit code does not say whether the copy worked.
 func (p puller) plat(args []string) (string, error) {
-	out, err := exec.Command(p.exe, args...).CombinedOutput()
-	if _, ok := err.(*exec.ExitError); ok {
+	out, err := p.cr.Run(p.exe, args)
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
 		err = nil
 	}
 	if err != nil {
