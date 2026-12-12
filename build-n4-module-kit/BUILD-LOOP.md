@@ -483,7 +483,49 @@ BackupService defaults (`--exclude-files`/`--exclude-dirs` replace them). It ref
 and exits 1 naming any missing file or CRC mismatch, because plat exits 0 even after a good copy and prints a
 `niagarad version ?` exception, so the files decide, not plat. With `plat.exe` under WSL `--dest` must be under
 `/mnt/<drive>`. `--dry-run` prints the two plat calls. It copies a running station: run `n4_save_station` first.
-(issue #1169)
+(issue #1169) The daemon serves only its own homes, so a station started by hand or by `lab-station.sh` from another
+directory is out of its reach: `toolbelt/station-pull.sh --local <station dir> --dest DIR` skips plat, copies the
+directory and zips it with the same exclusions and summary line. The station name is the directory's name; there
+is no CRC listing, so instead a file whose size or modification time changes during the copy (a `config.bog`
+mid-write) fails the run with exit 1 and its name: run `n4_save_station` first, then pull again. It refuses a
+directory with no `config.bog` and a `--dest` inside the station (exit 3); `--dry-run` prints the copy and zip plan
+and creates nothing. (issue #1183)
+
+**Restore a station-pull archive:** the zip holds one top-level directory named after the station
+(`NAME/config.bog`, `NAME/...`); the restore is an extract, not an installer run. Nothing here is scripted, so
+each step that writes is yours to run; do not run a step you have not read. `[unverified: not yet run end to end
+on the lab host, issue #1182 acceptance]`
+1. *Pick the name and the host.* The directory name becomes the station name. To restore under another name,
+   extract, then rename the directory (and nothing inside it). The target is the stations directory of the account
+   that runs the station (`<user home>/Niagara4.x/<brand>/stations` for a daemon-managed station, the directory you
+   pass to `lab-station.sh` for a lab one). Stop the original first if it runs on the same host: the copy keeps
+   its ports.
+2. *Never extract over an existing station.* Check first: `ls <stations>/<NAME>` must say `No such file or
+   directory`. If it exists, move it aside (`mv <stations>/<NAME> <stations>/<NAME>.old-<date>`) and keep it until
+   the restored station has booted. That `mv` is the only destructive step; make it a deliberate decision, never a
+   `rm -rf` or an `unzip -o`.
+3. *Look before extracting:* `unzip -l <archive>.zip | head` (the first entries start with `NAME/`), then
+   `unzip <archive>.zip -d <stations>`. A plain `unzip` stops and asks before it overwrites anything; leave `-o`
+   out. For a different name: `mkdir <tmp> && unzip <archive>.zip -d <tmp> && mv <tmp>/NAME <stations>/NEWNAME`.
+4. *What the archive leaves out (the BackupService defaults):* `history` (histories are gone, the restored station
+   starts empty ones), `alarm` and `*.hdb`/`*.adb` (alarm history), `webFileCache`, `dataRecovery`, `*.lock`,
+   `console.*`, `config.bog.b*`/`config_backup*` and anything whose name contains `backup`. To bring histories or
+   alarms back, copy them from the original's directory by hand before the first start (stopped station), or
+   re-pull with `--exclude-files`/`--exclude-dirs` that omit those patterns (these flags replace the defaults,
+   so list every pattern you still want excluded). The licence and the certificates are not under the station directory (`<sys home>`),
+   so the archive does not carry them: the target host needs its own `[unverified: check on the lab host]`.
+5. *Ports and drivers before the first start on another host.* The restored `config.bog` keeps the original's
+   Fox/Web ports and every enabled driver network (serial ports, MS/TP, field buses). Two stations on one host
+   cannot share the ports, and a serial or MS/TP network pointed at a COM port the target lacks fails, or worse,
+   talks to the real field bus a second time. No kit tool edits `config.bog` offline: for a copy that must not touch
+   the field, start it, then in the first minute set the drivers' `Enabled` to false (Workbench, or mcp-n4
+   `n4_set_slot` when `config.bog` is yours to change) and `n4_save_station`; change the ports the same way.
+   Prefer a target host whose ports and COM ports match the original, with the original stopped.
+6. *Check that it booted:* `toolbelt/lab-station.sh start NAME` and wait for `*** Station Started` (it prints that
+   line itself; it exits 1 on a timeout, the log is `<state>/NAME/out.log`). Stop it with
+   `toolbelt/lab-station.sh stop NAME`. Then open the restored station once (Workbench or mcp-n4) and compare it with the
+   original before you retire `NAME.old-<date>`.
+   `lab-station.sh start --dry-run NAME` prints the plan without touching anything. (issue #1182)
 
 **Read a backup `.dist` before a restore:** `toolbelt/dist-manifest-report.sh <file.dist> [--facts FILE]` prints
 what its `META-INF/dist.xml` will make the installer check (dependencies, host id, directories it empties first)

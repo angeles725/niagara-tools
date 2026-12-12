@@ -1,0 +1,3 @@
+### Added
+
+- `toolbelt/station-pull.sh --local <station dir>` (`go/internal/stationpull`): back up a station the platform daemon does not manage (one `lab-station.sh` or a hand start runs, which the daemon answers `Bad Request` for). It skips plat and copies the directory, then applies the same exclusions, zip and summary line as the daemon route (`verified` counts the files whose size and modification time stayed the same during the copy). A file that changes while it is copied (a `config.bog` mid-write) fails the run with exit 1 and its name, so run `n4_save_station` first. It refuses a directory with no `config.bog` and a `--dest` inside the station (exit 3); `--dry-run` prints the plan and creates nothing (issue #1183).

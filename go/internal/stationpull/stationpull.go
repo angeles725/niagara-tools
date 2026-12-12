@@ -21,7 +21,7 @@ import (
 const (
 	exitUsage = 3
 	usage     = "usage: station-pull [--env FILE] [--home DIR] [--dry-run] [--exclude-files 'a;b'] " +
-		"[--exclude-dirs 'x;y'] --station NAME --dest DIR"
+		"[--exclude-dirs 'x;y'] (--station NAME | --local STATION_DIR) --dest DIR"
 )
 
 var stationName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
@@ -30,9 +30,9 @@ var stationName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 var now = time.Now
 
 type options struct {
-	env, home, station, dest string
-	dry                      bool
-	ex                       Excludes
+	env, home, station, dest, local string
+	dry, daemon                     bool // daemon: --env, --home or --station was given
+	ex                              Excludes
 }
 
 // Main is the station-pull command.
@@ -40,6 +40,9 @@ func Main(args []string, s cli.Stdio) int {
 	o := options{env: platread.DefaultEnv(s), home: s.Env("NIAGARA_HOME"), ex: DefaultExcludes()}
 	if msg := o.parse(args); msg != "" {
 		return bad(s, msg)
+	}
+	if o.local != "" {
+		return pullLocal(o, s)
 	}
 	if !stationName.MatchString(o.station) || strings.Trim(o.station, ".") == "" {
 		return bad(s, "--station must match ^[A-Za-z0-9_.-]+$")
@@ -88,11 +91,13 @@ func (o *options) parse(args []string) string {
 		var target *string
 		switch a {
 		case "--env":
-			target = &o.env
+			target, o.daemon = &o.env, true
 		case "--home":
-			target = &o.home
+			target, o.daemon = &o.home, true
 		case "--station":
-			target = &o.station
+			target, o.daemon = &o.station, true
+		case "--local":
+			target = &o.local
 		case "--dest":
 			target = &o.dest
 		case "--exclude-files", "--exclude-dirs":

@@ -84,16 +84,26 @@ func (p puller) pull() int {
 	if verified == 0 {
 		return p.fail("plat flist gave no file a CRC, so no copied file was verified; no archive written")
 	}
-	archive := filepath.Join(p.dest, p.o.station+"-"+now().UTC().Format("20060102T150405Z")+".zip")
-	zipped, excluded, err := Zip(root, archive, p.o.station, p.o.ex)
-	if err != nil {
-		return p.fail("zip: %v", err)
-	}
-	info, err := os.Stat(archive)
+	line, err := archiveLine(root, p.dest, p.o.station, p.o.ex, len(files), verified, byName)
 	if err != nil {
 		return p.fail("%v", err)
 	}
-	fmt.Fprintf(p.s.Out, "station-pull: %s copied=%d verified=%d byname=%d zipped=%d bytes=%d excluded=%d\n",
-		archive, len(files), verified, byName, zipped, info.Size(), excluded)
+	fmt.Fprintln(p.s.Out, line)
 	return 0
+}
+
+// archiveLine zips root to <dest>/<name>-<UTC stamp>.zip without the excluded files and returns the one
+// summary line both routes print.
+func archiveLine(root, dest, name string, ex Excludes, copied, verified, byName int) (string, error) {
+	archive := filepath.Join(dest, name+"-"+now().UTC().Format("20060102T150405Z")+".zip")
+	zipped, excluded, err := Zip(root, archive, name, ex)
+	if err != nil {
+		return "", fmt.Errorf("zip: %v", err)
+	}
+	info, err := os.Stat(archive)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("station-pull: %s copied=%d verified=%d byname=%d zipped=%d bytes=%d excluded=%d",
+		archive, copied, verified, byName, zipped, info.Size(), excluded), nil
 }
