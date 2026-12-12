@@ -34,6 +34,10 @@ script in `scripts/` follows red → green → refactor:
 3. **Refactor**: clean up the script if needed; bats must stay green after every edit.
 4. **Lint gate**: `shellcheck scripts/<script>.sh tests/<script-name>.bats` exits 0.
 
+**grep dialect.** On the dev host the `grep` on PATH may be ugrep, which rejects some patterns GNU grep only warns
+about (a `^*` right after the anchor). A test or a check that compares with GNU grep calls `/usr/bin/grep` or
+checks `grep --version` first. `[ev: retro bats-skips-client-source-k5-k9 Δ4]`
+
 The PATH-injected fakebin pattern (see `tests/ng-deploy.bats setup()`) is the standard for
 stubbing external commands (`gradlew`, `unzip`, `tar`, etc.). Do not call real commands that
 touch a station, a build, or the filesystem outside `$TMPDIR_T`.
