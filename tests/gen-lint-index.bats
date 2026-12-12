@@ -250,3 +250,19 @@ RM
   run bash "$GEN" --check-guides "$FK"
   [ "$status" -eq 0 ]
 }
+
+@test "GLI-stale: --check-guides WARNs a guide line that calls a shipped lint proposed/candidate/not yet; exit stays 0" {
+  mkdir -p "$FK/types"
+  _mklint lint-zz.sh "flags zz things."
+  # shellcheck disable=SC2016  # literal backticks: a guide names the lint in code spans
+  printf 'Checked by `lint-zz.sh`.\n**Proposed lint checks** (not yet in verify-module.sh):\n- `zz` — flags zz.\n\nLater `zz` is fine.\n' > "$FK/types/x.md"
+  run bash "$GEN" --check-guides "$FK"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN types/x.md:3: \`zz\` is called proposed, candidate or not yet, but toolbelt/lint-zz.sh exists"* ]]
+  [[ "$output" != *"x.md:5"* ]]
+  # shellcheck disable=SC2016  # literal backticks: a guide names the lint in code spans
+  printf 'The rule is checked by `lint-zz.sh`.\n' > "$FK/types/x.md"
+  run bash "$GEN" --check-guides "$FK"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN"* ]]
+}

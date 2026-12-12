@@ -112,3 +112,80 @@ func CheckGuides(rows []Row, diag io.Writer) (named, kit, bad int) {
 	}
 	return named, kit, bad
 }
+
+var (
+	// A line that calls a check proposed, a candidate or not yet there; a line that says it is implemented or
+	// shipped is a status note, not a stale claim.
+	staleWord = regexp.MustCompile(`(?i)\b(proposed|candidate|not yet)\b`)
+	doneWord  = regexp.MustCompile(`(?i)\b(implemented|shipped)\b`)
+	// A lint named as lint-<name>[.sh], or a bare `<name>` in a code span.
+	lintToken = regexp.MustCompile(`(?:^|[^A-Za-z0-9_-])(lint-[a-z0-9]+(?:-[a-z0-9]+)*(?:\.sh)?)`)
+	bareToken = regexp.MustCompile("`([a-z][a-z0-9]*(?:-[a-z0-9]+)*)`")
+)
+
+// StaleProposed returns one message per guide line that calls a check proposed, a candidate or "not yet" while
+// a toolbelt/lint-<same name>.sh exists (lints are the lint script names, lint-*.sh). A line is judged by its own
+// words and names; a line that ends with ":" and says so also covers the list lines (`- ` or `* `) right below it
+// up to the first blank line, so a "Proposed lint checks:" heading is stale when an item under it is shipped.
+// A line that says implemented or shipped is skipped. Messages are in guide and line order.
+func StaleProposed(guides []Guide, lints []string) []string {
+	exists := map[string]bool{}
+	for _, l := range lints {
+		exists[l] = true
+	}
+	var out []string
+	for _, g := range guides {
+		lines := strings.Split(g.Text, "\n")
+		for i, line := range lines {
+			if !staleWord.MatchString(line) || doneWord.MatchString(line) {
+				continue
+			}
+			scope := []int{i}
+			if strings.HasSuffix(strings.TrimSpace(line), ":") {
+				for j := i + 1; j < len(lines); j++ {
+					t := strings.TrimSpace(lines[j])
+					if !strings.HasPrefix(t, "- ") && !strings.HasPrefix(t, "* ") {
+						break
+					}
+					scope = append(scope, j)
+				}
+			}
+			for _, at := range scope {
+				for _, tok := range shippedTokens(lines[at], exists) {
+					out = append(out, fmt.Sprintf("%s:%d: `%s` is called proposed, candidate or not yet, but toolbelt/lint-%s.sh exists",
+						g.Name, at+1, tok, strings.TrimSuffix(strings.TrimPrefix(tok, "lint-"), ".sh")))
+				}
+			}
+		}
+	}
+	return dedupe(out)
+}
+
+// shippedTokens are the names on line, in order, that are an existing lint script: `lint-x[.sh]` or a bare `x`.
+func shippedTokens(line string, exists map[string]bool) []string {
+	var toks []string
+	for _, m := range lintToken.FindAllStringSubmatch(line, -1) {
+		if exists[strings.TrimSuffix(m[1], ".sh")+".sh"] {
+			toks = append(toks, m[1])
+		}
+	}
+	for _, m := range bareToken.FindAllStringSubmatch(line, -1) {
+		if exists["lint-"+m[1]+".sh"] {
+			toks = append(toks, m[1])
+		}
+	}
+	return toks
+}
+
+// dedupe drops repeated messages, keeping the first of each (a line reached by a heading and by its own words).
+func dedupe(msgs []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range msgs {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	return out
+}

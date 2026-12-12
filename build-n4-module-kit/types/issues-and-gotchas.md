@@ -230,7 +230,7 @@ plugins resolve from `niagara_home/etc/m2`; mixing SDK families creates a versio
 
 **Fix:** pin `sourceCompatibility = JavaVersion.VERSION_1_8` (major 52) in the module's `build.gradle.kts`. For bundled ext-jars: verify the class-file major version of each bundled jar (`javap -verbose <path>/Foo.class | grep major`) before bundling. Reject any bundled jar with major > 52.
 
-**Lint candidate:** `bundled-jar-class-version` — check the class-file major version of every bundled ext-jar in `src/`, not just the module's own compiled classes.
+**Lint:** `toolbelt/lint-bundled-jar-class-version.sh` FAILs a bundled ext-jar under the module root whose sampled classes have a class-file major above 52 (up to 20 per jar; `META-INF/versions/` entries are skipped). `report-module.sh` runs it once per module and relays its FAIL rows; `verify-module.sh` does not run it.
 
 [ev: corpus B1124] — **Kit coverage: build-verify.md verify gate (every class at bytecode major 52)**
 
