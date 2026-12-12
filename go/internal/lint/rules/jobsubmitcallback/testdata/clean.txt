@@ -1,0 +1,23 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public void doRun(Context cx) {
+    new MyJob().submit(cx);
+  }
+  public void changed(Property p, Context cx) {
+    executor.submit(task);
+    service.submit(job, cx);
+    pool.submit(() -> work());
+    // new MyJob().submit(cx);
+    String s = "new MyJob().submit(cx)";
+  }
+  void notJob(Runnable r) {
+    Future f = ex.submit(r);
+  }
+}

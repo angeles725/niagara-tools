@@ -123,6 +123,12 @@ rows, and a waived row as a WARN) after `lint-log-flood`. The cases that print p
 `-update`; each diff adds `SKIP  lint-async-audit  no src/` and `SKIP  lint-no-audit-visible  no src/` rows only (57 of
 each) and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
 
+Issues #1253, #1268 and #1265 (2026-12-12) added the per-artifact members `lint-code-link-check` and `lint-job-submit-in-callback`
+(after `lint-poll-no-ping`, WARN rows relayed, no verdict row) and the per-module member `lint-cross-part-class` (before
+`lint-ndriver-static-collection`). The 25 cases that print members were re-recorded with `-update`; each diff adds
+`SKIP  <lint>  no src/` rows only (57 rows for each per-artifact lint, 3 `(module)` rows `no *.java under a -rt, -ux or -wb
+part's src/` for the module one) and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
+
 Retro row B6 (2026-11-16) made the `schema-risk` SKIP row of an artifact without `.deploy-baseline` name the exact
 command that creates it from the deployed commit (archive to a temporary tar, then `mkdir <artifact>/.deploy-baseline`
 and extract, so a failed archive leaves no empty baseline). The 100 cases that print that row were re-recorded with

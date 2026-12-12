@@ -1,0 +1,37 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:10  A.kick() submits a job from kick(), called from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:16  A.doPing() submits a job from a poll/ping callback (doPing()): one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:19  A.readOk() submits a job from a poll/ping callback (readOk()): one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:25  A.deep() submits a job from deep(), called from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public void changed(Property p, Context cx) {
+    kick(cx);
+    this.mid(cx);
+    other.submitNow(cx);
+  }
+  void kick(Context cx) {
+    BJob j = new BRunnableJob(r);
+    j.submit(cx);
+  }
+  void unrelated(Context cx) {
+    new MyJob().submit(cx);
+  }
+  public void doPing(Context cx) {
+    new MyJob().submit(cx);
+  }
+  public void readOk() {
+    new MyJob().submit(null);
+  }
+  void mid(Context cx) {
+    deep(cx);
+  }
+  void deep(Context cx) {
+    new MyJob().submit(cx);
+  }
+}

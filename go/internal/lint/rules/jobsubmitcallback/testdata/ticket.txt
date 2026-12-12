@@ -1,0 +1,33 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:9  A.doRefresh() submits a job from a ticket handler (Clock.schedulePeriodically names refresh): one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/B.java:8  B.doTick() submits a job from a ticket handler (Clock.schedule names tick): one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public static final Action refresh = new Action(0);
+  public static final Action run = new Action(0);
+  public void started() {
+    ticket = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), refresh, null);
+  }
+  public void doRefresh(Context cx) {
+    new MyJob().submit(cx);
+  }
+  public void doRun(Context cx) {
+    new MyJob().submit(cx);
+  }
+}
+-- src/B.java --
+package com.x;
+public class B extends BComponent {
+  void arm() {
+    Clock.schedule(this, BRelTime.makeMinutes(1), B.tick, null);
+  }
+  public void doTick(Context cx) {
+    MyJob job = new MyJob();
+    job.submit(cx);
+  }
+}

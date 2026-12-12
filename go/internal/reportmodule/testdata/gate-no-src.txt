@@ -39,6 +39,8 @@ A-rt  SKIP  lint-recoverable-recipient  no src/
 A-rt  SKIP  lint-context-unused  no src/
 A-rt  SKIP  lint-edge-seed  no src/
 A-rt  SKIP  lint-poll-no-ping  no src/
+A-rt  SKIP  lint-code-link-check  no src/
+A-rt  SKIP  lint-job-submit-in-callback  no src/
 A-rt  SKIP  lint-service-types  no src/
 A-rt  SKIP  lint-driver-scaffold  no src/
 A-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -89,6 +91,8 @@ B-ux  SKIP  lint-recoverable-recipient  no src/
 B-ux  SKIP  lint-context-unused  no src/
 B-ux  SKIP  lint-edge-seed  no src/
 B-ux  SKIP  lint-poll-no-ping  no src/
+B-ux  SKIP  lint-code-link-check  no src/
+B-ux  SKIP  lint-job-submit-in-callback  no src/
 B-ux  SKIP  lint-service-types  no src/
 B-ux  SKIP  lint-driver-scaffold  no src/
 B-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
@@ -139,6 +143,8 @@ C-wb  SKIP  lint-recoverable-recipient  no src/
 C-wb  SKIP  lint-context-unused  no src/
 C-wb  SKIP  lint-edge-seed  no src/
 C-wb  SKIP  lint-poll-no-ping  no src/
+C-wb  SKIP  lint-code-link-check  no src/
+C-wb  SKIP  lint-job-submit-in-callback  no src/
 C-wb  SKIP  lint-service-types  no src/
 C-wb  SKIP  lint-driver-scaffold  no src/
 C-wb  SKIP  lint-wb-external-ord-value  no src/
@@ -188,6 +194,8 @@ D-se  SKIP  lint-recoverable-recipient  no src/
 D-se  SKIP  lint-context-unused  no src/
 D-se  SKIP  lint-edge-seed  no src/
 D-se  SKIP  lint-poll-no-ping  no src/
+D-se  SKIP  lint-code-link-check  no src/
+D-se  SKIP  lint-job-submit-in-callback  no src/
 D-se  SKIP  lint-service-types  no src/
 D-se  SKIP  lint-driver-scaffold  no src/
 D-se  SKIP  lint-se-display  no src/
@@ -235,6 +243,8 @@ E  SKIP  lint-recoverable-recipient  no src/
 E  SKIP  lint-context-unused  no src/
 E  SKIP  lint-edge-seed  no src/
 E  SKIP  lint-poll-no-ping  no src/
+E  SKIP  lint-code-link-check  no src/
+E  SKIP  lint-job-submit-in-callback  no src/
 E  SKIP  lint-service-types  no src/
 E  SKIP  lint-driver-scaffold  no src/
 E  SKIP  lint-subscribe-in-loop  no src/
@@ -257,7 +267,7 @@ E  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 243 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 253 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

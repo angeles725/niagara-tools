@@ -1,0 +1,35 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:6  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:10  A.added() submits a job from an added() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:13  A.removed() submits a job from a removed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.*;
+import javax.baja.job.*;
+public class A extends BComponent {
+  public void changed(Property p, Context cx) {
+    new MyJob().submit(cx);
+  }
+  public void added(Property p, Context cx) {
+    BJob j = new MyJob();
+    j.submit(cx);
+  }
+  public void removed(Property p, BValue old, Context cx) {
+    new BRunnableJob(() -> x()).submit(cx);
+  }
+  public void changed(Foo f) {
+    new MyJob().submit(cx);
+  }
+  public void doRun(Context cx) {
+    var job = new MyJob();
+    this.job.submit(cx);
+  }
+  MyJob field = new MyJob();
+  public void started() { field.submit(cx); }
+}
+class MyJob extends BSimpleJob {
+}
