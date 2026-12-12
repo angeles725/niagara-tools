@@ -65,6 +65,7 @@ func (t *Tools) newCommRun(args *pyjson.Object) (*commRun, error) {
 		return nil, err
 	}
 	r.spyderHardware = boolArg(args, "spyder_hardware", false)
+	r.backupDays = intArg(args, "backup_max_age_days", 0)
 	return r, nil
 }
 

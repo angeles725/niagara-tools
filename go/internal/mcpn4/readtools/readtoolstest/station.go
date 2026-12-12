@@ -31,7 +31,7 @@ type Station struct {
 	Sessions                map[int]bool // open station sessions
 	Configs                 []box.Config // every client made, in order
 	// Trees maps an ORD to the nodes a load of it answers (any depth); an ORD missing here
-	// answers the root with its stationName.
+	// answers the root with its stationName; a nil entry is a component the station does not have.
 	Trees map[string]*pyjson.Object
 	// OrdRoutes answer GET /ord/ (test_bql's FakeOpener): the first route whose Needle the ORD
 	// holds answers Body, or the error of HTTP status Code. OrdCap, when set, is the byte cap
@@ -99,7 +99,7 @@ func (c *client) LoadTree(ord string, depth int, opt box.LoadOptions) (*pyjson.O
 		return nil, &box.Error{Kind: box.KindBox, Msg: "no such session", Channel: box.Channel, Key: "loadSlots"}
 	}
 	if nodes, ok := c.st.Trees[ord]; ok {
-		return nodes, nil
+		return loaded(ord, nodes)
 	}
 	root, name, nodes := pyjson.NewObject(), pyjson.NewObject(), pyjson.NewObject()
 	root.Set("h", opt.Handle)

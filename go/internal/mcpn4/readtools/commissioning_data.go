@@ -137,7 +137,6 @@ const (
 	whyUnresolved      = "%d link(s) below the AlarmService have an unresolved or unseen source: a class not proven linked may be linked by one of them"
 	whyLinkCap         = "the link scan of %s at depth %d loaded %d components, over the cap of %d: narrow the scope or lower link_depth"
 	whyUnsaved         = "the station exposes no unsaved-changes state to a slot read or a query; n4_save_station saves and proves persistence"
-	whyBackup          = "the station exposes no time of its last backup to a slot read or a query; check the backup files on the supervisor or the engineering PC"
 	whyNoClock         = "the nearest expiry cannot be compared with the station date: %s"
 	noteLinks          = "Links are read %d component level(s) below the scope (link_depth). Whether a link's source or target slot exists is not checked: actions and topics are not part of a slot load. A source by handle that is not among the loaded components is outside the scan or gone (source_outside_scan), never judged."
 	noteNaming         = "Names are those of the control points in scope; folders and devices are not read."

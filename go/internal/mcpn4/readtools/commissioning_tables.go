@@ -19,6 +19,8 @@ type commRun struct {
 	expectHistories, expectAlarms  *expectFilter
 	spyderSpec                     []spyderDevice // nil: no spyder_spec given
 	spyderHardware                 bool           // spyder_hardware: add the model_mismatch check
+	backupDays                     int            // backup_max_age_days: 0 not given
+	services                       *pyjson.Object // the Services load of the station section, nil when it failed
 }
 
 // commTable is one query's answer: its rows by column name, whether they were cut, or why the
