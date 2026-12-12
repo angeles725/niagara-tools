@@ -25,6 +25,9 @@ paths are under `niagara-help/versions/4.15.6.20/devguide-clean/` and `niagara-h
   Check: `toolbelt/lint-lexicon-ascii.sh` (FAIL, rule LA9: a key with one dot, an upper-case first letter and a
   suffix other than `displayName`, `icon`, `label`, `accelerator`, `description`). `[ev: issue #986]`
   `[ev: retro client-e-dashboard-live-check Δ16]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/localization.txt:18` "Lexicons are Java properties files"
+  and `localization.txt:42` "the key is the slot name itself" (the bare-slot-name rule). Not documented by Tridium:
+  the Latin-1 read of the file (properties files imply it; the mojibake is measured).
 - **Locale.** Workbench uses its VM locale (OS default or `-locale:<lang>`) for the whole session, whatever station
   user logs in. A browser session uses `User.language`, then `Accept-Language`, then the station VM default
   (devguide `localization.txt:12-14,96-108`). Station code passes the caller's `Context`; a `null` Context means the
@@ -60,6 +63,8 @@ configFail(LEX.getText("workOrderService.badStatusCode", cx, statusCode));
   apostrophe in an entry read with arguments. [CERT] `V/util/LexiconModule.java:107-113`.
   Check: `toolbelt/lint-lexicon-apostrophe.sh` (WARN: a value with a `{n}` argument and a single `'`; a value without
   arguments is not judged). `[ev: corpus B1236 §1236.4]` `[ev: retro course-coverage Δ26]`
+  Not documented by Tridium: the `MessageFormat` handling of a lexicon value (`localization.txt` never names it); the
+  rule rests on the `LexiconModule` source above.
 - **Exceptions.** Throw `new LocalizableRuntimeException("<module>", "<key>", new Object[] { … })` (checked:
   `LocalizableException`). Its `getMessage()` was formatted at construction with a `null` Context (VM locale); show it
   to a user with `toString(cx)`. A missing key renders as `<key> {args}`. [CERT]

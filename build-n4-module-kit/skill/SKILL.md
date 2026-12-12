@@ -184,7 +184,10 @@ tuning policy); a non-null `fallback` with a linked `in16` on a prioritized BACn
 1. **Orient guard (FIRST):** run `$KIT/toolbelt/orient-guard.sh <module-root>` — asserts that the module root is under
    the sole legal build prefix `$HOME/modulos_niagara_n4/Cliente/`; exit 1 = unauthorized location, stop; exit 0 =
    proceed. Set `BUILD_N4_CLIENTE_OVERRIDE=1` only for an explicitly authorized exceptional path.
-   `[ev: retro module-worktree-location-retro]`
+   `[ev: retro module-worktree-location-retro]` Then check this launcher is current: from the niagara-tools checkout run
+   `scripts/check-skill-drift.sh --skill build-n4-module --all` (read-only). A `FAIL  skill-drift` row says it differs
+   from the tracked copy: fix it with `scripts/install-skill.sh --skill build-n4-module --harness all --force` and start
+   a new session. The post-merge and post-checkout hooks print that line after a pull; silence means current.
 1a. Orient from `$KIT/toolbelt/kit-state.sh build-state` (BUILD-LOOP §0.a; it prints the generated `BUILD-STATE.md`,
 which is not committed — never trust a local copy you did not just regenerate) — state the module's one-line leave-off;
 then read `METHODOLOGY.md` + `BUILD-LOOP.md` + the type guide; skim `$KIT/corpus-index.md` for the P0 blocks of the
