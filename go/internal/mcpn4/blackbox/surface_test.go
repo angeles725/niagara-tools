@@ -58,4 +58,5 @@ var readTools = []string{
 	"n4_list_templates", "n4_poll", "n4_subscribe_point", "n4_audit_trail_health",
 	"n4_no_audit_slots",
 	"n4_log_summary",
+	"n4_export_audit",
 }

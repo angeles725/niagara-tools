@@ -1,6 +1,8 @@
 package readtools
 
 import (
+	"slices"
+
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -43,6 +45,12 @@ func auditList(out *pyjson.Object) []any {
 // auditRead is the read of n4_read_audit without its record of the call: the commissioning report
 // asks it for its own questions and records only itself (#1233).
 func (t *Tools) auditRead(args *pyjson.Object) (*pyjson.Object, error) {
+	if strArg(args, "history", "audit") == "security" { // #1197
+		return t.securityRead(args)
+	}
+	if op := strArg(args, "operation", ""); slices.Contains(bql.SecurityOnlyOperations, op) {
+		return nil, toolError(msgSecurityAuditOp, op)
+	}
 	where, err := bql.AuditWhere(bql.AuditFilter{Target: strArg(args, "target", ""),
 		TargetGlob: strArg(args, "target_glob", ""), Slot: strArg(args, "slot", ""),
 		User: strArg(args, "user", ""), Operation: strArg(args, "operation", "")})
