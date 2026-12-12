@@ -35,12 +35,13 @@ type healthQuery struct {
 	section, query string
 	enabled        bool // the query also selects enabled
 	proxy          bool // the query also selects the type of the proxy extension
+	policy         bool // the query also selects the tuning policy name of the proxy extension
 }
 
 var healthQueries = []healthQuery{
-	{"networks", "select slotPath, name, type, status.bits, enabled from driver:DeviceNetwork", true, false},
-	{"devices", "select slotPath, name, type, status.bits, enabled from driver:Device", true, false},
-	{"points", "select slotPath, name, type, status.bits, proxyExt.type from control:ControlPoint", false, true},
+	{"networks", "select slotPath, name, type, status.bits, enabled from driver:DeviceNetwork", true, false, false},
+	{"devices", "select slotPath, name, type, status.bits, enabled from driver:Device", true, false, false},
+	{"points", "select slotPath, name, type, status.bits, proxyExt.type from control:ControlPoint", false, true, false},
 }
 
 // The columns of a health query by position: the inventory's, then the status bits and enabled.
