@@ -12,7 +12,9 @@ import (
 // recipient audit (alarm_recipient_audit.go, PR #788): only the slots of userSafeSlots are read
 // for their value; email and cellPhoneNumber show only "<set>" or ""; every other slot (the
 // authenticator and its password hash, permissions, any vendor or dynamic slot) is never read
-// for its value and is only named in masked_slots.
+// for its value and is only named in masked_slots. The two exceptions are read apart
+// (users_policy.go): the authenticator's passwordConfig expiration and forceResetAtNextLogin, and
+// autoLogoffSettings and allowConcurrentSessions.
 
 // userSafeSlots are the BUser properties whose value the audit reads, with the value a load
 // omits at the type default (BUser.java:199-240, 4.14.0.162): fullName "", enabled true,
@@ -62,6 +64,7 @@ func readUserSlots(kids *pyjson.Object) userSlots {
 					out.contact.Set(c[1], maskedSet)
 				}
 			}
+		case userSessionSlots[name]: // read apart, by users_policy.go
 		default:
 			out.masked = append(out.masked, name)
 		}

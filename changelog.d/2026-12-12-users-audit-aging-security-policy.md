@@ -1,0 +1,3 @@
+### Added
+
+- `n4_users_audit` reads each user's password aging and sessions: `password_aging` (`expiration`, `never_expires`, `force_reset_at_next_login`, from the authenticator's `passwordConfig`) and `sessions` (`autoLogoffSettings` and `allowConcurrentSessions`), with the flags `password_never_expires` and `auto_logoff_off`; every other authenticator slot stays unread and masked. New read-only tool `n4_security_policy` returns the UserService lock-out and default auto-logoff slots and each authentication scheme's `globalPasswordConfiguration`, each value beside its type default with `is_default` (a scheme without one is listed with a note). Slot paths come from the 4.14.0.162 classes and are unverified on a live station (issue #1193).
