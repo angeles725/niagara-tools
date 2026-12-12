@@ -19,7 +19,9 @@ func backupPlan(d *saveData, args *pyjson.Object) ([]any, error) {
 	}
 	if d.home == "" {
 		return nil, plan.ToolError("backup needs --station-home " + d.station + "=<station directory>: the backup zips that " +
-			"directory after the save; without it, use Workbench's Backup Station (platform or Fox)")
+			"directory after the save; without it, copy a station the platform daemon manages with " +
+			"build-n4-module-kit/toolbelt/station-pull.sh --station " + d.station + " --dest <empty dir> (every file " +
+			"CRC-checked), or use Workbench's Backup Station (platform or Fox) for a station the daemon does not manage")
 	}
 	if d.w.StateDir == "" {
 		return nil, plan.ToolError("backup needs the server's state dir (--state-dir)")

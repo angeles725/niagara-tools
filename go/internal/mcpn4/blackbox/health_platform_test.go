@@ -200,12 +200,15 @@ func TestStationHealthCPUUnmeasuredIsNullWithANote(t *testing.T) {
 	r, _ := pfRig(t, licRecorded(t))
 	pfDropCPU(r.Station)
 	out := r.Srv.OK("n4_station_health", Args{"platform": true})
-	if note, _ := shxSection(t, out, "system")["cpu_note"].(string); !strings.Contains(note, "-1") {
+	// #1185: the note says what was observed (the first reading after a start can be -1), not a
+	// cause the code reading does not support (a subscription).
+	if note, _ := shxSection(t, out, "system")["cpu_note"].(string); !strings.Contains(note, "-1") ||
+		!strings.Contains(note, "the first reading after a station start can be -1") || strings.Contains(note, "subscri") {
 		t.Errorf("system cpu_note = %q", note)
 	}
 	p := shxSection(t, out, "platform")
 	note, _ := p["cpu_note"].(string)
-	if v, present := p["cpu"]; !present || v != nil || !strings.Contains(note, "poll") || p["memory"] == nil {
+	if v, present := p["cpu"]; !present || v != nil || !strings.Contains(note, "-1") || strings.Contains(note, "subscri") || p["memory"] == nil {
 		t.Errorf("cpu = %v, note %q, memory %v", v, note, p["memory"])
 	}
 }

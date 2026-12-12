@@ -10,12 +10,12 @@ import (
 
 // healthSystem is the system section: the SystemService slots of systemSlots as n4_read_slots
 // decodes them (whole numbers as numbers), plus memory_used_percent when both memory slots are
-// numbers. The memory values are the station's, in the unit it reports them.
+// numbers. The memory values are the station's, in kilobytes (the platform classes store
+// bytes / 1024, BSystemPlatformServiceWin32:67-68, 4.14.0.162).
 //
-// The CPU usage slots are refreshed by the service's poll, which runs when the service is
-// subscribed (BPlatformService.subscribed); until then they hold -1, their declared default,
-// and a load leaves them out. A load subscribes the service, so when they are missing or -1
-// the service is loaded once more; still unread, the section carries cpu_note.
+// The CPU usage slots hold -1, their declared default, and a load leaves them out; the first
+// reading after a station start can be -1. When they are missing or -1 the service is loaded
+// once more; still unread, the section carries cpu_note.
 func (t *Tools) healthSystem() (*pyjson.Object, error) {
 	nodes, _, err := t.timedLoad(systemServiceOrd, 2)
 	if err != nil {

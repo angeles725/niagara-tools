@@ -1,0 +1,3 @@
+### Changed — `n4_save_station` backup refusal names `station-pull.sh` before Workbench
+
+- `n4_save_station` with `backup: true` and no `--station-home` refused with "use Workbench's Backup Station (platform or Fox)", which pointed away from the scripted route the kit has shipped since #1169. The refusal (raised in the dry run, before any token or station call) now reads "... without it, copy a station the platform daemon manages with `build-n4-module-kit/toolbelt/station-pull.sh --station <name> --dest <empty dir>` (every file CRC-checked), or use Workbench's Backup Station (platform or Fox) for a station the daemon does not manage". The tool description, `mcp-n4-kit/README.md` and `skill/SKILL.md` say the same. A test pins the whole refusal text (#1180).
