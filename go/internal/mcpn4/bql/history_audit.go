@@ -11,14 +11,22 @@ import (
 // value as a field (ScriptFields.introspect), so encodeToString reads the machine form, not
 // the localized display text.
 
-// HistoriesAuditExtQuery reads each history extension, by position: slot path, type, enabled,
+// HistoriesAuditExtQueryBase reads each history extension, by position: slot path, type, enabled,
 // history id, capacity (BCapacity "1:1000"), full policy ("roll" or "stop"), collection
 // interval (BCollectionInterval "false:300000", "true:0" for COV), the last record time and the
 // historyName pattern (BFormat "%parent.name%"; n4_histories_audit pending_rename, #1294).
-const HistoriesAuditExtQuery = "select slotPath, type, enabled, historyConfig.id, " +
+const HistoriesAuditExtQueryBase = "select slotPath, type, enabled, historyConfig.id, " +
 	"historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, " +
 	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, " +
 	"historyName.encodeToString from history:HistoryExt"
+
+// HistoriesAuditExtQuery is HistoriesAuditExtQueryBase with the changeTolerance of a numeric COV
+// extension as a tenth column (n4_histories_audit storage, #1191; its text on the other extension
+// types is not verified live). A station that refuses it is asked the base query again.
+const HistoriesAuditExtQuery = "select slotPath, type, enabled, historyConfig.id, " +
+	"historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, " +
+	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, " +
+	"historyName.encodeToString, changeTolerance.encodeToString from history:HistoryExt"
 
 // HistoriesAuditPointQuery reads the slot path of each control point.
 const HistoriesAuditPointQuery = "select slotPath from control:ControlPoint"

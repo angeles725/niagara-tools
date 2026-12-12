@@ -18,6 +18,7 @@ import (
 type histExt struct {
 	path, typ, id, capacity, policy, interval, last string
 	pattern                                         string // the historyName pattern, as the station wrote it
+	tolerance                                       string // changeTolerance, as the station wrote it; "" when not answered
 	enabled                                         any    // true, false or nil (not answered)
 }
 

@@ -47,6 +47,7 @@ type haRun struct {
 	start              float64              // the clock when the audit began (progress lines)
 	pool               haProgress           // the pooled stage running (histories_audit_progress.go)
 	orphans            haOrphans            // the orphaned check (histories_audit_orphans.go)
+	storage            haStorage            // the storage head-room (histories_audit_storage.go)
 }
 
 // HistoriesAudit is n4_histories_audit.
@@ -74,6 +75,9 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 			staleMin: staleMin,
 			warn:     floatArg(args, "capacity_warn", haDefaultCapacityWarn), now: bql.Now()}}
 	r.flatArgs(args)
+	if err := r.storageArgs(args); err != nil {
+		return nil, err
+	}
 	start := t.Ctx.Clock()
 	r.start = start
 	exts, err := r.readExts()
@@ -90,6 +94,9 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 		points, r.servicesExcluded = withoutServices(points)
 	}
 	r.classify(points, exts)
+	if err := r.storageHost(); err != nil {
+		return nil, err
+	}
 	r.stage("counts")
 	if err := r.orphanCheck(exts); err != nil {
 		return nil, err
@@ -107,18 +114,13 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 
 // readExts reads the history extensions below the scope; a failed read fails the call.
 func (r *haRun) readExts() ([]histExt, error) {
-	r.requests++
-	columns, raw, cut, _, err := r.t.query(r.scope, bql.HistoriesAuditExtQuery, r.maxHistories, r.timeout)
-	var rows []*pyjson.Object
-	if err == nil {
-		rows, err = bql.ByPosition(columns, raw, haExtFields)
-	}
+	columns, raw, rows, cut, query, err := r.extSelect()
 	if err != nil {
 		section, err := r.t.sectionError(err)
 		if err != nil {
 			return nil, err
 		}
-		return nil, toolError(haExtFailed, bql.HistoriesAuditExtQuery, lookup(section, "error"))
+		return nil, toolError(haExtFailed, query, lookup(section, "error"))
 	}
 	if r.extCut = cut; cut {
 		r.notes = append(r.notes, fmt.Sprintf(haCutRows, len(rows)))
@@ -130,6 +132,7 @@ func (r *haRun) readExts() ([]histExt, error) {
 			capacity: cellText(row, "capacity"), policy: cellText(row, "policy"),
 			interval: cellText(row, "interval"), last: cellText(row, "last"), pattern: strings.TrimSpace(cellText(row, "pattern"))})
 	}
+	r.readTolerances(columns, raw, exts)
 	return exts, nil
 }
 

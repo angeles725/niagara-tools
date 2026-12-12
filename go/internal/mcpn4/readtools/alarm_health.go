@@ -81,6 +81,11 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 		lists.Set(l.name, l.items)
 	}
+	dbOut := pyjson.NewObject()
+	ms3, err := t.alarmDb(dbOut, timeout)
+	if err != nil {
+		return nil, err
+	}
 	t.recordRead("n4_alarm_health", "", args, len(windowRows)+len(openRows))
 	out := obj("window", window, "window_where", windowWhere, "open_where", bql.AlarmOpenClause,
 		"chatter_threshold", chatter, "unacked_days", days, "top", top)
@@ -91,6 +96,9 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	out.Set("counts", obj("records_in_window", len(windowRows), "sources_in_window", len(tallies),
 		"chattering", len(chattering), "open_records", len(openRows), "offnormal", len(offnormal),
 		"unacked_older", len(unacked), "unreadable_alarm_times", unreadable))
+	for _, k := range dbOut.Keys() {
+		out.Set(k, lookup(dbOut, k))
+	}
 	var notes []any
 	if len(cut) > 0 {
 		notes = append(notes, fmt.Sprintf(msgHealthCut, top, strings.Join(cut, ", ")))
@@ -108,7 +116,7 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		out.Set("truncated_note", notes)
 	}
 	out.Set("now", now.UTC().Format(windowSent))
-	out.Set("elapsed_ms", ms1+ms2)
+	out.Set("elapsed_ms", ms1+ms2+ms3)
 	return out, nil
 }
 

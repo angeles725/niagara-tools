@@ -50,6 +50,7 @@ func (r *haRun) classify(points []string, exts []histExt) {
 		toCount = append(toCount, e)
 	}
 	r.nearCapacity(toCount, add)
+	r.storageCheck(exts)
 	r.lists["colliding_ids"] = collidingIds(exts)
 	r.pendingRenames(exts)
 }
@@ -124,6 +125,7 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 		out.Set("no_history_note", r.noHistoryNote)
 	}
 	out.Set("counts", counts)
+	r.storageReply(out)
 	r.orphanReply(out, counts)
 	if len(r.lists["pending_rename"]) > 0 {
 		out.Set("pending_rename_note", haPendingNote)
