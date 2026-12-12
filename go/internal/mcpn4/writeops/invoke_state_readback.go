@@ -43,10 +43,11 @@ func expectFor(action string, value any) stateExpect {
 }
 
 // stateReadWait is the pause between reads while out has not reached the state (the station
-// recomputes out on its engine thread after the action returns); stateReadTries bounds them.
+// recomputes out on its engine thread after the action returns); stateReadBudget bounds the time they
+// go on (#1461: one live run in three read the point before the override applied, within a second).
 var stateReadWait = 250 * time.Millisecond
 
-const stateReadTries = 4
+var stateReadBudget = 2 * time.Second
 
 // stateReadback reads out and its activeLevel after a state action and compares them with the state
 // the action sets: verified, mismatch, or unverified when out or its level cannot be read.
@@ -56,7 +57,8 @@ func stateReadback(c plan.Client, args *pyjson.Object, d stateExpect, reply any)
 	var observed any
 	var exp expiryReading
 	verdict := "unverified"
-	for i := 0; i < stateReadTries; i++ {
+	deadline := time.Now().Add(stateReadBudget)
+	for {
 		_, nodes, err := plan.Handle(c, str(args, "ord"), 2)
 		if err != nil {
 			break
@@ -67,7 +69,7 @@ func stateReadback(c plan.Client, args *pyjson.Object, d stateExpect, reply any)
 		}
 		exp = readExpiry(nodes)
 		observed, verdict = out, expiryVerdict(d, stateVerdict(d, out), exp)
-		if verdict != "mismatch" {
+		if verdict != "mismatch" || stateReadWait <= 0 || !time.Now().Add(stateReadWait).Before(deadline) {
 			break
 		}
 		time.Sleep(stateReadWait)
