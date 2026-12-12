@@ -176,13 +176,30 @@ Declare a parameter and/or return type on the annotation:
     defaultValue = "new BAlarmRecord()",   // REQUIRED whenever parameterType is set
     returnType = "BBoolean")
 public BBoolean ackAlarm(BAlarmRecord r) { return (BBoolean) invoke(ackAlarm, r, null); }
-public BBoolean doAckAlarm(BAlarmRecord r) { ... }
+public BBoolean doAckAlarm(BAlarmRecord r) {
+    // If you clamp, round or default r here, report the APPLIED value (a status slot or your own audit record):
+    // the station's Invoked record holds r as the caller sent it.
+    ...
+}
 ```
 
 - `parameterType` / `returnType` are ORD type spec strings (`"baja:RelTime"`, `"BAlarmRecord"`).
 - **`defaultValue` is mandatory when `parameterType` is present** — omit it and slot-o-matic
   errors at build. A `BStruct` parameter renders in Workbench as a multi-field argument dialog [INFER].
 [ev: devguide `slot-o-matic.txt`; code alarm-rt BArchiveAlarmProvider ackAlarm BAlarmRecord BBoolean]
+
+**The `Invoked` record holds the argument as sent, not as applied.** Its value is the text of the argument the caller
+sent, `arg.toString(cx)` [CERT] (`V=organized/baja/baja/vineflower`:
+`V/com/tridium/sys/schema/ComponentSlotMap.java:1366`,
+`V/com/tridium/sys/schema/ComplexSlotMap.java:1719-1731`), so an action that clamps, rounds or defaults its argument
+is recorded with the value before the change. Live case (a lab station, 4.14.0.162, 2026-11-30) `[CERT-live]`: an
+override invoked with duration 0 was recorded as `permanent`, because the argument prints that for a zero duration,
+and the station ended it after 60 s, because the handler replaces a zero or too long duration with the maximum
+afterwards [CERT] (`C=organized/docSource/docSource-doc/extracted/control-rt/javax/baja/control`:
+`C/util/BOverride.java:131-136`, `C/WritableSupport.java:223-233`). An action that rewrites its argument therefore
+reports the applied value itself, in its own audit record (`types/logic.md`, the audit recipe) or in a read-only
+status slot, or gives the argument type a `toString(Context)` that cannot mislead. `[ev: corpus B1477 §1477.2]`
+`[ev: corpus B1477 §1477.6]` No lint checks this yet; a lint that finds clamped arguments is not built.
 
 ## 5 · Actions vs `@NiagaraTopic`
 

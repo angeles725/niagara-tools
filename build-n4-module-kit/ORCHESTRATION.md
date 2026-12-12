@@ -70,6 +70,14 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
    `BUILD-LOOP.md` §4.c) and its HMI field with it. A cached page still shows the old field and the operator
    keeps tuning a value the code ignores (a live slot kept a 10 min delay that nothing read).
    `[ev: issue #865]` (retro R1 ΔB1)
+8. For a custom alarm recipient: answer the seven items of `types/driver-authoring.md` § 7.5.1 (deliver off the
+   alarm thread, retry and mark only what was sent, report a failed delivery). `[ev: issue #1239]`
+9. For an automatic change or an action whose argument is normalized: answer `types/logic.md` (an automatic change
+   writes its own audit record) and `types/actions.md` § 4 (the `Invoked` record holds the argument as sent).
+   `[ev: issue #1241]`
+10. For code that reads or writes NiagaraNetwork proxy points: answer the five items of `types/driver-authoring.md`
+    § 5 "Consuming NiagaraNetwork points" (read, ping and history timing, write replay, socket factory).
+    `[ev: issue #1245]`
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 
 ### 3.c Writer prompt template — fixed clauses
