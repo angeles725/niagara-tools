@@ -13,7 +13,7 @@ import (
 )
 
 func TestTheChannelAllowListIsExactlyTheAuditedOps(t *testing.T) {
-	want := map[string][]string{"alarm": {"ackAlarms"}, "history": {"deleteHistories"}}
+	want := map[string][]string{"alarm": {"ackAlarms", "addNoteToAlarms", "forceClear"}, "history": {"deleteHistories"}}
 	if !reflect.DeepEqual(plan.ChannelAllowList, want) {
 		t.Errorf("allow-list %v, want %v", plan.ChannelAllowList, want)
 	}

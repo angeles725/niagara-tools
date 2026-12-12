@@ -1106,9 +1106,9 @@ again (nothing left); an undefined tag in an installed namespace is refused.
 
 Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
-`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, plus the destructive class
+`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
-`n4_save_station`, `n4_ack_alarm`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
+`n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
 restores it) and `n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
 
 ```
@@ -1799,7 +1799,7 @@ Destructive tools use the same pipeline:
   the station sets the acking user, ackTime and ackState `ackPending`, updates the alarm
   database and routes the ack). The plan's op is `{channel: "alarm", key: "ackAlarms",
   body}`, journaled like any op; the engine sends only the channel ops of its allow-list
-  (`alarm` `ackAlarms`, `history` `deleteHistories`) and refuses any other before sending. The dry run reads the records with
+  (`alarm` `ackAlarms`, `addNoteToAlarms` and `forceClear`, `history` `deleteHistories`) and refuses any other before sending. The dry run reads the records with
   `alarm:|bql:select uuid, ackState, user, source where (uuid = '<u>' or ...)` and the same with
   `ackState = 'unacked' and` (the state compared by its tag, never by localized text), and
   refuses, naming them, a uuid with no record, a record whose source is outside the write
@@ -1837,6 +1837,60 @@ Destructive tools use the same pipeline:
   exact arguments) and never runs the selection again: an alarm raised after the dry run is
   left alone, and an execution without its dry run is refused. A selection that matches
   nothing answers `{dry_run: true, selection, note}` with no token.
+
+- `n4_alarm_note(uuids, notes)` adds one note to each of 1 to 100 alarm records by uuid (as
+  `n4_read_alarms` returns them) with one call on the alarm channel: `addNoteToAlarms` with body
+  `{ids: [<uuid>...], notes, a: false}`, the body the stock client's `AlarmSpace.addNoteToAlarms` sends
+  (bajaScript `AlarmSpace.js:301-306`, `comm.js:1202-1205`). Station side (box-rt `BAlarmChannel`
+  `addNoteToAlarms`, decompiled 4.14.0.162, lines 649-681): for each record it puts `## <time> - <user> ##`, a
+  newline, the note and a blank line before the `notes` key of the record's alarmData (newest first; the live
+  station shows `notes=## <date> - API ##<text>`), then routes the record to its recipients and its source again
+  (`routeAlarm`, `doRouteToSource`), so a console or email recipient may see the record once more. An empty note is
+  silently skipped by the station, so `notes` must be a non-empty string of at most 1000 characters. The dry run
+  reads `select uuid, source, alarmData.notes` for the records and refuses, naming them, a uuid with no record and a
+  record whose source is outside the write scope or not a slot path (the `n4_ack_alarm` rules); a malformed,
+  repeated, empty or more-than-100 uuid list is refused before any read. It needs operatorWrite on each record's
+  alarm class; a class the user may not write is named in `observed.permission_failed_classes` (the station skips
+  it) and makes the verdict `mismatch`. The read-back re-reads `alarmData.notes`: `verified` when every record holds the
+  note once more than before the call (the CSV read drops newlines, so a multi-line note is compared without them),
+  `mismatch` when one does not. A note cannot be removed: the plan has no inverse and `n4_rollback` cannot reverse
+  it. It needs at least one `--write-scope`. To send a new alarm class to a recipient (console, email) use the link
+  recipe in the alarm-class paragraph above ("Creating an alarm class has no dedicated tool": `n4_create_link` from
+  the class's `alarm` topic to the recipient's `routeAlarm`, once per console or email recipient). The argument encoding is read from source and not yet proven live: run the sequence in the
+  changelog before relying on it. [ev: retro lab-415-alarms-and-kit-module Δ8]
+- `n4_alarm_force_clear(uuids)` force-clears 1 to 100 alarm records by uuid with one call on the alarm channel:
+  `forceClear` with body `{ids: [<uuid>...]}` (`comm.js:1216-1219`). Station side (`BAlarmChannel.forceClear`, lines
+  683-715): the call needs adminWrite, not operatorWrite, on each record's alarm class (`process`, lines 927-930);
+  each record is set to sourceState `normal` and ackState `acked`, gets the alarmData key `forceCleared` = the
+  connected user, an ackTime and a normalTime when it had none and a new lastUpdate, is routed (the alarm
+  database updates the same record: it is kept, now closed) and sent to its source, and the station audits it
+  (`doAuditForceClear`). The source component is not touched: a condition that still holds raises a new alarm. The
+  dry run reads `select uuid, source, sourceState.encodeToString, ackState.encodeToString, alarmData.forceCleared`
+  (the tags, never localized text) and refuses, naming them, a uuid with no record, a source outside the write scope
+  or not a slot path, and a record already normal and acked (nothing to clear). The read-back re-reads the records:
+  `verified` when each is normal and acked and the station named no refused class
+  (`observed.permission_failed_classes`; `observed.records[].force_cleared_by` shows the marker); `mismatch` when
+  one is not, or is gone (the station keeps the record). A force clear cannot be undone: no inverse, and the tool is in
+  the destructive class (`destructiveHint`; `n4call` needs `--allow-destructive`). The encoding is source-derived
+  and not yet proven live. [ev: retro lab-415-alarms-and-kit-module Δ8]
+- `n4_alarm_ext_enable(ords, enabled)` enables or disables the toOffnormal transition of 1 to 50 alarm extensions
+  in one call of the AlarmService action `enableToOffnormal` (`enabled: true`) or `disableToOffnormal` (`false`),
+  both hidden actions taking a `BVector` of `BOrd`s and returning a job's ORD (alarm-rt `BAlarmService.java:118-129`,
+  `252-258`; box `invokeAction` reaches them like any action). The argument is a `baja:Vector` whose properties
+  `o0`, `o1`, ... are `baja:Ord` values `station:|slot:/path`, as the Workbench Alarm Extension Manager builds it
+  (alarm-wb `BAlarmExtManager.java:218-258`); the op is `{ssc: invokeAction, arg: {h: <AlarmService handle>,
+  a: <action>, b: <vector>}}`. The station runs a background `BAlarmExtStatusJob` (`BAlarmService.java:666-672`,
+  `BAlarmExtStatusJob.java:63-81`): for each ORD it resolves the extension and sets `alarmEnable` to its bits with
+  bit 1 (toOffnormal, `BAlarmTransitionBits.java:72`) set or cleared; an ORD that fails is logged in the job and the
+  others go on. Disabling also returns an extension in offnormal to normal (`BAlarmSourceExt.java:761`). Every ORD is
+  under the write scope (the AlarmService itself is not written, only the extensions named); the dry run loads each
+  one, refuses an ORD that cannot be loaded or whose type the registry says is no `alarm:AlarmSourceExt`, leaves out
+  of the call the extensions that already have the wanted state (named in a note; when none changes the dry run says so
+  and issues no token) and reads each `alarmEnable` (hex mask, a slot left out is at its default `f`). The read-back
+  polls each `alarmEnable` until every toOffnormal bit is as wanted or the poll timeout (the save's, 30 s) passes:
+  `verified` or `mismatch` with `observed.not_as_requested`. The inverse is the opposite call on the extensions
+  that changed; `n4_rollback` replays only sync ops, so undo it by calling the tool with the opposite `enabled` on the
+  same ords. The encoding is source-derived and not yet proven live. [ev: retro lab-415-alarms-and-kit-module Δ8]
 
 - `n4_remove_history(history_id, acknowledge_data_loss, allow_enabled_extension?)` deletes one
   history and every record in it through the station's history channel (`deleteHistories`,
@@ -2225,7 +2279,7 @@ with `dry_run=true` and, only when `--execute` is given, executed with the `conf
 that dry run returned. Without `--execute` every write is a dry run only (`--dry-run-only` says
 so explicitly and excludes `--execute`), so a flag lost on the way to n4call never executes a
 write. A destructive write (`n4_remove_component`, `n4_rollback`, `n4_save_station`,
-`n4_ack_alarm`, `n4_set_tags`, `n4_set_schedule`, `n4_invoke_action`: the server's `destructiveHint`) executes only when the run has
+`n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_tags`, `n4_set_schedule`, `n4_invoke_action`: the server's `destructiveHint`) executes only when the run has
 `--execute` and `--allow-destructive` AND its own line carries `"execute": true`
 (`{"tool": "n4_remove_component", "write": true, "execute": true, "args": {...}}`); a run with
 `--execute` that misses either is refused with exit 2 before the server starts, naming the line.
