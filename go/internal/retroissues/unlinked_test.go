@@ -66,9 +66,10 @@ func TestCheckUnlinkedPassesWhenEveryRowIsLinkedOrResolved(t *testing.T) {
 	}
 }
 
-// The rule: `all` (or no retro at all) checks the retros whose review-status is pending; folded ones are history the
-// fold audit owns. A retro named on the command line is checked whatever its status.
-func TestCheckUnlinkedAllChecksOnlyPendingRetros(t *testing.T) {
+// The rule: `all` (or no retro at all) checks the retros whose review-status is pending, and the open-marked rows of the
+// folded ones (folded_test.go); the other rows of a folded retro are history the fold audit owns. A retro named on the
+// command line is checked whatever its status, with the same folded rule.
+func TestCheckUnlinkedAllChecksPendingAndFoldedOpenRows(t *testing.T) {
 	e := offline(t)
 	e.kitRetro("2026-02-01-oldfolded.md", retroWith("folded", rowOpen))
 	e.kitRetro("2026-02-02-nowpending.md", retroWith("pending", rowOpenMCP))
@@ -77,20 +78,25 @@ func TestCheckUnlinkedAllChecksOnlyPendingRetros(t *testing.T) {
 	for _, args := range [][]string{{"--check-unlinked"}, {"--check-unlinked", "all"}} {
 		code, out, _ := e.run(args...)
 		if code != 1 || !strings.Contains(out, "unlinked: retro nowpending Δ5") || strings.Contains(out, "oldfolded") ||
-			!strings.Contains(out, "1 unlinked kit delta rows in 2 retros") {
+			!strings.Contains(out, "1 unlinked kit delta rows in 3 retros") {
 			t.Errorf("%q: exit %d\n%s", args, code, out)
 		}
 	}
 	code, out, _ := e.run("--check-unlinked", filepath.Join(e.kit, "retros", "2026-02-01-oldfolded.md"))
-	if code != 1 || !strings.Contains(out, "unlinked: retro oldfolded Δ4") {
+	if code != 0 || strings.Contains(out, "unlinked: retro") {
+		t.Errorf("a plain row of a folded retro is history, even when the retro is named: exit %d\n%s", code, out)
+	}
+	e.kitRetro("2026-02-04-namedpending.md", retroWith("pending", rowOpen))
+	code, out, _ = e.run("--check-unlinked", filepath.Join(e.kit, "retros", "2026-02-04-namedpending.md"))
+	if code != 1 || !strings.Contains(out, "unlinked: retro namedpending Δ4") {
 		t.Errorf("a retro named on the command line is checked whatever its status: exit %d\n%s", code, out)
 	}
 }
 
-func TestCheckUnlinkedOnlyFoldedRetrosPasses(t *testing.T) {
+func TestCheckUnlinkedOnlyFoldedHistoryRetrosPasses(t *testing.T) {
 	e := offline(t)
 	e.kitRetro("2026-02-01-oldfolded.md", retroWith("folded", rowOpen))
-	if code, out, _ := e.run("--check-unlinked", "all"); code != 0 || !strings.Contains(out, "0 unlinked kit delta rows in 0 retros") {
+	if code, out, _ := e.run("--check-unlinked", "all"); code != 0 || !strings.Contains(out, "0 unlinked kit delta rows in 1 retros") {
 		t.Errorf("exit %d\n%s", code, out)
 	}
 }

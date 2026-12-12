@@ -403,10 +403,15 @@ build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked [<retro.md>...|all
 - **The CI lock.** `retro-issues.sh --check-unlinked all` needs no `gh` and no denylist and runs in the `lint-sweeps`
   job: it lists every kit delta row (the rows the filer would file: same area selection) that has no trailing `#N` and
   is not `APPLIED`/`DISMISSED`, and exits 1 when any. `all` (the default) checks the retros under
-  `build-n4-module-kit/retros/` whose `review-status` is `pending`: a `folded` retro is history whose deltas the fold
-  audit already cites or defers, so the 470+ folded retros never turn main red. A retro named on the command line is
-  checked whatever its status. To clear a failure, run `--apply --write-back` on the retro where `gh` is set up, or mark
-  the row `APPLIED`/`DISMISSED`.
+  `build-n4-module-kit/retros/` and `mcp-n4-kit/retros/` whose `review-status` is `pending`: a `folded` retro is
+  history whose deltas the fold audit already cites or defers, so the 470+ folded retros never turn main red (only
+  their open rows count, see below). A retro named on the command line is checked whatever its status. To clear a
+  failure, run `--apply --write-back` on the retro where `gh` is set up, or mark the row `APPLIED`/`DISMISSED`.
+
+- **Folded retros: only the open rows.** The filer and `--check-unlinked` skip every row of a `folded` retro (counted
+  as `skipped (history)`, never filed) except the rows whose delta cell starts with `OPEN`, `DEFERRED` or `PARTLY
+  APPLIED` (bold allowed): those deltas are still open, so they are filed and checked like the rows of a pending retro,
+  and `--check-unlinked all` fails until each ends in `#N`. This holds for a folded retro named on the command line too.
 
 - **Which rows.** The rows of a retro's delta table (`## Proposed kit deltas`, `## Deltas`, ...) whose target is
   `mcp-n4` or `build-n4-module`: an explicit name (`mcp-n4`, `n4_*` tool, `build-n4-module`) wins, then the kit words
