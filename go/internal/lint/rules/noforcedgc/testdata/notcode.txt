@@ -1,0 +1,28 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A {
+  // System.gc();
+  /* Runtime.getRuntime().gc(); */
+  /**
+   * Calls System.gc() never; Runtime.gc() neither.
+   */
+  String s = "System.gc()";
+  String t = "Runtime.getRuntime().gc() \" System.gc()";
+  char c = 'x';
+  String u = """
+      System.gc();
+      """;
+  void f(Object o) {
+    MySystem.gc();
+    System.gcCount();
+    System.gc(1);
+    int n = System.gc;
+    rt.gc();
+    o.System.gc2();
+  }
+}

@@ -1,0 +1,30 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-no-forced-gc  @DIR@/src/A.java:8  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/src/A.java:10  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/src/A.java:13  Runtime.getRuntime().gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/src/A.java:15  Runtime.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/src/A.java:17  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+-- stderr --
+-- src/A.java --
+class A {
+  void ok() {
+    // gc-ok: the lab console verb, never on a live plant
+    System.gc();
+    // gc-ok: measured heap test, run once at install
+    Runtime.getRuntime().gc();
+    // gc-ok:
+    System.gc();
+    // gc-ok:   
+    System.gc();
+    // gc-ok: two lines up
+
+    Runtime.getRuntime().gc();
+    int x = 1; // gc-ok: trails code, not a marker line
+    Runtime.gc();
+    /* gc-ok: a block comment is not the marker */
+    System.gc();
+  }
+}

@@ -27,6 +27,7 @@ A-rt  SKIP  lint-slot-default-type  no src/
 A-rt  SKIP  lint-property-accessors  no src/
 A-rt  SKIP  lint-lifecycle-guard  no src/
 A-rt  SKIP  lint-intrinsic-lock  no src/
+A-rt  SKIP  lint-no-forced-gc  no src/
 A-rt  SKIP  lint-service-types  no src/
 A-rt  SKIP  lint-driver-scaffold  no src/
 A-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -64,6 +65,7 @@ B-ux  SKIP  lint-slot-default-type  no src/
 B-ux  SKIP  lint-property-accessors  no src/
 B-ux  SKIP  lint-lifecycle-guard  no src/
 B-ux  SKIP  lint-intrinsic-lock  no src/
+B-ux  SKIP  lint-no-forced-gc  no src/
 B-ux  SKIP  lint-service-types  no src/
 B-ux  SKIP  lint-driver-scaffold  no src/
 B-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
@@ -100,6 +102,7 @@ C-wb  SKIP  lint-slot-default-type  no src/
 C-wb  SKIP  lint-property-accessors  no src/
 C-wb  SKIP  lint-lifecycle-guard  no src/
 C-wb  SKIP  lint-intrinsic-lock  no src/
+C-wb  SKIP  lint-no-forced-gc  no src/
 C-wb  SKIP  lint-service-types  no src/
 C-wb  SKIP  lint-driver-scaffold  no src/
 C-wb  SKIP  lint-wb-external-ord-value  no src/
@@ -136,6 +139,7 @@ D-se  SKIP  lint-slot-default-type  no src/
 D-se  SKIP  lint-property-accessors  no src/
 D-se  SKIP  lint-lifecycle-guard  no src/
 D-se  SKIP  lint-intrinsic-lock  no src/
+D-se  SKIP  lint-no-forced-gc  no src/
 D-se  SKIP  lint-service-types  no src/
 D-se  SKIP  lint-driver-scaffold  no src/
 D-se  SKIP  lint-se-display  no src/
@@ -170,6 +174,7 @@ E  SKIP  lint-slot-default-type  no src/
 E  SKIP  lint-property-accessors  no src/
 E  SKIP  lint-lifecycle-guard  no src/
 E  SKIP  lint-intrinsic-lock  no src/
+E  SKIP  lint-no-forced-gc  no src/
 E  SKIP  lint-service-types  no src/
 E  SKIP  lint-driver-scaffold  no src/
 E  SKIP  lint-servlet-write-guards  no src/
@@ -191,7 +196,7 @@ E  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 177 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 182 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

@@ -1,0 +1,24 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:3  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:4  Runtime.getRuntime().gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:5  Runtime.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:6  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:7  Runtime.getRuntime().gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+WARN  lint-no-forced-gc  @DIR@/Mod/Mod-rt/src/com/x/A.java:9  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A {
+  void a() { System.gc(); }
+  void b() { Runtime.getRuntime().gc(); }
+  void c() { Runtime.gc(); }
+  void d() { java.lang.System.gc ( ); }
+  void e() { Runtime . getRuntime ( ) . gc ( ); }
+  void f() {
+    System
+        .gc();
+  }
+}
