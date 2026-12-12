@@ -47,7 +47,7 @@ func (b *build) compileOnly() int {
 		return code
 	}
 	list := out + "/sources.list"
-	if err := os.WriteFile(list, []byte(strings.Join(sources, "\n")+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(list, []byte(argFile(sources)), 0o644); err != nil {
 		b.warn(msgFault, err)
 		return ExitFault
 	}
