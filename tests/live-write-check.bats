@@ -3,6 +3,8 @@
 # cleanup of a run that fails or is interrupted. No station and no server: fixtures/live-write-check/fake-n4call.sh
 # stands in for go/bin/n4call (it keeps a fake station in $FAKE_DIR) and fake-curl.sh for curl.
 
+bats_require_minimum_version 1.5.0 # run ! (LWC30)
+
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   T="$KIT/toolbelt/live-write-check.sh"
@@ -348,4 +350,40 @@ tree_unchanged() {
   [ "$(grep -c '^n4call -- ' "$FAKE_DIR/server.log")" -eq 2 ]
   [ "$(grep -c '^n4call --execute -- ' "$FAKE_DIR/server.log")" -eq 1 ]
   [ "$(grep -c '^n4call --execute --allow-destructive -- ' "$FAKE_DIR/server.log")" -eq 3 ]
+}
+
+@test "LWC30: a hung rollback is cut off at --cleanup-timeout, named with its batch id, exit 1, work dir kept" {
+  start=$SECONDS
+  FAKE_HANG_ROLLBACK=1 run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}" --cleanup-timeout 0.5
+  [ $((SECONDS - start)) -lt 20 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the rollback of batch B3 timed out after 0.5s (--cleanup-timeout)"* ]]
+  [[ "$output" == *"ROLLBACK FAILED for n4_create_link batch B3: remove it by hand (n4_rollback batch_id=B3)"* ]]
+  [[ "$output" == *"ROLLBACK FAILED for n4_create_component batch B1: remove it by hand (n4_rollback batch_id=B1)"* ]]
+  [[ "$output" == *"END STATE DIFFERS FROM START STATE"* ]]
+  [[ "$output" == *"work dir kept: "* ]]
+  run ! tree_unchanged
+}
+
+@test "LWC31: LWC_CLEANUP_TIMEOUT sets the bound; a value that is not a number above 0 is exit 2 before any station call" {
+  start=$SECONDS
+  LWC_CLEANUP_TIMEOUT=0.5 FAKE_HANG_ROLLBACK=1 run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}"
+  [ $((SECONDS - start)) -lt 20 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"timed out after 0.5s"* ]]
+  : >"$FAKE_DIR/server.log"
+  for bad in 0 0.0 abc -3; do
+    run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}" --cleanup-timeout "$bad"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"the cleanup timeout must be a number of seconds above 0"* ]]
+  done
+  [ ! -s "$FAKE_DIR/server.log" ]
+}
+
+@test "LWC32: a rollback that answers inside the bound is unchanged: exit 0 and the default bound is not hit" {
+  run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}" --cleanup-timeout 30
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"timed out"* ]]
+  [[ "$output" == *"end state equals start state"* ]]
+  tree_unchanged
 }
