@@ -74,7 +74,7 @@ func (p puller) pull() int {
 	if len(rows) == 0 {
 		return p.fail("plat flist listed no files, so the %d copied files cannot be verified", len(files))
 	}
-	verified, problems := Verify(root, rows)
+	verified, byName, problems := Verify(root, rows)
 	if len(problems) > 0 {
 		return p.fail("%d of %d listed files failed verification:\n  %s", len(problems), len(rows),
 			strings.Join(problems, "\n  "))
@@ -91,7 +91,7 @@ func (p puller) pull() int {
 	if err != nil {
 		return p.fail("%v", err)
 	}
-	fmt.Fprintf(p.s.Out, "station-pull: %s copied=%d verified=%d zipped=%d bytes=%d excluded=%d\n",
-		archive, len(files), verified, zipped, info.Size(), excluded)
+	fmt.Fprintf(p.s.Out, "station-pull: %s copied=%d verified=%d byname=%d zipped=%d bytes=%d excluded=%d\n",
+		archive, len(files), verified, byName, zipped, info.Size(), excluded)
 	return 0
 }

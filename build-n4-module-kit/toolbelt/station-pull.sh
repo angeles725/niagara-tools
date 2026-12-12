@@ -7,12 +7,12 @@
 #   2. plat fget -recurse -overwrite:none ... ~stations/NAME <dest>/station (credential from the mode-0600 env
 #      file of plat-read.sh; --home or NIAGARA_HOME locates bin/plat.exe or bin/plat; with plat.exe under WSL
 #      --dest must be under /mnt/<drive>).
-#   3. plat flist -recurse ~stations/NAME, and every CRC it lists is checked against the copied file. plat
+#   3. plat flist -recurse ~stations/NAME, and every CRC it lists is checked against the copied file (a row with a directory by that exact relative path; a bare name by file name only). plat
 #      exits 0 and prints a `niagarad version ?` exception after a good copy, so the files decide, not plat.
 #   4. Zips <dest>/station to <dest>/<NAME>-<UTC yyyymmddTHHMMSSZ>.zip without the BackupService defaults
 #      (files *.hdb;*.adb;*.lock;*backup*;console.*;config.bog.b*;config_backup*, directories
 #      history;alarm;webFileCache;dataRecovery; --exclude-files / --exclude-dirs replace them) and prints one
-#      summary line: archive, copied, verified, zipped, bytes, excluded. The password is masked everywhere.
+#      summary line: archive, copied, verified, byname, zipped, bytes, excluded (byname = verified rows matched by bare file name). The password is masked everywhere.
 #   --dry-run prints the two plat command lines (password masked) and runs nothing.
 # exit:  0 ok · 1 plat copied nothing, a file is missing or a CRC differs (the names are printed) · 3 usage/env
 #

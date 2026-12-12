@@ -74,7 +74,7 @@ func TestPullCopiesVerifiesAndZipsWithoutTheDefaultExclusions(t *testing.T) {
 	if code != 0 || errs != "" {
 		t.Fatalf("exit %d err %q out %q", code, errs, out)
 	}
-	m := regexp.MustCompile(`^station-pull: (\S+/LAB-\d{8}T\d{6}Z\.zip) copied=6 verified=3 zipped=2 bytes=(\d+) excluded=4\n$`).FindStringSubmatch(out)
+	m := regexp.MustCompile(`^station-pull: (\S+/LAB-\d{8}T\d{6}Z\.zip) copied=6 verified=3 byname=3 zipped=2 bytes=(\d+) excluded=4\n$`).FindStringSubmatch(out)
 	if m == nil {
 		t.Fatalf("summary:\n%s", out)
 	}
