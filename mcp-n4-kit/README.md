@@ -750,6 +750,8 @@ across all tables), `tables` (200), `row_cells` (100 per row), `links` (500), `a
 `name` (a link name or title over 200 characters), `cell`, `text`. The caps bound the reply as a
 whole, whatever the page holds. Spy pages are diagnostics, not an API: their layout differs between
 Niagara versions (this reader was measured on 4.15), so read the tables as found.
+Which page answers which question, with its path, the fields to read and what was read on a station: "Spy pages by
+question" below.
 The licence in one call: `n4_license_info(feature=None, max_features=50)` reads the station's
 licence manager (the spy page `sysManagers/licenseManager`, one GET, read-only) and answers
 `host_id`; `certificates` (`name`, `expires`, `valid`); `licenses` (`name`, `expires`, `valid`,
@@ -917,6 +919,83 @@ How the harness's permission modes prompt on an `n4_*` write was not measured: t
 standing permission that suppresses the prompts. After reinstalling the binary, restart the server
 (reload it in the harness or restart the harness): `n4_describe_session` warns when the binary on disk
 is a different build from the one serving.
+
+### Spy pages by question
+
+Which page answers which question, for `n4_spy_page` (block 1484 section 1484.1, code read for Niagara 4.14.0.162). A
+page is named by the path below the spy root; `P` stands for `nav/localhost/station`, the route to the station's
+component tree, so a component's own page is `P` plus its slot path (a space in a component name is written `$20`:
+`P/Drivers/Net/Point$201`; a name under a plain spy directory such as `util/JMX Info` keeps its space). Walk down from
+`P` by the `links` of each page, which carry the next name. The tool has no argument that builds this route (proposed
+in #1278); the route is only a path to pass.
+
+Version line: the field lists are read from the 4.14.0.162 platform code (`[CERT]`). The column "Seen live" says what
+was fetched from a station, on which version and when. On 4.14.0.162 (a lab station, 2026-11-30, read-only) these
+were fetched: `sysManagers/engineManager/hogs`, a proxy extension page, `tuningPolicies`, `monitor`, a network page
+and `sysManagers/stationManager`. The pages the tool reads itself were fetched on 4.15.6.20 (a lab station,
+2026-11-17), except where the cell says otherwise. 4.15.6.20 was compared by bytecode only (see the notes).
+
+| # | Question | Path | Fields to read | Seen live |
+|---|---|---|---|---|
+| 1 | How long has the station been up, is it at steady state, how much heap is in use? | `sysInfo` | `upTime`, `bootTime`, `atSteadyState`, `componentCount`, `usedMemory`, `freeMemory`, `nre.hostid` | 4.15.6.20 lab, 2026-11-17 (`n4_station_health` `platform`) |
+| 2 | How many threads, and what are the heap, metaspace and code-cache pools? | `util/JMX Info` | "JMX Thread Info": `peak thread count`, `current thread count`, `total started thread count`; per pool table `init/used/committed/max` (KB) | 4.15.6.20 lab, 2026-11-17 (`n4_station_health` `platform`) |
+| 3 | Am I near a licence capacity limit? | `metrics` | tables "Global Capacity" and "Driver Capacity: <x>": rows Networks, Devices, Points, Links, Histories, Schedules, columns Type/Limit/Used; "Recount": `recountLastRun`, `recountLastFail`, `recountLastFailReason` | read by `n4_station_health` `capacity` on a 4.15 lab station; build and date not recorded here |
+| 4 | Is the engine slow? | `sysManagers/engineManager` | `scanCount`, `averageTime/scan`, `averageTimeLast10Scan`, `engine.scan.peak[i]`, `engine.scan.peakInterscan[i]`, `currentComponent`, `currentAction`, `suspended`, queue sizes | not read on a station |
+| 5 | Which component eats the engine thread? | `sysManagers/engineManager/hogs` | table "Engine Hogs": `Rank`, `Component`, `Type`, `Total Time`, `Total Count`, `Avg time` (top 100) | 4.14.0.162 lab, 2026-11-30 |
+| 6 | What is queued for the engine? | `sysManagers/engineManager/asyncQueue`, `sysManagers/engineManager/shortTimers`, `.../mediumTimers`, `.../longTimers` | tables "Async Action Queue" (Component, Action; 1000 rows max) and "Timer Clock.Ticket Queue" (Mode, Next Update, Period, Component, Action, ActionArg) | not read on a station |
+| 7 | Which module versions run? | `sysManagers/moduleManager` | table Module, Vendor, Version, Description, Release Date; `sysManagers/moduleManager/<module>` is the module object's page | read by `n4_station_runtime` on a 4.15 lab station; build and date not recorded here |
+| 8 | What does the licence say, when does it expire? | `sysManagers/licenseManager` | preformatted text: `HostId`, Certificates, Licenses, Features with their `k=v` lines, Brand (`brandId`, `accept.station.in/out`) | 4.15.6.20 lab, 2026-11-17 (`n4_license_info`) |
+| 9 | Which services are registered, what is leased? | `sysManagers/serviceManager`; `sysManagers/leaseManager` | "Registered Services" (type, path); "Lease Manager" (Component, Type, Time Left) | not read on a station |
+| 10 | Is a save running, when was the last good save, which backups exist? | `sysManagers/stationManager`; `sysManagers/stationManager/backups` | `inSave`, `lastSaveDuration`, `lastSuccessfulSaveTime`, `lastSaveSpan`, `lastSaveFile`, `autoSaveEnabled`, `autoSaveFreq`, `saveBackupCount`; backups table Age, Name, Timestamp, Size | `stationManager`: 4.14.0.162 lab, 2026-11-30. `backups`: not read on a station |
+| 11 | How big is the history store, how busy is its disk write path? | `localHistory`; `localHistory/<history name>` | table Name, Records, Total Appends, Header Writes, Page Writes; per type: `total records appended`, `records per write`; `dbDir`, `closing` | `localHistory`: 4.15.6.20 lab, 2026-11-17 (`n4_station_health` `platform`). `localHistory/<history name>`: not read on a station |
+| 12 | What did the station print to the console and log? | `stdout`; `console/console.txt` (and `console/console_backup_...txt`) | the text of the buffer / the file | not read on a station |
+| 13 | Which log categories are on, at what level? | `logSetup` (read the table only) | table "Log Configuration": log name and level cells | not read on a station |
+| 14 | Which Fox sessions exist (Workbench, N4 stations), what are the Fox limits? | `fox`; `fox/session-<id>`; `fox/session-<id>/connection`; `fox/log` | "Fox": `requestTimeout`, `keepAliveInterval`, `maxServerSessions`, `maxQueueSize`, `invalidFrameCount`...; "Client Sessions", "Server Sessions [cached count=n]" | not read on a station |
+| 15 | Which web (HTTP) sessions are open? | No spy page lists them (gap B1484-G4). The nearest: `stationJetty` and `P/Services/BoxService` | `threadPool` (Jetty dump); "Session Limit": `Limit`, `Active Count` | not read on a station |
+| 16 | Is the station's link to another station healthy, who is connected from Workbench? | `niagaraNetwork/stations`; `niagaraNetwork/stations/<station>`; `niagaraNetwork/stations/<station>/client`; `niagaraNetwork/stations/<station>/server`; `niagaraNetwork/workbenchConnections` | per station: `health`, `health.lastOkTime`, `health.lastFailCause`, `username`, `connect`, `disconnect`, `failure`, `nextAttempt`, `interests`, `lastLogin` | not read on a station |
+| 17 | How busy is the NiagaraNetwork worker, what is waiting? | `niagaraNetwork/threadPoolWorker` (and `.../registeredObjects`, `.../worker`, `.../work`) | `WorkWaitingInQueue`, `MaxWorkWaitingInQueue`, `RegisteredObjects`, `ScansCompleted`, `Last/Min/Max/AvgScanTicks` | not read on a station |
+| 18 | Is a platform (JACE) resource short: flash, fds, processes? | `platform diagnostics/<command name>`, e.g. `platform diagnostics/flash disk free`, `platform diagnostics/fd usage` | the command's output text; it starts an OS process per fetch | not read on a station |
+| 19 | What certificates and policies does the host trust? | `securityInfo/Cryptography Info`; `securityInfo/Policy Information` | alias, issuer, expiry per certificate | `Cryptography Info`: 4.15.6.20 lab, 2026-11-17 (`n4_station_health` `platform`). `Policy Information`: not read on a station |
+| 20 | What does one component hold: slots, links, subscribers, handle, parent? | `P/<slot path>` | the base page: "Properties", "Actions", "Topics", "Knobs", "RelationKnobs", "Subscribers", "SpaceNode", "Tags Implied", "Tags Direct", "Relations Implied", "Debug" (block 1484 section 1484.4) | 4.14.0.162 lab, 2026-11-30: Properties, Actions, SpaceNode, Tags Implied, Relations Implied and Debug were printed; the other blocks not seen |
+| 21 | Why is this proxy point stale, in fault or not writing? | `P/<point slot path>/proxyExt` | `fatalFault`, `stale`, `readFault`, `writeFault`, `lastWorking`, `convErrP2D`, `convErrD2P`, `tuning.subscribed`, `tuning.readTicks`, `tuning.writeTicks`, `tuning.writePending`, `tuning.state`, `tuning.processId`; BACnet adds `asnType`, `dataSize`, `lastReadError`, `ticket`, `prioritizedPV`, `lastWriteLevel`, `subState`, `pollService`, `ples[i]` | 4.14.0.162 lab, 2026-11-30, a Modbus point; the BACnet fields were not read on a station |
+| 22 | How long is the driver's poll scan, how many proxy points does it hold? | `P/<slot path of the network>/tuningPolicies` | `scanFrequency`, `scanCount`, `lastScanDuration`, `proxyPointCount`; table Id, Path, Type (1000 rows max) | 4.14.0.162 lab, 2026-11-30 |
+| 23 | How many BACnet poll lists does each device have, is the poll thread alive? | `P/<BACnet network>/bacnetComm/network/<port slot>/pollService` | `isAlive`, `dibs size`, `statsCount`, `splitCount`, `fast`/`norm`/`slow` + `.nextTicks`, `.index`, `.pollCount`, `fast[i]`...; multi-poll adds `dibsPolls`, `stats`, `sleep`, `nextBucket`, `pollThreads` | not read on a station |
+| 24 | MS/TP: which trunk, is the link started? | `P/<BACnet network>/bacnetComm/network/<MS/TP port slot>/link` | `trunks[i]`, `handle`, `commStarted`, `port` | not read on a station |
+| 25 | Modbus or serial driver: are messages failing? | `P/<network slot path>`; `P/<network slot path>/<device>` | network: `Comm`, `Total Sent Messages`, `Sent Messages per Second`, `Total Received Messages`, `Total Failed Messages (timeouts)`; Modbus adds `Total CRC Errors`, `Total LRC Errors`, `Total Transaction ID Errors`, `Total Partial Rx Msgs`; device: `Total Timeouts`, `Total CRC Errors` | network page: 4.14.0.162 lab, 2026-11-30, with the network disabled (the message counters were absent). Device page: not read on a station |
+| 26 | Which devices are failing their ping right now? | `P/<network slot path>/monitor` | table "Pingables currently failing": Pingable, Consecutive Ping Fails, Current Status | 4.14.0.162 lab, 2026-11-30: the base page only, no failing-pingables table (the network was disabled) |
+| 27 | Is a worker (alarm, driver) backed up? | `P/<component with a worker>`, e.g. `P/Services/AlarmService`, `P/Drivers/<net>/worker` | `isAlive`, `upTime`, `processing`, `numProcessed`, `average`, `utilization`, `queue.size`, `queue.maxSize`; alarm: `workInAlarmQueue` | not read on a station |
+| 28 | What is the data-recovery service doing? | `sysManagers/dataRecoveryManager` | "Data recovery Performance Metrics", "Last 10 flushes", block sizes, "Data recovery Sources" | not read on a station |
+| 29 | What is the job service running? | `P/Services/JobService` | tables "Jobs" (Name, State, Progress, Start, Heartbeat, End) and "Thread Pool" | not read on a station |
+
+Notes:
+
+- Read the tables as found, never by row position: the layout differs between Niagara versions and the tool returns
+  each page's own `tables`, `links` and `text`.
+- Three differences found on 4.14.0.162 (a lab station, 2026-11-30) against the code reading: the station prints
+  `tuning.wrieDesiredTicks` (the platform's own spelling of that label); a network page has an extra "License
+  Limits" table (Feature, Used, Limit); and `lastSaveDuration` of `stationManager` holds an age text ("41 minutes,
+  23,750 seconds ago"), not a duration. With the network disabled, the message-counter tables of the network page
+  were empty.
+- Costly pages, from the code read and not measured: a spy page is written on a web-server request thread, and
+  `max_rows` and `max_bytes` cut the reply on the client, so they do not bound the station's work. `engineManager/hogs`
+  sorts every component, `platform diagnostics/<command>` starts an operating-system process per fetch
+  (`flash disk usage` runs `du -k /`), `console/<file>` reads the whole file, `localHistory/<history name>`
+  may open the history file, `asyncQueue` takes the engine queue's monitor, and `P/<folder with many children>`
+  prints one row per slot with no paging. The tool does not tag these (proposed in #1277). `[CERT]` block 1484 section
+  1484.7; the cost itself is `[INFER]`.
+- Two groups of state-changing pages sit beside a page that may be read: `logSetup` (the page is read, its
+  `logSetup/<LEVEL>` links change a level) and `sysManagers/engineManager` (the page and `hogs` are read, `resetHogs`
+  and `resetPeakScanTime` clear counters). The tool refuses those paths and any name holding the CSRF token marker,
+  and does not return such links in `links` (see the first spy-page paragraph above); on 4.14.0.162 the page lists
+  an action as a link whose name carries a live token, not as a form.
+- Code read for 4.14.0.162. 4.15.6.20 was compared by bytecode only (`[CERT]`, block 1484 section 1484.8). For the
+  classes compared, the route names and the printed field names carry over (the one row that went is `portIds
+  (static)` of the BACnet port page, which is not in the table); not every page class of the table was compared.
+  One child name changed: `platform diagnostics/netstat -A` is `netstat -A (DNS)` there, with a new
+  `netstat -An (No DNS)`, so a path with the old name is not found on 4.15.6.20. By bytecode, the state-changing
+  links of 4.14 became POST buttons on 4.15.6.20: the tool names them under `actions` and never sends one; what a
+  plain GET of an old token name returns there was not decoded. Apart from the pages marked 4.15.6.20 in the table,
+  nothing here was fetched from a 4.15 station.
 
 ### What the station runs: uptime, loaded modules, jars on disk
 
@@ -1219,8 +1298,9 @@ Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
 `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, `n4_create_role`, `n4_create_user`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
-`n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
-restores it) and `n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
+`n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces each day given and the
+whole events list, one set each; an event it is not told to add or remove is kept; `n4_rollback` restores it) and
+`n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
 
 ```
 go/bin/mcp-n4 --allow-writes --write-scope 'station:|slot:/Sandbox'
@@ -1451,6 +1531,10 @@ Tool rules:
   for the caller, the dry run is unchanged, and an accepted link or any other refusal has no hint; if the
   flags cannot be read the reply is as before. [live: one kitControl `Add` input, `inA` from `sL` to `sfL`
   made the second link accepted; a writable's `inN` was not tried; issue #1345]
+- A link between slots of different types is stored by the station as a conversion link; the tool does not say
+  which kind it made (its read-back compares the source and target slots only). What a lab station delivered for a
+  fraction, an out-of-range number, a negative ordinal and a source in fault or down, and that a writable then
+  skips that level, is in "Links between unlike types" below (one bench, 4.14.0.162; issue #1347).
 - Moving or resizing wire-sheet blocks has no dedicated tool: it is `n4_set_slot` on the block's
   `wsAnnotation` with `value_type` `baja:Simple`, `simple_type` `baja:WsAnnotation` and the value
   `"x,y,w"` (the same text `n4_create_component` `wire_sheet` writes), and the batch form `writes`
@@ -1610,18 +1694,32 @@ Tool rules:
   slots in one batch (the station's RenameOp). The plan refuses a missing source, a taken
   or repeated target, a source renamed twice and an unchanged name; the inverse renames
   back in reverse order and the read-back checks every new name is present and every old
-  one gone. Links and history extensions stay with the component; a history id built from
-  `%parent.name%` or `%name%` takes the new name when it is next resolved. The plan lists
-  those extensions below a renamed component with their old and new history id (one BQL read;
+  one gone. Links and history extensions stay with the component. A history id built from
+  `%parent.name%` (or a `%parent.parent...name%` form that reaches the renamed component) takes the new name only
+  when the extension next resolves its id, and a rename is not one of the triggers. The triggers are: the
+  extension starting while enabled (station boot, an add, a paste, a move), `enabled` going from false to true,
+  an edit of `historyName`, the action `updateHistoryId`, and the first append after the open history handle was
+  lost. The next start of the extension may be a reboot weeks later; until then the stored id and the open history
+  keep working. When the id is resolved the history is renamed in place with its records (no local split, and
+  that rename writes no audit record); what breaks is each consumer of the old id (imports, exports, charts).
+  `%name%` is the extension's own name, so it does not follow a point rename (`[INFER]` until a lab step).
+  `[CERT]` history-rt `BHistoryExt.java:264-275`, `:307-309`, `:320-325`, `:685-692`, `:721-723` (triggers) and
+  `:567-570`, `:659-669` (rename in place; no audit: `LocalDbConnection.java:308-341`), 4.14.0.162 code read,
+  identical on 4.15.6.20 by bytecode (block 1485 sections 1485.2 and 1485.3); only the `updateHistoryId` run
+  described below was observed live.
+  The plan lists those extensions below a renamed component with their old and new history id (one BQL read;
   a note says when it failed). `freeze_history_names: true` also sets the `historyName` of each
   enabled one to the name part of the id it has stored in `historyConfig.id` (not the pattern
   formatted now: the two differ while an earlier rename is still pending, and editing
   `historyName` on an enabled extension renames its history at once), in the same batch, before
-  the renames, so trends do not split. A disabled extension is skipped and listed as
-  `deferred_until_enabled` with its stored id: its pattern resolves when someone enables it.
+  the renames. It keeps the history ids, so the imports, exports and charts that name them keep working.
+  A disabled extension is skipped and listed as `deferred_until_enabled` with its stored id: its pattern
+  resolves when someone enables it.
   Every frozen extension is reported with `pattern_lost: true` and its old pattern (the dry
   run's `history_freeze`, the read-back's `requested`): the freeze replaces the pattern with a
-  literal, so a later copy of that extension carries the literal and collides with it. The
+  literal, so a later copy of that extension carries the literal and collides with it: give that copy its own
+  name (history-ext manager's rename writes a literal the same way, `[CERT]` `BHistoryExtManager.java:345`, block
+  1485 section 1485.7 row 3). The
   read-back checks the frozen text and that `historyConfig.id` of every frozen extension did not
   change (a moved id is `mismatch`, with both ids); the inverse restores the patterns.
   The plan also reads the history import and export descriptors of the station it is connected
@@ -1829,8 +1927,15 @@ Tool rules:
   `ext_name` and, when the pattern only uses `%name%` / `%parent...name%` tokens, a
   history id (`/<station>/<history name>`) that would repeat across the batch or
   that an extension on the station already holds (one BQL read of every
-  `history:HistoryExt`): such an extension would sit in fault "Duplicate history
-  id". The inverse removes every extension; the read-back compares each one,
+  `history:HistoryExt`, so the stored ids of the extensions the tool can read): such an extension would sit in
+  fault "Duplicate history id". The station's own test is narrower: it faults only when the id exists and its
+  recorded source resolves to another component. An orphaned id (a history whose extension or point was removed;
+  the records stay on the station) is therefore not refused by the tool, which cannot see it, and the plan has no
+  note for it: an enabled new extension that resolves the id adopts the history and appends after its last record,
+  and one with another record type or interval makes the station rename the old data `<name>_cfg0` and start a
+  new history. `[CERT]` history-rt `BHistoryExt.java:595-633`, `HistoryDatabaseConnection.java:194-222`, 4.14.0.162
+  code read, identical on 4.15.6.20 by bytecode; not run on a station (block 1485 sections 1485.5 and 1485.7 row 8).
+  The inverse removes every extension; the read-back compares each one,
   including its history id and an empty fault cause.
   `mode=cov` adds a change-of-value extension instead (`NumericCov`,
   `BooleanCov`, ...): it records each change of the point value, has no interval
@@ -2256,6 +2361,58 @@ Destructive tools use the same pipeline:
   record): disable the extension first. The read-back is `verified` only on the station's HTTP
   404 for the history, `mismatch` when it still reads and `unverified` on any other answer.
   `clearAllRecords` and `clearOldRecords` of the same channel stay refused. [ev: issue #992]
+
+### Links between unlike types
+
+`n4_create_link` sends one `checkLinks` call (`writeops/link.go:45`) and the station decides which kind of link it
+stores. Observed on one bench of a lab station, Niagara 4.14.0.162, 2026-11-30 (block 1468 section 1468.2 and its
+note of pass 32; `[CERT-live]`): the `out` of a numeric writable linked to `in10` of a boolean writable and to
+`in10` of an enumerated writable, with the value and status set through the source's `fallback` and `in10` read by
+BQL right after the write. The two links were stored as `baja:ConversionLink` (the BQL type); a numeric-to-numeric
+link to a kitControl Add object was stored as a plain `Link`. Both targets are status slots (`StatusBoolean`,
+`StatusEnum`); what follows is not said of any other target type or of any other version.
+
+| Source value and status | Boolean target `in10` | Enumerated target `in10` | Evidence |
+|---|---|---|---|
+| 11 `{ok}` | `true {ok}` | `11 {ok}` | `[CERT-live]` 4.14.0.162, one bench |
+| 3.99 `{ok}` | `true` | `3` (truncated, not rounded) | `[CERT-live]` 4.14.0.162, one bench |
+| 0 `{ok}` | `false` | `0` | `[CERT-live]` 4.14.0.162, one bench |
+| -1 `{ok}` | `true` | `-1` (accepted, no range check) | `[CERT-live]` 4.14.0.162, one bench |
+| 2147484000 `{ok}` | `true` | `2147483647` (the int maximum) | `[CERT-live]` 4.14.0.162, one bench |
+| 5 `{null}` | `- {null}` | `- {null}` | `[CERT-live]` 4.14.0.162, one bench |
+| 7 `{fault}` | `true {fault}` | `7 {fault}` | `[CERT-live]` 4.14.0.162, one bench |
+| 9 `{down}` | `true {down}` | `9 {down}` | `[CERT-live]` 4.14.0.162, one bench |
+
+What the rows show, for these two status targets:
+
+- A fraction is truncated, not rounded: 3.99 gave 3. Only a positive fraction was tried; truncation toward zero for a
+  negative one is the `(int)` cast of the converter (`BStatusNumericToStatusEnum.java:35-36`, `[CERT]` code) and was
+  not observed.
+- A number above the int range saturates at the int maximum on the enumerated target (2147484000 gave 2147483647).
+  The lower bound was not tried beyond -1, which was accepted unchanged.
+- The boolean target read 0 as false and 3.99, -1 and 11 as true.
+- The status travels with the converted value: `{null}`, `{fault}` and `{down}` each arrived on both targets, with
+  the value for fault and down.
+- A writable skips every input level whose status is not valid, not only a null one: with `in10` at `{null}`,
+  `{fault}` or `{down}` the outputs fell to the fallback (`- {null}` at the default level). `out` follows `in10` one
+  cycle later (3.99 written: `in10` 3 at once, `out` still 11). The code is `if (in.getStatus().isValid())`
+  (control-rt `WritableSupport.java:150`, `[CERT]`).
+
+Not observed, so open checks and not facts:
+
+- NaN: `n4_set_slot` refuses a non-finite value for a `baja:StatusNumeric`, so no converter received one. `[INFER]`
+  from a cast probe: 0 on an enumerated target and `true` on a boolean one.
+- A plain (simple) Integer, Long, Float, Double, Boolean or String target. `[INFER]` from the code: such a converter
+  tests only `getStatus().isNull()`, so a `{fault}` or `{down}` source would deliver its value without its status
+  (`BStatusNumericToNumber.java:37`, `BStatusNumericToBoolean.java:49`, `BStatusNumericToString.java:51`, converters
+  module, block 1468 section 1468.2). No run on a station.
+- Float overflow to infinity, and the lower bound of the ordinal beyond -1.
+- A station other than 4.14.0.162.
+
+From the tool's own code, not run on a station: the dry run's refusal of an identical link and the recovery after
+an ambiguous reply list the target's children of type `baja:Link` only (`writeops/link.go:51-60`), so a conversion
+link already on the target is not among them. A check for converters that strip status is proposed in #1271 (open;
+it rests on code); this section does not depend on it.
 
 ### Semantic export: Haystack JSON
 
@@ -2737,6 +2894,64 @@ do not leave that to chance:
   export pushes when the master's `lastModified` differs from the one it stored, so a local edit lasts
   until the master changes or the subordinate pulls (block 1469: no merge, no conflict report, no alarm).
 - Out of scope: creating or editing the export and import descriptors, and writing to the master.
+
+### Writing a schedule: per-day sets, not the editor's save
+
+The stock HTML5 editor does not write a schedule slot by slot. It loads an unmounted copy over a BOX RPC, edits it in
+the browser and sends the whole copy back to one station-side call, `ScheduleRpc.save`, which merges it into the live
+schedule. `n4_set_schedule` does not call it: it writes each day given, the default output and the events list as
+separate component sets (the tool's code has no call to the `schedule:ScheduleRpc` type). The two differ as follows
+(block 1490 section 1490.7.1; `[CERT]` = code read on 4.14.0.162, `[CERT-doc]` = this README, `[INFER]` = derived;
+nothing in this section was run on a station):
+
+| | Editor: `ScheduleRpc.save` | `n4_set_schedule` |
+|---|---|---|
+| Unit of one write | The whole copy, merged by name into the live tree: differing values set, every live child the copy lacks removed, new ones added, then reordered. `[CERT]` schedule-rt `ScheduleUtil.java:176-345` | One BOX set per day given (that day's whole `DaySchedule`), one for the default output, one for the events list; a date is a remove or a bare add, then one set per part. `[CERT-doc]` the sections above |
+| Permission test | Operator write on the schedule, once in the RPC and once more on the same component in the merge; nothing per slot, and the merge's writes carry no Context. `[CERT]` schedule-ux `BScheduleRpc.java:124-146`, `:242-251`, `ScheduleUtil.java:176-345` | Per slot, by the slot map, when the Context carries the user: an operator slot needs operator write on its component, any other slot admin write; the day slots are not operator slots. `[CERT]` schedule-rt `BWeekSchedule.java:43-49`, baja `BUser.java:902-911`. That a day write is refused to an operator-only user is `[INFER]`: no run |
+| Audit record | The merge writes its own `Changed`, `Added`, `Removed`, `Renamed` or `Reordered` record per slot, and only with a user name. `[CERT]` `ScheduleUtil.java:208` | The slot map's `Changed` per set. `[CERT]` as block 1490 section 1490.7.1 cites block 1477 section 1477.2 (not re-read here). The two shapes were not compared on a station (gap B1490-G5) |
+| Race window | Everything changed since the copy was loaded: there is no version token, so a second save removes what the first added. `[CERT]` block 1490 section 1490.6 | One day, or the events list. `[CERT-doc]` `expect_last_modified` narrows it and does not close it (see "Refusing a write on a schedule that changed since it was read") |
+| Server-side validation | None beyond decoding: no date-range or overlap check (`ScheduleValidator` runs only in a separate RPC; the overlap check is in the browser), and an exception in the merge is caught, then `copyFrom` runs and the caller sees success. `[CERT]` `ScheduleUtil.java:200-203` | None on the station. The tool refuses before sending an unknown day, a malformed time, an end not after its start, overlapping ranges in a day, a missing or mistyped value, a part the kind lacks and an expired date (`allow_expired`). `[CERT]` `registry.json`, `go/internal/mcpn4/schedule/request.go`. Its code does not compare the start and end of a date range |
+| `lastModified` and `execute` | Per changed child through `modified()`, then once more at the end of `save`. `[CERT]` schedule-rt `BAbstractSchedule.java:56-66`, `BControlSchedule.java:205-212`, `:322-326` | Per set, through the same `modified()` hook. `[CERT]` same lines. That a BOX set moves `lastModified` was not observed live (see the section named above) |
+| Rollback | Not offered: keep your own copy. `[CERT]` | The inverse sets restore the previous schedule exactly (`n4_rollback`). `[CERT-doc]` "Writing a weekly schedule and its default output" |
+
+The decision is to keep the per-day sets, for three reasons: they are the narrowest write (a racing writer costs one
+day or the events list, not everything changed since the read), each has an exact inverse, and mcp-n4 validates
+before it sends because the station validates nothing on a save. The cost is that a day write needs more than the
+editor's permission (the permissions rule below, `[INFER]`). If a replace-everything operation is ever wanted, it
+is an explicit `replace_all: true` that requires `expect_last_modified` (proposed as draft 1 of block 1490; not an
+issue yet). `n4_set_schedule` has no such argument today, and calling `ScheduleRpc.save` from the tool is not done.
+
+The rules of block 1490 section 1490.7.2 that apply to the tool:
+
+1. Read the stored shape, not the picture: `n4_read_schedule` first. Ranges are `schedule:TimeSchedule` children of
+   `schedule/week/<weekday>/day`; events are `schedule:DailySchedule` children of `schedule/specialEvents`, whose
+   slot order is their priority. `[CERT-doc]` "Kinds of schedules" (live on 4.15.6.20, 2026-11-15)
+2. Always send `effectiveValue`: the station ignores a range without one. `[CERT-doc]` the same section. The tool
+   refuses a range with no value and encodes every range with its `effectiveValue` (`schedule/encode.go:56`).
+3. Check before the write: pass `expect_last_modified` from the read just before. `[CERT-doc]` the section named in
+   the table
+4. Prefer the narrowest write: `weekly` replaces only the days given. The events list is one whole set, so a change
+   made to another event after the plan loaded it is overwritten. `[CERT]` for the single set
+   (`writeops/schedule_events.go`), `[INFER]` for the overwrite (no run)
+5. An imported schedule (a child named `ext`) opens read-only in the editor and `save` does not check it; the tool
+   refuses it unless `allow_imported`. `[CERT]` `BScheduleSnapshotHandler.java:157-166`; see "Imported schedules"
+6. Keep expired one-time events out: with `cleanupExpiredEvents` true (the default) the `execute` after a write
+   deletes a date or date-range event that has ended, with no audit record. `[CERT]` `BControlSchedule.java:88`,
+   `:205-212`; the tool refuses such an event unless `allow_expired`
+7. The week-of-month values 13 to 15 exist on 4.15 only: the tool refuses one above the station's own range maximum
+   and notes that a schedule using them cannot be exported to a station older than 4.15.5. `[CERT]` bytecode
+   comparison of 4.14.0.162 and 4.15.6.20, block 1490 section 1490.8; see "Week-of-month values by version"
+8. Permissions of the account: `save` needs operator write on the schedule and nothing else; a per-slot write of a
+   weekly range needs admin write, because the day slots are not operator slots. `[CERT]` for the flags and the
+   rule above, `[INFER]` for the refusal (no run)
+9. Make it durable: neither `save` nor the tool's sets write the station to disk; call `n4_save_station` after the
+   batch. Auto-save is on by default, wakes every 60 s and saves when more than `stationAutoSaveFrequency` (one
+   hour by default) has passed since the last attempt, so an edit can sit in memory for over an hour. `[CERT]`
+   baja `StationManager.java:28-41`, platform `BSystemPlatformService.java:385-390`; the consequence is `[INFER]`
+   (no station was restarted)
+
+On 4.15.6.20 the classes of the save path are identical to 4.14.0.162 after normalisation (`[CERT]` bytecode, block
+1490 section 1490.8). The slot map's behaviour for the tool's column was not compared on 4.15.6.20.
 
 ### Recipe: a schedule that drives a point
 
