@@ -12,8 +12,9 @@ import (
 
 // n4_users_audit (station-audits S14): the station's user accounts, their roles, last login and
 // the accounts nobody uses, read-only and without a credential. One load of the UserService (its
-// users and their slots, two levels: the authenticator's own slots are never loaded), one of the
-// RoleService, and one fixed query of the SecurityHistory login records.
+// users and their slots, two levels: the authenticator's own slots are not loaded), one of the
+// RoleService, one fixed query of the SecurityHistory login records and, per user, two loads for
+// password aging and sessions (users_policy.go).
 
 // The services the audit reads (BUserService and BRoleService live under Services).
 const (
@@ -68,6 +69,11 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	if note != "" {
 		notes = append(notes, note)
 	}
+	policies, pnotes, err := t.usersPolicies(nodes, names[:min(len(names), maxUsers)])
+	if err != nil {
+		return nil, err
+	}
+	notes = append(notes, pnotes...)
 	now := bql.Now()
 	users, unused, read := []any{}, []any{}, []userSlots{}
 	counts := map[string]int{}
@@ -78,6 +84,7 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 		slots := readUserSlots(box.Children(nodes, name))
 		read = append(read, slots)
 		entry, isUnused := auditUser(name, slots, roles, logins, now, unusedDays)
+		applyPolicy(entry, policies[name])
 		users = append(users, entry)
 		if isUnused {
 			unused = append(unused, obj("user", name, "last_login", get(entry, "last_login")))
@@ -88,7 +95,7 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	t.recordRead("n4_users_audit", "", args, len(users))
 	countObj := obj("users", len(users))
-	for _, f := range []string{flagDisabled, flagExpired, flagLocked, flagNever, flagUnused, flagAdmin, flagUnknown} {
+	for _, f := range []string{flagDisabled, flagExpired, flagLocked, flagNever, flagUnused, flagAdmin, flagUnknown, flagNeverExpires, flagLogoffOff} {
 		countObj.Set(f, counts[f])
 	}
 	var since any

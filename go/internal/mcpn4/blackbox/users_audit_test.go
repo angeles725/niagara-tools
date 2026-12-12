@@ -112,7 +112,8 @@ func TestUsersAuditClassifiesEachAccount(t *testing.T) {
 	if since, _ := out["logins_since"].(string); !strings.HasPrefix(since, time.Now().Add(-400*24*time.Hour).Format("2006-01-02")) {
 		t.Errorf("logins_since = %v (the oldest login record read)", out["logins_since"])
 	}
-	counts := `{"admin":1,"disabled":1,"expired":1,"locked":1,"no_recorded_login":1,"unknown_role":1,"unused":1,"users":5}`
+	counts := `{"admin":1,"auto_logoff_off":0,"disabled":1,"expired":1,"locked":1,"no_recorded_login":1,` +
+		`"password_never_expires":0,"unknown_role":1,"unused":1,"users":5}`
 	if c := jsonOf(t, out["counts"]); c != counts {
 		t.Errorf("counts = %s", c)
 	}
