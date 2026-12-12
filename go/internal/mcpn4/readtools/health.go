@@ -36,6 +36,10 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	if err := refuseWithoutDrivers(args); err != nil {
 		return nil, err
 	}
+	top, err := engineTop(args)
+	if err != nil {
+		return nil, err
+	}
 	platform := boolArg(args, "platform", false)
 	samples, gap, err := cpuSamplingArgs(args)
 	if platform && err != nil {
@@ -129,6 +133,13 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 			return nil, err
 		}
 		out.Set("platform", section)
+	}
+	if boolArg(args, engineArg, false) {
+		section, note, err := t.healthEngine(top, timeout)
+		if err != nil {
+			return nil, err
+		}
+		setItem(out, "engine", section, note)
 	}
 	out.Set("elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
 	t.recordRead("n4_station_health", "base", args, rowCount)

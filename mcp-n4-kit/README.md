@@ -765,6 +765,32 @@ rests on it; `tuning` is `null` with `tuning_note` when its select failed or the
 Source of the figures: Drivers guide "How busy is too busy?" and "About tuning policies"; slots from
 `BPollScheduler`, `BBacnetPoll` and `BTuningPolicy` (niagara-research block 1474).
 
+`engine=true` (read-only: no plan, no token, nothing journaled; two GETs of spy pages, sent only when it is on) adds
+`engine`, from `spy:/sysManagers/engineManager` and its child page `hogs` (#1194). It needs a station user allowed to
+read spy pages (a super user): without it the station answers 403 and `engine` is `null` with `engine_note` (the
+second page is then not requested). `scan` {`at_steady_state`, `scan_count`, `average_ms` (`averageTime/scan`),
+`last10_average_ms` (`averageTimeLast10Scan`), `peak` {`ms`, `at`} (row `engine.scan.peak[0]`, the largest time in a
+scan) and `peak_interscan` {`ms`, `at`} (row `engine.scan.peakInterscan[0]`, the largest gap between the end of one
+scan and the start of the next)}; `queues` {`actions`, `short_timers`, `medium_timers`, `long_timers`}, each
+{`size`, `peak`}. The station records peaks only at steady state and keeps them until a start or a reset. A row the page
+does not give, a text that is not a number, a NaN average (no scan yet) or a peak of -1 ms (none recorded) is `null`
+with a `*_note` (`peak_note`, `average_ms_note`...). `hogs` is the first `top` rows (default 10, 1 to 100; `top` without
+`engine=true` is refused before any request) of the "Engine Hogs" table, in the station's order (most total time
+first): {`rank`, `component`, `type`, `total_time_ms`, `total_count`, `average_us`}, with `listed` (the rows the page
+holds, at most 100), `truncated` and a `note` saying the figures are cumulative since the last reset or the
+station start, not a rate, and that the engine has no per-call limit; `hogs` is `null` with `hogs_note` when its page
+was not read or holds no such table. The links `resetHogs` and `resetPeakScanTime` of those pages clear counters and are
+never requested. No warning is raised from any of these numbers: no source gives a threshold for scan time, interscan
+time or queue size (they would come from a baseline of the same station). Without `engine` the reply and the requests
+are those of before.
+
+Live-check notes of `engine` (every page layout needs one):
+
+| Page | Live check |
+|---|---|
+| `sysManagers/engineManager` (the summary page: props `averageTime/scan`, `engine.scan.peak[i]`, the "Queue" rows under the "Short/Medium/Long Timers" titles, the link "Async ActionQueue") | not yet read on a station: the layout is read from the 4.14.0.162 source (`EngineManager.SummaryPage`) and the test fixture is built from it; lab read with `n4_spy_page` on 4.14.0.162 and 4.15 pending (#1194, gap B1474-G8) |
+| `sysManagers/engineManager/hogs` (table "Engine Hogs") | the address was fetched on 4.14.0.162 (row 5 of "Spy pages by question"); the table layout in the test fixture is the source's (`EngineManager.HogsPage`), not a capture |
+
 Live-check notes of the `poll` and `tuning` selects (every BQL predicate literal needs one):
 
 | Predicate | Live check |
