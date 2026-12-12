@@ -324,7 +324,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_alarm_text_check`,
 `n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`,
 `n4_station_runtime`, `n4_read_tags`,
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -473,6 +473,27 @@ cut, with a note). The reply has `sources` (per source: `present`, `enabled`, `c
 `full_policy`, `last_record_timestamp` and `history` `{id, records, oldest, newest, records_read, full, window, note}`),
 `findings` and four lists, each capped at 100 with `counts` holding the totals. Any value the station does not give, and
 any read that fails, is `null` with a note; the other items are still returned.
+Station log summary: `n4_log_summary(window="24h", top=10, messages_of, messages_top=5, max_records=20000)` (#1195)
+counts the station log in one call, so a flood or a new source of errors shows without reading the log by hand. Read-only,
+BQL only (no plan, no token, nothing journaled): `select slotPath, enabled, minimumSeverity.encodeToString from
+history:LogHistoryService` below `station:|slot:/Services`, then over `history:/<station>/LogHistory` `select severity,
+logName, timestamp.encodeToString` for the window (a span: 30m, 24h, 7d; newest records first, at most `max_records`).
+The reply has `service` (`present`, `enabled`, `minimum_severity`), `severity_counts` (`severe`, `warning`, `info`,
+`config`, `fine`, `finer`, `finest`, zeros included, and `other` for a severity text it does not know, listed in
+`other_severity_values`), `loggers` (the `top` busiest by record count, ties by name: `count`, `severities` and the first
+and last time stamp of that logger in the window), `total_records`, `records_read` and `truncated`. When the read was cut
+at `max_records` (or the byte cap) the counts cover the newest records only and one more `select count(*)` gives
+`total_records` (`null` with `total_records_note` when that read fails). Records below the service's `minimumSeverity`
+(default `info`) are not kept, so a count never includes them and an empty window is "no kept record", never "nothing
+happened"; the `note` says so with the value read from the station. A station with no LogHistoryService gives
+`service.present` false, `null` counts and a note, and the history is not read. No message text is returned by default
+(a message may hold addresses or names): `messages_of` names ONE logger (letters, digits and `. _ : -`) and adds its
+`messages_top` most frequent messages with their counts, each cut at 200 characters. The reply raises no warning from
+the counts: no source gives a flood threshold, so reading a count as a flood is the caller's judgment. Not read on a
+station yet (live check pending, 4.14.0.162): the `LogHistory` id, the column names `severity`, `logName` and
+`message`, the type name `history:LogHistoryService`, the `minimumSeverity.encodeToString` text and how a station
+writes the severity cell (the code stores the `java.util.logging` number 1000, 900, 800...; the reply also reads a level
+name or a number with grouping). Out of scope: `spy:/stdout`, log files, changing a log level.
 - `findings`: `service_absent` (no `AuditHistoryService`: the histories are then not read), `source_absent` (no
   `SecurityAuditHistorySource` below a present service), `source_disabled` (`enabled` is false), `default_capacity`
   (capacity `1:500` and policy `roll`, the type default of both histories: `BAuditHistoryService.java:41-43`,
