@@ -1,0 +1,28 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.*;
+public class A extends BComponent {
+  void checked(BComponent s, BComponent t, Context cx) {
+    LinkCheck c = t.checkLink(s, s.getSlot("out"), t.getSlot("in"), cx);
+    if (c.isValid()) t.linkTo(s, s.getSlot("out"), t.getSlot("in"), cx);
+  }
+  void checkedBlink(BComponent s, BComponent t, Context cx) {
+    if (!t.checkLink(s, a, b, cx).isValid()) return;
+    t.add("l", new BLink(s, a, b, true));
+  }
+  void other(Foo f) {
+    f.linkTo(a, b);
+    f.linkTo(a, b, c, d, e);
+    f.linkTo();
+    BLink l = null;
+    Class<BLink> k = BLink.class;
+    this.checkLink(s, a, b, cx);
+  }
+  void linkTo(BComponent s, Slot a, Slot b) { }
+}

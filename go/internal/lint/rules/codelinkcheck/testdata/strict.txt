@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-code-link-check  @DIR@/src/A.java:1  A.a() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+-- stderr --
+-- src/A.java --
+class A { void a() { t.linkTo(s, a, b); } }

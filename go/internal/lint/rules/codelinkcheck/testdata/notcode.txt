@@ -1,0 +1,21 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A {
+  /** Call t.linkTo(s, a, b) or new BLink(s, a, b, true) only after checkLink. */
+  void doc() {
+    // t.linkTo(s, a, b);
+    String s = "t.linkTo(s, a, b) new BLink(a, b, c, d)";
+  }
+}
+-- Mod-rt/srcTest/com/x/T.java --
+class T { void t() { b.linkTo(s, a, b); } }
+-- Mod-rt/test/com/x/U.java --
+class U { void t() { b.linkTo(s, a, b); } }
+-- Mod-rt/build/com/x/G.java --
+class G { void t() { b.linkTo(s, a, b); } }

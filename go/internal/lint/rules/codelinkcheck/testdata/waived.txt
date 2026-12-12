@@ -1,0 +1,38 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-code-link-check  @DIR@/src/A.java:18  A.bare() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:23  A.far() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/src/A.java:27  A.trail() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A {
+  // link-check-ok: the wire is fixed by the module and never fans in
+  void ok(BComponent t) {
+    t.linkTo(s, a, b);
+  }
+  // link-check-ok: kept above its annotation
+  @Override
+  void annotated(BComponent t) {
+    t.linkTo(s, a, b);
+  }
+  // link-check-ok: seeded under the station user, one source per target
+  void second(BComponent t) {
+    t.add("l", new BLink(s, a, b, true));
+  }
+  // link-check-ok:
+  void bare(BComponent t) {
+    t.linkTo(s, a, b);
+  }
+  // link-check-ok: two lines up
+
+  void far(BComponent t) {
+    t.linkTo(s, a, b);
+  }
+  int x; // link-check-ok: trails code
+  void trail(BComponent t) {
+    t.linkTo(s, a, b);
+  }
+}

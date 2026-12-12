@@ -1,0 +1,22 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-code-link-check  @DIR@/M/M-rt/src/com/x/A.java:3  A.wire() adds a link in code with linkTo(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+WARN  lint-code-link-check  @DIR@/M/M-ux/src/com/x/BServlet.java:3  BServlet.wire() adds a link in code with new BLink(...) and never calls checkLink(...): a link added in code is not validated; call target.checkLink(source, sourceSlot, targetSlot, cx) and require isValid(), or put "// link-check-ok: <reason>" above the method (types/logic.md § Link lifecycle)
+-- stderr --
+-- M/M-rt/src/com/x/A.java --
+package com.x;
+class A {
+  void wire() { t.linkTo(s, a, b); }
+}
+-- M/M-wb/src/com/x/BFieldEditor.java --
+package com.x;
+class BFieldEditor {
+  void wire() { widget.linkTo(s, a, b); }
+}
+-- M/M-ux/src/com/x/BServlet.java --
+package com.x;
+class BServlet {
+  void wire() { x.add("l", new BLink(s, a, b, true)); }
+}
