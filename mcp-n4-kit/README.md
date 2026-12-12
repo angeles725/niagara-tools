@@ -421,6 +421,16 @@ caller reaches the station; `where` echoes the clause sent. Rows are
 position, as the station renders them (`msg_text` may be a raw `%lexicon(...)%` pattern; once the
 source is back to normal the record holds the toNormal text), plus `timestamp_iso`, `normal_time` and
 `ack_time` (`encodeToString`: ISO-8601 with the station's offset, `null` for the unset time).
+`msg_text_resolved` (every row) is `msg_text` with each `%alarmData.<key>%` replaced by that key of the
+record's alarmData, as the station renders it in its locale (`60,0`, `Heating`): when any row has such a
+token one more `select uuid, alarmData.<k1>, alarmData.<k2>, ... where <clause> order by timestamp desc`
+reads the keys of every returned row at once (distinct keys, each `[A-Za-z0-9_]+`, at most 20; the
+`alarmData` column itself is never parsed, its values hold commas) and each row takes its own record's
+values by uuid. `%lexicon(...)%` patterns and `%%` stay as written, and a row with no token has
+`msg_text_resolved` equal to `msg_text`. A key the record does not hold (the station answers `NULL`) stays
+as written and is listed in that row's `msg_text_unresolved`. When the second read fails the rows are kept,
+`msg_text_resolved` is `null` on the rows with tokens and `msg_text_resolved_note` says why, never a
+failed call [ev: retro lab-415-alarms-and-kit-module Δ6].
 `state_counts: true` (default false: one more read) adds `state_counts`: it reads `select sourceState.encodeToString, ackState.encodeToString where <clause>`
 and counts every matching record per state: `{source_state: {normal, offnormal, fault, alert},
 ack_state: {acked, unacked, ackPending}, records_counted, complete}` (`null` with
