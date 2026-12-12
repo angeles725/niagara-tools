@@ -1811,7 +1811,10 @@ Destructive tools use the same pipeline:
   both reads: `verified` when no record is still unacked and each has a user; `mismatch`
   when one stayed unacked or the station's reply, the list of alarm classes the user may not
   acknowledge (operatorWrite on the class), is not empty
-  (`observed.permission_failed_classes`). An acknowledgement cannot be undone: the plan has
+  (`observed.permission_failed_classes`, the raw text the station reports, which is the class's display name,
+  e.g. `Default Alarm Class`; `observed.permission_failed_class_slots` lists `{class, as_reported}` per entry with the
+  slot name `alarm_class` takes, e.g. `defaultAlarmClass`, or `null` when no single class matches, read from the
+  station only when a class was refused). An acknowledgement cannot be undone: the plan has
   no inverse and `n4_rollback` cannot reverse it. It needs at least one `--write-scope`.
   Permissions, live on 4.14.0.162 with an operator-only user (#986 D18): operatorWrite on the
   record's alarm class is enough to acknowledge (no admin write on the class, no write on the
@@ -1851,7 +1854,8 @@ Destructive tools use the same pipeline:
   record whose source is outside the write scope or not a slot path (the `n4_ack_alarm` rules); a malformed,
   repeated, empty or more-than-100 uuid list is refused before any read. It needs operatorWrite on each record's
   alarm class; a class the user may not write is named in `observed.permission_failed_classes` (the station skips
-  it) and makes the verdict `mismatch`. The read-back re-reads `alarmData.notes`: `verified` when every record holds the
+  it; its display name, with `observed.permission_failed_class_slots` giving the slot name per entry, `null` when none
+  matches) and makes the verdict `mismatch`. The read-back re-reads `alarmData.notes`: `verified` when every record holds the
   note once more than before the call (the CSV read drops newlines, so a multi-line note is compared without them),
   `mismatch` when one does not. A note cannot be removed: the plan has no inverse and `n4_rollback` cannot reverse
   it. It needs at least one `--write-scope`. To send a new alarm class to a recipient (console, email) use the link
@@ -1869,7 +1873,8 @@ Destructive tools use the same pipeline:
   (the tags, never localized text) and refuses, naming them, a uuid with no record, a source outside the write scope
   or not a slot path, and a record already normal and acked (nothing to clear). The read-back re-reads the records:
   `verified` when each is normal and acked and the station named no refused class
-  (`observed.permission_failed_classes`; `observed.records[].force_cleared_by` shows the marker); `mismatch` when
+  (`observed.permission_failed_classes`, display names, and `observed.permission_failed_class_slots`, the slot name per
+  entry or `null`; `observed.records[].force_cleared_by` shows the marker); `mismatch` when
   one is not, or is gone (the station keeps the record). A force clear cannot be undone: no inverse, and the tool is in
   the destructive class (`destructiveHint`; `n4call` needs `--allow-destructive`). The encoding is source-derived
   and not yet proven live. [ev: retro lab-415-alarms-and-kit-module Δ8]

@@ -33,8 +33,9 @@ var uuidInOrd = regexp.MustCompile(`uuid = '([^']+)'`)
 type alarmDB struct {
 	state, user map[string]string
 	source      map[string]string
-	failClasses []any // what ackAlarms answers (the classes the user may not ack)
-	noAck       bool  // ackAlarms leaves the records unchanged
+	failClasses []any  // what ackAlarms answers (the classes the user may not ack)
+	noAck       bool   // ackAlarms leaves the records unchanged
+	classes     string // the answer to the alarm class query ("" : the station cannot answer it)
 	ords, calls []string
 }
 
@@ -49,6 +50,9 @@ func newAlarmDB() *alarmDB {
 // and only the unacked ones when the clause also asks ackState = 'unacked'.
 func (d *alarmDB) GetOrd(ord string, _ float64, _ int) (string, bool, error) {
 	d.ords = append(d.ords, ord)
+	if strings.Contains(ord, "from alarm:AlarmClass") {
+		return d.classes, false, nil
+	}
 	var b strings.Builder
 	b.WriteString("Uuid,Ack State,User,Source\n")
 	for _, m := range uuidInOrd.FindAllStringSubmatch(ord, -1) {

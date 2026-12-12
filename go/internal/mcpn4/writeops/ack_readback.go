@@ -96,7 +96,7 @@ func ackReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies, _
 	if !isList {
 		shown = replies[0]
 	}
-	observed := obj("records", records, "still_unacked", still, "permission_failed_classes", shown)
+	observed := withClassSlots(obj("records", records, "still_unacked", still, "permission_failed_classes", shown), c, shown)
 	return requested, replies[0], observed, verdict, nil
 }
 

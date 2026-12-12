@@ -73,7 +73,7 @@ func clearReadback(c plan.Client, _ *pyjson.Object, p *plan.Planned, replies, _ 
 	if !ok {
 		verdict = "mismatch"
 	}
-	observed := obj("records", records, "not_closed", open, "permission_failed_classes", shown)
+	observed := withClassSlots(obj("records", records, "not_closed", open, "permission_failed_classes", shown), c, shown)
 	return obj("uuids", ids), replies[0], observed, verdict, nil
 }
 

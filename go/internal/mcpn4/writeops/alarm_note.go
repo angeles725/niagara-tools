@@ -100,7 +100,7 @@ func noteReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies, 
 	if !ok {
 		verdict = "mismatch"
 	}
-	observed := obj("records", records, "without_note", short, "permission_failed_classes", shown)
+	observed := withClassSlots(obj("records", records, "without_note", short, "permission_failed_classes", shown), c, shown)
 	return obj("uuids", d.ids, "notes", d.text), replies[0], observed, verdict, nil
 }
 
