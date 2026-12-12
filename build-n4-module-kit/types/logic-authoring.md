@@ -1023,6 +1023,26 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
   priority, so a device program at priority 1-7 still wins in the device, and panels differ (`in10`/`in16`,
   corpus B846). Never tick a BACnet export priority our module drives (`types/driver-authoring.md` § 11.1).
   `[ev: corpus B1327 §1327.2 C2]` `[ev: retro devguide415-r2-drivers-protocols Δ5]`
+- **Choose the input level on purpose, release by setting that input to null, and never repeat a write on a timer to
+  make it stick.** The N4 level is the BACnet priority, so pick `in8`, `in16` or an emergency override for a reason
+  you can state. To give control back, set that input to null: the driver writes the new winner first and then a NULL
+  at the old level (`PointCmd` `clr > 0 && clr != lvl`, `[ev: code docSource PointCmd.java:215-233]`). A neutral value
+  (0, off, a "normal" setpoint) gives nothing back: through the `set` action it only rewrites the Fallback
+  (`[ev: code docSource WritableSupport.java:261-269]`), and through an input it is a command that keeps its level,
+  because only a null input is skipped by the scan `[INFER]`. Do not rewrite an unchanged command every few seconds
+  "so it sticks": the Fallback write reaches a BACnet device with no priority, which the device reads as 16, under
+  every `InN` the station also drives (`[ev: code docSource PointCmd.java:186-197]`), and a loop hides which level is
+  winning. For a field-bus driver let the tuning policy replay a write instead: Write On Start, Write On Up and Write
+  On Enabled default true (`[ev: code docSource BTuningPolicy.java:177,206,235]`). A NiagaraNetwork proxy has none of
+  the three (false and hidden, `[ev: code niagaraDriver-rt com/tridium/nd/point/BNiagaraTuningPolicy.java:55-59]`):
+  a write is sent once, when it is invoked, and nothing replays it `[ev: corpus B1470 §1470.3]`.
+  A non-null `fallback` with a linked `in16` on a prioritized BACnet point shares device slot 16 and needs a lab
+  check: that effect on a device is not run `[INFER]`. 4.15.6.20 adds an `ignoreFallback` switch that 4.14.0.162 does
+  not have `[ev: corpus B1467 §1467.6]`.
+  `[ev: corpus B1467 §1467.4]` `[ev: corpus B1467 §1467.5]` It extends the in8 rules at `:1021-1025` and the non-null
+  `fallback` rule at `:1053`, the Fallback note at `types/driver-authoring.md:999-1003` and the tuning-policy flags at
+  `types/driver-authoring.md:395-397`. No lint checks this yet (a periodic handler that invokes `set` or `override`
+  without comparing the output first).
 - **A pulse source (`BBooleanWritable`) keeps `minActiveTime` = `minInactiveTime` = 0:** a minimum timer holds each
   change of `out` at priority level 6 for its duration (`User/aMinOnMinOffTimes.txt:9-11`; both default to zero). With
   a nonzero timer the release a fallback writes is held at level 6 and the next press reads "masked (6)". A UI may
