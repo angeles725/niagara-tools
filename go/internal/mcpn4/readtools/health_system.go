@@ -17,24 +17,35 @@ import (
 // reading after a station start can be -1. When they are missing or -1 the service is loaded
 // once more; still unread, the section carries cpu_note.
 func (t *Tools) healthSystem() (*pyjson.Object, error) {
-	nodes, _, err := t.timedLoad(systemServiceOrd, 2)
+	section, _, err := t.healthSystemAt(systemLoadDepth)
+	return section, err
+}
+
+// healthSystemAt is healthSystem loading the service depth levels deep, and the nodes of that
+// first load (nil when it failed): the platform section reads its own slots from them, with no
+// request of its own.
+func (t *Tools) healthSystemAt(depth int) (*pyjson.Object, *pyjson.Object, error) {
+	nodes, _, err := t.timedLoad(systemServiceOrd, depth)
 	if err != nil {
-		return t.sectionError(err)
+		section, fatal := t.sectionError(err)
+		return section, nil, fatal
 	}
 	out := pyjson.NewObject()
 	if err := systemSlotsFrom(nodes, out, systemSlots); err != nil {
-		return t.sectionError(err)
+		section, fatal := t.sectionError(err)
+		return section, nil, fatal
 	}
 	if out.Len() == 0 {
-		return obj("error", systemNoSlots), nil
+		return obj("error", systemNoSlots), nil, nil
 	}
 	if !cpuRead(out) {
 		if again, _, err := t.timedLoad(systemServiceOrd, 2); err == nil {
 			if err := systemSlotsFrom(again, out, cpuSlots); err != nil {
-				return t.sectionError(err)
+				section, fatal := t.sectionError(err)
+				return section, nil, fatal
 			}
 		} else if _, fatal := t.sectionError(err); fatal != nil {
-			return nil, fatal
+			return nil, nil, fatal
 		}
 		if !cpuRead(out) {
 			out.Set("cpu_note", cpuNotMeasured)
@@ -45,7 +56,7 @@ func (t *Tools) healthSystem() (*pyjson.Object, error) {
 	if okT && okF && total > 0 && free >= 0 && free <= total {
 		out.Set("memory_used_percent", math.Round(float64(total-free)/float64(total)*1000)/10)
 	}
-	return out, nil
+	return out, nodes, nil
 }
 
 // systemSlotsFrom sets in out each of names that the load nodes holds.

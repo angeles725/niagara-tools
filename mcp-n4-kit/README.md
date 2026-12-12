@@ -684,10 +684,55 @@ station's own key store certificates first, `store: "station"`, read from the
 `days_left`, `expires` is the station's date plus it, `status` is the point's; then the user and
 system trust store certificates of `spy:/securityInfo/Cryptography Info`, `{alias, store,
 issued_by, expires, days_left}`; each store nearest expiry first, up to 50), `modules` (`count` of
-the loaded parts; the list too with `include_modules: true`) and `warnings` (heap at 90% or more;
+the loaded parts; the list too with `include_modules: true`) and `warnings` (heap at 90% or more; heap at 75% or more as an
+advisory; free system memory under 7 MB on a controller; CPU at 75% or more averaged over several readings; the
+`lowDiskSpace`-style fault flags that are true; a filesystem under 10% free; a watchdog policy `logOnly`; auto-save off;
 the licence and each station or user certificate expired or within `expiry_warn_days`, default 30;
 the system trust store, the JDK's roots, as one informational summary line). An item that cannot be read is
 `null` with a `*_note` saying why. Without `platform` the reply is unchanged.
+Threads and pools (#1190, no request of their own): the `spy:/util/JMX Info` page that gives the heap maximum also holds
+`threads` {`current`, `peak`, `total_started`} (its "JMX Thread Info" table: `current thread count`, `peak thread count`,
+`total started thread count`, `UtilSpy.JmxInfo`) and `pools`, a list of {`name`, `used`, `committed`, `max`} in KB (`pools_unit`)
+for each non-heap pool (Metaspace, code heaps; the `current` row of its table; `max` is `null` where the JVM leaves it
+undefined and the page prints 0). Each is `null` with a note when the page was not read or lacks the section. No warning
+is raised for a thread count or a pool size: no source states a threshold (a steady rise of `threads.current` suggests a
+thread leak, which is an inference). The JMX page is read once for heap, threads and pools together.
+The three advisory warnings quote the vendor's guidance for an embedded platform (Niagara IT guide, System Performance
+Optimization: CPU under 75% average, heap under 75% of what is available, free system memory above 7 MB) and the value
+measured. The heap advisory is raised at 75% or more of the maximum (the 90% warning stays, and both appear above 90%).
+The free-memory warning is raised only on a host known to be a controller (see `host_class`): a Supervisor has plenty of RAM
+and the figure is not meant for it. The CPU usage slot is a one-second reading and a single spike to 100% is normal, so the
+CPU warning needs an average: `cpu_sampling` {`samples`, `requested`, `interval_s`, `average`, `threshold`, `source`}
+takes the system section's reading, then `cpu_samples` - 1 more loads of the SystemService `cpu_interval_s` apart
+(defaults 3 readings 2 s apart, so about 4 s; `cpu_samples` 0 to 10, `cpu_interval_s` 1 to 10, at most 30 s from the first
+reading to the last, refused otherwise before any read). A reading of -1 (not measured) is left out; with fewer than two
+readings, or `cpu_samples: 1`, there is no average and no warning. `cpu_samples: 0` turns the sampling off (`cpu_sampling:
+null`, one SystemService load as before). Without `platform` these two arguments are not looked at.
+The SystemService items (#1189) come from the one slot load the system section already makes (that load goes one level
+deeper with `platform=true`, for the slots of each filesystem entry; no request is added, and the declared defaults come
+from the type registry, which `n4_navigate` and the write tools already use). A frozen property at its default is left out of a
+load, so a slot not in the load is its declared default; a slot neither loaded nor declared is a slot this service does not
+have. `service_type` is the type of the service (the platform class that answered); `host_class` is `controller` when the
+service has any fault flag slot, `supervisor` when its contract was read and has none, else `null` with `host_class_note`:
+it is told from the slots, never from the name of the type. `faults`: on a controller {`applicable: true`, `flags`, `absent`}:
+each flag {`name`, `value`, `measured`, `threshold`, `note`}: `lowHeap` (`freeHeap`, `maxHeap`; `minFreeHeap`), `lowMemory`
+(`freePhysicalMemory`; `minFreePhysicalMemory`), `lowDiskSpace` (`minFreeDiskPercentage`), `lowRamDiskSpace` (no threshold slot
+cited), `tooManyOpenFiles` (`openFileDescriptors`; `maxOpenFileDescriptors`, `minFreeFileDescriptors`), `lowAvailableFiles`
+(`minAvailableFiles`), `lowMetaSpace` (`minFreeMetaSpacePercentage`); one warning per flag that is true, quoting its threshold
+and measured values. A flag the service does not have (a JACE-9000 class has no RAM-disk slot) is in `absent`, never false.
+On a Supervisor (Windows or Linux) `faults` is {`applicable: false`, `note: "not applicable: this host has no threshold
+slots"`}, not an error. The thresholds' defaults are the platform classes' (`minFreeHeap` 8 MB on QNX and 16 on the
+JACE-8000 and the Npsdk class, `minFreeDiskPercentage` 10, `minFreePhysicalMemory` 1024 KB; 4.14.0.162 sources); the value
+shown is the station's. Without the type registry only the flags the load carries are listed, with `faults_note` saying so.
+`filesystems`: {`name`, `total_kb`, `free_kb`, `used_percent`, `free_percent`, `note`} per entry of `filesystemAttributes`
+(an entry is a child of type `platform:FilesystemAttributes` or one with a `totalSpace` or `freeSpace` slot; other children of the vector, such as `displayNames`, are skipped; a slot the station did not give is `null` with a note; the service refreshes it at most every 15 s), with a warning under 10%
+free: 10% is the controller default of `minFreeDiskPercentage`, and the warning says so when the host is a Supervisor, which
+has no threshold of its own. `watchdog` {`policy`, `timeout_ms`} (`engineWatchdogPolicy`, `engineWatchdogTimeout`: a warning
+when the policy is `logOnly`) and `auto_save` {`enabled`, `frequency_ms`, `backup_count`} (`isStationAutoSaveEnabled`,
+`stationAutoSaveFrequency`, `stationSaveBackupCount`: a warning when auto-save is off) hold their defaults when the load
+left them out, and no warning for a default. History database size in bytes stays `null` (no read-only source). Live checks
+not yet run: the fault flags and threshold slot names are from the 4.14.0.162 sources, not read from a station; the
+encoding of a `filesystemAttributes` entry in a load, and of a RelTime as milliseconds, are assumed from the other slots.
 `capacity` is the Global Capacity table
 of the spy metrics page (`spy:/metrics`): `resources` (`type`, `used`, `limit`, `unlimited: true`
 where the station shows no limit, and `live`) and `recount` (when the capacity recount last ran

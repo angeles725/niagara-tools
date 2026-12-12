@@ -36,9 +36,18 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	if boolArg(args, deviceDetailArg, false) && !boolArg(args, "drivers", false) {
 		return nil, toolError("%s", detailNeedsDrivers)
 	}
+	platform := boolArg(args, "platform", false)
+	samples, gap, err := cpuSamplingArgs(args)
+	if platform && err != nil {
+		return nil, err
+	}
 	start := t.Ctx.Clock()
 	out := pyjson.NewObject()
-	system, err := t.healthSystem()
+	depth := systemLoadDepth
+	if platform {
+		depth = systemPlatformDepth
+	}
+	system, service, err := t.healthSystemAt(depth)
 	if err != nil {
 		return nil, err
 	}
@@ -102,13 +111,13 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, err
 	}
 	out.Set("license", license)
-	if boolArg(args, "platform", false) {
-		platform, err := t.healthPlatform(platformArgs{timeout: timeout, warnDays: intArg(args, "expiry_warn_days", platformWarnDays),
-			includeModules: boolArg(args, "include_modules", false)}, system, license)
+	if platform {
+		section, err := t.healthPlatform(platformArgs{timeout: timeout, warnDays: intArg(args, "expiry_warn_days", platformWarnDays),
+			includeModules: boolArg(args, "include_modules", false), service: service, cpuSamples: samples, cpuGap: gap}, system, license)
 		if err != nil {
 			return nil, err
 		}
-		out.Set("platform", platform)
+		out.Set("platform", section)
 	}
 	out.Set("elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
 	t.recordRead("n4_station_health", "base", args, rowCount)

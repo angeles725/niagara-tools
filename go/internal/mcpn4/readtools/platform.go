@@ -15,25 +15,35 @@ import (
 type platformArgs struct {
 	timeout, warnDays int
 	includeModules    bool
+	service           *pyjson.Object // the nodes of the system section's SystemService load, nil when it failed
+	cpuSamples        int            // CPU readings averaged for the CPU warning (0: off)
+	cpuGap            float64        // seconds between them
 }
 
 // healthPlatform is the platform section; err is only an error that fails the whole call.
 func (t *Tools) healthPlatform(a platformArgs, system, license *pyjson.Object) (*pyjson.Object, error) {
 	out := pyjson.NewObject()
 	var warnings []string
-	heap, note, err := t.platformHeap(a.timeout)
+	jmx, jmxNote, err := t.platformPage(platformJmxPage, a.timeout) // read once: heap, threads and pools
+	if err != nil {
+		return nil, err
+	}
+	heap, note, err := t.platformHeap(a.timeout, jmx, jmxNote)
 	if err != nil {
 		return nil, err
 	}
 	setItem(out, "heap", heap, note)
-	if h, ok := heap.(*pyjson.Object); ok {
-		if f, ok := lookup(h, "fraction").(float64); ok && f >= platformHeapWarnFrac {
-			warnings = append(warnings, fmt.Sprintf(heapWarning, percent(f), lookup(h, "used_kb"), lookup(h, "max_kb")))
-		}
-	}
+	warnings = append(warnings, heapWarnings(heap)...)
 	cpu, cpuWhy, memory, memoryWhy := systemItems(system)
 	setItem(out, "cpu", cpu, cpuWhy)
 	setItem(out, "memory", memory, memoryWhy)
+	cpuWarn, err := t.platformCPU(a, system, out)
+	if err != nil {
+		return nil, err
+	}
+	platformJmxItems(out, jmx, jmxNote)
+	class, serviceWarn := t.platformService(a.service, out)
+	warnings = append(append(warnings, freeMemoryWarnings(memory, class)...), append(cpuWarn, serviceWarn...)...)
 	history, note, err := t.platformHistory(a.timeout)
 	if err != nil {
 		return nil, err
