@@ -22,7 +22,7 @@ var setSeven = Args{"action": "set", "arg": 7.0, "arg_type": "baja:Double"}
 
 func TestActionsOutsideTheAllowlistAreRefused(t *testing.T) {
 	r, _, ord, inv := spRig(t, nil)
-	for _, action := range []string{"save", "restart", "emergencyOverride", "emergencyAuto", "x"} {
+	for _, action := range []string{"save", "restart", "cancelMinTimer", "emergencyStop", "x"} {
 		text := r.Srv.Err("n4_invoke_action", Args{"ord": ord, "action": action})
 		if !strings.Contains(text, "not allowed in this version") ||
 			strings.Contains(text, "n4_save_station") != (action == "save") {
@@ -84,6 +84,30 @@ func TestStateChangingActionsAreUnverifiedNotVerified(t *testing.T) {
 	}
 	want := [][2]string{{"active", c.Handle}, {"inactive", c.Handle}, {"auto", c.Handle}}
 	if got := inv.get(); !reflect.DeepEqual(got, want) {
+		t.Errorf("invoked %v", got)
+	}
+}
+
+// A state action is read back: out and its activeLevel, held to the state the action sets (#1419).
+func TestStateActionsAreVerifiedFromOutAndItsActiveLevel(t *testing.T) {
+	r, c, ord, inv := spRig(t, nil)
+	r.Station.Do(func(st *boxstation.Station) { // the fake station answers the actions it knows; override is one more
+		st.Respond = func(_ *boxstation.Station, action string, _ *boxstation.Node) (any, bool) {
+			return nil, action == "override"
+		}
+	})
+	level8 := "20;activeLevel=e:8@control:PriorityLevel"
+	r.Set(c.Handle, "out", StatusNumeric(21.5, level8))
+	args := Args{"ord": ord, "action": "override", "arg": 21.5, "arg_type": "baja:Double", "duration_ms": 0.0}
+	out := r.Srv.RunWrite("n4_invoke_action", args)
+	if out["verdict"] != "verified" || !reflect.DeepEqual(out["observed"], map[string]any{"value": 21.5, "level": 8.0}) {
+		t.Errorf("verified: out = %v", out)
+	}
+	r.Set(c.Handle, "out", StatusNumeric(20.0, level8))
+	if out := r.Srv.RunWrite("n4_invoke_action", Args{"ord": ord, "action": "override", "arg": 21.5}); out["verdict"] != "mismatch" {
+		t.Errorf("mismatch: out = %v", out)
+	}
+	if got := inv.get(); !reflect.DeepEqual(got, [][2]string{{"override", c.Handle}, {"override", c.Handle}}) {
 		t.Errorf("invoked %v", got)
 	}
 }

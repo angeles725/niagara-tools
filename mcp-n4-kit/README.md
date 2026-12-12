@@ -1109,7 +1109,7 @@ and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history
 `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
 `n4_save_station`, `n4_ack_alarm`, `n4_set_schedule` (it replaces every event of the schedule; `n4_rollback`
-restores it) and `n4_invoke_action` (`active`, `inactive` and `auto` have no inverse). Example:
+restores it) and `n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
 
 ```
 go/bin/mcp-n4 --allow-writes --write-scope 'station:|slot:/Sandbox'
@@ -1215,8 +1215,9 @@ Every write call goes through these layers:
    `{requested, accepted, observed, verdict}`: `verified`, `partial` (a rollback that
    did not bring back every piece of configuration, listed in the reply), `mismatch`
    (reported, not raised), `failed` (including any read-back error, reported as `readback_error`
-   next to the `batch_id`), or `unverified` for the state-changing actions
-   (`active`, `inactive`, `auto`) that have no slot to read back and for an
+   next to the `batch_id`), or `unverified` for a state-changing action
+   (`active`, `inactive`, `auto`, `override`, `emergency*`) whose point's `out` or `activeLevel`
+   cannot be read, and for an
    ambiguous `checkLinks` reply (`in_doubt: true`; the new link is searched by its
    source and target slots).
 
@@ -1329,10 +1330,35 @@ Tool rules:
   dynamic slot, a frozen property and a frozen action (set, save, `config.bog`,
   rollback); on another build, try it on a scratch slot first.
   The station applies it only for a user with admin write on the component.
-- `n4_invoke_action` allows only `set`, `active`, `inactive`, `auto`, `ping` and
-  `writeDeviceInstance`. `set`
+- `n4_invoke_action` allows only `set`, `active`, `inactive`, `auto`, `override`,
+  `emergencyOverride`, `emergencyActive`, `emergencyInactive`, `emergencyAuto`, `ping` and
+  `writeDeviceInstance` (plus the Spyder actions below). `set`
   restores the previous `fallback` as its inverse; the others have none and the plan
-  says so. `ping` on a driver network, device or point device ext asks the driver to
+  says so. The state actions drive a priority level of a `control:*Writable`: `active`,
+  `inactive` (on a `control:BooleanWritable`) and `override` (on a `control:NumericWritable`)
+  hold level 8; the `emergency*` ones hold level 1, outrank level 8 and start no timer, so
+  they hold until `emergencyAuto`; `auto` relinquishes level 8 and `emergencyAuto` level 1.
+  `active`, `inactive` and `override` take `duration_ms` (default 0: the point applies its
+  `maxOverrideDuration`, or no expiry when that is 0, which the dry run notes; a longer duration
+  is cut to `maxOverrideDuration` when that is set). `override` and `emergencyOverride` take
+  `arg` = the number to hold (`arg_type` `baja:Double` or none); `override` sends a
+  `control:NumericOverride` {duration, value}, `emergencyOverride` a `baja:Double`;
+  `emergencyActive`, `emergencyInactive`, `emergencyAuto` and `auto` take no argument.
+  An action on a type it does not belong to (`override` on a BooleanWritable,
+  `emergencyActive` on a NumericWritable, any of them on a type the registry does not name a
+  writable) is refused at the dry run; `override` and `emergencyOverride` on a
+  `control:EnumWritable` or `control:StringWritable` are refused too (their `BEnumOverride` /
+  `BStringOverride` argument has no proven BOX encoding), while `emergencyAuto` takes all four.
+  The read-back of a state action loads the point and reads `out` and the `activeLevel` of
+  its status: `observed` is `{value, level}` (`level` 1 to 16, `def` for the fallback), and
+  the verdict is `verified` when they are what the action sets (`active`/`inactive`/`override`:
+  that value at level 8; `emergency*`: that value at level 1; `auto`: no longer level 8;
+  `emergencyAuto`: no longer level 1; `requested` shows `value` and `level` or `level_not`),
+  `mismatch` when not, `unverified` when `out` or its `activeLevel` cannot be read. It reads
+  again up to 3 times, 250 ms apart, before it reports a mismatch (the station recomputes `out`
+  on its engine thread). `[ev: retro lab-415-bench-session-2 Δ9]` Encodings from control-rt
+  4.15 (`BNumericWritable`, `BBooleanWritable`, `BNumericOverride`, `WritableSupport`); not yet
+  proven live: `override`, `emergency*` (`active`, `inactive` and `auto` were, 2026-12-11, 4.15.6.20). `ping` on a driver network, device or point device ext asks the driver to
   check the device and changes no setting. Its read-back reads each device's `status` and
   `health` (`lastOkTime`, `lastFailTime`, `lastFailCause`) before and after (a network: its
   devices, one BQL) and puts both in `observed.devices[]` with `changed` (the changed devices

@@ -6,7 +6,7 @@ import (
 )
 
 // invokeReadback is n4_invoke_action's read-back: the fallback for set, a typed check for the
-// Spyder actions, and unverified for a plain state change.
+// Spyder actions, out and its active level for a state change.
 func invokeReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies, _ []any) (any, any, any, string, error) {
 	action := str(args, "action")
 	if action != "set" {
@@ -25,6 +25,9 @@ func invokeReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies
 			ordText := str(args, "ord")
 			h, _ := p.Targets.Get(ordText)
 			return writeInstanceReadback(c, ordText, h, requested, replies[0])
+		}
+		if d, ok := p.Data.(stateExpect); ok {
+			return stateReadback(c, args, d, replies[0])
 		}
 		return requested, replies[0], nil, "unverified", nil
 	}

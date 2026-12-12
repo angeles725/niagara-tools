@@ -12,7 +12,8 @@ import (
 // AllowedActions is ALLOWED_ACTIONS: the actions n4_invoke_action may call in this version. ping
 // (a driver network, device or point device ext checks its device; no setting changes) was added
 // after the Python port; the differential declares that difference.
-var AllowedActions = []string{"set", "active", "inactive", "auto", "ping", writeDeviceInstance, modelChange, spyderDownload, spyderCompile, spyderLoad}
+var AllowedActions = []string{"set", "active", "inactive", "auto", "override", "emergencyOverride", "emergencyActive",
+	"emergencyInactive", "emergencyAuto", "ping", writeDeviceInstance, modelChange, spyderDownload, spyderCompile, spyderLoad}
 
 // writeDeviceInstance is the Honeywell BACnet Spyder action that writes the component's
 // config/deviceObject/objectId into the controller found at the component's address (MS/TP
@@ -78,6 +79,10 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		return nil, plan.ToolError("action " + pyjson.StrRepr(action) + " " + safety.ReasonAction + " (allowed: " +
 			strings.Join(AllowedActions, ", ") + ")" + hint)
 	}
+	ms, err := durationArg(args, action)
+	if err != nil {
+		return nil, err
+	}
 	h, nodes, err := plan.Handle(c, ordText, 2)
 	if err != nil {
 		return nil, err
@@ -96,6 +101,8 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		return spyderCompilePlan(ordText, h, nodes, args)
 	case spyderLoad:
 		return spyderLoadPlan(ordText, h, nodes, args)
+	case "override", "emergencyOverride", "emergencyActive", "emergencyInactive", "emergencyAuto":
+		return writableStatePlan(c, ordText, h, nodes, args, ms)
 	}
 	_, hasArg := args.Get("arg")
 	_, hasArgType := args.Get("arg_type")
@@ -103,16 +110,18 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		if hasArg || hasArgType {
 			return nil, plan.ToolError("action " + pyjson.StrRepr(action) + " takes no arg")
 		}
-		var notes []any
-		if takesOverride(action) && overrideTarget(c, rootType(nodes)) {
-			arg.Set("b", defaultOverride())
-			if overrideNeverExpires(nodes) {
-				notes = append(notes, msgOverrideNoExpiry)
-			}
+		b, notes, err := overrideFor(c, nodes, action, ms)
+		if err != nil {
+			return nil, err
+		}
+		if b != nil {
+			arg.Set("b", b)
 		}
 		note := "no inverse: " + action + " changes the control state and is not restored automatically"
 		var data any
 		switch action {
+		case "active", "inactive", "auto":
+			data = expectFor(action, nil)
 		case "ping":
 			note = "no inverse: ping only asks the driver to check the device and changes no setting"
 			data = readPing(c, ordText, nodes) // the health before; the read-back reads it again
