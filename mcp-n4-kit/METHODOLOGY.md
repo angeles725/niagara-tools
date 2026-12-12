@@ -154,6 +154,10 @@ the tier, after the identity check and before the budget, scope and token:
   folder gone. Builds it has passed on: 4.15.6.20 (2026-11-14, 22 steps, the rollback of a
   nested subtree included; again 2026-12-11 with the server at `346c16dd3`, 22 steps verified,
   `ok: true`, report kept as the PoC record [ev: retro dashboard-live-check-4-15 Δ3]).
+  4.15 stays tier B on purpose (decision 2026-12-11): a PoC proves one build on one lab
+  station, and the per-station `--allow-tier-b` keeps every 4.15 client station's writes an
+  operator decision. Promoting 4.15 to tier A would drop that check for every 4.15 build to save
+  one start flag; revisit only when a PoC covers each 4.15 build in use.
 - Tier C: an execution is refused unless the operator started the server with
   `--allow-tier-c NAME`, after `reg.loadContract`, `loadRoot` and a harmless scratch
   write succeeded. The server has no probe tool; the opt-in records that the probe ran.
