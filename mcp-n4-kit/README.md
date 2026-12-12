@@ -1903,15 +1903,29 @@ Destructive tools use the same pipeline:
   and proves nothing, so with `--station-home NAME=PATH` (directory holding
   `config.bog`, repeatable) the tool compares mtime and sha256 before and after,
   polling up to 30 s, and returns `persisted: true|false|unknown` plus the
-  `evidence`. A `config.bog` that is unreadable right after the save (the station
-  moves it to its backup before renaming `config.bog.working` over it) is read once
-  more after 1 s; `evidence.retry` records it. Without a station home the station's
+  `evidence`. A `config.bog` that is unreadable right after the save is read once
+  more after 1 s; `evidence.retry` records it. That case belongs to a PC host: the
+  station writes `config.bog.working`, syncs it, and renames it over `config.bog`;
+  with a backup count above 0 (the PC default is 3 copies) it first moves the old
+  file to its backup, so `config.bog` can be absent for a moment and the 1 s retry
+  covers it. With a backup count of 0 (the JACE-8000 and JACE-9000 default) no copy
+  is kept and the old file is not moved: the rename replaces it, and a cut mid-save
+  leaves either the old file or the new one. Without a station home the station's
   own save job is the proof (the file servlet never serves `.bog` files): the tool
   lists the `baja:StationSaveJob` children of `Services/JobService` before the save
   and polls them after it; a new job that ends `success` gives `persisted: true`,
   `failed` or `canceled` gives `false`, and no new job, a job still running at the
   timeout or an unreadable JobService gives `unknown` with a `hint` that says why
-  (`evidence.route` is `station save job`, `evidence.job` the job). A station that is
+  (`evidence.route` is `station save job`, `evidence.job` the job). The items of the
+  new job are read as well (its log: a title and a state each), because a job can end
+  `success` while one step, an encoding or the rename, failed: a failed item is
+  only an item of the log. Any item in state `Failed` gives `persisted: false`,
+  verdict `mismatch`, and `evidence.failed_steps` lists them as `[{title, state}]`
+  (also on a job that ended `failed`, and also with a station home, where the job is
+  looked for next to the `config.bog` check). A job whose log cannot be read gives
+  `persisted: unknown` with the reason in `evidence.hint`; a clean log changes
+  nothing. With a station home, a JobService that cannot be read or shows no new job
+  leaves the file proof as it was. A station that is
   already saving skips the new save, and a restart clears the jobs. It needs at least
   one `--write-scope` like every write.
   `backup: true` is the backup before a destructive batch, in the same call: after the

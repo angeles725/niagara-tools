@@ -78,19 +78,10 @@ func jobPersisted(c plan.Client, d saveData) (any, *pyjson.Object, string) {
 		evidence.Set("hint", "the station's save jobs could not be read before the save ("+d.jobsErr+")"+configure)
 		return "unknown", evidence, "unverified"
 	}
-	deadline := d.w.Monotonic() + d.w.SaveTimeout
-	var job *pyjson.Object
-	for {
-		after, err := saveJobs(c)
-		if err != nil {
-			evidence.Set("hint", "the station's save jobs could not be read after the save ("+err.Error()+")"+configure)
-			return "unknown", evidence, "unverified"
-		}
-		job = newSaveJob(d.jobsBefore, after)
-		if job != nil && jobComplete(get(job, "jobState")) || d.w.Monotonic() >= deadline {
-			break
-		}
-		d.w.Sleep(d.w.SaveInterval)
+	job, err := awaitNewJob(c, d)
+	if err != nil {
+		evidence.Set("hint", "the station's save jobs could not be read after the save ("+err.Error()+")"+configure)
+		return "unknown", evidence, "unverified"
 	}
 	evidence.Set("jobs_before", d.jobsBefore.Len())
 	timeout := strconv.FormatFloat(d.w.SaveTimeout, 'g', -1, 64) + " s"
@@ -100,9 +91,11 @@ func jobPersisted(c plan.Client, d saveData) (any, *pyjson.Object, string) {
 			" (a station already saving skips this save)"+configure)
 	case state == "success":
 		evidence.Set("job", job)
-		return true, evidence, "verified"
+		persisted, verdict := withSteps(c, job, evidence, true, "verified")
+		return persisted, evidence, verdict
 	case jobComplete(state):
 		evidence.Set("job", job)
+		withSteps(c, job, evidence, false, "mismatch") // names the failed steps; the verdict stays
 		evidence.Set("hint", "the station's save job ended "+pyjson.Str(state)+": config.bog was not rewritten")
 		return false, evidence, "mismatch"
 	default:
@@ -110,4 +103,35 @@ func jobPersisted(c plan.Client, d saveData) (any, *pyjson.Object, string) {
 		evidence.Set("hint", "the station's save job is still "+pyjson.Str(state)+" after "+timeout+configure)
 	}
 	return "unknown", evidence, "unverified"
+}
+
+// awaitNewJob polls the JobService until a new StationSaveJob is complete or the timeout passes:
+// that job, or nil when none appeared (or none finished, the last one seen).
+func awaitNewJob(c plan.Client, d saveData) (*pyjson.Object, error) {
+	deadline := d.w.Monotonic() + d.w.SaveTimeout
+	for {
+		after, err := saveJobs(c)
+		if err != nil {
+			return nil, err
+		}
+		job := newSaveJob(d.jobsBefore, after)
+		if job != nil && jobComplete(get(job, "jobState")) || d.w.Monotonic() >= deadline {
+			return job, nil
+		}
+		d.w.Sleep(d.w.SaveInterval)
+	}
+}
+
+// fileSteps adds the job's items to a config.bog proof that held: the new job is looked for only
+// when the JobService could be read before the save, and a station that shows none leaves the file
+// proof as it was.
+func fileSteps(c plan.Client, d saveData, persisted any, evidence *pyjson.Object, verdict string) (any, string) {
+	if persisted != true || d.jobsBefore == nil {
+		return persisted, verdict
+	}
+	job, err := awaitNewJob(c, d)
+	if err != nil || job == nil || !jobComplete(get(job, "jobState")) {
+		return persisted, verdict
+	}
+	return withSteps(c, job, evidence, persisted, verdict)
 }

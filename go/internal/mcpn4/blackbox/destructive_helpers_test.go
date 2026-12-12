@@ -24,6 +24,8 @@ const (
 type dRig struct {
 	*Rig
 	f *faults
+	// jobLog is what the save job's readLog answers ("" is a clean log)
+	jobLog string
 }
 
 // destructiveRig starts the rig (configure, when not nil, edits the options after

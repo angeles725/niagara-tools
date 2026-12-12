@@ -5,6 +5,7 @@ package blackbox
 // is read again once).
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -16,6 +17,10 @@ import (
 // withJobService gives the fake station Services/JobService holding one old successful save job,
 // and makes each save add StationSaveJob1 ending in state.
 func (d *dRig) withJobService(state string) {
+	log := d.jobLog
+	if log == "" {
+		log = "Message|t|Saving|\nSuccess|t|Job Success|\n"
+	}
 	d.Station.Do(func(st *boxstation.Station) {
 		services := st.Component(st.Root(), "Services", "baja:ServiceContainer", "")
 		js := st.Component(services, "JobService", "baja:JobService", "")
@@ -26,6 +31,12 @@ func (d *dRig) withJobService(state string) {
 				&boxstation.Node{Name: "endTime", Type: "baja:AbsTime", Value: start})
 		}
 		addJob("StationSaveJob", "success", "2026-11-16T10:00:00.000-06:00")
+		st.Respond = func(_ *boxstation.Station, action string, n *boxstation.Node) (any, bool) {
+			if action != "readLog" || n.Type != "baja:StationSaveJob" {
+				return nil, false
+			}
+			return map[string]any{"t": "baja:String", "v": log}, true
+		}
 		st.AfterInvoke = func(st *boxstation.Station, action string, _ *boxstation.Node) {
 			if action == "save" {
 				addJob("StationSaveJob1", state, "2026-11-17T09:00:00.000-06:00")
@@ -44,6 +55,18 @@ func TestARemoteSaveIsProvedByTheStationsNewSaveJob(t *testing.T) {
 	if Dig(out, "evidence", "job", "ord") != "station:|slot:/Services/JobService/StationSaveJob1" ||
 		Dig(out, "evidence", "job", "jobState") != "success" || d.Station.Saves() != 1 {
 		t.Errorf("evidence = %v", out["evidence"])
+	}
+}
+
+// A job that ended success with one failed item is not a save (#1310).
+func TestARemoteSaveWhoseJobHasAFailedItemIsNotPersisted(t *testing.T) {
+	d := destructiveRig(t, nil)
+	d.jobLog = "Message|t|Saving|\nFailed|t|Rename of config.bog.working failed|\nSuccess|t|Job Success|\n"
+	d.withJobService("success")
+	out := d.Srv.RunWrite("n4_save_station", nil)
+	if out["persisted"] != false || out["verdict"] != "mismatch" ||
+		fmt.Sprint(Dig(out, "evidence", "failed_steps")) != "[map[state:Failed title:Rename of config.bog.working failed]]" {
+		t.Fatalf("out = %v", out)
 	}
 }
 

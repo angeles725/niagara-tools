@@ -37,6 +37,7 @@ func savePlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *session.S
 	if d.home != "" {
 		note += "persistence is checked on " + bogPath(d.home)
 		d.before = bogState(d.home)
+		d.jobsBefore, _ = saveJobs(c) // nil when the JobService cannot be read: the job check is then skipped
 	} else {
 		note += "no --station-home for this station, so persistence is checked on the station's own " +
 			"save job (a new StationSaveJob under Services/JobService that ends success)"
@@ -81,6 +82,7 @@ func savePersisted(c plan.Client, _ *pyjson.Object, p *plan.Planned, replies, _ 
 			"--station-home "+d.station+" points at the station directory")
 	default:
 		persisted, evidence, verdict = bogPersisted(d)
+		persisted, verdict = fileSteps(c, d, persisted, evidence, verdict)
 	}
 	return requested, replies[0], obj("persisted", persisted, "evidence", evidence), verdict, nil
 }
