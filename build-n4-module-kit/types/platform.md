@@ -37,8 +37,24 @@ not boot: `types/distribution.md` § 10; File Transfer Client is not an install 
 
 - One fixed memory footprint serves every NRE pool; growing one pool shrinks another. Defaults on the Configure NRE
   Memory Pools window: System Reserve 0 MB, Heap 384 MB, Meta Space 128 MB (classes from every installed module),
-  Code Cache 32 MB, about 352 MB free (`G/aPlatformQNX_ConfigureNreMemory.txt`). A change needs a controller reboot;
-  too little memory can stop the station from starting or make it fail and restart (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:11` "CAUTION: Configuring a controller with insufficient memory allocations").
+  Code Cache 32 MB, about 352 MB free (`G/aPlatformQNX_ConfigureNreMemory.txt`). A change asks for a station
+  restart, not a controller reboot (next bullet); too little memory can stop the station from starting or make it
+  fail and restart
+  (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:11` "CAUTION: Configuring a controller").
+- **A pool change asks for a station restart; a reboot only when the RAM disk changed or station restart is not
+  allowed.** After Configure NRE Memory the Workbench dialog says "Running station(s) must be restarted for the
+  configuration to become effective. Restart now?" and restarts the apps when the host property `allowStationRestart`
+  is true; it asks for a host reboot when the RAM disk changed or `allowStationRestart` is false; with no station
+  running it only reports success. Code in `organized/platDaemon/platDaemon-wb/vineflower/`:
+  `com/tridium/platDaemon/ui/config/BPlatformAdministration.java:1318-1345` and `platDaemon-wb.lexicon:167-168`
+  (4.14.0.162). `allowStationRestart` defaults to true for the Java and Tridium (JACE-8000) providers
+  (`sources/decompiled/nre-ext/com/tridium/nre/platform/NJavaPlatformProvider.java:84-86`,
+  `sources/decompiled/nre-ext/com/tridium/nre/platform/NativePlatformProviderTridium.java:124-126`);
+  the JACE-9000 answer is native and not read (gap B1489-G3). The vendor page says otherwise: "you must reboot the
+  controller for the new configuration to become effective"
+  (`G/aPlatformQNX_ConfigureNreMemory.txt:15` "you must reboot the controller for"). Code and doc differ; the code
+  decides what the dialog does. `[INFER]` Whether a station restart is enough for the JVM to take the new sizes
+  depends on a native launcher that is not read (gap B1489-G2). `[ev: corpus B1489 §1489.2.3]`
 - Budget `-rt` code against that heap: bounded caches and queues, no per-poll allocation that grows with points
   (Full-GC pauses on a JACE heap: `types/math-control-libraries.md`). Every extra module jar costs Meta Space.
   A `Queue` or `CoalesceQueue` takes a size (`new Queue(200)`); the no-argument form is unbounded
@@ -47,7 +63,28 @@ not boot: `types/distribution.md` § 10; File Transfer Client is not an install 
   (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:21` "The file system writes the alarm and history"). `[INFER]` flash has finite write endurance: keep
   history intervals and alarm rates at what the site needs; never log a fast-changing value COV without a tolerance.
 - A Supervisor's station heap is `-Xmx` in `station.java.options` of Daemon Home `etc/nre.properties` — one key for
-  every daemon-started station (corpus B1284 §1284.2.1).
+  every daemon-started station (corpus B1284 §1284.2.1) — **unless the licence carries a heap limit.** On a host that
+  is not a controller the daemon reads the `globalCapacity` feature at every station launch; when `heap.limit` is
+  above 0 it removes every `-Xmx` token from `station.java.options` and appends `-Xmx<heap.limit>M`, so a hand edit
+  of the file does not survive the next start
+  (`sources/decompiled/niagarad-ext/com/tridium/niagarad/app/StationApp.java:333-344`, `:380-397`, `:402`).
+  The station then exits with code -3 if its maximum heap is above the limit
+  (`organized/baja/baja/vineflower/com/tridium/sys/resource/ResourceManager.java:80-103`). A Supervisor with a heap
+  limit is therefore sized by the licence, not by the file `[INFER]`. `[ev: corpus B1489 §1489.2.1]`
+- Shipped `station.java.options` differ by version: 4.14.0.162 `-Dfile.encoding=UTF-8 -Xss512K -Xmx1024M`
+  (`sources/probes/B1489-heap/q09-nre-properties-defaults.txt:47`); 4.15.6.20 `-Dfile.encoding=UTF-8 -Xmx1G`, with no
+  `-Xss` (`sources/probes/B1489-heap/q09-nre-properties-defaults.txt:98`). `[ev: corpus B1489 §1489.7]`
+- **A Spyder load, learn or engineering-mode start that is refused for memory is the Spyder tool's heap guard, not a
+  controller memory error.** The tool forces a garbage collection and refuses (`HeapLimitReached`: "Cannot perform
+  action. Heap space has reached the configured Limit.") when the free share of the station heap is not above
+  `freeHeapToMaintain`, default 30 % (4.14.0.162; not verified on 4.15). The controller's own limit reads "Exceeded
+  available resources for selected model". Raise the pools or move work off the station; nothing in `baja` itself
+  refuses work for lack of heap. `[ev: corpus B1489 §1489.3.1]` `[ev: corpus B1489 §1489.3.2]`
+  Code (module `honeywellSpyderTool`, vineflower copy):
+  `vineflower/com/honeywell/honeywellXL10NextGen/services/BSpyderConfigurationService.java:50,116-125`;
+  callers `vineflower/com/honeywell/honeywellXL10NextGen/xl10Controller/device/BDeviceModeActions.java:243-245`,
+  `.../xl10Controller/device/BLearnLogicJob.java:55-57`, `.../xl10Controller/ui/command/EngineeringMode.java:47-49`.
+  Lexicon: `organized/honeywellSpyderTool/honeywellSpyderTool/extracted/honeywellSpyderTool.lexicon:154,1546`.
 
 ## 4 · Which installation a module belongs in `[ev: retro deploy-target-version Δ4]`
 

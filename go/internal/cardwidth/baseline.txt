@@ -22,7 +22,7 @@ build-n4-module-kit/types/logic.md 199
 build-n4-module-kit/types/module-wiring.md 1
 build-n4-module-kit/types/moduleTest.md 11
 build-n4-module-kit/types/observability.md 8
-build-n4-module-kit/types/platform.md 10
+build-n4-module-kit/types/platform.md 9
 build-n4-module-kit/types/security.md 29
 build-n4-module-kit/types/structure.md 23
 build-n4-module-kit/types/theme.md 4

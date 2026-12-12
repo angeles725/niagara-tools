@@ -71,7 +71,11 @@ plugin inlines this into `META-INF/module.xml` at build time.
 ## 2 · Spy pages — `spy:/` diagnostic tree
 
 The spy tree is open to a super user, or to a Context with no user (in-process); a user with admin read alone is
-refused (`BSpyScheme.resolve`, 4.14.0.162). `[ev: corpus B1484 §1484.7]` Register in `started()`:
+refused. `BSpyScheme.resolve` throws an `UnresolvedException` ("You need to have Super User Permissions to view a SPY
+Page.") for a Context whose user is not a super user, and passes a Context with no user; `BSpySpace.canRead` asks for
+admin read on top of that, which a super user has (4.14.0.162).
+`[ev: code baja javax/baja/spy/BSpyScheme.java:43-52]` `[ev: code baja javax/baja/spy/BSpySpace.java:94-96]`
+`[ev: corpus B1484 §1484.7]` Register in `started()`:
 
 ```java
 @Override
@@ -89,7 +93,9 @@ A custom driver's comm or write queue depth and overflow count, shown like the s
 
 `Spy.ROOT.add(name, page)` takes a `Spy`, an abstract class with one abstract method, `write(SpyWriter)`; `SpyDir`
 is a class (`SpyDir extends Spy`), not an interface to implement. The method is `public abstract void write(SpyWriter out)
-throws Exception` (docSource 4.14.0.162 `javax/baja/spy/Spy.java:45-46`). `[ev: corpus B1484 §1484.2, §1484.4]`
+throws Exception` (docSource 4.14.0.162 `javax/baja/spy/Spy.java:45-46`). `Spy.ROOT` is a `SpyDir` and `SpyDir.add`
+takes a `Spy`. `[ev: code baja javax/baja/spy/Spy.java:3-10]` `[ev: code baja javax/baja/spy/SpyDir.java:8,40]`
+`[ev: corpus B1484 §1484.2, §1484.4]`
 
 ```java
 private static class MyModuleSpy extends Spy {
@@ -119,7 +125,7 @@ table. [ev: code modbusCore-rt `BModbusNetwork.java` spy() — startProps/trTitl
 ### A component's own page: override `spy(SpyWriter)` — on `BDeviceNetwork` / `BDevice` call `super` first
 
 `spy(SpyWriter)` is a method of `BObject`, not of `Spy`: it is how a component prints its own page, and it is not
-what `Spy.ROOT.add` calls. `[ev: corpus B1484 §1484.2, §1484.4]`
+what `Spy.ROOT.add` calls. `[ev: code baja javax/baja/sys/BObject.java:145]` `[ev: corpus B1484 §1484.2, §1484.4]`
 
 `BDeviceNetwork` and `BDevice` already implement `spy()` with framework-supplied rows
 (comm state, device address). Always call `super.spy(out)` first:
@@ -136,13 +142,16 @@ public void spy(SpyWriter out) throws Exception {
 
 [ev: code modbusCore-rt `BModbusNetwork.java` and `BModbusDevice.java` — both call `super.spy(out)`]
 
+No lint checks this yet: neither recipe is compiled in a kit fixture, so a wrong recipe shows only at a build.
+
 **HogsPage:** `/spy/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager,
 `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path
-`sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the `engineManager?hogs` form was not
-tried)
+`sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the old query-string form was not
+tried and finds nothing by code, `SpyDir.find` being an exact name lookup in a map `[INFER]`)
 lists top CPU consumers on the engine thread (long `ASYNC` handlers, expensive `execute()` cycles). The page builds
 an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large
-station. `[ev: corpus B1484 §1484.7]`
+station. `[ev: code baja javax/baja/spy/SpyDir.java:36-38]`
+`[ev: code baja com/tridium/sys/engine/EngineManager.java:580-625]` `[ev: corpus B1484 §1484.7]`
 
 ---
 

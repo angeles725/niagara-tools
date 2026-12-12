@@ -17,7 +17,7 @@ Seed pointers for the surface not yet proven; the sections below are proven from
   The thread names are not confirmed live (gap B1470-G3). `[ev: corpus B1470 §1470.4]` `[ev: corpus B1474 §1474.7]`
   Study the Control Engine in corpus (`corpus-nav show 6`) + kitControl (`BTstat` hysteresis: `sp ± diff/2`, HOLD
   between = deadband). `differential` is a band in degrees.
-- **Engine-thread cost — HogsPage diagnostic:** visit `/spy/sysManagers/engineManager/hogs` (the `$HogsPage`, a child page `hogs` of the engine manager, registered at `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path `sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the `engineManager?hogs` form was not tried and is not used in the guides) to see the top engine-thread consumers; the jstack thread to trace is `"Nre:Engine"` (vineflower baja 4.14.0.162 `com/tridium/sys/engine/EngineManager.java:560`). Five-tier severity: `< 10 ms` OK · `10–50 ms` attention · `50–200 ms` move work to a driver worker · `200–1000 ms` critical · `> 1000 ms` probable blocking I/O. `$HogsPage` resets on station restart — collect while the station is live. The page builds an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large station. `[ev: corpus B31 §31.1.5]` `[ev: corpus B1484 §1484.7]`
+- **Engine-thread cost — HogsPage diagnostic:** visit `/spy/sysManagers/engineManager/hogs` (the `$HogsPage`, a child page `hogs` of the engine manager, registered at `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path `sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the old query-string form was not tried and is not used in the guides) to see the top engine-thread consumers; the jstack thread to trace is `"Nre:Engine"` (vineflower baja 4.14.0.162 `com/tridium/sys/engine/EngineManager.java:560`). Five-tier severity: `< 10 ms` OK · `10–50 ms` attention · `50–200 ms` move work to a driver worker · `200–1000 ms` critical · `> 1000 ms` probable blocking I/O. `$HogsPage` resets on station restart — collect while the station is live. The page builds an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large station. `[ev: corpus B31 §31.1.5]` `[ev: corpus B1484 §1484.7]`
 - **Links, not polling:** inputs arrive via Niagara links; read input `BStatus` and fail safe on invalid/null. Empirical polling limits (N4 decompilation + B15; not Tridium-published): 1–2 k points @1 s safe; 5 k @5 s safe; 5 k @1 s marginal; above 5 k @1 s engine overload risk accumulates `[INFER]`. `[ev: corpus B15]`
 - **Slots:** computed outputs = `TRANSIENT|SUMMARY|READONLY`; config = `SUMMARY|OPERATOR`. Same facet/BDouble rules as METHODOLOGY.md.
 - **No servlet, no `-ux`** unless paired with a dashboard (then also read types/dashboard.md).
@@ -149,10 +149,12 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
   records changes in SRAM, flushes them to `dataRecovery/*.drdb`, replays them at boot and forces a station save
   near its capacity (code: 75 %, `BDataRecoveryService.java:796`). When more saves than the limit are asked
   for (code default 3 saves in 15 min, `:228,231`) it raises the station fault `dataRecoverySave` and the service
-  status stays `Ready`, so look at the station faults, not the status (`:2370-2387`; 4.14.0.162): a faulted service
-  means the next boot replays nothing, so keep the
-  debounce window well above 5 min on a controller, and never save per change. `[ev: corpus B1410]`
-  `[ev: corpus B1462 §1462.2]` `[ev: corpus B1487 §1487.2]`
+  status stays `Ready`, so look at the station faults, not the status (`:2370-2387`; 4.14.0.162). A service that is
+  itself in status `fault` (station fault `dataRecoveryFault`) is the case that replays nothing: the station logs
+  "DataRecoveryService in fault, could not restore recovery data" and boots from the last save
+  (`organized/baja/baja/vineflower/com/tridium/sys/station/Station.java:271-277`). So keep the debounce window well
+  above 5 min on a controller, and never save per change. `[ev: corpus B1410]` `[ev: corpus B1462 §1462.2]`
+  `[ev: corpus B1487 §1487.2]` `[ev: corpus B1487 §1487.2.4]`
 - **Flag a high-churn, rebuildable slot Non-Critical (`Flags.NON_CRITICAL`, `N`, 4.10+), never a setpoint.**
   `Flags.java:199,222`. The DataRecoveryService then skips it: "If running 'battery-less' and power is lost before
   the station is saved, these values will be permanently lost" (`aOveviewSRAM_Recording.txt:21-31`). A computed
@@ -168,6 +170,7 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
   - Is it a file? Write `.tmp`, sync it, move it atomically (the protocol above).
   - Is it exported? A history or alarm a client must keep is exported, not backed up (the table above).
   - Is the rebuildable, high-churn slot flagged Non-Critical (the bullet above)?
+  - No lint checks this yet.
 - **A timed operator override survives a restart and still ends on time — if it was saved.** `in8`, `in1`,
   `fallback` and `overrideExpiration` persist; `in2`–`in7`, `in9`–`in16` are TRANSIENT (`BNumericWritable.java`).
   At `started()` `WritableSupport` re-arms `auto` for the time left, or calls `auto()` at once when the expiry
