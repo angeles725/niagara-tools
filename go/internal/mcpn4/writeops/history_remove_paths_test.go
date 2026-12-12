@@ -28,6 +28,20 @@ func TestRemoveHistoryNotesACountWithNoWholeNumber(t *testing.T) {
 	}
 }
 
+// An empty history answers the count column and no row: 0 records, with no note.
+func TestRemoveHistoryReadsAZeroRowCountAsZeroRecords(t *testing.T) {
+	db := newHistoryDB()
+	db.countBody = "count(toString)\n"
+	text, isErr, dry := remove(t, histRig(t, db), "history_id", hTemp, ack, true)
+	if isErr {
+		t.Fatal(text)
+	}
+	info := get(dry, "history_removal").(*pyjson.Object)
+	if get(info, "record_count") != 0 || get(info, "count_note") != nil {
+		t.Errorf("history_removal %s", pyjson.Repr(info))
+	}
+}
+
 // An auth failure on the count read is an error of the call, never a note of the plan.
 func TestRemoveHistoryCountAuthFailureIsAnError(t *testing.T) {
 	db := newHistoryDB()

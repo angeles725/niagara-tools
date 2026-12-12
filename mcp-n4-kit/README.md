@@ -1564,9 +1564,37 @@ Tool rules:
   one gone. Links and history extensions stay with the component; a history id built from
   `%parent.name%` or `%name%` takes the new name when it is next resolved. The plan lists
   those extensions below a renamed component with their old and new history id (one BQL read;
-  a note says when it failed). `freeze_history_names: true` also sets each one's `historyName`
-  to its current text in the same batch, before the renames, so trends do not split; the
-  read-back checks the frozen text and the inverse restores the patterns.
+  a note says when it failed). `freeze_history_names: true` also sets the `historyName` of each
+  enabled one to the name part of the id it has stored in `historyConfig.id` (not the pattern
+  formatted now: the two differ while an earlier rename is still pending, and editing
+  `historyName` on an enabled extension renames its history at once), in the same batch, before
+  the renames, so trends do not split. A disabled extension is skipped and listed as
+  `deferred_until_enabled` with its stored id: its pattern resolves when someone enables it.
+  Every frozen extension is reported with `pattern_lost: true` and its old pattern (the dry
+  run's `history_freeze`, the read-back's `requested`): the freeze replaces the pattern with a
+  literal, so a later copy of that extension carries the literal and collides with it. The
+  read-back checks the frozen text and that `historyConfig.id` of every frozen extension did not
+  change (a moved id is `mismatch`, with both ids); the inverse restores the patterns.
+  The plan also reads the history import and export descriptors of the station it is connected
+  to (one BQL read per kind; a failed read is a note, not an error) and lists, as notes and as
+  `history_descriptors`, the ones whose `historyId` names an id the rename changes, with the
+  descriptor path and the old and new id (or says none does). This is read-only and adds no
+  token; it never edits a descriptor. An export descriptor whose id no longer exists faults
+  (`HistoryNotFoundException`); an import keeps its old records and gets none new. A
+  Supervisor-side import that names the old id is on the Supervisor: it still has to be
+  re-pointed by hand, and the Supervisor keeps its old history.
+  `update_history_ids: true` (default false) runs the extension action `updateHistoryId` after
+  the renames on each enabled extension whose id changes, so the history is renamed in place the
+  day of the rename and not at the next restart (a disabled one is listed as not run, in the
+  notes and in `history_update`). The read-back checks, per extension, that `historyConfig.id`
+  equals the id its pattern resolves to (a difference is `mismatch`, naming the extension and its
+  `faultCause`) and that the record count did not fall below the one read before the batch
+  (records logged since still count). The inverse is the rename back plus the same action, but
+  `n4_rollback` replays only the renames: after a rollback run `updateHistoryId` again from
+  Workbench, or the history keeps the new id until the extension restarts.
+  Observed live on 4.15.6.20: the action renamed the history in place (stored id and History
+  space both moved). An empty history answers `select count(*)` as its column and no row; that
+  counts as 0 records.
 - `n4_reorder_slots(parent_ord, order)` changes the order of one component's dynamic slots (the
   station's ReorderOp: the parent's handle and the slot names joined with `;`). Slot order is
   behaviour: point extensions run `onExecute` in slot order on every point cycle. `order` is the

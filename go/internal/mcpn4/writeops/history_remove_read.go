@@ -16,8 +16,8 @@ import (
 // over the history: ORD) before, and the same read after, where an answer "cannot be read"
 // (the station's own refusal, an HTTP status, a reply with no table) means the history is gone.
 
-// readHistoryCount is whether the history can be read, its record count (nil when the read
-// answered none) and a note saying why not; an auth failure or a transport failure is an error.
+// readHistoryCount is whether the history can be read, its record count (0 for a count answered
+// as its column and no row, nil when the read answered no number) and a note saying why not; an auth failure or a transport failure is an error.
 // Only the station's HTTP 404 proves the history is absent (measured on 4.14 for an unknown id and
 // for a deleted one); another HTTP status leaves it possibly there.
 func readHistoryCount(r ordReader, id string) (bool, any, string, error) {
@@ -45,11 +45,14 @@ func readHistoryState(r ordReader, id string) (bool, any, string, bool, error) {
 	if cut {
 		text = bql.CompleteRecords(text)
 	}
-	_, rows, _, err := bql.ParseCSV(text, 1, []int{})
+	columns, rows, _, err := bql.ParseCSV(text, 1, []int{})
 	if errors.As(err, &ve) {
 		return true, nil, fmt.Sprintf(msgHRCount, err), false, nil
 	} else if err != nil {
 		return false, nil, "", false, err
+	}
+	if len(rows) == 0 && len(columns) == 1 { // an empty history answers the count column and no row: 0 records (#1213)
+		return true, 0, "", true, nil
 	}
 	if len(rows) == 1 && len(rows[0].Keys()) == 1 {
 		v, _ := rows[0].Get(rows[0].Keys()[0])

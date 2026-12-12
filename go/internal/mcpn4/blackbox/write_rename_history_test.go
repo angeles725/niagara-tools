@@ -36,8 +36,9 @@ func TestRenameListsTheHistoryIdsItChanges(t *testing.T) {
 	want := "History ids that change with this rename (1): /FakeStation/NW -> /FakeStation/North " +
 		"(/Folder/NW/hist, historyName %parent.name%). Trends split at the rename; freeze_history_names: true " +
 		"sets each historyName to its current text in the same batch."
-	if len(notes) != 3 || notes[2] != want {
-		t.Errorf("notes %q, want the last to be %q", notes, want)
+	if len(notes) != 5 || notes[2] != want ||
+		!strings.HasPrefix(notes[3].(string), "The history import descriptors could not be read") {
+		t.Errorf("notes %q, want the third to be %q then the two descriptor read notes", notes, want)
 	}
 }
 
@@ -51,7 +52,9 @@ func TestRenameWithFreezeHistoryNamesSetsEachNameInTheSameBatch(t *testing.T) {
 		t.Fatalf("ops %v", planOf(dry)["ops"])
 	}
 	if notes, _ := planOf(dry)["notes"].([]any); len(notes) != 3 ||
-		notes[2] != "History names frozen to their current text in this batch (1): /Folder/NW/hist = NW." {
+		notes[2] != "History names frozen to the name part of the stored history id in this batch (1): "+
+			"/Folder/NW/hist = NW. Each loses its pattern (pattern_lost: true; the inverse restores it), "+
+			"so a later copy of it carries the literal." {
 		t.Errorf("notes %q", notes)
 	}
 	done := h.Srv.OK("n4_rename_component", Execute(args, dry["confirmation_token"]))

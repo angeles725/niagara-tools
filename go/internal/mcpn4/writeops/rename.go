@@ -11,7 +11,7 @@ import (
 // sent as the station's RenameOp (javax.baja.sync.RenameOp, id 'r': the parent's handle, the old
 // and the new name). Links stored by handle survive a rename; the inverse renames back in reverse
 // order; the read-back loads each parent and checks the new name is there and the old one gone.
-var RenameComponent = plan.Impl{ScopeOrds: renameScope, Plan: renamePlan, Readback: renameReadback}
+var RenameComponent = plan.Impl{ScopeOrds: renameScope, Plan: renamePlan, Readback: renameReadback, Partial: updatePartial}
 
 // renameMax caps one batch, like the other batch tools.
 const renameMax = 50
@@ -26,6 +26,7 @@ type renameItem struct{ parentOrd, oldName, newName string }
 type renameData struct {
 	items  []renameItem
 	frozen []frozenName
+	update updateData
 }
 
 // renameItems reads the items argument; it does not touch the station.
@@ -102,18 +103,53 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		notes = append(notes, it.parentOrd+": "+it.oldName+" -> "+it.newName)
 	}
 	notes = append(notes, msgRenameLinks)
-	frozen, historyNotes, err := renameHistory(c, items, pyjson.Truthy(get(args, "freeze_history_names")))
+	hist, err := renameHistory(c, items, pyjson.Truthy(get(args, "freeze_history_names")))
 	if err != nil {
 		return nil, err
 	}
-	var freeze, unfreeze []any // the names are frozen before the renames and thawed after their inverse
-	for _, f := range frozen {
-		freeze = append(freeze, setOp(f.h, "historyName", obj("nm", "p", "t", "baja:Format", "v", f.text)))
-		unfreeze = append(unfreeze, setOp(f.h, "historyName", obj("nm", "p", "t", "baja:Format", "v", f.pattern)))
-		targets.Set("station:|slot:"+f.path, f.h)
+	// the names are frozen before the renames and thawed after their inverse
+	freeze, unfreeze := freezeOps(hist.frozen)
+	for _, f := range hist.frozen {
+		targets.Set("station:|slot:"+f.newPath, f.h) // rollback finds it where the renames leave it
+	}
+	notes = append(notes, hist.notes...)
+	descNotes, descReport := renameDescriptors(c, hist.changing)
+	notes = append(notes, descNotes...)
+	data := renameData{items: items, frozen: hist.frozen}
+	data.update.start = len(freeze) + len(ops)
+	preview := mergePreview(hist.preview, descReport)
+	if pyjson.Truthy(get(args, "update_history_ids")) {
+		var upOps, upInverse, upNotes []any
+		var report *pyjson.Object
+		data.update, upOps, upInverse, upNotes, report = renameUpdate(c, hist.changing)
+		data.update.start = len(freeze) + len(ops)
+		for _, e := range data.update.exts {
+			targets.Set("station:|slot:"+e.newPath, e.h)
+		}
+		ops, inverse, notes = append(ops, upOps...), append(inverse, upInverse...), append(notes, upNotes...)
+		preview = mergePreview(preview, report)
 	}
 	return &plan.Planned{Ops: append(freeze, ops...), Inverse: append(inverse, unfreeze...),
-		Notes: append(notes, historyNotes...), Targets: targets, Data: renameData{items, frozen}}, nil
+		Notes: notes, Targets: targets, Preview: preview, Data: data}, nil
+}
+
+// mergePreview is base with the keys of every object of more set on it: the dry-run report of the
+// rename (nil when nothing is to report).
+func mergePreview(base *pyjson.Object, more ...*pyjson.Object) *pyjson.Object {
+	out := pyjson.NewObject()
+	for _, o := range append([]*pyjson.Object{base}, more...) {
+		if o == nil {
+			continue
+		}
+		for _, k := range o.Keys() {
+			v, _ := o.Get(k)
+			out.Set(k, v)
+		}
+	}
+	if len(out.Keys()) == 0 {
+		return nil
+	}
+	return out
 }
 
 // renameCheck refuses a rename whose source is missing (or already renamed by an earlier item)
@@ -137,51 +173,4 @@ func renameCheck(it renameItem, held map[string]bool, twice bool) error {
 // renameOp is the BOX body of a RenameOp.
 func renameOp(h any, oldName, newName string) *pyjson.Object {
 	return obj("nm", "r", "h", h, "o", oldName, "n", newName)
-}
-
-// renameReadback loads each parent again: verified only when every new name is present and every
-// old name is gone; observed lists, per item, the names the parent holds.
-func renameReadback(c plan.Client, _ *pyjson.Object, p *plan.Planned, replies, _ []any) (any, any, any, string, error) {
-	items, frozen := p.Data.(renameData).items, p.Data.(renameData).frozen
-	verdict, requested, observed := "verified", []any{}, []any{}
-	for _, it := range items {
-		_, nodes, err := plan.Handle(c, it.parentOrd, 1)
-		if err != nil {
-			return fail(err)
-		}
-		held := childNames(nodes)
-		requested = append(requested, obj("parent_ord", it.parentOrd, "name", it.newName))
-		observed = append(observed, obj("parent_ord", it.parentOrd, "new_name_present", held[it.newName],
-			"old_name_present", held[it.oldName], "old_name", it.oldName))
-		if !held[it.newName] || held[it.oldName] {
-			verdict = "mismatch"
-		}
-	}
-	for _, f := range frozen { // a frozen name still holds its text under the renamed path
-		_, nodes, err := plan.Handle(c, "station:|slot:"+f.newPath, 1)
-		if err != nil {
-			return fail(err)
-		}
-		got, err := plan.Observe(nodes, "historyName", "baja:Format")
-		if err != nil {
-			return fail(err)
-		}
-		requested = append(requested, obj("history_ext", f.newPath, "historyName", f.text))
-		observed = append(observed, obj("history_ext", f.newPath, "historyName", got))
-		if got != f.text {
-			verdict = "mismatch"
-		}
-	}
-	return requested, replies, observed, verdict, nil
-}
-
-// renamedBack is the rollback read-back of a RenameOp: the name it restores ("n") is on the
-// parent again and the name it undoes ("o") is gone.
-func renamedBack(nodes, op *pyjson.Object) (bool, error) {
-	back, err := contains(nodes, get(op, "n"))
-	if err != nil {
-		return false, err
-	}
-	still, err := contains(nodes, get(op, "o"))
-	return back && !still, err
 }
