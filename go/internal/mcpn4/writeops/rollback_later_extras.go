@@ -15,6 +15,13 @@ type extraChild struct {
 	link bool
 }
 
+// stationManagedChildren are child component types the station itself adds to every component of
+// some kind, so a create never made them and a rollback need not refuse over them. Matched on the
+// child's type spec, never its name. hierarchy:RoleHierarchies: the hierarchy service adds
+// hierarchy_RoleHierarchies to every baja:Role on 4.15 as soon as the role exists (seen live
+// 2026-12-11, also on the built-in admin role); the remove takes it with the role.
+var stationManagedChildren = map[string]bool{"hierarchy:RoleHierarchies": true}
+
 // extraChildren is the names of the links and component children the component name under
 // parent now holds that its create did not make: not a slot of the create's body and not a frozen
 // slot its type declares. The parent is loaded two deep, as the create's read-back loads it: a
@@ -46,6 +53,9 @@ func extraChildren(c plan.Client, view *pyjson.Object, parent, name string) ([]e
 			continue
 		}
 		if !plan.ClassifyComponent(oracle, t) || made[n] {
+			continue
+		}
+		if spec, _ := t.(string); stationManagedChildren[spec] {
 			continue
 		}
 		frozen, err := declaredFrozen(contracts, typ, kid)
