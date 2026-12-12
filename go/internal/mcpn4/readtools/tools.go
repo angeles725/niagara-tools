@@ -113,6 +113,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_list_templates"] = t.ListTemplates
 	s.Handlers["n4_poll"] = t.Poll
 	s.Handlers["n4_subscribe_point"] = t.SubscribePoint
+	s.Handlers["n4_no_audit_slots"] = t.NoAuditSlots
 }
 
 func toolError(format string, a ...any) error {
