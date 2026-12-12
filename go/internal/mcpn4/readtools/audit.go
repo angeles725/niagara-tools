@@ -56,7 +56,6 @@ func (t *Tools) ReadAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	for _, row := range keyed {
 		row.Set("timestamp", bql.IsoOrNull(cell(row, "timestamp")))
 	}
-	total, note, countMs := t.countHistoryWhere(id, params, where, timeout)
 	t.recordRead("n4_read_audit", "target", args, len(rows))
 	out := obj("history_id", id, "where", where)
 	for _, k := range []string{"period", "start", "end"} {
@@ -71,11 +70,18 @@ func (t *Tools) ReadAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	out.Set("row_count", len(rows))
 	out.Set("order", "newest_first")
 	out.Set("truncated", truncated)
-	out.Set("total_records", total)
-	if note != "" {
-		out.Set("total_records_note", note)
+	var countMs int
+	if len(rows) == 0 { // the rows query answered: no record, bounded by its window (#1213)
+		countMs = t.auditEmptyWindow(out, id, params, timeout)
+	} else {
+		var total any
+		var note string
+		total, note, countMs = t.countHistoryWhere(id, params, where, timeout)
+		out.Set("total_records", total)
+		if note != "" {
+			out.Set("total_records_note", note)
+		}
 	}
-	warnEmptyFilter(out, where, len(rows), total)
 	out.Set("elapsed_ms", ms+countMs)
 	return out, nil
 }
