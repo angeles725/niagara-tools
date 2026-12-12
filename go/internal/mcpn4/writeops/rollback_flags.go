@@ -74,3 +74,24 @@ func flagsRestored(c plan.Client, where string, nodes, op *pyjson.Object) (bool,
 	now, err := currentFlags(c, nodes, where, slot)
 	return err == nil && sameFlags(now, flags), err
 }
+
+// noAuditRestoreNotes are the plan notes of a rollback that puts the no-audit flag back on a slot:
+// a journaled set-flags inverse holding A for a slot the batch wrote without it. Allowed, but the
+// slot leaves the audit trail again, as for the call that adds A.
+func noAuditRestoreNotes(view *pyjson.Object, ops []any, targets *pyjson.Object) []any {
+	var notes []any
+	for _, e := range ops {
+		op, ok := e.(*pyjson.Object)
+		if !ok || get(op, "nm") != "f" {
+			continue
+		}
+		slot, restored, ok := flagsOpParts(op)
+		if !ok {
+			continue
+		}
+		if wrote, found := writtenFlags(view, get(op, "h"), slot); found && gainsNoAudit(wrote, restored) {
+			notes = append(notes, noAuditNote(slot, ordOf(targets, get(op, "h"))))
+		}
+	}
+	return notes
+}

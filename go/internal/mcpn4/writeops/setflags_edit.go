@@ -61,3 +61,12 @@ func (e flagsEdit) result(current string) string {
 	}
 	return canonicalFlags(kept + e.add)
 }
+
+// noAuditLetter is the flag that takes a slot out of the station's audit trail (Flags.NO_AUDIT).
+const noAuditLetter = "A"
+
+// gainsNoAudit is whether the change adds the no-audit flag: the requested set holds it and the
+// current one does not. Removing it, or keeping one the slot already has, is never gated.
+func gainsNoAudit(current, requested string) bool {
+	return strings.Contains(requested, noAuditLetter) && !strings.Contains(current, noAuditLetter)
+}

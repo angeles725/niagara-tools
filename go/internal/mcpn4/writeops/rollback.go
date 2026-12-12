@@ -179,6 +179,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if len(outgoing) > 0 {
 		notes = append(notes, outgoingNote(len(outgoing)))
 	}
+	notes = append(notes, noAuditRestoreNotes(view, ops, targets)...)
 	if get(view, "tool") == createUserTool {
 		notes = append(notes, msgUserRollNote)
 	}

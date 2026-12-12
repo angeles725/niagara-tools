@@ -42,6 +42,12 @@ func setFlagsPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	targets := pyjson.NewObject()
 	targets.Set(ordText, h)
 	notes := []any{flagsChangeNote(slot, ordText, current, requested)}
+	if gainsNoAudit(current, requested) { // the dry run's gate: refused before any token
+		if !pyjson.Truthy(get(args, "allow_no_audit")) {
+			return nil, plan.ToolError(flagsNoAuditRefusalMsg(slot, ordText))
+		}
+		notes = append(notes, noAuditNote(slot, ordText))
+	}
 	if end := undescribedEnd(c, nodes, slot); end != "" {
 		typ, _ := get(box.Node(nodes, ""), "t").(string)
 		notes = append(notes, flagsUndescribedNote(slot, typ, end))
