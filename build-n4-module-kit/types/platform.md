@@ -41,6 +41,8 @@ not boot: `types/distribution.md` § 10; File Transfer Client is not an install 
   too little memory can stop the station from starting or make it fail and restart (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:11` "CAUTION: Configuring a controller with insufficient memory allocations").
 - Budget `-rt` code against that heap: bounded caches and queues, no per-poll allocation that grows with points
   (Full-GC pauses on a JACE heap: `types/math-control-libraries.md`). Every extra module jar costs Meta Space.
+  A `Queue` or `CoalesceQueue` takes a size (`new Queue(200)`); the no-argument form is unbounded
+  (`types/logic-authoring.md`, provider-in-service pattern). `[ev: corpus B667 §667.3]`
 - On a controller the file system writes alarm and history data straight to flash, to free RAM
   (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:21` "The file system writes the alarm and history"). `[INFER]` flash has finite write endurance: keep
   history intervals and alarm rates at what the site needs; never log a fast-changing value COV without a tolerance.
