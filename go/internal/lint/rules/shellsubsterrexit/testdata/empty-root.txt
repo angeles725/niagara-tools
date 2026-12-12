@@ -1,0 +1,8 @@
+-- args --
+@DIR@/s
+-- want --
+exit 3
+ERROR  lint-shell-subst-errexit  @DIR@/s  no *.sh under the root (wrong path: pass a scripts directory)
+-- stderr --
+-- s/readme.md --
+no scripts here

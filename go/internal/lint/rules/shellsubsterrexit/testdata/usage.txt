@@ -1,0 +1,5 @@
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: lint-shell-subst-errexit.sh [--strict] <scripts-dir>...

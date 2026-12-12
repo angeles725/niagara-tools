@@ -1,0 +1,11 @@
+-- args --
+@DIR@/s
+-- want --
+exit 0
+WARN  lint-shell-subst-errexit  @DIR@/s/g.sh:4  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+-- stderr --
+-- s/g.sh --
+set -e
+helper() { :; }
+a=$(echo x)
+b=$(echo before $(helper) after)

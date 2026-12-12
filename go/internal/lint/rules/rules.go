@@ -65,6 +65,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/servletwriteguard"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/sessionstore"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setnullord"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/shellsubsterrexit"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/silentprotection"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/size"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/slotdefaulttype"
@@ -173,5 +174,6 @@ func All() []lint.Spec {
 		subscribeleakjs.Spec(),
 		vendored.Spec(),
 		propertyaccessors.Spec(),
+		shellsubsterrexit.Spec(),
 	}
 }

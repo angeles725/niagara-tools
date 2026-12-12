@@ -1,0 +1,23 @@
+-- args --
+@DIR@/s
+-- want --
+exit 0
+WARN  lint-shell-subst-errexit  @DIR@/s/bundle.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/long.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/shebang.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+-- stderr --
+-- s/bundle.sh --
+set -euo pipefail
+n=$(ls | wc -l)
+-- s/long.sh --
+set -o pipefail -o errexit
+n=$(ls | wc -l)
+-- s/shebang.sh --
+#!/bin/bash -e
+n=$(ls | wc -l)
+-- s/plain.sh --
+n=$(ls | wc -l)
+-- s/off.sh --
+set +e
+set -u -o pipefail
+n=$(ls | wc -l)

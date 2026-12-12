@@ -1,0 +1,18 @@
+-- args --
+@DIR@/s
+-- want --
+exit 0
+-- stderr --
+-- s/plain.sh --
+set -euo pipefail
+helper() { :; }
+d=$(date +%F)
+n=$((1 + 2 | 4))
+x=$(grep -c y f || true)
+y=$(cat helper.txt)
+z=$(command -v helper)
+w=$(wc -l < f)
+v=$(helper_two && ls)
+u=$(ls 2>&1 >/dev/null)
+t=$(printf '%s' "$d" > helper)
+k=$(echo helper)

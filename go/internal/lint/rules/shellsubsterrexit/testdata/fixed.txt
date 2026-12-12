@@ -1,0 +1,15 @@
+-- args --
+@DIR@/s
+-- want --
+exit 0
+-- stderr --
+-- s/fixed.sh --
+if [ "${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}" -lt 44 ]; then echo "bash >= 4.4 is required" >&2; exit 3; fi
+set -euo pipefail
+shopt -s inherit_errexit
+jcount() { javap -c "$1" | grep -c "$2"; }
+n=$(jcount A.class checkWrite)
+-- s/other.sh --
+set -e
+shopt -s inherit_errexit 2>/dev/null || true
+n=$(ls | wc -l)
