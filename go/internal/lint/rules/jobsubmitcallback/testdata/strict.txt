@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:1  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+class A { void changed(Property p, Context cx) { new MyJob().submit(cx); } }

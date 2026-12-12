@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:7  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:10  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:12  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+WARN  lint-job-submit-in-callback  @DIR@/src/A.java:14  A.changed() submits a job from a changed() callback: one job thread per event; submit from an operator action, or coalesce and use a worker, or put "// job-submit-ok: <reason>" on the line above (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public void changed(Property p, Context cx) {
+    // job-submit-ok: one job per operator edit of this slot, never per poll
+    new MyJob().submit(cx);
+    // job-submit-ok:
+    new MyJob().submit(cx);
+    // job-submit-ok: two lines up
+
+    new MyJob().submit(cx);
+    int x = 0; // job-submit-ok: trails code
+    new MyJob().submit(cx);
+    /* job-submit-ok: block comment */
+    new MyJob().submit(cx);
+  }
+}

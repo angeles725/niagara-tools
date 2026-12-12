@@ -1,0 +1,15 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Mod-rt/src/com/x/A.java --
+package com.x;
+public class A { public void doRun(Context cx) { new MyJob().submit(cx); } }
+-- src/Mod-rt/srcTest/com/x/T.java --
+class T { void changed(Property p, Context cx) { new MyJob().submit(cx); } }
+-- src/Mod-rt/test/com/x/U.java --
+class U { void changed(Property p, Context cx) { new MyJob().submit(cx); } }
+-- src/Mod-rt/build/com/x/G.java --
+class G { void changed(Property p, Context cx) { new MyJob().submit(cx); } }

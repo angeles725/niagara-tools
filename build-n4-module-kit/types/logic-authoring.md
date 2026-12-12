@@ -457,6 +457,14 @@ There is no `BJobs` class. `job.submit(cx)` invokes the JobService's HIDDEN `sub
 
 - **Never submit from a high-frequency callback (`changed()`, timer tick):** every submission adds a job component to the JobService and starts one more thread; a 1 s timer that submits a new job every tick piles up job threads and job records.
 - **`submit()` itself is an `invoke` action (RUN6 RBAC rule applies):** the job runs under the submitted context. If the caller uses `post()` to defer submission, the RBAC context is dropped (see `types/security.md §2` for the post()-drops-context rule).
+- **`toolbelt/lint-job-submit-in-callback.sh <src-root>` WARNs that submit:** a one-argument `.submit(` on a job (a
+  `new <Job>(...)` or a variable typed as `BJob`, `BSimpleJob`, `BRunnableJob` or a `...Job` class) inside `changed`,
+  `added` or `removed` (with a `Property` parameter), the handler `do<Name>` of an action that a `Clock.schedule*` call
+  names, a poll or ping callback (`doPing`, `ping`, `pingOk`, `pingFail`, `poll`, `pollOk`, `pollFail`, `readOk`,
+  `readFail`) or a same-class method they call. Submit from an operator action (`doRun`) instead, or coalesce the events
+  and hand them to one worker. `// job-submit-ok: <reason>` on the line above silences one submit; the `submit(null)`
+  case stays with `lint-driver-scaffold`. The admin invoke a user Context needs is `[INFER]`, not run.
+  [ev: issue #1268] [ev: corpus B1238 §1238.8] [ev: code BJobService.java:164-167] [ev: code BSimpleJob.java:87-102]
 
 ### Job contract — `BSimpleJob.run(Context)`
 
