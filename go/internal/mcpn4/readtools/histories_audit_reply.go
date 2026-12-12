@@ -51,6 +51,7 @@ func (r *haRun) classify(points []string, exts []histExt) {
 	}
 	r.nearCapacity(toCount, add)
 	r.lists["colliding_ids"] = collidingIds(exts)
+	r.pendingRenames(exts)
 }
 
 // countResult is one record count read: the count, or why there is none.
@@ -96,7 +97,7 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 	out := obj("base", base, "stale_factor", r.cfg.staleFactor, "stale_min", minSpan, "cov_max_age", span,
 		"capacity_warn", r.cfg.warn, "exclude_services", r.excludeServices, "services_excluded", r.servicesExcluded)
 	counts, cut := obj("points", nil, "history_exts", extRows), []string{}
-	names := haLists
+	names := r.orphanLists(haLists)
 	if r.flat {
 		names = append(names[:len(names):len(names)], "flat")
 		if r.flatDown {
@@ -123,6 +124,10 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 		out.Set("no_history_note", r.noHistoryNote)
 	}
 	out.Set("counts", counts)
+	r.orphanReply(out, counts)
+	if len(r.lists["pending_rename"]) > 0 {
+		out.Set("pending_rename_note", haPendingNote)
+	}
 	if r.flat {
 		r.flatReply(out)
 	}
@@ -134,7 +139,7 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 	}
 	if len(r.notAnswered) > 0 {
 		na := pyjson.NewObject()
-		for _, k := range []string{"enabled", "interval", "last_record", "capacity"} {
+		for _, k := range []string{"enabled", "interval", "last_record", "capacity", "history_name"} {
 			if n := r.notAnswered[k]; n > 0 {
 				na.Set(k, n)
 			}
@@ -145,7 +150,7 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 	if len(r.notes) > 0 {
 		out.Set("notes", r.notes)
 	}
-	out.Set("truncated", r.extCut || r.pointsCut)
+	out.Set("truncated", r.extCut || r.pointsCut || r.orphans.cut)
 	out.Set("count_reads", r.countReads)
 	out.Set("requests", r.requests)
 	return out

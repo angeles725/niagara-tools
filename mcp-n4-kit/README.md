@@ -474,7 +474,7 @@ with an open record not back to normal, once per source, `since` the earliest, o
 age_days}]` (not acknowledged, alarm time more than `unacked_days` days old) and `top_sources`
 `[{source, count}]`. Each list keeps `top` entries (1-50); `counts` holds the full numbers and
 `truncated_note` names each cut list or capped read. `window` is a span (`30m`, `24h`, `7d`).
-Histories audit: `n4_histories_audit(base, exclude_services=true, stale_factor=3, stale_min=10m, cov_max_age=24h, capacity_warn=0.9, max_histories=500)` answers "what is wrong with the histories" in one read-only call. It reads `select slotPath, type, enabled, historyConfig.id, historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString from history:HistoryExt` and `select slotPath from control:ControlPoint` below `base`, then one `select count(*)` per distinct record-capped history id that has recorded (`count_reads`, at most `max_histories`). It returns `no_history` (control points with no history extension right below them; points under `slot:/Services` are left out unless `exclude_services` is false, `services_excluded` counts them), `disabled` (`enabled` false), `stale` (last record older than the larger of `stale_factor` x the collection interval and `stale_min`, or than `cov_max_age` for a COV history, or never recorded; `stale_min` exists because the history service writes in batches, so a 5 s history's newest record shows up about 20 s late), `near_capacity` (records at least `capacity_warn` of a `1:<records>` capacity; `severity` warning for full policy `stop`, where recording stops when full, info for `roll`, where the oldest records are overwritten) and `colliding_ids` (one history id recorded by several extensions), each capped at 100 items with `counts` holding the totals. A read cut at its cap sets `truncated` and leaves `no_history` unchecked (`counts.no_history` null with `no_history_note`). Capacity `0:0` (unlimited) and `2:<bytes>` histories are not measured. The count reads (and the flat reads of `flat=true`) run four at a time (not measured live: the 140 s of
+Histories audit: `n4_histories_audit(base, exclude_services=true, stale_factor=3, stale_min=10m, cov_max_age=24h, capacity_warn=0.9, max_histories=500)` answers "what is wrong with the histories" in one read-only call. It reads `select slotPath, type, enabled, historyConfig.id, historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, historyName.encodeToString from history:HistoryExt` and `select slotPath from control:ControlPoint` below `base`, then one `select count(*)` per distinct record-capped history id that has recorded (`count_reads`, at most `max_histories`). It returns `no_history` (control points with no history extension right below them; points under `slot:/Services` are left out unless `exclude_services` is false, `services_excluded` counts them), `disabled` (`enabled` false), `stale` (last record older than the larger of `stale_factor` x the collection interval and `stale_min`, or than `cov_max_age` for a COV history, or never recorded; `stale_min` exists because the history service writes in batches, so a 5 s history's newest record shows up about 20 s late), `near_capacity` (records at least `capacity_warn` of a `1:<records>` capacity; `severity` warning for full policy `stop`, where recording stops when full, info for `roll`, where the oldest records are overwritten) and `colliding_ids` (one history id recorded by several extensions), each capped at 100 items with `counts` holding the totals. A read cut at its cap sets `truncated` and leaves `no_history` unchecked (`counts.no_history` null with `no_history_note`). Capacity `0:0` (unlimited) and `2:<bytes>` histories are not measured. The count reads (and the flat reads of `flat=true`) run four at a time (not measured live: the 140 s of
 the retro was one by one); every list keeps the order of the extensions read, and `requests` and `elapsed_ms` report
 the cost.
 `flat=true` adds `flat`, the histories that held one value for `flat_days`. `flat_scope=sensors` keeps interval
@@ -482,6 +482,56 @@ histories and COV histories of a temperature, humidity, pressure, flow, ppm or l
 that hold one value are not listed; `flat_down=true` moves a flat history whose point is down, stale or in fault
 to `flat_down` (a device that is down, not a placeholder). Both read the control points' `status.bits` and `facets`
 once; if that read fails, `flat` keeps every history and a note says so.
+`pending_rename` lists the history extensions whose stored id differs from the name their `historyName` pattern gives
+now (#1294). After a point is renamed its extension keeps the old history id (and keeps recording under it) until
+something makes the extension resolve the pattern again: its next start (a reboot, a power cut), an enable, an edit of
+`historyName`, the Update History Id action, or the first append after the history handle was lost. Then the history is
+renamed in place with its records, and whatever keys on the old id (a Supervisor import, a JACE export, a chart, a
+report) breaks without any change made that day. The audit reads the pattern in the same select as the rest (a wider
+select, no extra request), computes patterns made of literals, `%parent.name%`, `%parent.parent.name%` and `%name%`
+from the extension's slot path (literals get the slot-name escape, names from the path are already escaped) and
+compares the result with the name part of the stored id. Each item is `{ext, stored_id, resolved_id, trigger, deferred}`
+with `trigger` "next start of the extension"; a disabled extension is listed with `deferred: true`, since it resolves
+only when enabled. A pattern with any other token, an unclosed `%` or a token that reaches above the station goes to
+`unresolvable` (`{ext, stored_id, pattern}`), never to `pending_rename`; an empty pattern counts in `not_answered`
+as `history_name`. A stored id with a `_cfg<n>` suffix is no special case: on 4.15.6.20 an interval change leaves the old
+data under that name and the extension keeps its id, so the suffix does not hide a rename. `pending_rename_note` (present with a non-empty list) says the stored id changes at the next
+start, an enable, an edit of `historyName` or Update History Id, not at the rename. Read-only; the lists keep the
+100-item cap and `counts` holds the totals. `%name%` is taken as the extension's own name (inferred from the order of
+`pattern.format(this)`, not yet run on a station), and how the station prints a stored id with an escaped slot name is
+not yet proven (gap B1485-G1).
+`orphaned` lists the histories stored on the station that no history extension holds (#1295): deleting a point or its
+extension leaves the history, its file and its records for good; it keeps its disk space and its place in the licence's
+history limit (above the limit the station drops the extra histories from its index at boot), and a new enabled
+extension that resolves to the same id adopts it silently and appends after its last record when the record type and
+interval match. The audit makes one extra read, the `localHistory` spy page (the page `n4_station_health` `platform`
+reads for `history_db`; a spy read, not an ORD request, counted in `requests`). The history names come from the page's
+links, one per stored history; the record counts from its table, which has a row only for the histories opened since
+the station booted (without a row the audit makes one `select count(*)`). An id is `/<station>/<name>`; the ids every
+extension holds (enabled or not) are subtracted. The page does not say a history's record type, and the History space
+gives no way to read it, so the audit reads each candidate's newest record, `select timestamp.encodeToString,
+value.encodeToString, status`, four at a time (at most 300 candidates; the rest are named in `notes` and set
+`truncated`). Only the trend records (`BTrendRecord`: Numeric, Boolean, Enum and String trends) have a `status`, written
+`{ok}`; the log, audit and security audit records and the batch job and vendor event records of services have none
+(`BAuditRecord` has a `value` but no `status`). A candidate whose newest record has a status stays in `orphaned`;
+one with no status (NULL), or one the station says has no `status` column, goes to `service_histories`
+(`{id, records}`, with `service_histories_note`: written by a service or module, not adopted by an extension), such as
+LogHistory, AuditHistory, SecurityHistory, the batch job histories and a vendor's event history. A history whose type
+cannot be told (no record yet, a status that is not `{...}`, a failed read) stays in `orphaned` with `read_note`.
+The "no status means service" rule is read from the record classes, not yet proven on a station for the batch job and
+vendor records.
+Each `orphaned` item is `{id, records, last_record, source_path}`: `source_path` is always null, since the page does not
+carry the recorded source (the per-history page was not read); `read_note` appears when a read failed or the type could
+not be told, with the field null when it failed; `config_split_of` names the held id when the orphan is that id plus
+`_cfg<n>`: on 4.15.6.20 an edit of the collection interval leaves the old data under that name and the extension keeps
+the original id. The page names histories without the station segment, so imported histories (a Supervisor's copies of
+a JACE's) cannot be told apart from local ones: there is no `imported_histories` split. `orphaned_note` says an orphan
+counts against the history limit and that its adoption by a new extension is silent. Both lists are capped at 100 with
+`counts` holding the totals; a cut page sets `truncated`. When the check cannot be made (`base` is not the whole
+station, the extension read was cut, the station's name is unknown, the page is forbidden or unreadable, or it lists
+no history while extensions hold ids) `orphaned` and `service_histories` are null and `not_checked.orphaned` says why:
+never an empty list. The finding is "orphaned", not "unused": the history may still be wanted; `n4_remove_history`
+still refuses it (no extension records into it).
 `n4_list_alarm_classes()` runs `select slotPath, name, priority, ackRequired, totalAlarmCount,
 openAlarmCount, inAlarmCount, unackedAlarmCount from alarm:AlarmClass` and
 `select slotPath, type from alarm:AlarmRecipient` at the station root; `priority` is decoded to

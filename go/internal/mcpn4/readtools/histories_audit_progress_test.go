@@ -34,12 +34,12 @@ func progressRig(t *testing.T, n int, withFile bool) (*readtoolstest.Server, str
 		points = append(points, p)
 		exts = append(exts, strings.Join([]string{p + "/hist", "history:NumericIntervalHistoryExt", "true",
 			fmt.Sprintf("/FakeStation/H%d", i), "1:1000", "roll", "false:300000",
-			time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04:05.000Z")}, ","))
+			time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04:05.000Z"), fmt.Sprintf("H%d", i)}, ","))
 	}
 	st.OrdRoutes = []readtoolstest.OrdRoute{
 		{Needle: "control:ControlPoint", Body: "Slot Path\n" + strings.Join(points, "\n") + "\n"},
 		{Needle: "history:HistoryExt", Body: "Slot Path,Type,Enabled,Id,Encode To String,Encode To String," +
-			"Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n"},
+			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n"},
 		{Needle: "?start=", Body: "min(value),max(value)\n0.0,0.0\n"},
 		{Needle: "?end=", Body: "count(toString)\n600\n"},
 		{Needle: "bql:select count(*)", Body: "count(toString)\n10\n"}}
@@ -82,14 +82,14 @@ func TestHistoriesAuditWritesAProgressLinePerStage(t *testing.T) {
 	s, path := progressRig(t, 3, true)
 	out := auditReply(t, s)
 	steps, rows := progressLines(t, path)
-	if got, want := strings.Join(steps, "|"), "extensions|points|counts"; got != want {
+	if got, want := strings.Join(steps, "|"), "extensions|points|counts|orphans"; got != want {
 		t.Errorf("steps = %q, want %q", got, want)
 	}
-	if requests, _ := out.Get("requests"); fmt.Sprint(rows[len(rows)-1]) != fmt.Sprint(requests) || requests != 5 {
-		t.Errorf("last progress rows %v, reply requests %v, want 5", rows[len(rows)-1], requests)
+	if requests, _ := out.Get("requests"); fmt.Sprint(rows[len(rows)-1]) != fmt.Sprint(requests) || requests != 6 {
+		t.Errorf("last progress rows %v, reply requests %v, want 6", rows[len(rows)-1], requests)
 	}
-	if fmt.Sprint(rows) != "[1 2 5]" {
-		t.Errorf("rows = %v, want the requests so far [1 2 5]", rows)
+	if fmt.Sprint(rows) != "[1 2 5 6]" {
+		t.Errorf("rows = %v, want the requests so far [1 2 5 6]", rows)
 	}
 }
 
@@ -97,11 +97,11 @@ func TestHistoriesAuditWritesAProgressLineEveryTenHistories(t *testing.T) {
 	s, path := progressRig(t, 12, true)
 	auditReply(t, s)
 	steps, rows := progressLines(t, path)
-	if got, want := strings.Join(steps, "|"), "extensions|points|counts 10/12|counts"; got != want {
+	if got, want := strings.Join(steps, "|"), "extensions|points|counts 10/12|counts|orphans"; got != want {
 		t.Errorf("steps = %q, want %q", got, want)
 	}
-	if fmt.Sprint(rows) != "[1 2 12 14]" {
-		t.Errorf("rows = %v, want [1 2 12 14]", rows)
+	if fmt.Sprint(rows) != "[1 2 12 14 15]" {
+		t.Errorf("rows = %v, want [1 2 12 14 15]", rows)
 	}
 }
 
@@ -109,11 +109,11 @@ func TestHistoriesAuditFlatWritesAFlatProgressLine(t *testing.T) {
 	s, path := progressRig(t, 3, true)
 	out := auditReply(t, s, "flat", true)
 	steps, rows := progressLines(t, path)
-	if got, want := strings.Join(steps, "|"), "extensions|points|counts|flat"; got != want {
+	if got, want := strings.Join(steps, "|"), "extensions|points|counts|orphans|flat"; got != want {
 		t.Errorf("steps = %q, want %q", got, want)
 	}
-	if requests, _ := out.Get("requests"); fmt.Sprint(rows[len(rows)-1]) != fmt.Sprint(requests) || requests != 11 {
-		t.Errorf("last progress rows %v, reply requests %v, want 11 (2 tables, 3 counts, 6 flat)", rows[len(rows)-1], requests)
+	if requests, _ := out.Get("requests"); fmt.Sprint(rows[len(rows)-1]) != fmt.Sprint(requests) || requests != 12 {
+		t.Errorf("last progress rows %v, reply requests %v, want 12 (2 tables, the id list, 3 counts, 6 flat)", rows[len(rows)-1], requests)
 	}
 }
 

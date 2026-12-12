@@ -44,12 +44,12 @@ func panicRig(t *testing.T, needle string) *readtoolstest.Server {
 		points = append(points, p)
 		exts = append(exts, strings.Join([]string{p + "/hist", "history:NumericIntervalHistoryExt", "true",
 			fmt.Sprintf("/FakeStation/H%d", i), "1:1000", "roll", "false:300000",
-			time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04:05.000Z")}, ","))
+			time.Now().UTC().Add(-time.Minute).Format("2006-01-02T15:04:05.000Z"), fmt.Sprintf("H%d", i)}, ","))
 	}
 	st.OrdRoutes = []readtoolstest.OrdRoute{
 		{Needle: "control:ControlPoint", Body: "Slot Path\n" + strings.Join(points, "\n") + "\n"},
 		{Needle: "history:HistoryExt", Body: "Slot Path,Type,Enabled,Id,Encode To String,Encode To String," +
-			"Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n"},
+			"Encode To String,Encode To String,Encode To String\n" + strings.Join(exts, "\n") + "\n"},
 		{Needle: "?start=", Body: "min(value),max(value)\n0.0,0.0\n"},
 		{Needle: "?end=", Body: "count(toString)\n600\n"},
 		{Needle: "H1|bql:select count(*)", Body: "count(toString)\n950\n"},
@@ -96,8 +96,8 @@ func TestHistoriesAuditCountThatPanicsIsThatHistorysFailedRead(t *testing.T) {
 	}
 	reads, _ := out.Get("count_reads")
 	requests, _ := out.Get("requests")
-	if reads != 3 || requests != 5 {
-		t.Errorf("count_reads %v requests %v, want 3 and 5 (2 tables, 3 counts)", reads, requests)
+	if reads != 3 || requests != 6 {
+		t.Errorf("count_reads %v requests %v, want 3 and 6 (2 tables, the id list, 3 counts)", reads, requests)
 	}
 	if again := auditReply(t, s); pyjson.Repr(again) != pyjson.Repr(out) {
 		t.Errorf("the server did not answer the same again:\n%s\n%s", pyjson.Repr(again), pyjson.Repr(out))

@@ -46,6 +46,7 @@ type haRun struct {
 	flatPoints         map[string]flatPoint // the point read of flat_scope / flat_down, by point path; nil when none
 	start              float64              // the clock when the audit began (progress lines)
 	pool               haProgress           // the pooled stage running (histories_audit_progress.go)
+	orphans            haOrphans            // the orphaned check (histories_audit_orphans.go)
 }
 
 // HistoriesAudit is n4_histories_audit.
@@ -90,6 +91,10 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	r.classify(points, exts)
 	r.stage("counts")
+	if err := r.orphanCheck(exts); err != nil {
+		return nil, err
+	}
+	r.stage("orphans")
 	if r.flat {
 		r.flatCheck(exts)
 		r.stage("flat")
@@ -123,7 +128,7 @@ func (r *haRun) readExts() ([]histExt, error) {
 		exts = append(exts, histExt{path: cellText(row, "path"), typ: cellText(row, "type"),
 			enabled: enabledCell(cellText(row, "enabled")), id: strings.TrimSpace(cellText(row, "id")),
 			capacity: cellText(row, "capacity"), policy: cellText(row, "policy"),
-			interval: cellText(row, "interval"), last: cellText(row, "last")})
+			interval: cellText(row, "interval"), last: cellText(row, "last"), pattern: strings.TrimSpace(cellText(row, "pattern"))})
 	}
 	return exts, nil
 }

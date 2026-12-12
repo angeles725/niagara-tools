@@ -17,7 +17,8 @@ import (
 // histExt is one history extension row, every cell as the station wrote it.
 type histExt struct {
 	path, typ, id, capacity, policy, interval, last string
-	enabled                                         any // true, false or nil (not answered)
+	pattern                                         string // the historyName pattern, as the station wrote it
+	enabled                                         any    // true, false or nil (not answered)
 }
 
 // histAuditCfg holds the thresholds of one audit and the time it measures ages from.
