@@ -38,6 +38,10 @@ After a BOX write, a Workbench Device Manager or Edit dialog the operator alread
      `server_version`) must be at least this launcher's `metadata.version`; a lower one is a stale or retired
      build: stop and resolve the kit again (step 3), never continue the session.
      `scripts/install-skill.sh --check` reports every installed launcher that drifts from the tracked copy.
+   - Skill drift: from the niagara-tools checkout run `scripts/check-skill-drift.sh --skill mcp-n4 --all` (read-only).
+     A `FAIL  skill-drift` row says this launcher differs from the tracked one: fix it with
+     `scripts/install-skill.sh --skill mcp-n4 --harness all --force` and start a new session. The post-merge and
+     post-checkout hooks print the same line after a pull that changed the skill; silence means current.
    - After a kit merge, compare `server.build` (a git SHA; `+modified` is a dirty tree) with niagara-tools `main`:
      `git -C <niagara-tools checkout> fetch origin && git -C <niagara-tools checkout> rev-parse origin/main`.
      A different build is stale for any tool added since: rebuild, restart the MCP server and reconnect before
