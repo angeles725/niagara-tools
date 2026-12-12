@@ -1,0 +1,6 @@
+-- args --
+--target-version
+-- want --
+exit 3
+-- stderr --
+usage: lint-recoverable-recipient.sh [--strict] [--target-version <x.y[.z]>] <src-root>

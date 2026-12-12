@@ -1,0 +1,21 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { }
+-- Mod/Mod-rt/srcTest/com/x/T.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecipient;
+class T extends BAlarmRecipient { public void handleAlarm(BAlarmRecord a) { try { x(); } catch (Exception e) { } } }
+-- Mod/Mod-rt/test/com/x/T.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecipient;
+class T extends BAlarmRecipient { public void handleAlarm(BAlarmRecord a) { try { x(); } catch (Exception e) { } } }
+-- Mod/Mod-rt/build/com/x/T.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecipient;
+class T extends BAlarmRecipient { public void handleAlarm(BAlarmRecord a) { try { x(); } catch (Exception e) { } } }

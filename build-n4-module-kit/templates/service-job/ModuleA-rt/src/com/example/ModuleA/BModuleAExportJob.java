@@ -54,6 +54,7 @@ public final class BModuleAExportJob
       log().message(names[i]);
       progress((int)((i + 1) * 100L / names.length));
     }
+    // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
     BIFile file = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName), cx);
     try (OutputStream os = file.getOutputStream())
     {

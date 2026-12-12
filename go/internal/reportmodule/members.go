@@ -94,6 +94,19 @@ var perArtifact = []member{
 	{script: "lint-intrinsic-lock", f: warnOnly},
 	// issue #1326: a forced full collection (System.gc()) pauses the whole JVM; advisory WARN rows, no verdict row.
 	{script: "lint-no-forced-gc", f: warnOnly},
+	// issue #1204: an unsized Queue or CoalesceQueue beside a Worker grows in the heap while the worker is blocked; advisory WARN rows.
+	{script: "lint-unbounded-queue", f: warnOnly},
+	// issue #1237: module code that turns TLS checking off or carries its own key store is a FAIL (a waived row is a WARN).
+	{script: "lint-trust-all-tls", f: failWarn},
+	// issue #1238: a custom alarm recipient that swallows a delivery failure (FAIL), or drops the alarm with return false (WARN).
+	{script: "lint-alarm-recipient-swallow", f: failOnly},
+	{script: "lint-recoverable-recipient", f: warnOnly},
+	// issue #1240: a handler that receives a Context and writes another component without it; a waived row is an ADVISORY row.
+	{script: "lint-context-unused", f: filter{sel: "WARN|ADVISORY"}},
+	// issue #1243: an edge memory field nothing seeds at start; a waived row is an ADVISORY row.
+	{script: "lint-edge-seed", f: filter{sel: "WARN|ADVISORY"}},
+	// issue #1246: a driver that fails points on a poll timeout and never pings the device; WARN rows (a module with no proxy extension gives none).
+	{script: "lint-poll-no-ping", f: warnOnly},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

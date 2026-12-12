@@ -1,0 +1,18 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-private-api-import  @DIR@/M/M-rt/src/com/example/drv/BReset.java:2  com.tridium.util.ContextThread is private API and its getContext() returns a user only on a Fox server thread (a servlet, link or timer call gets none): read cx.getUser() from the handler's Context parameter (types/actions.md § 1)
+WARN  lint-private-api-import  @DIR@/M/M-rt/src/com/example/drv/BReset.java:5  com.tridium.util.ContextThread is private API and its getContext() returns a user only on a Fox server thread (a servlet, link or timer call gets none): read cx.getUser() from the handler's Context parameter (types/actions.md § 1)
+WARN  lint-private-api-import  @DIR@/M/M-rt/src/com/example/drv/BReset.java:6  com.tridium.util.Other is private API (devguide apiInfo: no compatibility guaranteed)
+-- stderr --
+-- M/M-rt/src/com/example/drv/BReset.java --
+package com.example.drv;
+import com.tridium.util.ContextThread;
+public class BReset {
+  public void doReset() {
+    Object c = ((com.tridium.util.ContextThread) Thread.currentThread()).getContext();
+    Object o = new com.tridium.util.Other();
+  }
+  public void doOther(javax.baja.sys.Context cx) { Object u = cx.getUser(); }
+}

@@ -1,0 +1,22 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-edge-seed  @DIR@/src/Counter.java:9  lastIn is the memory of a rising-edge test in changed() and no started(), descendantsStarted() or atSteadyState() assigns it: after a restart with the input true this fires once; seed the field at start or state in the design that the edge is wanted (types/logic.md § LC11)
+-- stderr --
+-- src/Counter.java --
+package com.x;
+import javax.baja.sys.*;
+public class Counter extends BComponent {
+  public void started() {
+  }
+  public void changed(Property p, Context cx) {
+    if (!isRunning()) return;
+    boolean in = getIn().getValue();
+    if (in && !lastIn) {
+      setCount(getCount() + 1);
+    }
+    lastIn = in;
+  }
+  boolean lastIn;
+}

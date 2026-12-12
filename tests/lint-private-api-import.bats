@@ -81,3 +81,23 @@ MSG='is private API (devguide apiInfo: no compatibility guaranteed)'
   [ "$status" -eq 3 ]
   [ "$output" = "ERROR  lint-private-api-import  $MOD  no *.java under a -rt, -ux, -wb or -se part's src/ (wrong path: pass the module root)" ]
 }
+
+CTXMSG='is private API and its getContext() returns a user only on a Fox server thread (a servlet, link or timer call gets none): read cx.getUser() from the handler'"'"'s Context parameter (types/actions.md § 1)'
+
+@test "PAI-ctxthread: a ContextThread import or qualified use gets its own message; a handler reading cx.getUser() is clean (#1258)" {
+  # Mutation: PAI-ctxthread -- dropping the ContextThread message gives the generic private-API text (and the import row)
+  printf '%s\n' 'package com.example.drv;' 'class A {' '  public void doReset() {' \
+    '    Object c = ((com.tridium.util.ContextThread) Thread.currentThread()).getContext();' '  }' '}' > "$RT/A.java"
+  run "$L" "$MOD"
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-private-api-import  $RT/A.java:4  com.tridium.util.ContextThread $CTXMSG" ]
+  printf '%s\n' 'import com.tridium.util.ContextThread;' 'class B {}' > "$RT/B.java"
+  run "$L" "$MOD"
+  [ "${lines[1]}" = "WARN  lint-private-api-import  $RT/B.java:1  com.tridium.util.ContextThread $CTXMSG" ]
+  printf '%s\n' 'package com.example.drv;' 'class A {' '  public void doReset(javax.baja.sys.Context cx) {' \
+    '    Object u = cx.getUser();' '  }' '}' > "$RT/A.java"
+  rm "$RT/B.java"
+  run "$L" --strict "$MOD"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}

@@ -531,6 +531,7 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1464** | A minimal `BPointExtension` live on 4.14.0.162: `onExecute` fires on every point cycle in slot order and reverses after a reorder (`n4_reorder_slots`), plus two schema traps (a frozen property without a public setter, a second extension of the same type) | `types/logic.md` |
 | **B1468** | Link evaluation at runtime: fan-in has no arbiter (the last source that changed holds the slot, deleting one link resets a frozen target), one source serves its links in activation order, status converters, `propagateFlags`, `maxOverrideDuration` clamped silently | `types/logic.md` |
 | **B1478** | What kitControl objects and control extensions keep across a station restart and a save (4.14.0.162): a latch `out` is transient, every edge detector fires again when its input is true at start, the totalizers and `Counter.out` persist, the delta view of a totalizer history after a reset, `setMinInactiveTimeOnStart` | `types/logic.md`, `types/logic-authoring.md` |
+| **B1480** | What a driver poll scheduler does when it cannot keep up on 4.14.0.162: it stretches the cycle, never skips or queues and sets no status, fault or alarm; a BACnet poll timeout pings and fails the points only after `maxPollTimeouts`, Modbus counts every unanswered request toward down, and 4.15.6.20 keeps that path | `types/driver-authoring.md` |
 
 ---
 

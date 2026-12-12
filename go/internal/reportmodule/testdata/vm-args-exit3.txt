@@ -30,6 +30,13 @@ A-rt  SKIP  lint-property-accessors  no src/
 A-rt  SKIP  lint-lifecycle-guard  no src/
 A-rt  SKIP  lint-intrinsic-lock  no src/
 A-rt  SKIP  lint-no-forced-gc  no src/
+A-rt  SKIP  lint-unbounded-queue  no src/
+A-rt  SKIP  lint-trust-all-tls  no src/
+A-rt  SKIP  lint-alarm-recipient-swallow  no src/
+A-rt  SKIP  lint-recoverable-recipient  no src/
+A-rt  SKIP  lint-context-unused  no src/
+A-rt  SKIP  lint-edge-seed  no src/
+A-rt  SKIP  lint-poll-no-ping  no src/
 A-rt  SKIP  lint-service-types  no src/
 A-rt  SKIP  lint-driver-scaffold  no src/
 A-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -68,6 +75,13 @@ B-rt  SKIP  lint-property-accessors  no src/
 B-rt  SKIP  lint-lifecycle-guard  no src/
 B-rt  SKIP  lint-intrinsic-lock  no src/
 B-rt  SKIP  lint-no-forced-gc  no src/
+B-rt  SKIP  lint-unbounded-queue  no src/
+B-rt  SKIP  lint-trust-all-tls  no src/
+B-rt  SKIP  lint-alarm-recipient-swallow  no src/
+B-rt  SKIP  lint-recoverable-recipient  no src/
+B-rt  SKIP  lint-context-unused  no src/
+B-rt  SKIP  lint-edge-seed  no src/
+B-rt  SKIP  lint-poll-no-ping  no src/
 B-rt  SKIP  lint-service-types  no src/
 B-rt  SKIP  lint-driver-scaffold  no src/
 B-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -106,6 +120,13 @@ C-rt  SKIP  lint-property-accessors  no src/
 C-rt  SKIP  lint-lifecycle-guard  no src/
 C-rt  SKIP  lint-intrinsic-lock  no src/
 C-rt  SKIP  lint-no-forced-gc  no src/
+C-rt  SKIP  lint-unbounded-queue  no src/
+C-rt  SKIP  lint-trust-all-tls  no src/
+C-rt  SKIP  lint-alarm-recipient-swallow  no src/
+C-rt  SKIP  lint-recoverable-recipient  no src/
+C-rt  SKIP  lint-context-unused  no src/
+C-rt  SKIP  lint-edge-seed  no src/
+C-rt  SKIP  lint-poll-no-ping  no src/
 C-rt  SKIP  lint-service-types  no src/
 C-rt  SKIP  lint-driver-scaffold  no src/
 C-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -144,6 +165,13 @@ D-rt  SKIP  lint-property-accessors  no src/
 D-rt  SKIP  lint-lifecycle-guard  no src/
 D-rt  SKIP  lint-intrinsic-lock  no src/
 D-rt  SKIP  lint-no-forced-gc  no src/
+D-rt  SKIP  lint-unbounded-queue  no src/
+D-rt  SKIP  lint-trust-all-tls  no src/
+D-rt  SKIP  lint-alarm-recipient-swallow  no src/
+D-rt  SKIP  lint-recoverable-recipient  no src/
+D-rt  SKIP  lint-context-unused  no src/
+D-rt  SKIP  lint-edge-seed  no src/
+D-rt  SKIP  lint-poll-no-ping  no src/
 D-rt  SKIP  lint-service-types  no src/
 D-rt  SKIP  lint-driver-scaffold  no src/
 D-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -169,7 +197,7 @@ D-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 150 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 178 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

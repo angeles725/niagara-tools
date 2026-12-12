@@ -1,0 +1,30 @@
+-- args --
+--target-version
+4.14.0.162
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-recoverable-recipient  @DIR@/src/Plain.java:4  Plain extends BRecoverableRecipient and the module targets 4.14.0.162: the 4.14.0.162 source deletes the alarm file after each disk retry whatever handleAlarm did, so a failed persistent alarm gets one retry (read from the source, not run); keep a queue of your own, or say in a comment on the class that an alarm gets one retry (types/driver-authoring.md § 7.5.1)
+-- stderr --
+-- src/Plain.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecord;
+import javax.baja.alarm.BRecoverableRecipient;
+public class Plain extends BRecoverableRecipient {
+  protected boolean sendAlarm(BAlarmRecord alarm) throws Exception {
+    smtp(alarm);
+    return true;
+  }
+}
+/** An alarm gets one retry on 4.14 (the disk retry deletes the file after it): the operator is told. */
+class Documented extends BRecoverableRecipient {
+  protected boolean sendAlarm(BAlarmRecord alarm) throws Exception {
+    return true;
+  }
+}
+class Queued extends BRecoverableRecipient {
+  private final javax.baja.util.Queue mine = new javax.baja.util.Queue(200);
+  protected boolean sendAlarm(BAlarmRecord alarm) throws Exception {
+    return true;
+  }
+}

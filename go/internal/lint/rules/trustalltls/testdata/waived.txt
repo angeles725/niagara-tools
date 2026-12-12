@@ -1,0 +1,20 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-trust-all-tls  @DIR@/src/A.java:4  waived (lab-only loopback test server, never shipped): Lab implements X509TrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/A.java:7  Bare implements X509TrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/A.java:9  Far implements X509TrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+// lint-ok: lab-only loopback test server, never shipped
+class Lab implements X509TrustManager {
+}
+// lint-ok:
+class Bare implements X509TrustManager {
+}
+class Far implements X509TrustManager {
+}

@@ -1,0 +1,16 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A {
+  Worker w;
+  // Object q = new Queue();
+  /** new CoalesceQueue() is what the alarm service uses. */
+  String s = "new Queue()";
+  String t = """
+      new Queue()
+      """;
+}

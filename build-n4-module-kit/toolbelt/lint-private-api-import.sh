@@ -11,6 +11,13 @@
 # against, com.tridium.ndriver.** and com.tridium.driver.util.DrUtil (an exact name also allows its members);
 # --allow <glob> adds an entry ("*" one name segment, "**" any), --no-default-allow drops the default list.
 # Acceptance: the course trafficLightDriver tree gives 0 rows, and 60 with --no-default-allow.
+# ContextThread (issue #1258): an import or a fully qualified use of com.tridium.util.ContextThread gets its own row
+# text. The interface has one method, getContext(), and one implementing class in the platform, the Fox server thread
+# (FoxServerThread in fox-rt BFoxServerConnection.java:168-176), so a cast of the current thread gives a user on a
+# Fox thread and none on a servlet, link or timer call; the row points at the handler form (types/actions.md § 1).
+# An unqualified use after an import is not a second row (the import is the row). The type is in modules/baja.jar of
+# 4.13.2.18, 4.14.0.162 and 4.15.6.20 (research docs/module-api-conformance-2026-11-30.md §11e).
+# [ev: issue #1258] [ev: code fox-rt com/tridium/fox/sys/BFoxServerConnection.java:168-176] [ev: code baja com/tridium/util/ContextThread.java]
 # [ev: retro n4-course-build-deps-permissions-signing Δ3] [ev: retro n4-course-handson-ndriver Δ8]
 #
 # Implementation: rule package go/internal/lint/rules/privateapiimport on the shared engine go/internal/lint
@@ -20,9 +27,11 @@
 #
 # Usage:  lint-private-api-import.sh [--strict] [--allow <glob>]... [--no-default-allow] <module-root>
 #   Row:  WARN  lint-private-api-import  <file>:<line>  <qualified name> is private API (devguide apiInfo: no compatibility guaranteed)
+#         WARN  lint-private-api-import  <file>:<line>  com.tridium.util.ContextThread is private API and its getContext() returns a user only on a Fox server thread ... (types/actions.md § 1)
 #   Exit: 0  clean or WARN-only · 1  any WARN under --strict · 3  usage/env, a root with no part src/ *.java
 # Mutation: PAI1 -- dropping the default allow-list WARNs every import of the NDriver fixture module
 # Mutation: PAI2 -- matching raw lines (comments and strings kept) WARNs the commented-out import
+# Mutation: PAI-ctxthread -- dropping the ContextThread message gives the generic private-API text
 # VCS-free by design.
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/helpers/stub-toolbelt.bash) links this script from another dir.

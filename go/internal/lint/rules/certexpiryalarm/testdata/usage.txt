@@ -1,0 +1,5 @@
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: lint-cert-expiry-alarm.sh [--strict] <station-dir>...

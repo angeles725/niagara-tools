@@ -1,0 +1,76 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-trust-all-tls  @DIR@/src/AllHosts.java:3  AllHosts implements HostnameVerifier and its verify() always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Anon.java:3  anonymous X509TrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Approver.java:3  Approver implements ExemptionApprover: it decides which unapproved hosts the station accepts, and the platform installs an always-approving one only in bootstrap mode; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Approver.java:6  setExemptionApprover() replaces the station's allowed-hosts decision; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Extended.java:2  Extended extends X509ExtendedTrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Store.java:6  KeyStore.getInstance() with a store loaded from a file or resource: the module carries its own key store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/TrustAll.java:3  TrustAll implements X509TrustManager: a module-owned trust manager decides which certificates the module accepts in place of the station's trust store; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Verifier.java:4  setDefaultHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Verifier.java:5  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Verifier.java:7  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+-- stderr --
+-- src/Store.java --
+package com.x;
+import java.io.FileInputStream;
+import java.security.KeyStore;
+class Store {
+  KeyStore load(java.io.File f, char[] pw) throws Exception {
+    KeyStore ks = KeyStore.getInstance("JKS");
+    try (FileInputStream in = new FileInputStream(f)) { ks.load(in, pw); }
+    return ks;
+  }
+}
+-- src/Extended.java --
+package com.x;
+abstract class Extended extends javax.net.ssl.X509ExtendedTrustManager {
+}
+-- src/Verifier.java --
+package com.x;
+import javax.net.ssl.HttpsURLConnection;
+class Verifier {
+  void a() { HttpsURLConnection.setDefaultHostnameVerifier((h, s) -> true); }
+  void b(HttpsURLConnection c) { c.setHostnameVerifier((h, s) -> { return true; }); }
+  void c(HttpsURLConnection c) {
+    c.setHostnameVerifier(new javax.net.ssl.HostnameVerifier() {
+      public boolean verify(String h, javax.net.ssl.SSLSession s) { return true; }
+    });
+  }
+  void d(HttpsURLConnection c, String want) { c.setHostnameVerifier((h, s) -> h.equals(want)); }
+}
+-- src/AllHosts.java --
+package com.x;
+import javax.net.ssl.HostnameVerifier;
+class AllHosts implements HostnameVerifier {
+  public boolean verify(String host, javax.net.ssl.SSLSession session) { return true; }
+}
+class SomeHosts implements HostnameVerifier {
+  public boolean verify(String host, javax.net.ssl.SSLSession session) { return host.endsWith(".example.org"); }
+}
+-- src/Anon.java --
+package com.x;
+class Anon {
+  Object tm = new javax.net.ssl.X509TrustManager() {
+    public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
+    public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
+    public java.security.cert.X509Certificate[] getAcceptedIssuers() { return null; }
+  };
+}
+-- src/TrustAll.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+class TrustAll implements X509TrustManager {
+  public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
+  public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
+  public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+}
+-- src/Approver.java --
+package com.x;
+import javax.baja.nre.security.ExemptionApprover;
+class Approver implements ExemptionApprover {
+  public boolean approveExemption(Object result) { return true; }
+}
+class Install { void go(ExemptionHandler f, Approver a) { f.setExemptionApprover(a); } }

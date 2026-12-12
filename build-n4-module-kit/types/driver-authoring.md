@@ -483,7 +483,13 @@ only records the fault on the point and re-executes it (vineflower driver-rt 4.1
 for behaviour: in a custom driver, on a transport timeout in the poll path call `device.ping()` (a fresh ping now) or
 `pingFail(cause)`, and fail the points only after N consecutive timeouts — the BACnet pattern: `this.ping()`, then
 `readFail` on the poll list once `++pollTimeouts > getMaxPollTimeouts()` (vineflower bacnet-rt 4.14.0.162
-`javax/baja/bacnet/BBacnetDevice.java:1093-1101`; `maxPollTimeouts` default 0, `:201`). 4.13 and 4.15 not verified.
+`javax/baja/bacnet/BBacnetDevice.java:1093-1101`; `maxPollTimeouts` default 0, `:201`). In 4.15.6.20 that BACnet timeout
+path (ping, `pollTimeouts`, `readFail`) and the bodies of `BProxyExt` and `BPollScheduler` are the same by bytecode;
+`poll` there adds only one assignment, `maxAPDU = 50`, in its buffer-overflow branch, away from the timeout path
+`[ev: corpus B1480 §1480.8]`. 4.13 is not verified. `toolbelt/lint-poll-no-ping.sh <src-root>` WARNs a `BProxyExt`
+subclass (or a `BIPollable` class) that calls `readFail(` in the catch of a timeout or I/O exception, or in a branch on
+a null response, when no class of the module calls `pingFail(` or `ping()` outside `doPing`; the rule is per module, so
+a `pingFail` anywhere else clears it. `[ev: issue #1246]`
 
 **Ping monitor rules** `[ev: retro devguide415-r2-drivers-protocols Δ7]` `[ev: corpus B1337 rows 1-3]` (vineflower driver-rt
 4.14.0.162 `javax/baja/driver/ping/BPingMonitor.java`):
@@ -740,7 +746,15 @@ recipient answers the seven items in its design shard. `[ev: corpus B1476 §1476
    (`AL/com/tridium/alarm/BStationRecipient.java:76-77`) and does nothing while the station is disabled or in fault
    (`ND/alarm/BNiagaraAlarmDeviceExt.java:229`, `:263`, `:275`);
    in `BRecoverableRecipient`, `sendAlarm` returning false ends the attempt with no queue and no status change
-   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:435-436`) [CERT]. `[ev: corpus B1476 §1476.4]`
+   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:435-436`) [CERT]. Its javadoc: false means "failed and no
+   retry is needed", and only a thrown exception adds the alarm to the retry queue
+   (`D/alarm-rt/javax/baja/alarm/BRecoverableRecipient.java:583-587`) [CERT]. `[ev: corpus B1476 §1476.4]`
+   `toolbelt/lint-alarm-recipient-swallow.sh` FAILs an empty or comment-only `catch` in `handleAlarm`, `sendAlarm` or
+   `doRouteAlarm` of a class that extends `BAlarmRecipient`, `BAlarmDeviceExt` or `BRecoverableRecipient`;
+   `toolbelt/lint-recoverable-recipient.sh` WARNs a `return false` inside a `catch` of `sendAlarm` and, given
+   `--target-version` below 4.15.6, a recoverable recipient with no queue of its own and no comment that an alarm gets
+   one retry (the 4.14.0.162 disk retry reading is from the source, not run: gap B1476-G3). Both read `extends` in the
+   same file: a recipient that inherits through a base class in another file is not seen. `[ev: issue #1238]`
 3. **Show queue size, last send and last failure as slots on the recipient itself.** Without them the state of the
    delivery is somewhere else: the stock Station recipient declares only `transitions`, `routeAcks` and
    `remoteStation` (`AL/com/tridium/alarm/BStationRecipient.java:43-48`), and its state sits on the station's

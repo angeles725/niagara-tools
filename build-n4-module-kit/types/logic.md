@@ -643,6 +643,14 @@ the value that is in alarm) and give the recipe, which mcp-n4 runs as batches, e
   2. **While a hold is in force the cycle writes OFF, never "unchanged".** The hold check sits before the first output setter in the cycle; output command slots are `TRANSIENT` (a cold start reads `false`, never a command saved in `config.bog` that the links propagate from Component Start).
   3. **Derived "last valid" state is seeded from the persisted slots before the first cycle.** Any in-memory value the cycle compares against the slots to detect a change (the last accepted config, a previous selection mode, a "last applied" setpoint, a last revision) is part of LC10's seed: set it from the persisted slots in the same seed step, before the comparison can run. Otherwise the first cycle after every restart sees a change, bumps the revision, writes a backup or restarts a timer: the revision stops meaning "config changed" and a revision-gated restore (§ Restart & persistence, the four proofs) compares against a value no operator wrote.
   4. Option LC10.3 (skip the whole cycle before steady state, `niagara-help/versions/4.15.6.20/source/kitControl-rt/com/tridium/kitControl/energy/BDegreeDays.java:439`) also covers 1-3, provided every output is `TRANSIENT` and so reads OFF until the first steady-state cycle; a module that must drive outputs during boot needs 1-3.
+  5. 5. **An edge memory is derived state too.** A boolean field that remembers the last input for `x && !lastX` starts
+     false, so with the input already true the first execution sees an edge that never happened (Tridium's `BCounter`,
+     `BOneShot` and `BLatch` do this: `BCounter.java:294-297`, `:352-359`; links propagate before `started()`,
+     `EngineManager.java:74-90`). Seed the field at start or state in the design that the edge is wanted.
+     `toolbelt/lint-edge-seed.sh` WARNs the field that no `started()`, `descendantsStarted()` or `atSteadyState()`
+     assigns (an edge kept in a helper object or two calls away is not seen). `[ev: corpus B1478 §1478.3]`
+     `[ev: issue #1243]`
+     `[ev: code kitControl-rt/com/tridium/kitControl/util/BCounter.java:294-297; code com/tridium/sys/engine/EngineManager.java:74-90]`
   5. **A refusal sits before any shared resource is taken, and a hold flag is false in the boot window.** Two traps
      in "refuse while held" `[ev: issue #988]`. (a) A hold flag set only in
      `atSteadyState()` (a `startingUp` flag, say) is still false from Component Start to steady state, so a check on

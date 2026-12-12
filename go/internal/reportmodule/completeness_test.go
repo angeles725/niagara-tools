@@ -34,6 +34,7 @@ var notInReport = map[string]string{
 	// G87 and G88: advisories run by hand (a station file, and a module that exports histories to a database).
 	"lint-mqtt-tls-port":            "reads a station config.bog, which a module root does not hold (G87)",
 	"lint-rdbms-dialect-descriptor": "an advisory for a module that exports histories to a database (G88), run by hand",
+	"lint-cert-expiry-alarm":        "reads a station config.bog, which a module root does not hold (#1244)",
 }
 
 // TestEveryLintIsAMemberOrListed (issue #459): every n4lint rule in rules.All() and every

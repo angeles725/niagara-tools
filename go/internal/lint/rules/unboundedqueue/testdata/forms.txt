@@ -1,0 +1,22 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-unbounded-queue  @DIR@/src/A.java:6  new Queue() has no size, so its max size is Integer.MAX_VALUE: behind a Worker it grows in the heap for as long as the worker is blocked; pass a size, new Queue(200), and decide what a full queue does, enqueue throws QueueFullException (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:7  new CoalesceQueue() has no size, so its max size is Integer.MAX_VALUE: behind a Worker it grows in the heap for as long as the worker is blocked; pass a size, new Queue(200), and decide what a full queue does, enqueue throws QueueFullException (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:10  new Queue() has no size, so its max size is Integer.MAX_VALUE: behind a Worker it grows in the heap for as long as the worker is blocked; pass a size, new Queue(200), and decide what a full queue does, enqueue throws QueueFullException (types/logic-authoring.md § Provider-in-service pattern)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.util.*;
+class A {
+  Worker w = new Worker(q);
+  private final BWorker b = null;
+  private final Queue q = new Queue();
+  private final CoalesceQueue c = new CoalesceQueue();
+  private final Queue ok = new Queue(100);
+  private final CoalesceQueue okC = new CoalesceQueue(100);
+  private final Queue split = new
+      javax.baja.util.Queue ( );
+  private final Object o = new java.util.ArrayList<String>();
+}
