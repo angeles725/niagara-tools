@@ -7,5 +7,7 @@
 # branch switch does, and a full regeneration takes well under a second.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 0
 [ -f "$here/post-merge" ] || exit 0
+# a file checkout ($3 = 0) is not a reason to warn about skill drift
+[ "${3:-1}" != 0 ] || export SKILL_DRIFT_WARN=0
 bash "$here/post-merge" </dev/null
 exit 0

@@ -2,7 +2,7 @@
 # The number may only go down (go/internal/cardwidth TestTheLiveCardsStayWithinTheirBaseline): wrap a card,
 # then delete its line here. BUILD-LOOP.md and skill/SKILL.md are wrapped and not listed; keep them so.
 # [ev: retro go-toolbelt-small-port Δ5]
-CONTRIBUTING.md 14
+CONTRIBUTING.md 13
 build-n4-module-kit/METHODOLOGY.md 143
 build-n4-module-kit/ORCHESTRATION.md 3
 build-n4-module-kit/README.md 7

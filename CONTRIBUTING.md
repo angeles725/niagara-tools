@@ -309,7 +309,12 @@ add a ledger fragment, a retro or a lint never conflict on them. Read them with
 `build-n4-module-kit/toolbelt/kit-state.sh build-state` / `retro-index` / `lint-index`; `--write`
 materializes all three, and `scripts/install-hooks.sh` installs post-merge/post-checkout/post-rewrite/
 post-commit hooks that do so on every pull, checkout, rewrite and commit (on a generator failure they remove
-all three files and print one warning, so no stale copy is left). The sources are committed: the retro's header comments (`review-status`, `module`,
+all three files and print one warning, so no stale copy is left). The same post-merge (and a branch checkout's
+post-checkout) also runs `.githooks/skill-drift-warn`, which prints one line per installed skill launcher that
+differs from the tracked copy, with the fix
+`scripts/install-skill.sh --skill <skill> --harness all --force`
+(warn only, never blocks, local files only; `SKILL_DRIFT_WARN=0` turns it off) `[ev: issue #1176]`.
+The sources are committed: the retro's header comments (`review-status`, `module`,
 `deltas`, optional `index-comment`); one `build-n4-module-kit/ledger.d/<YYYY-MM-DD>-<slug>.md` fragment per
 change for the kit block's `last_change:` line, `open_issues:` items and session log (format in
 `BUILD-LOOP.md` §7); and `build-n4-module-kit/BUILD-STATE.src.md` for every hand-kept field. CI runs

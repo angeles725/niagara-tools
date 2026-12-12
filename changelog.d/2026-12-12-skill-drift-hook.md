@@ -1,0 +1,3 @@
+### Added — skill drift warning in the git hooks (#1176)
+
+- `.githooks/post-merge` (and `post-checkout` on a branch switch) now runs the new `.githooks/skill-drift-warn`: for each skill of `install-skill.sh`'s table it runs `scripts/check-skill-drift.sh --all` and prints one line per skill whose installed launcher differs from the tracked copy, with the fix `scripts/install-skill.sh --skill <skill> --harness all --force`. It only warns (the hooks still exit 0), prints nothing when the installs match or a skill is not installed, and reads local files only (`GOTOOLCHAIN=local`). `post-commit`, `post-rewrite` and a file checkout set `SKILL_DRIFT_WARN=0`, which also turns it off by hand.

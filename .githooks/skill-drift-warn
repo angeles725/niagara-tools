@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# skill-drift-warn — WARN when an installed skill launcher differs from the tracked copy (issue #1176).
+#
+# An agent follows the launcher installed under <harness-dir>/skills/<skill>/SKILL.md, not the tracked one, so a
+# pull that changes a skill leaves every installed copy stale without a sign. Run by .githooks/post-merge (and so by
+# post-checkout, for a branch checkout) it runs scripts/check-skill-drift.sh --all for each skill of install-skill.sh's
+# SKILLS table and prints ONE line per skill whose installed copy DIFFERS, naming the fix:
+#   skill-drift: installed <skill> differs from the tracked copy (<harness>, ...) — fix: scripts/install-skill.sh --skill <skill> --harness all --force
+# WARN only: it NEVER blocks git (exit 0 always). Quiet when every installed copy matches, and for a skill or harness
+# that is not installed at all (nothing stale to fix). No network: the check reads local files only, and a Go rebuild
+# of the check command runs with GOTOOLCHAIN=local (no toolchain fetch). The home is $HOME; SKILL_DRIFT_WARN=0 turns
+# the check off (post-commit / post-rewrite / a file checkout, where a drift line is noise).
+set -u
+
+[ "${SKILL_DRIFT_WARN:-1}" != 0 ] || exit 0
+[ -n "${HOME:-}" ] || exit 0
+toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+check="$toplevel/scripts/check-skill-drift.sh"
+[ -x "$check" ] && [ -f "$toplevel/scripts/install-skill.sh" ] || exit 0
+
+# The skill names come from install-skill.sh's SKILLS table (single source): `name:path name:path`.
+table=$(sed -n 's/^SKILLS="\(.*\)"$/\1/p' "$toplevel/scripts/install-skill.sh" 2>/dev/null | head -n 1)
+[ -n "$table" ] || exit 0
+
+# A rebuild of go/bin/check-skill-drift is announced on the hook's stderr (fd 3), never fetches a toolchain.
+export GOTOOLCHAIN=local GO_TOOL_ANNOUNCE_FD=3
+exec 3>&2
+
+for entry in $table; do
+  skill=${entry%%:*}
+  rows=$("$check" --skill "$skill" --all 2>/dev/null </dev/null | grep -E '^FAIL  skill-drift  .* differs from ' || true)
+  [ -n "$rows" ] || continue
+  # the harnesses of the differing rows: the `[harness]` of the skill column, once each
+  harnesses=$(sed -n 's/^FAIL  skill-drift  [^ ]*\[\([a-z-]*\)\].*/\1/p' <<<"$rows" | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g')
+  printf 'skill-drift: installed %s differs from the tracked copy (%s) — fix: scripts/install-skill.sh --skill %s --harness all --force\n' \
+    "$skill" "${harnesses:-claude}" "$skill" >&2
+done
+exit 0

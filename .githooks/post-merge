@@ -9,11 +9,16 @@
 # It NEVER blocks git: exit 0 always. Quiet on success (one "kit-state: rebuilding…" line when a Go
 # source changed and the binary is rebuilt). On a failure it prints ONE named warning line
 # and deletes all three generated files, so no reader is left with stale data.
+# Before that it runs .githooks/skill-drift-warn (issue #1176): a WARN line, naming the fix, for each installed skill
+# launcher that now differs from the tracked copy; quiet when they match; never blocks.
 # Activated with scripts/install-hooks.sh (core.hooksPath .githooks). [ev: retro ledger-generated-not-committed]
 set -u
 
 toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 kit="$toplevel/build-n4-module-kit"
+# A skill that changed in the merge leaves the installed copy stale (post-commit / post-rewrite set SKILL_DRIFT_WARN=0).
+[ ! -f "$toplevel/.githooks/skill-drift-warn" ] || bash "$toplevel/.githooks/skill-drift-warn" </dev/null || true
+
 [ -f "$kit/toolbelt/kit-state.sh" ] || exit 0   # a checkout from before kit-state: nothing to generate
 
 # A pull or checkout that changed go/*.go rebuilds kit-state on demand (go/go-tool.sh). Never let that
