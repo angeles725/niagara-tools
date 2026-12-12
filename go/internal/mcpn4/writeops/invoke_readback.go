@@ -44,5 +44,18 @@ func invokeReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies
 	observed, requested := pyjson.NewObject(), pyjson.NewObject()
 	observed.Set("fallback", got)
 	requested.Set("fallback", d.value)
-	return requested, replies[0], observed, verdict(observed, requested), nil
+	return requested, replies[0], observed, fallbackVerdict(got, d.value, observed, requested), nil
+}
+
+// fallbackVerdict compares the fallback read back with the value set: numbers within numberTolerance, anything else exactly.
+func fallbackVerdict(got, want any, observed, requested *pyjson.Object) string {
+	if g, ok := got.(float64); ok {
+		if w, ok := want.(float64); ok {
+			if closeNumbers(g, w) {
+				return "verified"
+			}
+			return "mismatch"
+		}
+	}
+	return verdict(observed, requested)
 }

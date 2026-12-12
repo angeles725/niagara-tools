@@ -148,7 +148,7 @@ func stateVerdict(d stateExpect, out *pyjson.Object) string {
 	case float64:
 		if got, ok := value.(float64); !ok {
 			return "unverified"
-		} else if got != want {
+		} else if !closeNumbers(got, want) {
 			return "mismatch"
 		}
 	}
