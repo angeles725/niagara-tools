@@ -214,6 +214,9 @@ declares in its module map, `<module-root>/MODULE-MAP.md` (`types/structure.md` 
 persistence: <who saves, e.g. the control module's ConfigSaveScheduler; or "none: momentary commands only">
 ```
 
+A schedule write has its own page: which of the stock save and a per-slot write a module should call, what each
+validates, audits and persists, and what 4.15 changes: `types/schedule-editing.md`.
+
 Enforced: `toolbelt/lint-dashboard-write-save.sh <module-root>` (Go rule `go/internal/lint/rules/dashboardsave`, a
 report-module member, so `build.sh` runs it) FAILs every write line of a `-ux` part (`.set(`, `.add(`, `.remove(`, `.invoke(` whose last argument is the
 request `Context`/`WebOp`, and `addSpecialEvent(`) when nothing in the module requests a station save

@@ -212,6 +212,9 @@ enforces itself (`:138-171`).
   name; the reason is mandatory.
 - **Two wires, one rule:** `baja.rpc` rides BOX `sys/rpc` and `/rpc` is plain HTTP with CSRF; `transports` names each
   wire the method serves (`types/data-access.md` § 8).
+- **The stock schedule RPC is the example:** `ScheduleRpc` is `unrestricted` at the annotation, and its `save` checks
+  operator write on the schedule inside the method, once and on no child; what it validates, audits and persists is in
+  `types/schedule-editing.md`. `[ev: corpus B1490 §1490.4]`
 
 ### 2.8 An RPC that applies a client copy: token, validator, read-only, Context `[ev: corpus B1490 §1490.6]`
 
