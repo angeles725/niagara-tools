@@ -544,7 +544,7 @@ Niagara uses "backup" for three different artifacts; name which one a procedure 
 | Artifact | Contains | Restores onto | Use |
 |---|---|---|---|
 | Station copy (`.bog` via Station Copier) | station `.bog`, histories, alarms | any model; brings NO modules, NO OS | move a station between hosts |
-| Backup `.dist` (Workbench Backup, `BBackupService`, or a provisioning backup step) | `.bog` + histories + alarms + module references + platform config | same platform family; restore checks module dependencies (§ 6 restore direction rule) | the pre-deploy station backup (`BUILD-LOOP.md` §6) |
+| Backup `.dist` (Workbench Backup, `BBackupService`, or a provisioning backup step) | the station folders, the daemon, etc and platform settings, the keyring's exportable keys, the platform accounts and the exact version list of OS, runtime and modules; **no histories and no alarms** when made online (archive them; only an offline backup keeps them), no module jars, no OS, no machine key `[ev: corpus B1486 §1486.2]` `[ev: organized/backup/backup-rt/vineflower/javax/baja/backup/BBackupService.java:129-158]` | same platform family; restore checks module dependencies (§ 6 restore direction rule) | the pre-deploy station backup (`BUILD-LOOP.md` §6) |
 | Clone backup (controller USB/clone) | everything incl. modules, JVM and OS image | identical hardware model only | disaster recovery |
 
 **Per-station vs Supervisor.** Each station owns its `.bog`, its persisted operator values and its
@@ -555,12 +555,38 @@ provisioning data, and Supervisor replication (proxied points, imported historie
 schedules) gives the Supervisor its own copies, not a restorable image of the subordinate.
 `[ev: corpus B39 §39.2]` `[ev: corpus B39 §39.6]`
 
-**Restore is a station operation.** Restoring a Backup `.dist` runs on the target station's
-platform, restarts the station, and fails when a referenced module is missing — so the module jars
-the backup refers to must be installable at restore time (keep the versioned jar archive of
-`BUILD-LOOP.md` §6). Encrypted secrets in the `.bog` decode only with the matching keyring/system
-passphrase; a backup without it means re-entering every device/integration secret.
-`[ev: corpus B39 §39.1.4]` `[ev: corpus B39 §39.10]`
+**Restore runs through the platform daemon, not inside the station.** Install a Backup `.dist` with the Distribution
+File Installer (platform view), `plat backupinstall` or a provisioning restore job, with the station stopped; the
+installer needs every exact dependency the file lists, so the module jars the backup refers to must be installable at
+restore time (keep the versioned jar archive of `BUILD-LOOP.md` §6). It also empties the directories the file marks
+clean (`toolbelt/dist-manifest-report.sh` below lists them). The BackupService's own `restoreFiles` runs inside a
+running station on its own host and needs a station and a daemon surrogate, so it cannot rebuild a bare host, and no
+Workbench menu calls it. `[ev: corpus B1486 §1486.4]`
+`[ev: organized/backup/backup-rt/vineflower/javax/baja/backup/BBackupService.java:322-346]`
+`[ev: organized/backup/backup-rt/vineflower/javax/baja/backup/BBackupService.java:1648-1670]`
+`[ev: organized/backup/backup-rt/vineflower/com/tridium/backup/BBackupChannel.java:131-148]`
+`[ev: corpus B39 §39.1.4]` (the station-side call and its dependency check)
+
+**The passwords in the `.bog` follow the file passphrase, not the old host.** The backup re-encrypts them under a key
+from the system passphrase of the day it was made, and puts the keyring's exportable keys in the file; a restore opens
+them with that passphrase (the installer asks when it differs from the target's) and re-seals them with the target's
+own keyring. What does not come back: the machine key and the simple passphrase never enter the file, and a key
+created non-exportable stays on the source host, so a file a module encrypted with its own non-exportable keyring key
+does not open on another host `[INFER]`. Keep the passphrase with the file. After a Platform Account Recovery the
+running station keeps opening with its keyring, and an old `.dist` still needs the old passphrase `[INFER]` (the native
+step of the recovery was not read). On a Windows host the platform account natives are stubs, so the accounts
+probably do not restore there `[INFER]`. Nothing here was rehearsed on a station.
+`[ev: corpus B1486 §1486.5]`
+`[ev: organized/backup/backup-rt/vineflower/javax/baja/backup/BBackupService.java:1044-1063]`
+`[ev: organized/backup/backup-rt/vineflower/javax/baja/backup/BBackupService.java:1089-1103]`
+`[ev: sources/decompiled/niagarad-ext/com/tridium/niagarad/servlet/FileServlet.java:299]`
+`[ev: sources/decompiled/niagarad-ext/com/tridium/niagarad/servlet/FileServlet.java:1003-1010]`
+
+**Save before the backup.** The BackupService never saves; it zips `config.bog` as it lies on disk. Take the file with
+Backup Station, which saves first; a provisioning backup does not save first (its step asks the station channel with
+`save=false`), so it holds the last saved `.bog`. `[ev: corpus B1486 §1486.3]`
+`[ev: organized/provisioningNiagara/provisioningNiagara-wb/vineflower/javax/baja/provisioningNiagara/backup/BProvisioningBackupStep.java:103]`
+`[ev: organized/backup/backup-rt/vineflower/com/tridium/backup/BFoxBackupJob.java:90]`
 
 **Read a backup `.dist` before a restore.** `toolbelt/dist-manifest-report.sh <file.dist> [--facts restore_facts.json]`
 prints what the file's `META-INF/dist.xml` says, from the file alone: installable name (`backupdist`), host id, licence
