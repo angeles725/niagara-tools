@@ -16,7 +16,8 @@ const (
 	healthWindowOrd = "alarm:|bql:select source, normalTime.encodeToString where timestamp.millis >= 1794852000000|view:file:ITableToCsv"
 	healthOpenOrd   = "alarm:|bql:select source, sourceState.encodeToString, ackState.encodeToString, alarmClass, " +
 		"timestamp.encodeToString where " + alarmOpen + "|view:file:ITableToCsv"
-	nullTime = "1969-12-31T18:00:00.000-06:00"
+	healthCountOrd = "alarm:|bql:select count(*)|view:file:ITableToCsv"
+	nullTime       = "1969-12-31T18:00:00.000-06:00"
 )
 
 // healthServer answers a window where Pump chatters (6 records, 5 back to normal: 11
@@ -50,7 +51,7 @@ func healthServer(t *testing.T) *readtoolstest.Server {
 func TestAlarmHealthGroupsTheWindowAndTheOpenRecords(t *testing.T) {
 	s := healthServer(t)
 	out := callOK(t, s, "n4_alarm_health")
-	if got := sent(s); strings.Join(got, "\n") != healthWindowOrd+"\n"+healthOpenOrd {
+	if got := sent(s); strings.Join(got, "\n") != healthWindowOrd+"\n"+healthOpenOrd+"\n"+healthCountOrd {
 		t.Errorf("ORDs sent %q", got)
 	}
 	for k, want := range map[string]string{
