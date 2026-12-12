@@ -80,7 +80,9 @@ permanently un-armed for late-mounted instances.
 ```
 The `started()` + `Sys.atSteadyState()` guard fires exactly-once across both paths and avoids
 the NotRunningException race on boot.  Missing `clockChanged` leaves a stale absolute
-next-fire target after an NTP/DST shift.
+next-fire target after an NTP or manual clock step of 1 s or more (a daylight-saving change does not call
+`clockChanged`; wall-clock work that must follow local time belongs to a `TriggerSchedule`, `types/logic.md`
+§ Safety fail-modes & timers). `[ev: corpus B1482 §1482.1, §1482.2]`
 **Live case:** BDefrostController (ColdRoomPan-rt), PANCCADIA León, defrost never fired.
 [ev: corpus B729 §729.4; retro self-firing-timer-needs-started-not-only-atsteadystate #1] — **Kit coverage: types/logic.md § Safety fail-modes & timers (FOLDED)**
 **Lint check:** `lint-timers.sh atSteadyState-only-timer` WARN — detects a class that arms in

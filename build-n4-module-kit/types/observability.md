@@ -70,7 +70,8 @@ plugin inlines this into `META-INF/module.xml` at build time.
 
 ## 2 · Spy pages — `spy:/` diagnostic tree
 
-The spy tree is accessible to admin users (`adminRead`). Register in `started()`:
+The spy tree is open to a super user, or to a Context with no user (in-process); a user with admin read alone is
+refused (`BSpyScheme.resolve`, 4.14.0.162). `[ev: corpus B1484 §1484.7]` Register in `started()`:
 
 ```java
 @Override
@@ -84,15 +85,19 @@ public void started() throws Exception {
 
 A custom driver's comm or write queue depth and overflow count, shown like the stock MS/TP diagnostics: `types/driver-authoring.md` § 11.4.
 
-### `SpyDir` + `SpyWriter` recipe
+### Leaf page for `Spy.ROOT`: extend `Spy`, override `write(SpyWriter)`
+
+`Spy.ROOT.add(name, page)` takes a `Spy`, an abstract class with one abstract method, `write(SpyWriter)`; `SpyDir`
+is a class (`SpyDir extends Spy`), not an interface to implement. The method is `public abstract void write(SpyWriter out)
+throws Exception` (docSource 4.14.0.162 `javax/baja/spy/Spy.java:45-46`). `[ev: corpus B1484 §1484.2, §1484.4]`
 
 ```java
-private static class MyModuleSpy implements SpyDir {
+private static class MyModuleSpy extends Spy {
     private final BMyNetwork net;
     MyModuleSpy(BMyNetwork net) { this.net = net; }
 
     @Override
-    public void spy(SpyWriter out) throws Exception {
+    public void write(SpyWriter out) throws Exception {
         out.startProps();
         out.trTitle("MyNetwork", 2);
         out.prop("CRC errors", net.totalCrcErrors);
@@ -111,7 +116,10 @@ private static class MyModuleSpy implements SpyDir {
 `startProps`/`endProps` = two-column key-value table. `startTable(true)`/`endTable` = full HTML
 table. [ev: code modbusCore-rt `BModbusNetwork.java` spy() — startProps/trTitle/prop/endProps + startTable; code knxnetIp-rt `BConnection.java`; code cloudIotHubDep-rt `BMessageQueue.java`]
 
-### Override on `BDeviceNetwork` / `BDevice` — call `super` first
+### A component's own page: override `spy(SpyWriter)` — on `BDeviceNetwork` / `BDevice` call `super` first
+
+`spy(SpyWriter)` is a method of `BObject`, not of `Spy`: it is how a component prints its own page, and it is not
+what `Spy.ROOT.add` calls. `[ev: corpus B1484 §1484.2, §1484.4]`
 
 `BDeviceNetwork` and `BDevice` already implement `spy()` with framework-supplied rows
 (comm state, device address). Always call `super.spy(out)` first:
@@ -128,8 +136,10 @@ public void spy(SpyWriter out) throws Exception {
 
 [ev: code modbusCore-rt `BModbusNetwork.java` and `BModbusDevice.java` — both call `super.spy(out)`]
 
-**HogsPage:** `spy:/sysManagers/engineManager?hogs` lists top CPU consumers on the engine
-thread (long `ASYNC` handlers, expensive `execute()` cycles).
+**HogsPage:** `spy:/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager)
+lists top CPU consumers on the engine thread (long `ASYNC` handlers, expensive `execute()` cycles). The page builds
+an array of every component and sorts all of them before it prints 100, so do not open it in a loop on a large
+station. `[ev: corpus B1484 §1484.7]`
 
 ---
 

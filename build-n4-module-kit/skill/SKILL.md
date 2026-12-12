@@ -164,6 +164,13 @@ design names the latch slot, its operator-owned clear condition and its HMI rend
 reason (item 6 of the design-shard checklist, `$KIT/ORCHESTRATION.md` §3.b).
 `[ev: retro comppan-auto-lock-indicator Δ1]`
 
+**Design checklist item — a module-shipped tag dictionary:** the design names the type-only rule conditions, the ids
+that may go in `Indexed Tags`, a Spy "Tags Implied" check on one point, the licence slot, and the "invalidate after a
+rule change" step (`$KIT/types/logic.md` § Ship a tag dictionary). `[ev: corpus B1488 §1488.7]`
+
+**Design checklist item — power cut:** for every file or history the module writes, the design answers "what does this
+module lose on a power cut?" (`$KIT/types/logic.md` § Restart & persistence). `[ev: corpus B1487 §1487.3.5]`
+
 ## Execution Steps
 
 1. **Orient guard (FIRST):** run `$KIT/toolbelt/orient-guard.sh <module-root>` — asserts that the module root is under

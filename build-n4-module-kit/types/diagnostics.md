@@ -61,18 +61,20 @@ are read from 4.14.0.162 code; the 4.15 set is not certified yet (niagara-resear
 ### 4.1 · Thread dump of a station
 
 A thread dump prints the stack of every JVM thread to the **station output**; it is the first read when an action
-never returns, a view hangs or the engine stalls (§ 1). Three ways reach the same `threads` console verb:
+never returns, a view hangs or the engine stalls (§ 1). Three ways reach the same `threads` console verb; the
+fourth row (from the host) does not use it:
 
 | Where | Steps | What you see |
 |---|---|---|
 | Platform › Application Director | select the station, press **Dump Threads** (also on the **Output Dialog** window) | the dump appended to the Application output area; **Stream To File** saves the output to a file first. [CERT-doc] `GP/Platform/platDaemon-ApplicationDirector.txt` |
 | Supervisor › Provisioning station proxy | invoke the **Dump Threads** action of the station proxy | the dump in that station's console output; it needs the proxy's `Is Accepting Messages` true. [CERT-doc] `GP/Provisioning/provisioningNiagara-StationProxy.txt` |
 | Station console (a station started with `station <name>` in a Niagara console) | type `threads` at the `niagara>` prompt | the dump in that console `[ev: corpus B1296 §1296.2]` |
+| From the station host | `jcmd <pid> Thread.print` (`jcmd` with no argument lists the JVM process ids on the host `[INFER]`) | the dump on the caller's terminal, not in the station output; it needs host access and the same operating-system user as the station, and changes nothing in the station. Take two dumps some seconds apart, as below. [CERT-live] 4.14.0.162, one run on one lab station: a JDK 17 `jcmd` against the station's Java 8 VM worked; a controller (QNX) was not tried and 4.15 is not checked. `[ev: corpus B1477]` |
 
 - **The buttons are the console verb.** The platform daemon writes the verb as a line to the station's standard input,
   so Application Director **Dump Threads** is `threads` and **Save Bog** is `save`; `plat tellstation <station>
   threads` scripts the same thing. `[ev: corpus B1296 §1296.3]`
-- **A fourth way, from the course:** "Use Ctrl+Break command in a console to do a thread dump" (a keyboard with no
+- **A fifth way, from the course:** "Use Ctrl+Break command in a console to do a thread dump" (a keyboard with no
   Break key has a key combination for it) `[CERT-doc]`
   `sources/n4-dev-course/text/9 Multithreaded Development.txt:191-193`.
   It is a console key, not a station verb, and the deck does not say what it prints on a daemon-started station;
