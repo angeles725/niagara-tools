@@ -99,7 +99,7 @@ func Main(args []string, s cli.Stdio) int {
 			rest = append(rest, a)
 		}
 	}
-	check, root, ok := gen.ParseArgs(tool, DefaultRootEnv, rest, s)
+	check, root, ok := gen.ParseArgsUsage(tool, DefaultRootEnv, "[--check] ["+CheckGuidesFlag+"] [<kit-root>]", rest, s)
 	if !ok {
 		return ExitEnv
 	}

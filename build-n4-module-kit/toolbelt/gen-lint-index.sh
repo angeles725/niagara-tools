@@ -31,7 +31,7 @@
 # than a Go source, then this script execs it. Needs `go` on PATH to build. [ev: retro go-gen-lint-index]
 # Mutation pins (GLI-auto, GLI-wrap-exit, GLI-multi, GLI-exit-block, GLI-awkfail) live in the Go source and tests.
 #
-# Usage:  gen-lint-index.sh [--check] [<kit-root>]     (default kit root: this script's ../)
+# Usage:  gen-lint-index.sh [--check] [--check-guides] [<kit-root>]     (default kit root: this script's ../)
 # Exits:  0 written / headers valid under --check · 1 header-contract violation · 3 usage/env, an
 #         unreadable lint header, no Go toolchain or a failed build (nothing written)
 # VCS-free by design (kit-links L2). Deterministic: C byte order, no timestamps.

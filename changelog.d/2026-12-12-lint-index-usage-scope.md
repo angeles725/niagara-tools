@@ -1,0 +1,4 @@
+### Fixed — `gen-lint-index.sh` usage line names `--check-guides`; `lint-bats-errexit` states why it is kit-only
+
+- `gen-lint-index.sh` printed `usage: gen-lint-index.sh [--check] [<kit-root>]` on a usage error, although it also accepts `--check-guides`: the line came from the shared `gen.ParseArgs`. `gen.ParseArgsUsage` takes the command's own synopsis (`ParseArgs` is it with the shared `[--check] [<kit-root>]`, so `gen-retro-index` and `gen-build-state` print what they did), and `gen-lint-index` now prints `usage: gen-lint-index.sh [--check] [--check-guides] [<kit-root>]` (#1179).
+- `lint-bats-errexit.sh` keeps `# Scope: kit`, and its header now says why: the rule is general and the tool takes any `<bats-dir>`, but only the kit's own `tests/` is gated by it (`BEX-kit`); no guide names it, so `--check-guides` accepts it through the scope line (#1179).

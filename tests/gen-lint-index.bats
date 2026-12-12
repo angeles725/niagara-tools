@@ -34,6 +34,15 @@ _mklint() {
   [ "$status" -eq 3 ]
 }
 
+@test "GLI-usage-guides: the usage line names --check-guides; the other generators keep theirs" {
+  run bash "$GEN" --bogus "$FK"
+  [ "$status" -eq 3 ]
+  [ "$output" = "usage: gen-lint-index.sh [--check] [--check-guides] [<kit-root>]" ]
+  run bash "$KIT/toolbelt/gen-retro-index.sh" --bogus "$FK"
+  [ "$status" -eq 3 ]
+  [ "$output" = "usage: gen-retro-index.sh [--check] [<kit-root>]" ]
+}
+
 @test "GLI-env: a kit root with no toolbelt/ exits 3" {
   run bash "$GEN" "$TMPDIR_T/nope"
   [ "$status" -eq 3 ]
