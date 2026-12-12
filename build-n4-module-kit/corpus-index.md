@@ -1,10 +1,10 @@
-# Corpus index — the curated map of the niagara-research corpus for module builders (B5–B1462)
+# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1462)
 
 The niagara-research corpus carries a COMPLETE N4 module-authoring body — the RT campaign (B729–B746),
 the Wire-Sheet + organization work (B747–B750), the WB/UX authoring taxonomy (B751–B753), and the
 module-authoring axes (B754–B760: versioning/upgrade-safety, bits, build/signing, integration, tags,
 lexicon, and a consolidated audit). Later campaigns extended it with exemplar, own-module, distribution and
-platform blocks, the N4 Developer course focus and the running-station topics (B5–B1420), so the title names the full range it cites. This index points the builder at the
+platform blocks, the N4 Developer course focus and the running-station topics (B4–B1462), so the title names the full range it cites. This index points the builder at the
 block that answers each need. `[ev: retro kit-meta-hygiene-2026-10-01 Δ2]`
 
 **How to use it:** `corpus-nav FIRST` when you have a TERM to look up (`corpus-nav find "<topic>"`); use THIS
@@ -224,40 +224,91 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B12** | Build System + Module Development Lifecycle | `METHODOLOGY.md` |
 | **B14** | Point counting + License limits + Templates + Batch Editor + EasyTemplates | `types/driver-authoring.md` |
 | **B15** | Workbench editing deep (wiresheet + property sheet + nav + point/device manager) | `types/logic.md` |
+| **B16** | Analytics Framework + Provisioning Service | `types/dashboard.md` |
 | **B18** | Module signing standalone + module-permissions + CSRF + Header Auth | `build-verify.md`, `types/distribution.md` +2 |
 | **B26** | NRE launcher C++ + DLLs nativas + standalone module signing ops | `types/ml-libraries.md`, `types/third-party-libraries.md` |
 | **B28** | Discovery cross-protocol + Virtual Components | `types/driver-authoring.md` |
+| **B30** | Enterprise auth federation + FIPS + key rotation | `types/observability.md`, `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B35** | Nav + Workbench shell + views registry | `types/logic-authoring.md`, `types/module-wiring.md` +1 |
 | **B36** | PX widgets deep + EasyTemplates + BajaScript BOX wire + browser lifecycle | `types/dashboard.md` |
+| **B45** | History/Trend chart consumption | `types/history-transforms.md`, `BUILD-STATE.md` |
 | **B46** | Writes con priority array desde SPA externa | `types/dashboard.md` |
+| **B50** | client audit cross-stack (Par A: client ↔ client) | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
+| **B57** | Schedule + Nav + File + CSV domains audit + AP-33 file system disclosure | `types/security.md`, `BUILD-STATE.md` |
+| **B65** | Cierre client + síntesis backlog MX60 final: 89 antipatterns + 38 reglas template + 200 implications + 7 decisiones arquitectónicas + stack MX60 + roadmap 10-16 sprints | `types/security.md`, `BUILD-STATE.md` |
+| **B66** | Pivote Analytics module Niagara N4: exploración inicial 424 archivos Java + arquitectura BAnalyticService 1881L + Algorithm DAG 64 blocks + AON encoding + BIAlarmSource integration + … | `types/dashboard.md` |
 | **B67** | Analytics deep dive para construir módulo MX60: librerías + 56 algorithm blocks + 17 combiners + 22 trend wrappers + Psychrometric HVAC + Degree-Day + veredictos PID/ML/Forecasting/Anomaly … | `types/math-control-libraries.md`, `types/ml-libraries.md` +1 |
 | **B92** | `lonhoneywellAXWizards`: suite de wizards Workbench para dispositivos LON Honeywell Excel 10 / XL15C / T7350, sobre el driver `lonworks` estándar de Tridium, deofuscado | `types/observability.md` |
 | **B106** | `honeywellSpyderTool` / `XL10NextGen`: la herramienta de programación del Spyder (3er motor de Function Blocks Honeywell — modelo **compilar→binario→descargar**), deofuscada | `types/observability.md` |
 | **B143** | nmodsreflow.77 (`-rt`): subsistema sync (colaboración config multiusuario JSON-Patch, favoritos por-usuario, sin locking) | `types/issues-and-gotchas.md` |
 | **B145** | nmodsreflow.77 (`-rt`): superficie REST de config (read con `?file=` traversal, overwrite total, delta = 2ª puerta a applyConfig) | `types/issues-and-gotchas.md` |
+| **B153** | client.77 (`-ux`): la SPA embarcada (identidad/build, framework Vue 2.6.14, contrato de globals, router hash) | `types/structure.md`, `BUILD-STATE.md` |
+| **B163** | client MX60 (`-rt/-ux/-wb`): identidad, espina HTTP servlet y postura RBAC (esqueleto del focus) | `SOURCES.md` |
+| **B166** | client MX60 (`-ux/-rt`): subsistema de alarmas (BQL query, latch/unlatch, notes, ackAll, source grouping) | `types/dashboard.md`, `SOURCES.md` +1 |
+| **B167** | client MX60 (`-ux/-rt`): audit trail (ring auditLog, fire-and-forget, merge con SecurityHistory) | `types/observability.md`, `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
+| **B177** | Síntesis comparativa: client MX60 ↔ client, diferencias + análisis de brechas | `SOURCES.md` |
+| **B179** | PX Menu-Button / Dropdown (Workbench): no hay widget nativo, dos patrones viables | `types/wb-widgets.md`, `SOURCES.md` |
+| **B180** | PX Editor (Workbench): workflow oficial — crear vista, paleta, bindear, property sheet | `types/wb-widgets.md` |
+| **B181** | Gramática autoritativa del formato PX: PxDecoder / PxEncoder | `types/hx-px.md`, `BUILD-STATE.md` |
+| **B188** | BPxInclude: embeber una .px en otra (el menú como componente reutilizable) | `types/hx-px.md`, `BUILD-STATE.md` |
+| **B194** | PX Media / perfiles: por qué el mismo .px se renderiza distinto (Wb/Hx/Mobile/bajaux) | `types/wb-widgets.md`, `BUILD-STATE.md` |
+| **B202** | Field editors inline (kitPx): paridad Wb-Swing ↔ Ux-web por type+agent, semántica en el binding | `types/wb-widgets.md` |
+| **B203** | Los packs de widgets gráficos (kitPxGraphics/Hvac/N4svg/Building): palettes BOG, no código | `types/wb-widgets.md` |
+| **B213** | La infra transversal del PX Editor: `com.tridium.px.editor.util` (6) + `property` (1): SelectedWidgets, Reflector, LayerManager, MenuBuilder, Handle, PxPropertyUtil | `types/wb-widgets.md`, `SOURCES.md` |
+| **B218** | client dashboard-builder (III): el catálogo de widgets y cómo se agrega uno | `types/dashboard.md` |
+| **B229** | client dashboard-builder (XIII): floorplans (planos con overlays de puntos en vivo) | `types/dashboard.md` |
 | **B289** | The live station's file space: `^` resolves to `shared/`, and why a `.px` cannot live in `Drivers/` | `types/logic.md` |
+| **B291** | The PX↔web bridge without a module: `WebBrowser` vs `WebWidget`, the `/file/` servlet, and the `about:blank` iframe trap | `types/hx-px.md`, `BUILD-STATE.md` |
+| **B292** | The one-button toggle IS solvable in pure PX: `ToggleButton` + `SetPointBinding` closes B189 §189.4 | `BUILD-STATE.md` |
+| **B293** | Menu inheritance across views: the official `PxInclude` route vs the HTML shell, and the active-tab state the `.px` route still cannot express | `BUILD-STATE.md` |
 | **B301** | Licensing: there is no `modbus` feature — there are four, one per palette; the TCP gateway spends the `modbusTcp` licence; and the guide's limits topic quotes an MS/TP example | `types/driver-authoring.md` |
+| **B324** | The `email` service itself: `BEmailService`, the `tridium/email` license gate, and the JavaMail hard-dependency the guides never mention | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B347** | The UI layers: bajaux field editors + one unrestricted-but-benign preview RPC (ux), and a Swing output widget that pretty-prints via bundled Gson with NO typed deserialization (wb) | `types/third-party-libraries.md` |
+| **B348** | The official `docJsonToolkit` as a source: 114 files, 33 cited, accurate on the happy path — and the decompilation-only findings it never mentions (the security surfaces, the synchronous … | `types/json-toolkit.md` |
+| **B361** | the `report` module (V) — chart-in-a-report is blocked at the PROFILE boundary: the station generates only CSV/text; the only chart path is a manual Workbench PDF, and alarm bands are … | `types/dashboard.md` |
+| **B364** | the `report` module (VIII) — the ux/web layer is a read-only grid-table viewer: client-side pagination capped at 3000 BQL rows, sort disabled, zero chart rendering | `types/dashboard.md` |
+| **B398** | `security-audit` focus (bootstrap): the consolidated Niagara N4 hardening checklist (SEC-01..SEC-18) + an operational auditor (`tools/niagara-security-audit.py`), validated live against the … | `BUILD-STATE.md` |
 | **B402** | Station Save Trigger and Dirty-Flag Propagation: BStationSaveJob, StationManager, and BBogSpace | `types/logic.md` |
 | **B405** | BOG Version Migration: BIBogElementConverter, ConverterRegistry, BBogMigrator, and MigratorRegistry | `types/distribution.md` |
+| **B407** | History Archive Provider Chain: BTimeTrigger Scheduling, `BRdbmsHistoryExport` Write Path, High-Watermark Idempotency, No-Retry Failure, and `BRdbArchiveHistoryProvider` Read-Back | `types/cloud-connector.md` |
 | **B408** | BComponentSpace Internal Lifecycle: LoadCallbacks, SubscribeCallbacks, TrapCallbacks, AuditableSpace Annotation, and BHandleScheme Resolution | `types/logic-authoring.md` |
+| **B423** | `galileoKitPx`: kitPx OEM Honeywell Galileo — PIN-based access control sobre widgets PX (license-gated, ZKM obfuscado) | `types/hx-px.md`, `BUILD-STATE.md` |
 | **B426** | How the `program` module compiles a Program: a spawned `bin/javac` subprocess, with tools.jar one level removed | `types/math-control-libraries.md` |
 | **B459** | JACE-8000 architecture: a QNX/ARM embedded controller, not Linux or Windows (focus jace8000 bootstrap, J1) | `types/structure.md` |
 | **B473** | J8 DEMONSTRATED END-TO-END: a hand-rolled Fox client pulled the live station's config.bog over foxs:4911 with no Workbench (read-only save=false) — plus live corrections: the JACE runs QNX … | `types/structure.md` |
+| **B500** | `framework-drivers` FD5: `mbus` — the M-Bus (EN 13757) meter-reading driver over `basicDriver` (serial `MbusSerialComm` 8E1/300-baud + TCP `MbusSocketComm` gateway), the … | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B507** | `apis` API1: `@NiagaraRpc` — N4's annotation-driven server-side RPC API (`POST /rpc/{method}/{ord}`, JSON in/out, three transports web/box/fox, four-layer auth: session + CSRF + HTTPS + … | `types/actions.md` |
+| **B509** | `apis` API3: the oBIX SERVER — N4 as an oBIX host (`BObixServer` = `BWebServlet`+`Soaplet` at `/obix`), the lobby-agent map that publishes the WHOLE station tree (`/obix/config` … | `types/dashboard.md` |
 | **B512** | `apis` API4: the BOX protocol wire — N4's live-subscription substrate (`BBoxServlet` at `/box`, **JSON** frames not binary, a `ProxyBroker`-backed sub/event model, HTTP-poll v1 + … | `types/dashboard.md`, `types/logic-authoring.md` |
 | **B517** | `framework-drivers` FD11: `basicDriver` — the shared serial-driver base that 12 drivers ride, layering a message-dispatch/transaction engine (`BBasicNetwork`) + a serial binding … | `types/driver-authoring.md` |
 | **B536** | The `control` module writable-point model: `WritableSupport`, the 16-level priority-array arbitration, override actions, and the point-extension execution chain | `types/logic.md` |
 | **B537** | The kitControl function-block catalog: 151 classes → ~130 deployable blocks across 10 packages, with the PID loop, the latch/switch/select mux family, and the multi-input null contract … | `types/logic.md` |
+| **B538** | The OFFICIAL control-logic programming rules: linking, wire-sheet, action, and composite rules from the Tridium guides, reconciled with the code kernel | `types/actions.md`, `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B539** | BLoopPoint deep: ramp-aware anti-windup, direct/reverse sign, the four disable actions, the deviation loop alarm, propagateFlags masking, and the official P/PI/PID tuning methodology | `types/logic.md`, `types/math-control-libraries.md` |
 | **B541** | The `program` module runtime: BProgram execution, freeform vs Robot, source+bytecode stored in the `.bog`, and the code-signing/SecurityManager sandbox | `types/logic-authoring.md` |
 | **B543** | HVAC control-logic SAFETY / fail-safe analysis: the five defensive layers, and the six default-UNSAFE gaps an engineer must close | `types/logic.md` |
+| **B544** | The priority-array WRITE path end-to-end: link → InN → arbitration → proxyExt → driver wire, and how the N4 16-level array maps onto the BACnet WriteProperty priority (but collapses for … | `types/driver-authoring.md` |
 | **B552** | The control-point alarm + history extension chain: BAlarmSourceExt + the offnormal-algorithm family, interval-vs-COV history, and the confirmation that alarms are notification-only | `types/logic.md` |
 | **B553** | N4 real-time / push transports consolidated (API10): Fox, BOX (HTTP-poll v1 + WebSocket-push v2), WebSocket — and Server-Sent Events PROVEN-ABSENT | `types/dashboard.md` |
+| **B578** | `ApplicationTemplateInstaller`: the station-side install/upgrade engine — a module-compatibility gate, then a component-tree swap under a `ReplacingContext` (auto-start off) that clears the … | `types/logic-authoring.md` |
+| **B579** | `UpgradeUtil`: the save→remove→deploy→restore upgrade transaction — it captures the template's internal AND external links/relations by HANDLE, does a `Mark`+`DeployToComp` physical … | `types/logic-authoring.md` |
 | **B587** | The `hierarchy:` ORD scheme: a `BSpaceScheme` whose body is a slash-path (`/Hierarchy/seg/seg…`) resolved level-by-level — a grouping segment resolves to a `BLevelElem`, an escaped … | `types/logic-authoring.md` |
+| **B602** | Session lifecycle & CSRF on writes: `niagara_userid` is a Secure+HttpOnly+SameSite=Lax cookie persisted ~365 days, `JSESSIONID` is session-scoped; state-changing writes are gated by a … | `types/servlet-write.md`, `toolbelt/INDEX.md` |
+| **B604** | SA-G2: the native Security Dashboard JSON is a live, consumable security-posture source at `GET /nss/station/data?ord=<dashboard-component>` — 14 module-contributed sections, 64 items (30 … | `types/dashboard.md` |
+| **B605** | px-menu B290-G1: the oBIX servlet IS reachable from a non-browser client that implements N4's SCRAM handshake (HTTP 200), while an HTTP Basic client is rejected (401) — because the … | `types/security.md` |
+| **B607** | ⚠ CONFIG MUTATION — B458-G2 / B290-G2: the oBIX write surface is live and effective (`set`/`override`/`auto`/`emergency*` ops on a writable point), a `set` persists to the fallback/default … | `types/security.md` |
+| **B612** | graphql-admin (GQL-G3): `OrdTarget.canRead()/canWrite()/canInvoke()` — the per-field RBAC primitive a resolver calls, and its fail-open default | `types/servlet-write.md`, `toolbelt/INDEX.md` |
+| **B616** | graphql-admin (GQL-G8): the Java-8 ceiling — a bundled GraphQL engine must be graphql-java ≤ v20 (or hand-rolled) | `odd/tasks/deferred-lints-2026-10-03.md` |
 | **B617** | graphql-admin (GQL-G5): module classloader isolation — a standalone module can safely bundle graphql-java | `types/ml-libraries.md`, `types/module-wiring.md` +1 |
 | **B630** | Niagara N4 — module-anatomy (MA2): the module BOOT scan — `modules/` is enumerated by manifest `runtimeProfile` (not filename), dependency-resolved recursively, and loaded from a PREBUILT … | `types/structure.md` |
 | **B635** | Niagara N4 — module-anatomy (MA7): module `<permissions>` → Java security policy — two tracks (`<java-permissions>` enforced by the SecurityManager per-CodeSource … | `types/logic.md` |
+| **B636** | Niagara N4 — module-anatomy (MA8, SYNTHESIS): the reference module skeleton + the client module case study — how a well-built N4 module is shaped, and the concrete deviations to … | `types/wb-widgets.md`, `METHODOLOGY.md` +1 |
+| **B650** | Niagara N4 — client (CS2): the rt model is a monitor/dashboard with ONE computed output (`effectiveSetpoint`) + software overload/antifreeze protections whose faulted-sensor … | `types/logic.md` |
+| **B655** | Niagara N4 — client (CS8, SYNTHESIS): production-readiness verdict — client is genuinely well-built (RBAC + audit + defensive design + internal QA + injection-safety), clearly … | `types/logic.md` |
+| **B711** | Module dev workflow, the toolchain (WF1): what each tool actually is and does — SDK homes, the gradle-niagara plugins, Slotomatic, niagara-signing, and ng-deploy.sh | `odd/tasks/deferred-lints-2026-10-03.md`, `toolbelt/INDEX.md` |
+| **B715** | Module dev workflow, testing & debugging + runbook finalization (WF5, focus close): pure-Java model tests in WSL, station-side debug, and the common errors | `SOURCES.md` |
+| **B724** | Niagara N4 — web-hmi (WH1): the Honeywell WEB-HMI touchscreen panel family — models, the WEB-HMI10/CF deploy target, the HTML5/Chromium-on-Linux display model, and the responsive/kiosk … | `types/dashboard.md`, `SOURCES.md` |
+| **B761** | Connecting a Honeywell Spyder to a JACE-8000 and running discovery — the end-to-end field-integration workflow (BACnet MS/TP primary, LON legacy), a cross-cutting operational synthesis | `BUILD-STATE.md` |
 | **B793** | B793 · Building B790's minimal module: the skeleton is gate-green [CERT], and the 10 corrections the build forced | `METHODOLOGY.md`, `types/logic-authoring.md` |
 | **B795** | B795 · MM3 decision table — the slot-change survival matrix as a machine-readable classifier for schema-risk.sh (mechanizes B754) | `BUILD-LOOP.md`, `METHODOLOGY.md` |
 | **B796** | B796 · The `-ux` write-surface seam, captured as THE kit exemplar — the dashboard module -ux walked with file:line (document-mode §20) | `types/dashboard.md` |
@@ -281,21 +332,34 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B816** | B816 · Write-path & overlap testing — the threading/link-override mechanism (a dashboard write to a LINK-TARGET slot lands then is SILENTLY overwritten; servlet `set()` and the engine … | `METHODOLOGY.md`, `types/logic-authoring.md` +1 |
 | **B818** | B818 · Forensics: `Missing class for "<module>:HoaMode"` was a DANGLING module-include.xml registration (a dead `<type>` for a class never built), not a bog retype — the runtime triage … | `types/logic-authoring.md` |
 | **B819** | B819 · Zero-demand / idle-state doctrine for staged processes — demand decides WHETHER, a process variable only modulates HOW MUCH; NaN never counts as demand; every staged process has an … | `types/logic.md`, `types/math-control-libraries.md` +1 |
+| **B820** | The "demand-in-scope" static check — the one NEW write-path lint from B819 §819.5: a stage/on-off decision that reads a PROCESS VARIABLE with NO demand input reachable is flaggable; where … | `types/logic-authoring.md`, `toolbelt/INDEX.md` |
 | **B821** | B821 · Protection anatomy of our RT modules — every protection trip as (WHAT fires · WHO fires · WHO watches), one-bit-traced at `fbe9009`; the RT control logic raises ZERO alarm-console … | `types/logic.md`, `types/ml-libraries.md` |
 | **B822** | B822 · Making the room setpoint remotely settable — the ADDITIVE-code options (a `setpointCmd` writable-double slot, or an `applySetpoint(BDouble)` OPERATOR action) vs the OUTAGE of … | `types/actions.md`, `types/logic-authoring.md` |
 | **B823** | B823 · Can the EXISTING `BRoomPanel.setpoint` be written from the mini-PC with NO module change? — every no-code write channel enumerated, one-bit-traced `[CERT]` | `types/dashboard.md`, `types/logic-authoring.md` |
+| **B824** | The "silent-protection" lint — a static check that flags a protection TRIP (an output forced OFF / a stage shed-or-held, per B821's 22-trip taxonomy) that reaches NO operator surface … | `types/logic.md`, `toolbelt/INDEX.md` |
 | **B825** | B825 · Why an oBIX wrapped-`<obj>` PUT of a `BStatusNumeric` façade slot PROPAGATES to the linked control point — and why the read can lag: the write is a TOP-SLOT REPLACEMENT (decode into … | `types/logic-authoring.md` |
 | **B826** | B826 · Is a `/setpoint/value` CHILD ORD routable over oBIX? — closes [B825]-G2 by read-only reasoning: the `BStatusValue` agent COLLAPSES the struct to a leaf `<real>` so the child is NEVER … | `types/logic-authoring.md` |
 | **B827** | B827 · Raising an OPERATOR ALARM for a protection trip in an -rt module — the concrete fix for [B821]'s zero-alarm finding (seed S18): `BAlarmSourceExt` needs a `BControlPoint` parent, so a … | `types/logic.md` |
 | **B828** | B828 · HOA modes as a real `BFrozenEnum` over oBIX (for future modules) — a `@NiagaraEnum(@Range …)` `BHoaMode` renders `<enum val="hand" display="…" range="…"/>` and decodes `<enum … | `types/logic-authoring.md` |
 | **B829** | B829 · One audit trail for a client site — what Niagara's config-audit records for each write path, settled by CODE: a slot `set()` fires an `AuditEvent` ONLY inside `if (context != null && … | `types/dashboard.md`, `types/security.md` |
+| **B830** | Servlet-side re-authentication of a second operator: the legal `BUserService`/`BPasswordCache` call path, the Context that attributes the write, and what a `null` Context really bypasses | `BUILD-STATE.md` |
+| **B831** | Three lint-precision refinements for C10: companion-flag (S21), per-slot writing-action (S22), and alarm-surface recognition (S23) — from coarse class/whole-file heuristics to … | `types/logic-authoring.md`, `toolbelt/INDEX.md` |
+| **B833** | C12 T1 deep-dive: name initializer blocks `<init>` (S2/B832-G4) and make the Case-B `@`-stop paren-aware (S1/B832-G3) | `toolbelt/INDEX.md` |
+| **B846** | client lighting points matrix: extraction, the two panel generations, and the write-priority correction | `types/logic-authoring.md` |
 | **B853** | A vendor Px in the BROWSER: the Hx web profile (EC-Net 4.3.58.18 ≈ N4.4) — ActionBinding/set limits, Paste Special, and the working stock-Px HOA/selector recipe | `types/issues-and-gotchas.md` |
+| **B856** | Hx vs bajaux/ux Px Rendering Engine Reference: module structure, version gates, and widget behavior per engine | `BUILD-STATE.md` |
+| **B858** | Hx Image Rendering: `file:^` Asset Lifecycle, `buttonStyle="toolBar"` Highlight Mechanism, and the Selected-Mode Highlight Recipe | `BUILD-STATE.md` |
+| **B860** | client JACE: seam anatomy, command-writable naming survey, and point-name normalization plan | `toolbelt/INDEX.md` |
+| **B861** | B853-G2: EnumWritable SelR{k} — component model, BEnumRange static range, and the Hx dropdown-write path | `BUILD-STATE.md`, `toolbelt/INDEX.md` |
+| **B862** | `BDomoLoginTemplate` internals (G1) and `BDefaultLoginTemplate` + `LoginState` (G4): decompile evidence | `toolbelt/INDEX.md` |
 | **B872** | Driver poll-scheduler, tuning policy, and history/schedule/file extensions (fills B810) | `types/driver-authoring.md`, `types/logic-authoring.md` |
 | **B873** | The `event` module: the wired event-routing substrate (sources → filters → recipients) | `types/logic-authoring.md` |
 | **B874** | The Niagara `schedule` framework: time-based control primitive (hierarchy, recalc, priority) | `types/logic-authoring.md` |
 | **B909** | DDF comm concurrency: the transaction manager (single-outstanding queue vs tag-correlated multiple) + the unsolicited-frame manager (async request correlation) | `types/logic-authoring.md` |
+| **B927** | Driver customization points: the schedule `makeExport`/`makeImportExt` SPI (`BScheduleDeviceExt`) + the per-point COV/poll override knob (`BProxyExt.tuningPolicyName` → `BTuningPolicy`) | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B928** | The converter catalog as a type-conversion MATRIX: 104 classes / 102 `@Adapter` pairs over ~17 core baja value types (String/StatusString are the hubs) | `types/logic.md` |
 | **B1004** | JACE-8000 QNX `moduleVerificationMode` default is `medium` — STRICTER than the Win Supervisor's explicit `low` | `build-verify.md` |
+| **B1007** | `facets=` Java read path: `BWidgetIdBinding.getFacets()` via `BajaUICreator.getWidgetFacetsById()`, with call-sites in `SylkDeviceUILayoutCreator` | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B1010** | `Nre.java` compiled-in fallback for `niagara.moduleVerificationMode` is `medium` for N4 ≥ 4.10 — Confirms B1004 at [CERT] level | `build-verify.md` |
 | **B1016** | The client's canonical N4 module build configuration: `gradle.properties` + `settings.gradle.kts` (SDK pin, JDK toolchain, gradle-plugin pin) across the four module groups | `BUILD-LOOP.md`, `build-verify.md` +2 |
 | **B1017** | Modeling equipment status on a dashboard module: operating STATE (rt slot) vs point HEALTH (BStatus), and how the -ux reader + SPA reflect both | `types/dashboard.md` |
@@ -306,7 +370,9 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1058** | andoverInfinity-wb: VT100 terminal emulator as BWbComponentView — RT topic-fire pattern, screen-scraping intelligence, and backup/restore menu agent | `types/logic-authoring.md`, `types/wb-widgets.md` |
 | **B1060** | clCBus-wb: Honeywell C-Bus driver WB — nDriver-based device + point managers, parameter file tree-table, rich 5-tab schedule editor, and PX-editor alarm-hyperlink listener | `types/logic-authoring.md` |
 | **B1061** | WV8 synthesis: cross-vendor WB intuitive-UI pattern catalog and PROPOSED-DELTA list for build-n4-module kit | `METHODOLOGY.md`, `types/dashboard.md` +2 |
+| **B1063** | ODA2: client dashboard servlet security audit — RBAC, CSRF, path traversal, and response headers | `types/servlet-write.md` |
 | **B1064** | ODA3: the dashboard module data path and frontend quality — REST-POLL, {v,st} JSON contract, no external libraries, preview server, portability | `types/dashboard.md` |
+| **B1065** | ODA4: client dashboard rt model, wb profile, test coverage, and synthesis verdict | `types/dashboard.md`, `BUILD-STATE.md` |
 | **B1066** | ndriver-wb deep: MVC internals, agent-command extension point, column reflection, state persistence, and DnD absence | `types/driver-authoring.md` |
 | **B1067** | bacnet-wb: BBacnetDeviceManager, BBacnetHistoryImportManager, field editor family, and protocol-specific WB anatomy | `types/wb-widgets.md` |
 | **B1069** | Gateway web-serving: servlet live-view, auto-refresh options, oBIX surface, outbound HTTP, and auth for API consumers | `types/cloud-connector.md`, `types/issues-and-gotchas.md` |
@@ -320,10 +386,12 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1079** | galileoKitPx-wb: Galileo PX binding system (pin-level authorization + EasyPicture) | `types/security.md`, `types/wb-widgets.md` |
 | **B1080** | honPlantControllerHMI-wb: BACnet export table manager + writable-slots editor + firmware OTA menu | `types/distribution.md`, `types/logic-authoring.md` |
 | **B1082** | cloudLinkHonSbp: Honeywell SBP cloud connector RT architecture | `types/logic-authoring.md`, `types/observability.md` +1 |
+| **B1083** | honeywell-wb synthesis: Honeywell WB design philosophy and RT↔WB correlation map | `BUILD-STATE.md` |
 | **B1087** | Custom BWbFieldEditor recipe: @AgentOn, station-component chooser, and BComponent.add() for creating points from WB | `types/wb-widgets.md` |
 | **B1088** | BAbstractManager: class anatomy, init protocol, lifecycle, and support-object wiring | `types/wb-widgets.md` |
 | **B1089** | MgrModel and MgrColumn: database-table model, column taxonomy, and addInstances | `types/wb-widgets.md` |
 | **B1091** | MgrController commands, the discovery/learn split-pane, and the minimal custom-manager recipe | `types/wb-widgets.md` |
+| **B1093** | MgrSupport, MgrLearn, and the discovery/learn abstract contract | `types/driver-authoring.md` |
 | **B1094** | obixDriver-wb: the oBIX CLIENT driver Workbench profile (station-as-oBIX-client managers, local-vs-remote discover, and the client-over-REST WB pattern) | `types/driver-authoring.md` |
 | **B1095** | lonworks-wb: the Tridium core LonWorks driver Workbench profile (NV-binding managers, changeable-NV type editing, LNML/XIF import, and the LON commissioning UX) | `types/driver-authoring.md` |
 | **B1096** | honBACnetUtilities-wb: Honeywell's BACnet extension Workbench profile (device type-float over stock managers, notification-class alarm manager, batch export view, dual bitstring FE, and the … | `types/driver-authoring.md`, `types/wb-widgets.md` |
@@ -340,12 +408,17 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1108** | module-hardening REF1: the complete BQL function catalogue (5 aggregates + 7 expression scalars + the 24-function BBqlTime library) and why the names are un-greppable (reflective resolution) | `types/logic.md` |
 | **B1109** | module-hardening REF4: the BEnumRange authoring & encoding grammar (`facets="range=…"`, the `frozen+{dynamic}?options` BNF, and the `E:` BOG facet form) | `types/logic-authoring.md` |
 | **B1110** | module-hardening REF7: the SlotPath slot-name grammar (what `isValidName` accepts/rejects, the `$xx`/`$uXXXX` escaping, and why programmatic names from field data fail silently) | `types/logic-authoring.md` |
+| **B1111** | module-hardening REF6: BRelTime encoding is raw milliseconds (the wire/serialization format vs the human display), plus the make/getPart accessor catalogue | `BUILD-STATE.md` |
 | **B1112** | module-hardening REF5: the BFormat pattern language (`%script%` reflective calls, the `?` fallback, special functions, and the reflection-resolution order) — used in alarm/history/display … | `types/logic.md` |
+| **B1113** | module-hardening RUN1: the framework try/catch wrapper boundary — which callbacks the framework wraps (extension onExecute) vs which are BARE (your changed()/timer), and why a thrown … | `types/logic-authoring.md` |
+| **B1122** | module-hardening RUN4: the rt Subscriber leak — a subscribe() in started() with no matching unsubscribe() in stopped() retains the watched component AND keeps delivering events after your … | `toolbelt/INDEX.md` |
 | **B1124** | module-hardening BLD2: a newer-bytecode (major ≥ 53) class throws a RAW UnsupportedClassVersionError — N4's ModuleClassLoader does not wrap it, and catch(Exception) won't catch it (it's a … | `types/issues-and-gotchas.md` |
 | **B1125** | module-hardening BLD3: split-package resolution is first-dependency-wins (declaration order, with a lastModuleScanned cache) — a same-FQCN class in a second module is silently shadowed; N4 … | `types/issues-and-gotchas.md` |
 | **B1128** | module-hardening BLD6: a `<type>` in module-include.xml whose class has no @NiagaraType (thus no generated `TYPE = Sys.loadType()`) is caught at registry-build with SEVERE "Missing … | `types/module-wiring.md` |
+| **B1133** | module-hardening UXS1: global security headers DO reach a custom `/api/` servlet — `TridiumSecurityFilter` is installed on every servlet context (including custom `BWebServlet` mounts), no … | `toolbelt/INDEX.md` |
 | **B1134** | module-hardening UXS4: CORS on a Niagara servlet — `BGenericHttpHeaderProvider` CAN inject `Access-Control-Allow-Origin` (static value), but `BProfileFilterFactory` is closed to third-party … | `types/security.md` |
 | **B1135** | module-hardening BLD7: signing alias/profile absent at build — the Gradle plugin's behavior is PROFILE-TYPE-DEPENDENT (Local auto-generates a dev cert → silently signed-but-untrusted … | `types/issues-and-gotchas.md` |
+| **B1136** | module-hardening RUN5: the configFatal vs configFail recovery boundary — configFail clears via `configOk()`; configFatal is PERMANENT until station restart (no in-session reset path exists) | `BUILD-STATE.md` |
 | **B1137** | module-hardening PER1: dynamic-slot ghost accumulation — the prune API exists (`getDynamicPropertiesArray` + `remove`), but there is NO framework "prune-orphans" utility; non-transient … | `types/logic-authoring.md` |
 | **B1138** | module-hardening PER4: a worked `started()` self-migration recipe — detect an orphan dynamic slot, copy its value to the new frozen slot, remove the orphan (safely, via a snapshot) — closes … | `types/logic-authoring.md` |
 | **B1140** | BWbComponentView subscription gap vs BAbstractManager: why child slot values show defaults on first paint and the minimal fix | `types/wb-widgets.md` |
@@ -358,15 +431,21 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1172** | n4-agent-mcp AM5: placing a component on the wire sheet — `BWsAnnotation` ("p,q,w[,h]" wixels), the add-or-set recipe (flags READONLY, Transaction batch), default auto-stagger, drop/paste … | `METHODOLOGY.md`, `types/dashboard.md` +1 |
 | **B1176** | n4-agent-mcp AM9: saving, persistence, transactional safety, undo and audit — the station `save` action is an ASYNCHRONOUS job (`config.bog.working` → backup → rename), `Transaction` … | `types/logic.md` |
 | **B1177** | n4-agent-mcp AM10: the BOX write path as a wire recipe an external client can implement — session bootstrap (`ssession` make/makessc/callssc), handle discovery … | `types/dashboard.md` |
+| **B1190** | n4-agent-mcp B1189-G2 + B1188-G1 (BACnet half): BACnet transport diagnostics (the "Transaction Timed out! pinging" line is TWO log lines from two loggers; the slots that tune it live on … | `types/driver-authoring.md` |
+| **B1194** | n4-agent-mcp facts closure (B1169-G1/G2, B1172-G1/G2, B1174-G2, B1175-G1/G2, B1180-G2, B1181-G1/G2): the licence `link.limit`, FAN_IN is almost nonexistent, the exact writable-action table … | `types/logic-authoring.md` |
 | **B1222** | OPC DA (classic) end-to-end connection recipe: Windows-only host, OPCEnum + DCOM server/client hardening, firewall, and the OpcNetwork → OpcDaClient → points sequence, with every … | `types/driver-authoring.md` |
+| **B1226** | `opc-capabilities` OC5: the OPC UA client's HISTORY import (raw-only HistoryRead pulled on a timer into `B*TrendRecord`s, status discarded) and ALARMS & EVENTS (one fixed `EventFilter` over … | `types/driver-authoring.md` |
 | **B1231** | n4-dev-course DC2: Slots as Tridium teaches them — properties/actions/topics, Slot-o-Matic output, frozen vs dynamic CRUD, slot names, flags, facets (and the rules the deck leaves implicit) | `types/actions.md`, `types/logic.md` |
 | **B1232** | n4-dev-course DC3: Components (deck 3 + Labs 1–4) — callbacks, validation, lifecycle, services, palettes, and the BFirstComponent → BAdd → BTstat lab ladder | `types/logic.md` |
 | **B1233** | n4-dev-course DC4: "Niagara Fundamentals" as taught — modules, the Type system, the BObject hierarchy decision rules, common classes and BOG; plus the code that ENFORCES Tridium's rules … | `types/module-wiring.md`, `types/structure.md` |
 | **B1234** | DC5 Code Signing as Tridium teaches it: the internal-CA lab recipe (createProfile → generateCertificate → CSR → importCertificate → niagaraSigning), why the lab flips … | `build-verify.md` |
 | **B1244** | OPC UA client child-gap bundle OCC2: the first-connect certificate path decompiled (`DefaultExemptionApprover` always says no, `CoreClientTrustManager` writes an UNAPPROVED `host:port` row … | `types/driver-authoring.md` |
+| **B1251** | n4-dev-course DC14 (visual pass, decks 0–4 + Bonus): all 232 slide pages viewed — what the screenshots and diagrams add over `pdftotext` (the AlarmService slot sheet decoded down to a … | `types/issues-and-gotchas.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1252** | n4-dev-course DC15: the 41 course files no block cited — the 25-test slide suite read as Tridium's testing style guide (BTestNg vs BTestNgStation, fixed `Thread.sleep` waits instead of … | `types/value-types.md` |
 | **B1253** | n4-dev-course DC16: the written answer key for every lab exercise (Labs 1–11, Bonus driver labs, Appendix A) — 273 items answered from code without execution, 17 shipped-solution defects … | `types/logic.md` |
 | **B1254** | n4-dev-course DC17: written solutions to Review Assignments 1 and 2 (`BComponentWithId`, `BPointSummaryService`) — design decisions, traceability, traps, and the code findings the decoding … | `types/logic-authoring.md` |
+| **B1255** | DC14b visual pass over decks 5–7 (Code Signing; Gradle and Permissions; Logging, Lexicons and Testing): all 141 slide images viewed; what the screenshots, console captures and diagrams … | `types/diagnostics.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
+| **B1256** | n4-dev-course DC14c: the visual pass over decks 8–10 (196 pages, every page viewed) — what the screenshots and diagrams add to the text extraction: live BQL result tables (19-row supertype … | `types/diagnostics.md`, `types/logic-authoring.md` +2 |
 | **B1270** | data-egress DE1: audit-first inventory of every egress and ingress channel of a JACE or Supervisor (63 rows) and the five-class taxonomy DE2–DE9 use, incl. `/box/query` history paging and the export RPC … | `types/data-access.md` |
 | **B1271** | data-egress DE2: read-only egress per channel from code — request model, per-request station cost, threads, rate ceiling, latency, status/unit fidelity; best read path per scenario … | `types/data-access.md` |
 | **B1272** | data-egress DE3: every way to write into a station — user it runs as, permission/range/audit gate, failure signal, traps; the min/max slot-facet check on user-Context `set` … | `types/data-access.md` |
@@ -374,7 +453,9 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1274** | data-egress DE5: bulk, historical, alarm and audit export compared (oBIX history query/rollup, `/ord` CSV exporter views over `history:`/`alarm:`/`bql:`, rdb export, report CSV, alarm feed …) | `types/data-access.md` |
 | **B1275** | data-egress DE6: real-time and event channels from code — oBIX watches as a lazily swept short poll, BOX/WebSocket push cadence, Fox 500 ms pull, MQTT drop while disconnected, alarm replay … | `types/data-access.md` |
 | **B1280** | data-egress B1278-G2 + B1262-G1: the N4.14 → N4.15.3.28 → N4.15.6.20 parity pass over every class behind the data-egress decision guide (22 jars, 2 615 CRC-changed Tridium class files … | `types/driver-authoring.md` |
+| **B1281** | `opc-capabilities` B1264-G6 + B1262-G2: CVE exposure of the vendored OPC UA stacks per Niagara build — the exact third-party inventory of `opcUaCore` in N4.14.0.162 / N4.15.3.28 / … | `types/driver-authoring.md` |
 | **B1284** | OptimizerSupervisor post-install parameter map (OS3): every file you can tune after install, which copy wins, and the live N4.14.0.162 values — nre.properties heap, system.properties … | `types/platform.md` |
+| **B1303** | docDeveloper coverage matrix: of the Developer Guide's 111 prose pages the corpus covers 84, partially 15, not at all 5, and 7 are unverifiable (image-only/TOC); 352 jsdoc pages are mostly … | `types/frontend-standard.md` |
 | **B1304** | Threads, workers and Jobs: what the 4.15.6.20 Developer Guide and `javax.baja` source let a module do, mapped against the build-n4-module kit — the kit teaches a … | `types/logic-authoring.md`, `types/logic.md` |
 | **B1305** | Lexicons: the 4.15.6.20 lookup chain, key shapes, overrides, locale, diagnostics and the JS `lex!` plugin mapped against the build-n4-module kit — the kit's `Type.slot` prefixing advice is … | `skill/SKILL.md`, `types/dashboard.md` +1 |
 | **B1306** | Subscriptions, leases and watch: what the 4.15.6.20 Developer Guide and source let a module do (Subscriber, event masks, the three causes of "subscribed", leases, virtual components … | `types/driver-authoring.md`, `types/logic-authoring.md` |
@@ -397,8 +478,11 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1323** | UG MQTT (`abstractMqttDriver`, 4.15.6.20 guide): the stock driver is licensed (`tridium:mqtt`) and caps devices at 25 on a JACE and 50 (max 500) on a Supervisor, publishes ONE scalar per … | `types/cloud-connector.md` |
 | **B1324** | UG Alarms + Histories (4.15.6.20) for cold-room/compressor modules: `timeDelay` never debounces FAULT, `alarmInhibit` is a linkable `BStatusBoolean` (defrost/compressor-off can suppress … | `types/logic.md` |
 | **B1325** | UG Templates + Provisioning (4.15.6.20) for module authors: a template module is a `.jar` of read-only `.ntpl` files; the manifest `<dependencies>` must list every module the logic and Px … | `types/distribution.md`, `types/logic-authoring.md` +2 |
+| **B1326** | UG StationSecurity + Fips (4.15.6.20) for module authors: never name a JCA provider (`getInstance(alg, "BCFIPS")` works in one mode only), Blowfish/MD5 survive only for legacy decrypt, FIPS … | `types/security.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1327** | UG BACnet + Modbus (4.15.6.20) for modules that read/write field points or expose values: `staleTime=0` makes points stale immediately when unsubscribed (the kit says "0 (off)") … | `types/driver-authoring.md`, `types/issues-and-gotchas.md` +1 |
 | **B1328** | UG web UI and theming (Graphics, JavaWebClients, the web-profile/theme pages of User) for a dashboard-style module: a theme module is found by the registry def `themeName` whose VALUE is … | `types/security.md`, `types/theme.md` |
+| **B1329** | UG Tagging, Hierarchies, Relations, ExportTags (4.15.6.20) for equipment modules: the tags licence caps dictionaries at 2 (`Dictionary.limit`) and Niagara `n` takes one, so a module-shipped … | `types/cloud-connector.md`, `types/logic.md` +2 |
+| **B1330** | UG Lexicon (4.15.6.20) checked against [Block 1305]: the operator-oriented guide CONFIRMS bare-key lookups (every example key is bare), `<Type>.displayName`/`.icon`, `{lexicon:module:key}` … | `types/lexicon.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1331** | UG KitControl (4.15.6.20) for cold-room/compressor control — reuse vs hand-roll: LeadLagRuntime/Cycles rotate ONE output every `maxRuntime` (default 6 min) with TRANSIENT outputs and no … | `types/logic.md` |
 | **B1332** | UG ModuleSign + SigningService (4.15.6.20) reconciled with [Block 1312]: the Signing Service signs X.509 TLS/MQTT certificates by CSR and NEVER module jars; verification modes Low (warn) / … | `build-verify.md` |
 | **B1333** | UG HttpClient (4.15.6.20): the shipped HTTP client driver does REST without Java (standalone `HttpClient` or `HttpClientNetwork` string points), is licensed (`http` feature + SMA, 1 … | `types/cloud-connector.md` |
@@ -406,9 +490,11 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1335** | UG Scheduling (4.15.6.20) as the replacement for hand-made Clock timers in cold-room modules: a `TriggerSchedule` fires `trigger` at fixed wall-clock times (one entry per defrost), keeps … | `types/logic.md` |
 | **B1336** | UG EngNotes (4.15.6.20: 151 files, mostly oBIX R2 migration, BACnet MS/TP diagnostics, Expr components and display-name operator notes) mined for module-author rules only: the vendor … | `types/cloud-connector.md`, `types/driver-authoring.md` |
 | **B1337** | UG Drivers (the generic driver framework behind NDriver, 4.15.6.20): `BPingMonitor` never pings a disabled or faulted device (a `configFail`ed device cannot self-clear by ping), gates … | `types/driver-authoring.md` |
+| **B1338** | UG Analytics (AnalyticsGuide, AnalyticsAPI, DeveloperAnalytics, 4.15.6.20): the developer guide says only custom data-PROCESSING blocks can be built (the `AnalyticDataSource.Provider` feed … | `types/logic-authoring.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1339** | UG WebCharts + SeriesTransform (4.15.6.20) for the dashboard module: the stock webChart `ChartWidget` embeds in Px/Hx/Dashboard panes and its rt servlet (`/query/*`, `/file/*` with CSRF on POST) is … | `types/history-transforms.md` |
 | **B1340** | UG Rdbms (4.15.6.20): the RDBMS driver supports exactly MySQL, Oracle, SQL Server and HSQLDB — no Postgres/Supabase — runs on a Supervisor only (controllers get HSQLDB), needs a … | `types/cloud-connector.md` |
 | **B1341** | UG Platform (4.15.6.20) for module authors: `se` jars "can run on Windows-based hosts only", so a JACE never loads `-se` (the kit lists JACE as an `-se` host); a JACE's `-ux`/`-wb` jars … | `types/platform.md`, `types/structure.md` |
+| **B1342** | UG Mobile (4.15.6.20 help set): the shipped Mobile guide is the NiagaraAX 3.7/3.8 guide and states that "With the release of Niagara 4.6, Mobile features are deprecated, being replaced by … | `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1343** | UG Obix (4.15.6.20) for the client viewer/write-server: the guide is mostly about the oBIX CLIENT driver; its server content is the licence (`obixDriver` with `export=true` + the `web` … | `types/security.md` |
 | **B1344** | Web session lifetime from source (closes B1334-G1, static half of B1315-G1): Niagara runs its own idle timer on `NiagaraSuperSession.lastActivity` (Jetty's max-inactive is never set) … | `types/dashboard.md` |
 | **B1345** | dist.xml `noRunningApp` is ENFORCED, not reported (closes B1318-G1): `BDistribution.getProcessingFlags` turns it into bit `1L`, and both the headless `PlatformInstallManager` and … | `types/distribution.md` |
@@ -418,7 +504,9 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1349** | Security headers and themes on a module `BWebServlet` (closes B1328-G1): Jetty gives every `BWebServlet` (and every `web.xml` war module) its own context and `configureNiagaraWebApp` adds … | `types/frontend-standard.md`, `types/security.md` +1 |
 | **B1350** | jsonToolkit extension contract, exact (closes B1322-G1): a custom property extends `BJsonSchemaProperty<T>` and implements ONE method, `T getJsonValue()` (from `BIJsonProperty`; `process` … | `types/json-toolkit.md` |
 | **B1351** | kitControl lead/lag and interstart, from 4.15 source (closes B1331-G1): `BInterstartDelayControl` declares only `delay`, `master`, `startPending` — its min-on/min-off are … | `types/logic.md` |
+| **B1352** | RDBMS history export created from code (closes B1340-G1): `BRdbmsHistoryExport` is abstract, so a module instantiates the dialect's concrete descriptor (`BSqlServerHistoryExport` … | `types/cloud-connector.md`, `odd/tasks/kit-improvement-candidates-2026-10-15.md` |
 | **B1353** | Two verification closes (B1317-G1, B1336-G1): none of the 728 module jars of the 4.15.6.20 install contains a `*.nav` resource and none of `baja`/`workbench-wb`/`web-rt`/`fox-rt` contains … | `types/logic.md` |
+| **B1357** | flexSerial/eibnetIp have no guide at all (bajadoc one-liners only); KnxnetIp documents the DIFFERENT knxnetIp module, and its EIBnet inter-message-delay note is contradicted by code … | `types/driver-authoring.md`, `BUILD-STATE.md` |
 | **B1365** | Driver-framework docs vs code: the guide's `Stale Time = 0` ("stale immediately when unsubscribed") and `Num Retries Until Ping Fail` ("a ping does not fail until…") are not what driver-rt … | `types/driver-authoring.md` |
 | **B1384** | Z-Wave doc-vs-code: the missed-wake-up "device down" rule never fires (doPingTimeout only logs), the documented `Configure As Sis` slot does not exist, the FLiRS policy is named … | `types/driver-authoring.md` |
 | **B1453** | The `bin\` launchers and the `nre <class>` tool set from code: which class each exe boots, the full `hdbt` and `n4mig` usage, and the headless tools with no exe of their own (DependencyChecker, PaletteGenerator, RecompileTool) | BUILD-LOOP |
