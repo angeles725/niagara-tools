@@ -60,15 +60,16 @@ func (t *Tools) ReadAlarms(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 	}
 	resolvedNote, resolvedMs := t.resolveAlarmMessages(keyed, where, limit, timeout)
-	total, note, countMs := t.countRows(bql.ComposeAlarmOrd(bql.AlarmCountQuery, where, ""), timeout)
+	count, countNote, countMs := t.countRows(bql.ComposeAlarmOrd(bql.AlarmCountQuery, where, ""), timeout)
 	var states any
 	statesNote, statesMs := "", 0
 	if v, ok := args.Get("state_counts"); ok && pyjson.Truthy(v) {
 		states, statesNote, statesMs = t.alarmStateCounts(where, timeout)
 	}
+	total, totalSource, note := certainTotal(count, countNote, len(rows), "rows", truncated, states)
 	t.recordRead("n4_read_alarms", "source", args, len(rows))
 	out := obj("where", where, "columns", strs(columns), "rows", list(keyed), "row_count", len(rows),
-		"order", "newest_first", "truncated", truncated, "total", total)
+		"order", "newest_first", "truncated", truncated, "total", total, "total_source", totalSource)
 	if note != "" {
 		out.Set("total_note", note)
 	}

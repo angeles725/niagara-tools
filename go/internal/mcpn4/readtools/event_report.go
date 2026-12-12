@@ -57,17 +57,18 @@ func (t *Tools) EventReport(args *pyjson.Object) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, toolError("%s", err.Error())
 	}
-	total, note, ms := t.countRows(bql.ComposeAlarmOrd(bql.AlarmCountQuery, where, ""), timeout)
+	count, countNote, ms := t.countRows(bql.ComposeAlarmOrd(bql.AlarmCountQuery, where, ""), timeout)
 	elapsed += ms
 	w := &eventWindows{t: t, historyID: historyID, margin: margin, timeout: timeout, found: map[string]*historyFound{}}
 	evs := groupEvents(keyed)
+	total, totalSource, note := certainTotal(count, countNote, len(evs), "events", truncated, nil)
 	out := make([]any, len(evs))
 	for i, ev := range evs {
 		out[i] = w.report(ev)
 	}
 	t.recordRead("n4_event_report", "source", args, len(rows))
 	reply := obj("where", where, "margin_minutes", margin, "events", out, "event_count", len(evs),
-		"order", "newest_first", "truncated", truncated, "total_events", total)
+		"order", "newest_first", "truncated", truncated, "total_events", total, "total_events_source", totalSource)
 	if note != "" {
 		reply.Set("total_events_note", note)
 	}

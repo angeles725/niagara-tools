@@ -1,0 +1,3 @@
+### Fixed
+
+- `n4_read_alarms` (and `n4_event_report`) no longer leave `total` null when the station's `select count(*)` answers no whole number but the count is known for certain: `total` is the number of rows returned when the answer was not cut, else `state_counts.records_counted` of a complete `state_counts` (`n4_read_alarms` only), and `total_source` (`count`, `rows` or `state_counts`; `total_events_source` in the event report) says which; `total_note` still says the count failed and which source was used. A cut answer with no complete `state_counts` keeps `total` null, never a guess (#1433)
