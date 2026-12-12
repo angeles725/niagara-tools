@@ -25,6 +25,24 @@ const msgAuditUnreadable = "the audit history %s could not be read: %s. The stat
 
 // ReadAudit is n4_read_audit.
 func (t *Tools) ReadAudit(args *pyjson.Object) (*pyjson.Object, error) {
+	out, err := t.auditRead(args)
+	if err != nil {
+		return nil, err
+	}
+	t.recordRead("n4_read_audit", "target", args, len(auditList(out)))
+	return out, nil
+}
+
+// auditList is the rows of an audit reply.
+func auditList(out *pyjson.Object) []any {
+	rows, _ := out.Get("rows")
+	list, _ := rows.([]any)
+	return list
+}
+
+// auditRead is the read of n4_read_audit without its record of the call: the commissioning report
+// asks it for its own questions and records only itself (#1233).
+func (t *Tools) auditRead(args *pyjson.Object) (*pyjson.Object, error) {
 	where, err := bql.AuditWhere(bql.AuditFilter{Target: strArg(args, "target", ""),
 		TargetGlob: strArg(args, "target_glob", ""), Slot: strArg(args, "slot", ""),
 		User: strArg(args, "user", ""), Operation: strArg(args, "operation", "")})
@@ -56,7 +74,9 @@ func (t *Tools) ReadAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	for _, row := range keyed {
 		row.Set("timestamp", bql.IsoOrNull(cell(row, "timestamp")))
 	}
-	t.recordRead("n4_read_audit", "target", args, len(rows))
+	if err := t.auditOverrides(keyed); err != nil { // #1219: the limit now, beside each override row
+		return nil, err
+	}
 	out := obj("history_id", id, "where", where)
 	for _, k := range []string{"period", "start", "end"} {
 		if v, ok := args.Get(k); ok {
@@ -70,6 +90,7 @@ func (t *Tools) ReadAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	out.Set("row_count", len(rows))
 	out.Set("order", "newest_first")
 	out.Set("truncated", truncated)
+	out.Set("note", msgAuditNever)
 	var countMs int
 	if len(rows) == 0 { // the rows query answered: no record, bounded by its window (#1213)
 		countMs = t.auditEmptyWindow(out, id, params, timeout)

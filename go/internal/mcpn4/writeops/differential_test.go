@@ -94,6 +94,8 @@ func goPlan(c *pyjson.Object) *pyjson.Object {
 // the Python never had; it is dropped with the argument.
 // declared difference: the dry run also states the effective duration or that the limit could not
 // be read (#1186), notes the Python never had; they are dropped with the argument.
+// declared difference: the dry run also says whether the station writes an audit record (#1220), a
+// note the Python never had; it is dropped too.
 func withoutOverride(p *plan.Planned) {
 	notes := []any{}
 	for _, n := range p.Notes {
@@ -111,7 +113,7 @@ func withoutOverride(p *plan.Planned) {
 }
 
 func isDurationNote(s string) bool {
-	for _, prefix := range []string{"the override has no expiry:", "override duration:", "the override lasts ", "the maxOverrideDuration limit could not be read"} {
+	for _, prefix := range []string{"the override has no expiry:", "override duration:", "the override lasts ", "the maxOverrideDuration limit could not be read", "station audit: "} {
 		if strings.HasPrefix(s, prefix) {
 			return true
 		}

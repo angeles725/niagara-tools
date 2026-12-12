@@ -9,13 +9,14 @@ import (
 )
 
 // The station section, only for the whole station: the services in fault, a licence expiring
-// soon (the licence section of n4_station_health), and the two states the station does not
-// expose to a read, each marked not checked with the reason. Nothing here is guessed.
+// soon (the licence section of n4_station_health), the last backup and the last user save from the
+// audit history (#1233), and the unsaved-changes state, which the station does not expose to a read:
+// marked not checked with the reason. Nothing here is guessed.
 
 // stationSection is the station section.
 func (r *commRun) stationSection() (*commSection, error) {
 	s := r.section("station")
-	names := []string{"services_in_fault", "licence_expiry", "unsaved_changes", "last_backup"}
+	names := []string{"services_in_fault", "licence_expiry", "unsaved_changes", "last_backup", "last_user_save"}
 	if r.slot != "/" {
 		for _, name := range names {
 			s.check(name).skipped = skipNotStation
@@ -28,7 +29,13 @@ func (r *commRun) stationSection() (*commSection, error) {
 	if err := r.licenceExpiry(s.check(names[1])); err != nil {
 		return nil, err
 	}
-	s.check(names[2]).why, s.check(names[3]).why = whyUnsaved, whyBackup
+	s.check(names[2]).why = whyUnsaved
+	if err := r.lastBackup(s.check(names[3])); err != nil {
+		return nil, err
+	}
+	if err := r.lastUserSave(s.check(names[4])); err != nil {
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -42,6 +49,7 @@ func (r *commRun) servicesInFault(c *commCheck) error {
 		c.why, err = r.failure("the slot load of "+servicesOrd+" failed", err)
 		return err
 	}
+	r.services = nodes // last_backup names the BackupService from it
 	checked := 0
 	for _, p := range nodes.Keys() {
 		if h, _ := box.Node(nodes, p).Get("h"); p == "" || level(p) > 2 || h == nil || h == "" {

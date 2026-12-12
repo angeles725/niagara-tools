@@ -69,7 +69,7 @@ func fallbackType(nodes *pyjson.Object) (string, error) {
 	return s, nil
 }
 
-func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
+func invokePlan(c plan.Client, args *pyjson.Object) (planned *plan.Planned, err error) {
 	action, ordText := str(args, "action"), str(args, "ord")
 	if !allowed(action) {
 		hint := ""
@@ -87,6 +87,7 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer addAudit(c, nodes, action, &planned) // #1220: says whether the station records the call
 	targets := pyjson.NewObject()
 	targets.Set(ordText, h)
 	arg := pyjson.NewObject()
@@ -172,29 +173,4 @@ func invokePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	return &plan.Planned{Ops: []any{invokeOp(arg)}, Inverse: []any{setOp(h, "fallback", plan.ToBSON(fbType, previous))},
 		Notes: []any{}, Targets: targets, Data: invokeData{value, fbType}}, nil
-}
-
-// rootType is the type of the loaded component itself ("" when the station did not send it).
-func rootType(nodes *pyjson.Object) string {
-	if root := box.Node(nodes, ""); root != nil {
-		t, _ := get(root, "t").(string)
-		return t
-	}
-	return ""
-}
-
-func allowed(action string) bool {
-	for _, a := range AllowedActions {
-		if a == action {
-			return true
-		}
-	}
-	return false
-}
-
-func invokeOp(arg *pyjson.Object) *pyjson.Object {
-	o := pyjson.NewObject()
-	o.Set("ssc", "invokeAction")
-	o.Set("arg", arg)
-	return o
 }

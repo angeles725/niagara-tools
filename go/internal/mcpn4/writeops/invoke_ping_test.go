@@ -6,6 +6,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/writeops"
 )
 
+const unreadAudit = "station audit: the flags of this action slot could not be read, so whether the station records the call is unknown"
+
 const gw = "station:|slot:/Drivers/ModbusAsyncNetwork/Gw"
 
 // ping asks the driver to check a device: no argument, no inverse, and a note saying it changes no setting.
@@ -21,7 +23,8 @@ func TestPingIsAllowedWithoutArgumentAndChangesNoSetting(t *testing.T) {
 	if got := js(t, p.Inverse); got != `[]` {
 		t.Errorf("inverse = %s", got)
 	}
-	if got := js(t, p.Notes); got != `["no inverse: ping only asks the driver to check the device and changes no setting"]` {
+	// #1220 adds the audit note after it; this client has no registry, so it says unknown
+	if got := js(t, p.Notes); got != `["no inverse: ping only asks the driver to check the device and changes no setting", "`+unreadAudit+`"]` {
 		t.Errorf("notes = %s", got)
 	}
 	if _, err := writeops.InvokeAction.Plan(c, obj("ord", gw, "action", "ping", "arg", "x")); err == nil || err.Error() != "action 'ping' takes no arg" {
@@ -36,7 +39,7 @@ func TestTheStateActionsKeepTheirNoteAndTheRefusalListsPing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := js(t, p.Notes); got != `["no inverse: auto changes the control state and is not restored automatically"]` {
+	if got := js(t, p.Notes); got != `["no inverse: auto changes the control state and is not restored automatically", "`+unreadAudit+`"]` {
 		t.Errorf("notes = %s", got)
 	}
 	_, err = writeops.InvokeAction.Plan(c, obj("ord", gw, "action", "discover"))

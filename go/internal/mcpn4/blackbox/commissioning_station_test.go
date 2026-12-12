@@ -35,12 +35,13 @@ func TestCommissioningChecksTheStationOnlyWhenTheScopeIsTheWholeStation(t *testi
 	}
 	out = r.Srv.OK("n4_commissioning_report", Args{"sections": []any{"station"}})
 	s := shxSection(t, out, "station")
-	for _, name := range []string{"unsaved_changes", "last_backup"} { // never guessed
+	// this rig has no BackupService and no audit history: last_backup and last_user_save are not checked
+	for _, name := range []string{"unsaved_changes", "last_backup", "last_user_save"} { // never guessed
 		if why, _ := comCheck(t, s, name)["not_checked"].(string); why == "" {
 			t.Errorf("%s = %v", name, comCheck(t, s, name))
 		}
 	}
-	if !strings.HasPrefix(comSummary(out, "station"), "station: 1 finding(s), 2 check(s) not checked") {
+	if !strings.HasPrefix(comSummary(out, "station"), "station: 1 finding(s), 3 check(s) not checked") {
 		t.Errorf("summary = %q", comSummary(out, "station"))
 	}
 }
@@ -119,9 +120,10 @@ func TestCommissioningPutsTheSummaryFirstAndStatesTheStationRequests(t *testing.
 	if !reflect.DeepEqual(names, []string{"points", "histories", "alarms", "links", "naming", "station"}) {
 		t.Errorf("summary = %v", out["summary"])
 	}
-	// 7 GETs (networks, devices, points, history extensions, alarm extensions, alarm classes, the
-	// licence page) and 4 slot loads (AlarmService, the link scan, Services, SystemService)
-	if out["requests"] != 11.0 || getCount(sv)-gets != 7 || r.Station.Requests()-posts < 4 {
+	// 8 GETs (networks, devices, points, history extensions, alarm extensions, alarm classes, the
+	// licence page, and the audit read of last_user_save, which this rig cannot answer) and 4 slot loads
+	// (AlarmService, the link scan, Services, SystemService)
+	if out["requests"] != 12.0 || getCount(sv)-gets != 8 || r.Station.Requests()-posts < 4 {
 		t.Errorf("requests %v, %d GETs, %d POSTs", out["requests"], getCount(sv)-gets, r.Station.Requests()-posts)
 	}
 	gets = getCount(sv)

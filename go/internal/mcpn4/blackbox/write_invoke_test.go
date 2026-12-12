@@ -154,4 +154,9 @@ func TestOverrideStatesAndVerifiesTheEffectiveDuration(t *testing.T) {
 		!strings.Contains(fmt.Sprint(out["audit_note"]), "no audit record") {
 		t.Errorf("out = %v", out)
 	}
+	// #1220: the dry run notes the audit expectation and the executed reply repeats it; this rig's
+	// registry does not describe the type, so the answer is unknown, never a guess.
+	if notes := fmt.Sprint(Dig(plan, "plan", "notes")); !strings.Contains(notes, "station audit: ") || out["station_audit_expected"] != "unknown" {
+		t.Errorf("audit: notes = %s, out = %v", notes, out)
+	}
 }
