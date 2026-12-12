@@ -1,0 +1,34 @@
+-- args --
+@DIR@/S
+-- want --
+exit 0
+WARN  lint-cert-expiry-alarm  @DIR@/S/config.bog:9  certificate default (/Services/SecurityService/certificates/default): its expiry point has no alarm extension, so nothing warns before it expires; in Workbench drag the nss palette's CertificateAlarms/ExpiryAlarmExt onto the certificate's Expiry slot (types/security.md § 10.1)
+WARN  lint-cert-expiry-alarm  @DIR@/S/config.bog:14  certificate web (/Services/SecurityService/certificates/web): its expiry point has no alarm extension, so nothing warns before it expires; in Workbench drag the nss palette's CertificateAlarms/ExpiryAlarmExt onto the certificate's Expiry slot (types/security.md § 10.1)
+WARN  lint-cert-expiry-alarm  @DIR@/S/config.bog:18  certificate bare (/Services/SecurityService/certificates/bare): its expiry point has no alarm extension, so nothing warns before it expires; in Workbench drag the nss palette's CertificateAlarms/ExpiryAlarmExt onto the certificate's Expiry slot (types/security.md § 10.1)
+-- stderr --
+-- S/config.bog --
+<?xml version="1.0" encoding="UTF-8"?>
+<bajaObjectGraph version="4.0">
+ <p m="b=baja" t="b:Station">
+  <p n="Services" m="nss=nss" t="b:ServiceContainer">
+   <p n="SecurityService" t="nss:SecurityService">
+    <p n="certificates" t="b:Folder">
+     <p n="default" t="nss:CertificateInfo">
+      <p n="alias" v="default"/>
+      <p n="expiry" t="nss:CertificateExpiryPoint">
+       <p n="proxyExt" m="c=control" t="c:NullProxyExt"/>
+      </p>
+     </p>
+     <p n="web" t="nss:CertificateInfo">
+      <p n="expiry" t="nss:CertificateExpiryPoint">
+       <p n="proxyExt" m="c=control" t="c:NullProxyExt"/>
+      </p>
+     </p>
+     <p n="bare" t="nss:CertificateInfo">
+      <p n="alias" v="bare"/>
+     </p>
+    </p>
+   </p>
+  </p>
+ </p>
+</bajaObjectGraph>

@@ -467,6 +467,7 @@ public final class BExportJob extends BSimpleJob {
   public void run(Context cx) throws Exception {
     for (int i = 0; i < names.length; i++) {
       if (!isAlive()) throw new JobCancelException();     // cooperative cancel
+      // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record
       exportOne(names[i], cx);
       progress((int) Math.round((i + 1) * 100.0 / names.length));
     }
@@ -476,7 +477,8 @@ public final class BExportJob extends BSimpleJob {
 // caller, e.g. an action handler: BOrd jobOrd = new BExportJob(this).submit(cx);
 ```
 
-`toolbelt/lint-timers.sh` `job-cancel` WARNs a `BSimpleJob` `run()` loop with no `isAlive()` check; `tests/kit-doc-api-names.bats` fails a core kit doc that names the non-existent `BJobs` class, a static job-service submit, a `BWorker` post method or `makeDouble`.
+`toolbelt/lint-context-unused.sh` WARNs a `run(Context cx)` that sets another component and never names `cx`
+(`types/security.md` § 1.1). `toolbelt/lint-timers.sh` `job-cancel` WARNs a `BSimpleJob` `run()` loop with no `isAlive()` check; `tests/kit-doc-api-names.bats` fails a core kit doc that names the non-existent `BJobs` class, a static job-service submit, a `BWorker` post method or `makeDouble`.
 
 ### Long RT operation → WB job-bar (PD-04 cross-reference) `[ev: retro wb-vendor-ux-rt-wb-pattern-deltas Δ4]`
 
@@ -1704,8 +1706,9 @@ Key decisions in this pattern:
   `CoalesceQueue.enqueue` merges a duplicate first and throws only when it has to add: `CoalesceQueue.java:47-58`), so
   the module chooses the policy: drop the oldest, drop the new item, or refuse the caller with a fault. The
   `BWeatherService` excerpt above shows `new CoalesceQueue()` as shipped; size it in your own code.
-  `types/platform.md` asks for the same ("bounded caches and queues"). `[ev: corpus B1474 §1474.7]` No lint checks
-  this yet (a WARN lint for an unsized worker queue is proposed in #1204).
+  `types/platform.md` asks for the same ("bounded caches and queues"). `[ev: corpus B1474 §1474.7]` `toolbelt/lint-unbounded-queue.sh`
+  WARNs a `new Queue()` or `new CoalesceQueue()` with no size in a file that uses a `Worker`; it does not follow the
+  queue to the worker, so a queue handed to a worker in another file is not seen.
 
 ```java
 private final Queue queue = new Queue(200);                  // plain FIFO, sized

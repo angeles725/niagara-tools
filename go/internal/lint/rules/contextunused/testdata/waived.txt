@@ -1,0 +1,22 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-context-unused  @DIR@/src/A.java:5  waived (the platform seeds this slot under the station user): A.doWaived(Context cx) writes another component with setValue(v) (line 6) and never uses cx (types/security.md § 1.1)
+ADVISORY  lint-context-unused  @DIR@/src/A.java:10  waived (a lab-only reset): A.doLab(Context cx) writes another component with setValue(v) (line 11) and never uses cx (types/security.md § 1.1)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.*;
+public class A extends BComponent {
+  // context-ok: the platform seeds this slot under the station user
+  public void doWaived(Context cx) {
+    ((BFoo) getParent()).setValue(1);
+  }
+  // context-ok: a lab-only reset
+  @Override
+  public void doLab(Context cx) {
+    ((BFoo) getParent()).setValue(1);
+  }
+}

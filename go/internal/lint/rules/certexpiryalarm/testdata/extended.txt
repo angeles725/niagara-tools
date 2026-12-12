@@ -1,0 +1,31 @@
+-- args --
+@DIR@/S
+-- want --
+exit 0
+WARN  lint-cert-expiry-alarm  @DIR@/S/config.bog:16  certificate decoy (/Services/SecurityService/certificates/decoy): its expiry point has no alarm extension, so nothing warns before it expires; in Workbench drag the nss palette's CertificateAlarms/ExpiryAlarmExt onto the certificate's Expiry slot (types/security.md § 10.1)
+-- stderr --
+-- S/config.bog --
+<?xml version="1.0" encoding="UTF-8"?>
+<bajaObjectGraph version="4.0">
+ <p m="b=baja" t="b:Station">
+  <p n="Services" m="sec=nss" t="b:ServiceContainer">
+   <p n="SecurityService" t="sec:SecurityService">
+    <p n="certificates" t="b:Folder">
+     <p n="default" t="sec:CertificateInfo">
+      <p n="alias" v="default"/>
+      <p n="expiry" t="sec:CertificateExpiryPoint">
+       <p n="proxyExt" m="c=control" t="c:NullProxyExt"/>
+       <p n="ExpiryAlarmExt" m="al=alarm" t="al:AlarmSourceExt"/>
+      </p>
+     </p>
+     <p n="decoy" t="sec:CertificateInfo">
+      <p n="alias" v="decoy"/>
+      <p n="expiry" t="sec:CertificateExpiryPoint">
+       <p n="ExpiryAlarmExt" m="va=vendorAlarm" t="va:AlarmSourceExt"/>
+      </p>
+     </p>
+    </p>
+   </p>
+  </p>
+ </p>
+</bajaObjectGraph>

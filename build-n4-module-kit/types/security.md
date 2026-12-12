@@ -33,6 +33,15 @@ component.invoke(myAction, arg, cx);              // same rule for invoke()
 Both `set()` and `invoke()` must receive a real `Context`. Passing `null` to either
 skips the record and opens the permission gate. [ev: code BAlarmList.java `new BasicContext(user)`; corpus B1316 §1316.2; devguide security/security.txt:159-173,215]
 
+**A method that is handed the caller's Context and writes without it is the same hazard, with no `null` in sight.** A
+handler `do<X>(…, Context cx)`, an `@NiagaraRpc` method, a `BIServerSideCallHandler` method and the `run(Context cx)` of
+a job all receive the caller's Context. A generated one-argument setter, `other.setFoo(v)`, passes a null Context, and a
+set is checked for permission and audited only when its Context is not null and has a user (`ComplexSlotMap.java:662`);
+a job's changes are audited only where its code passes `cx` on. Write `other.set(prop, value, cx)` instead.
+`toolbelt/lint-context-unused.sh` WARNs a method of those four kinds that sets another component and never names its
+Context (one method body: a helper that writes is not seen, and naming `cx` anywhere clears the row; the literal-null
+case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`
+
 ### 1.2 oBIX PUT attribution gap (known limitation)
 
 Writes arriving via oBIX PUT go through a shared machine-level login user (not the
@@ -795,8 +804,26 @@ B1326 row 9). A module never ships or loads its own keystore or truststore file 
 `TrustManager`; the commissioning step is importing the peer's CA into the station's trust store. A
 station-to-station connection with a bad certificate fails silently, with no approval prompt; the cause is the
 connection's last failure cause (`SSLAllowedHostsTab.txt:17`), so the module reports that field, not a generic
-"offline". No kit lint checks this yet: owed G81 `embedded-keystore`
-(`ledger.d/2026-10-23-r8-u8-sec-tags-analytics.md`). `[deferred: retro devguide415-r2-security-tags-analytics Δ4]`
+"offline". A station's own client socket factory approves no host unless an allowed-hosts row says so; the
+always-approving approver is installed only in bootstrap mode (`BNiagaraStation.java:549-570`,
+`TransientExemptionApprover.java:6-13`), so a module that brings its own trust manager brings that bootstrap state back
+for good. `toolbelt/lint-trust-all-tls.sh <src-root>` FAILs a class that implements `X509TrustManager` or
+`ExemptionApprover`, a hostname verifier that returns true, a `setExemptionApprover(` call and a `KeyStore` loaded from
+a file or a resource (a `// lint-ok: <reason>` line above turns a reviewed row into a WARN; a `-wb` part and test source
+are not read). It does not see a trust manager built by reflection or inside a bundled jar. `[ev: corpus B1479 §1479.2]`
+`[ev: issue #1237]` `[ev: code BNiagaraStation.java:549-570; TransientExemptionApprover.java:6-13]`
+
+**A certificate that expires raises no alarm unless someone adds it.** The station creates one expiry point per
+certificate (`BCertificateInfo.java:63`) and puts no alarm extension on it; the `nss` palette's
+`CertificateAlarms/ExpiryAlarmExt` alarms under 30 days and faults under 0, and dragging it onto the certificate's
+`Expiry` slot is a manual step (`StationSecurity/SettingUpAlarmingForCertificateExpi-E093E100.txt:21-23`). On the lab
+station (one station, 4.14.0.162) the `default` certificate had expired 73 days with no alarm.
+`toolbelt/lint-cert-expiry-alarm.sh <station-dir>` reads a station's `config.bog` (a zip is read through its `file.xml`)
+and WARNs each `nss:CertificateInfo` whose expiry point has no `alarm:AlarmSourceExt` child, and a Services container
+with no `nss:SecurityService`; the types are resolved through the bog's module declarations. It is a station-file lint,
+run by hand, not by `report-module`; it does not read certificate dates, which a bog does not hold.
+`[ev: corpus B1479 §1479.5]` `[ev: issue #1244]`
+`[ev: code BCertificateInfo.java:63; guide StationSecurity/SettingUpAlarmingForCertificateExpi-E093E100.txt:21-23]`
 
 **See also:** `types/actions.md` §3 (action flags; OPERATOR vs admin invoke), `types/actions.md` §6
 (`@NiagaraRpc` CSRF surface), `types/observability.md` (audit vs log decision table).

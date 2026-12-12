@@ -1,0 +1,52 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-alarm-recipient-swallow  @DIR@/src/Device.java:8  empty catch block in Device.sendAlarm(): a delivery failure is swallowed with no log line and no failure slot; log it and record it in a slot such as lastFailureCause (types/driver-authoring.md § 7.5.1)
+FAIL  lint-alarm-recipient-swallow  @DIR@/src/Device.java:13  empty catch block in Device.doRouteAlarm(): a delivery failure is swallowed with no log line and no failure slot; log it and record it in a slot such as lastFailureCause (types/driver-authoring.md § 7.5.1)
+FAIL  lint-alarm-recipient-swallow  @DIR@/src/Device.java:20  empty catch block in Mail.sendAlarm(): a delivery failure is swallowed with no log line and no failure slot; log it and record it in a slot such as lastFailureCause (types/driver-authoring.md § 7.5.1)
+FAIL  lint-alarm-recipient-swallow  @DIR@/src/Webhook.java:8  empty catch block in Webhook.handleAlarm(): a delivery failure is swallowed with no log line and no failure slot; log it and record it in a slot such as lastFailureCause (types/driver-authoring.md § 7.5.1)
+FAIL  lint-alarm-recipient-swallow  @DIR@/src/Webhook.java:15  empty catch block in Child.handleAlarm(): a delivery failure is swallowed with no log line and no failure slot; log it and record it in a slot such as lastFailureCause (types/driver-authoring.md § 7.5.1)
+-- stderr --
+-- src/Webhook.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecipient;
+import javax.baja.alarm.BAlarmRecord;
+public class Webhook extends BAlarmRecipient {
+  public void handleAlarm(BAlarmRecord alarm) {
+    try {
+      post(alarm);
+    } catch (Exception e) {
+    }
+  }
+  void post(BAlarmRecord a) throws Exception { }
+}
+class Child extends Webhook {
+  public void handleAlarm(BAlarmRecord alarm) {
+    try { post(alarm); } catch (RuntimeException e) { }
+  }
+}
+-- src/Device.java --
+package com.x;
+import javax.baja.alarm.BAlarmRecord;
+import javax.baja.alarm.BRecoverableRecipient;
+import javax.baja.driver.alarm.BAlarmDeviceExt;
+public class Device extends BAlarmDeviceExt {
+  void sendAlarm(BAlarmRecord a) {
+    try { go(); }
+    catch (java.io.IOException e) { /* ignore */ }
+  }
+  public void doRouteAlarm(BAlarmRecord a) {
+    try {
+      go();
+    } catch (Exception e) {
+      // later
+    }
+  }
+}
+class Mail extends BRecoverableRecipient {
+  protected boolean sendAlarm(BAlarmRecord a) throws Exception {
+    try { go(); } catch (Exception e) {}
+    return true;
+  }
+}

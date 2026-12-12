@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bajaObjectGraph version="4.0">
+ <p m="b=baja" t="b:Station">
+  <p n="Services" t="b:ServiceContainer">
+   <p n="AlarmService" m="a=alarm" t="a:AlarmService"/>
+  </p>
+ </p>
+</bajaObjectGraph>

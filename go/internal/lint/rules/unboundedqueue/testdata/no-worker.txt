@@ -1,0 +1,8 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A { Object q = new Queue(); Object c = new CoalesceQueue(); }

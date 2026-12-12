@@ -1,0 +1,25 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { }
+-- Mod/Mod-rt/srcTest/com/x/T.java --
+package com.x;
+class T extends BComponent { public void doX(Context cx) { ((BFoo) getParent()).setValue(1); } }
+-- Mod/Mod-rt/test/com/x/T.java --
+package com.x;
+class T extends BComponent { public void doX(Context cx) { ((BFoo) getParent()).setValue(1); } }
+-- Mod/Mod-rt/build/com/x/T.java --
+package com.x;
+class T extends BComponent { public void doX(Context cx) { ((BFoo) getParent()).setValue(1); } }
+-- Mod/Mod-wb/src/com/x/BMgr.java --
+package com.x;
+class BMgr extends BWbEditor {
+  public void doLoadValue(Context cx) {
+    table.setMultipleSelection(true);
+  }
+}

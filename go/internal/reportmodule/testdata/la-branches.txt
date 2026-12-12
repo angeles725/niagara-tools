@@ -28,6 +28,13 @@ A-clean  SKIP  lint-property-accessors  no src/
 A-clean  SKIP  lint-lifecycle-guard  no src/
 A-clean  SKIP  lint-intrinsic-lock  no src/
 A-clean  SKIP  lint-no-forced-gc  no src/
+A-clean  SKIP  lint-unbounded-queue  no src/
+A-clean  SKIP  lint-trust-all-tls  no src/
+A-clean  SKIP  lint-alarm-recipient-swallow  no src/
+A-clean  SKIP  lint-recoverable-recipient  no src/
+A-clean  SKIP  lint-context-unused  no src/
+A-clean  SKIP  lint-edge-seed  no src/
+A-clean  SKIP  lint-poll-no-ping  no src/
 A-clean  SKIP  lint-service-types  no src/
 A-clean  SKIP  lint-driver-scaffold  no src/
 A-clean  SKIP  lint-servlet-write-guards  no src/
@@ -62,6 +69,13 @@ A-deep  SKIP  lint-property-accessors  no src/
 A-deep  SKIP  lint-lifecycle-guard  no src/
 A-deep  SKIP  lint-intrinsic-lock  no src/
 A-deep  SKIP  lint-no-forced-gc  no src/
+A-deep  SKIP  lint-unbounded-queue  no src/
+A-deep  SKIP  lint-trust-all-tls  no src/
+A-deep  SKIP  lint-alarm-recipient-swallow  no src/
+A-deep  SKIP  lint-recoverable-recipient  no src/
+A-deep  SKIP  lint-context-unused  no src/
+A-deep  SKIP  lint-edge-seed  no src/
+A-deep  SKIP  lint-poll-no-ping  no src/
 A-deep  SKIP  lint-service-types  no src/
 A-deep  SKIP  lint-driver-scaffold  no src/
 A-deep  SKIP  lint-servlet-write-guards  no src/
@@ -96,6 +110,13 @@ A-env  SKIP  lint-property-accessors  no src/
 A-env  SKIP  lint-lifecycle-guard  no src/
 A-env  SKIP  lint-intrinsic-lock  no src/
 A-env  SKIP  lint-no-forced-gc  no src/
+A-env  SKIP  lint-unbounded-queue  no src/
+A-env  SKIP  lint-trust-all-tls  no src/
+A-env  SKIP  lint-alarm-recipient-swallow  no src/
+A-env  SKIP  lint-recoverable-recipient  no src/
+A-env  SKIP  lint-context-unused  no src/
+A-env  SKIP  lint-edge-seed  no src/
+A-env  SKIP  lint-poll-no-ping  no src/
 A-env  SKIP  lint-service-types  no src/
 A-env  SKIP  lint-driver-scaffold  no src/
 A-env  SKIP  lint-servlet-write-guards  no src/
@@ -132,6 +153,13 @@ A-fail  SKIP  lint-property-accessors  no src/
 A-fail  SKIP  lint-lifecycle-guard  no src/
 A-fail  SKIP  lint-intrinsic-lock  no src/
 A-fail  SKIP  lint-no-forced-gc  no src/
+A-fail  SKIP  lint-unbounded-queue  no src/
+A-fail  SKIP  lint-trust-all-tls  no src/
+A-fail  SKIP  lint-alarm-recipient-swallow  no src/
+A-fail  SKIP  lint-recoverable-recipient  no src/
+A-fail  SKIP  lint-context-unused  no src/
+A-fail  SKIP  lint-edge-seed  no src/
+A-fail  SKIP  lint-poll-no-ping  no src/
 A-fail  SKIP  lint-service-types  no src/
 A-fail  SKIP  lint-driver-scaffold  no src/
 A-fail  SKIP  lint-servlet-write-guards  no src/
@@ -166,6 +194,13 @@ A-none  SKIP  lint-property-accessors  no src/
 A-none  SKIP  lint-lifecycle-guard  no src/
 A-none  SKIP  lint-intrinsic-lock  no src/
 A-none  SKIP  lint-no-forced-gc  no src/
+A-none  SKIP  lint-unbounded-queue  no src/
+A-none  SKIP  lint-trust-all-tls  no src/
+A-none  SKIP  lint-alarm-recipient-swallow  no src/
+A-none  SKIP  lint-recoverable-recipient  no src/
+A-none  SKIP  lint-context-unused  no src/
+A-none  SKIP  lint-edge-seed  no src/
+A-none  SKIP  lint-poll-no-ping  no src/
 A-none  SKIP  lint-service-types  no src/
 A-none  SKIP  lint-driver-scaffold  no src/
 A-none  SKIP  lint-servlet-write-guards  no src/
@@ -200,6 +235,13 @@ A-toodeep  SKIP  lint-property-accessors  no src/
 A-toodeep  SKIP  lint-lifecycle-guard  no src/
 A-toodeep  SKIP  lint-intrinsic-lock  no src/
 A-toodeep  SKIP  lint-no-forced-gc  no src/
+A-toodeep  SKIP  lint-unbounded-queue  no src/
+A-toodeep  SKIP  lint-trust-all-tls  no src/
+A-toodeep  SKIP  lint-alarm-recipient-swallow  no src/
+A-toodeep  SKIP  lint-recoverable-recipient  no src/
+A-toodeep  SKIP  lint-context-unused  no src/
+A-toodeep  SKIP  lint-edge-seed  no src/
+A-toodeep  SKIP  lint-poll-no-ping  no src/
 A-toodeep  SKIP  lint-service-types  no src/
 A-toodeep  SKIP  lint-driver-scaffold  no src/
 A-toodeep  SKIP  lint-servlet-write-guards  no src/
@@ -221,7 +263,7 @@ A-toodeep  SKIP  schema-risk  no .deploy-baseline (floor check not run); create 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 201 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 243 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

@@ -1,0 +1,37 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-context-unused  @DIR@/src/A.java:4  A.doReset(Context cx) writes another component with setValue(v) (line 6) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+WARN  lint-context-unused  @DIR@/src/A.java:8  A.doSet2(Context cx) writes another component with set(prop, v) (line 9) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+WARN  lint-context-unused  @DIR@/src/A.java:12  A.rpcWrite(Context ctx) writes another component with setValue(v) (line 13) and never uses ctx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, ctx) (types/security.md § 1.1)
+WARN  lint-context-unused  @DIR@/src/A.java:17  A.doBare(Context cx) writes another component with setValue(v) (line 18) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+WARN  lint-context-unused  @DIR@/src/A.java:22  H.hello(Context cx) writes another component with setValue(v) (line 23) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.*;
+public class A extends BComponent {
+  public void doReset(Context cx) {
+    BFoo target = (BFoo) getParent();
+    target.setValue(0);
+  }
+  public void doSet2(Context cx) {
+    getParent().asComponent().set(BFoo.value, BDouble.make(1));
+  }
+  @NiagaraRpc(permissions = "w")
+  public String rpcWrite(String v, Context ctx) {
+    ((BFoo) getParent()).setValue(1);
+    return "ok";
+  }
+  // context-ok:
+  public void doBare(Context cx) {
+    ((BFoo) getParent()).setValue(1);
+  }
+}
+class H implements BIServerSideCallHandler {
+  public BValue hello(BComponent comp, BValue value, javax.baja.sys.Context cx) throws Exception {
+    comp.setValue(1);
+    return null;
+  }
+}

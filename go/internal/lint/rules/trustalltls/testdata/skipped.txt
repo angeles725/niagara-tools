@@ -1,0 +1,25 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { }
+-- Mod/Mod-rt/srcTest/com/x/T.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+class T implements X509TrustManager { void a() { f.setExemptionApprover(null); } }
+-- Mod/Mod-rt/test/com/x/T.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+class T implements X509TrustManager { void a() { f.setExemptionApprover(null); } }
+-- Mod/Mod-rt/build/com/x/T.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+class T implements X509TrustManager { void a() { f.setExemptionApprover(null); } }
+-- Mod/Mod-wb/src/com/x/W.java --
+package com.x;
+import javax.net.ssl.X509TrustManager;
+class W implements X509TrustManager { }

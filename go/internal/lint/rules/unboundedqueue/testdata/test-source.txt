@@ -1,0 +1,18 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { Worker w; }
+-- Mod/Mod-rt/srcTest/com/x/ATest.java --
+package com.x;
+class ATest { Worker w; Object q = new Queue(); }
+-- Mod/Mod-rt/test/com/x/GenTest.java --
+package com.x;
+class GenTest { Worker w; Object q = new Queue(); }
+-- Mod/Mod-rt/build/gen/G.java --
+package gen;
+class G { Worker w; Object q = new CoalesceQueue(); }

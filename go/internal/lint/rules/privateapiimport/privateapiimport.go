@@ -9,7 +9,8 @@
 // import in a comment or a string is not one. A row is each `import com.tridium.…;`, `import static com.tridium.…;`
 // and fully qualified `com.tridium.` name in code; com.tridiumx. is another prefix. The default allow-list is the
 // NDriver framework the driver wizard generates against (com.tridium.ndriver.** and com.tridium.driver.util.DrUtil,
-// retro n4-course-handson-ndriver Δ8); --no-default-allow drops it, --allow <glob> adds to it.
+// retro n4-course-handson-ndriver Δ8); --no-default-allow drops it, --allow <glob> adds to it. The name ContextThread
+// (an import or a fully qualified use) gets its own message (issue #1258), pointing at types/actions.md § 1.
 package privateapiimport
 
 import (
@@ -81,8 +82,7 @@ func (r *rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		read = true
 		for _, u := range uses(javasrc.Tokens(f.Stripped())) {
 			if !allowed(allow, u.name) {
-				out = append(out, lint.Finding{Path: f.Path, Line: u.line + 1,
-					Msg: u.name + " is private API (devguide apiInfo: no compatibility guaranteed)"})
+				out = append(out, lint.Finding{Path: f.Path, Line: u.line + 1, Msg: u.name + message(u.name)})
 			}
 		}
 	}
@@ -90,6 +90,23 @@ func (r *rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		return nil, lint.ErrEmptyRoot
 	}
 	return out, nil
+}
+
+const generic = " is private API (devguide apiInfo: no compatibility guaranteed)"
+
+// ctxThreadMsg is the row text of com.tridium.util.ContextThread (issue #1258): the interface only the Fox server
+// thread implements (fox-rt BFoxServerConnection.java:168-176), so a cast of the current thread gives a user on a Fox
+// thread and none on a servlet, link or timer call. It points at the handler form the guide teaches.
+const ctxThreadMsg = " is private API and its getContext() returns a user only on a Fox server thread (a servlet, link or timer call gets none):" +
+	" read cx.getUser() from the handler's Context parameter (types/actions.md § 1)"
+
+// message is the text after a used name: the ContextThread one for the name whose last segment is ContextThread
+// (an import or a fully qualified use), the generic private-API one for every other.
+func message(name string) string {
+	if name == "com.tridium.util.ContextThread" || strings.HasSuffix(name, ".ContextThread") {
+		return ctxThreadMsg
+	}
+	return generic
 }
 
 type use struct {

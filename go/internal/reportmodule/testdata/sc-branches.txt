@@ -30,6 +30,13 @@ A-dup  SKIP  lint-property-accessors  no src/
 A-dup  SKIP  lint-lifecycle-guard  no src/
 A-dup  SKIP  lint-intrinsic-lock  no src/
 A-dup  SKIP  lint-no-forced-gc  no src/
+A-dup  SKIP  lint-unbounded-queue  no src/
+A-dup  SKIP  lint-trust-all-tls  no src/
+A-dup  SKIP  lint-alarm-recipient-swallow  no src/
+A-dup  SKIP  lint-recoverable-recipient  no src/
+A-dup  SKIP  lint-context-unused  no src/
+A-dup  SKIP  lint-edge-seed  no src/
+A-dup  SKIP  lint-poll-no-ping  no src/
 A-dup  SKIP  lint-service-types  no src/
 A-dup  SKIP  lint-driver-scaffold  no src/
 A-dup  SKIP  lint-servlet-write-guards  no src/
@@ -65,6 +72,13 @@ A-env  SKIP  lint-property-accessors  no src/
 A-env  SKIP  lint-lifecycle-guard  no src/
 A-env  SKIP  lint-intrinsic-lock  no src/
 A-env  SKIP  lint-no-forced-gc  no src/
+A-env  SKIP  lint-unbounded-queue  no src/
+A-env  SKIP  lint-trust-all-tls  no src/
+A-env  SKIP  lint-alarm-recipient-swallow  no src/
+A-env  SKIP  lint-recoverable-recipient  no src/
+A-env  SKIP  lint-context-unused  no src/
+A-env  SKIP  lint-edge-seed  no src/
+A-env  SKIP  lint-poll-no-ping  no src/
 A-env  SKIP  lint-service-types  no src/
 A-env  SKIP  lint-driver-scaffold  no src/
 A-env  SKIP  lint-servlet-write-guards  no src/
@@ -102,6 +116,13 @@ A-facade  SKIP  lint-property-accessors  no src/
 A-facade  SKIP  lint-lifecycle-guard  no src/
 A-facade  SKIP  lint-intrinsic-lock  no src/
 A-facade  SKIP  lint-no-forced-gc  no src/
+A-facade  SKIP  lint-unbounded-queue  no src/
+A-facade  SKIP  lint-trust-all-tls  no src/
+A-facade  SKIP  lint-alarm-recipient-swallow  no src/
+A-facade  SKIP  lint-recoverable-recipient  no src/
+A-facade  SKIP  lint-context-unused  no src/
+A-facade  SKIP  lint-edge-seed  no src/
+A-facade  SKIP  lint-poll-no-ping  no src/
 A-facade  SKIP  lint-service-types  no src/
 A-facade  SKIP  lint-driver-scaffold  no src/
 A-facade  SKIP  lint-servlet-write-guards  no src/
@@ -138,6 +159,13 @@ A-full  SKIP  lint-property-accessors  no src/
 A-full  SKIP  lint-lifecycle-guard  no src/
 A-full  SKIP  lint-intrinsic-lock  no src/
 A-full  SKIP  lint-no-forced-gc  no src/
+A-full  SKIP  lint-unbounded-queue  no src/
+A-full  SKIP  lint-trust-all-tls  no src/
+A-full  SKIP  lint-alarm-recipient-swallow  no src/
+A-full  SKIP  lint-recoverable-recipient  no src/
+A-full  SKIP  lint-context-unused  no src/
+A-full  SKIP  lint-edge-seed  no src/
+A-full  SKIP  lint-poll-no-ping  no src/
 A-full  SKIP  lint-service-types  no src/
 A-full  SKIP  lint-driver-scaffold  no src/
 A-full  SKIP  lint-servlet-write-guards  no src/
@@ -174,6 +202,13 @@ A-na  SKIP  lint-property-accessors  no src/
 A-na  SKIP  lint-lifecycle-guard  no src/
 A-na  SKIP  lint-intrinsic-lock  no src/
 A-na  SKIP  lint-no-forced-gc  no src/
+A-na  SKIP  lint-unbounded-queue  no src/
+A-na  SKIP  lint-trust-all-tls  no src/
+A-na  SKIP  lint-alarm-recipient-swallow  no src/
+A-na  SKIP  lint-recoverable-recipient  no src/
+A-na  SKIP  lint-context-unused  no src/
+A-na  SKIP  lint-edge-seed  no src/
+A-na  SKIP  lint-poll-no-ping  no src/
 A-na  SKIP  lint-service-types  no src/
 A-na  SKIP  lint-driver-scaffold  no src/
 A-na  SKIP  lint-servlet-write-guards  no src/
@@ -208,6 +243,13 @@ A-onlyxml  SKIP  lint-property-accessors  no src/
 A-onlyxml  SKIP  lint-lifecycle-guard  no src/
 A-onlyxml  SKIP  lint-intrinsic-lock  no src/
 A-onlyxml  SKIP  lint-no-forced-gc  no src/
+A-onlyxml  SKIP  lint-unbounded-queue  no src/
+A-onlyxml  SKIP  lint-trust-all-tls  no src/
+A-onlyxml  SKIP  lint-alarm-recipient-swallow  no src/
+A-onlyxml  SKIP  lint-recoverable-recipient  no src/
+A-onlyxml  SKIP  lint-context-unused  no src/
+A-onlyxml  SKIP  lint-edge-seed  no src/
+A-onlyxml  SKIP  lint-poll-no-ping  no src/
 A-onlyxml  SKIP  lint-service-types  no src/
 A-onlyxml  SKIP  lint-driver-scaffold  no src/
 A-onlyxml  SKIP  lint-servlet-write-guards  no src/
@@ -244,6 +286,13 @@ A-part  SKIP  lint-property-accessors  no src/
 A-part  SKIP  lint-lifecycle-guard  no src/
 A-part  SKIP  lint-intrinsic-lock  no src/
 A-part  SKIP  lint-no-forced-gc  no src/
+A-part  SKIP  lint-unbounded-queue  no src/
+A-part  SKIP  lint-trust-all-tls  no src/
+A-part  SKIP  lint-alarm-recipient-swallow  no src/
+A-part  SKIP  lint-recoverable-recipient  no src/
+A-part  SKIP  lint-context-unused  no src/
+A-part  SKIP  lint-edge-seed  no src/
+A-part  SKIP  lint-poll-no-ping  no src/
 A-part  SKIP  lint-service-types  no src/
 A-part  SKIP  lint-driver-scaffold  no src/
 A-part  SKIP  lint-servlet-write-guards  no src/
@@ -280,6 +329,13 @@ A-partnomiss  SKIP  lint-property-accessors  no src/
 A-partnomiss  SKIP  lint-lifecycle-guard  no src/
 A-partnomiss  SKIP  lint-intrinsic-lock  no src/
 A-partnomiss  SKIP  lint-no-forced-gc  no src/
+A-partnomiss  SKIP  lint-unbounded-queue  no src/
+A-partnomiss  SKIP  lint-trust-all-tls  no src/
+A-partnomiss  SKIP  lint-alarm-recipient-swallow  no src/
+A-partnomiss  SKIP  lint-recoverable-recipient  no src/
+A-partnomiss  SKIP  lint-context-unused  no src/
+A-partnomiss  SKIP  lint-edge-seed  no src/
+A-partnomiss  SKIP  lint-poll-no-ping  no src/
 A-partnomiss  SKIP  lint-service-types  no src/
 A-partnomiss  SKIP  lint-driver-scaffold  no src/
 A-partnomiss  SKIP  lint-servlet-write-guards  no src/
@@ -301,7 +357,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 267 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 323 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

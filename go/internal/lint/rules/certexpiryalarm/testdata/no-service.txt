@@ -1,0 +1,15 @@
+-- args --
+@DIR@/S
+-- want --
+exit 0
+WARN  lint-cert-expiry-alarm  @DIR@/S/config.bog:4  no nss:SecurityService under Services: the certificate expiry points cannot exist, so nothing warns before a certificate expires; add it from the nss palette, then drag the CertificateAlarms/ExpiryAlarmExt onto each certificate's Expiry slot (types/security.md § 10.1)
+-- stderr --
+-- S/config.bog --
+<?xml version="1.0" encoding="UTF-8"?>
+<bajaObjectGraph version="4.0">
+ <p m="b=baja" t="b:Station">
+  <p n="Services" t="b:ServiceContainer">
+   <p n="AlarmService" m="a=alarm" t="a:AlarmService"/>
+  </p>
+ </p>
+</bajaObjectGraph>

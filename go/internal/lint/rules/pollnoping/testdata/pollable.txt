@@ -1,0 +1,18 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-poll-no-ping  @DIR@/src/BAcmePoll.java:7  readFail() in the catch of a timeout or I/O exception: no class of this module calls pingFail() or ping() outside doPing(), so a dead device stays up, keeps being polled and costs the full timeout on every request of every cycle; call device.ping() or pingFail(cause) on a timeout and fail the points only after N consecutive timeouts (types/driver-authoring.md § 5)
+-- stderr --
+-- src/BAcmePoll.java --
+package com.x;
+import javax.baja.driver.util.BIPollable;
+public class BAcmePoll extends BComponent implements BIPollable {
+  public void poll() {
+    try { read(); }
+    catch (java.io.IOException | RuntimeException e) {
+      readFail(e.getMessage());
+    }
+  }
+  // readFail("in a comment") in a timeout catch { } is not code
+}

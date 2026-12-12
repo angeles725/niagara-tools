@@ -9,6 +9,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/adaptercfgdefault"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/agentonincludesync"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/agentonshape"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/alarmrecipientswallow"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/arbitraryord"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncblock"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/bacnetstatusflags"
@@ -16,16 +17,19 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/bformatcall"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/bqlconcat"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/bqlunbounded"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/certexpiryalarm"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/changedhotwrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/charsetdefault"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/clockzerofloor"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/configsanity"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/confirmrequired"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/contextunused"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/dashboardsave"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/delays"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/demandscope"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/driverscaffold"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/duplicatehelper"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/edgeseed"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/extordvalue"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/extwritable"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/gradleuserhome"
@@ -54,11 +58,13 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/nullcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/permissionsxml"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/persisthotwrite"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/pollnoping"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/pollscrollrestore"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/postpermission"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/privateapiimport"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/propertyaccessors"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/rdbmsdialect"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/recoverablerecipient"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/recoverypath"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/sedisplay"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/servicetypes"
@@ -79,7 +85,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeleak"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeleakjs"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/timers"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/trustalltls"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/uberjarapi"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedqueue"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/uxversion"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/vacuoustests"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/vendored"
@@ -177,5 +185,13 @@ func All() []lint.Spec {
 		propertyaccessors.Spec(),
 		shellsubsterrexit.Spec(),
 		noforcedgc.Spec(),
+		pollnoping.Spec(),
+		certexpiryalarm.Spec(),
+		edgeseed.Spec(),
+		contextunused.Spec(),
+		recoverablerecipient.Spec(),
+		alarmrecipientswallow.Spec(),
+		trustalltls.Spec(),
+		unboundedqueue.Spec(),
 	}
 }

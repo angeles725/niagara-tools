@@ -10,7 +10,7 @@ import (
 // the import, static-import and fully qualified forms WARN; the default allow-list (com.tridium.ndriver.**,
 // com.tridium.driver.util.DrUtil and its members), com.tridiumx, comments and strings are clean; --no-default-allow
 // and --allow globs; --strict; test, build and non-part sources skipped; empty roots, usage and a flag given a value.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 11) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 12) }
 
 // TestAllowed: an exact entry allows the name and its members; a glob matches the whole name, "*" one segment.
 func TestAllowed(t *testing.T) {

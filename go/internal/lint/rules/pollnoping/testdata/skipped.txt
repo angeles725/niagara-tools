@@ -1,0 +1,18 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { }
+-- Mod/Mod-rt/srcTest/com/x/T.java --
+package com.x;
+class T extends BProxyExt { void p() { try { x(); } catch (java.io.IOException e) { readFail("t"); } } }
+-- Mod/Mod-rt/test/com/x/T.java --
+package com.x;
+class T extends BProxyExt { void p() { try { x(); } catch (java.io.IOException e) { readFail("t"); } } }
+-- Mod/Mod-rt/build/com/x/T.java --
+package com.x;
+class T extends BProxyExt { void p() { try { x(); } catch (java.io.IOException e) { readFail("t"); } } }

@@ -1,0 +1,10 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-unbounded-queue  @DIR@/src/A.java:2  new CoalesceQueue() has no size, so its max size is Integer.MAX_VALUE: behind a Worker it grows in the heap for as long as the worker is blocked; pass a size, new Queue(200), and decide what a full queue does, enqueue throws QueueFullException (types/logic-authoring.md § Provider-in-service pattern)
+-- stderr --
+-- src/A.java --
+class A { Worker w;
+  Object c = new CoalesceQueue(); }

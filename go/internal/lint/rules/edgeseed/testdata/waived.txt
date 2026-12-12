@@ -1,0 +1,27 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-edge-seed  @DIR@/src/Waived.java:5  waived (the edge on a restart is wanted: the command is re-sent): lastIn is the memory of a rising-edge test in changed() (types/logic.md § LC11)
+WARN  lint-edge-seed  @DIR@/src/Waived.java:14  lastIn is the memory of a rising-edge test in changed() and no started(), descendantsStarted() or atSteadyState() assigns it: after a restart with the input true this fires once; seed the field at start or state in the design that the edge is wanted (types/logic.md § LC11)
+-- stderr --
+-- src/Waived.java --
+package com.x;
+public class Waived extends BComponent {
+  public void changed(Property p, Context cx) {
+    boolean in = getIn().getValue();
+    if (in && !lastIn) { up(); }
+    lastIn = in;
+  }
+  // edge-ok: the edge on a restart is wanted: the command is re-sent
+  private boolean lastIn;
+}
+class Bare extends BComponent {
+  public void changed(Property p, Context cx) {
+    boolean in = getIn().getValue();
+    if (in && !lastIn) { up(); }
+    lastIn = in;
+  }
+  // edge-ok:
+  private boolean lastIn;
+}

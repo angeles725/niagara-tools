@@ -45,8 +45,7 @@ ContextThread`, which returns the session Context (`com/tridium/fox/sys/BFoxServ
 production module logs "unknown"). `com.tridium` is also outside the Baja specification
 (`niagara-help/devguide-clean/apiInfo.txt:54`); the course says to take the Context parameter "in case you need it for
 permissions-checking" (`niagara-help/versions/4.15.6.20/course-text/2 Slots.txt:96-98`). `lint-private-api-import`
-WARNs an import or a fully qualified use of `ContextThread` like any `com.tridium` use; the dedicated message that
-points here is not built yet (a Go rule change, proposed in #1258).
+WARNs an import or a fully qualified use of `ContextThread` with its own row text, which points here.
 `[ev: corpus B899 §899.4]` Source of the check: `~/niagara-research/docs/module-api-conformance-2026-11-30.md` §11e.
 
 ## 2 · Threading model — ordinary vs `ASYNC`
