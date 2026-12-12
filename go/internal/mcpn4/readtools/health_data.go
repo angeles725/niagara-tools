@@ -6,6 +6,13 @@ package readtools
 // section carries, by their station names, in reply order.
 const systemServiceOrd = "station:|slot:/Services/PlatformServices/SystemService"
 
+// The depth of the SystemService load: its slots and their children; platform=true loads one
+// level more, for the slots of each filesystemAttributes entry (the same request).
+const (
+	systemLoadDepth     = 2
+	systemPlatformDepth = 3
+)
+
 var systemSlots = []string{"stationName", "hostId", "model", "niagaraVersion", "osName", "javaVmVersion",
 	"systemTime", "numCpus", "currentCpuUsage", "overallCpuUsage", "totalPhysicalMemory", "freePhysicalMemory"}
 

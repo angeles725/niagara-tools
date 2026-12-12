@@ -12,8 +12,13 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest/boxstation"
 )
 
+// pfPlatform is the platform section of a call with the CPU sampling off unless args say
+// otherwise (it sleeps between readings: its own tests turn it on).
 func pfPlatform(t *testing.T, r *Rig, args Args) map[string]any {
 	t.Helper()
+	if _, given := args["cpu_samples"]; !given {
+		args["cpu_samples"] = 0
+	}
 	return shxSection(t, r.Srv.OK("n4_station_health", args), "platform")
 }
 
@@ -184,7 +189,7 @@ func TestStationHealthReadsCPUUsageOnceTheServiceIsPolled(t *testing.T) {
 	r, _ := pfRig(t, licRecorded(t))
 	pfDropCPU(r.Station)
 	pfPollCPUOnSecondLoad(r.Station, "58", "62")
-	out := r.Srv.OK("n4_station_health", Args{"platform": true})
+	out := r.Srv.OK("n4_station_health", Args{"platform": true, "cpu_samples": 0})
 	system := shxSection(t, out, "system")
 	if system["currentCpuUsage"] != 58.0 || system["overallCpuUsage"] != 62.0 || system["cpu_note"] != nil {
 		t.Errorf("system = %v", system)
@@ -199,7 +204,7 @@ func TestStationHealthReadsCPUUsageOnceTheServiceIsPolled(t *testing.T) {
 func TestStationHealthCPUUnmeasuredIsNullWithANote(t *testing.T) {
 	r, _ := pfRig(t, licRecorded(t))
 	pfDropCPU(r.Station)
-	out := r.Srv.OK("n4_station_health", Args{"platform": true})
+	out := r.Srv.OK("n4_station_health", Args{"platform": true, "cpu_samples": 0})
 	// #1185: the note says what was observed (the first reading after a start can be -1), not a
 	// cause the code reading does not support (a subscription).
 	if note, _ := shxSection(t, out, "system")["cpu_note"].(string); !strings.Contains(note, "-1") ||

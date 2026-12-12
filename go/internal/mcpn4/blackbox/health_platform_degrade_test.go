@@ -15,7 +15,7 @@ import (
 func TestStationHealthPlatformModulesPageFailureIsNullWithANote(t *testing.T) {
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, "sysManagers/moduleManager", boxstation.SpyPage{Body: []byte("boom"), Status: 500})
-	res := r.Srv.Call("n4_station_health", Args{"platform": true})
+	res := r.Srv.Call("n4_station_health", Args{"platform": true, "cpu_samples": 0})
 	if res.IsError {
 		t.Fatalf("isError: %s", res.Text)
 	}
