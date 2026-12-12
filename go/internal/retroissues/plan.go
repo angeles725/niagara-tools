@@ -13,7 +13,8 @@ import (
 
 // delta is one retro row that is to become (part of) an issue.
 type delta struct {
-	src   string // the stem of a kit retro, the alias of any other
+	src   string // the stem of a kit retro ("<kit>/<stem>" when two kit retros of the run share it), the alias of any other
+	bare  string // the stem of a kit retro whose src is kit-qualified: "" otherwise
 	path  string
 	inKit bool
 	row   retrorows.Row
@@ -25,6 +26,12 @@ type delta struct {
 func (d delta) key() string    { return d.src + " " + d.row.ID }
 func (d delta) label() string  { return "retro " + d.key() }
 func (d delta) marker() string { return retrogh.Marker(d.src, d.row.ID) }
+
+// picked reports whether a --only / --new set names the row: "<id>", "<src>:<id>" or, for a kit-qualified retro,
+// "<stem>:<id>" (which then names the row of every retro of that stem).
+func (d delta) picked(set map[string]bool) bool {
+	return set[d.row.ID] || set[d.src+":"+d.row.ID] || d.bare != "" && set[d.bare+":"+d.row.ID]
+}
 
 // counts of what a run skipped.
 type skipped struct {
@@ -42,6 +49,7 @@ const PlaceholderDelta = "<the change, one line>"
 // an error that names its position on the command line, never its stem. Of a folded retro only the rows marked open
 // (OPEN, DEFERRED, PARTLY APPLIED) count: the rest is history.
 func collect(o options) (ds []delta, sk skipped, err error) {
+	shared := sharedKitStems(o)
 	named := map[string]int{} // src -> the retro (1-based) that holds it: two retros under one name share every marker
 	for n, path := range o.files {
 		b, rerr := os.ReadFile(path)
@@ -50,7 +58,11 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 		}
 		stem := retrorows.Stem(path)
 		kit := inKit(o.kitRoot, path)
-		src := stem
+		src, bare := stem, ""
+		if kit && shared[stem] {
+			kd, _ := kitDirOf(o.kitRoot, path)
+			src, bare = kd.kit+"/"+stem, stem
+		}
 		if !kit {
 			if src = o.aliases[stem]; src == "" {
 				return nil, sk, fmt.Errorf("retro #%d of the command line is outside the kit: give it --alias <stem>=<ALIAS>, so its name never reaches GitHub", n+1)
@@ -63,9 +75,9 @@ func collect(o options) (ds []delta, sk skipped, err error) {
 		def := kitDefaultArea(o.kitRoot, path)
 		folded := reviewStatus(string(b)) == "folded"
 		for _, r := range retrorows.Parse(string(b)) {
-			d := delta{src: src, path: path, inKit: kit, row: r}
+			d := delta{src: src, bare: bare, path: path, inKit: kit, row: r}
 			switch {
-			case len(o.only) > 0 && !o.only[r.ID] && !o.only[src+":"+r.ID]:
+			case len(o.only) > 0 && !d.picked(o.only):
 				continue
 			case r.Text == PlaceholderDelta:
 				sk.placeholder++
@@ -149,10 +161,10 @@ func groupDeltas(ds []delta, o options) []*group {
 	var gs []*group
 next:
 	for _, d := range ds {
-		if !o.renew[d.row.ID] && !o.renew[d.src+":"+d.row.ID] {
+		if !d.picked(o.renew) {
 			for _, g := range gs {
 				p := g.primary()
-				if p.area == d.area && !g.has(d.src) && !o.renew[p.row.ID] && !o.renew[p.src+":"+p.row.ID] &&
+				if p.area == d.area && !g.has(d.src) && !p.picked(o.renew) &&
 					retrodup.Score(p.tok, d.tok) >= o.threshold {
 					g.members = append(g.members, d)
 					continue next

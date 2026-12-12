@@ -38,7 +38,7 @@ func refusal(rules clientdenylist.Rules, g *group) string {
 }
 
 // forceNew reports whether --new names the delta.
-func (a *app) forceNew(d delta) bool { return a.o.renew[d.row.ID] || a.o.renew[d.src+":"+d.row.ID] }
+func (a *app) forceNew(d delta) bool { return d.picked(a.o.renew) }
 
 // decide settles every delta against the issues that already exist: an exact marker (body or comment of a
 // retro-delta issue) means it exists; otherwise the deltas that describe one change become one group, and a group
@@ -47,7 +47,7 @@ func (a *app) forceNew(d delta) bool { return a.o.renew[d.row.ID] || a.o.renew[d
 func (a *app) decide(ds []delta) (gs []*group, notes []string, err error) {
 	var rest []delta
 	for _, d := range ds {
-		if is, ok := a.markers[d.key()]; ok {
+		if is, ok := a.existing(d); ok {
 			gs = append(gs, &group{members: []delta{d}, kind: "exists", issue: is, number: is.Number})
 		} else {
 			rest = append(rest, d)
