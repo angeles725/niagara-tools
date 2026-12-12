@@ -125,7 +125,8 @@ func TestReadAlarmsSaysWhenTheCountFailedAndPassesAnAuthError(t *testing.T) {
 	s.Station.OrdRoutes = append([]readtoolstest.OrdRoute{{Needle: "select count(*)", Code: 400}}, s.Station.OrdRoutes...)
 	out := callOK(t, s, "n4_read_alarms")
 	note, _ := field(out, "total_note").(string)
-	if v, ok := out.Get("total"); !ok || v != nil || !strings.Contains(note, "HTTP 400") || field(out, "row_count") != 2 {
+	if field(out, "total") != 2 || field(out, "total_source") != "rows" || !strings.Contains(note, "HTTP 400") ||
+		field(out, "row_count") != 2 { // the rows are whole, so they are the total (#1433)
 		t.Errorf("reply %s", pyjson.Repr(out))
 	}
 	s = alarmServer(t, 2)
