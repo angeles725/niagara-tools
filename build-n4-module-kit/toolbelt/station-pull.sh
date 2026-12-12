@@ -2,7 +2,7 @@
 # station-pull.sh — copy a platform-daemon station to a local directory, verify it and zip it (issue #1169).
 #
 # Usage: station-pull.sh [--env FILE] [--home DIR] [--dry-run] [--exclude-files 'a;b'] [--exclude-dirs 'x;y']
-#                        --station NAME --dest DIR
+#                        (--station NAME | --local STATION_DIR) --dest DIR
 #   1. Refuses a non-empty or non-directory --dest (exit 3); NAME must match ^[A-Za-z0-9_.-]+$.
 #   2. plat fget -recurse -overwrite:none ... ~stations/NAME <dest>/station (credential from the mode-0600 env
 #      file of plat-read.sh; --home or NIAGARA_HOME locates bin/plat.exe or bin/plat; with plat.exe under WSL
@@ -16,6 +16,12 @@
 #   The password goes to plat on standard input (`plat script`), never on its command line (issue #1181), so a
 #   --dest or password with a space is refused.
 #   --dry-run prints the two plat command lines (password masked) and runs nothing.
+#   --local STATION_DIR (instead of --station/--env/--home, issue #1183) copies a station the platform daemon
+#   does not manage (one lab-station.sh or a hand start runs) straight from its directory: no plat, no CRC
+#   listing; the same exclusions, zip and summary line (verified = files whose size and modification time
+#   did not change during the copy, byname=0). The station name is the directory's name. A file that
+#   changes while it is copied (a config.bog mid-write) fails the run (exit 1, the names are printed): run
+#   n4_save_station first. Refuses a directory without config.bog and a --dest inside it (exit 3).
 # exit:  0 ok · 1 plat copied nothing, a file is missing or a CRC differs (the names are printed) · 3 usage/env
 #
 # Implementation: the Go module at <repo>/go (go/internal/stationpull); go/go-tool.sh builds go/bin/station-pull.
