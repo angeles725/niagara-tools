@@ -13,15 +13,17 @@ import (
 )
 
 // afterTheWrite runs fn on every load of the schedule that follows the first write, with the
-// number of that load (1 is the read-back's), while the station is locked.
+// number of that load (1 is the read-back's), while the station is locked. The SystemService load a
+// write reply makes for its auto-save note (#1337) is not a load of the schedule.
 func afterTheWrite(r *Rig, fn func(st *boxstation.Station, n int)) *int64 {
 	var wrote bool
 	var loads int64
-	r.Station.SetFaults(boxstation.Faults{Refuse: func(st *boxstation.Station, sck string, _ map[string]any) error {
+	r.Station.SetFaults(boxstation.Faults{Refuse: func(st *boxstation.Station, sck string, arg map[string]any) error {
+		ord, _ := arg["o"].(string)
 		switch {
 		case sck == "syncTo":
 			wrote = true
-		case sck == "loadSlots" && wrote:
+		case sck == "loadSlots" && wrote && !strings.Contains(ord, "PlatformServices"):
 			fn(st, int(atomic.AddInt64(&loads, 1)))
 		}
 		return nil

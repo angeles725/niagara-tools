@@ -66,7 +66,9 @@ func TestTheSingleLinkFormReplyIsUnchanged(t *testing.T) {
 		t.Errorf("notes = %v", notes)
 	}
 	out := r.Srv.OK("n4_create_link", Execute(args, plan["confirmation_token"]))
-	wantKeys := []string{"accepted", "batch_id", "dry_run", "inverse", "observed", "requested", "verdict", "write_budget"}
+	// #1337: persisted, persist_note and auto_save_minutes are the only additions
+	wantKeys := []string{"accepted", "auto_save_minutes", "batch_id", "dry_run", "inverse", "observed", "persist_note",
+		"persisted", "requested", "verdict", "write_budget"}
 	if got := keys(out); !reflect.DeepEqual(got, wantKeys) {
 		t.Errorf("keys = %v", got)
 	}

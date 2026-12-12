@@ -1436,6 +1436,30 @@ Every write call goes through these layers:
    ambiguous `checkLinks` reply (`in_doubt: true`; the new link is searched by its
    source and target slots).
 
+**A write is live, not saved (#1337).** Every BOX write changes the running component only; none of them
+calls a station save. The station writes `config.bog` at the next save (`n4_save_station`, or a user's
+save), or when its auto-save finds that more than its period has passed since its last save attempt: the
+loop wakes every 60 s, auto-save is on by default and the period is one hour by default (minimum one
+minute), both slots of the SystemService (`BSystemPlatformService`, 4.14.0.162). A change can therefore
+stay in memory for more than an hour, and a kill or a restore from a backup in that window loses it.
+The executed reply of these tools therefore carries the fields below: `n4_create_component`, `n4_create_role`, `n4_create_user`, `n4_add_history`, `n4_add_alarm`, `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_invoke_action`, `n4_create_link`, `n4_rename_component`, `n4_reorder_slots`, `n4_register_bacnet_spyder`, `n4_remove_component`, `n4_rollback`, `n4_set_schedule`, `n4_alarm_ext_enable`, `n4_remove_history`, `n4_set_tags`.
+The other write tools do not: `n4_save_station` reports its own `persisted`, `n4_make_station_template` writes a
+file, and `n4_ack_alarm`, `n4_alarm_note`, `n4_alarm_force_clear`, `n4_discover_devices` and
+`n4_discover_points` change no component slot.
+
+- `persisted: false`: the tool wrote nothing to disk.
+- `persist_note`: "live now; on disk after the next station save or the auto-save in N minutes", with
+  the period as the auto-save compares it; or "...; the auto-save period could not be read (why)" when it
+  could not be read, or "...: auto-save is off (isStationAutoSaveEnabled is false)".
+- `auto_save_minutes`: N, or `null` when the period is not known or auto-save is off.
+
+The period is read once per executed call, with one load of `/Services/PlatformServices/SystemService`
+after the write; a slot the load leaves out is at its declared default, which the station's type registry
+gives (one more read the first time in a session). No station request is made for it by a dry run (its
+reply has none of the three fields), and nothing is kept across calls: the reply does not tell whether a
+later save covered the write. A failure to read the period never fails the write. Run `n4_save_station`
+before you hand the station over or power-cycle it.
+
 The state directory is created with mode 0700 and the files with 0600, but only
 when the server creates them. An existing `--state-dir` that is owned by another
 user or is group/world-writable makes write mode refuse to start (exit 2); the
@@ -1604,7 +1628,10 @@ Tool rules:
   the verdict is `verified` when they are what the action sets (`active`/`inactive`/`override`:
   that value at level 8; `emergency*`: that value at level 1; `auto`: no longer level 8;
   `emergencyAuto`: no longer level 1; `requested` shows `value` and `level` or `level_not`),
-  `mismatch` when not, `unverified` when `out` or its `activeLevel` cannot be read. For
+  `mismatch` when not, `unverified` when `out` or its `activeLevel` cannot be read. The station
+  applies an override on its engine thread after the action returns (seen live on 4.15.6.20: one
+  run in three read the point before it applied, #1461), so a reading that does not yet show the
+  state is read again every 250 ms for up to 2 s before the verdict is `mismatch`. For
   `active`, `inactive` and `override` it also reads `overrideExpiration` (#1186): `verified`
   needs it to agree with the effective duration of the dry run (the host clock plus that duration,
   within 5 s; null when there is no expiry), else `mismatch`; an unreadable expiration is
@@ -1749,6 +1776,14 @@ Tool rules:
   a permutation of the current dynamic children (a missing, unknown or repeated name, a frozen slot
   the parent's type declares) and one equal to the current order. The inverse is the previous
   order, the read-back checks the order the station holds, and `n4_rollback` restores the old one.
+  Only dynamic properties move (#1184): the BOX load lists properties, and the station's ReorderOp
+  looks every name up as a property (`ReorderOp.commit` calls `getProperty`), so a dynamic action or
+  topic cannot be named and is not in `order`; the plan notes it. The station then holds the frozen
+  slots first and the dynamic ones in the order given, and refuses a count that is not the number of
+  dynamic properties (`ArrayIndexOutOfBoundsException: actual count N != param count M`) and a frozen
+  name (`FrozenSlotException`, `ComponentSlotMap.reorder`, 4.14 decompiled). The test station models
+  both from the type contract it serves. Whether a parent that also holds dynamic actions or topics
+  accepts the order of its properties has not been measured on a station.
 - `n4_discover_devices(network_ord, networks?, low_instance?, high_instance?, wait_seconds?)`
   runs the BACnet device discovery Workbench's Device Manager runs, through the network's
   hidden `submitDeviceManagerJob` action (admin invoke). Without `networks` it is the
