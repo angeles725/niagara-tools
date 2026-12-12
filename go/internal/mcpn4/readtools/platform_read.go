@@ -51,10 +51,11 @@ func pageProps(page *spy.Page) map[string]string {
 }
 
 // platformHeap is the heap item: used and committed from sysInfo (the JVM's totalMemory less
-// freeMemory, and totalMemory), the maximum from the heap pools of JMX Info. A maximum that
+// freeMemory, and totalMemory), the maximum from the heap pools of the JMX Info page given (jmx,
+// nil with jmxNote saying why when it was not read). A maximum that
 // cannot be read leaves max_kb and fraction null with max_note; the item is null only when
 // sysInfo gives no memory pair.
-func (t *Tools) platformHeap(timeout int) (any, string, error) {
+func (t *Tools) platformHeap(timeout int, jmx *spy.Page, jmxNote string) (any, string, error) {
 	page, note, err := t.platformPage(platformSysInfoPage, timeout)
 	if page == nil {
 		return nil, note, err
@@ -67,12 +68,9 @@ func (t *Tools) platformHeap(timeout int) (any, string, error) {
 	}
 	used := total - free
 	heap := obj("used_kb", used, "committed_kb", total, "max_kb", nil, "fraction", nil)
-	jmx, note, err := t.platformPage(platformJmxPage, timeout)
 	switch {
-	case err != nil:
-		return nil, "", err
 	case jmx == nil:
-		heap.Set("max_note", note)
+		heap.Set("max_note", jmxNote)
 	default:
 		if max, pools, ok := heapMax(jmx.Tables); ok {
 			heap.Set("max_kb", max)
