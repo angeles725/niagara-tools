@@ -71,6 +71,7 @@ func schedulePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	for _, planner := range scheduleParts {
 		parts = append(parts, planner(s, args, &faults)...)
 	}
+	weekNotes := weekRange(s, args, &faults) // schedule_weeks.go: values 13 to 15 against the station's range
 	if len(parts) == 0 && len(faults) == 0 {
 		faults = append(faults, "nothing to set: give weekly, default_output, add_special_event, remove_special_event, "+
 			"add_date, remove_date or times")
@@ -96,6 +97,16 @@ func schedulePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		putWant(want, part.key, part.want)
 	}
 	p.Data = want
+	addNotes(p, weekNotes...)
+	if err := importedGuard(s, args, p); err != nil { // schedule_imported.go
+		return nil, err
+	}
+	if err := staleGuard(s, args, p); err != nil { // schedule_stale.go
+		return nil, err
+	}
+	if err := settleGuard(s, args, p); err != nil { // schedule_settle.go
+		return nil, err
+	}
 	return p, nil
 }
 

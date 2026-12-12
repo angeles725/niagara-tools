@@ -33,6 +33,11 @@ type Planned struct {
 	// value): its keys join the dry-run reply, never the hashed plan, so a token stays valid while
 	// that state moves.
 	Preview *pyjson.Object
+	// ReplyKeys, when not nil, are keys the executing reply adds at its top level, after the
+	// read-back: facts of the batch that are not part of what the read-back compares (a note about
+	// the export of what was written). The planner sets some, the read-back may set more; the hashed
+	// plan never holds them, so a note that belongs in the plan is also a Notes entry.
+	ReplyKeys *pyjson.Object
 	// Summary, when not nil, replaces plan.inverse in the dry-run reply (compact=true): the
 	// hash and the journal keep the whole inverse, so the token and the rollback are unchanged.
 	Summary *pyjson.Object

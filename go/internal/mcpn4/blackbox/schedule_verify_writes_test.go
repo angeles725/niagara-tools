@@ -17,6 +17,9 @@ func treeOf(r *Rig, name string, handles bool) string {
 	var walk func(n *boxstation.Node, path string)
 	walk = func(n *boxstation.Node, path string) {
 		line := fmt.Sprintf("%s t=%s v=%v f=%s", path, n.Type, n.Value, n.Flags)
+		if n.Name == "lastModified" { // every write moves it, a rollback is a write too: the tree is compared without it
+			line = path
+		}
 		if handles {
 			line += " h=" + n.Handle
 		}

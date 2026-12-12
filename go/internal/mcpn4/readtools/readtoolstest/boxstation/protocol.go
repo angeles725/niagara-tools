@@ -83,7 +83,11 @@ func (st *Station) ssc(key string, arg map[string]any) (any, error) {
 			return nil, fmt.Errorf("ValueError: exactly one op per syncTo")
 		}
 		op, _ := ops[0].(map[string]any)
-		return st.sync(op)
+		out, err := st.sync(op)
+		if err == nil {
+			st.touchSchedule(op) // a write over the wire, not the test's own arrangement (Set, Add)
+		}
+		return out, err
 	case "checkLinks":
 		return []any{st.checkLink(arg)}, nil
 	case "invokeAction":

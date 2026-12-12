@@ -23,6 +23,7 @@ func scheduleReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, repli
 	if err != nil {
 		return nil, nil, nil, "", err
 	}
+	replyKeys(p).Set("last_modified", get(s.model, "last_modified")) // as the read-back saw it, to chain a second write
 	want := p.Data.(*pyjson.Object)
 	observed := pyjson.NewObject()
 	for _, k := range want.Keys() {
@@ -47,6 +48,11 @@ func scheduleReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, repli
 	if errA == nil && errB == nil && string(a) == string(b) {
 		verdict = "verified"
 	}
+	if gone := removedByCleanup(args, s, want, observed); verdict == "mismatch" && len(gone) > 0 { // schedule_cleanup.go
+		verdict = "removed_by_cleanup"
+		replyKeys(p).Set("removed_by_cleanup", gone)
+	}
+	settleReply(c, args, p, s) // schedule_settle.go
 	return want, replies, observed, verdict, nil
 }
 
