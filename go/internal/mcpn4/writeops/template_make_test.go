@@ -38,8 +38,8 @@ func (*refuses) LoadTree(ord string, _ int, _ box.LoadOptions) (*pyjson.Object, 
 	return nil, &box.Error{Kind: box.KindBox, Msg: "no such component: " + ord, Station: true}
 }
 
-// mkPlan plans with accept_runaway_risk=true (the guard, template_make_guard_test.go, refuses without it)
-// unless args say otherwise.
+// mkPlan plans with exactly the args it is given: a test that wants the plan passes accept_runaway_risk=true
+// itself, so a default-path test cannot get past the guard (template_make_guard_test.go) by accident (#1067).
 func mkPlan(t *testing.T, c *asks, args *pyjson.Object) *plan.Planned {
 	t.Helper()
 	p, err := writeops.MakeStationTemplate.PlanWith(c, args, clock(), nil)

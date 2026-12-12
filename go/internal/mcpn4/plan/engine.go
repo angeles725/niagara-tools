@@ -158,6 +158,7 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 		if err != nil && !errors.As(err, &doubt) && !errors.As(err, &refused) {
 			err = inDoubt(batchID, err)
 		}
+		e.addPersistence(name, client, out)
 		if out != nil {
 			out.Set("write_budget", budget)
 		}
