@@ -155,3 +155,22 @@ works, `-locale=en_US` does not); `-?`, `-help` and `-usage` print the usage. `[
   file missing, `-5` database not loadable, `-7` boot failed or boot file locked; the daemon does not restart after
   any of them. `[ev: corpus B1296 §1296.4]`
 - **`NRE_CONSOLE=false`** in the environment starts a station without its console thread. `[ev: corpus B1296 §1296.1]`
+
+## 5 · Forced garbage collection `[ev: issue #1326]`
+
+A forced full collection (`System.gc()`, `Runtime.getRuntime().gc()`) pauses every thread of the JVM, so on a
+single-core controller it stops the engine for as long as the pause lasts. The platform forces collections only in a
+few named places: the Spyder check on every call, the IRM check between retries, the system-monitor heap monitor
+(every 15 minutes by default), the controller low-heap test and the Spyder load job
+(`BSpyderConfigurationService.java:118`, `MemoryUtils.java:48`, `BHeapMemoryMonitor.java:131`,
+`BSystemPlatformServiceQnx.java:737`, `BLoadJob.java:119`, `:162`, `:223`; 4.14.0.162, and the monitor slots and
+constants are the same in 4.15.6.20) `[CERT]` `[ev: corpus B1489 §1489.5.2, §1489.7]`. Module code that forces one adds
+to them. The length of the pause is not measured here; an older block quotes 100 to 500 ms on a 1 GB heap and 500 ms to
+2 s on 4 GB without marking its source `[INFER]`.
+
+- `toolbelt/lint-no-forced-gc.sh <src-root>` WARNs each of the three calls (`System.gc()`, `Runtime.getRuntime().gc()`,
+  `Runtime.gc()`) in main source; `srcTest/` and a part's own `test/` and `build/` are not read, and a call in a comment
+  or a string is not one. `report-module` runs it on every artifact's `src/`.
+- A call that is meant (a laboratory-only path, an install-time step) stays, with its reason on the line above:
+  `// gc-ok: <reason>`. A marker with no reason, one further up, or one that trails code does not silence it.
+- The console `gc` verb in § 4.1 is not module code and stays: a pause on a controller heap, not on a live plant.

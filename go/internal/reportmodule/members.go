@@ -92,6 +92,8 @@ var perArtifact = []member{
 	// kit-backlog B11.6: the course-coverage run B source lints (corpus B1242 K3, K4), advisory WARN rows.
 	{script: "lint-lifecycle-guard", f: warnOnly},
 	{script: "lint-intrinsic-lock", f: warnOnly},
+	// issue #1326: a forced full collection (System.gc()) pauses the whole JVM; advisory WARN rows, no verdict row.
+	{script: "lint-no-forced-gc", f: warnOnly},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

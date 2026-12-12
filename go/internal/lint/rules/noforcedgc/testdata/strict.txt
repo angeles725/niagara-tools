@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-no-forced-gc  @DIR@/src/A.java:1  System.gc() forces a full collection that pauses every JVM thread, the engine of a single-core controller included: drop it, or put "// gc-ok: <reason>" on the line above (types/diagnostics.md § Forced garbage collection)
+-- stderr --
+-- src/A.java --
+class A { void a() { System.gc(); } }

@@ -95,6 +95,11 @@ Issue #1159 (2026-11-26) added the per-artifact member `lint-property-accessors`
 each diff adds `SKIP  lint-property-accessors  no src/` rows only and moves the summary's SKIP count by exactly
 those rows, every exit line and verdict unchanged.
 
+Issue #1326 (2026-12-11) added the per-artifact member `lint-no-forced-gc` after `lint-intrinsic-lock` (WARN rows relayed,
+no verdict row). The 24 cases that print per-artifact members were re-recorded with `-update`; each diff adds
+`SKIP  lint-no-forced-gc  no src/` rows only (57 rows) and moves the summary's SKIP count by exactly those rows, every
+exit line and verdict unchanged.
+
 Retro row B6 (2026-11-16) made the `schema-risk` SKIP row of an artifact without `.deploy-baseline` name the exact
 command that creates it from the deployed commit (archive to a temporary tar, then `mkdir <artifact>/.deploy-baseline`
 and extract, so a failed archive leaves no empty baseline). The 100 cases that print that row were re-recorded with

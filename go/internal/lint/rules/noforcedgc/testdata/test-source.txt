@@ -1,0 +1,18 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/A.java --
+package com.x;
+class A { void a() { } }
+-- Mod/Mod-rt/srcTest/com/x/ATest.java --
+package com.x;
+class ATest { void t() { System.gc(); } }
+-- Mod/Mod-rt/test/com/x/GenTest.java --
+package com.x;
+class GenTest { void t() { Runtime.getRuntime().gc(); } }
+-- Mod/Mod-rt/build/gen/G.java --
+package gen;
+class G { void t() { Runtime.gc(); } }
