@@ -1,0 +1,20 @@
+-- args --
+@DIR@/s
+-- want --
+exit 0
+-- stderr --
+-- s/text.sh --
+set -euo pipefail
+helper() { :; }
+# n=$(helper)
+echo 'n=$(helper)' # n=$(ls | wc -l)
+cat <<EOF_X > out
+n=$(helper)
+EOF_X
+cat <<-'EOF_Y'
+	n=$(ls | wc -l)
+	EOF_Y
+q=$(printf "%s" "a|b")
+r=$(printf '%s' 'a|b' "$#" "${#q}")
+s=$(echo "x" # helper
+)

@@ -22,6 +22,7 @@ var notInReport = map[string]string{
 	"lint-absolute-claims":     "a kit doc report over build-n4-module-kit/types/*.md (METHODOLOGY K33), not a module check",
 	"lint-bacnet-status-flags": "reads a station config.bog, which a module root does not hold",
 	"lint-bats-errexit":        "reads bats test files (the kit's own tests/), which a module root does not hold",
+	"lint-shell-subst-errexit": "reads shell scripts (the toolbelt's and a module repo's scripts/), which a module artifact does not hold; advisory, run by hand (#1330)",
 	"lint-manual-labels":       "needs an operator manual path, which a module root does not name",
 	"lint-poll-scroll-restore": "a WARN-only lexical advisory for a -ux source root, run by hand (#909)",
 	"lint-post-permission":     "a FAIL on a handler post() with no permission check before it, run by hand on a -rt source root",

@@ -217,6 +217,20 @@ slots and getters only was unloadable; adding public setters fixed it). Slot-o-M
 prefer `@NiagaraProperty`. Check: `toolbelt/lint-property-accessors.sh <src-root>` (FAIL, one row per missing or
 non-public accessor; a nested class's accessors do not count). `[ev: issue #1159]`
 
+## Shell scripts: errexit inside $(...) `[ev: issue #1330]`
+Under `set -e` bash still clears errexit inside a command substitution unless `shopt -s inherit_errexit` is set
+(bash 4.4 or later). A helper called as `n=$(count_something ...)` that runs a tool such as `javap` goes on after
+the tool fails, prints `0`, and the caller sees a clean count (a platform probe printed `checkWrite=0 checkInvoke=0`,
+exit 0, for a class whose `javap` had failed; with the option the same stub aborts the script). Convention for a
+script that takes a count or a verdict from `$(...)`: check `BASH_VERSINFO` first (stop with `bash >= 4.4 is
+required`), then `set -euo pipefail` and `shopt -s inherit_errexit`; run a tool whose failure matters as
+`if ! out=$(tool ...); then die ...; fi` and refuse an empty listing; and test the failure path once with a stub tool
+that always fails (`tests/lint-shell-subst-errexit.bats` SE-false-zero / SE-abort show it). Check:
+`toolbelt/lint-shell-subst-errexit.sh [--strict] <scripts-dir>...` over `toolbelt/` and a module repo's `scripts/`
+(advisory WARN, one row per script that has `set -e`, no `inherit_errexit`, and a `$(...)` that holds a pipeline or a
+call of a function the script defines; a `BASH_VERSINFO` guard alone does not clear it, because it does not change
+what the substitution does). Existing scripts are fixed one at a time as the lint finds them. `[ev: issue #1330]`
+
 ## Slot-o-Matic runs — read the output, recover a failed file `[ev: retro course-recordings Δ5]`
 - **Read the Slot-o-Matic output on every run:** a file it cannot process is logged and skipped, the task still
   succeeds, and the build fails later (or not at all) in `compileJava`. `[ev: corpus B1417 §1417.3 s]`
