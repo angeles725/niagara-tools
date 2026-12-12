@@ -114,3 +114,19 @@ install_all() { "$REPO/scripts/install-skill.sh" --home "$HOME" --skill "$1" --h
   run grep -nE '\b(curl|wget|ssh)\b|git +(fetch|pull|push|ls-remote|clone)' "$REPO/.githooks/skill-drift-warn"
   [ "$status" -eq 1 ]
 }
+
+# The second half of #1176: a session verifies it is current from the skill's own step 1.
+# _step1 <skill file> <first-step regex> <next-step regex>  — the text of the numbered step 1.
+_step1() { S="$2" E="$3" awk 'BEGIN {s=ENVIRON["S"]; e=ENVIRON["E"]} $0 ~ s {on=1; print; next} on && $0 ~ e {exit} on {print}' "$1"; }
+
+@test "SDH9: each skill's step 1 names scripts/check-skill-drift.sh with its own --skill and the install fix" {
+  # shellcheck disable=SC2016  # the backticks are literal regex text, not a command substitution
+  run _step1 "$REPO/mcp-n4-kit/skill/SKILL.md" '^1\. `n4_describe_session`' '^2\. '
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'scripts/check-skill-drift.sh --skill mcp-n4 --all'* ]]
+  [[ "$output" == *'scripts/install-skill.sh --skill mcp-n4 --harness all --force'* ]]
+  run _step1 "$REPO/build-n4-module-kit/skill/SKILL.md" '^1\. \*\*Orient guard' '^1a\.'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'scripts/check-skill-drift.sh --skill build-n4-module --all'* ]]
+  [[ "$output" == *'scripts/install-skill.sh --skill build-n4-module --harness all --force'* ]]
+}
