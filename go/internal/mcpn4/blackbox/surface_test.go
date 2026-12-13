@@ -78,4 +78,5 @@ var readTools = []string{
 	"n4_health_snapshot",
 	"n4_health_diff",
 	"n4_hvac_faults",
+	"n4_point_tuning_state",
 }
