@@ -55,7 +55,7 @@ const tail = ": a power cut during the write leaves a half-written file and the 
 // Check reports each in-place write of a station file in a class that lacks the temp file, the sync or the move.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	toks := javasrc.Tokens(f.Stripped())
-	if !stationFile(toks) {
+	if !linescan.StationFile(toks) {
 		return nil, nil
 	}
 	writes := writeCalls(toks)

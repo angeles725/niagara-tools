@@ -1309,6 +1309,45 @@ device saved as down) `[ev: corpus B1481 §1481.3]`:
 
 No lint checks this yet. The one-line version for the fail-safe checklist is in `types/logic.md` LC4.
 
+## A module that keeps data must survive a restore `[ev: corpus B1486 §1486.2]` `[ev: issue #1306]`
+
+A module that writes its own files into the station folder, or encrypts its own files with a keyring alias, loses them
+silently at a restore unless it asks five questions. The online backup is a whole-name filter over the station folder,
+not a copy of it, and a restore onto another host opens only what the backup re-keyed. Read on 4.14.0.162; a restore
+onto another host was not rehearsed (gap B1486-G1).
+
+1. **Is the file's name one no default exclude matches?** The defaults are `*.hdb;*.adb;*.lock;*backup*;console.*;
+   config.bog.b*;config_backup*`, each a whole-name glob where `*` matches any run of characters
+   (`BBackupService.java:129-158`, name test `:1002-1008`, `PatternFilter.java:56-99`). So `run-backup.json` and
+   `mybackup.csv` are in no backup; name the file `<instance>-<name>.json`. Whether the match ignores case was not
+   read `[INFER]`. Check: list the module folder and the exclude list on the BackupService property sheet.
+   `[ev: corpus B1486 §1486.2]`
+2. **Is it outside the four excluded folders?** `history`, `alarm` and `webFileCache` are excluded online, and
+   `dataRecovery` too when a DataRecoveryService exists (`BBackupService.java:241-262`). A history or alarm a client
+   must keep is exported, not backed up. Check: the folder the file sits in. `[ev: corpus B1486 §1486.2]`
+3. **Are passwords `BPassword` values or keyring aliases created exportable?** A station password field is sealed
+   with the host keyring, transcoded to the passphrase source at backup and back at install
+   (`BBackupService.java:1089-1103`); only keyring entries flagged exportable travel in the file
+   (`SimpleKeyRing.java:165`). The key that protects station passwords is created non-exportable and stays on the
+   source host (`Aes256PasswordManager.java:197`), while the store passwords of `keystore` and `cacerts` use aliases
+   created exportable (`CoreStore.java:29`). A module that encrypts its own file with an alias created the way
+   `Aes256PasswordManager` creates its key holds a key that does not leave the host `[INFER]`. Check: the call that
+   creates the alias and its exportable argument. `[ev: corpus B1486 §1486.5]`
+4. **Is a module-owned encrypted file listed to the operator as "enter again after a restore onto another host"?**
+   The file opens only where its key is; the commissioning notes of the module say which values are entered again.
+   Check: the notes name each such file. `[ev: corpus B1486 §1486.5]`
+5. **Is nothing kept in a `!` folder or in `~daemon`?** The installer cleans `~stations`, `~lexicon` and the platform
+   folders it finds in the target, so a file a module keeps there is deleted by a restore
+   (`BBackupService.java:779-780`, `:970-977`). Check: no module path starts with a `!` folder or `~daemon`.
+   `[ev: corpus B1486 §1486.4]`
+
+`toolbelt/lint-backup-excluded-names.sh <src-root>` WARNs questions 1 and 2 where a name is literal: a string literal
+in a class that works on station files whose file name contains `backup`, ends in `.hdb`, `.adb` or `.lock` or starts
+with `console.` or `config.bog.b`, and a literal under `file:^^history`, `alarm`, `webFileCache` or `dataRecovery`.
+`// backup-excluded-ok: <reason>` on the line above waives a row. A name built at run time is not judged, and a file
+that is exported first is not seen. The lab proof of the case question (one file named with `backup` listed or not by
+the BackupService page) is open: until it runs, the case is the one inferred part. `[ev: issue #1306]`
+
 ## Adding a block icon `[ev: corpus B738 §738.4]`
 
 Every `BComponent` subclass can override `getIcon()` to return a custom icon shown in Workbench's

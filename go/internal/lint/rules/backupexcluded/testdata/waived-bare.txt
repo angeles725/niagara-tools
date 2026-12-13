@@ -1,0 +1,18 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-backup-excluded-names  @DIR@/src/W.java:6  excluded-name: "b-backup.json" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/W.java:8  excluded-name: "c-backup.json" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+-- stderr --
+-- src/W.java --
+class W {
+  void f() {
+    File home = Sys.getStationHome();
+    // backup-excluded-ok: written for the operator to download, never restored
+    String a = "a-backup.json";
+    String b = "b-backup.json"; // backup-excluded-ok: trails code
+    // backup-excluded-ok:
+    String c = "c-backup.json";
+  }
+}

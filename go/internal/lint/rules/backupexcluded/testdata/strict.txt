@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:1  excluded-name: "run-backup.json" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+-- stderr --
+-- src/A.java --
+class A { void f() { new File(Sys.getStationHome(), "run-backup.json"); } }

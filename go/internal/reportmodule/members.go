@@ -82,6 +82,8 @@ var perArtifact = []member{
 	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.
 	{script: "lint-history-literal-name", f: warnOnly},
 	{script: "lint-history-id-from-name", f: warnOnly},
+	// issue #1306: a module file named or placed where the online backup leaves it out; advisory WARN rows, no verdict row.
+	{script: "lint-backup-excluded-names", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.

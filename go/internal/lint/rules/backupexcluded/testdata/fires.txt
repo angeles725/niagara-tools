@@ -1,0 +1,31 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:4  excluded-name: "run-backup.json" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:5  excluded-name: "file:^mod/mybackup.csv" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:6  excluded-name: "trend.hdb" matches the online backup's exclude pattern *.hdb: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:7  excluded-name: "alarms.adb" matches the online backup's exclude pattern *.adb: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:8  excluded-name: "state.lock" matches the online backup's exclude pattern *.lock: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:9  excluded-name: "console.txt" matches the online backup's exclude pattern console.*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:10  excluded-name: "config.bog.bak" matches the online backup's exclude pattern config.bog.b*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:11  excluded-name: "-Backup.json" matches the online backup's exclude pattern *backup*: a file with that name in the station folder is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): name it so no default exclude matches, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:12  excluded-folder: "file:^^history/export.csv" is under the station's history folder and is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): write it outside history, alarm, webFileCache and dataRecovery, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+WARN  lint-backup-excluded-names  @DIR@/src/A.java:13  excluded-folder: "alarm/open.json" is under the station's alarm folder and is left out of every online backup, so it is missing after a restore (BBackupService.java:129-158): write it outside history, alarm, webFileCache and dataRecovery, put "// backup-excluded-ok: <reason>" on the line above, or export it (types/logic-authoring.md § A module that keeps data must survive a restore)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  void f(File home) {
+    File a = new File(Sys.getStationHome(), "run-backup.json");
+    BOrd b = BOrd.make("file:^mod/mybackup.csv");
+    String c = "trend.hdb";
+    String d = "alarms.adb";
+    String e = "state.lock";
+    String g = "console.txt";
+    String h = "config.bog.bak";
+    String i = name + "-Backup.json";
+    BOrd j = BOrd.make("file:^^history/export.csv");
+    File k = new File(Sys.getStationHome(), "alarm/open.json");
+  }
+}

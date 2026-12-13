@@ -1,0 +1,23 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Clean.java --
+class Clean {
+  void f(File home, String instance, String name) {
+    File a = new File(Sys.getStationHome(), instance + "-" + name + ".json");
+    BOrd b = BOrd.make("file:^mod/state.json");
+    String c = "history";
+    String d = "config.bog";
+    String e = "console";
+    BOrd g = BOrd.make("file:^history/x.csv");
+    String h = "see the backup manual";
+    String l = runtimeName;
+  }
+}
+-- src/NoAnchor.java --
+class NoAnchor {
+  void f() { String a = "run-backup.json"; String b = "history/x.csv"; }
+}
