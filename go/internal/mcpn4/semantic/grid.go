@@ -39,7 +39,11 @@ func RefID(ord string) string {
 // (namespace stripped) and hs: relation (as a ref to the endpoint's id); cols are the union of
 // names, id and dis first, the rest sorted. Two ORDs mapping to one id get ~2, ~3 suffixes.
 // Values that cannot be converted are returned as skipped.
-func Grid(entities []Entity) (map[string]any, []Skipped) {
+func Grid(entities []Entity) (map[string]any, []Skipped) { return GridIn(entities, Namespace) }
+
+// GridIn is Grid for the tags and relations of namespace ns ("hs", or "h4" for a station whose
+// dictionary is Haystack 4): only that namespace is exported, with its prefix stripped.
+func GridIn(entities []Entity, ns string) (map[string]any, []Skipped) {
 	ids := uniqueIDs(entities)
 	byOrd := map[string]int{}
 	for i, e := range entities {
@@ -54,7 +58,7 @@ func Grid(entities []Entity) (map[string]any, []Skipped) {
 	for i, e := range entities {
 		row := map[string]any{"id": Ref(ids[i], e.Dis), "dis": e.Dis}
 		for _, t := range e.Tags {
-			name, ok := strings.CutPrefix(t.ID, Namespace+":")
+			name, ok := strings.CutPrefix(t.ID, ns+":")
 			if !ok || name == "id" || name == "dis" {
 				continue
 			}
@@ -66,7 +70,7 @@ func Grid(entities []Entity) (map[string]any, []Skipped) {
 			row[name], names[name] = v, true
 		}
 		for _, r := range e.Relations {
-			name, ok := strings.CutPrefix(r.ID, Namespace+":")
+			name, ok := strings.CutPrefix(r.ID, ns+":")
 			if !ok {
 				continue
 			}

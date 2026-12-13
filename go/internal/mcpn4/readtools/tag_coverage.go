@@ -5,6 +5,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/tags"
 )
 
 // n4_tag_coverage (station-audits S9): how far the Haystack tagging below a base reaches, in
@@ -27,6 +28,7 @@ type tcRun struct {
 	unreadableCount int
 	truncated       bool
 	impliedMissing  bool
+	checked         []tags.Dictionary // the dictionaries checked (flavor)
 }
 
 // TagCoverage is n4_tag_coverage.
@@ -86,6 +88,7 @@ func (t *Tools) TagCoverage(args *pyjson.Object) (*pyjson.Object, error) {
 	if r.impliedMissing {
 		out.Set("implied_unavailable", msgImpliedUnavailable)
 	}
+	r.flavorReply(out, points, equips)
 	out.Set("elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
 	t.recordRead("n4_tag_coverage", "base", args, len(points)+len(equips))
 	return out, nil

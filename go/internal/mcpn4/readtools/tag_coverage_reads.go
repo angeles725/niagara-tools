@@ -34,6 +34,7 @@ func (r *tcRun) dictionaries(want string) (tcDicts, []any, error) {
 		}
 		d.only = list[0].Namespace
 	}
+	r.checked = list
 	names := []any{}
 	for _, x := range list {
 		d.installed[x.Namespace], names = x.Name, append(names, x.Name+" ("+x.Namespace+")")

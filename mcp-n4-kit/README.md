@@ -1558,7 +1558,17 @@ or an outbound `hs:equipRef` relation (`{point, missing}`; the ORDs go straight 
 direct tags no installed dictionary defines (`{tag, count, example, why}`), where a namespace with no
 dictionary installed (every `hs:` tag on a station without a Haystack dictionary) is ONE `ns:*` entry,
 never a line per tag. `dictionary` checks one dictionary's namespace only. Lists keep 100 items;
-`counts` holds the totals. Bulk tagging (S10) is `n4_set_tags` itself: up to 50 ords, `add` and
+`counts` holds the totals.
+`dictionary_flavor` (#1314) says which dictionary the station has, so "covered" is not read for more than it is:
+`hs_smart` (the `hs` dictionary, with implied `hs:` tags read on a point: it computes tags), `hs_plain` (`hs`, none read on
+any point), `hs` (implied tags not read, or no point to read them from), `h4` or `none`; `dictionary_flavors` lists each
+checked dictionary (`name`, `namespace`, `type`, `flavor`, `basis`). On a station with the `hs` dictionary every bound point has
+an `equipRef` because its device is implied equip, so `counts.equip_ref` splits the points by where it comes from: `direct`
+(a relation stored on the point; it wins over an implied one, `SmartTagSet.java:108-111`), `implied_from_tagged_equip` (to an
+equip a direct `hs:equip` tags), `implied_from_device` (to an equip nothing tags: nothing was tagged for it, and `equip_ref_note`
+says so), `implied_unclassified` (to a component outside the equips read) and `none`. `missing_equip_ref` still counts only the
+points with no `equipRef` at all. The flavor is told from what the station returned (the type of the dictionary and the
+implied tags), not from a documented list of dictionary types; the `h4` classes were not compared on a station. Bulk tagging (S10) is `n4_set_tags` itself: up to 50 ords, `add` and
 `remove` together, one dry run and one token.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
@@ -2775,7 +2785,7 @@ it rests on code); this section does not depend on it.
 ### Semantic export: Haystack JSON
 
 `n4_semantic_export(neql="hs:site or hs:space or hs:equip or hs:point", base_ord, implied=true,
-max_entities=100, save_as)` exports the Project Haystack (`hs:`) tags of the components a NEQL
+max_entities=100, save_as, namespace="hs", exclude_device_equip=false)` exports the Project Haystack (`hs:`) tags of the components a NEQL
 query matches as a Haystack grid in the Haystack 4 JSON encoding (Hayson), read-only. One NEQL GET
 finds the components; each is then read as `n4_read_tags` reads it (one load, plus one
 `impliedTags` call unless `implied` is false).
@@ -2787,9 +2797,16 @@ finds the components; each is then read as `n4_read_tags` reads it (one load, pl
   strings. Outbound `hs:` relations (`hs:equipRef`, `hs:siteRef`) become refs, pointing at the
   exported row's `id` when the other end is exported too (a station names it by slot path or
   as `h:<handle>`).
-- Tags of other namespaces are left out. A value that cannot be converted (for example a
-  `baja:TimeZone`) is listed in `skipped` with why, never dropped silently. `truncated` says the
-  match list was cut at `max_entities`.
+- Tags of other namespaces are left out. `namespace` (`hs`, or `h4` for a station whose dictionary is Haystack 4) picks the
+  namespace exported and the default `neql` (`h4:site or h4:space or h4:equip or h4:point`); the reply names it when it is
+  not `hs`. A value that cannot be converted (for example a `baja:TimeZone`) is listed in `skipped` with why, never dropped
+  silently: a number that is not finite (a numeric point with no `min` or `max` facet implies an infinite bound, `BMinValTag`,
+  `BMaxValTag`; it is never written into the grid), a null unit (`BUnit.NULL`, a point with no `units` facet) and a default ORD
+  are named as such. `truncated` says the match list was cut at `max_entities`.
+- A direct tag wins over an implied one with the same id (the lookup order of `SmartTagSet.java:108-111`), so a direct
+  `hs:dis` or `hs:unit` is the one exported. `exclude_device_equip=true` leaves out the entities whose `equip` marker is only
+  implied (a device that nobody tagged as equip) and the relations that name one of them; `omitted` counts both. Relations
+  are the direct ones only, so an implied `equipRef` is not exported either way.
 - With `save_as` the grid is written to `<state-dir>/exports/<save_as>.json` (mode 600, never
   over an existing file) and the reply carries `path` and `bytes`.
 - Brick output is not produced.

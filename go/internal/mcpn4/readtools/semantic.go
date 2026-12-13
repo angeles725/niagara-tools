@@ -27,7 +27,8 @@ var exportFile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,79}\.json$`)
 // SemanticExport is n4_semantic_export.
 func (t *Tools) SemanticExport(args *pyjson.Object) (*pyjson.Object, error) {
 	start := t.Ctx.Clock()
-	q := obj("neql", strArg(args, "neql", SemanticDefaultNeql), "base_ord", strArg(args, "base_ord", RootOrd),
+	ns := strArg(args, "namespace", semantic.Namespace)
+	q := obj("neql", strArg(args, "neql", semanticDefaultNeql(ns)), "base_ord", strArg(args, "base_ord", RootOrd),
 		"max_rows", pyjson.IntLiteral(strconv.Itoa(intArg(args, "max_entities", SemanticDefaultEntities))),
 		"timeout_s", pyjson.IntLiteral(strconv.Itoa(intArg(args, "timeout_s", 60))))
 	found, err := t.NeqlQuery(q)
@@ -48,9 +49,21 @@ func (t *Tools) SemanticExport(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 		entities = append(entities, entityOf(ord, entry))
 	}
-	grid, skipped := semantic.Grid(entities)
+	var omitted *pyjson.Object
+	if boolArg(args, "exclude_device_equip", false) {
+		var equips, relations int
+		entities, equips, relations = semantic.OmitDeviceEquip(entities, ns)
+		omitted = obj("device_equip", equips, "relations", relations)
+	}
+	grid, skipped := semantic.GridIn(entities, ns)
 	out := obj("neql", lookup(found, "neql"), "base_ord", lookup(found, "base_ord"), "entities", len(entities),
 		"truncated", lookup(found, "truncated"), "skipped", skippedList(skipped))
+	if ns != semantic.Namespace {
+		out.Set("namespace", ns)
+	}
+	if omitted != nil {
+		out.Set("omitted", omitted)
+	}
 	if _, ok := t.Ctx.Session.Client.(sessionCaller); implied && !ok {
 		out.Set("implied_unavailable", msgImpliedUnavailable)
 	}
@@ -86,6 +99,7 @@ func entityOf(ord string, entry *pyjson.Object) semantic.Entity {
 	e := semantic.Entity{Ord: ord, Dis: semantic.SlotText(ord[strings.LastIndex(ord, "/")+1:])}
 	e.Handle, _ = lookup(entry, "handle").(string)
 	seen := map[string]bool{}
+	e.Implied = map[string]bool{}
 	for _, key := range []string{"direct", "implied"} {
 		list, _ := lookup(entry, key).([]any)
 		for _, raw := range list {
@@ -96,6 +110,7 @@ func entityOf(ord string, entry *pyjson.Object) semantic.Entity {
 				continue
 			}
 			seen[id] = true
+			e.Implied[id] = key == "implied"
 			v := lookup(tag, "value")
 			if id == "hs:dis" {
 				if s, ok := v.(string); ok && s != "" {
@@ -116,6 +131,14 @@ func entityOf(ord string, entry *pyjson.Object) semantic.Entity {
 		e.Relations = append(e.Relations, semantic.Relation{ID: id, Endpoint: end})
 	}
 	return e
+}
+
+// semanticDefaultNeql is the default query of a namespace: its site, space, equip and point tags.
+func semanticDefaultNeql(ns string) string {
+	if ns == semantic.Namespace {
+		return SemanticDefaultNeql
+	}
+	return strings.NewReplacer(semantic.Namespace+":", ns+":").Replace(SemanticDefaultNeql)
 }
 
 func skippedList(s []semantic.Skipped) []any {

@@ -42,7 +42,7 @@ func LoadCatalog(l Loader) (*Catalog, error) {
 			}
 		}
 		if ns != "" {
-			c.dicts[ns] = Dictionary{Name: name, Ord: ServiceOrd + "/" + name, Namespace: ns}
+			c.dicts[ns] = Dictionary{Name: name, Ord: ServiceOrd + "/" + name, Namespace: ns, Type: typ}
 		}
 	}
 	return c, nil

@@ -29,6 +29,7 @@ var DictionaryColumns = []string{"slot_path", "namespace", "enabled", "frozen", 
 // Dictionary is one installed tag dictionary as DictionaryQuery reports it.
 type Dictionary struct {
 	Name, Ord, Namespace, Version, Status string
+	Type                                  string // the type the dictionary's service child declares, when a catalog read it
 	Enabled, Frozen                       bool
 }
 
