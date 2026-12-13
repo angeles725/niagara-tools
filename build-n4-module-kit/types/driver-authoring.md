@@ -1048,6 +1048,21 @@ Modbus drivers. Guide paths are `niagara-help/versions/4.15.6.20/guides-clean/`.
   (0-3: the JACE and spare masters), one above the trunk's `maxMaster`, one the switches cannot set, or a MAC /
   device ID already on the trunk (`--existing` CSV `mac,device_id`). One field job recomputed the table by hand
   three times. `[ev: retro mstp-plan Δ1]`
+- **What `mstp-plan` checks against Max Master, and on what that rests** `[ev: issue #1292]`: by default one value
+  (`--max-master`, 127) and a MAC above it is refused; that is a plan rule, not a station one, because the station's
+  Java link layer compares nothing and only forwards Max Master to the coprocessor or the native daemon
+  (`BBacnetMstpLinkLayer.java:92-101`, `:305`, `:391`) `[ev: corpus B1483 §1483.2]`. The value that decides whether a
+  device at a high MAC joins the ring is, in the vendor texts, the one held by a master whose Poll For Master range
+  reaches that MAC, in practice the highest-MAC master. That is vendor text and an inference, not the standard (its
+  text is not on disk: gap B1483-G3). Niagara's own page says "Set the Max Master to the highest known master device on
+  the network with possible room for expansion" [CERT-doc] `niagara-help/guides-clean/Bacnet/ConfiguringTheMSTPPort-4DD0ADFC.txt:36`.
+  `--max-masters mac:max,mac:max` lists the known masters (the station is one, at `--station-mac`, default 0, holding
+  `--max-master`): a device MAC is then refused only when no master below it has a Max Master at or above it, and the
+  table names the master that covers it ("covered by 62"). When the station is the highest-MAC master, its own value is
+  the one that counts. A highest-MAC master whose Max Master is more than `--max-gap` (default 10, a figure of ours: the
+  sources say "with room", not how much) above the highest MAC is a warning, since the gap makes every wrap-around scan
+  long (a dead neighbour costs a usage timeout per address scanned). Without the option nothing changes.
+  `[ev: corpus B1483 §1483.2]`
 - **BACnet Discover finds nothing on a second trunk until its network is selected:** the Discover dialog's
   Networks filter defaults to the first network; select the MS/TP network (Send Global, wait ~20 s) before
   concluding the controllers are offline. A point's `binaryInput:N` / `analogInput:N` is the BACnet object

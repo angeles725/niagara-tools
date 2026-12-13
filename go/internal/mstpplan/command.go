@@ -1,6 +1,7 @@
 package mstpplan
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -19,7 +20,11 @@ const (
 
 const usage = `usage: mstp-plan --first-mac N --count N [--dip 7] [--id-base 2000] [--max-master 127]
        [--reserved-max 3] [--label Device] [--label-start 1] [--existing mac_device_id.csv] [--format md|csv]
+       [--max-masters mac:max,mac:max] [--station-mac 0] [--max-gap 10]
 Plans MS/TP MACs set by DIP switches (switch n = 2^(n-1)): MAC, switches ON, device ID = id-base + MAC.
+--max-masters lists the field masters and their Max Master (the station is a master at --station-mac with --max-master): a device MAC is then
+refused only when no master below it has a Max Master at or above it, and a Max Master of the highest-MAC master more than --max-gap above the
+highest MAC is a warning. Vendor text and an inference, not the standard.
 `
 
 // Main implements mstp-plan.
@@ -37,12 +42,21 @@ func Main(args []string, s cli.Stdio) int {
 	fs.StringVar(&o.Label, "label", "Device", "")
 	existing := fs.String("existing", "", "")
 	format := fs.String("format", "md", "")
+	masters := fs.String("max-masters", "", "")
+	fs.IntVar(&o.StationMAC, "station-mac", 0, "")
+	fs.IntVar(&o.MaxGap, "max-gap", 10, "")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 || o.FirstMAC < 0 || o.Count < 1 || o.Dip < 1 ||
 		o.Dip > 8 || (*format != "md" && *format != "csv") {
 		fmt.Fprint(s.Err, usage)
 		return ExitUsage
 	}
 	var err error
+	if *masters != "" {
+		if o.Masters, err = ParseMasters(*masters); err != nil || o.StationMAC < 0 || o.StationMAC > 127 || o.MaxGap < 0 {
+			fmt.Fprintf(s.Err, "mstp-plan: %v\n%s", errOr(err, "--station-mac must be 0 to 127 and --max-gap 0 or more"), usage)
+			return ExitUsage
+		}
+	}
 	if o.Existing, err = ReadExisting(*existing); err != nil {
 		fmt.Fprintf(s.Err, "mstp-plan: %v\n", err)
 		return ExitUsage
@@ -54,13 +68,29 @@ func Main(args []string, s cli.Stdio) int {
 		}
 		return ExitConflict
 	}
-	write(s.Out, rows, *format)
+	for _, w := range Warnings(o, rows) {
+		fmt.Fprintf(s.Err, "mstp-plan: %s\n", w)
+	}
+	write(s.Out, rows, *format, o.Masters != nil)
 	return ExitOK
 }
 
-func write(w io.Writer, rows []Row, format string) {
+func errOr(err error, msg string) error {
+	if err != nil {
+		return err
+	}
+	return errors.New(msg)
+}
+
+func write(w io.Writer, rows []Row, format string, covered bool) {
+	extraCSV, extraMD, cell := "", "", func(r Row) string { return "" }
+	if covered {
+		extraCSV, extraMD, cell = ",max_master", " Max Master |", func(r Row) string { return r.Coverage }
+	}
 	if format == "csv" {
-		fmt.Fprintln(w, "label,mac,switches_on,device_id")
+		fmt.Fprintln(w, "label,mac,switches_on,device_id"+extraCSV)
+	} else if covered {
+		fmt.Fprint(w, "| Label | MAC | Switches ON | Device ID |"+extraMD+"\n|---|---|---|---|---|\n")
 	} else {
 		fmt.Fprint(w, "| Label | MAC | Switches ON | Device ID |\n|---|---|---|---|\n")
 	}
@@ -70,9 +100,17 @@ func write(w io.Writer, rows []Row, format string) {
 			on[i] = strconv.Itoa(n)
 		}
 		if format == "csv" {
-			fmt.Fprintf(w, "%s,%d,%s,%d\n", r.Label, r.MAC, strings.Join(on, " "), r.DeviceID)
+			fmt.Fprintf(w, "%s,%d,%s,%d", r.Label, r.MAC, strings.Join(on, " "), r.DeviceID)
+			if covered {
+				fmt.Fprint(w, ","+cell(r))
+			}
+			fmt.Fprintln(w)
 		} else {
-			fmt.Fprintf(w, "| %s | %d | %s | %d |\n", r.Label, r.MAC, strings.Join(on, ", "), r.DeviceID)
+			fmt.Fprintf(w, "| %s | %d | %s | %d |", r.Label, r.MAC, strings.Join(on, ", "), r.DeviceID)
+			if covered {
+				fmt.Fprint(w, " "+cell(r)+" |")
+			}
+			fmt.Fprintln(w)
 		}
 	}
 }
