@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-status-validity  @DIR@/src/A.java:1  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+-- stderr --
+-- src/A.java --
+class A { boolean f(BStatus s) { return s.isFault() || s.isNull(); } }

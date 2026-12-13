@@ -171,3 +171,5 @@ Issue #1269 (2026-12-12) added the per-artifact member `lint-changed-self-write`
 relayed, no verdict row). The 24 cases that print members were re-recorded with `-update`; each diff adds
 `SKIP  lint-changed-self-write  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and
 verdict unchanged.
+
+Issue #1259 (2026-12-12) added the per-artifact member `lint-status-validity` (after `lint-changed-self-write`, WARN rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-status-validity  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.

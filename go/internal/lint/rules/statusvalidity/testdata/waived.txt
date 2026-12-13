@@ -1,0 +1,24 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-status-validity  @DIR@/src/W.java:9  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/W.java:14  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+-- stderr --
+-- src/W.java --
+package com.x;
+public class W {
+  boolean a(BStatus s) {
+    // status-ok: a history sample is judged by its own rule here; the chart shows every flag as a gap on purpose
+    return s.isFault() || s.isNull();
+  }
+  boolean b(BStatus s) {
+    // status-ok:
+    return s.isFault() || s.isNull();
+  }
+  boolean c(BStatus s) {
+    // status-ok: two lines up
+
+    return s.isFault() || s.isNull();
+  }
+}

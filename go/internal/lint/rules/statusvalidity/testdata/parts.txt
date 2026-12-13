@@ -1,0 +1,15 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-status-validity  @DIR@/src/Mod-rt/src/A.java:1  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/Mod-ux/src/B.java:1  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+-- stderr --
+-- src/Mod-rt/src/A.java --
+class A { boolean f(BStatus s) { return s.isFault() || s.isNull(); } }
+-- src/Mod-ux/src/B.java --
+class B { boolean f(BStatus s) { return s.isFault() || s.isNull(); } }
+-- src/Mod-wb/src/C.java --
+class C { boolean f(BStatus s) { return s.isFault() || s.isNull(); } }
+-- src/Mod-se/src/D.java --
+class D { boolean f(BStatus s) { return s.isFault() || s.isNull(); } }

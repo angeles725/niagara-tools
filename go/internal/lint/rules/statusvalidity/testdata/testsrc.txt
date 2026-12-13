@@ -1,0 +1,13 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A { }
+-- src/srcTest/T.java --
+class T { void t() { assertTrue(c.getStatus().isOk()); boolean ok = c.getStatus().isOk(); if (!ok) return; } }
+-- src/Mod-rt/test/U.java --
+class U { void t(BStatus s) { assertTrue(s.isFault() || s.isNull()); } }
+-- src/B.java --
+class B { void t() { assertTrue(c.getStatus().isOk()); assertFalse(s.isFault() || s.isNull()); } }
