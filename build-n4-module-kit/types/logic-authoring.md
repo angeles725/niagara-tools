@@ -1608,6 +1608,41 @@ on the same diagonal and overlaps. Place it yourself:
   `B…` enum or struct property type is not told from a component, so the reviewer confirms the row.
   `[ev: retro wymx-planta3-module Δ5]`
 
+### Relayout of existing nodes — collision-checked, real heights, links and the user's layout kept `[ev: issue #1353]`
+
+The add-if-absent rule above never re-places a node, so a node an older sync created (before placement existed, or on
+an older grid) stays on Workbench's diagonal for good, and a relayout action that places by index puts two blocks in
+one cell. A relayout of the nodes the module created follows these rules;
+`templates/ws-placement/src/com/angeles/wsplacement/WsRelayout.java` is the Baja-free planner and `WsRelayoutTest.java`
+its pure test.
+
+1. **Real size per block:** height = 2 + SUMMARY slots + 1 wixels (`WsRelayout.mine(name, p, q, w, summaryCount)`;
+   `[ev: corpus B1194]`), width from the annotation; the grid's row spacing is `WsGrid.forSummaryCount(n)` for the
+   tallest block.
+2. **Occupancy of ALL siblings** before placing: the rectangle of every module-created, foreign and user node, with a
+   1-wixel margin. A taken cell sends the block to the next free cell of the one grid. A node the module did not
+   create is never moved; it only occupies space.
+3. **Every module-created node is reviewed**, also those of older syncs and older grids. A block that no free cell can
+   hold is left where it is and logged (`Plan.unplaced()`), never stacked.
+4. **The user's layout stays:** a block that collides with nothing and is not on Workbench's default diagonal (`p == q`,
+   2 + 4k, width 8; `[ev: code WsController.java:398-405]`) is not moved, whichever grid it sits on. Only an overlapping
+   block or one still on the diagonal moves, so a block of an older grid that collides with nothing stays too.
+5. **Move only by `set("wsAnnotation", BWsAnnotation.make(p, q, w))`** (the READONLY flag stays): the component, its
+   handle and every link into and out of it survive. Never remove, re-add or rename a node to move it; the links
+   that target it go with it. `lint-ws-placement` row WSP3 flags a method that sets positions and both removes and adds.
+6. **Run it automatically**, from the type's `stationStarted()` and after every sync, and keep the manual action:
+   `WsRelayout.plan(...)` of its own result has no move, so a second run moves 0.
+7. **Log** every move (`Move.toString()`: node, old cell, new cell), one summary line, and each unplaced block as a
+   warning; a read-only slot with the last run time and the moved count is optional.
+8. **Pure tests** (the template's `WsRelayoutTest`): no two rectangles overlap after a relayout (small and tall glyphs,
+   mixed old and new grids, foreign nodes, random sheets), a hand-placed block stays, a second run moves 0, and the plan
+   names only the nodes it was given. That a real node keeps its links is the live check below: a pure test holds no
+   link.
+9. **Live check** on a lab station: run the relayout twice (the second moves 0), read every sibling's `wsAnnotation` and
+   assert that no two rectangles overlap, and read the links of one moved node before and after (same count, same ends).
+10. **Lint:** `lint-ws-placement` WSP4 flags a method named `*relayout*` that sets positions and mentions no collision
+    or occupancy check (`WsRelayout`, overlap, collision, occupied, `isFree`); both rows are advisory.
+
 ## Dynamic-slot lifecycle — orphan hygiene and schema migration
 
 ### Dynamic-slot orphan hygiene rule `[ev: retro module-hardening-reqexec-closed-deltas Δ5]`

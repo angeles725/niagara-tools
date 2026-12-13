@@ -1,0 +1,60 @@
+truth: a relayout is judged on how it moves nodes and whether it looks at what is already on the sheet (issue #1353). WSP3: a method
+that sets wire-sheet positions (names wsAnnotation, BWsAnnotation or WsGrid, or has "layout" in its name) and both removes a component
+and adds one back moves it by remove + add, which drops every link into and out of it: move by set("wsAnnotation", ...). WSP4: a method named
+*relayout* that sets positions and mentions no collision or occupancy check (WsRelayout, overlap, collide/collision, occupied/occupancy, isFree) places blindly.
+A relayout that only sets the annotation after a WsRelayout plan is clean, and so is a remove in a method that places nothing.
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BBad.java:3  WSP4: relayoutAll() places nodes with no collision check -- build the occupancy of every sibling first (WsRelayout, types/logic-authoring.md §Wire-sheet placement)
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BBad.java:8  WSP3: relayoutAll() moves a node by remove and add -- the remove drops every link into and out of it; move it with set("wsAnnotation", BWsAnnotation.make(p, q, w)) and keep the component (types/logic-authoring.md §Wire-sheet placement)
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BBad.java:13  WSP4: doRelayout() places nodes with no collision check -- build the occupancy of every sibling first (WsRelayout, types/logic-authoring.md §Wire-sheet placement)
+WARN  lint-ws-placement  @DIR@/Mod/src/com/x/BBad.java:19  WSP3: tidy() moves a node by remove and add -- the remove drops every link into and out of it; move it with set("wsAnnotation", BWsAnnotation.make(p, q, w)) and keep the component (types/logic-authoring.md §Wire-sheet placement)
+-- stderr --
+-- Mod/src/com/x/BBad.java --
+package com.x;
+public class BBad extends BComponent {
+  void relayoutAll(BComponent parent) {
+    BComponent[] kids = parent.getChildComponents();
+    for (BComponent k : kids) {
+      String name = k.getName();
+      int i = 0;
+      parent.remove(name);
+      parent.add(name, k);
+      k.add("wsAnnotation", BWsAnnotation.make(3, 3, 8), Flags.READONLY);
+    }
+  }
+  void doRelayout(BComponent parent) {
+    for (BComponent k : parent.getChildComponents()) {
+      k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));
+    }
+  }
+  void tidy(BComponent parent, BComponent k) {
+    parent.remove(k);
+    parent.add("kid", k);
+    k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));
+  }
+}
+-- Mod/src/com/x/BGood.java --
+package com.x;
+public class BGood extends BComponent {
+  void doRelayout(BComponent parent) {
+    WsRelayout.Plan plan = WsRelayout.plan(blocks(parent), GRID);
+    for (WsRelayout.Move m : plan.moves()) {
+      find(parent, m.name).set("wsAnnotation", BWsAnnotation.make(m.newP, m.newQ, 8));
+    }
+  }
+  void checked(BComponent parent) {
+    if (occupied(3, 3)) return;
+    parent.getChild().set("wsAnnotation", BWsAnnotation.make(3, 3, 8));
+  }
+  void unrelated(java.util.List<String> names, BComponent parent) {
+    names.remove("x");
+    parent.add("n", other);
+  }
+  void relayoutNote() {
+    // relayout: remove and add are only words here
+    String s = "parent.remove(name); parent.add(name, k)";
+  }
+}

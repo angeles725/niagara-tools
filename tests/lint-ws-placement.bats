@@ -169,3 +169,27 @@ wrap() {
   run "$WSP" --strict "$TMPDIR_T/Mod"
   [ "$status" -eq 1 ]
 }
+
+@test "WSP3: a method that sets positions and removes a node then adds it back WARNs at the remove line; a set-only move is clean" {
+  # Mutation: WSP3 -- dropping the remove( check passes a relayout that removes and re-adds a node
+  printf 'package com.x;\npublic class BSvc extends BComponent {\n  void relayout(BComponent parent, BComponent k) {\n    parent.remove(k);\n    parent.add("kid", k);\n    k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));\n  }\n}\n' > "$SRC/BSvc.java"
+  run "$WSP" "$SRC"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"BSvc.java:4  WSP3: relayout() moves a node by remove and add"* ]]
+  printf 'package com.x;\npublic class BSvc extends BComponent {\n  void move(BComponent k) {\n    k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));\n  }\n}\n' > "$SRC/BSvc.java"
+  run "$WSP" --strict "$SRC"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "WSP4: a *relayout* method that sets positions with no collision check WARNs; one that plans with WsRelayout is clean" {
+  # Mutation: WSP4 -- dropping the collision-word guard WARNs a relayout that plans with WsRelayout
+  printf 'package com.x;\npublic class BSvc extends BComponent {\n  void doRelayout(BComponent k) {\n    k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));\n  }\n}\n' > "$SRC/BSvc.java"
+  run "$WSP" "$SRC"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"BSvc.java:3  WSP4: doRelayout() places nodes with no collision check"* ]]
+  printf 'package com.x;\npublic class BSvc extends BComponent {\n  void doRelayout(BComponent k) {\n    WsRelayout.Plan p = WsRelayout.plan(b, g);\n    k.set("wsAnnotation", BWsAnnotation.make(3, 3, 8));\n  }\n}\n' > "$SRC/BSvc.java"
+  run "$WSP" --strict "$SRC"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
