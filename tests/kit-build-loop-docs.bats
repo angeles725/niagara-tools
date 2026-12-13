@@ -54,3 +54,26 @@ raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify
   [ "$status" -eq 1 ]
   grep -qF 'niagara.moduleVerificationMode' <(awk '/^## 6\. Deploy \(station\)/{f=1;next} /^## 6\.a/{f=0} f' "$KIT/BUILD-LOOP.md")
 }
+
+PLUGIN_LS='ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/com.tridium.niagara-module.gradle.plugin'
+
+@test "#1487: build-verify.md and the build.sh header carry no install -> plugin table, and say to ask the install" {
+  run grep -nE '^\| *4\.(13\.2|14|15\.3) *\| *7\.' "$KIT/build-verify.md"
+  [ "$status" -eq 1 ]
+  run grep -nE '4\.13\.2 -> 7\.3\.40|4\.15\.3 -> 7\.6\.22' "$KIT/toolbelt/build.sh"
+  [ "$status" -eq 1 ]
+  run grep -nF 'table below' "$KIT/build-verify.md"
+  [ "$status" -eq 1 ]
+  grep -qF "$PLUGIN_LS" "$KIT/build-verify.md"
+  grep -qF "$PLUGIN_LS" "$KIT/toolbelt/build.sh"
+  grep -qF 'Each install ships one plugin; ask the install' "$KIT/build-verify.md"
+}
+
+@test "#1487: the documented command lists the plugin a fixture etc/m2 ships" {
+  home="$(mktemp -d)"
+  mkdir -p "$home/etc/m2/repository/com/tridium/niagara-module/com.tridium.niagara-module.gradle.plugin/7.6.22"
+  run ls "$home"/etc/m2/repository/com/tridium/niagara-module/com.tridium.niagara-module.gradle.plugin
+  rm -rf "$home"
+  [ "$status" -eq 0 ]
+  [ "$output" = "7.6.22" ]
+}

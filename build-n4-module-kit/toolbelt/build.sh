@@ -39,7 +39,7 @@
 #                   mirror-signing WARN. No profile content is read or printed. Use it for the jar to deploy, not
 #                   for the inner loop. Excludes --compile-only (exit 2). [ev: retro client-e-dashboard-live-check Δ28]
 #   --plugin-version / $NIAGARA_PLUGIN_VERSION   forwarded as -PniagaraPluginVersion (each install ships ONE
-#                   niagara-module plugin: 4.13.2 -> 7.3.40, 4.14 -> 7.6.17, 4.15.3 -> 7.6.22); also forwarded to
+#                   niagara-module plugin; ask the install: ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/com.tridium.niagara-module.gradle.plugin); also forwarded to
 #                   preflight.sh --plugin-version so its plugin-pin check tests the version gradle will actually
 #                   use, not a drifted settings.gradle.kts default [ev: retro continuous-fan-post-defrost-delay Δ1]
 #   --ui-profile P  hmi|lan|both|unknown — the module's BUILD-STATE ui_profile, forwarded to report-module.sh
