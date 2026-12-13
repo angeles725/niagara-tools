@@ -1,0 +1,14 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/C.java:4  unescaped-name: add(name, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/C.java:4  add-in-callback: add(name, ...) in C.changed(), a changed() callback, adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/C.java --
+package com.x;
+public class C extends BComponent {
+  public void changed(Property p, Context cx) {
+    add(name, v);
+  }
+}

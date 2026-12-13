@@ -1,0 +1,36 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/B.java:4  add-in-callback: add(SlotPath.escape(name), ...) in B.changed(), a changed() callback, adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/B.java:7  add-in-callback: add(SlotPath.escape(id), ...) in B.doTick(), an action handler, adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/B.java:10  add-in-callback: add(SlotPath.escape(id), ...) in B.doRefresh(), an action handler, adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/B.java:16  add-in-callback: add(SlotPath.escape(id), ...) in B.record(), a method that onMessage() calls (a message callback), adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/B.java --
+package com.x;
+public class B extends BComponent {
+  public void changed(Property p, Context cx) {
+    add(SlotPath.escape(name), BString.make("x"));
+  }
+  public void doTick() {
+    add(SlotPath.escape(id), v, Flags.READONLY);
+  }
+  public void doRefresh(Context cx) {
+    add(SlotPath.escape(id), v, Flags.NONE, null, cx);
+  }
+  public void onMessage(String m) {
+    record(m);
+  }
+  void record(String id) {
+    add(SlotPath.escape(id), v);
+  }
+  public void doQuiet() {
+    add(SlotPath.escape(id), v, Flags.TRANSIENT);
+    add("fixed", v);
+  }
+  void unrelated() {
+    add(SlotPath.escape(id), v);
+  }
+  void arm() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+}

@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:1  unescaped-name: add(n, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/A.java --
+class A extends BComponent { void f(String n) { add(n, v); } }

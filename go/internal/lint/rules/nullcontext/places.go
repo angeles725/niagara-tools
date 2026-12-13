@@ -65,29 +65,3 @@ func params(d javasrc.Decl) (ctx, req bool) {
 	}
 	return
 }
-
-var notType = map[string]bool{"return": true, "new": true, "throw": true, "else": true, "case": true, "assert": true,
-	"yield": true, "instanceof": true, "package": true, "import": true}
-
-// declared maps each name the file declares (a field, a local, a parameter) to its type: the type's last name, or "<>"
-// for a generic or array type. A name declared twice keeps its last type.
-func declared(toks []javasrc.Token) map[string]string {
-	out := map[string]string{}
-	for k := 1; k+2 < len(toks); k++ {
-		if toks[k+1].Kind != javasrc.TokIdent || notType[toks[k+1].Text] {
-			continue
-		}
-		switch toks[k+2].Text {
-		case "=", ";", ",", ")", ":":
-		default:
-			continue
-		}
-		switch t := toks[k]; {
-		case t.Kind == javasrc.TokIdent && !notType[t.Text]:
-			out[toks[k+1].Text] = t.Text
-		case t.Text == ">" || t.Text == "]":
-			out[toks[k+1].Text] = "<>"
-		}
-	}
-	return out
-}

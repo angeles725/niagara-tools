@@ -45,6 +45,7 @@ A-clean  SKIP  lint-job-submit-in-callback  no src/
 A-clean  SKIP  lint-changed-self-write  no src/
 A-clean  SKIP  lint-status-validity  no src/
 A-clean  SKIP  lint-ord-target-context  no src/
+A-clean  SKIP  lint-dynamic-slot-store  no src/
 A-clean  SKIP  lint-service-types  no src/
 A-clean  SKIP  lint-driver-scaffold  no src/
 A-clean  SKIP  lint-subscribe-in-loop  no src/
@@ -97,6 +98,7 @@ A-deep  SKIP  lint-job-submit-in-callback  no src/
 A-deep  SKIP  lint-changed-self-write  no src/
 A-deep  SKIP  lint-status-validity  no src/
 A-deep  SKIP  lint-ord-target-context  no src/
+A-deep  SKIP  lint-dynamic-slot-store  no src/
 A-deep  SKIP  lint-service-types  no src/
 A-deep  SKIP  lint-driver-scaffold  no src/
 A-deep  SKIP  lint-subscribe-in-loop  no src/
@@ -149,6 +151,7 @@ A-env  SKIP  lint-job-submit-in-callback  no src/
 A-env  SKIP  lint-changed-self-write  no src/
 A-env  SKIP  lint-status-validity  no src/
 A-env  SKIP  lint-ord-target-context  no src/
+A-env  SKIP  lint-dynamic-slot-store  no src/
 A-env  SKIP  lint-service-types  no src/
 A-env  SKIP  lint-driver-scaffold  no src/
 A-env  SKIP  lint-subscribe-in-loop  no src/
@@ -203,6 +206,7 @@ A-fail  SKIP  lint-job-submit-in-callback  no src/
 A-fail  SKIP  lint-changed-self-write  no src/
 A-fail  SKIP  lint-status-validity  no src/
 A-fail  SKIP  lint-ord-target-context  no src/
+A-fail  SKIP  lint-dynamic-slot-store  no src/
 A-fail  SKIP  lint-service-types  no src/
 A-fail  SKIP  lint-driver-scaffold  no src/
 A-fail  SKIP  lint-subscribe-in-loop  no src/
@@ -255,6 +259,7 @@ A-none  SKIP  lint-job-submit-in-callback  no src/
 A-none  SKIP  lint-changed-self-write  no src/
 A-none  SKIP  lint-status-validity  no src/
 A-none  SKIP  lint-ord-target-context  no src/
+A-none  SKIP  lint-dynamic-slot-store  no src/
 A-none  SKIP  lint-service-types  no src/
 A-none  SKIP  lint-driver-scaffold  no src/
 A-none  SKIP  lint-subscribe-in-loop  no src/
@@ -307,6 +312,7 @@ A-toodeep  SKIP  lint-job-submit-in-callback  no src/
 A-toodeep  SKIP  lint-changed-self-write  no src/
 A-toodeep  SKIP  lint-status-validity  no src/
 A-toodeep  SKIP  lint-ord-target-context  no src/
+A-toodeep  SKIP  lint-dynamic-slot-store  no src/
 A-toodeep  SKIP  lint-service-types  no src/
 A-toodeep  SKIP  lint-driver-scaffold  no src/
 A-toodeep  SKIP  lint-subscribe-in-loop  no src/
@@ -329,7 +335,7 @@ A-toodeep  SKIP  schema-risk  no .deploy-baseline (floor check not run); create 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 309 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 315 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

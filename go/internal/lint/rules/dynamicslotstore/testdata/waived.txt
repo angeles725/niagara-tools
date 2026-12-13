@@ -1,0 +1,18 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/W.java:7  unescaped-name: add(n, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/W.java:8  unescaped-name: add(n, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/W.java --
+package com.x;
+public class W extends BComponent {
+  void a(String n) {
+    // slot-store-ok: a handful of devices, named by the operator, bounded by the licence
+    add(n, v);
+    // slot-store-ok:
+    add(n, v);
+    add(n, v); // slot-store-ok: trails code
+  }
+}
