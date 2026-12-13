@@ -1819,7 +1819,8 @@ and the Driver Manager has no Discover over all networks. What every driver shar
 database, so `n4_global_discover` (mode `inventory`, the default; `base` `station:|slot:/Drivers`,
 `max_rows`, `max_not_ok` 20, `timeout_s`) puts it in one reply (#1200). It is read-only and
 **generates no field traffic**: no discovery job, no ping, no plan, no token, nothing journaled.
-`mode=discover` is not available yet (#1201) and says so.
+`mode=discover` is refused there with a pointer: it puts traffic on the field network, so it is the
+write tool `n4_global_discover_run` (see Writing safely).
 
 - `networks`: path, name, type, `status`, `enabled`, `devices` and `points` totals and `discovery`
   `{class, reason}`: `available` (BACnet, NiagaraNetwork), `excluded_changes_the_network` (LonWorks,
@@ -2371,7 +2372,7 @@ again (nothing left); an undefined tag in an installed namespace is refused.
 
 Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
-`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, `n4_create_role`, `n4_create_user`, plus the destructive class
+`n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_global_discover_run`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, `n4_create_role`, `n4_create_user`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
 `n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces each day given and the
 whole events list, one set each; an event it is not told to add or remove is kept; `n4_rollback` restores it) and
@@ -2519,8 +2520,8 @@ minute), both slots of the SystemService (`BSystemPlatformService`, 4.14.0.162).
 stay in memory for more than an hour, and a kill or a restore from a backup in that window loses it.
 The executed reply of these tools therefore carries the fields below: `n4_create_component`, `n4_create_role`, `n4_create_user`, `n4_add_history`, `n4_add_alarm`, `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_invoke_action`, `n4_create_link`, `n4_rename_component`, `n4_reorder_slots`, `n4_register_bacnet_spyder`, `n4_remove_component`, `n4_rollback`, `n4_set_schedule`, `n4_alarm_ext_enable`, `n4_remove_history`, `n4_set_tags`.
 The other write tools do not: `n4_save_station` reports its own `persisted`, `n4_make_station_template` writes a
-file, and `n4_ack_alarm`, `n4_alarm_note`, `n4_alarm_force_clear`, `n4_discover_devices` and
-`n4_discover_points` change no component slot.
+file, and `n4_ack_alarm`, `n4_alarm_note`, `n4_alarm_force_clear`, `n4_discover_devices`, `n4_discover_points` and
+`n4_global_discover_run` change no component slot.
 
 - `persisted: false`: the tool wrote nothing to disk.
 - `persist_note`: "live now; on disk after the next station save or the auto-save in N minutes", with
@@ -2883,6 +2884,39 @@ Tool rules:
   the registered devices that did not answer under `not_answering` (only those whose instance is
   inside `low_instance..high_instance`: a device outside the range was not asked). No device is added; it is
   a write because it puts traffic on the field network. No inverse.
+- `n4_global_discover_run(networks, base?, wait_seconds?, low_instance?, high_instance?, ping_wait_seconds?)`
+  is mode discover of `n4_global_discover` (#1201): the devices that are on the wire and not in the
+  station, network by network. It is a write tool (field traffic) on the same protocol as
+  `n4_discover_devices`: `dry_run` defaults to true and returns the plan, a confirmation token and
+  `networks_plan`, which lists **every** network under `base` (default `station:|slot:/Drivers`) with
+  the action that would run, its traffic and its `status` (`will_run`, `not_selected`, `skipped`,
+  `excluded`, `inventory_only`) and the reason; nothing is sent. Execution runs only the networks
+  named in `networks` (their ORDs, in that order; no "all", no wildcard; the token is bound to that
+  list), one after the other: each discovery job ends before the next network starts, and a job that
+  does not end stops the batch. No device is added; no inverse.
+  - BACnet: the `n4_discover_devices` job (one Who-Is to the global broadcast, about 8 ReadProperty
+    per answering device); each device is `registered`, `new`, `address_differs` or `not_answering`
+    as there. The traffic note says a registered device that answers from another address has its
+    stored address rewritten (B1165): on a bus with duplicate instances a discovery can move it.
+  - NiagaraNetwork: the network's `submitStationDiscoveryJob` (up to 4 UDP `rollcall` frames to
+    `224.0.1.84` / `FF02::137`, port 1911, within 5 s). The `BLearnStation` rows (`stationName`,
+    `scheme`, `hostAddress`) are matched to the `NiagaraStation` children by station name plus host
+    address, the fox and foxs rows of one station merged into one entry: `registered`, `new`,
+    `address_differs`, and a registered station that did not announce is `not_answering`. A station
+    answers only while its FoxService `enableAnnouncement` is true.
+  - Modbus, SNMP, oBIX: no discovery exists, so the network is pinged (one driver ping per device)
+    and each registered device is `registered` or `not_answering` by its status after
+    `ping_wait_seconds` (default 5); new devices cannot be found.
+  - Any other type is inventory only, reported as "not discoverable, inventory only", never as "no
+    new devices". LonWorks and NRIO are refused at the dry run with the reason (their discovery
+    switches routers to temporary bridge and sets node flags, or assigns logical addresses and resets
+    modules): running them would need an acknowledgement per network (`acknowledge_network_changes`),
+    which this version does not implement, and no action is invoked on them under any argument.
+  - A network that is disabled or in fault is skipped with that reason; when nothing runs the reply
+    has `nothing_to_run` and no token.
+  Not yet confirmed on a live station: that `submitStationDiscoveryJob` can be invoked over BOX with an
+  admin user and its rows read (B1472-G3), the `BLearnStation` and `NiagaraStation.address` slot
+  names, and the load of a Send Global on a busy MS/TP trunk.
 - `n4_discover_points(device_ord, wait_seconds?)` runs the BACnet point discovery Workbench's
   Point Manager runs on one device (give the device or its `points` extension, a vendor
   subclass such as the Spyder's included), through the hidden `submitPointDiscoveryJob`.

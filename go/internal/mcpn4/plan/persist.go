@@ -27,7 +27,8 @@ const (
 // noPersistNote lists the write tools whose reply does not carry persisted: n4_save_station is the save
 // itself; n4_make_station_template writes a file; the alarm and discover tools change no component slot.
 var noPersistNote = map[string]bool{"n4_save_station": true, "n4_make_station_template": true, "n4_ack_alarm": true,
-	"n4_alarm_note": true, "n4_alarm_force_clear": true, "n4_discover_devices": true, "n4_discover_points": true}
+	"n4_alarm_note": true, "n4_alarm_force_clear": true, "n4_discover_devices": true, "n4_discover_points": true,
+	"n4_global_discover_run": true}
 
 // addPersistence sets persisted, persist_note and auto_save_minutes (the period, null when not known) on
 // the reply of an executed write. The write already happened: nothing here fails it.

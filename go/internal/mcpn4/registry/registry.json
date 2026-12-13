@@ -3334,7 +3334,7 @@
   },
   {
    "name": "n4_global_discover",
-   "description": "One table of the whole station, every driver (#1200). mode=inventory (the default) is read-only and puts no traffic on any field network: no discovery job, no ping, no plan, no token, nothing journaled. It returns networks (slot path, name, type, status flags, enabled, device and point totals and discovery: class available for BACnet and NiagaraNetwork, excluded_changes_the_network for LonWorks and NRIO, none for Modbus, SNMP, oBIX and any other type, each with a one-line reason), devices (network, path, name, type, status flags, enabled, fault_cause, last_ok, last_fail, last_fail_cause, point_count and address, an object keyed by what the driver has: BACnet address and instance; Modbus deviceAddress, plus ipAddress and port on Modbus TCP; Niagara station address, hostModel and version; LON neuronId, programId, nodeState and subnetNodeId; SNMP ipAddress and port; NRIO address, uid, deviceType and installedVersion; oBIX lobby; an address that could not be read, or of a type with no known address path, is null with address_note, never a guess; the built-in local device is flagged local_device and left out of every total), points (per device: total, by_flag, the not-ok points listed up to max_not_ok with not_ok_count and not_ok_truncated) and coverage (one line per network type saying what the inventory can and cannot show: a registered device that is off is shown with its health, an unregistered device is not shown; a network with no discovery is not discoverable, inventory only, never no new devices). The rows come from the queries of n4_station_health plus one select per address field and device type, so a column the station cannot resolve fails alone. A query cut at max_rows sets truncated, and the totals are then lower bounds. The address slots and BQL columns are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station (address path not verified live). mode=discover is not available yet (#1201): it puts traffic on the field network and follows the write protocol.",
+   "description": "One table of the whole station, every driver (#1200). mode=inventory (the default) is read-only and puts no traffic on any field network: no discovery job, no ping, no plan, no token, nothing journaled. It returns networks (slot path, name, type, status flags, enabled, device and point totals and discovery: class available for BACnet and NiagaraNetwork, excluded_changes_the_network for LonWorks and NRIO, none for Modbus, SNMP, oBIX and any other type, each with a one-line reason), devices (network, path, name, type, status flags, enabled, fault_cause, last_ok, last_fail, last_fail_cause, point_count and address, an object keyed by what the driver has: BACnet address and instance; Modbus deviceAddress, plus ipAddress and port on Modbus TCP; Niagara station address, hostModel and version; LON neuronId, programId, nodeState and subnetNodeId; SNMP ipAddress and port; NRIO address, uid, deviceType and installedVersion; oBIX lobby; an address that could not be read, or of a type with no known address path, is null with address_note, never a guess; the built-in local device is flagged local_device and left out of every total), points (per device: total, by_flag, the not-ok points listed up to max_not_ok with not_ok_count and not_ok_truncated) and coverage (one line per network type saying what the inventory can and cannot show: a registered device that is off is shown with its health, an unregistered device is not shown; a network with no discovery is not discoverable, inventory only, never no new devices). The rows come from the queries of n4_station_health plus one select per address field and device type, so a column the station cannot resolve fails alone. A query cut at max_rows sets truncated, and the totals are then lower bounds. The address slots and BQL columns are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station (address path not verified live). mode=discover puts traffic on the field network and follows the write protocol, so it is the write tool n4_global_discover_run (needs --allow-writes: a dry run lists every network with its traffic, then a token per list of networks); here it is refused and says so.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3345,7 +3345,7 @@
        "discover"
       ],
       "default": "inventory",
-      "description": "inventory (default): read the station database, no field traffic; discover: not available yet (#1201)"
+      "description": "inventory (default): read the station database, no field traffic; discover: refused here, it is the write tool n4_global_discover_run"
      },
      "base": {
       "type": "string",
@@ -5169,6 +5169,75 @@
     "readOnlyHint": false,
     "destructiveHint": true,
     "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
+   "name": "n4_global_discover_run",
+   "description": "Mode discover of n4_global_discover (#1201): find the devices that are on the wire and not in the station, network by network, with a traffic statement and a consent per network. It is a write tool because it puts traffic on the field networks, so it follows the protocol of n4_discover_devices exactly: dry_run defaults to true and returns the plan, a confirmation_token and networks_plan, which lists EVERY network of the station (base, default station:|slot:/Drivers) with the action that would run, its traffic and its status (will_run, not_selected, skipped, excluded or inventory_only) and the reason; nothing is sent. To execute, repeat the call with dry_run=false and that token; the token is bound to the list in networks. Only the networks named in networks run (their ORDs, in that order; there is no all and no wildcard), one after the other: each discovery job ends before the next network starts, and a job that does not end stops the batch. Per network type: BACnet runs the n4_discover_devices job (1 Who-Is to the global broadcast, about 8 ReadProperty per answering device, a registered device that answers from another address has its stored address rewritten) and marks each device registered, new, address_differs or not_answering; NiagaraNetwork runs submitStationDiscoveryJob (up to 4 UDP rollcall frames to 224.0.1.84 / FF02::137, port 1911, within 5 s) and matches the BLearnStation rows by station name plus host address, the fox and foxs rows of one station merged, a registered station that did not announce is not_answering; Modbus, SNMP and oBIX have no discovery, so the network is pinged (one driver ping per device) and each registered device is registered or not_answering by its status after the ping, new devices cannot be found; any other type is inventory only. A network with no discovery is reported as not discoverable, inventory only, never as no new devices. LonWorks and NRIO are refused at the dry run with the reason (their discovery changes the network: temporary bridge and node flags, logical addresses and resets); running them would need an acknowledgement per network (acknowledge_network_changes), which this version does not implement. A network that is disabled or in fault is skipped with that reason; when nothing runs the reply has nothing_to_run and no token. No device is added to the station database, and there is no inverse. Needs admin invoke rights. The BLearnStation and NiagaraStation slot names and the BOX invoke of submitStationDiscoveryJob are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "networks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      },
+      "description": "ORDs of the driver networks to run, e.g. station:|slot:/Drivers/BacnetNetwork; each one is a consent, there is no all"
+     },
+     "base": {
+      "type": "string",
+      "default": "station:|slot:/Drivers",
+      "description": "Station ORD whose driver networks the plan lists"
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 20,
+      "description": "BACnet networks: seconds the station waits for I-Am replies (20, as 10 missed MS/TP devices)"
+     },
+     "low_instance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4194302,
+      "default": 0,
+      "description": "BACnet networks: lowest device instance to ask for"
+     },
+     "high_instance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4194302,
+      "default": 4194302,
+      "description": "BACnet networks: highest device instance to ask for"
+     },
+     "ping_wait_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 5,
+      "description": "Modbus, SNMP and oBIX networks: seconds to wait after the pings before the status is read"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use, bound to networks)"
+     }
+    },
+    "required": [
+     "networks"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "idempotentHint": false
    },
    "needs_session": false
   }
