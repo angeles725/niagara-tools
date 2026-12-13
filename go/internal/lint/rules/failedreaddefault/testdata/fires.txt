@@ -1,0 +1,49 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-failed-read-default  @DIR@/src/A.java:5  failed-read-default: return 0.0 in a branch for s == null || s.getStatus().isFault(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:11  failed-read-default: return 0.0f in a branch for !s.getStatus().isValid(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:16  failed-read-default: return 0 in a branch for s.getStatus().isNull(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:20  failed-read-default: return 0.0 in a ternary for s == null: a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:23  failed-read-default: return 0 in a ternary for s.getStatus().isValid(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:29  failed-read-default: return 0.0 in the else branch of s.getStatus().isValid(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:33  failed-read-default: return 0d in a branch for s.getStatus().isDown() || s.getStatus().isStale() || s.getStatus().isDisabled(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  double temp(BComponent c) {
+    BStatusNumeric s = (BStatusNumeric) c.get("t");
+    if (s == null || s.getStatus().isFault()) return 0.0;
+    return s.getValue();
+  }
+  float cur(BStatusNumeric s) {
+    if (!s.getStatus().isValid()) {
+      log();
+      return 0.0f;
+    }
+    return (float) s.getValue();
+  }
+  int cnt(BStatusNumeric s) {
+    if (s.getStatus().isNull()) return 0;
+    return (int) s.getNumeric();
+  }
+  double sp(BStatusNumeric s) {
+    return s == null ? 0.0 : s.getValue();
+  }
+  double out(BStatusNumeric s) {
+    return s.getStatus().isValid() ? s.getValue() : 0;
+  }
+  double el(BStatusNumeric s) {
+    if (s.getStatus().isValid()) {
+      return s.getValue();
+    } else {
+      return 0.0;
+    }
+  }
+  double dn(BStatusNumeric s) {
+    if (s.getStatus().isDown() || s.getStatus().isStale() || s.getStatus().isDisabled()) return 0d;
+    return s.getOut().getValue();
+  }
+}

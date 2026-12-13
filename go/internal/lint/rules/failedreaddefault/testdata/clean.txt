@@ -1,0 +1,45 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+package com.x;
+import java.util.List;
+class A {
+  double a(BStatusNumeric s) {
+    if (s == null || s.getStatus().isFault()) return Double.NaN;
+    return s.getValue();
+  }
+  double sum(List<Double> xs) {
+    if (xs.isEmpty()) return 0.0;
+    double t = 0;
+    for (double x : xs) t += x;
+    return t;
+  }
+  double size(Foo x) {
+    if (x == null) return 0.0;
+    return x.size();
+  }
+  boolean flag(BStatusNumeric s) {
+    if (s == null) return false;
+    return s.getValue() > 0;
+  }
+  double one(BStatusNumeric s) {
+    if (s == null) return 1.0;
+    return s.getValue();
+  }
+  double ok(BStatusNumeric s) {
+    if (s.getStatus().isValid()) return s.getValue();
+    return s.getValue() * 0.0 + 1.0;
+  }
+  double ten(BStatusNumeric s) {
+    if (s == null) return 10.0;
+    return s.getValue() > 0 ? s.getValue() : 100;
+  }
+  double text(BStatusNumeric s) {
+    String m = "if (s == null) return 0.0;";
+    // if (s == null) return 0.0;
+    return s.getValue();
+  }
+}
