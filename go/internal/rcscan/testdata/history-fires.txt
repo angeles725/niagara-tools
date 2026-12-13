@@ -1,0 +1,24 @@
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  rc-scan  rc/index.html:4  history-no-refresh: a history query with no timer, visibilitychange or document.hidden anywhere in the file -- a chart queried once on open goes stale while the view stays open; re-query it on a timer (30 s) only while the view is open and the tab is visible (types/dashboard.md Open detail view)
+WARN  rc-scan  rc/js/pages/chart.js:2  history-no-refresh: a history query with no timer, visibilitychange or document.hidden anywhere in the file -- a chart queried once on open goes stale while the view stays open; re-query it on a timer (30 s) only while the view is open and the tab is visible (types/dashboard.md Open detail view)
+WARN  rc-scan  rc/js/pages/plain.js:1  history-no-refresh: a history query with no timer, visibilitychange or document.hidden anywhere in the file -- a chart queried once on open goes stale while the view stays open; re-query it on a timer (30 s) only while the view is open and the tab is visible (types/dashboard.md Open detail view)
+-- stderr --
+-- rc/index.html --
+<html>
+<script>
+async function show(id) {
+  const r = await fetchT("/api/history?id=" + id + "&range=24h");
+  draw(await r.json());
+}
+</script>
+</html>
+-- rc/js/pages/chart.js --
+async function open(id) {
+  const rows = await api.getHistory(id, "24h");
+  draw(rows);
+}
+-- rc/js/pages/plain.js --
+const rows = await fetch(`/api/History/${id}`, { signal: ctl.signal });

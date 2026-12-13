@@ -1,0 +1,33 @@
+-- args --
+@DIR@
+--strict
+-- want --
+exit 0
+-- stderr --
+-- rc/js/pages/timer.js --
+async function open(id) {
+  draw(await api.getHistory(id, "24h"));
+  setInterval(() => api.getHistory(id, "24h").then(draw), 30000);
+}
+-- rc/js/pages/visible.js --
+async function open(id) {
+  draw(await queryHistory(id));
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) open(cur); });
+-- rc/js/pages/hidden.js --
+const go = () => { if (document.hidden) return; return loadHistory(cur); };
+-- rc/js/services/api.js --
+export const getHistory = (id, range) => fetchT("/api/history?id=" + id + "&range=" + range);
+-- rc/js/pages/decl.js --
+function loadHistory(id) { return fetchT("/api/x"); }
+const o = {
+  getHistory(id) { return 1; },
+};
+class C { queryHistory(id) { return 2; } }
+-- rc/js/pages/nav.js --
+window.history.back();
+history.pushState(null, "", u);
+const s = "see /api/history for it";
+// await loadHistory(id);
+-- rc/js/pages/waived.js --
+const rows = await loadHistory(id); // rc-scan: allow history-no-refresh

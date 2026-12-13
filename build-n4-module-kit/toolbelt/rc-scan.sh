@@ -95,6 +95,15 @@
 #                            `<!-- rc-scan: allow static-url-nover <reason> -->`, `/* ... */` or `// ...`; a marker
 #                            with no reason waives nothing. lint-servlet cache-nofinger reads the same references
 #                            (go/internal/rcscan Unfingerprinted). [ev: issue #1035]
+#   history-no-refresh WARN  a history query (a fetch( or fetchT( whose URL names history, or a call of a function or method named
+#                            *History*: getHistory(, queryHistory(, api.history(; a declaration is no call) in a file with no
+#                            setInterval, setTimeout, visibilitychange or `hidden` anywhere in its JavaScript. A chart queried once
+#                            on open goes stale while the view stays open: the open view re-queries on a timer (30 s), only while
+#                            it is open and the tab is visible (types/dashboard.md Open detail view). One row per file, at its first
+#                            query. Advisory: WARN under every mode, --strict included. A js/services/ file, rc/vendor, rc/ext and
+#                            *.min.js are not read (the view that calls a service is judged where it calls); a timer in another
+#                            file than the query hides the row. Waive on the query line: `rc-scan: allow history-no-refresh`.
+#                            [ev: issue #1356]
 #   Module map modes: the mode is read with lint.ModuleMode from the nearest <module-root>/MODULE-MAP.md above
 #   <artifact-dir> (types/structure.md § Module map). With no map neither check runs, so a map-less module's
 #   rows are unchanged; `modularity: legacy` WARNs them (FAIL under --strict), `modularity: strict` FAILs them.
@@ -120,6 +129,7 @@
 #   Row format:  FAIL|WARN  rc-scan  <file>:<line>  <check-id>: <reason>
 #   Exits:       0  no FAIL (WARN-only is still 0) · 1  any FAIL · 3  usage/env (K20)
 #
+# Mutation: RC43 -- dropping the history-no-refresh pass loses the row for a chart queried once on open
 # Mutation: RC11 -- drop the browser-floor CSS token rule so the floor fixture rows vanish
 # Mutation: RC13 -- ignore --profile so hmi stays WARN and exit 1 -> 0
 # Mutation: RC16 -- drop the .disabled assignment rule so the gated config.js row vanishes

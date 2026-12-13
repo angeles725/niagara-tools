@@ -41,9 +41,9 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   for w in 'null by design' 'hidden' 'unlinked slot'; do has "$w"; done
 }
 
-@test "OV5 #1356: the guide cites the issue and says no lint reads the refresh rule yet" {
+@test "OV5 #1356: the guide cites the issue and names the rc-scan history-no-refresh check" {
   section '### Open detail view'
-  for w in 'issue #1356' 'No lint'; do has "$w"; done
+  for w in 'issue #1356' 'history-no-refresh' 'rc-scan.sh'; do has "$w"; done
 }
 
 @test "OV6 #1356: the poll-loop section and the poll scope rule of frontend-standard are still stated" {

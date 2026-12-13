@@ -1,0 +1,9 @@
+-- args --
+@DIR@
+--strict
+-- want --
+exit 0
+WARN  rc-scan  rc/js/pages/chart.js:1  history-no-refresh: a history query with no timer, visibilitychange or document.hidden anywhere in the file -- a chart queried once on open goes stale while the view stays open; re-query it on a timer (30 s) only while the view is open and the tab is visible (types/dashboard.md Open detail view)
+-- stderr --
+-- rc/js/pages/chart.js --
+draw(await api.getHistory(id, "24h"));
