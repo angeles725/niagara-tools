@@ -48,6 +48,28 @@ Seed pointers for the surface not yet proven; the sections below are proven from
   `niagara-help/devguide-clean/execution.txt:30,32,64-66` (timers and links as the execution flow);
   `niagara-help/bajadoc/javax/baja/sys/Clock.html:337` ("ticks are independent of changes to system time").
   `[ev: issue #1252]` `[ev: corpus B1482 §1482.2, §1482.5]`
+- **Clock step and boot date: five items to answer for a component that reads the time** `[ev: issue #1288]`. Each names
+  the check that backs it; the re-arm test recipe is `types/moduleTest.md` § Recipe — test a clock step.
+  (a) **Elapsed time comes from `Clock.ticks()`; a wall read is for a stamp or a display.** `SlidingWindowDemandCalc`
+  stores `long thisCountChangeTicks = Clock.millis()`, a wall-clock read under the name of a tick count, and takes a
+  pulse period from the difference: a step forward of 1 h gives one 3600 s period read as a slow rate, a step back a
+  negative period read as a fast rate (`BSlidingWindowDemandCalc.java:917-929`; the effect is `[INFER]`). Check:
+  `lint-timers` `wall-elapsed`. `[ev: corpus B1482 §1482.5]` `[ev: code BSlidingWindowDemandCalc.java:917-929]`
+  (b) **A deadline stored as wall time is re-checked at `started()` and capped before it becomes a timer.** A timed
+  override stores its expiry as wall time and re-arms from it at `started()`; from a 1970 boot the difference is about
+  56 years (`WritableSupport.java:75-94`, `:225-243`; the effect is `[INFER]`, gap B1482-G4). Check: design review.
+  `[ev: corpus B1482 §1482.7]` `[ev: code WritableSupport.java:75-94]`
+  (c) **Every absolute ticket is cancelled and re-armed in `clockChanged`, and the override is cheap and does not throw.**
+  The engine calls it for a step of 1 s or more only, and a throwing override is logged SEVERE and swallowed
+  (`EngineUtil.java:145-150`). Check: `lint-timers` `wall-clock-timer`, and the test recipe above.
+  `[ev: code EngineUtil.java:145-150]` `[ev: corpus B1482 §1482.4]`
+  (d) **A history extension of the module expects the drop of a step back and is not "fixed" by clearing it.** After a
+  step back an interval history extension drops its records for the step plus half an interval, shows a fault with a
+  text and recovers by itself (`BHistoryExt.java:726-746`). Check: design review. `[ev: corpus B1482 §1482.3]`
+  (e) **A purge by age from a wall stamp is an operator action or a monotone count.** A wall-clock age that removes
+  persisted state turns a boot with a wrong date into a purge. Check: `lint-timers` `wall-clock-age-purge`.
+  `[ev: corpus B1482 §1482.5]` What the component does when the date is wrong at start is a design question too: a boot
+  before NTP reads the wrong date, and every stamp it writes then is wrong until the clock is set.
 - **A sensor-fault control posture is an operator config slot, not a baked constant:** expose hold-last / force-cool / force-off as a `SUMMARY|OPERATOR` slot defaulting to the current behavior, so hardening never silently changes control on a live plant. [ev: retro coldroompan-rt-hardening #4] **Carve-out:** "default to current behavior" applies to a change on an ALREADY-COMMISSIONED path only; a brand-NEW safety/startup slot has no operator setting to protect and must default to the SAFE posture (sentinel `0 = AUTO`) — safety wins, and you flag the behavior change in the retro + version note. [ev: retro soft-start-staggered-startup · L15]
 - **Alarm-limit slots the control does not read are correct by design — alarms NOTIFY, they never STOP control:** do not wire `roomHighAlarmLimit` / `evapHighAlarmLimit` / … into the control decision; they belong to the facade/alarm source, not the control path. [ev: bitácora coldroompan-rt-hardening §4 row C]
 - → **When an ML model proposes a setpoint or stage command, the same doctrine applies:** wrap the proposal in the PROPOSE-VALIDATE gate (range clamp, rate-of-change limit, anti-short-cycle, HOA-OFF lockout, fallback-on-NaN) before it reaches the control core. The model is an input to the control system, never a bypass of its protection layers. See `types/ml-libraries.md` for the full safety architecture and the library selection map.

@@ -215,6 +215,70 @@ public void ngTestLinkCheck2() {
 
 ---
 
+## Recipe — test a clock step (`clockChanged`)
+
+There is no deterministic test clock, so a re-arm bug is found in the field after an NTP step, or not at all. A station
+test can still test the re-arm code, because `clockChanged(BRelTime shift)` is a public method of `BComponent` (`throws
+Exception`, empty by default): call it on the mounted component directly, with `BRelTime.makeHours(1)` and then
+`makeHours(-1)`. `[ev: issue #1288]` `[ev: corpus B1482 §1482.4]`
+
+What it proves, and what it does not. It proves the component's own re-arm code: after a step the ticket it holds is a
+new one, is not expired, and its next fire time is after the station's now. It does not prove the engine's detection of
+a step or the 1 s threshold under which `clockChanged` is not called at all (`EngineUtil.java:145-150`); those belong to
+the platform. A throwing override is logged SEVERE and swallowed there, so an exception the test sees is never what the
+station would show: keep the override cheap and make it not throw. `[ev: code EngineUtil.java:145-150]`
+
+`Clock.Ticket` has no accessor for its target time, so the component keeps the time it armed for and exposes two
+package-private accessors for the test: the smallest accessor that serves the assertions. The test never reads a
+private field by reflection.
+
+```java
+// The component under test: arms one absolute ticket and realigns it when the clock steps.
+public class BDailyJob extends BComponent
+{
+  @Override public void started() throws Exception { super.started(); arm(); }
+  @Override public void stopped() throws Exception { cancel(); super.stopped(); }
+  @Override public void clockChanged(BRelTime shift) throws Exception { arm(); }   // the override under test
+  public void doFire() { arm(); }
+
+  private void arm()
+  {
+    cancel();
+    nextFire = Clock.time().add(BRelTime.makeHours(24));
+    ticket = Clock.schedule(this, nextFire, fire, null);
+  }
+  private void cancel() { if (ticket != null) ticket.cancel(); }
+
+  Clock.Ticket ticket() { return ticket; }     // for the test: the ticket the component holds
+  BAbsTime nextFire() { return nextFire; }     // for the test: the time it was armed for
+  private Clock.Ticket ticket;
+  private BAbsTime nextFire;
+}
+
+// In the station test (B<Mod>StationTestBase, mount() from the scaffold):
+@Test
+public void clockStepReArmsTheTicket() throws Exception
+{
+  BDailyJob job = mount("job", new BDailyJob());
+  for (int hours : new int[] { 1, -1 })
+  {
+    Clock.Ticket before = job.ticket();
+    job.clockChanged(BRelTime.makeHours(hours));
+    Assert.assertNotSame(job.ticket(), before, "a step of " + hours + " h must give a new ticket");
+    Assert.assertFalse(job.ticket().isExpired(), "the new ticket must not be expired");
+    Assert.assertTrue(job.nextFire().getMillis() > Clock.millis(), "the next fire time must be after now");
+  }
+}
+```
+
+The same class without the `clockChanged` override fails the first assertion at the first step: the ticket it holds is
+the old one, so `assertNotSame` fails, and an old ticket armed for a wall time the step moved is the field bug. The
+class with the override passes. Run it with the station tests of the module (§ Checklist below). This recipe is text:
+the example was not compiled or run against a station here, and a lint reads the same shape without a station
+(`toolbelt/lint-timers.sh`, `wall-clock-timer`, `types/logic.md` § clock step and boot date).
+
+---
+
 ## Checklist before adding a moduleTest
 
 A scaffolded module already has one. `toolbelt/scaffold-module.sh --type logic|dashboard` emits the station test
