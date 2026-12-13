@@ -13,7 +13,7 @@ import (
 // /<station>/AuditHistory, every filter value checked before any request.
 
 // auditFields name the audit record columns by position (a localized station translates headers).
-var auditFields = []string{"timestamp", "operation", "target", "slot", "old_value", "value", "user"}
+var auditFields = bql.AuditRecordFields
 
 // Defaults of n4_read_audit (the registry schema caps limit at 1000).
 const (
