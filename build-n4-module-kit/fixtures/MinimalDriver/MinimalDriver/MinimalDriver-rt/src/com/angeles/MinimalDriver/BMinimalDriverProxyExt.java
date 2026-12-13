@@ -121,6 +121,11 @@ public class BMinimalDriverProxyExt
   /**
    * Engine thread: validate, post the send to the network's worker and return true (pending); the
    * worker calls writeOk or writeFail. A value that cannot be sent fails at once and returns false.
+   *
+   * <p>Not called at start: the first write comes 5 s plus one tuning pass after steady state, and with Write On
+   * Start false a value computed during start is never sent (types/driver-authoring.md § 4). A driver that keeps
+   * its outputs as an image in memory and sends the whole image seeds it from the device or marks each channel
+   * unknown, never zero.</p>
    */
   @Override
   public boolean write(Context cx)

@@ -1,0 +1,43 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BMarked.java --
+package com.x;
+
+public class BMarked extends BComponent
+{
+  private int[] image = new int[16];
+  private boolean[] written = new boolean[16];
+
+  public void doFlush(Context cx)
+  {
+    for (int i = 0; i < 16; i++)
+    {
+      if (written[i]) link.write(i, image[i]);
+    }
+  }
+  void started() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(1), flush, null); }
+}
+-- src/com/x/BSeeded.java --
+package com.x;
+
+public class BSeeded extends BComponent
+{
+  private int[] image = new int[16];
+  private byte[] outs = new byte[4];
+
+  public void started()
+  {
+    image = link.readAll();
+    Arrays.fill(outs, (byte) -1);
+    Clock.schedulePeriodically(this, BRelTime.makeSeconds(1), flush, null);
+  }
+
+  public void doFlush(Context cx)
+  {
+    link.write(image);
+    link.write(outs);
+  }
+}

@@ -1,0 +1,29 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BClean.java --
+package com.x;
+
+public class BClean extends BComponent
+{
+  private int[] unset;
+  private static final byte[] HEADER = {1, 2, 3};
+  private int[] image = new int[16];
+  private int count = 0;
+  private int outBits = 0;
+
+  public void started() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(1), flush, null); }
+
+  public void doFlush(Context cx)
+  {
+    link.write(HEADER);
+    link.write(unset);
+    log(image);
+    link.write(count);
+    show(outBits);
+  }
+
+  public void flushNow() { link.write(image); }
+}

@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-output-image-default  @DIR@/src/com/x/BWaived.java:8  output-image-default: field b is initialised to a constant and sent whole at line 14, from a ticket handler (Clock.schedulePeriodically names flush), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+WARN  lint-output-image-default  @DIR@/src/com/x/BWaived.java:9  output-image-default: field c is initialised to a constant and sent whole at line 15, from a ticket handler (Clock.schedulePeriodically names flush), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+-- stderr --
+-- src/com/x/BWaived.java --
+package com.x;
+
+public class BWaived extends BComponent
+{
+  // output-image-ok: a zero image is the device's own power-up state and the first scan writes every channel
+  private int[] a = new int[16];
+  // output-image-ok:
+  private int[] b = new int[16];
+  private int[] c = new int[16]; // output-image-ok: trails code
+
+  public void doFlush(Context cx)
+  {
+    link.write(a);
+    link.write(b);
+    link.write(c);
+  }
+  void started() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(1), flush, null); }
+}

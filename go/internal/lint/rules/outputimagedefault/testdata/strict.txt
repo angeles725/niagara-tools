@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-output-image-default  @DIR@/src/A.java:1  output-image-default: field image is initialised to a constant and sent whole at line 1, from a ticket handler (Clock.schedulePeriodically names flush), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+-- stderr --
+-- src/A.java --
+class A extends BComponent { int[] image = new int[4]; public void doFlush(Context cx) { link.write(image); } void s() { Clock.schedulePeriodically(this, t, flush, null); } }

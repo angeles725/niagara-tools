@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-output-image-default  @DIR@/src/com/x/BBits.java:5  output-image-default: field coilImage is initialised to a constant and sent whole at line 10, from a ticket handler (Clock.scheduleAtFixedRate names tick), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+-- stderr --
+-- src/com/x/BBits.java --
+package com.x;
+
+public class BBits extends BComponent
+{
+  private long coilImage = 0L;
+  private int total = 0;
+
+  public void doTick(Context cx)
+  {
+    write(coilImage);
+    write(total);
+  }
+  void started() { Clock.scheduleAtFixedRate(this, BRelTime.makeSeconds(1), tick, null); }
+}
