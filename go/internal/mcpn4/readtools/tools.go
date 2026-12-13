@@ -137,6 +137,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_health_diff"] = t.HealthDiff
 	s.Handlers["n4_hvac_faults"] = t.HvacFaults
 	s.Handlers["n4_point_tuning_state"] = t.PointTuningState
+	s.Handlers["n4_poll_diagnostics"] = t.PollDiagnostics
 }
 
 func toolError(format string, a ...any) error {

@@ -1753,6 +1753,36 @@ Not yet confirmed on a live station: the SystemService slot names, the spy page 
 ticks, `util/JMX Info`, the engine manager and metrics pages) and the printed numbers are read from
 the 4.14.0.162 sources and fixtures; the fake station is all that ran. Not in the snapshot yet: the
 poll statistics and the filesystem figures.
+### Poll counters per driver network
+
+`n4_poll_diagnostics(network=None, window_s=0, limit=50, timeout_s=60)` (#1280) reads, per driver network, the numbers
+only the spy pages hold (rows 22, 25 and 26 above). It is read-only: no plan, no token, nothing journaled. One query
+(`select slotPath, type from driver:DeviceNetwork`) lists the networks, then at most three spy GETs per network, only for the
+networks asked (`network`, an ORD or slot path; omit it for all). Each network has:
+
+- `scan`: `scan_frequency`, `scan_count`, `last_scan_duration` and `proxy_point_count` as the `tuningPolicies` page prints them
+  (the two durations stay text, since the unit is part of the print). No warning here: the cycle time against the rate is the
+  `poll` section of `n4_station_health` (#1188).
+- `counters` (a basic or Modbus network, from the network page): each message counter by the name the page prints
+  (`Total Sent Messages`, `Total Failed Messages (timeouts)`, the rates, and for Modbus the CRC, LRC, transaction-id and
+  partial-receive counters), a number or `null`. They are cumulative since the last restart. `devices` has one entry per
+  row of the "Device Transaction Info" table with `no_response`, `crc` and `lrc` taken from the headers that say so and
+  every cell by its header under `cells`.
+- `failing_pingables` from the `monitor` page: `{pingable, consecutive_ping_fails, status}`. The page prints that table
+  only while some pingable fails, so a page without it gives an empty list and a note.
+- `not_checked`: an item whose page the station refused, with the reason (a 403 says spy pages need a super user); the
+  other items are unchanged. `NaN` and `Infinity` are `null`; a disabled network prints no counters, so they are `null` with a
+  note, never 0.
+
+With `window_s` above 0 (at most 45) the network pages are read twice, `window_s` seconds apart, and `counters_delta` and
+`devices_delta` are the difference. **Not in this version:** the BACnet poll service page (poll lists per bucket, `splitCount`,
+the repack interval, the entries per list) and the BACnet device pages (`pollTimeouts`, `isPolling`): they sit under a port
+slot of `bacnetComm/network` whose name was not seen on a station, so a BACnet network gets `scan` and `failing_pingables` and
+`not_checked.bacnet_poll_lists` says so. **Live check not done:** only the scan numbers, the empty Device Transaction Info
+table and the monitor page were captured (lab, 4.14.0.162, 2026-11-30); the counter row names and the table headers are written
+from the code's printing and must be confirmed on a station with a running Modbus network, and a BACnet poll service page and
+device page fetched once on a station that has one.
+
 ### One proxy point's tuning state
 
 `n4_point_tuning_state(point, timeout_s=60)` (#1281) answers "is this output going to the field, and when did it last

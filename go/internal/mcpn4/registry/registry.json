@@ -3229,6 +3229,46 @@
    "needs_session": true
   },
   {
+   "name": "n4_poll_diagnostics",
+   "description": "Read, per driver network, the counters only the spy pages hold, read-only (#1280): no plan, no token, nothing journaled; one query lists the driver networks (select slotPath, type from driver:DeviceNetwork), then at most three spy GETs per network asked. Per network: scan {scan_frequency, scan_count, last_scan_duration, proxy_point_count} as printed by the tuningPolicies page (no warning: the cycle time against the rate is n4_station_health's poll section); counters, the message counters of a basic or Modbus network page (Total Sent Messages, Total Failed Messages (timeouts), the rates, and for Modbus the CRC, LRC, transaction-id and partial-receive counters), each by the name the page prints, a number or null; devices, the rows of the Device Transaction Info table by device with each header's cell and no_response, crc and lrc where a header says so; failing_pingables from the monitor page [{pingable, consecutive_ping_fails, status}] (the page prints the table only while some fail: without it the list is empty, with a note). Counters are cumulative since the last restart. With window_s above 0 (at most 45) the network pages are read twice, window_s seconds apart, and counters_delta and devices_delta are the difference. A cell the page does not print is null, NaN and Infinity are null, and a disabled network prints no counters: they are null with a note, never 0. A page the station refuses leaves that item null with the reason in not_checked (a 403 says spy pages need a super user) and the rest unchanged. BACnet networks get scan and failing_pingables only: the poll service page (poll lists per bucket, splitCount, repack interval) and the device pages (pollTimeouts) are not read in this version, and not_checked.bacnet_poll_lists says so. Reply also has window_s, requests and note. Fake station only: the counter and table header names are written from the code's printing, not captured on a station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "description": "One driver network: an ORD or slot path such as station:|slot:/Drivers/ModbusNet; omit for every driver network"
+     },
+     "window_s": {
+      "type": "integer",
+      "description": "Read the network pages twice this many seconds apart and return the difference (0: one read)",
+      "minimum": 0,
+      "maximum": 45,
+      "default": 0
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Most devices and failing pingables listed per network",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 50
+     },
+     "timeout_s": {
+      "type": "integer",
+      "description": "HTTP timeout per page, seconds",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
+  },
+  {
    "name": "n4_health_snapshot",
    "description": "Store the numbers the health reads give under a name, to compare with a later snapshot by n4_health_diff before and after a module install or week over week (#1196). Read-only toward the station: no plan, no token, nothing journaled as a write. It reads the SystemService slots (system), the Global Capacity table (capacity), and with platform=true the platform section (heap, cpu, memory, threads, pools, history database; no CPU sampling) and with engine=true the engine's scan, interscan and queue figures (the same reads as n4_station_health), plus the station's uptime from spy sysInfo. Only numbers are kept, each under a dotted key such as engine.scan.average_ms or capacity.Points.used; lists are kept only for items with a name or type; a value the station did not give is absent, never 0, and a section that could not be read is listed in not_read. The file is <state-dir>/snapshots/<name>.json (0600, never overwritten: a taken name is refused), beside the behaviour snapshots. The reply gives name, station, taken_at, station_time, uptime_s (null with uptime_note when not read), values, sections (numbers per section), not_read and file. No threshold or verdict. Station-specific slot names and page layouts are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
    "inputSchema": {
