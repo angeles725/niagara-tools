@@ -1,11 +1,9 @@
 package readtools
 
 import (
-	"os"
 	"regexp"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
 )
 
 // snapshotFormat names the layout of a behaviour snapshot file.
@@ -36,34 +34,14 @@ func (s *snapshot) json() *pyjson.Object {
 
 // saveSnapshot writes s as a new 0600 file (never over an existing one) and returns its path.
 func (t *Tools) saveSnapshot(s *snapshot) (string, error) {
-	path, err := t.outputPath(s.name+".json", snapshotSubdir, snapshotFile, "(the snapshot name) ")
-	if err != nil {
-		return "", err
-	}
-	data, err := pyjson.Marshal(s.json(), pyjson.Options{})
-	if err != nil {
-		return "", err
-	}
-	if err := writePrivate(path, func(f *os.File) error { _, err := f.Write(data); return err }); err != nil {
-		return "", writeFailed(path, err)
-	}
-	return path, nil
+	return t.saveSnapshotFile(s.name, s.json())
 }
 
 // loadSnapshot reads the snapshot called name; a missing or foreign file is a ToolError.
 func (t *Tools) loadSnapshot(name string) (*snapshot, error) {
-	if !snapshotName.MatchString(name) {
-		return nil, toolError("snapshot name must be letters, digits, '_' or '-' (up to 80), got %s", pyjson.StrRepr(name))
-	}
-	path := safety.Join(t.stateDir(), snapshotSubdir, name+".json")
-	data, err := os.ReadFile(path)
+	o, err := t.loadSnapshotFile(name, snapshotFormat, "n4_behavior_snapshot")
 	if err != nil {
-		return nil, toolError("no snapshot %s (%s): take it first with n4_behavior_snapshot", pyjson.StrRepr(name), path)
-	}
-	v, err := pyjson.Unmarshal(data)
-	o, ok := v.(*pyjson.Object)
-	if err != nil || !ok || lookup(o, "format") != snapshotFormat {
-		return nil, toolError("%s is not a %s file", path, snapshotFormat)
+		return nil, err
 	}
 	s := &snapshot{name: name, truncated: lookup(o, "truncated") == true}
 	s.station, _ = lookup(o, "station").(string)

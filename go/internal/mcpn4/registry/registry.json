@@ -2838,6 +2838,70 @@
     "openWorldHint": false
    },
    "needs_session": true
+  },
+  {
+   "name": "n4_health_snapshot",
+   "description": "Store the numbers the health reads give under a name, to compare with a later snapshot by n4_health_diff before and after a module install or week over week (#1196). Read-only toward the station: no plan, no token, nothing journaled as a write. It reads the SystemService slots (system), the Global Capacity table (capacity), and with platform=true the platform section (heap, cpu, memory, threads, pools, history database; no CPU sampling) and with engine=true the engine's scan, interscan and queue figures (the same reads as n4_station_health), plus the station's uptime from spy sysInfo. Only numbers are kept, each under a dotted key such as engine.scan.average_ms or capacity.Points.used; lists are kept only for items with a name or type; a value the station did not give is absent, never 0, and a section that could not be read is listed in not_read. The file is <state-dir>/snapshots/<name>.json (0600, never overwritten: a taken name is refused), beside the behaviour snapshots. The reply gives name, station, taken_at, station_time, uptime_s (null with uptime_note when not read), values, sections (numbers per section), not_read and file. No threshold or verdict. Station-specific slot names and page layouts are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Snapshot name: letters, digits, '_' or '-', up to 80 (e.g. before_install_2026_12_12)"
+     },
+     "platform": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also read the platform section (heap, cpu, memory, threads, pools, history database)"
+     },
+     "engine": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also read the engine manager's scan, interscan and queue figures"
+     },
+     "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60,
+      "description": "Station read timeout in seconds"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
+  },
+  {
+   "name": "n4_health_diff",
+   "description": "Compare two health snapshots taken with n4_health_snapshot and return only the numbers that changed, each with before, after, difference and cumulative (true for a counter that only grows until a restart: scan count, thread and hog totals, capacity used). station_restarted is true when the uptime went down between the two snapshots (cumulative values then start again, and restart_note says so), false when it did not, and null with a note when either uptime was not read. A number present in one snapshot and absent in the other is listed in not_read with the side that has it, never as a change to zero. It reports numbers, never a verdict: no source gives a threshold, so judge them against the same station at an earlier time. Read-only; reads two files in <state-dir>/snapshots/ and does not contact the station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "before": {
+      "type": "string",
+      "description": "Name of the earlier health snapshot"
+     },
+     "after": {
+      "type": "string",
+      "description": "Name of the later health snapshot"
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": false
   }
  ],
  "write_tools": [

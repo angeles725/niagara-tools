@@ -133,6 +133,8 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_totalizer_audit"] = t.TotalizerAudit
 	s.Handlers["n4_history_import_audit"] = t.HistoryImportAudit
 	s.Handlers["n4_restart_readiness"] = t.RestartReadiness
+	s.Handlers["n4_health_snapshot"] = t.HealthSnapshot
+	s.Handlers["n4_health_diff"] = t.HealthDiff
 }
 
 func toolError(format string, a ...any) error {
