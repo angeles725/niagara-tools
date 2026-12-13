@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-changed-self-write  @DIR@/src/B.java:5  B.changed() branch for setpoint writes setpoint through fix() -> setSetpoint() with no comparison against getSetpoint() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/B.java:11  B.changed() branch for hi writes hi through fixHi() -> setHi() with no comparison against getHi() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+-- stderr --
+-- src/B.java --
+package com.x;
+public class B extends BComponent {
+  public void changed(Property p, Context cx) {
+    if (p == setpoint) {
+      fix();
+    }
+    if (p == limit) {
+      fixLimit();
+    }
+    if (p == hi) {
+      this.fixHi();
+    }
+  }
+  void fix() { setSetpoint(clamp(getSetpoint())); }
+  void fixLimit() {
+    double c = clamp(getLimit());
+    if (c != getLimit()) setLimit(c);
+  }
+  void fixHi() { setHi(1); }
+}

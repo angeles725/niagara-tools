@@ -1,0 +1,20 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-changed-self-write  @DIR@/src/C.java:5  C.changed() branch for a writes b through setB() with no comparison against getB() before it; the branch for b writes a back: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/C.java:7  C.changed() branch for b writes a through setA() with no comparison against getA() before it; the branch for a writes b back: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+-- stderr --
+-- src/C.java --
+package com.x;
+public class C extends BComponent {
+  public void changed(Property p, Context cx) {
+    if (p == a) {
+      setB(getA() * 2);
+    } else if (p == b) {
+      setA(getB() / 2);
+    } else if (p == c) {
+      setA(7);
+    }
+  }
+}

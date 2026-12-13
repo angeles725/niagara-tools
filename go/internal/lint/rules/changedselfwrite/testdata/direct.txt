@@ -1,0 +1,38 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-changed-self-write  @DIR@/src/A.java:5  A.changed() branch for setpoint writes setpoint through setSetpoint() with no comparison against getSetpoint() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/A.java:8  A.changed() branch for limit writes limit through set(limit, ...) with no comparison against getLimit() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/A.java:10  A.changed() branch for hi writes hi through setHi() with no comparison against getHi() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public void changed(Property p, Context cx) {
+    if (p == setpoint) {
+      setSetpoint(clamp(getSetpoint()));
+    }
+    if (p.equals(limit)) {
+      set(limit, BDouble.make(1));
+    }
+    if (hi.equals(p)) setHi(2);
+    if (p == setpoint) {
+      double c = clamp(getSetpoint());
+      if (c != getSetpoint()) setSetpoint(c);
+    }
+    if (p == limit) {
+      BDouble n = BDouble.make(clamp(getLimit()));
+      if (!n.equals(get(limit))) set(limit, n);
+    }
+    if (p == hi) {
+      if (Math.abs(getHi() - 3) > 0.5) setHi(3);
+    }
+    if (p == lo) {
+      setHi(5);
+      other.setLo(5);
+      this.other.setLo(6);
+    }
+    if (p == setpoint) other.setSetpoint(1);
+  }
+}

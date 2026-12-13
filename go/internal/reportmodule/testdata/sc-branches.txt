@@ -43,6 +43,7 @@ A-dup  SKIP  lint-edge-seed  no src/
 A-dup  SKIP  lint-poll-no-ping  no src/
 A-dup  SKIP  lint-code-link-check  no src/
 A-dup  SKIP  lint-job-submit-in-callback  no src/
+A-dup  SKIP  lint-changed-self-write  no src/
 A-dup  SKIP  lint-service-types  no src/
 A-dup  SKIP  lint-driver-scaffold  no src/
 A-dup  SKIP  lint-subscribe-in-loop  no src/
@@ -92,6 +93,7 @@ A-env  SKIP  lint-edge-seed  no src/
 A-env  SKIP  lint-poll-no-ping  no src/
 A-env  SKIP  lint-code-link-check  no src/
 A-env  SKIP  lint-job-submit-in-callback  no src/
+A-env  SKIP  lint-changed-self-write  no src/
 A-env  SKIP  lint-service-types  no src/
 A-env  SKIP  lint-driver-scaffold  no src/
 A-env  SKIP  lint-subscribe-in-loop  no src/
@@ -143,6 +145,7 @@ A-facade  SKIP  lint-edge-seed  no src/
 A-facade  SKIP  lint-poll-no-ping  no src/
 A-facade  SKIP  lint-code-link-check  no src/
 A-facade  SKIP  lint-job-submit-in-callback  no src/
+A-facade  SKIP  lint-changed-self-write  no src/
 A-facade  SKIP  lint-service-types  no src/
 A-facade  SKIP  lint-driver-scaffold  no src/
 A-facade  SKIP  lint-subscribe-in-loop  no src/
@@ -193,6 +196,7 @@ A-full  SKIP  lint-edge-seed  no src/
 A-full  SKIP  lint-poll-no-ping  no src/
 A-full  SKIP  lint-code-link-check  no src/
 A-full  SKIP  lint-job-submit-in-callback  no src/
+A-full  SKIP  lint-changed-self-write  no src/
 A-full  SKIP  lint-service-types  no src/
 A-full  SKIP  lint-driver-scaffold  no src/
 A-full  SKIP  lint-subscribe-in-loop  no src/
@@ -243,6 +247,7 @@ A-na  SKIP  lint-edge-seed  no src/
 A-na  SKIP  lint-poll-no-ping  no src/
 A-na  SKIP  lint-code-link-check  no src/
 A-na  SKIP  lint-job-submit-in-callback  no src/
+A-na  SKIP  lint-changed-self-write  no src/
 A-na  SKIP  lint-service-types  no src/
 A-na  SKIP  lint-driver-scaffold  no src/
 A-na  SKIP  lint-subscribe-in-loop  no src/
@@ -291,6 +296,7 @@ A-onlyxml  SKIP  lint-edge-seed  no src/
 A-onlyxml  SKIP  lint-poll-no-ping  no src/
 A-onlyxml  SKIP  lint-code-link-check  no src/
 A-onlyxml  SKIP  lint-job-submit-in-callback  no src/
+A-onlyxml  SKIP  lint-changed-self-write  no src/
 A-onlyxml  SKIP  lint-service-types  no src/
 A-onlyxml  SKIP  lint-driver-scaffold  no src/
 A-onlyxml  SKIP  lint-subscribe-in-loop  no src/
@@ -341,6 +347,7 @@ A-part  SKIP  lint-edge-seed  no src/
 A-part  SKIP  lint-poll-no-ping  no src/
 A-part  SKIP  lint-code-link-check  no src/
 A-part  SKIP  lint-job-submit-in-callback  no src/
+A-part  SKIP  lint-changed-self-write  no src/
 A-part  SKIP  lint-service-types  no src/
 A-part  SKIP  lint-driver-scaffold  no src/
 A-part  SKIP  lint-subscribe-in-loop  no src/
@@ -391,6 +398,7 @@ A-partnomiss  SKIP  lint-edge-seed  no src/
 A-partnomiss  SKIP  lint-poll-no-ping  no src/
 A-partnomiss  SKIP  lint-code-link-check  no src/
 A-partnomiss  SKIP  lint-job-submit-in-callback  no src/
+A-partnomiss  SKIP  lint-changed-self-write  no src/
 A-partnomiss  SKIP  lint-service-types  no src/
 A-partnomiss  SKIP  lint-driver-scaffold  no src/
 A-partnomiss  SKIP  lint-subscribe-in-loop  no src/
@@ -413,7 +421,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 379 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 387 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
