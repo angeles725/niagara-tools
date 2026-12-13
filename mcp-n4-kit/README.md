@@ -758,8 +758,8 @@ answer as a number counts under `unknown` and as not ok, never as ok. `points` a
 `proxy`, the points whose proxy extension is not `control:NullProxyExt` (the same query selects
 `proxyExt.type`; `proxy_unknown` appears when the station left that cell empty): a licence counts
 proxy points, not every control point. `totals` are the `n4_inventory` totals of the same rows,
-with `rows_truncated` when a query feeding them was cut. `drivers=true` (no extra request: it
-groups the rows of those three sections) adds `drivers`, driver health per network: each entry is
+with `rows_truncated` when a query feeding them was cut. `drivers=true` (it groups the rows of those
+three sections; the one request it adds per network type present is the `timeouts` select below) adds `drivers`, driver health per network: each entry is
 `network` (its slot path), `name`, `type`, `status` (its flags), `enabled`, `devices` (its field
 devices, the local device left out: `total`, `down`, `fault`, `disabled` (the flag or `enabled`
 false), `unknown`), `points` (its proxy points only, a control point with `control:NullProxyExt`
@@ -812,6 +812,37 @@ which. Not run on a station: the query and its column names (the type `fox:FoxCl
 are those of the decompiled class), and the literal texts of an expired, untrusted, mismatched or changed
 certificate were never captured (gap B1479-G1); add them to the test fixtures when someone does. Out of scope:
 approving a host or changing credentials, and the Allowed Hosts rows (no read-only route, gap B1479-G5).
+Each network entry of `drivers=true` also has `timeouts` (#1216). When a device stops answering, the poll thread
+of its network waits for the response timeout on each of the `retryCount + 1` tries, and all three poll buckets of
+that network wait with it: with the defaults one unanswered Modbus request costs 2 s on serial and 4 s on TCP, and a
+BACnet request 12 s, which a normal bucket of 5 s cannot keep its rate through. The slots that decide it are read by
+at most one select per network type present (a Modbus serial or Modbus TCP network from its own type, `select slotPath,
+retryCount, responseTimeout, maxFailsUntilDeviceDown, interMessageDelay from <type>`; a BACnet network from its local
+device, `select slotPath, apduTimeout, numberOfApduRetries from bacnet:LocalBacnetDevice`):
+`timeouts` is `{read, computed, basis, warnings}`.
+
+- `read` is the slots as the station gave them: `retry_count`, `response_timeout` and `response_timeout_ms`,
+  `max_fails_until_device_down`, `inter_message_delay` and `inter_message_delay_ms` for a Modbus network;
+  `apdu_timeout` and `apdu_timeout_ms`, `number_of_apdu_retries` for a BACnet network. A slot the type lacks (an empty
+  cell) or text that is not a duration is `null`, never a guess.
+- `computed` is `one_unanswered_request_s` = (retries + 1) x timeout and `until_device_down_s` = that x (max fails
+  + 1), where the type has the counter (`null` for BACnet); each is `null` when a slot it needs is not a figure.
+  `basis` says they are computed from configuration, not measured. Code behind the defaults (niagara-research
+  corpus, 4.14.0.162): retry count 1; response timeout 500 ms in the base class, 1000 ms on Modbus serial, 2000 ms on
+  Modbus TCP (`BBasicNetwork.java:69-70`, `BModbusAsyncNetwork.java:186-188`, `BModbusTcpNetwork.java:55-57`), each of
+  the tries waiting a full timeout (`Comm.java:157-162`, `:208`); the device goes down at the third unanswered request
+  in a row with the default of 2 (`BModbusAsyncNetwork.java:328-349`, `BModbusTcpDevice.java:257-269`); a BACnet
+  request waits `apduTimeout` x (`numberOfApduRetries` + 1) of the local device (`BLocalBacnetDevice.java:1192`,
+  `:1221`). The 2 s, 4 s, 6 s and 12 s are derived from these, not run (gap B1480-G1). A device that answers one
+  request in three is never marked down and adds its cost to every cycle (see `intermittent` above).
+- `warnings` has one text when `one_unanswered_request_s` is above the fast or the normal poll rate of the network: the
+  smallest rates of its own poll schedulers when `poll=true` read them, else the defaults, 1 s and 5 s, and the text
+  says which.
+- `timeouts` is `null` with `timeouts_note` for a network of another type (LON, OPC and the other drivers whose timeout
+  slots were not read, gap B1480-G4), for a select that failed, and for a network with no row in its select.
+- Not run on a station: the slot names and the type specs of the selects (the lab proof of the issue reads them once
+  and confirms or corrects them). Out of scope: changing a timeout or a retry count, poll statistics and tuning.
+
 `poll=true` (needs `drivers=true`, refused otherwise; two more BQL requests, sent only when it is on)
 adds `poll` to each network entry: a list with one entry per poll scheduler below the network, read by
 `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate,

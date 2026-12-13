@@ -1,0 +1,6 @@
+### Added — `n4_station_health` drivers: a `timeouts` entry per network with the cost of an unanswered request (#1216)
+
+- Each network entry of `drivers=true` gains `timeouts` `{read, computed, basis, warnings}`. `read` is the slots as the station gave them (`retry_count`, `response_timeout`, `max_fails_until_device_down`, `inter_message_delay` for a Modbus serial or TCP network; `apdu_timeout`, `number_of_apdu_retries` for BACnet; `null` for a slot the type lacks). `computed` is `one_unanswered_request_s` = (retries + 1) x timeout and `until_device_down_s` = that x (max fails + 1) where the type has the counter; `basis` says they are computed from configuration, not measured.
+- `warnings` has one text when one unanswered request costs more than the network's fast or normal poll rate: its own scheduler's rates when `poll=true` read them, else the defaults (1 s and 5 s), and the text says which.
+- At most one select per network type present (a Modbus type from itself, BACnet from its local device); `drivers=true` no longer sends none. A network of another type, a failed select or a network with no row has `timeouts: null` and `timeouts_note`.
+- Not run on a station: the slot names and type specs (the lab proof of the issue), and the 2 s, 4 s, 6 s and 12 s defaults, which are derived from the code (gap B1480-G1).
