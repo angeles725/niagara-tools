@@ -38,6 +38,7 @@ type oaWritable struct {
 	stateNote      string
 	limitMs        any
 	limitSrc       string
+	dev            *oaDevice // the BACnet device's own level, when the point has the priorityArray facet
 }
 
 // oaRun is one audit.
@@ -50,6 +51,8 @@ type oaRun struct {
 	cut     bool
 	writes  []oaWritable
 	byLevel map[string]int
+	// noFacets: the station refused the facets column, so the audit asks without it (device levels).
+	noFacets bool
 }
 
 // OverrideAudit is n4_override_audit.
@@ -82,7 +85,7 @@ func (t *Tools) OverrideAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	t.recordRead("n4_override_audit", "base", args, len(r.writes))
 	out := obj("base", base, "levels", oaLevelList(levels), "past_margin", marginText, "overrides", oaEntries(over),
-		"counts", r.counts(over), "unreadable", r.unread, "truncated", r.cut, "notes", r.notes)
+		"counts", r.counts(over), "device_level_mismatches", r.deviceMismatches(over), "unreadable", r.unread, "truncated", r.cut, "notes", r.notes)
 	for _, w := range over {
 		if w.expires != nil {
 			out.Set("expiry_note", oaExpiryNote)
@@ -186,10 +189,12 @@ func (r *oaRun) counts(over []oaWritable) *pyjson.Object {
 		}
 		return aerr == nil && berr != nil || aerr != nil && berr != nil && names[i] < names[j]
 	})
+	devRead, devBad := r.deviceCounts()
 	by := pyjson.NewObject()
 	for _, n := range names {
 		by.Set(n, r.byLevel[n])
 	}
 	return obj("writables", len(r.writes), "overridden", len(over), "permanent", permanent, "timed", len(over)-permanent,
-		"unreadable", len(r.unread), "by_level", by, "expiry_states", expiryCounts(over))
+		"unreadable", len(r.unread), "by_level", by, "expiry_states", expiryCounts(over),
+		"bacnet_device_levels", devRead, "device_level_mismatch", devBad)
 }

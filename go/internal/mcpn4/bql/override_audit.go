@@ -15,8 +15,15 @@ import (
 var WritableTypes = []string{"control:NumericWritable", "control:BooleanWritable", "control:EnumWritable", "control:StringWritable"}
 
 // OverrideQuery reads, by position, a writable's slot path, its out as the station shows it and
-// its overrideExpiration (the text "null" when no override expires).
+// its overrideExpiration (the text "null" when no override expires) and its facets (#1228: a
+// BACnet point's priorityArray facet shows the device's own active level; the audit reads the
+// column when the station sends it).
 func OverrideQuery(typ string) string {
+	return "select slotPath, out, overrideExpiration, facets from " + typ
+}
+
+// OverrideQueryNoFacets is OverrideQuery without the facets column, for a station that refuses it.
+func OverrideQueryNoFacets(typ string) string {
 	return "select slotPath, out, overrideExpiration from " + typ
 }
 
