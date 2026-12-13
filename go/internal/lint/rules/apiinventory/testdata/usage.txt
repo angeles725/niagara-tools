@@ -1,0 +1,6 @@
+truth: no root is a usage error, exit 3 (the usage line on stderr).
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: api-inventory.sh [--version <v>] [--next <w>] [--data <dir>] <module-root>

@@ -1,0 +1,33 @@
+truth: one com.tridium import, one deprecated call and one reflection use give one row each (issue #1266); the imports are ranked
+by package, a com.tridium use says whether the module README records it, and the totals end the report. Read-only, exit 0.
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  javax.baja.sys  2 imports
+INFO  api-package  com.tridium.util  1 import
+ADVISORY  api-tridium  @DIR@/m/m-rt/src/com/x/A.java:4  com.tridium.util.ContextThread is private API; the module README does not record it
+ADVISORY  api-deprecated  @DIR@/m/m-rt/src/com/x/A.java:7  javax.baja.sys.Sys.getLocalHost() is deprecated in Niagara 4.14.0.162: the address may not be reachable in a multihomed environment (types/module-wiring.md § Deprecated API)
+ADVISORY  api-reflection  @DIR@/m/m-rt/src/com/x/A.java:8  Class.forName(
+SUMMARY  api-inventory  imports=3 packages=2 tridium=1 (not in README: 1) deprecated=1 reflection=1
+-- stderr --
+-- data/4.14.0.162.tsv --
+# test list of Niagara 4.14.0.162
+method	javax.baja.sys.Sys.getLocalHost()	the address may not be reachable in a multihomed environment
+-- m/README.md --
+# module
+-- m/m-rt/src/com/x/A.java --
+package com.x;
+import javax.baja.sys.Sys;
+import javax.baja.sys.BComponent;
+import com.tridium.util.ContextThread;
+public class A extends BComponent {
+  void f() throws Exception {
+    Sys.getLocalHost();
+    Class.forName("x.Y");
+  }
+}

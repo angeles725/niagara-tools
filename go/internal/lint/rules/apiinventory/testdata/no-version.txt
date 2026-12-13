@@ -1,0 +1,12 @@
+truth: with no --version the deprecated check is not run and the report says so (never a guess); the report still lists the imports.
+-- args --
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  javax.baja.sys  1 import
+INFO  api-deprecated  not checked: no --version
+SUMMARY  api-inventory  imports=1 packages=1 tridium=0 deprecated=not checked reflection=0
+-- stderr --
+-- m/m-rt/src/A.java --
+import javax.baja.sys.Sys;
+class A { void f() { Sys.getLocalHost(); } }

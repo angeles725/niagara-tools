@@ -2,6 +2,7 @@ package rules
 
 import (
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/apiinventory"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncargqueue"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncaudit"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/auditortamper"
@@ -46,7 +47,8 @@ import (
 // #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a
 // history id built from a name) and #1306 (a module file named or placed where the online backup leaves it out) and
 // #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false) and #1249 (an output
-// image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state).
+// image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state) and #1266 (api-inventory: the API surface of a module, rows that
+// never change the exit; it is no lint, runs by name and is left out of --all).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -79,5 +81,6 @@ func advisory() []lint.Spec {
 		setteraction.Spec(),
 		outputimagedefault.Spec(),
 		spypage.Spec(),
+		apiinventory.Spec(),
 	}
 }

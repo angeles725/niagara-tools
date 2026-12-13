@@ -172,6 +172,8 @@ var perModule = []member{
 	// retro coordination-stretch-deltas K2/K8: the template lint, with the installation report-module is given.
 	// Mutation: RM-ntpl-home -- dropping home runs it without the installation, so a missing module is WARN and never blocks
 	{script: ntplScript, in: inArtifact, f: filter{sel: "FAIL|WARN", mode: whole}, v: failRows, home: true, noSource: "no *.gradle.kts and no *.ntpl under the root"},
+	// issue #1266: the module's API summary line (imports, com.tridium uses, deprecated uses, reflection) as one ADVISORY row; it runs only with --target-version.
+	{script: "api-inventory", target: true, special: (*report).apiInventory},
 }
 
 // Scripts lists every toolbelt member the report runs, as script file names (lint-timers.sh, ...), each once

@@ -1,0 +1,29 @@
+truth: with --next the entries only the next version deprecates are rows too (counted apart), and the report says that the imported
+classes with no bajadoc page in that version are not checked: the kit holds no class list per version.
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+--next
+4.15.6.20
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  javax.baja.history  1 import
+ADVISORY  api-deprecated  @DIR@/m/m-rt/src/A.java:3  javax.baja.history.BCapacity.makeByStorageSize(long) is deprecated in the next version, Niagara 4.15.6.20 (the build targets 4.14.0.162): - use makeByRecordCount() instead. (types/module-wiring.md § Deprecated API)
+INFO  api-no-page-in-next  not checked for Niagara 4.15.6.20: the kit holds no class list per version
+SUMMARY  api-inventory  imports=1 packages=1 tridium=0 deprecated=0 next=1 reflection=0
+-- stderr --
+-- data/4.14.0.162.tsv --
+# test list
+method	javax.baja.sys.Sys.getLocalHost()	not used here
+-- data/4.15.6.20.tsv --
+# test list
+method	javax.baja.sys.Sys.getLocalHost()	not used here
+method	javax.baja.history.BCapacity.makeByStorageSize(long)	- use makeByRecordCount() instead.
+-- m/m-rt/src/A.java --
+import javax.baja.history.BCapacity;
+class A {
+  void f() { BCapacity.makeByStorageSize(5L); }
+}
