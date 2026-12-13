@@ -19,6 +19,7 @@ type commCheck struct {
 	extra        []any // further key, value pairs of a check that ran
 	why, skipped string
 	info         string // set: the check is a count with this note, not listed and not a finding
+	note         string // set: the check lists its items with this note, and they are not findings
 }
 
 // add counts one finding and lists it while the list is under the limit.
@@ -44,6 +45,9 @@ func (c *commCheck) reply(hidden int) *pyjson.Object {
 	out := obj("count", c.count, "items", items, "more", c.count-len(items)-hidden)
 	if c.info != "" {
 		out = obj("count", c.count, "items", []any{}, "more", 0, "note", c.info)
+	}
+	if c.note != "" {
+		out.Set("note", c.note)
 	}
 	for i := 0; i < len(c.extra); i += 2 {
 		out.Set(c.extra[i].(string), c.extra[i+1])
@@ -96,7 +100,7 @@ func (s *commSection) reply() (*pyjson.Object, string) {
 			skipped = c.skipped
 		default:
 			ran++
-			if c.info == "" {
+			if c.info == "" && c.note == "" {
 				findings += c.count
 			}
 		}

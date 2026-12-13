@@ -17,12 +17,23 @@ import (
 // default, read-only. A slot the load omitted is at its type default, as everywhere else; a
 // value that is not a plain scalar of the expected kind is null with a note, never guessed.
 func (t *Tools) SecurityPolicy(args *pyjson.Object) (*pyjson.Object, error) {
+	out, rows, err := t.securityPolicyRead()
+	if err != nil {
+		return nil, err
+	}
+	t.recordRead("n4_security_policy", "", args, rows)
+	return out, nil
+}
+
+// securityPolicyRead is the read of n4_security_policy and the schemes it listed; it records nothing,
+// so that n4_commissioning_report runs it inside its own read.
+func (t *Tools) securityPolicyRead() (*pyjson.Object, int, error) {
 	start := t.Ctx.Clock()
 	notes := []any{}
 	var service any
 	if nodes, err := t.loadPolicy(userServiceOrd, 1); err != nil {
 		if isAuthErr(err) {
-			return nil, err
+			return nil, 0, err
 		}
 		notes = append(notes, fmt.Sprintf(policyBasisNoRead, userServiceOrd, err.Error()))
 	} else {
@@ -31,11 +42,10 @@ func (t *Tools) SecurityPolicy(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	schemes, n, err := t.policySchemes()
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	t.recordRead("n4_security_policy", "", args, len(schemes))
 	return obj("user_service", service, "authentication_schemes", schemes, "notes", append(notes, n...),
-		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000))), nil
+		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000))), len(schemes), nil
 }
 
 // policySchemes lists every scheme under authenticationSchemes with its password configuration,

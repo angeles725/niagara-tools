@@ -23,7 +23,13 @@ const uaAbsTime = "2006-01-02T15:04:05.000-07:00"
 // answers logins, when given.
 func uaRig(t *testing.T, logins string) (*Rig, *boxstation.Servlets) {
 	t.Helper()
-	r, sv := servletRig(t, nil)
+	return uaRigWith(t, logins, nil)
+}
+
+// uaRigWith is uaRig over a server whose options configure edits first.
+func uaRigWith(t *testing.T, logins string, configure func(o *Options)) (*Rig, *boxstation.Servlets) {
+	t.Helper()
+	r, sv := servletRig(t, configure)
 	r.Station.Do(func(st *boxstation.Station) {
 		services := st.Component(st.Root(), "Services", "baja:ServiceContainer", "")
 		roles := st.Component(services, "RoleService", "baja:RoleService", "")

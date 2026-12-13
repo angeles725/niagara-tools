@@ -42,11 +42,22 @@ const (
 
 // UsersAudit is n4_users_audit.
 func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
+	out, rows, err := t.usersAuditRead(args)
+	if err != nil {
+		return nil, err
+	}
+	t.recordRead("n4_users_audit", "", args, rows)
+	return out, nil
+}
+
+// usersAuditRead is the read of n4_users_audit and the users it audited; it records nothing, so that
+// n4_commissioning_report runs it inside its own read.
+func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error) {
 	unusedDays, maxUsers := intArg(args, "unused_days", usersDefaultUnusedDays), intArg(args, "max_users", usersDefaultMax)
 	start := t.Ctx.Clock()
 	nodes, err := t.Ctx.Session.Client.(Client).LoadTree(userServiceOrd, 2, box.LoadOptions{})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	names := []string{}
 	for _, name := range box.Children(nodes, "").Keys() {
@@ -64,14 +75,14 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	logins, note, err := t.usersLogins()
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if note != "" {
 		notes = append(notes, note)
 	}
 	policies, pnotes, err := t.usersPolicies(nodes, names[:min(len(names), maxUsers)])
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	notes = append(notes, pnotes...)
 	now := bql.Now()
@@ -93,7 +104,6 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 			counts[f.(string)]++
 		}
 	}
-	t.recordRead("n4_users_audit", "", args, len(users))
 	countObj := obj("users", len(users))
 	for _, f := range []string{flagDisabled, flagExpired, flagLocked, flagNever, flagUnused, flagAdmin, flagUnknown, flagNeverExpires, flagLogoffOff} {
 		countObj.Set(f, counts[f])
@@ -104,7 +114,7 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	return obj("users", users, "unused", unused, "unused_days", unusedDays, "logins_since", since, "counts", countObj,
 		"masked_slots", maskedUnion(read), "notes", notes, "truncated", len(names) > maxUsers,
-		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000))), nil
+		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000))), len(users), nil
 }
 
 // usersRoles loads the RoleService one level of roles and their slots; a failed load is a note.

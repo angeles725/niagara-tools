@@ -5,12 +5,12 @@ import "regexp"
 // What n4_commissioning_report reads, bounds and says (data only).
 
 // The report's sections, in reply order.
-var commSections = []string{"points", "histories", "alarms", "links", "naming", "station", "spyder"}
+var commSections = []string{"points", "histories", "alarms", "links", "naming", "station", "audit_trail", "spyder"}
 
 // commDefaultSections are the sections built when the caller names none: spyder is added only
 // when spyder_spec or spyder_hardware is given (a station without Spyders would only answer a
-// failed query).
-var commDefaultSections = commSections[:6:6]
+// failed query), and audit_trail only when named (it runs the reads of three audit tools).
+var commDefaultSections = []string{"points", "histories", "alarms", "links", "naming", "station"}
 
 // Defaults of the report (the registry schema bounds the arguments).
 const (

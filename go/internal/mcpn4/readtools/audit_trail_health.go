@@ -43,10 +43,21 @@ type trailRun struct {
 
 // AuditTrailHealth is n4_audit_trail_health.
 func (t *Tools) AuditTrailHealth(args *pyjson.Object) (*pyjson.Object, error) {
+	out, rows, err := t.auditTrailRead(args)
+	if err != nil {
+		return nil, err
+	}
+	t.recordRead("n4_audit_trail_health", "", args, rows)
+	return out, nil
+}
+
+// auditTrailRead is the read of n4_audit_trail_health and the records it read; it records nothing, so
+// that n4_commissioning_report runs it inside its own read.
+func (t *Tools) auditTrailRead(args *pyjson.Object) (*pyjson.Object, int, error) {
 	span := strArg(args, "gap_threshold", trailDefault)
 	gap, ok := bql.ParseSpan(span)
 	if !ok {
-		return nil, toolError(trailBadSpan, pyjson.StrRepr(span))
+		return nil, 0, toolError(trailBadSpan, pyjson.StrRepr(span))
 	}
 	r := &trailRun{t: t, timeout: intArg(args, "timeout_s", 60), gap: gap, station: t.Ctx.Session.StationName,
 		lists: map[string][]*pyjson.Object{}}
@@ -54,7 +65,7 @@ func (t *Tools) AuditTrailHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	for _, spec := range trailSpecs {
 		cfg, err := r.readConfig(spec)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		item := obj("source", spec.name, "slot_path", nilIfEmpty(cfg.path), "present", nil, "enabled", cfg.enabled,
 			"capacity", nil, "full_policy", nilIfEmpty(cfg.policy), "last_record_timestamp", cfg.last)
@@ -74,15 +85,14 @@ func (t *Tools) AuditTrailHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		if cfg.read && cfg.present && !skip {
 			hist, err := r.readHistory(spec, cfg)
 			if err != nil {
-				return nil, err
+				return nil, 0, err
 			}
 			item.Set("history", hist)
 		}
 		serviceAbsent = serviceAbsent || spec.service && cfg.read && !cfg.present
 		sources = append(sources, item)
 	}
-	t.recordRead("n4_audit_trail_health", "", args, r.rows)
-	return r.reply(span, sources), nil
+	return r.reply(span, sources), r.rows, nil
 }
 
 // capacityObj is a capacity as the reply shows it.

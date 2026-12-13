@@ -18,7 +18,7 @@ import (
 var commBuilders = map[string]func(*commRun) (*commSection, error){
 	"points": (*commRun).pointsSection, "histories": (*commRun).historiesSection, "alarms": (*commRun).alarmsSection,
 	"links": (*commRun).linksSection, "naming": (*commRun).namingSection, "station": (*commRun).stationSection,
-	"spyder": (*commRun).spyderSection,
+	"audit_trail": (*commRun).auditTrailSection, "spyder": (*commRun).spyderSection,
 }
 
 // sectionsArg is the sections to build, in reply order (default: commDefaultSections, plus
@@ -27,7 +27,7 @@ func sectionsArg(args *pyjson.Object) ([]string, error) {
 	v, ok := args.Get("sections")
 	if !ok {
 		if _, spec := args.Get("spyder_spec"); spec || boolArg(args, "spyder_hardware", false) {
-			return commSections, nil
+			return append(append([]string{}, commDefaultSections...), "spyder"), nil
 		}
 		return commDefaultSections, nil
 	}
