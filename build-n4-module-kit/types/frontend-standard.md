@@ -137,8 +137,8 @@ slot-and-literal value, an `ok:`/`fail:` callback, `baja.lex(` and `.getValueOf(
 `baja` (`// bajascript-ok: <reason>` on the line above silences one row). [CERT-doc]
 `niagara-help/devguide-clean/jsdoc/bajaScript-ux/baja.Complex.txt:1071-1104` (`set(obj)`: "Type must extend
 baja:Value"); `baja.txt:1108-1124` (`baja.lex` deprecated). `[ev: code Complex.js:663-667,710]`
-`[ev: corpus B171 §171.2]` `[ev: issue #1261]` The `webdev` flag that turns validation on is `[INFER]` off on a
-production station.
+(block 171 §171.2 of the niagara-research corpus) `[ev: issue #1261]` The `webdev` flag that turns validation on is
+`[INFER]` off on a production station.
 
 ### 7. Rendering, memory and 24/7 operation
 - [both] Render only the visible page; hidden pages are marked dirty and rendered on show.
