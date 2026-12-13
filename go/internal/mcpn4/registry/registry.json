@@ -122,7 +122,7 @@
   },
   {
    "name": "n4_list_links",
-   "description": "List baja:Link / baja:ConversionLink links of components up to depth levels below ord. source_path is null when the source handle is outside the loaded subtree. A target slot that two or more of the listed links write marks each of those links with incoming (the count), fan_in_flag (true, false, or null when the flag could not be read, read the way n4_set_flags reads flags: the slot's own flags, else the type's declared ones from the registry; at most one registry call, none when no slot is shared) and a note: with the flag, the slot holds the value of the last source that changed and after a station restart the pre-stop value is not restored (on one lab bench the value came from the source last in tree order; the mechanism is inferred); without it, the station refuses a second link on such a slot through a checked link, so the links were made in code. A slot with one link has none of the three keys.",
+   "description": "List baja:Link / baja:ConversionLink links of components up to depth levels below ord. source_path is null when the source handle is outside the loaded subtree. A target slot that two or more of the listed links write marks each of those links with incoming (the count), fan_in_flag (true, false, or null when the flag could not be read, read the way n4_set_flags reads flags: the slot's own flags, else the type's declared ones from the registry; at most one registry call, none when no slot is shared) and a note: with the flag, the slot holds the value of the last source that changed and after a station restart the pre-stop value is not restored (on one lab bench the value came from the source last in tree order; the mechanism is inferred); without it, the station refuses a second link on such a slot through a checked link, so the links were made in code. A slot with one link has none of the three keys. validate=true (#1274; default false, no extra request) runs the station's own link check (BOX checkLinks with the create flag off, one frame for the whole listing, nothing written) on each listed link: valid (true, false, or null when the link could not be checked), reason (the station's text when invalid; the cause when not checked) and source_ord_kind (handle: survives a rename; slot_path: does not; other); validation counts checked, valid, invalid and not_checked. A link made in code is not validated by the station, so this finds the type mismatches, second links into a property slot and vetoes of the target's own check the Workbench would have refused. An invalid answer \"already linked\" on the only link into a slot is shown as valid null with a validation_note, since the station may count the link itself. Not seen on a live station yet: the check-only form and its reply texts.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -136,6 +136,11 @@
       "minimum": 1,
       "maximum": 4,
       "default": 2
+     },
+     "validate": {
+      "type": "boolean",
+      "description": "Run the station's own link check (BOX checkLinks, check only, one frame for the whole listing) on each listed link and add valid, reason and source_ord_kind to it (default false: no extra request)",
+      "default": false
      }
     },
     "required": [

@@ -99,6 +99,12 @@ func (st *Station) ssc(key string, arg map[string]any) (any, error) {
 func (st *Station) checkLink(arg map[string]any) any {
 	th, _ := arg["t"].(string)
 	target := st.byHandle[th]
+	if c, _ := arg["c"].(bool); !c { // a check only: the link is not made
+		if reason, refused := st.linkRefusals[linkKey(arg["s"], arg["ss"], arg["t"], arg["ts"])]; refused {
+			return []any{map[string]any{"v": false, "r": reason}}
+		}
+		return []any{map[string]any{"v": true, "r": nil}}
+	}
 	name := st.unique(target, "Link")
 	if c, _ := arg["c"].(bool); c {
 		sh, _ := arg["s"].(string)

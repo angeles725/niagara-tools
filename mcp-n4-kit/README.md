@@ -1097,6 +1097,22 @@ boot) is `[INFER]` and one bench: do not use it to predict which source wins. `f
 station refuses a second link on such a slot through a checked link, so these links were made in
 code. `null`: the flag could not be read, and the note says why.
 
+`n4_list_links` option `validate` (#1274, default `false`): a link made in code is not validated (`add(name,
+BLink)` on a running component runs only a permission check, skipped for a null Context), so a station can
+hold links the Workbench would have refused: a type mismatch, a second link into a property slot, a veto of
+the target's own `doCheckLink`. With `validate: true` the tool sends the BOX `checkLinks` of every listed link
+in one frame (check only, the create flag off: nothing is written) and adds to each link `valid` (`true`,
+`false`, or `null` when it could not be checked), `reason` (the station's text when invalid, the cause when not
+checked) and `source_ord_kind`: `handle` (`h:<handle>`, survives a rename), `slot_path` (`slot:/...`, does not)
+or `other`. `validation` counts `checked`, `valid`, `invalid` and `not_checked`. A link whose source is not a
+handle or a slot path of a component in the listing, or whose slots or target handle are not known, is
+`valid: null` with the reason, never guessed. When the station answers "already linked" for the only link
+into a slot, the answer may be the station counting the link itself: it is shown as `valid: null` with a
+`validation_note` and not called invalid (two or more links into a slot, each refused, are `false`). No fix
+and no removal: that is `n4_remove_component` / `n4_create_link`. Not seen on a live station yet: the
+check-only form of `checkLinks` and its reply texts (the lab station was down); the fixture holds the reply
+shape the link-creating call already reads.
+
 ### Registering the server per harness
 
 The server entry is the same `mcpServers` object in every harness; only the file and the tool names
