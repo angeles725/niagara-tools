@@ -9,8 +9,8 @@ import (
 
 const graphDoc = `<?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p h='1' m='b=baja CRP=ColdRoomPan' t='b:Station'>
-  <p n='Room$20A' h='c1' t='CRP:ColdRoom'>
+ <p h='1' m='b=baja CRP=ModuleA' t='b:Station'>
+  <p n='Room$20A' h='c1' t='CRP:ZoneRoom'>
    <p n="sp" t="b:double" v="2"/>
    <p n="mode" f="o"/>
    <p n="wsAnnotation" v="1,1,8"/>
@@ -43,7 +43,7 @@ func TestBuild(t *testing.T) {
 		t.Errorf("c1: count %d path %q, want 2 and the last component", n, g.comp("c1").path)
 	}
 	u := g.comp("u1")
-	if u.path != "Room$20A/Box/U_1" || u.module != "ColdRoomPan" || u.className() != "BEvaporatorUnit" {
+	if u.path != "Room$20A/Box/U_1" || u.module != "ModuleA" || u.className() != "BEvaporatorUnit" {
 		t.Errorf("u1 = %q %q %q", u.path, u.module, u.className())
 	}
 	if w := g.comp("w1"); !w.writable || !w.hasFallback || w.module != "control" {

@@ -40,6 +40,6 @@ setup() {
 }
 
 @test "SE6: no client or customer name in the note" {
-  run grep -niE 'honeywell|chihuahua|cliente' "$NOTE"
+  run grep -niE 'honeywell|chihua(hua)|cliente' "$NOTE"
   [ "$status" -eq 1 ]
 }

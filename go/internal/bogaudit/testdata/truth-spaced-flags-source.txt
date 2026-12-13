@@ -1,44 +1,44 @@
 -- args --
 @DIR@/f1/src.bog
 --module
-ColdRoomPan
+ModuleA
 --source-dir
 @DIR@/s5
 -- want --
 exit 1
 CHECK9  FAIL  h:x  link sourceOrd references an unknown handle (orphan)
-CHECK1  PASS  ColdRoomPan  components=4
-CHECK12  WARN  ColdRoom_1/differentialUp  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
-CHECK12  WARN  ColdRoom_1/EvaporatorUnit_1/in10  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
+CHECK1  PASS  ModuleA  components=4
+CHECK12  WARN  ZoneRoom_1/differentialUp  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
+CHECK12  WARN  ZoneRoom_1/EvaporatorUnit_1/in10  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
 CHECK12  WARN  w/tempSetpoint  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
-CHECK2  WARN  ColdRoom_1/reset  flag-drift: bog f='h' source expects f='o'
-CHECK2  WARN  ColdRoom_1/pulse  flag-drift: bog f='h' source expects f='a'
-CHECK2  WARN  ColdRoom_1/peek  flag-drift: bog f='' source expects f='s'
-CHECK3  WARN  ColdRoom_1/delay  value 1000 below source MIN 30000.0
-CHECK3  WARN  ColdRoom_1/tiny  value  -1e-3  below source MIN 1e-05
-CHECK3  WARN  ColdRoom_1/big  value -inf below source MIN 1.2345678901234567e+19
-CHECK4  WARN  ColdRoom_1/live  TRANSIENT slot has persisted value in bog
-CHECK4  WARN  ColdRoom_1/live2  TRANSIENT slot has persisted value in bog
-CHECK5  FAIL  ColdRoom_1/ghost  slot in bog not in source BColdRoom (ghost/orphan)
-CHECK5  FAIL  ColdRoom_1/frozenGhost  slot in bog not in source BColdRoom (ghost/orphan)
-CHECK5  FAIL  ColdRoom_1/hexy  slot in bog not in source BColdRoom (ghost/orphan)
-CHECK6  WARN  ColdRoom_1/later  slot in source BColdRoom not in bog
-CHECK2  WARN  ColdRoom_1/DefrostController/intervalExpired  flag-drift: bog f='o' source expects f='h'
-CHECK5  WARN  ColdRoom_1/DefrostController/frozenD  frozen slot not in source BDefrostController — possibly inherited from BDefrostBase (not statically decidable; add @NiagaraProperty override to suppress)
-CHECK5  WARN  ColdRoom_1/DefrostController/nextLine  frozen slot not in source BDefrostController — possibly inherited from BDefrostBase (not statically decidable; add @NiagaraProperty override to suppress)
-CHECK6  WARN  ColdRoom_1/DefrostController/unterminated  slot in source BDefrostController not in bog
-CHECK5  WARN  ColdRoom_1/EvaporatorUnit_1/frozenX  frozen slot not in source BEvaporatorUnit — possibly inherited from BPointExt (not statically decidable; add @NiagaraProperty override to suppress)
-CHECK5  FAIL  ColdRoom_1/EvaporatorUnit_1/dynX  slot in bog not in source BEvaporatorUnit (ghost/orphan)
-CHECK5  FAIL  ColdRoom_1/Plain/anything  slot in bog not in source BUnknown (ghost/orphan)
-CHECK7  FAIL  ColdRoom_1  link targetSlotName "ghostIn" not in source BColdRoom (dangling)
-CHECK7  FAIL  ColdRoom_1/EvaporatorUnit_1  link targetSlotName "in10" not in source BEvaporatorUnit (dangling)
-CHECK16  FAIL  ColdRoom_1/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ColdRoom_1'
+CHECK2  WARN  ZoneRoom_1/reset  flag-drift: bog f='h' source expects f='o'
+CHECK2  WARN  ZoneRoom_1/pulse  flag-drift: bog f='h' source expects f='a'
+CHECK2  WARN  ZoneRoom_1/peek  flag-drift: bog f='' source expects f='s'
+CHECK3  WARN  ZoneRoom_1/delay  value 1000 below source MIN 30000.0
+CHECK3  WARN  ZoneRoom_1/tiny  value  -1e-3  below source MIN 1e-05
+CHECK3  WARN  ZoneRoom_1/big  value -inf below source MIN 1.2345678901234567e+19
+CHECK4  WARN  ZoneRoom_1/live  TRANSIENT slot has persisted value in bog
+CHECK4  WARN  ZoneRoom_1/live2  TRANSIENT slot has persisted value in bog
+CHECK5  FAIL  ZoneRoom_1/ghost  slot in bog not in source BZoneRoom (ghost/orphan)
+CHECK5  FAIL  ZoneRoom_1/frozenGhost  slot in bog not in source BZoneRoom (ghost/orphan)
+CHECK5  FAIL  ZoneRoom_1/hexy  slot in bog not in source BZoneRoom (ghost/orphan)
+CHECK6  WARN  ZoneRoom_1/later  slot in source BZoneRoom not in bog
+CHECK2  WARN  ZoneRoom_1/DefrostController/intervalExpired  flag-drift: bog f='o' source expects f='h'
+CHECK5  WARN  ZoneRoom_1/DefrostController/frozenD  frozen slot not in source BDefrostController — possibly inherited from BDefrostBase (not statically decidable; add @NiagaraProperty override to suppress)
+CHECK5  WARN  ZoneRoom_1/DefrostController/nextLine  frozen slot not in source BDefrostController — possibly inherited from BDefrostBase (not statically decidable; add @NiagaraProperty override to suppress)
+CHECK6  WARN  ZoneRoom_1/DefrostController/unterminated  slot in source BDefrostController not in bog
+CHECK5  WARN  ZoneRoom_1/EvaporatorUnit_1/frozenX  frozen slot not in source BEvaporatorUnit — possibly inherited from BPointExt (not statically decidable; add @NiagaraProperty override to suppress)
+CHECK5  FAIL  ZoneRoom_1/EvaporatorUnit_1/dynX  slot in bog not in source BEvaporatorUnit (ghost/orphan)
+CHECK5  FAIL  ZoneRoom_1/Plain/anything  slot in bog not in source BUnknown (ghost/orphan)
+CHECK7  FAIL  ZoneRoom_1  link targetSlotName "ghostIn" not in source BZoneRoom (dangling)
+CHECK7  FAIL  ZoneRoom_1/EvaporatorUnit_1  link targetSlotName "in10" not in source BEvaporatorUnit (dangling)
+CHECK16  FAIL  ZoneRoom_1/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ZoneRoom_1'
 # bog-audit: parse time 0.010s
 -- stderr --
 -- f1/src.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="differentialUp" t="b:double" v="-1.5"/>
   <p n="delay" t="b:RelTime" v="1000"/>
   <p n="tiny" v=" -1e-3 "/>
@@ -82,7 +82,7 @@ CHECK16  FAIL  ColdRoom_1/DefrostController  DefrostController without hasDefros
 -- s5/.hidden/BDefrostController.java --
 @NiagaraProperty(name="hiddenSlot", type="int", defaultValue="0")
 class BDefrostController {}
--- s5/a/BColdRoom.java --
+-- s5/a/BZoneRoom.java --
 package x;
 @NiagaraProperty(name="differentialUp", type="double", defaultValue="1.5",
   facets=@Facet("BFacets.make(BFacets.MIN, BDouble.make(5d))"))
@@ -105,13 +105,13 @@ package x;
 @NiagaraAction(name="peek",
   flags = Flags.SUMMARY)
 // @NiagaraProperty(name="commented", type="int", defaultValue="0")
-public class BColdRoom extends BComponent {
+public class BZoneRoom extends BComponent {
   void w(X x) { x.set( "differentialUp" , 1); /* x.set("live", 2) */ }
 }
--- s5/a/b/BColdRoom.java --
+-- s5/a/b/BZoneRoom.java --
 @NiagaraProperty(name="differentialUp", type="double", defaultValue="1.5", facets=@Facet("BFacets.make(BFacets.MIN, BDouble.make(-10))"))
 @NiagaraProperty(name="later", type="int", defaultValue="0")
-class BColdRoom extends BAbstractService {}
+class BZoneRoom extends BAbstractService {}
 -- s5/a/z/BEvaporatorUnit.java --
 @NiagaraProperty(name="crlf", type="int",
   defaultValue="0")

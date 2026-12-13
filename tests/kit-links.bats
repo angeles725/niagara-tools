@@ -9,7 +9,7 @@ setup() { KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"; }
 # every kit/repo-local reference in the given files, one per line:
 #   types/x.md toolbelt/x.sh retros/x.md scripts/x.sh, and bare X.md doc names (backticked or not).
 # A name preceded by "/" (docs/x.md, /abs/path/x.md) is an external pointer and is ignored.
-# Bare *.sh names are not collected: they refer to per-module scripts (chihuahua deploy.sh).
+# Bare *.sh names are not collected: they refer to per-module scripts (my-module deploy.sh).
 kit_refs() {
   grep -ohE '(types|toolbelt|retros|scripts)/[A-Za-z0-9_.-]+\.(md|sh)|(^|[^/A-Za-z0-9_.-])[A-Za-z0-9_-]+\.md' "$@" \
     | sed -E 's/^[^A-Za-z0-9_]+//' | sort -u

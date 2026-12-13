@@ -78,7 +78,7 @@ _repo() {
 
 @test "CS7: the module root lives in a different checkout than the declared path -> FAIL, exit 1" {
   _repo "$TMPDIR_T/r"
-  run "$CS" --declared "Cliente/other-tree@main@$C2" "$MODROOT"
+  run "$CS" --declared "<client-path>/other-tree@main@$C2" "$MODROOT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL  source-of-truth"*"other-tree"* ]]
 }

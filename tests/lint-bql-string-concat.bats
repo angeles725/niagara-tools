@@ -61,7 +61,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
 }
 
 @test "BSC5: a long or int local concatenated into bql: is clean; a String param or a call stays flagged" {
-  # Mutation: BSC5 -- dropping the numeric-operand check WARNs the long/int line again (chihuahua ChiAlarmHelper.java:1943).
+  # Mutation: BSC5 -- dropping the numeric-operand check WARNs the long/int line again (my-module ChiAlarmHelper.java:1943).
   # [ev: issue #459 bql-string-concat]
   printf 'class A {\n  void f(String u, int n) {\n    long start = w[0];\n    String a = "station:|alarm:|bql:select * where timestamp.millis >= " + start + " and n = " + n;\n    String b = "station:|bql:select * where u = " + u;\n    String c = "station:|bql:select * where n = " + stop();\n  }\n}\n' > "$TMPDIR_T/M/src/A.java"
   run "$L" "$TMPDIR_T/M"

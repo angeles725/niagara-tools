@@ -1,30 +1,30 @@
 -- args --
 @DIR@/c.bog
 --module
-ColdRoomPan
+ModuleA
 --source-dir
 @DIR@/src
 -- want --
 exit 0
-CHECK1  PASS  ColdRoomPan  components=1
-CHECK6  WARN  ColdRoom_1/real  slot in source BColdRoom not in bog
+CHECK1  PASS  ModuleA  components=1
+CHECK6  WARN  ZoneRoom_1/real  slot in source BZoneRoom not in bog
 # bog-audit: parse time 0.001s
 -- stderr --
 -- c.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='L' t='b:Link'><p n="sourceOrd" v="h:c1"/><p n="sourceSlotName" v="x"/><p n="targetSlotName" v="real"/></p>
  </p>
 </bajaObjectGraph>
--- src/BColdRoom.java --
+-- src/BZoneRoom.java --
 @NiagaraProperty(name="real", type="int", defaultValue="0")
 // @NiagaraProperty(name="commented", type="int", defaultValue="0")
 /*
 @NiagaraProperty(name="blockCommented", type="int", defaultValue="0")
  */
 /** Javadoc naming {@code @NiagaraProperty(name="javadoc")}. */
-public class BColdRoom extends BComponent {}
+public class BZoneRoom extends BComponent {}
 -- src/Servlet.java --
 class Servlet {
   void w(C c) {

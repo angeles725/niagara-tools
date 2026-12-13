@@ -7,3 +7,11 @@
 : "${C9_CLIENT_REPO:=$CLIENT_READ_ROOT}"
 : "${C8_CLIENT_REPO:=$CLIENT_READ_ROOT}"
 export CLIENT_READ_ROOT C9_CLIENT_ROOT C9_CLIENT_REPO C8_CLIENT_REPO
+
+# The module folders below that tree for the smokes that read the real sources, found by layout (the one module
+# under Paccadia/ and under Dashboard/), relative to the tree; empty when the tree or the folder is absent.
+_client_dir() { (cd "$CLIENT_READ_ROOT" 2>/dev/null && compgen -G "$1" | head -1); }
+: "${CLIENT_DIR_A:=$(_client_dir 'Paccadia/*/*-rt')}"
+: "${CLIENT_DIR_B_RT:=$(_client_dir 'Dashboard/*/*-rt')}"
+: "${CLIENT_DIR_B_UX:=$(_client_dir 'Dashboard/*/*-ux')}"
+export CLIENT_DIR_A CLIENT_DIR_B_RT CLIENT_DIR_B_UX

@@ -66,7 +66,7 @@ var truthCases = []struct {
 	name, src string
 	want      []string
 }{
-	// T8 (truth audit 2026-10-22): the chihuahua BChiServlet.java:41 row anchored on a Javadoc line that
+	// T8 (truth audit 2026-10-22): the my-module BChiServlet.java:41 row anchored on a Javadoc line that
 	// documents a guard living in another file.
 	{"T8 an X-Requested-With in a Javadoc is not a guard", `/**
  * Security: /api/* requires X-Requested-With: XMLHttpRequest

@@ -228,11 +228,11 @@ JAVA
 
 # ---- SP-smoke: the REAL client trees must flag CP-1 + CR-3 and NOT flag CP-2 (SKIP if absent) ----
 # R3<->R8 re-pin: this smoke reads a FIXED post-PR8 client baseline (7071b93 = PR8 merge) via
-# C9_CLIENT_ROOT, where CR-3 is surfaced (Pattern A) so ColdRoomPan-rt = 0. On a109249 (pre-PR8)
-# ColdRoomPan-rt is still 1 — do NOT point this at a109249. COUPLING: PR9 (CP-1 AlarmEdge) will
+# C9_CLIENT_ROOT, where CR-3 is surfaced (Pattern A) so ModuleA-rt = 0. On a109249 (pre-PR8)
+# ModuleA-rt is still 1 — do NOT point this at a109249. COUPLING: PR9 (CP-1 AlarmEdge) will
 # surface the CP-1 low-suction trip, so CompPan-rt goes 1 -> 0 after PR9 merges; re-pin the CompPan
 # count and advance the baseline SHA then (same shape as this R3<->R8 re-pin).
-@test "SP-smoke: EXACT contract at post-PR8/PR9 client main ff1b659 (C9_CLIENT_ROOT) — CompPan-rt 0 (CP-1 low-suction shed SURFACED by the BIAlarmSource/newOffnormalAlarm adapter — S23), ColdRoomPan-rt 0 (CR-3 surfaced by PR8 Pattern A), DashboardPan-rt 0, DashboardPan-ux 0; CP-2/defrostSkipped/getters never" {
+@test "SP-smoke: EXACT contract at post-PR8/PR9 client main ff1b659 (C9_CLIENT_ROOT) — CompPan-rt 0 (CP-1 low-suction shed SURFACED by the BIAlarmSource/newOffnormalAlarm adapter — S23), ModuleA-rt 0 (CR-3 surfaced by PR8 Pattern A), ModuleB-rt 0, ModuleB-ux 0; CP-2/defrostSkipped/getters never" {
   [ -d "$ROOT/Compresores" ] && [ -d "$ROOT/Paccadia" ] && [ -d "$ROOT/Dashboard" ] || skip "client read tree not on this machine (set C9_CLIENT_ROOT)"
   run "$LSP" "$ROOT/Compresores/CompPan/CompPan-rt/src"
   [ "$status" -eq 0 ]
@@ -243,17 +243,17 @@ JAVA
   # WU6b console-only advisory [ev: retro alarm-console-design Δ3]: CP-1 is surfaced ONLY by the console alarm
   [ "$(printf '%s\n' "$output" | grep -c 'console-only:')" -eq 1 ]
   [[ "$output" == *"CompressorControl.java:294  console-only:"* ]]
-  run "$LSP" "$ROOT/Paccadia/ColdRoomPan/ColdRoomPan-rt/src"
+  run "$LSP" "$ROOT/$CLIENT_DIR_A/src"
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep '^WARN' | grep -vc 'console-only:')" -eq 0 ]    # CR-3 is SURFACED since PR8 (Pattern A: freezeAlarmPt + BAlarmSourceExt) — R3<->R8 re-pin, was 1 at a109249
   [[ "$output" != *"BEvaporatorUnit.java:1287"* ]]            # the private freezeTripped latch no longer WARNs
   [[ "$output" != *"defrostSkipped"* ]]                        # surfaced via slot -> never a subject
   [ "$(printf '%s\n' "$output" | grep -c 'console-only:')" -eq 1 ]   # WU6b: CR-3 freeze latch is alarm-only (Pattern A)
   [[ "$output" == *"BEvaporatorUnit.java:1344  console-only:"* ]]
-  run "$LSP" "$ROOT/Dashboard/DashboardPan/DashboardPan-rt/src"
+  run "$LSP" "$ROOT/$CLIENT_DIR_B_RT/src"
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep '^WARN' | grep -vc 'console-only:')" -eq 0 ]
-  run "$LSP" "$ROOT/Dashboard/DashboardPan/DashboardPan-ux/src"
+  run "$LSP" "$ROOT/$CLIENT_DIR_B_UX/src"
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep '^WARN' | grep -vc 'console-only:')" -eq 0 ]
 }
@@ -386,7 +386,7 @@ JAVA
 # ---- SP10: an if statement that ended above an unconditional cap does not guard it (issue #459) ----
 @test "SP10: a cap below a closed if block is no trip; the same cap inside the block still WARNs" {
   # Mutation: SP10 -- dropping the if-statement scope (any if( within 10 lines guards) WARNs the line-8 cap again.
-  # [ev: issue #459 silent-protection; PANCCADIA CompressorControl.java:963 at 17c80d3]
+  # [ev: issue #459 silent-protection; client A CompressorControl.java:963 at 17c80d3]
   fresh
   cat > "$S/com/x/CompressorControl.java" <<'JAVA'
 package com.x;

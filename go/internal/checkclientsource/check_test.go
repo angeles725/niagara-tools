@@ -41,9 +41,9 @@ func TestCheckoutRows(t *testing.T) {
 				return "FAIL  source-of-truth  checked-out branch feature is not the declared source-of-truth branch main\n" +
 					"PASS  source-of-truth  " + f.top + " at the declared commit " + f.second + " on feature\n"
 			}},
-		{"CS7 another checkout", nil, func(f *fixture) string { return "Cliente/other-tree@main@" + f.second }, ExitFail,
+		{"CS7 another checkout", nil, func(f *fixture) string { return "<client-path>/other-tree@main@" + f.second }, ExitFail,
 			func(f *fixture) string {
-				return "FAIL  source-of-truth  work tree " + f.top + " is not the declared source of truth Cliente/other-tree — build from the declared checkout\n" +
+				return "FAIL  source-of-truth  work tree " + f.top + " is not the declared source of truth <client-path>/other-tree — build from the declared checkout\n" +
 					"PASS  source-of-truth  " + f.top + " at the declared commit " + f.second + " on main\n"
 			}},
 		{"CS8 ahead of the declared commit", nil, func(f *fixture) string { return "r@main@" + f.first }, ExitOK,

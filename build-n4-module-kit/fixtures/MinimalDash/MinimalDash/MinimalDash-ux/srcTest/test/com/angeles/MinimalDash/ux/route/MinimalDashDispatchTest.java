@@ -16,7 +16,7 @@ import java.util.function.Function;
  * <p>MinimalDashDispatch takes only plain-Java inputs (method, path, header/param
  * lookup functions), so every routing decision is testable in plain JUnit in
  * WSL with zero Niagara station (DUX1 pure-router pattern; mirrors
- * DashboardPan's DashboardDispatchTest).
+ * ModuleB's DashboardDispatchTest).
  * [ev: dashboard.md § DUX1 — ux servlet testable seam]</p>
  *
  * <p>Coverage:</p>

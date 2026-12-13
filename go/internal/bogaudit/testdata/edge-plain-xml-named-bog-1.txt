@@ -1,7 +1,7 @@
 -- args --
 @DIR@/f1/plain.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 3
 -- stderr --
@@ -10,7 +10,7 @@ bog-audit: cannot extract file.xml from @DIR@/f1/plain.bog
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
  <p h='1' m='b=baja' t='b:Station'>
-  <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+  <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
    <p n="differentialUp" t="b:double" v="2"/>
    <p n='EvaporatorUnit_1' h='e1' t='CRP:EvaporatorUnit'>
     <p n="hasDefrost" t="b:boolean" v="true"/>

@@ -28,7 +28,7 @@
 ^no client module root \(set C[0-9]+_[A-Z_]+ to a [0-9a-f]+ [A-Za-z0-9/]+ root\)$
 ^[A-Za-z0-9-]+ src not on this machine \(set C[0-9]+_CLIENT_ROOT\)$
 ^[A-Za-z0-9-]+ rc not on this machine \(local-only real smoke\)$
-^[A-Za-z0-9]+ bog not on this machine( \(set C[0-9]+_[A-Z0-9_]+\))?$
+^(client [A-Z]|[A-Za-z0-9]+) bog not on this machine( \(set C[0-9]+_[A-Z0-9_]+\))?$
 
 # Local-only evidence: a Niagara install, a browser, the installed skill launcher.
 ^no niagara_home/JDK 8 for the real round-trip \(local-only bless evidence, never a fake PASS\)$

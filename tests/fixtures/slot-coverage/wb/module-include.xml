@@ -1,3 +1,3 @@
 <types>
-<type name="BatchLinkEditor" class="com.angeles.chihuahua.wb.BBatchLinkEditor"/>
+<type name="BatchLinkEditor" class="com.angeles.mymodule.wb.BBatchLinkEditor"/>
 </types>

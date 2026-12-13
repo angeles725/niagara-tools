@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Tests for scripts/check-installed-line.sh — refuse a client branch that would downgrade a module group already
-# installed. Fixture = the PANCCADIA incident (fix/r10-coldroompan-token-leak branched from an old commit):
+# installed. Fixture = the client A incident (fix/r10-modulea-token-leak branched from an old commit):
 # installed Dashboard 2.10.0 / Compresores 2.8.0 / Paccadia 2.4.2, branch Dashboard 2.9.2 / 2.8.0 / 2.4.4.
 # [ev: retro r10-installed-line-guard Δ1]
 # Named mutations: drop the -1 branch -> ILG-downgrade red; read "incomparable" as ok -> ILG-incomparable red;

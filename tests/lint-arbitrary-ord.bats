@@ -102,7 +102,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
 
 # Truth fix T1 (r10 Go port): the call is matched in code. The awk matched the raw line before its //
 # comment, so a BOrd.make(var) in a Javadoc or /* */ block line, or inside a string literal, WARNed (two
-# of the 20 Cliente rows were Javadoc lines of chihuahua).
+# of the 20 Cliente rows were Javadoc lines of my-module).
 @test "AO13: BOrd.make(var) in a Javadoc, a block comment or a string literal is not a call" {
   # Mutation: AO13 -- matching the raw line WARNs on the Javadoc, block-comment and string mentions.
   printf 'class A {\n  /**\n   * Resolve via BOrd.make(parentOrd).get()\n   */\n  /* BOrd.make(q) */ void f(String q) {\n    log("BOrd.make(q)");\n    BOrd.make(q);\n  }\n}\n' > "$TMPDIR_T/M/src/A.java"
@@ -112,7 +112,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
   [[ "$output" == *"A.java:7  BOrd.make from a variable"* ]]
 }
 
-# Truth fix T2 (kit #459 a, PANCCADIA BDashboardServlet.java:279, guard :254): an ord built as a constant
+# Truth fix T2 (kit #459 a, client A BDashboardServlet.java:279, guard :254): an ord built as a constant
 # prefix plus a client value that an earlier `if (<v>.contains(".."))` in the same method rejects (on the
 # value or a variable it is derived from) cannot leave the prefix: it is not an arbitrary ord.
 @test "AO14: a constant-prefixed ord whose client part is traversal-guarded earlier in the method is clean" {
@@ -152,7 +152,7 @@ JAVA
   [ "$(printf '%s\n' "$output" | grep -c 'BOrd.make from a variable')" -eq 3 ]
 }
 
-# Truth fix T3 (kit #459 b, PANCCADIA BDashboardServlet.java:804): an ord whose every origin is a framework
+# Truth fix T3 (kit #459 b, client A BDashboardServlet.java:804): an ord whose every origin is a framework
 # alarm record's source (BAlarmRecord.getSource()), followed through locals, the arguments of every call of
 # a private method and a private method's returns, is a station value, not client input.
 @test "AO15: an ord from BAlarmRecord.getSource() through private helpers is clean" {

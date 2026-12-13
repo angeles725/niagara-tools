@@ -43,7 +43,7 @@ wrap() {
   [[ "$output" == *"BSyncService.java:12"* ]]
 }
 
-@test "WSP-guard: a method that places its children on a grid is clean (chihuahua shape)" {
+@test "WSP-guard: a method that places its children on a grid is clean (my-module shape)" {
   # Mutation: WSP-guard -- dropping the wsAnnotation guard WARNs a method that already places its children
   run "$WSP" --strict "$FX/annotated"
   [ "$status" -eq 0 ]

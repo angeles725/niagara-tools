@@ -54,7 +54,7 @@ setup() {
 }
 teardown() { rm -rf "$TMPDIR_T"; }
 
-@test "B1: stub -wb (gradle file, no sources) is skipped; rt+ux get clean+slotomatic+jar on Java 8 (DashboardPan-wb regression)" {
+@test "B1: stub -wb (gradle file, no sources) is skipped; rt+ux get clean+slotomatic+jar on Java 8 (ModuleB-wb regression)" {
   run "$B" "$ROOT" Foo "$TMPDIR_T/nh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"skipping Foo-wb"* ]]
@@ -366,7 +366,7 @@ _mkjar_ver() {
   [ -e "$TMPDIR_T/verify.args" ]
 }
 
-# ================= R10 two-part vendorVersion (chihuahua defaultModuleVersion("1.3")) =================
+# ================= R10 two-part vendorVersion (my-module defaultModuleVersion("1.3")) =================
 # Niagara accepts an X.Y module vendorVersion; the gate used to read only X.Y.Z, so a valid two-part
 # module was reported "vendorVersion is unreadable" (exit 52). Versions compare numerically per
 # component with a missing component = 0, so 1.3 -> 1.3.0 is NOT a bump.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for lint-delays.sh (campaign 8, from a PRODUCTION bug the kit did not catch).
-# ColdRoomPan BDefrostController.armTrigger() schedules Clock.schedule(this, BRelTime.make(d), …) where
+# ModuleA BDefrostController.armTrigger() schedules Clock.schedule(this, BRelTime.make(d), …) where
 # d = Math.max(delayMs, 0L) — floored at 0L, not 1L. When the interval is overdue delayMs=0 -> d=0 ->
 # EngineManager throws IllegalArgumentException "time <= 0", logError swallows it, the defrost interval
-# dies silently (5x on the PANCCADIA station since 2026-09-02). lint-timers can't see it (it checks
+# dies silently (5x on the client A station since 2026-09-02). lint-timers can't see it (it checks
 # cancel-in-stopped + discarded tickets only).
 #
 # SURFACE (provisional): lint-delays.sh <src-dir>
@@ -51,14 +51,14 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL"* ]]
 }
-@test "LD5: real smoke — ColdRoomPan-rt at main-ff1b659 is CLEAN (exit 0, no FAIL; defrost bug fixed post-C9)" {
+@test "LD5: real smoke — ModuleA-rt at main-ff1b659 is CLEAN (exit 0, no FAIL; defrost bug fixed post-C9)" {
   # C11 T2 retarget (D3d): on 4f5f1c7 this asserted exit 1 + FAIL BDefrostController (the defrost
   # time<=0 bug). On main-ff1b659 (ff1b659) the bug is fixed: exit 0, no FAIL rows, BDefrostController absent.
   # The delay-floor rule is pinned by synthetic fixtures LD1 (:28), LD3 (:40), LD6 (:64) and LD11-misguard (:117)
   # which must stay green in the same run; LD5 is a tree-state smoke that asserts the tree's current correct verdict.
   # [ev: design.md D3d; spec R-T2.6; R-T2.7]
-  CRP="$C9_CLIENT_ROOT/Paccadia/ColdRoomPan/ColdRoomPan-rt/src"   # via client-root.bash [ev: design.md D3c site 9]
-  [ -d "$CRP" ] || skip "ColdRoomPan-rt src not on this machine (set C9_CLIENT_ROOT)"
+  CRP="$C9_CLIENT_ROOT/$CLIENT_DIR_A/src"   # via client-root.bash [ev: design.md D3c site 9]
+  [ -d "$CRP" ] || skip "ModuleA-rt src not on this machine (set C9_CLIENT_ROOT)"
   run "$LD" "$CRP"
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL"* ]]
@@ -90,8 +90,8 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
   run "$LD"
   [ "$status" -eq 3 ]
 }
-@test "LD10: fixed-tree PASS — c66e412 ColdRoomPan-rt/src has no BDefrostController FAILs (SKIP if C8_CRP_FIXED not set)" {
-  [ -n "${C8_CRP_FIXED:-}" ] || skip "C8_CRP_FIXED not set (set to fixed-tree ColdRoomPan-rt/src dir to run)"
+@test "LD10: fixed-tree PASS — c66e412 ModuleA-rt/src has no BDefrostController FAILs (SKIP if C8_CRP_FIXED not set)" {
+  [ -n "${C8_CRP_FIXED:-}" ] || skip "C8_CRP_FIXED not set (set to fixed-tree ModuleA-rt/src dir to run)"
   [ -d "$C8_CRP_FIXED" ] || skip "C8_CRP_FIXED path not found: $C8_CRP_FIXED"
   run "$LD" "$C8_CRP_FIXED"
   # BDefrostController must have zero FAIL rows (D2b helper resolution)

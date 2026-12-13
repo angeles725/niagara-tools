@@ -7,7 +7,7 @@
 #     C8_CLOSE=1 bats tests/c8-close.bats
 # and require ALL green before tagging v0.19.0. Local-smoke criteria (SC1/SC2/SC3/SC16 — real client
 # trees / station consoles / bogs) additionally need their env var (C8_CLIENT_REPO, *_CONSOLE_DIR,
-# C8_PANCCADIA_BOG, C8_MX60_BOG); they SKIP without it, so the gate is honest about what it could not run.
+# C8_CLIENT_A_BOG, C8_CLIENT_B_BOG); they SKIP without it, so the gate is honest about what it could not run.
 #
 # CLOSE-STATE at authoring (633f2bb, mid-close): VERSION 0.19.0, CHANGELOG [v0.19.0] present, no-trailer
 # sweep 0, sweeps 0/0, kit-links 8/8 green — BUT INDEX pending = 17 (fold PR not yet landed) and tag
@@ -131,11 +131,11 @@ _gen_state() {
 
 # ---- Real local smokes (env-guarded; SKIP is honest "could not run", never a silent pass) ----
 
-@test "SC1-smoke: lint-delays is CLEAN on the blessed tree (main-ff1b659 ColdRoomPan-rt: exit 0, 0 FAIL rows; defrost time<=0 bug fixed post-C9)" {
+@test "SC1-smoke: lint-delays is CLEAN on the blessed tree (main-ff1b659 ModuleA-rt: exit 0, 0 FAIL rows; defrost time<=0 bug fixed post-C9)" {
   _close
   R="$C8_CLIENT_REPO"   # via client-root.bash default=main-ff1b659; env override wins [ev: design.md D3c site 8]
-  CRP="$R/Paccadia/ColdRoomPan/ColdRoomPan-rt/src"
-  [ -d "$CRP" ] || skip "client ColdRoomPan tree not on this machine (set C8_CLIENT_REPO)"
+  CRP="$R/$CLIENT_DIR_A/src"
+  [ -d "$CRP" ] || skip "client ModuleA tree not on this machine (set C8_CLIENT_REPO)"
   run "$KIT/toolbelt/lint-delays.sh" "$CRP"
   # R-T2.10: pin the blessed-tree verdict, not "either tree". The delay-floor RULE stays
   # pinned by the synthetic LD1/LD3/LD6 (non-positive floor -> FAIL); this smoke asserts the
@@ -144,13 +144,13 @@ _gen_state() {
   [ "$(printf '%s\n' "$output" | grep -c '^FAIL')" -eq 0 ]
 }
 
-@test "SC16-smoke: bog-audit CHECK13-19 exact rows on PANCCADIA + CHECK13-19 clean on MX60" {
+@test "SC16-smoke: bog-audit CHECK13-19 exact rows on client A + CHECK13-19 clean on client B" {
   _close
   # Retired 2026-10-25: the snapshot fixture is gone; the body below is kept for history and never runs.
   skip "pinned to the archived campaign-8 snapshot bog for client A/B, which is no longer available; counts are unverifiable"
-  RB="${C8_PANCCADIA_BOG:-}"; [ -n "$RB" ] && [ -f "$RB" ] || skip "set C8_PANCCADIA_BOG"
+  RB="${C8_CLIENT_A_BOG:-}"; [ -n "$RB" ] && [ -f "$RB" ] || skip "set C8_CLIENT_A_BOG"
   T="$BATS_TEST_TMPDIR"; case "$RB" in *.xml) ( cd "$(dirname "$RB")" && cp "$(basename "$RB")" "$T/f.xml" ) && ( cd "$T" && zip -q p.bog f.xml ); RB="$T/p.bog";; *) cp "$RB" "$T/p.bog"; RB="$T/p.bog";; esac
-  run "$KIT/toolbelt/bog-audit.sh" "$RB" --module ColdRoomPan --module CompPan --module DashboardPan
+  run "$KIT/toolbelt/bog-audit.sh" "$RB" --module ModuleA --module CompPan --module DashboardPanel
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK11  FAIL')" -eq 17 ]
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK14  WARN')" -eq 1 ]
   [[ "$output" == *"CHECK14  WARN"*"EvaporatorUnit2"*"evapOut"* ]]
@@ -158,9 +158,9 @@ _gen_state() {
   [[ "$output" == *"CHECK18  FAIL"*"EvaporatorUnit_1"* ]]
   [[ "$output" == *"CHECK18  FAIL"*"EvaporatorUnit_3"* ]]
   for c in CHECK13 CHECK15 CHECK16 CHECK17 CHECK19; do [ "$(printf '%s\n' "$output" | grep -c "$c  FAIL")" -eq 0 ]; done
-  MB="${C8_MX60_BOG:-}"; [ -n "$MB" ] && [ -f "$MB" ] || skip "PANCCADIA rows green; set C8_MX60_BOG for the MX60 half"
+  MB="${C8_CLIENT_B_BOG:-}"; [ -n "$MB" ] && [ -f "$MB" ] || skip "client A rows green; set C8_CLIENT_B_BOG for the client B half"
   case "$MB" in *.xml) ( cd "$(dirname "$MB")" && cp "$(basename "$MB")" "$T/m.xml" ) && ( cd "$T" && zip -q m.bog m.xml ); MB="$T/m.bog";; *) cp "$MB" "$T/m.bog"; MB="$T/m.bog";; esac
-  run "$KIT/toolbelt/bog-audit.sh" "$MB" --module chihuahua
+  run "$KIT/toolbelt/bog-audit.sh" "$MB" --module my-module
   for c in CHECK13 CHECK14 CHECK15 CHECK16 CHECK17 CHECK18 CHECK19; do
     [ "$(printf '%s\n' "$output" | grep -c "$c  FAIL")" -eq 0 ]; [ "$(printf '%s\n' "$output" | grep -c "$c  WARN")" -eq 0 ]
   done

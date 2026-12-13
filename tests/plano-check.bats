@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for verify-module.sh --plano (campaign 7 PR6, issue #47, from B797 · companero).
-# Contract: niagara-research bloque797.md §797.2 [CERT], derived from the real DashboardPan-ux SPA.
+# Contract: niagara-research bloque797.md §797.2 [CERT], derived from the real ModuleB-ux SPA.
 #
 # For a plano overlay in the HTML:
 #   Ri = #planoImg <image>/<img> INTRINSIC size (decode the data: PNG header)

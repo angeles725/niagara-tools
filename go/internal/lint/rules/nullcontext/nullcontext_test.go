@@ -69,7 +69,7 @@ var cases = []struct {
 	{"T2 two null writes on one line give one row", "M/src/A.java",
 		[]string{"c.set(p, v, null); d.set(q, w, null);"},
 		[]string{"1: null-Context write: c.set(p, v, null); d.set(q, w, null);"}},
-	// Issue #459: station-internal seeding of the component's own children (chihuahua rt Monitors,
+	// Issue #459: station-internal seeding of the component's own children (my-module rt Monitors,
 	// BChiDashboardService) is no row; a write the rule cannot prove internal stays.
 	{"I459 seeding an own child (get, new, TYPE.getInstance, this) from constants is clean", "M/x-rt/src/B.java",
 		[]string{"class B extends BComponent {", "  void ensure() {",

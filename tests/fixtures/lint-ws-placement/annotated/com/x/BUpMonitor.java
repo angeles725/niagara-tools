@@ -1,6 +1,6 @@
 package com.x;
 
-// Shape of chihuahua BChiUpMonitor.ensureUps: creates each child into a local and places it on a grid.
+// Shape of my-module BChiUpMonitor.ensureUps: creates each child into a local and places it on a grid.
 public class BUpMonitor extends BComponent
 {
   private void ensureUps()

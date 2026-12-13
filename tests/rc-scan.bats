@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for rc-scan.sh (campaign 8 PR6). Scans a module's browser resources
 # (**/rc/** — html/js/css ONLY) for defects the Java-side lints never see, from the real
-# DashboardPan-ux/src/rc/index.html [CERT-live]:
+# ModuleB-ux/src/rc/index.html [CERT-live]:
 #   ord   FAIL  hardcoded `station:|` / `slot:/` ORD literal (index.html-class :701 shape)
 #   host  FAIL  a hardcoded network host: `http(s)://` with an IPv4 literal, or a non-namespace
 #               host. W3C SVG/xlink namespace URIs (http://www.w3.org/...) are NOT hosts.
@@ -75,9 +75,9 @@ setup() {
   [ "$status" -eq 3 ]
 }
 
-@test "RC8: real smoke — DashboardPan-ux rc FAILs on host literal (SKIP if not present)" {
-  UX="$C9_CLIENT_ROOT/Dashboard/DashboardPan/DashboardPan-ux"   # via client-root.bash [ev: design.md D3c site 10]
-  [ -d "$UX/src/rc" ] || skip "DashboardPan-ux rc not on this machine (local-only real smoke)"
+@test "RC8: real smoke — ModuleB-ux rc FAILs on host literal (SKIP if not present)" {
+  UX="$C9_CLIENT_ROOT/$CLIENT_DIR_B_UX"   # via client-root.bash [ev: design.md D3c site 10]
+  [ -d "$UX/src/rc" ] || skip "ModuleB-ux rc not on this machine (local-only real smoke)"
   run "$RS" "$UX"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"host"* ]]

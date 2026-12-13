@@ -13,4 +13,4 @@ tools: GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu); GNU Awk 5.2.1,
 -- a.txt --
 SEVERE [10:00:00 01-Oct-26 CST][sys.registry] Missing class ":Empty"
 SEVERE [10:00:01 01-Oct-26 CST][sys.registry] Missing class "Beta:Type"
-SEVERE [10:00:02 01-Oct-26 CST][sys.registry] Missing class "chihuahua:Type"
+SEVERE [10:00:02 01-Oct-26 CST][sys.registry] Missing class "my-module:Type"

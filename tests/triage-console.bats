@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for triage-console.sh (campaign 8, production-log triage).
-# Nothing in the kit reads station logs; the defrost "time <= 0" defect surfaced only on the PANCCADIA
+# Nothing in the kit reads station logs; the defrost "time <= 0" defect surfaced only on the client A
 # console. triage-console groups the exceptions that pass through OUR package so a swallowed own-code
 # error is visible without wading through jetty/tridium noise.
 #
@@ -75,7 +75,7 @@ setup() {
 
 # ===========================================================================
 # THIRD ATTRIBUTION CHANNEL — load-time failures with NO own frame and NO own
-# logger tag. [CERT-live] PANCCADIA: after the ColdRoomPan-rt reload a slot type
+# logger tag. [CERT-live] client A: after the ModuleA-rt reload a slot type
 # drifted (BRelTime vs BComplex in the saved .bog), so the station NEVER STARTED.
 # The failure surfaces only as framework loggers — SEVERE [sys] "Cannot load
 # station" (the ClassCastException on the following line) and WARNING [sys.xml]
@@ -120,10 +120,10 @@ setup() {
 }
 
 # ===========================================================================
-# CAMPAIGN 8 PR2 hardening — from the real PANCCADIA smoke, which leaked FOREIGN rows (bacnet
+# CAMPAIGN 8 PR2 hardening — from the real client A smoke, which leaked FOREIGN rows (bacnet
 # timeouts, [authentication], [platDataRecovery.service]) and failed to GROUP the own exception
 # across files. Attribution filter (worker fix): a row is OURS iff it has an own frame OR an own
-# logger tag OR a bog-drift shape ([sys.registry] Missing class for "ColdRoomPan:…"). Cross-file
+# logger tag OR a bog-drift shape ([sys.registry] Missing class for "ModuleA:…"). Cross-file
 # grouping keys on level + exception class + digit-normalized message + own frame.
 
 @test "TR10: a mixed console (bacnet/auth/recovery foreign + one own time<=0) -> exactly the own row, NO foreign rows" {

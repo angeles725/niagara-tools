@@ -137,8 +137,8 @@ setup_parse_fixtures() {
 
 # ---------------------------------------------------------------------------
 # CAMPAIGN 8 PR5 — per-slot mode (@NiagaraProperty OPERATOR slots vs lexicon keys).
-# Type-level (parse) output is unchanged; this is a NEW mode. Real shapes: ColdRoomPan 19 missing
-# operator keys, DashboardPan-rt stale `differential`, chihuahua empty lexicon (SC6-parse amendment).
+# Type-level (parse) output is unchanged; this is a NEW mode. Real shapes: ModuleA 19 missing
+# operator keys, ModuleB-rt stale `differential`, my-module empty lexicon (SC6-parse amendment).
 #
 # SURFACE (design D6, confirmed):
 #   slot-coverage.sh per-slot <module-include.xml> <module.lexicon> <src-dir>  (design D6, design.md:136-139)
@@ -205,7 +205,7 @@ FX_PS="$(cd "$BATS_TEST_DIRNAME" && pwd)/fixtures/slot-coverage/per-slot"
 # ---------------------------------------------------------------------------
 # CAMPAIGN 8 PR11 WB-LEX1: slot-coverage runs on a -wb include+lexicon; a MISSING lexicon file with
 # >=1 declared type is a FAIL (exit 1), not an env fault (exit 3) — the wb types have no translations
-# at all (real shape chihuahua-wb: 1 type, no module.lexicon). RED today: a missing lexicon file
+# at all (real shape my-module-wb: 1 type, no module.lexicon). RED today: a missing lexicon file
 # currently exits 3 (env). NAMED MUTATION (post-green): treat a missing lexicon as env-3 again -> flips.
 @test "WB-LEX1: a -wb module-include with 1 type and NO module.lexicon FAILs (exit 1), not env-3" {
   WB="$(cd "$BATS_TEST_DIRNAME" && pwd)/fixtures/slot-coverage/wb"

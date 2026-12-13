@@ -11,7 +11,7 @@
 #   exit 0 clean (zero FAIL) / 1 any FAIL / 3 env.
 #
 # RED today: report-module.sh does not exist -> all three pins fail for the right reason (tool absent).
-# The exact ColdRoomPan-rt B798 report is LOCAL bless evidence, not a CI pin (per the lead) — I run it at
+# The exact ModuleA-rt B798 report is LOCAL bless evidence, not a CI pin (per the lead) — I run it at
 # apply time on the real tree.
 #
 # NAMED MUTATIONS (post-green):

@@ -103,7 +103,7 @@ good_dir() {
 
 # --- B4 (Campaign 3 C3-PR1): editor-backup files shipped under rc/ ---
 # rc/ backup files (*~, *.bak/.bak2, *.orig) are packaged by processResources — they ship,
-# are servable, and bloat the jar (DashboardPan-ux shipped index.html.bak/.bak2). A default WARN
+# are servable, and bloat the jar (ModuleB-ux shipped index.html.bak/.bak2). A default WARN
 # (does NOT fail — the jar still boots); --strict promotes it to FAIL. Detail NAMES the offenders
 # (house style, cf. V1 naming the bad class). RED-first: no rcbackup check exists yet.
 
@@ -279,9 +279,9 @@ _pal() { good_dir "$TMPDIR_T/d"; printf '%s\n' "$@" > "$TMPDIR_T/d/module.palett
 # ---------------------------------------------------------------------------
 # CAMPAIGN 8 PR11 — two verify-module wb checks. Fixtures generated in-test (n4-fixtures), no binaries.
 #   wb-scaffold  a -wb jar (profile from basename) with 0 .class AND 0 palette entries -> WARN, --strict FAIL
-#                (closes the :245-257 dead angle; real shape DashboardPan-wb empty scaffold).
+#                (closes the :245-257 dead angle; real shape ModuleB-wb empty scaffold).
 #   phantom-dep  verify --src: a built module.xml <dependency name=X> not declared api(":X")/nre(":X")
-#                in the profile .gradle.kts -> WARN per undeclared entry (real shape chihuahua-wb schedule-rt).
+#                in the profile .gradle.kts -> WARN per undeclared entry (real shape my-module-wb schedule-rt).
 # RED today: neither check exists -> the row token is absent -> each pin fails for the right reason.
 # Named mutations (post-green): remove wb-scaffold detection -> WB-SCAFFOLD1's WARN vanishes (a 0-class
 # jar reverts to a bytecode FAIL only); drop the gradle.kts diff -> WB-DEP1's phantom-dep WARN vanishes.
@@ -329,7 +329,7 @@ KTS
 }
 
 # WB-DEP2: a module.xml dependency declared via api(project(":X")) must NOT WARN phantom-dep.
-# Real shape: UmbrellaDashboard-ux uses api(project(":UmbrellaDashboard-rt")) to depend on the
+# Real shape: ModuleD-ux uses api(project(":ModuleD-rt")) to depend on the
 # rt profile; this form was previously not recognised, producing a false WARN.
 # Named mutation: remove the project(":X") extraction from phantom-dep -> WB-DEP2 produces WARN instead of PASS.
 @test "WB-DEP2: api(project(':X')) in gradle.kts is accepted as declared — no phantom-dep WARN" {
@@ -362,7 +362,7 @@ KTS
 # ---------------------------------------------------------------------------
 # MODULETEST1 — verify --src: an -rt module with production src/**.java but no
 # moduleTest-include.xml declares zero BTestNg station-integration tests -> WARN
-# (--strict FAIL). Real shape: our CompPan-rt/ColdRoomPan-rt (B1028/B958). Named
+# (--strict FAIL). Real shape: our CompPan-rt/ModuleA-rt (B1028/B958). Named
 # mutation: drop check_moduletest_present -> MT1 loses its WARN row.
 @test "MT1: -rt with src java but no moduleTest-include.xml WARNs moduletest (exit 0)" {
   good_dir "$TMPDIR_T/d"; make_jar "$TMPDIR_T/Foo-rt.jar" "$TMPDIR_T/d"

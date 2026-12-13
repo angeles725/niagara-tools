@@ -1,20 +1,20 @@
 -- args --
 @DIR@/c.bog
 --module
-ColdRoomPan
+ModuleA
 --source-dir
 @DIR@/src
 -- want --
 exit 1
-CHECK1  PASS  ColdRoomPan  components=1
-CHECK5  FAIL  ColdRoom_1/oldSetpoint  slot in bog not in source BColdRoom (ghost/orphan)
-CHECK6  WARN  ColdRoom_1/differential  slot in source BColdRoom not in bog
+CHECK1  PASS  ModuleA  components=1
+CHECK5  FAIL  ZoneRoom_1/oldSetpoint  slot in bog not in source BZoneRoom (ghost/orphan)
+CHECK6  WARN  ZoneRoom_1/differential  slot in source BZoneRoom not in bog
 # bog-audit: parse time 0.001s
 -- stderr --
 -- c.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='setpoint' t='b:StatusNumeric'>
    <p n="value" v="-18.0"/>
   </p>
@@ -26,7 +26,7 @@ CHECK6  WARN  ColdRoom_1/differential  slot in source BColdRoom not in bog
   </p>
  </p>
 </bajaObjectGraph>
--- src/BColdRoom.java --
+-- src/BZoneRoom.java --
 @NiagaraProperty(name="setpoint", type="BStatusNumeric", defaultValue="new BStatusNumeric()")
 @NiagaraProperty(name="differential", type="double", defaultValue="2")
-public class BColdRoom extends BComponent {}
+public class BZoneRoom extends BComponent {}

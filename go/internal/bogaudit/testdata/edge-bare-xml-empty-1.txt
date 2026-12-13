@@ -1,7 +1,7 @@
 -- args --
 @DIR@/f1/empty.xml
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 3
 -- stderr --

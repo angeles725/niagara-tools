@@ -58,7 +58,7 @@ setup() {
 
 @test "WP-smoke: client repo deed38c (22 dashboard-writable vs 13 matrix rows) FAILs uncovered (SKIP if absent)" {
   ROOT="${C8_WRITEPATH_ROOT:-}"
-  [ -n "$ROOT" ] && [ -d "$ROOT" ] || skip "no client module root (set C8_WRITEPATH_ROOT to a deed38c ColdRoomPan/CompPan root)"
+  [ -n "$ROOT" ] && [ -d "$ROOT" ] || skip "no client module root (set C8_WRITEPATH_ROOT to a deed38c ModuleA/CompPan root)"
   run "$LW" "$ROOT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]]
@@ -94,17 +94,17 @@ setup() {
 
 @test "WP8: matrix two levels up in <repo-root>/docs/ is found; module-root run reports only truly uncovered slots" {
   # Simulates: <repo>/.git + <repo>/docs/write-path-matrix.md (shared matrix with setpoint row).
-  # Module root: <repo>/Paccadia/ColdRoomPan/src with OPERATOR slots fanMode (not in matrix) + setpoint (in matrix).
+  # Module root: <repo>/Paccadia/ModuleA/src with OPERATOR slots fanMode (not in matrix) + setpoint (in matrix).
   # Walk-up finds the shared matrix; only fanMode should FAIL.
   TMPREPO8="$(mktemp -d)"
   git init -q "$TMPREPO8"
   mkdir -p "$TMPREPO8/docs"
   printf '# Write-Path Matrix\n| Slot | Writer | Timing | Test |\n|---|---|---|---|\n| setpoint | Dashboard | mid-cycle | w1 |\n' \
     > "$TMPREPO8/docs/write-path-matrix.md"
-  mkdir -p "$TMPREPO8/Paccadia/ColdRoomPan/src/com/x"
+  mkdir -p "$TMPREPO8/Paccadia/ModuleA/src/com/x"
   printf '@NiagaraProperty(name="fanMode", flags=Flags.OPERATOR)\n@NiagaraProperty(name="setpoint", flags=Flags.OPERATOR)\npublic class BCrp extends BComponent {}\n' \
-    > "$TMPREPO8/Paccadia/ColdRoomPan/src/com/x/BCrp.java"
-  MOD8="$TMPREPO8/Paccadia/ColdRoomPan"
+    > "$TMPREPO8/Paccadia/ModuleA/src/com/x/BCrp.java"
+  MOD8="$TMPREPO8/Paccadia/ModuleA"
   run "$LW" "$MOD8"
   rm -rf "$TMPREPO8"
   # fanMode uncovered -> FAIL; setpoint covered in shared matrix -> NOT flagged
@@ -115,29 +115,29 @@ setup() {
 }
 
 @test "WP9a: module root with two profile dirs (both have OPERATOR slots) -> rows for both profiles required" {
-  # Simulates Paccadia/ColdRoomPan with ColdRoomPan-rt/ and ColdRoomPan-wb/ inside.
+  # Simulates Paccadia/ModuleA with ModuleA-rt/ and ModuleA-wb/ inside.
   # The shared matrix covers setpoint (in -rt). fanMode (-rt) and wbParam (-wb) are uncovered.
   TMPREPO9="$(mktemp -d)"
   git init -q "$TMPREPO9"
   mkdir -p "$TMPREPO9/docs"
   printf '# Write-Path Matrix\n| Slot | Writer | Timing | Test |\n|---|---|---|---|\n| setpoint | Dashboard | mid-cycle | w1 |\n' \
     > "$TMPREPO9/docs/write-path-matrix.md"
-  # Profile 1: ColdRoomPan-rt
-  mkdir -p "$TMPREPO9/ColdRoomPan/ColdRoomPan-rt/src/com/x"
+  # Profile 1: ModuleA-rt
+  mkdir -p "$TMPREPO9/ModuleA/ModuleA-rt/src/com/x"
   printf '@NiagaraProperty(name="setpoint", flags=Flags.OPERATOR)\n@NiagaraProperty(name="fanMode", flags=Flags.OPERATOR)\npublic class BCrp extends BComponent {}\n' \
-    > "$TMPREPO9/ColdRoomPan/ColdRoomPan-rt/src/com/x/BCrp.java"
-  # Profile 2: ColdRoomPan-wb (writeback — also has an OPERATOR slot)
-  mkdir -p "$TMPREPO9/ColdRoomPan/ColdRoomPan-wb/src/com/x"
+    > "$TMPREPO9/ModuleA/ModuleA-rt/src/com/x/BCrp.java"
+  # Profile 2: ModuleA-wb (writeback — also has an OPERATOR slot)
+  mkdir -p "$TMPREPO9/ModuleA/ModuleA-wb/src/com/x"
   printf '@NiagaraProperty(name="wbParam", flags=Flags.OPERATOR)\npublic class BWb extends BComponent {}\n' \
-    > "$TMPREPO9/ColdRoomPan/ColdRoomPan-wb/src/com/x/BWb.java"
-  MOD9="$TMPREPO9/ColdRoomPan"
+    > "$TMPREPO9/ModuleA/ModuleA-wb/src/com/x/BWb.java"
+  MOD9="$TMPREPO9/ModuleA"
   run "$LW" "$MOD9"
   rm -rf "$TMPREPO9"
   # fanMode (-rt) and wbParam (-wb) uncovered; setpoint (-rt) covered
   [ "$status" -eq 1 ]
-  [[ "$output" == *"ColdRoomPan-rt"* ]]
+  [[ "$output" == *"ModuleA-rt"* ]]
   [[ "$output" == *"fanMode"* ]]
-  [[ "$output" == *"ColdRoomPan-wb"* ]]
+  [[ "$output" == *"ModuleA-wb"* ]]
   [[ "$output" == *"wbParam"* ]]
   [[ "$output" != *"setpoint"* ]]
 }
@@ -149,8 +149,8 @@ setup() {
   mkdir -p "$TMPREPO9b/docs"
   printf '# Write-Path Matrix\n| Slot | Writer | Timing | Test |\n|---|---|---|---|\n| setpoint | Dashboard | mid-cycle | w1 |\n' \
     > "$TMPREPO9b/docs/write-path-matrix.md"
-  mkdir -p "$TMPREPO9b/ColdRoomPan/ColdRoomPan-rt"   # no src/
-  MOD9b="$TMPREPO9b/ColdRoomPan"
+  mkdir -p "$TMPREPO9b/ModuleA/ModuleA-rt"   # no src/
+  MOD9b="$TMPREPO9b/ModuleA"
   run "$LW" "$MOD9b"
   rm -rf "$TMPREPO9b"
   [ "$status" -eq 3 ]
@@ -343,7 +343,7 @@ MD
   [ -d "$ROOT/Paccadia" ] && [ -f "$ROOT/docs/write-path-matrix.md" ] || skip "client read tree not on this machine (set C9_CLIENT_ROOT)"
   # STALE is evaluated against the MATRIX ROOT (all modules under docs/), so the count is
   # independent of which module root is invoked.
-  run "$LW" --strict "$ROOT/Paccadia/ColdRoomPan/ColdRoomPan-rt"
+  run "$LW" --strict "$ROOT/$CLIENT_DIR_A"
   [ "$status" -eq 1 ]
   [ "$(printf '%s\n' "$output" | grep -c '^STALE')" -eq 5 ]
   [ "$(printf '%s\n' "$output" | grep -c '^STALE.*hoaMode')" -eq 3 ]
@@ -433,13 +433,13 @@ MD
 @test "WP-symroot: a symlinked module root lists its profile dirs like find -H, same FAILs as the directory (issue #329)" {
   # Mutation: WP-symroot -- dropping -H from the profile find scans no -rt/-wb under a symlinked module root (exit 3).
   # The matrix sits in <module-root>/docs: the parent-dir lookup is textual, so it must not depend on the link's parent.
-  repo="$BATS_TEST_TMPDIR/repo"; mkdir -p "$repo/ColdRoomPan/docs"
+  repo="$BATS_TEST_TMPDIR/repo"; mkdir -p "$repo/ModuleA/docs"
   printf '# Write-Path Matrix\n| Slot | Writer | Timing | Test |\n|---|---|---|---|\n| setpoint | Dashboard | mid-cycle | w1 |\n' \
-    > "$repo/ColdRoomPan/docs/write-path-matrix.md"
-  mkdir -p "$repo/ColdRoomPan/ColdRoomPan-rt/src/com/x"
+    > "$repo/ModuleA/docs/write-path-matrix.md"
+  mkdir -p "$repo/ModuleA/ModuleA-rt/src/com/x"
   printf '@NiagaraProperty(name="fanMode", flags=Flags.OPERATOR)\npublic class BCrp extends BComponent {}\n' \
-    > "$repo/ColdRoomPan/ColdRoomPan-rt/src/com/x/BCrp.java"
-  assert_symroot_same "$repo/ColdRoomPan" "$LW" "$repo/ColdRoomPan"
+    > "$repo/ModuleA/ModuleA-rt/src/com/x/BCrp.java"
+  assert_symroot_same "$repo/ModuleA" "$LW" "$repo/ModuleA"
   [ "$status" -eq 1 ] && [[ "$output" == *"FAIL"*"fanMode"* ]]
 }
 

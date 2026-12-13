@@ -1,6 +1,6 @@
 declared difference (truth fix, issue #459 catch-no-400): a catch whose only statement returns a call that
-receives the parse's own input (`return range.get(tag);`, PANCCADIA BDashboardServlet.java:623, Umbrella
-BUmbrellaServlet.java:385) reads the value a second way; it substitutes no default, so it is no row (lines 5, 30).
+receives the parse's own input (`return range.get(tag);`, client A BDashboardServlet.java:623, ModuleD
+BModuleDServlet.java:385) reads the value a second way; it substitutes no default, so it is no row (lines 5, 30).
 A constant or unrelated return (lines 10, 14), a conditional over the input (line 18), a side effect instead of
 a return (line 22) and a call that never receives the input (line 26) still WARN.
 -- args --

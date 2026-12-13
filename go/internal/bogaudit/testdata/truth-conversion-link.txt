@@ -1,11 +1,11 @@
 -- args --
 @DIR@/c.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 1
 CHECK9  FAIL  h:gone  link sourceOrd references an unknown handle (orphan)
-CHECK1  PASS  ColdRoomPan  components=1
+CHECK1  PASS  ModuleA  components=1
 CHECK11  FAIL  ro1  own-module h:u1.fanOut -> writable with no explicit fallback (relay holds last state on stop/reload)
 CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
@@ -18,7 +18,7 @@ CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
 -- c.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='EvaporatorUnit_1' h='u1' m='CRP=ColdRoomPan' t='CRP:EvaporatorUnit'>
+ <p n='EvaporatorUnit_1' h='u1' m='CRP=ModuleA' t='CRP:EvaporatorUnit'>
   <p n="fanOut" t="b:StatusBoolean" v="false"/>
  </p>
  <p n='ro1' h='r1' m='c=control' t='c:BooleanWritable'>

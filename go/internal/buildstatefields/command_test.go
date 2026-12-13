@@ -56,8 +56,8 @@ func (f fixture) sweep() (int, string, string) { return run(f.state, f.retros, f
 
 // writeState mirrors tests/build-retro-sync.bats write_state.
 func writeState(required, pending string) string {
-	s := "# BUILD-STATE\n\n<!-- build-state.v1 -->\nschema: build-state.v1\nmodule: DemoPan\nmodule_repo: Cliente/Demo\n" +
-		"module_root: Demo/DemoPan\nsource_of_truth: Cliente/Demo@main@abc1234\nretro_required: " + required + "\n"
+	s := "# BUILD-STATE\n\n<!-- build-state.v1 -->\nschema: build-state.v1\nmodule: DemoPan\nmodule_repo: <client-path>/Demo\n" +
+		"module_root: Demo/DemoPan\nsource_of_truth: <client-path>/Demo@main@abc1234\nretro_required: " + required + "\n"
 	if pending != "OMIT" {
 		s += "retro_pending: " + pending + "\n"
 	}

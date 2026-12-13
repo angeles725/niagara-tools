@@ -4,7 +4,7 @@
 # is written OFF only inside a mode-gated method with no unconditional reset in started()/atSteadyState()/changed()/
 # enable()/start().
 #
-# Real commissioning defect (PANCCADIA 2026-09): resistanceOut was turned off inside execute() guarded
+# Real commissioning defect (client A 2026-09): resistanceOut was turned off inside execute() guarded
 # by `if (inDefrost) return;` but started() never reset it unconditionally — when the mode cleared,
 # the heater stayed off and froze the room silently.
 #

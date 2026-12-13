@@ -9,7 +9,7 @@ usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>]
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
  <p h='1' m='b=baja' t='b:Station'>
-  <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+  <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
    <p n="differentialUp" t="b:double" v="2"/>
    <p n='EvaporatorUnit_1' h='e1' t='CRP:EvaporatorUnit'>
     <p n="hasDefrost" t="b:boolean" v="true"/>

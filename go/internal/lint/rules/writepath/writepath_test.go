@@ -47,7 +47,7 @@ func TestZippedBog(t *testing.T) {
 	}
 	run := func(bog string) (int, string) {
 		var o, e bytes.Buffer
-		code := lint.Command(Spec())([]string{"lint-write-path", filepath.Join(dir, "bog/ColdRoomPan"), "--bog", bog}, cli.Stdio{Out: &o, Err: &e})
+		code := lint.Command(Spec())([]string{"lint-write-path", filepath.Join(dir, "bog/ModuleA"), "--bog", bog}, cli.Stdio{Out: &o, Err: &e})
 		return code, o.String() + e.String()
 	}
 	pc, plain := run(filepath.Join(dir, "bog", "config.bog"))

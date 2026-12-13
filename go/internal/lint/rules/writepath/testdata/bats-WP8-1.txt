@@ -1,15 +1,15 @@
 -- args --
-@DIR@/repo/Paccadia/ColdRoomPan
+@DIR@/repo/Paccadia/ModuleA
 -- want --
 exit 1
-FAIL  lint-write-path  ColdRoomPan  slot fanMode: no matrix row
+FAIL  lint-write-path  ModuleA  slot fanMode: no matrix row
 -- stderr --
 -- .git/HEAD --
 x
 -- repo/.git/.keep --
 -- repo/.git/HEAD --
 x
--- repo/Paccadia/ColdRoomPan/src/com/x/BCrp.java --
+-- repo/Paccadia/ModuleA/src/com/x/BCrp.java --
 @NiagaraProperty(name="fanMode", flags=Flags.OPERATOR)
 @NiagaraProperty(name="setpoint", flags=Flags.OPERATOR)
 public class BCrp extends BComponent {}
