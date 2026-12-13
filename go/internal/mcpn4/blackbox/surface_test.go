@@ -69,4 +69,5 @@ var readTools = []string{
 	"n4_power_loss_readiness",
 	"n4_restore_facts",
 	"n4_backup_preview",
+	"n4_unaudited_sources",
 }
