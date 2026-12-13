@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A { }
+-- src/srcTest/T.java --
+class T extends BSimpleJob { void f() { for (;;) { add(n, v); } } }

@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-job-result-cap  @DIR@/src/A.java:1  result-uncapped: add(n, ...) in a loop of the job A keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+-- stderr --
+-- src/A.java --
+class A extends BSimpleJob { void f() { for (;;) { add(n, v); } } }

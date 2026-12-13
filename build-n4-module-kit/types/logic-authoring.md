@@ -466,6 +466,19 @@ There is no `BJobs` class. `job.submit(cx)` invokes the JobService's HIDDEN `sub
   case stays with `lint-driver-scaffold`. The admin invoke a user Context needs is `[INFER]`, not run.
   [ev: issue #1268] [ev: corpus B1238 §1238.8] [ev: code BJobService.java:164-167] [ev: code BSimpleJob.java:87-102]
 
+### Job results
+
+A job that adds one component per result to itself keeps the whole result set in the heap until the JobService sweeps
+it. The sweep removes finished jobs of one type only when more than three exist and the oldest finished at least 10
+minutes ago, and it runs when another job is submitted, never on a timer, so a discovery of a large network or a job
+that mirrors a big table can hold thousands of components for ten minutes or more. Bound what a job keeps: a cap
+constant or a `maxResults` slot, a break on a count, or a page of the query. `toolbelt/lint-job-result-cap.sh
+<src-root>` WARNs an `add(` on the job itself (two, three or five arguments) inside a `for`, `while`, `do` or
+`forEach(` of a class that extends `BSimpleJob` or `BJob` (or a same-file subclass), with no cap identifier (a name
+like `max`, `limit` or `cap`) and no break on a count in the class and a loop not bounded by a number or a constant.
+`// job-cap-ok: <the bound>` on the line above names why a set is bounded. One class, no data flow.
+`[ev: issue #1328]` `[ev: corpus B1489 §1489.4]` `[ev: code ServiceManager.java:383-423]`
+
 ### Job contract — `BSimpleJob.run(Context)`
 
 - **Return = success, throw = failure.** `failed(cause)` records a CANCEL instead when the state is `canceling` or the cause is an `InterruptedException` or a `JobCancelException` (unchecked, a `BajaRuntimeException`).

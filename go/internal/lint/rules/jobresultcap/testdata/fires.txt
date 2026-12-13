@@ -1,0 +1,30 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-job-result-cap  @DIR@/src/A.java:5  result-uncapped: add(SlotPath.escape(r.name()), ...) in a loop of the job A keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+WARN  lint-job-result-cap  @DIR@/src/A.java:9  result-uncapped: add(n, ...) in a loop of the job A keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+WARN  lint-job-result-cap  @DIR@/src/A.java:12  result-uncapped: add(n, ...) in a loop of the job A keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+WARN  lint-job-result-cap  @DIR@/src/A.java:13  result-uncapped: this.add(n, ...) in a loop of the job A keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+WARN  lint-job-result-cap  @DIR@/src/B.java:2  result-uncapped: add(n, ...) in a loop of the job B keeps one child per result with no cap in the class: finished jobs of one type are swept only when another job is submitted, more than three exist and the oldest finished 10 minutes ago, so a large result set stays in the heap -- add a cap constant, a maxResults slot or a break on a count, or put "// job-cap-ok: <the bound>" on the line above (types/logic-authoring.md § Job results)
+-- stderr --
+-- src/A.java --
+class A extends BSimpleJob {
+  public void run(Context cx) {
+    for (Row r : rows) {
+      if (r == null) break;
+      add(SlotPath.escape(r.name()), r.toComponent());
+    }
+    int i = 0;
+    while (it.hasNext()) {
+      add(n, v);
+    }
+    do { i++; } while (i < total);
+    rows.forEach(n -> add(n, v));
+    for (String n : names) this.add(n, v);
+  }
+}
+-- src/B.java --
+class Base extends BJob { }
+class B extends Base { void f() { for (;;) { add(n, v); } } }
+class C extends BComponent { void g() { for (;;) { add(n, v); } } }
