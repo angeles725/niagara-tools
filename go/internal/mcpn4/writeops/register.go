@@ -34,6 +34,7 @@ func Register(s *jsonrpc.Server, e *plan.Engine) {
 	s.Handlers["n4_global_discover_run"] = e.Handler("n4_global_discover_run", GlobalDiscoverRun)
 	s.Handlers["n4_make_station_template"] = e.Handler("n4_make_station_template", MakeStationTemplate)
 	s.Handlers["n4_register_bacnet_spyder"] = e.Handler("n4_register_bacnet_spyder", RegisterSpyder)
+	s.Handlers["n4_spyder_program"] = e.Handler("n4_spyder_program", SpyderProgram)
 	s.Handlers["n4_remove_component"] = e.Handler("n4_remove_component", RemoveComponent)
 	s.Handlers["n4_rollback"] = e.Handler("n4_rollback", Rollback)
 	s.Handlers["n4_save_station"] = e.Handler("n4_save_station", SaveStation)
