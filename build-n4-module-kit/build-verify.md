@@ -8,7 +8,7 @@ A `gradle :jar` with the default JDK is NOT a valid N4 build: it can use the wro
 |---|---|
 | `toolbelt/verify-module.sh` | **THE verify gate** — run it on the built jars regardless of who built them. |
 | `toolbelt/build.sh` | The recommended WSL build: clean + slotomatic (for every profile that has sources) + jar, then it calls the gate automatically. |
-| `scripts/ng-deploy.sh` | The station DEPLOY wrapper: backup → build → prechecks (version bump; schema-risk in modes A/C) → type-count verify → `verify-module.sh` gate (modes A/C) → copy; every check runs on `build/libs` before the copy, so a failing one copies nothing. `NIAGARA_HOME` must be a mirror (a real one is exit 10 unless `--install-into-home`), and a failing check also puts `<NIAGARA_HOME>/modules` back as it was before the build (§Station deploy). Mode **D** deploys `-rt` + `-wb` (the `driver` scaffold's pair; `EXPECTED_WB_TYPES`; same checks and gate as A/C) `[ev: retro build-kit-bench-session Δ5]`. Slotomatic is opt-in (`--with-slotomatic`) in modes A/C: -rt, plus -ux in mode A when -ux is annotated; mode B runs none (run `verify-module.sh` on `build/libs` before a mode-B deploy). |
+| `scripts/ng-deploy.sh` | The station DEPLOY wrapper: build → prechecks (version bump; schema-risk in modes A/C) → type-count verify → `verify-module.sh` gate (modes A/C) → backup → copy; every check runs on `build/libs` before the copy, so a failing one copies nothing. `NIAGARA_HOME` must be a mirror (a real one is exit 10 unless `--install-into-home`), and a failing check also puts `<NIAGARA_HOME>/modules` back as it was before the build (§Station deploy). Mode **D** deploys `-rt` + `-wb` (the `driver` scaffold's pair; `EXPECTED_WB_TYPES`; same checks and gate as A/C) `[ev: retro build-kit-bench-session Δ5]`. Slotomatic is opt-in (`--with-slotomatic`) in modes A/C: -rt, plus -ux in mode A when -ux is annotated; mode B runs none (run `verify-module.sh` on `build/libs` before a mode-B deploy). |
 
 > A jar that has not passed `toolbelt/verify-module.sh` does not go to a station.
 
@@ -24,7 +24,7 @@ down, the module directory `<gradle-root>/<MOD>` (the header of `toolbelt/build.
 
 ## Station deploy: `ng-deploy.sh` (the established wrapper)
 
-Use `niagara-tools/scripts/ng-deploy.sh` — it already does backup → build → (slotomatic) → prechecks → verify + gate → copy-to-station (nothing is copied when a check fails), and knows the flags:
+Use `niagara-tools/scripts/ng-deploy.sh` — it already does (slotomatic →) build → prechecks → verify + gate → backup → copy-to-station (nothing is copied when a check fails; the backup is written just before the copy), and knows the flags:
 ```
 scripts/ng-deploy.sh --mode A --with-slotomatic        # rt+ux, regenerate from annotations, deploy+verify
 scripts/ng-deploy.sh --strict-slotomatic               # ABORTS (exit 15) if annotation changes but slotomatic wasn't run

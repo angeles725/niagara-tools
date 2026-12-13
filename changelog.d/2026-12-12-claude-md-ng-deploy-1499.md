@@ -1,0 +1,3 @@
+### Fixed
+
+- `CLAUDE.md` states what the shipped ng-deploy does: the order is build → prechecks → verify → gate → backup → copy (the backup is written just before the copy), `--no-backup` is a plain opt-in and `--i-know-what-im-doing` an accepted no-op, the gate runs in modes A, C and D (the table gains mode D), the deploy logic is tested with `go test ./internal/ngdeploy/...` (the script is a launcher), the type-count check is `go/internal/ngdeploy/verify.go`, and the version is read from `VERSION` at runtime. `build-verify.md` carries the same order. `tests/claude-md-ng-deploy.bats` fails when the guide names an option `usage.txt` does not list or goes back to the old statements (issue #1499).
