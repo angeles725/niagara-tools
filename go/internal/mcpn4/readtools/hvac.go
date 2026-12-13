@@ -13,12 +13,14 @@ import (
 // the histories its spec names; the caller names them, the tool finds none by tag or by name.
 
 // hvacRuleNames lists the rules n4_hvac_faults knows, as its refusals name them.
-const hvacRuleNames = "simultaneous_heat_cool, economizer_not_used, mixed_air_out_of_range"
+const hvacRuleNames = "simultaneous_heat_cool, economizer_not_used, mixed_air_out_of_range, hunting, setpoint_never_resets"
 
 var hvacChecks = map[string]refrigCheck{
 	"simultaneous_heat_cool": checkSimultaneousHeatCool,
 	"economizer_not_used":    checkEconomizerNotUsed,
 	"mixed_air_out_of_range": checkMixedAirOutOfRange,
+	"hunting":                checkHunting,
+	"setpoint_never_resets":  checkSetpointNeverResets,
 }
 
 // HvacFaults is n4_hvac_faults: the rules named in rules, each on its histories.
