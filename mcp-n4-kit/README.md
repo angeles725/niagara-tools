@@ -330,6 +330,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1482,6 +1483,34 @@ look. Without `check_floors` the reply is unchanged and no module page is read. 
 
 
 
+
+
+### Before a restore: the station-side facts
+
+`n4_restore_facts(timeout_s=60)` (#1301) returns, in one object, the station-side facts a restore of a backup file is checked
+against; read-only (no plan, no token, nothing journaled). A backup `.dist` records the exact OS, architecture, runtime (NRE and VM),
+brand and every module with its version, and the installer refuses a target that does not meet each one ("Different target platform",
+"Unmet dependencies"; `BBackupService.java:816-888`, `:759-814`, 4.14.0.162). The facts already exist in three tools' replies; this
+tool gathers them in the form a comparison needs and makes no read of its own. Its three sources, and the request count, which is the
+sum of those tools' own reads and no more: the SystemService load that `n4_station_health` makes (one slot load), the module manager page
+that `n4_station_runtime` reads (`sysManagers/moduleManager`, one spy page) and the licence manager page that `n4_license_info` reads
+(`sysManagers/licenseManager`, one spy page): three requests, with no sysInfo page, station clock, file or BQL read.
+
+Reply: `host` `{host_id, model, os_name, os_version, architecture, niagara_version, nre_version, java_vm_version}`, each `null` with a
+`<name>_note` when the station does not return it: the SystemService has no OS version, architecture or NRE slot, so those three are
+always null with the reason (the platform daemon holds them and the station session does not reach it); `java_vm_version` is the
+SystemService's `javaVmVersion` text as written. `modules` `{status, count, list [{name, vendor, version}]}`, every loaded part sorted by
+name, then vendor and version (a null `list` with the typed status when the page was not read). `licence` `{status, host_id, license_kind,
+brand, nearest_expiry {kind, name, expires}}` as `n4_license_info` reads them (the days left need the station's date, which
+`n4_license_info` gives). The object carries no timing, so two calls on an unchanged station are identical. A group the station cannot
+answer says so and the other groups are still returned.
+
+The comparison with a manifest is done by the reader of the file: this tool reads no `.dist`, does not compare, lists nothing a backup
+would contain and does not decide whether a restore is allowed. The target's platform may differ in what the station cannot see (the
+platform's own OS and parts). Live check not done yet on 4.14.0.162: the reply is to be compared field by field with the platform's own
+view of the same host, and the names the manifest writes for the NRE and VM versions and the architecture recorded (whether the station's
+`javaVmVersion` is in the form the manifest writes is not known); #1275 (the dependency floors of a loaded module) and #1182 (a restore
+document for a station-pull archive) are the related comparisons.
 
 ### Power loss readiness: the DataRecoveryService of a controller
 
