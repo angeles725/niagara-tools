@@ -48,6 +48,8 @@ type haRun struct {
 	pool               haProgress           // the pooled stage running (histories_audit_progress.go)
 	orphans            haOrphans            // the orphaned check (histories_audit_orphans.go)
 	storage            haStorage            // the storage head-room (histories_audit_storage.go)
+	clock              haClock              // the clock findings (histories_audit_clock.go)
+	sys                haSystem             // the SystemService load, made at most once (systemLoad)
 }
 
 // HistoriesAudit is n4_histories_audit.
@@ -78,6 +80,9 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	if err := r.storageArgs(args); err != nil {
 		return nil, err
 	}
+	if err := r.clockArgs(args); err != nil {
+		return nil, err
+	}
 	start := t.Ctx.Clock()
 	r.start = start
 	exts, err := r.readExts()
@@ -95,6 +100,9 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	r.classify(points, exts)
 	if err := r.storageHost(); err != nil {
+		return nil, err
+	}
+	if err := r.clockCheck(exts); err != nil {
 		return nil, err
 	}
 	r.stage("counts")
@@ -133,6 +141,7 @@ func (r *haRun) readExts() ([]histExt, error) {
 			interval: cellText(row, "interval"), last: cellText(row, "last"), pattern: strings.TrimSpace(cellText(row, "pattern"))})
 	}
 	r.readTolerances(columns, raw, exts)
+	r.readClock(columns, raw, exts)
 	return exts, nil
 }
 

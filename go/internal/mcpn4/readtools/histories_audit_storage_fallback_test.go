@@ -21,7 +21,7 @@ func fallbackRows() []string {
 	return rows
 }
 
-// refusingRig is storageRig whose 10-column select answers HTTP 400 and whose 9-column one answers.
+// refusingRig is storageRig whose select with the tolerance, status and faultCause columns answers HTTP 400 and whose 9-column one answers.
 func refusingRig(t *testing.T) *readtoolstest.Server {
 	t.Helper()
 	s := storageRig(t, false, "JACE-8000", fallbackRows()...)
@@ -38,7 +38,7 @@ func refusingRig(t *testing.T) *readtoolstest.Server {
 			s.Station.OrdRoutes[i].Body = strings.Join(lines, "\n") + "\n"
 		}
 	}
-	s.Station.OrdRoutes = append([]readtoolstest.OrdRoute{{Needle: "changeTolerance.encodeToString from history:HistoryExt", Code: 400}}, s.Station.OrdRoutes...)
+	s.Station.OrdRoutes = append([]readtoolstest.OrdRoute{{Needle: "faultCause from history:HistoryExt", Code: 400}}, s.Station.OrdRoutes...)
 	return s
 }
 

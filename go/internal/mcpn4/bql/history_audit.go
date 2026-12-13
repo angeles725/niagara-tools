@@ -20,13 +20,15 @@ const HistoriesAuditExtQueryBase = "select slotPath, type, enabled, historyConfi
 	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, " +
 	"historyName.encodeToString from history:HistoryExt"
 
-// HistoriesAuditExtQuery is HistoriesAuditExtQueryBase with the changeTolerance of a numeric COV
-// extension as a tenth column (n4_histories_audit storage, #1191; its text on the other extension
-// types is not verified live). A station that refuses it is asked the base query again.
+// HistoriesAuditExtQuery is HistoriesAuditExtQueryBase with three more columns: the changeTolerance of a
+// numeric COV extension as the tenth (n4_histories_audit storage, #1191; its text on the other extension
+// types is not verified live), and the extension's status and faultCause as the eleventh and twelfth
+// (the clock findings, #1285; read live as {ok} and an empty cause on a 4.14.0.162 interval extension).
+// A station that refuses it is asked the base query again.
 const HistoriesAuditExtQuery = "select slotPath, type, enabled, historyConfig.id, " +
 	"historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, " +
 	"historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, " +
-	"historyName.encodeToString, changeTolerance.encodeToString from history:HistoryExt"
+	"historyName.encodeToString, changeTolerance.encodeToString, status, faultCause from history:HistoryExt"
 
 // HistoriesAuditPointQuery reads the slot path of each control point.
 const HistoriesAuditPointQuery = "select slotPath from control:ControlPoint"

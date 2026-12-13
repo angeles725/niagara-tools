@@ -20,6 +20,7 @@ type histExt struct {
 	pattern                                         string // the historyName pattern, as the station wrote it
 	tolerance                                       string // changeTolerance, as the station wrote it; "" when not answered
 	enabled                                         any    // true, false or nil (not answered)
+	status, fault                                   string // the extension's status and faultCause, as written; "" when not answered
 }
 
 // histAuditCfg holds the thresholds of one audit and the time it measures ages from.
