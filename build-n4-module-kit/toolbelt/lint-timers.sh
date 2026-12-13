@@ -104,7 +104,7 @@
 #                     above the file requests no MANAGE_EXECUTION under
 #                     type="station" or type="all": the modifyThread check denies the
 #                     call at stop and the thread outlives the component.
-#                     Real shape: chihuahua BChiDashboardService :305/:455.
+#                     Real shape: my-module BChiDashboardService :305/:455.
 #                     [ev: corpus B800 §800.3] [ev: corpus B806]
 #                     [ev: retro n4-course-threading-jobs-doctrine Δ2]
 #                     [ev: retro n4-course-handson-services-history-threading Δ3]
@@ -118,9 +118,9 @@
 #                     (directly or via one private callee, one level deep) without an
 #                     isRunning() or Sys.atSteadyState() guard IN THE SCHEDULING BODY
 #                     — a guard only in the caller does not protect the callee body.
-#                     Real shape: ColdRoomPan BEvaporatorUnit changed()->applyRunCmd()->
+#                     Real shape: ModuleA BEvaporatorUnit changed()->applyRunCmd()->
 #                     Clock.schedule (pre-fix); fix adds if(!Sys.atSteadyState())return
-#                     inside applyRunCmd(). NotRunningException x6 on PANCCADIA logs.
+#                     inside applyRunCmd(). NotRunningException x6 on client A logs.
 #                     [ev: corpus B816]
 #
 #   orphan-flag       WARN (advisory). T's companion flag F is set true where

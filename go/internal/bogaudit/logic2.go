@@ -47,11 +47,11 @@ func (a *audit) defrostSiblings() {
 	}
 }
 
-// roomIndex is CHECK17: a link held by an own ColdRoom whose target slot names evap<n> for another room.
+// roomIndex is CHECK17: a link held by an own room whose target slot names evap<n> for another room.
 func (a *audit) roomIndex() {
 	for _, l := range a.g.links {
 		c := a.ownComp(l.container)
-		if l.container == "" || l.tgtSl == "" || c == nil || !coldRoomType.MatchString(c.typ) {
+		if l.container == "" || l.tgtSl == "" || c == nil || !roomType.MatchString(c.typ) {
 			continue
 		}
 		room, ok1 := group1(nameIndex, c.name)
@@ -98,7 +98,7 @@ func (a *audit) tileNumbers() {
 
 func isCtrl(c *comp) bool { return ctrlType.MatchString(c.typ) || ctrlType.MatchString(c.name) }
 func isPanel(c *comp) bool {
-	return panelType.MatchString(c.typ) || strings.Contains(strings.ToLower(c.module), "dashboardpan")
+	return panelType.MatchString(c.typ) || dashboardModule.MatchString(c.module)
 }
 
 // linkDirection is CHECK19: an own control source writing a config slot into a panel, or an own panel

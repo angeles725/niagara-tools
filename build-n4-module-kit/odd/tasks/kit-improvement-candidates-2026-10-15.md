@@ -73,7 +73,7 @@ Appendix B, outside the 168 count):
 
 | ID | Correction | Evidence | Also in a retro? |
 |---|---|---|---|
-| r3-report#R1 | `types/security.md:366-377` "DashboardPan omits X-Frame/nosniff/CSP" is wrong — `TridiumSecurityFilter` applies the station header providers to every `BWebServlet`; the snippet's CSP would REPLACE the station policy; `lint-servlet.sh` `api-response-headers` WARN is a false positive | vineflower `TridiumSecurityFilter.java:22-27`, vineflower `BJettyWebServer.java:1178-1180,1462-1468`, corpus B1349 C1 | yes, r3wsh Δ3 |
+| r3-report#R1 | `types/security.md:366-377` "ModuleB omits X-Frame/nosniff/CSP" is wrong — `TridiumSecurityFilter` applies the station header providers to every `BWebServlet`; the snippet's CSP would REPLACE the station policy; `lint-servlet.sh` `api-response-headers` WARN is a false positive | vineflower `TridiumSecurityFilter.java:22-27`, vineflower `BJettyWebServer.java:1178-1180,1462-1468`, corpus B1349 C1 | yes, r3wsh Δ3 |
 | r3-report#R2 | `types/logic-authoring.md:646` — `pingEnabled` is already ON by default (`<network>/monitor`) | `BPingMonitor.java:128`, corpus B1348 C1 | yes, r3di Δ2 |
 | r3-report#R3 | shl Δ7(b): the non-driver-client gate is CLOSED by default (`HttpClientService.enableNonDriverClients=false`) | `BHttpClientService.java:231-252,270`, corpus B1346 §1346.2 | yes, r3di Δ4 |
 | r3-report#R4 | shl Δ9: the jsonToolkit type-override hook is `overrideValueEncoding(BValue)`; `doOverride` is `final` in the 4.15 jar | `javap jsonToolkit-rt.jar!…/BTypeOverride`, corpus B1350 | yes, r3pec Δ2 |
@@ -261,7 +261,7 @@ cursor recipe stays owed (WU-P0-6).
 
 ### C13 — Security headers: station headers already apply to module servlets
 - **Sources:** r3wsh#Δ3 (primary, corrects the kit) · wuh#Δ5 extends (Hx needs X-Frame Sameorigin + default CSP) · r3wsh#Δ5 extends (embed via CSP `frame-ancestors` on the station provider, never X-Frame `Any`) · r3-report#R1
-- **Winning text:** remove "DashboardPan omits X-Frame/nosniff/CSP — gaps ODA2-G1/G2" and the `setHeader` snippet (its CSP replaces the station policy); set a header only to deviate deliberately; commissioning `curl -I` check.
+- **Winning text:** remove "ModuleB omits X-Frame/nosniff/CSP — gaps ODA2-G1/G2" and the `setHeader` snippet (its CSP replaces the station policy); set a header only to deviate deliberately; commissioning `curl -I` check.
 - **Evidence:** vineflower `BJettyWebServer.java:1178-1180,1462-1468`, vineflower `TridiumSecurityFilter.java:22-27`, corpus B1349 C1, B1328 row 9.
 - **Target:** `types/security.md:360-380`; `toolbelt/lint-servlet.sh` `api-response-headers` WARN → info.
 - **Lint-able:** yes (downgrade). **Fold type:** doc fix + lint.
@@ -485,7 +485,7 @@ cursor recipe stays owed (WU-P0-6).
 
 ## P1 — high-value missing rules that affect client modules
 
-### C31 — HMI session lifetime and the kiosk user (DashboardPan wall panel)
+### C31 — HMI session lifetime and the kiosk user (ModuleB wall panel)
 - **Sources:** r3wsh#Δ1 (primary, supersedes the static part of has Δ1) · has#Δ1 superseded-in-part · wuh#Δ1 corrects has Δ1/Δ2 · wuh#Δ6 extends (kiosk user slots) · r3wsh#Δ2 extends (4.15 absolute logoff, both flags) · sta#Δ3 duplicate (absolute logoff) · wuh#Δ7 extends (client-cert SSO)
 - **Winning text:** "a poll is not activity"; ladder: (1) panel user Auto Logoff off AND Absolute Logoff off AND `allowConcurrentSessions=false`; (2) SPA keep-alive `POST /timeout` (CSRF) or `activityMonitor.keepAlive()`; (3) `UserActivityFilter` only for a war-style module. has Δ1's "map it on the poll servlet" is rejected as a primary route (no shipped precedent: only web-rt's `file` servlet).
 - **Evidence:** `NiagaraSuperSession.java:184-198,217-244`, `SessionTimeoutServlet.java:25-38`, web-rt `organized/web/web-rt/vineflower/WEB-INF/web.xml:59-68,84-91`, corpus B1344, B1318 §1318.2, B1334, B1326 row 8.
@@ -527,7 +527,7 @@ cursor recipe stays owed (WU-P0-6).
 
 ### C34 — Timers and schedules: TriggerSchedule for defrost, `clockChanged` for absolute tickets
 - **Sources:** cas#Δ9 (primary) · rac#Δ3 extends (absolute-start `schedulePeriodically` needs `clockChanged`) · cas#Δ10 extends (weekly schedule `defaultOutput`, share via ScheduleSelector)
-- **Evidence:** `BTriggerSchedule.java:274,524,527,540`, devguide `execution.txt:131-137`, ColdRoomPan `BDefrostMode.java:16`, corpus B1335, B1304 §1304.2.
+- **Evidence:** `BTriggerSchedule.java:274,524,527,540`, devguide `execution.txt:131-137`, ModuleA `BDefrostMode.java:16`, corpus B1335, B1304 §1304.2.
 - **Target:** `types/logic.md` § Safety fail-modes & timers (proposed as a new watchdogs-and-timers section), `types/logic-authoring.md:298`, `toolbelt/lint-timers.sh`.
 - **Lint-able:** yes — WARN absolute `Clock.schedule`/`schedulePeriodically` without `clockChanged`. **Fold type:** new doc section + lint.
 - **Fold status:** FOLDED (`docs/r8-p1-control`, 2026-10-23; cas Δ9, rac Δ3, cas Δ10): `types/logic.md` § Safety
@@ -569,7 +569,7 @@ cursor recipe stays owed (WU-P0-6).
 
 ### C37 — Concurrency doctrine: no intrinsic locks, named threads, callback thread map
 - **Sources:** tjd#Δ4 (primary: `lint-intrinsic-lock.sh`) · tjd#Δ5 extends (naming/priority; reinforces rac Δ1's `defaultThreadFactory`) · poh#Δ1 extends (callback → thread map)
-- **Evidence:** course `Slides/9 Multithreaded Development.pdf` p4-11, p21, p26-28; corpus B1238 §1238.2, §1238.10; DashboardPan `BDashboardService` has 5 `synchronized` methods.
+- **Evidence:** course `Slides/9 Multithreaded Development.pdf` p4-11, p21, p26-28; corpus B1238 §1238.2, §1238.10; ModuleB `BDashboardService` has 5 `synchronized` methods.
 - **Target:** `types/logic.md` § Tridium rt idioms; new `toolbelt/lint-intrinsic-lock.sh`.
 - **Lint-able:** yes — FAIL `synchronized` method / `synchronized(this)` in a `B*` class; WARN unnamed `new Thread(`/`Executors.new*()`. **Fold type:** doc section + new lint.
 - **Fold status:** FOLDED (`docs/r8-p1-slots`, 2026-10-23; tjd Δ4, Δ5, poh Δ1): `types/logic.md` § Tridium rt idioms (no
@@ -685,7 +685,7 @@ cursor recipe stays owed (WU-P0-6).
 
 ### C46 — oBIX exposure: licence, priority writes, watches, hidden ≠ protected
 - **Sources:** drp#Δ9 (primary) · r3wsh#Δ6 extends (HIDDEN removes from listings only; served by path)
-- **Evidence:** `Obix/LicenseRequirement-OBIXDriver-9F25675C.txt:19`, `obixDriver-ObixExport.txt:61`, `ObixEncoder.java:234-236,588-589`, corpus B1343, B1347. Applies to the PANCCADIA oBIX read/write users.
+- **Evidence:** `Obix/LicenseRequirement-OBIXDriver-9F25675C.txt:19`, `obixDriver-ObixExport.txt:61`, `ObixEncoder.java:234-236,588-589`, corpus B1343, B1347. Applies to the client A oBIX read/write users.
 - **Target:** `types/dashboard.md:23`, `types/logic-authoring.md:554`, `types/security.md` (oBIX exposure).
 - **Lint-able:** partial. **Fold type:** doc section.
 - **Fold status:** FOLDED (`docs/r8-p1-web`, 2026-10-23; drp Δ9, r3wsh Δ6): `types/security.md` § 2.5 (licence and
@@ -778,14 +778,14 @@ cursor recipe stays owed (WU-P0-6).
 ### C52 — Client parity ticket (course convention wins on five points)
 - **Sources:** poh#Δ3 (primary)
 - **Winning text:** client follow-ups, not kit rules: `<Type>.displayName` keys, palette roots, logger name = moduleName (this one also becomes a kit rule in `types/observability.md` §1), private lock in `BDashboardService`, operator text via `LexiconModule`.
-- **Evidence:** read-only parity of `Cliente/panccadia-leon` 7ca1b57; corpus B1236 §1236.3, B1255 §1255.7.
+- **Evidence:** read-only parity of `<client-path>/site-a` 7ca1b57; corpus B1236 §1236.3, B1255 §1255.7.
 - **Target:** `toolbelt/kit-ticket.sh` + `types/observability.md` §1.
 - **Lint-able:** yes via C10/C11 checks + new logger-name WARN. **Fold type:** kit-ticket + doc line.
 - **Fold status:** PARTIALLY FOLDED (`docs/r8-p1-process`, 2026-10-23; poh Δ3): the kit half, logger name = exact
   `moduleName`, in `types/observability.md` § 1 (course `BLoggingExample.java:89`, Lab 7 `BWorkOrderService.java:271`).
   LEFT: the client parity ticket, (a) `<Type>.displayName` keys, (b) `b:UnrestrictedFolder` palette roots, (d)
   `BDashboardService` private lock (C37 names it), (e) operator text via `LexiconModule.getText` — client follow-ups for
-  `Cliente/panccadia-leon`; `toolbelt/kit-ticket.sh` is outside this unit's surface. Owed Go lint G40 `logger-name`.
+  `<client-path>/site-a`; `toolbelt/kit-ticket.sh` is outside this unit's surface. Owed Go lint G40 `logger-name`.
   **Lint FOLDED** (2026-10-27, `odd/tasks/kit-backlog-2026-10-27.md` B5.4): Go lint G40 `lint-logger-name`
   (`go/internal/lint/rules/loggername`, `toolbelt/lint-logger-name.sh`, `tests/lint-logger-name.bats` LN1-LN2),
   pointed to from `types/observability.md` § 1. LEFT: the client parity ticket (client follow-ups, not kit work).
@@ -1089,7 +1089,7 @@ cursor recipe stays owed (WU-P0-6).
 2. **C01 lint downgrade** turns a FAIL gate (`jdk-thread`) into a WARN for most code — this changes what blocks client modules.
    **Answered 2026-10-22 (Integrador):** FAIL stays only for a thread-modifying call in a module that requests no
    `MANAGE_EXECUTION`; everything else WARNs. Landed on `docs/r8-t9b-p0-lints`.
-3. **C13** retires the DashboardPan headers gap (ODA2-G1/G2) — the client tracking that cites it needs the same close.
+3. **C13** retires the ModuleB headers gap (ODA2-G1/G2) — the client tracking that cites it needs the same close.
 4. **C28** unsigned-group outcome on 4.15 (WARNING skip vs station halt) needs a target check before the kit states it.
 5. **C31** live proof of the keep-alive route (niagara-research B1315-G1) is still open.
 6. **C52 / tpb Δ3** touch the client: palette roots, logger names (DebugService categories change) and the client root signing config — client decisions, not kit folds.

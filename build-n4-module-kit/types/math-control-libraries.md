@@ -111,11 +111,11 @@ off-thread work. [ev: retro n4-course-threading-jobs-doctrine Δ1]
 
 ---
 
-## State machines: plain BEnum pattern `[ev: corpus B819, B730, exemplars BColdRoom / BCompressorControl]`
+## State machines: plain BEnum pattern `[ev: corpus B819, B730, exemplars BRoom / BCompressorControl]`
 
 **Prefer a plain `BEnum` slot + engine-cycle if/else transitions** for
 AHU/defrost/lead-lag state machines. This is the proven N4 pattern:
-`BColdRoom` and `BCompressorControl` both use it; the existing exemplars
+`BRoom` and `BCompressorControl` both use it; the existing exemplars
 demonstrate that it covers the refrigeration state machines encountered in
 production.
 

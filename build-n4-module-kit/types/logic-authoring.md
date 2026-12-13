@@ -1069,7 +1069,7 @@ TYPE decides whether the write is even possible and whether it lands safely. Pic
 | numeric setpoint / config | plain `double` (if oBIX writes it) — or `BStatusNumeric` ONLY when the status must display | `SUMMARY\|OPERATOR` | `double`: oBIX bare `<real val="..">`. `BStatusNumeric`: the WRAPPED body `<obj is="…:StatusNumeric"><real name="value" val=".."/></obj>` (LIVE-verified) — NEVER attr-only `<obj … val>` (200 but writes 0.0); OR the servlet `POST /api/setpoint`; OR an OPERATOR action | servlet `auditLog` / write-server audit / a Niagara event when via an action | a bare `BStatusNumeric` written by external clients → the silent-zero footgun `[ev: corpus B823]` |
 | timing / delay | `BRelTime` | `SUMMARY\|OPERATOR` | oBIX `<reltime val="PT..S"/>` | as above | a `double` seconds field that skips the reltime unit `[ev: corpus B823]` |
 | switch / on-off | `boolean` | `SUMMARY\|OPERATOR` | oBIX `<bool val="true">` | as above | a `BStatusBoolean` (complex) written bare → "Cannot translate" `[ev: corpus B823]` |
-| mode / HOA | today `double` 0/1/2 written as `<real>`; for future modules a **FROZEN enum** (`BFrozenEnum` via `@NiagaraEnum`/`@Range`, e.g. a `BHoaMode` auto/hand/off = 0/1/2) carries its range INTRINSICALLY — no explicit facet needed | `SUMMARY\|OPERATOR` | `double`: `<real val="2"/>`. FROZEN enum: renders `<enum val="hand" display=… range=…/>` and decodes `<enum val="hand"/>` with NO explicit `BFacets.RANGE` — the encoder (`ObixUtils:358`) and decoder (`ObixDecoder:184/245/333`, `setFromVal`) fall back to the value's `getRange()`. A DYNAMIC enum is the only case that needs an explicit range facet. The `@Range` tags need `module.lexicon` keys (SP6 known set). `[ev: corpus B828]` | as above | a `double`→enum switch is a LOSSY retype (OUTAGE) → future modules only; existing RoomPanel modes stay `double` 0/1/2 `[ev: corpus B828]` Carve-out: a FROZEN enum HOA is for an INTERNAL, single-module slot (it self-describes over oBIX); a value LINKED across custom modules stays a plain `double` (see `logic.md` §Linking) — a shared enum forces the cross-module dependency and risks a registry `SEVERE … Missing class` once the owning type is gone (B818: a dangling `<type>` for the never-built `BHoaMode` logged `Missing class for "ColdRoomPan:HoaMode"` on every module reload). `[ev: corpus B828]` `[ev: corpus B818]` |
+| mode / HOA | today `double` 0/1/2 written as `<real>`; for future modules a **FROZEN enum** (`BFrozenEnum` via `@NiagaraEnum`/`@Range`, e.g. a `BHoaMode` auto/hand/off = 0/1/2) carries its range INTRINSICALLY — no explicit facet needed | `SUMMARY\|OPERATOR` | `double`: `<real val="2"/>`. FROZEN enum: renders `<enum val="hand" display=… range=…/>` and decodes `<enum val="hand"/>` with NO explicit `BFacets.RANGE` — the encoder (`ObixUtils:358`) and decoder (`ObixDecoder:184/245/333`, `setFromVal`) fall back to the value's `getRange()`. A DYNAMIC enum is the only case that needs an explicit range facet. The `@Range` tags need `module.lexicon` keys (SP6 known set). `[ev: corpus B828]` | as above | a `double`→enum switch is a LOSSY retype (OUTAGE) → future modules only; existing RoomPanel modes stay `double` 0/1/2 `[ev: corpus B828]` Carve-out: a FROZEN enum HOA is for an INTERNAL, single-module slot (it self-describes over oBIX); a value LINKED across custom modules stays a plain `double` (see `logic.md` §Linking) — a shared enum forces the cross-module dependency and risks a registry `SEVERE … Missing class` once the owning type is gone (B818: a dangling `<type>` for the never-built `BHoaMode` logged `Missing class for "ModuleA:HoaMode"` on every module reload). `[ev: corpus B828]` `[ev: corpus B818]` |
 | button / command | an OPERATOR `@NiagaraAction` | `Flags.OPERATOR` | oBIX `<op>` — POST → `BComponent.invoke` under `OPERATOR_INVOKE`, arg from `<real>`/`<bool>` `[ev: corpus B822]` | the Niagara invoke event (attributed) | a `HIDDEN` action (0 oBIX exposure) or a boolean "pulse" slot |
 
 **The rule:** a slot that EXTERNAL clients write is **either a SIMPLE value or has an ACTION — never a bare complex
@@ -1082,7 +1082,7 @@ the write target. `[ev: corpus B823]`
 **Cleaner alternative — now PREFERRED `[CERT-live]` (B826-G1/G2 CLOSED):** the child ORD `…/setpoint/value` is NOT
 advertised (the agent collapses the struct to a leaf `<real>`) but IS structurally resolvable
 (`BStationLobbyAgent.decodeSlotPath`) — and the façade DOES serve it: a GET returns `200 <real … writable="true"/>` on
-BOTH the RoomPanel and the ColdRoom (B826-G1, record §8 `b4e6d8a4f`), and a bare `<real val="N"/>` PUT to it writes AND
+BOTH the RoomPanel and the Room (B826-G1, record §8 `b4e6d8a4f`), and a bare `<real val="N"/>` PUT to it writes AND
 propagates to control in ~1.5 s (B826-G2, record §9 `f99f2e45b`), via the nested-child bubbling path (B825 §825.3, now
 live-proven end-to-end). So the child bare-`<real>` is a `BSimple` write with NO silent-zero hazard, and is the
 PREFERRED external write for a `BStatusNumeric`; the wrapped-`obj`-to-parent-slot form (B825) is the proven FALLBACK.
@@ -1093,7 +1093,7 @@ wrapped `<obj>` and carries the silent-zero hazard.** `[ev: corpus B826]` `[ev: 
 TOP-SLOT REPLACEMENT (an oBIX wrapped `<obj>` PUT, the servlet, or fox — all decode into a detached copy then
 `parent.set(slot, copy)`, `ObixUtils.java:543/:558`) fires the slot's outgoing links SYNCHRONOUSLY on the writing
 thread (`SlotKnobs.propagate:31-46`, <1 ms). So a write to the façade SOURCE (`Cuarto1/setpoint`) propagates to the
-control TARGET (`ColdRoom_1/setpoint`) in <1 ms — the read-back "settle" is the READER's poll cadence (~1 s a
+control TARGET (`Room_1/setpoint`) in <1 ms — the read-back "settle" is the READER's poll cadence (~1 s a
 control-slot poll / ~6 s the dashboard poller), NOT a propagation delay. Rule: an external write must land on the slot
 the control READS (or its link SOURCE), or on an action — a write to a display-only mirror with no link, or to the
 link-TARGET side (which the next source propagation overwrites, B816 §816.2), does not move the plant.
@@ -1149,7 +1149,7 @@ A boolean flag that gates ALL output writers (e.g. `if(inDefrost) return;` at th
 **Rule:** any output writer that the module owns must have a guaranteed recovery path that does NOT depend on the flag:
 - Clear protection/heater outputs unconditionally in `started()` and/or when the guarded flag is cleared, regardless of the flag's current value.
 - The ONLY safe exit for a mode flag is: when the mode ends (e.g. `exitDefrost()`), clear the flag AND drive all guarded outputs to their safe default in one atomic step.
-- `stopped()` must NOT be the sole recovery path for a flag that can be `true` when the module stops — `stopped()` deliberately skips output writes in some patterns (e.g. ColdRoomPan's `stopped()` clears `inDefrost` but does NOT write `resistanceOut`), leaving the output stuck ON until the next `started()` + `execute()` cycle.
+- `stopped()` must NOT be the sole recovery path for a flag that can be `true` when the module stops — `stopped()` deliberately skips output writes in some patterns (e.g. ModuleA's `stopped()` clears `inDefrost` but does NOT write `resistanceOut`), leaving the output stuck ON until the next `started()` + `execute()` cycle.
 
 **Lint:** `toolbelt/lint-recovery-path.sh` FAILs a protection or heat output slot (`*Out`, `*Resistance`, `*Heat`, `*Resistencia`) that a file writes off/safe only inside a method other than `started`/`atSteadyState`/`changed`/`enable`/`start`, with no unconditional write in those methods. `report-module.sh` runs it on each `-rt` part and relays its FAIL rows; `verify-module.sh` does not run it. It is a grep-level, per-file check: it does not track the transient flag itself, and a reset made in a helper that `started()` calls is a false FAIL. Review every `if(flagField) return;` guard by hand to confirm an exit path writes the output.
 
@@ -1460,7 +1460,7 @@ Rules:
 - **Private constructor + static `INSTANCE`** — enforces single-instance contract; the framework calls `INSTANCE` directly, never `new`.
 - **Does NOT appear in a palette** — a `BSingleton` cannot be dropped by the operator; it is registered in `module.xml` only. `[ev: code BLocalAlarmResolver.java]`
 
-## Lifecycle guard contract `[ev: Cliente/panccadia-leon/Paccadia/ColdRoomPan/ColdRoomPan-rt/src/com/angeles/ColdRoomPan/BColdRoom.java:624-627,754-764; Cliente/panccadia-leon/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3828-3845]`
+## Lifecycle guard contract `[ev: <client-path>/site-a/ModuleA/ModuleA-rt/src/com/angeles/ModuleA/BRoom.java:624-627,754-764; <client-path>/site-a/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3828-3845]`
 
 Every `changed` / `added` / `removed` override in a `BComponent` subclass must follow the same guard contract:
 
@@ -1505,7 +1505,7 @@ public void stopped() throws Exception {
 Summary of the three rules:
 1. **`super` FIRST in `changed`/`added`/`removed`**, `super` **LAST in `stopped`** — the framework uses these calls to maintain its own internal state; violating the order leaves the component in a half-initialized or half-stopped state.
 2. **`if (!isRunning()) return;`** immediately after `super.*` in `changed`/`added`/`removed` — guards against calls that arrive during start-up or shut-down before the component is fully operational.
-3. **Wrap the body in `try/catch(Throwable)`** in `changed` and related callbacks — an `Exception` from `changed` does not kill the thread that set the slot (the engine thread, a Fox circuit thread or a driver thread; `types/logic.md` first bullet): `ComponentSlotMap.fireComponentEvent` catches it and only calls `printStackTrace()` (`com/tridium/sys/schema/ComponentSlotMap.java:770-823`, baja vineflower; corpus B1113), so the rest of the callback is skipped and the trace never reaches the module log. `[ev: Cliente/panccadia-leon/Paccadia/ColdRoomPan/ColdRoomPan-rt/src/com/angeles/ColdRoomPan/BColdRoom.java:641-648; Cliente/panccadia-leon/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3838-3844]`
+3. **Wrap the body in `try/catch(Throwable)`** in `changed` and related callbacks — an `Exception` from `changed` does not kill the thread that set the slot (the engine thread, a Fox circuit thread or a driver thread; `types/logic.md` first bullet): `ComponentSlotMap.fireComponentEvent` catches it and only calls `printStackTrace()` (`com/tridium/sys/schema/ComponentSlotMap.java:770-823`, baja vineflower; corpus B1113), so the rest of the callback is skipped and the trace never reaches the module log. `[ev: <client-path>/site-a/ModuleA/ModuleA-rt/src/com/angeles/ModuleA/BRoom.java:641-648; <client-path>/site-a/Compresores/CompPan/CompPan-rt/src/com/angeles/CompPan/BCompressorControl.java:3838-3844]`
 4. **Reject a bad value by reverting it and logging why — never by throwing.** `changed()` runs after the value is
    already set, so a throw does not undo it; write the previous or safe value back and log the reason (the course's
    TLS-version slot: `READONLY` + `HIDDEN` + a reverting `changed()`). [CERT-a] corpus B1416 §1416.4 row d
@@ -1579,7 +1579,7 @@ on the same diagonal and overlaps. Place it yourself:
   (`javax.baja.util.BWsAnnotation`, `javax.baja.sys.Flags`.) Annotating before the parent `add` stores the
   child with its position in one add (B1172 §1172.5). A bare `add("wsAnnotation", …)` with no exists-check
   fails on a child that already carries the slot (the name is taken) and omits the READONLY flag Workbench
-  uses (the chihuahua `BChiUpMonitor.ensureUps` shape, safe there only because it annotates brand-new children).
+  uses (the my-module `BChiUpMonitor.ensureUps` shape, safe there only because it annotates brand-new children).
 - **Stay inside the sheet:** the sheet clamps `p+w` / `q+h` to `BWsOptions` maxWidth / maxHeight (default
   600) at display time; `WsGrid` clamps the same way and `fits(i)` reports a cell that had to be clamped.
   More children than one sheet holds belong in sub-folders, not a clamped pile.

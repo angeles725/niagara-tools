@@ -6,7 +6,7 @@
 # mode-gated method and has NO unconditional reset on the started()/atSteadyState()/
 # enable()/start() path.
 #
-# Real commissioning defect (PANCCADIA 2026-09): resistanceOut was turned off inside
+# Real commissioning defect (client A 2026-09): resistanceOut was turned off inside
 # execute() guarded by `if (inDefrost) return;` but started() never reset it
 # unconditionally — when the mode cleared, the heater stayed off silently.
 #

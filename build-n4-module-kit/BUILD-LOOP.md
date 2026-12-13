@@ -31,7 +31,7 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
 
 ### 0.a Orient from BUILD-STATE (before touching anything)
 - Run **`toolbelt/orient-guard.sh <module-root>`** — asserts that the module root is under the sole legal build prefix
-  `/home/cristian/modulos_niagara_n4/Cliente/`; exit 1 = wrong location, abort (the FAIL row names the prefix it
+  `<client-path>/`; exit 1 = wrong location, abort (the FAIL row names the prefix it
   compared); exit 3 = usage (an argument starting with `-` too: spell such a path `./-name`); exit 0 (PASS or WARN) =
   proceed. A module root that does not exist yet is judged by its longest existing ancestor plus the rest of its text.
   Set `BUILD_N4_CLIENTE_OVERRIDE=1` to warn-and-pass on an exceptional path.
@@ -112,7 +112,7 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   [ev: retro coldroompan-dashboardpan-freeze-stat-leds · B2]
 - **This module's build target may differ from the last one's — read THIS module's `gradle.properties` +
   `settings.gradle.kts`:** a sibling in the same client repo can target a different `niagara_home` + plugin (e.g.
-  ColdRoomPan → PowerB 4.15.3 / 7.6.22 vs CompPan → Honeywell 4.14 / 7.6.17); never carry over the previous module's
+  ModuleA → PowerB 4.15.3 / 7.6.22 vs CompPan → Honeywell 4.14 / 7.6.17); never carry over the previous module's
   target. [ev: retro module-palette-and-build-target · B6]
 
 ### 0.c Classify the change by blast radius — BEFORE the first write
@@ -317,7 +317,7 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
   standalone tools.
 - **`build.sh` argument order:** the first argument is the GROUP directory (the `<gradle-root>`, the one that holds
   `gradlew`, e.g.
-  `<out-dir>/<ModuleName>` of a scaffold, or `Cliente/<site>/<client>`), NOT the module sub-directory. `niagara_home`
+  `<out-dir>/<ModuleName>` of a scaffold, or `<client-path>/<site>/<client>`), NOT the module sub-directory. `niagara_home`
   (arg 3 or the env var `NIAGARA_HOME`) is REQUIRED — the script exits 10 (env) when it cannot resolve it. A client
   multi-project layout places `./gradlew` at the GROUP ancestor, so always pass the GROUP dir, not a profile dir.
   `[ev: retro tree-selection-and-schema-risk-baseline Δ3]`
@@ -572,7 +572,7 @@ does NOT run from WSL (see `build-verify.md §Unit tests in WSL`).
 (started/stopped/atSteadyState, Clock.Ticket arming, slot-change propagation) and whose pure-JUnit test cannot reach
 those hooks.
 
-**Recipe (grounded in `BEvaporatorUnit` / ColdRoomPan c66e412):**
+**Recipe (grounded in `BEvaporatorUnit` / ModuleA c66e412):**
 1. Create `src<Test>/com/<vendor>/<Module>/BMyComponentTest.java` extending `BTestNg`.
 2. Open a station: `try (BTestStation station = createTestStation()) { ... }` (try-with-resources — the station tears
    down automatically).
@@ -650,7 +650,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `[ev: code go/internal/buildmodule/messages.go]` `[ev: retro go-build-module-port Δ2]` `--no-drift-check` opts out for
   a niagara_home that is not the real deploy target. `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ2]` The
   gate reads an X.Y or X.Y.Z module vendorVersion and compares the two versions numerically per part, a missing part = 0
-  (`1.3` == `1.3.0`, `1.03` == `1.3`), so a two-part version such as chihuahua-rt `1.3` is read, not refused with
+  (`1.3` == `1.3.0`, `1.03` == `1.3`), so a two-part version such as my-module-rt `1.3` is read, not refused with
   exit 52. `[ev: code go/internal/vendorversion/module.go]` `[ev: code go/internal/vendorversion/version.go]`
 - **`toolbelt/build.sh` also WARNs (non-fatal) when the gradle root or `niagara_home` sits on a WSL 9p/drvfs mount
   (`/mnt/<drive>`)** — Gradle's per-file work is far slower there than on ext4 (a measured file walk was 10x slower on
@@ -831,7 +831,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     export>]` FAILs a CA certificate, a certificate with no code-signing usage, an
     expired one and an AES-GCM key export (`build-verify.md` § Signing per deploy target).
     `[ev: retro mcpn4-history-batch-tools Δ5]`
-  - **Rolling out a new FAIL lint:** it ships with a sweep over the client modules under `Cliente/` that lists
+  - **Rolling out a new FAIL lint:** it ships with a sweep over the client modules under `<client-path>/` that lists
     the modules it will fail on their next build, and one ticket per module. The public repository records only the
     counts, never a module name. A FAIL lint that lands without the sweep breaks client builds that nobody was
     told about (two modules failed on their next build). `[ev: issue #914]` (retro R9 ΔB6)
@@ -843,7 +843,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     or have had a parsing bug; orchestration glue is ported too (`toolbelt/build.sh` is a launcher over
     `go/cmd/build-module`), and a bash script stays only as a launcher that builds and execs its Go binary.
     Every port proves stdout, stderr and exit code byte-identical to the
-    bash version on the real `Cliente/` trees, records before/after timing, and keeps the existing bats suite as
+    bash version on the real `<client-path>/` trees, records before/after timing, and keeps the existing bats suite as
     its black-box test. `[ev: retro r8-t22-retro-deltas Δ8]` `toolbelt/preflight.sh` was counted as glue until its
     checks proved to parse (settings scripts, the signing block, an `lsof` listing) and two truth bugs surfaced; it
     is `go/cmd/preflight` now. `[ev: retro r10-preflight-go Δ1]` A bats test that runs a Go-wrapped script under a
@@ -1371,7 +1371,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `[ev: issue #1491]`
 - **MANDATORY before a live-station deploy — the §5 schema-risk verdict must be SAFE:** a **LOSSY/OUTAGE** verdict means
   the new jar's slots no longer match the station's saved `.bog` and it will fail to load. Proven LIVE: an OUTAGE-class
-  retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed PANCCADIA after a ColdRoomPan reload —
+  retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed client A after a ModuleA reload —
   `SEVERE [sys] Cannot load station`, a full outage, not a warning. NEVER deploy a LOSSY/OUTAGE change to a station
   holding saved data without a bog migration. `[ev: corpus B800 §800.8]` `[ev: corpus B795]`
 - Sign for the target (whether a dev-signed jar loads depends on its `niagara.moduleVerificationMode`: read it,
@@ -1578,8 +1578,8 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   roll-forward (above), not by this restore. Pinned by `TestBackupOfAModuleNeverDeployedArchivesNothing`.
   `[ev: code go/internal/ngdeploy/backup.go]` `[ev: retro build-kit-bench-session Δ12]`
 - **`ng-deploy.sh`'s `verify_jar` counts `<type ` (WITH a space), so the `<types>` wrapper is NOT counted →
-  `EXPECTED_*_TYPES` = the real type count, same as `verify-module.sh`, no `+1`:** real counts are ColdRoomPan-rt 6,
-  DashboardPan-rt 2, DashboardPan-ux 1. [ev: retro ng-deploy-type-count-and-cwd · B8] (fixed in niagara-tools 0.12.0;
+  `EXPECTED_*_TYPES` = the real type count, same as `verify-module.sh`, no `+1`:** real counts are ModuleA-rt 6,
+  ModuleB-rt 2, ModuleB-ux 1. [ev: retro ng-deploy-type-count-and-cwd · B8] (fixed in niagara-tools 0.12.0;
   before, it counted `<type` and you had to set real-types + 1)
 
 - **Before and after a live-station deploy — snapshot the audit surface first:**

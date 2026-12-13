@@ -1,7 +1,7 @@
 // Package inertcoordination is the lint-inert-coordination rule: a class whose units() method returns a
 // structurally singleton list (singletonList(, or a one-argument Arrays.asList() while it still declares
 // queue/token/stagger coordination state WARNs at the units() declaration: the coordination machinery is
-// dead code after a per-unit move (PANCCADIA BDefrostController, 2026-09-23). Port of the awk in
+// dead code after a per-unit move (client A BDefrostController, 2026-09-23). Port of the awk in
 // toolbelt/lint-inert-coordination.sh (the wrapper keeps the user-facing contract and its header documents
 // the rule, its limitations and its mutation pins).
 package inertcoordination

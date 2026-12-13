@@ -32,10 +32,10 @@ modules, not sixty focuses.
     (build-n4-retro-gate / PR2) can see.
   - **DECLARED** (`module_repo`, `module_root`, `last_build`, `bytecode_major`, `signed`,
     `verify_gate`, `deployed`, `target_station`, `pure_tests`, `last_commit`): these describe
-    module trees that live in SEPARATE repos (`Cliente/Leon-Guanjuato`, `Cliente/Honeywell/MX60`).
+    module trees that live in SEPARATE repos (`<client-path>/site-b`, `<client-path>/site-c`).
     A `niagara-tools` check cannot see those diffs, so they are RECORDED here, not gated.
 - **Unknown is honest.** A DECLARED field with no authoritative value is `unknown`, never a guess.
-- **Deployed-baseline fields (optional, DECLARED) — answer "which tree is on the station?" without Software Manager:** `deployed_jar_sha256`, `deployed_build_millis` (the installed jar's `module.xml` `buildMillis`), `deployed_source_commit` (the `module_repo` commit that built it), `deployed_baseline_date`. A `vendorVersion` bump alone does not answer this: a BEHAVIOR-only fix (no schema change) can leave two source trees at the SAME version, and Software Manager reports "Up to Date" against whichever jar is already installed regardless of which tree built it. Record these fields at every deploy so a later session can answer "which tree is actually on the station" from this file instead of comparing candidate checkouts by hand. See the ColdRoomPan canonical example below for the field shape; `unknown` is honest for a deploy that predates this template. `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ3]` (the gap this template closes is documented at `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ2]` — the CompPan leon/leon2 ambiguity).
+- **Deployed-baseline fields (optional, DECLARED) — answer "which tree is on the station?" without Software Manager:** `deployed_jar_sha256`, `deployed_build_millis` (the installed jar's `module.xml` `buildMillis`), `deployed_source_commit` (the `module_repo` commit that built it), `deployed_baseline_date`. A `vendorVersion` bump alone does not answer this: a BEHAVIOR-only fix (no schema change) can leave two source trees at the SAME version, and Software Manager reports "Up to Date" against whichever jar is already installed regardless of which tree built it. Record these fields at every deploy so a later session can answer "which tree is actually on the station" from this file instead of comparing candidate checkouts by hand. See the ModuleA canonical example below for the field shape; `unknown` is honest for a deploy that predates this template. `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ3]` (the gap this template closes is documented at `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ2]` — the CompPan leon/leon2 ambiguity).
 - **`source_of_truth` (DECLARED, required for every module): `<path>@<branch>@<commit>`** — WHICH checkout is authoritative for this module: `<path>` is the client tree (as in `module_repo`), `<branch>` the branch builds come from, `<commit>` the commit last confirmed as the source of record. Update it in the SAME session that moves the authoritative tree, branch or commit — never only in session memory (the authoritative source of one client moved three times in three weeks and sessions kept rediscovering it). `unknown` stays honest, for the whole field or any part (`<path>@unknown@unknown`). `scripts/check-client-source.sh --build-state BUILD-STATE.md --module <MOD> <module-root>` (BUILD-LOOP §0.b) compares a checkout against it. `[ev: retro client-source-of-truth Δ2]`
 - **`ui_profile` (DECLARED, required for every module with a `ux` profile): `hmi | lan | both | unknown`** — who opens the dashboard; it selects which profile-tagged rules apply. The values, the `both` single-build/two-entry rule and `unknown` are defined ONCE in `types/frontend-standard.md` § Profiles (single source; `types/dashboard.md` and this file only reference it). Record it in the module's envelope (and its module docs) the first time the `-ux` is touched. `[ev: retro dashboard-deployment-profiles Δ1]`
 - **`modularity` (DECLARED, orientation only): `strict | legacy | none | unknown`** — the mode in the module's own `<module-root>/MODULE-MAP.md` header (`types/structure.md` § Module map), mirrored here so orientation shows which modules are held to the strict rules and which still have no map (`none`). The module tree is the source of truth: `lint-module-map` reads the map, never this field, and a module with no map is a WARN there (MM1). Update it in the session that adds or changes the map; `unknown` until someone looks. `[ev: retro modularity-module-map Δ5]`
@@ -46,51 +46,51 @@ modules, not sixty focuses.
 
 | Module | Repo | Type | last_build | verify_gate | deployed | retro_pending | open_issues |
 |---|---|---|---|---|---|---|---|
-| ColdRoomPan | Cliente/panccadia-leon | logic | 2026-09-25 | pass | yes | no | 1 |
-| CompPan | Cliente/Leon-Guanjuato | logic | 2026-09-04 | pass | yes | no | 2 |
-| DashboardPan | Cliente/Leon-Guanjuato | dashboard | 2026-09-04 | pass | yes | no | 3 |
-| UmbrellaDashboard | Cliente/Juarez/Umbrella | dashboard | 2026-09-16 | pass | no | no | 4 |
-| chihuahua | Cliente/Honeywell/MX60 | logic | unknown | unknown | unknown | no | 1 |
+| ModuleA | <client-path>/site-a | logic | 2026-09-25 | pass | yes | no | 1 |
+| CompPan | <client-path>/site-b | logic | 2026-09-04 | pass | yes | no | 2 |
+| ModuleB | <client-path>/site-b | dashboard | 2026-09-04 | pass | yes | no | 3 |
+| ModuleD | <client-path>/site-d | dashboard | 2026-09-16 | pass | no | no | 4 |
+| my-module | <client-path>/site-c | logic | unknown | unknown | unknown | no | 1 |
 | kit | niagara-tools | self | 2026-10-02 | n/a | n/a | no | 32 |
 
 ---
 
-## ColdRoomPan — canonical worked example (every field annotated)
+## ModuleA — canonical worked example (every field annotated)
 
 <!-- build-state.v1 -->
-module: ColdRoomPan                 # the module name (matches the -rt/-ux/-wb artifact prefix)
-module_repo: Cliente/panccadia-leon # DECLARED — modules live in a SEPARATE repo, not niagara-tools. UPDATED 2026-09-25: the module_repo moved from the retired Cliente/Leon-Guanjuato tree to Cliente/panccadia-leon; this envelope had not been re-pointed until this session (see retro 2026-09-25-continuous-fan-post-defrost-delay Δ2 — a module-repo move needs its module_root/module_repo corrected in the same session that notices the drift).
-module_root: /home/cristian/modulos_niagara_n4/Cliente/panccadia-leon/Paccadia/ColdRoomPan  # DECLARED
-source_of_truth: Cliente/panccadia-leon@unknown@unknown  # DECLARED — path from module_repo; branch/commit not yet confirmed (fill at the next build)
+module: ModuleA                 # the module name (matches the -rt/-ux/-wb artifact prefix)
+module_repo: <client-path>/site-a # DECLARED — modules live in a SEPARATE repo, not niagara-tools. UPDATED 2026-09-25: the module_repo moved from the retired <client-path>/site-b tree to <client-path>/site-a; this envelope had not been re-pointed until this session (see retro 2026-09-25-continuous-fan-post-defrost-delay Δ2 — a module-repo move needs its module_root/module_repo corrected in the same session that notices the drift).
+module_root: <client-path>/site-a/ModuleA  # DECLARED
+source_of_truth: <client-path>/site-a@unknown@unknown  # DECLARED — path from module_repo; branch/commit not yet confirmed (fill at the next build)
 type: logic                         # logic | dashboard | wb (the SKILL.md decision table)
 profiles: rt                        # which profiles have sources (rt,ux,wb)
-target_version: 4.15                # DECLARED — this session built against PowerB-4.15.3.28 (Paccadia/gradle.properties); the historical "lowest supported" target was never reverified against this repo, so treat this as "built against", not a confirmed floor.
-plugin_version: 7.6.22              # DECLARED — com.tridium.niagara plugin actually present in this niagara_home's etc/m2. NOTE: Paccadia/settings.gradle.kts's niagaraPluginVersion default is still 7.6.17 (kit gap — see retro Δ1: toolbelt/preflight.sh's plugin-pin check reads that stale default, not an override, and FAILs on this healthy environment; build.sh needs --plugin-version 7.6.22 --no-preflight here).
+target_version: 4.15                # DECLARED — this session built against PowerB-4.15.3.28 (site-a/gradle.properties); the historical "lowest supported" target was never reverified against this repo, so treat this as "built against", not a confirmed floor.
+plugin_version: 7.6.22              # DECLARED — com.tridium.niagara plugin actually present in this niagara_home's etc/m2. NOTE: site-a/settings.gradle.kts's niagaraPluginVersion default is still 7.6.17 (kit gap — see retro Δ1: toolbelt/preflight.sh's plugin-pin check reads that stale default, not an override, and FAILs on this healthy environment; build.sh needs --plugin-version 7.6.22 --no-preflight here).
 last_build: 2026-09-25              # DECLARED — date of last successful build (unknown if never/uncertain)
 bytecode_major: 52                  # DECLARED — must be 52 (Java 8); any other value is a FAIL signal
 signed: yes                         # DECLARED — a META-INF/*.SF signature block present (<ALIAS>.SF + .RSA|.DSA|.EC)
 verify_gate: pass                   # DECLARED — toolbelt/verify-module.sh outcome (pass|fail|unknown)
-deployed: yes                       # DECLARED — reached a station (yes|no|unknown) — a PRIOR version is live on PANCCADIA; this session's 2.2.1 build was packaged for hand-off only, NOT deployed (see deployed_* fields below, all unknown for this build).
-target_station: PANCCADIA           # DECLARED — where it runs
-pure_tests: 118                     # DECLARED — pure-Java JUnit count across 11 classes in ColdRoomPan-rt/srcTest (was 22/ColdRoomControlTest only; 112 after T1/T2 across 10 classes; 118 after T3 adds PostDefrostFanHoldTest and grows PostDefrostFanDelayTest 2->4)
+deployed: yes                       # DECLARED — reached a station (yes|no|unknown) — a PRIOR version is live on client A; this session's 2.2.1 build was packaged for hand-off only, NOT deployed (see deployed_* fields below, all unknown for this build).
+target_station: client A           # DECLARED — where it runs
+pure_tests: 118                     # DECLARED — pure-Java JUnit count across 11 classes in ModuleA-rt/srcTest (was 22/RoomControlTest only; 112 after T1/T2 across 10 classes; 118 after T3 adds PostDefrostFanHoldTest and grows PostDefrostFanDelayTest 2->4)
 open_issues:
   - DefrostController.java (742 lines) has ZERO pure tests — QA HIGH gap; extract a pure DefrostControl class + tests (a module change, OUT of this campaign's scope). It shipped the started()/interval production bug.
 retro_required: true                # GATED (kit-local) — did the last session change kit behavior / prove a lesson?
 retro_pending: false               # GATED — the enforcement hook: true until the owed retro exists; was set true 2026-09-25 by new-retro.sh for retros/2026-09-25-continuous-fan-post-defrost-delay.md — written and folded (INDEX), cleared 2026-10-02 (fold campaign WU11)
-last_commit: f0cf0c5                # DECLARED — short sha in module_repo of the last build's commit (chore(ColdRoomPan): bump to 2.2.2; T3 fix itself is 027e085; superseded T1/T2 commits were 35f84ca/4174bf6 -> version 2.2.1, packaged as v6, NEVER installed, marked NO INSTALAR after the T3 regression was found)
+last_commit: f0cf0c5                # DECLARED — short sha in module_repo of the last build's commit (chore(ModuleA): bump to 2.2.2; T3 fix itself is 027e085; superseded T1/T2 commits were 35f84ca/4174bf6 -> version 2.2.1, packaged as v6, NEVER installed, marked NO INSTALAR after the T3 regression was found)
 deployed_jar_sha256: unknown         # DECLARED (optional, Δ3 template) — this session's built jar (2.2.2) is 09829a8b...70de1fc4 (packaged as v7, not installed); the CURRENTLY DEPLOYED jar's hash is unknown — no station read performed this session
 deployed_build_millis: unknown       # DECLARED (optional) — installed jar's module.xml buildMillis (`unzip -p <jar> META-INF/module.xml`)
 deployed_source_commit: unknown      # DECLARED (optional) — module_repo commit that built the installed jar (may differ from last_commit if a later commit was never deployed)
 deployed_baseline_date: unknown      # DECLARED (optional) — date the above baseline was recorded
-last_session: 2026-09-25 · continuous-fan-post-defrost-delay: T1/T2 (2.2.1, v6) opened the restart-sequencing window unconditionally on exitDefrost() -- caught a same-day regression (T3) BEFORE deploy: air-defrost units (Cuartos 1/2/4, airDefrost=true+continuous+dripTime=0) had their already-running fan needlessly stopped/restarted. Fixed with ColdRoomControl.postDefrostFanHold(airDefrost, fromDrip) gating the hold; version bumped again 2.2.1->2.2.2 (v7) so a fixed and a regressed build never share one version. v6 marked NO INSTALAR, v7 is the version to install. Built+verified+packaged, NOT deployed; next: install v7 on station, confirm Cuarto 3 (electric) fan follows the valve by ~startDelay, confirm Cuartos 1/2/4 (air) fan shows no interruption; then consider the DefrostController pure-test gap above
+last_session: 2026-09-25 · continuous-fan-post-defrost-delay: T1/T2 (2.2.1, v6) opened the restart-sequencing window unconditionally on exitDefrost() -- caught a same-day regression (T3) BEFORE deploy: air-defrost units (Cuartos 1/2/4, airDefrost=true+continuous+dripTime=0) had their already-running fan needlessly stopped/restarted. Fixed with RoomControl.postDefrostFanHold(airDefrost, fromDrip) gating the hold; version bumped again 2.2.1->2.2.2 (v7) so a fixed and a regressed build never share one version. v6 marked NO INSTALAR, v7 is the version to install. Built+verified+packaged, NOT deployed; next: install v7 on station, confirm Cuarto 3 (electric) fan follows the valve by ~startDelay, confirm Cuartos 1/2/4 (air) fan shows no interruption; then consider the DefrostController pure-test gap above
 <!-- /build-state.v1 -->
 
 ## CompPan
 
 <!-- build-state.v1 -->
 module: CompPan
-module_repo: Cliente/Leon-Guanjuato
-module_root: /home/cristian/modulos_niagara_n4/Cliente/Leon-Guanjuato/Compresores/CompPan
+module_repo: <client-path>/site-b
+module_root: <client-path>/site-b/Compresores/CompPan
 source_of_truth: unknown              # DECLARED — module_repo above predates the client-tree move; confirm the authoritative checkout before the next build
 type: logic
 profiles: rt
@@ -112,12 +112,12 @@ last_commit: d6eccaf
 last_session: 2026-09-04 · HOA manual override per compressor + dischargeHighLimit 0=disabled deployed live [CERT-live]; next: watch the stuck suction-2 sensor
 <!-- /build-state.v1 -->
 
-## DashboardPan
+## ModuleB
 
 <!-- build-state.v1 -->
-module: DashboardPan
-module_repo: Cliente/Leon-Guanjuato
-module_root: /home/cristian/modulos_niagara_n4/Cliente/Leon-Guanjuato/Dashboard/DashboardPan
+module: ModuleB
+module_repo: <client-path>/site-b
+module_root: <client-path>/site-b/Dashboard/ModuleB
 source_of_truth: unknown              # DECLARED — module_repo above predates the client-tree move; confirm the authoritative checkout before the next build
 type: dashboard
 profiles: rt,ux
@@ -132,20 +132,20 @@ target_station: Leon-JACE
 pure_tests: 14
 open_issues:
   - U5 residue: `handleSetpointWrite` IS gated fail-closed by `DashboardRbacHelper.checkCanWrite` (BDashboardServlet.java:198) [ev: corpus B763]; residue = lost pure-RBAC test seam (DWS2), no per-Ord lock/423, optional slot allowlist (client punch-list, not kit).
-  - DashboardPan-rt and DashboardPan-wb ship empty srcTest — the pure_tests count is the -ux DashboardDispatch suite only.
-  - DashboardPan-wb is a scaffold (gradle/lexicon/palette/permissions, zero .java, never built); build or delete before declaring it.
+  - ModuleB-rt and ModuleB-wb ship empty srcTest — the pure_tests count is the -ux DashboardDispatch suite only.
+  - ModuleB-wb is a scaffold (gradle/lexicon/palette/permissions, zero .java, never built); build or delete before declaring it.
 retro_required: true
 retro_pending: false               # owed retros written and folded (latest: retros/2026-09-28-panccadia-persistent-config-hoa.md, 2026-10-01-dashboard-rc-file-split.md); cleared 2026-10-02 (fold campaign WU11)
 last_commit: 6b9b085
 last_session: 2026-09-04 · Condensadoras tab + HOA control (preview -ux); next: wire live pressure/amps data into the -ux
 <!-- /build-state.v1 -->
 
-## UmbrellaDashboard — new dashboard module (Juárez/Umbrella "Productos de Agua" 3D HMI)
+## ModuleD — new dashboard module (client D 3D HMI)
 
 <!-- build-state.v1 -->
-module: UmbrellaDashboard
-module_repo: Cliente/Juarez/Umbrella
-module_root: /home/cristian/modulos_niagara_n4/Cliente/Juarez/Umbrella/UmbrellaDashboard
+module: ModuleD
+module_repo: <client-path>/site-d
+module_root: <client-path>/site-d/ModuleD
 source_of_truth: unknown              # DECLARED — the client tree is not a git repository yet (check-client-source.sh WARNs)
 type: dashboard
 profiles: rt,ux
@@ -156,25 +156,25 @@ bytecode_major: 52
 signed: yes
 verify_gate: pass                  # 2026-09-16 · verify-module 17 passed / 0 failed / 3 warned (benign ord-literal SERVICE_ORD + phantom-dep project-dep); rt 2 classes, ux 13 classes; baja 4.14 <= target 4.14
 deployed: no                       # build+verify only; no station access this session
-target_station: Juarez-Umbrella    # pending — station point list not yet available (B1015-G1)
-pure_tests: 14                     # UmbrellaDispatchTest (router guards, 0 Baja imports) → OK (14 tests)
+target_station: client-D-station    # pending — station point list not yet available (B1015-G1)
+pure_tests: 14                     # ModuleDDispatchTest (router guards, 0 Baja imports) → OK (14 tests)
 open_issues:
-  - B1015-G1 real point wiring — Juárez/Umbrella station point list pending; live mode maps UP-0N→UnitN by ordinal; integrator links Unit1..Unit8 slots at commissioning.
+  - B1015-G1 real point wiring — client D station point list pending; live mode maps UP-0N→UnitN by ordinal; integrator links Unit1..Unit8 slots at commissioning.
   - B1015-G2 no writable config slots — WRITABLE_SLOTS empty, POST /api/setpoint always 400 until config slots added.
   - B1015-G3 unit status derived from BStatus (normal/offline/alarma) — richer states need a status slot or alarm-service.
   - B1015-G4 not deployed — ng-deploy.sh + commissioning + triage-console remain.
 retro_required: false
 retro_pending: false              # retro written: retros/2026-09-16-umbrelladashboard-module-creation.md (4 deltas) — folded (INDEX); cleared 2026-10-02 (fold campaign WU11)
 last_commit: unknown               # client repo; not committed this session
-last_session: 2026-09-16 · created from DashboardPan exemplar (B1015); rt+ux green @4.14, 3D SPA wired to /api/equipment; next: real point wiring + deploy
+last_session: 2026-09-16 · created from ModuleB exemplar (B1015); rt+ux green @4.14, 3D SPA wired to /api/equipment; next: real point wiring + deploy
 <!-- /build-state.v1 -->
 
-## chihuahua (reference exemplar — not built from this kit)
+## my-module (reference exemplar — not built from this kit)
 
 <!-- build-state.v1 -->
-module: chihuahua
-module_repo: Cliente/Honeywell/MX60
-module_root: /home/cristian/modulos_niagara_n4/Cliente/Honeywell/MX60/chihuahua
+module: my-module
+module_repo: <client-path>/site-c
+module_root: <client-path>/site-c/my-module
 source_of_truth: unknown              # DECLARED — reference exemplar, not built from this kit
 type: logic
 profiles: unknown
@@ -188,7 +188,7 @@ deployed: unknown
 target_station: unknown
 pure_tests: unknown
 open_issues:
-  - reference exemplar only — cross-project knowledge lives in the engram project honeywell-mx60-chihuahua (BAlarmService ackAlarm no-op #1788; hot-reload rule #1779). Not built from this kit.
+  - reference exemplar only — cross-project knowledge lives in the engram project the my-module engram project (BAlarmService ackAlarm no-op #1788; hot-reload rule #1779). Not built from this kit.
 retro_required: false
 retro_pending: false
 last_commit: unknown
@@ -203,9 +203,9 @@ record, so it updates THIS `kit` self-section. Same `build-state.v1` envelope an
 Its `last_change:`, `open_issues:` items and session log are GENERATED from `ledger.d/` (`toolbelt/kit-state.sh build-state`): add a fragment, never edit those lines; the other kit fields are edited in `BUILD-STATE.src.md`.
 
 <!-- build-state.v1 -->
-module: WymxPlanta3
+module: ModuleE
 module_repo: <client-repo>  # DECLARED — separate client git repo (no remote), branch main
-module_root: <client-repo>/WymxPlanta3  # DECLARED
+module_root: <client-repo>/ModuleE  # DECLARED
 source_of_truth: <client-repo>@main@cf04574  # DECLARED
 type: dashboard
 profiles: rt,ux,doc                 # -doc is scaffolded but build.sh builds only rt and ux, so no doc jar exists
@@ -226,7 +226,7 @@ open_issues:
 retro_required: true
 retro_pending: true
 last_commit: cf04574
-last_session: 2026-12-10 · wymx-planta3-module: packaged the client 3D dashboard as signed WymxPlanta3 (rt sensors/transmitters with stock alarms and histories, ux station API, client login template); built and verified, not deployed
+last_session: 2026-12-10 · wymx-planta3-module: packaged the client 3D dashboard as signed ModuleE (rt sensors/transmitters with stock alarms and histories, ux station API, client login template); built and verified, not deployed
 <!-- /build-state.v1 -->
 
 Split-retro fold rule (from Campaign 2): when a retro's remaining lesson has a LATER PR that will carry it, revert its retro header (and so its generated INDEX row) to `pending`; when it has NO later home, fold it now — reverting would orphan the lesson.

@@ -4033,7 +4033,7 @@ commissioning report has no `bacnet_priority_mismatch` check yet.
 The audit trail alone cannot show when an override ended. An override that ends by its timer
 leaves no AuditHistory record: at expiry the engine invokes `auto` with a null Context
 (`NClockTicket.java:98`) and `invoke` audits only when a user is present
-(`ComponentSlotMap.java:1322-1326`, `:1365-1367`; 4.14.0.162). Observed on UMBRELLA_LAB,
+(`ComponentSlotMap.java:1322-1326`, `:1365-1367`; 4.14.0.162). Observed on LAB_STATION,
 4.14.0.162, 2026-11-30: after a 60 s override the audit held `Invoked active` with value
 `permanent` and no record for the expiry. The record of the override also keeps the argument
 as sent (`permanent` for duration 0), even when the station clamped it to the point's

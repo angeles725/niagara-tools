@@ -7,7 +7,7 @@
 # `Could not process <file>` as a WARNING and its task SUCCEEDS (Compiler.java:240-246): the file is skipped
 # and the build stays green until compileJava fails with `Slot with name <x> not found`. The usual cause is
 # a hand-written or copied region, e.g. empty BEGIN/END markers pre-written in a new class (METHODOLOGY.md
-# K15). Real case: Cliente/panccadia-leon DashboardPan-rt BHmiStatus.java:29-75, zero stamps (de36722).
+# K15). Real case: <client-path>/site-a ModuleB-rt BHmiStatus.java:29-75, zero stamps (de36722).
 # Markers are read in comments only (go/internal/javasrc File.Marker: a marker quoted in a string literal or
 # a text block is code); a stamp line is counted on the raw line, as Slot-o-Matic does. A region runs from
 # the last BEGIN to the next END (from line 1 when no BEGIN came first); every closed region is checked

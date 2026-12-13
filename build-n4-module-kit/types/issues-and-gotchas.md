@@ -83,7 +83,7 @@ the NotRunningException race on boot.  Missing `clockChanged` leaves a stale abs
 next-fire target after an NTP or manual clock step of 1 s or more (a daylight-saving change does not call
 `clockChanged`; wall-clock work that must follow local time belongs to a `TriggerSchedule`, `types/logic.md`
 § Safety fail-modes & timers). `[ev: corpus B1482 §1482.1, §1482.2]`
-**Live case:** BDefrostController (ColdRoomPan-rt), PANCCADIA León, defrost never fired.
+**Live case:** BDefrostController (ModuleA-rt), client A, defrost never fired.
 [ev: corpus B729 §729.4; retro self-firing-timer-needs-started-not-only-atsteadystate #1] — **Kit coverage: types/logic.md § Safety fail-modes & timers (FOLDED)**
 **Lint check:** `lint-timers.sh atSteadyState-only-timer` WARN — detects a class that arms in
 `atSteadyState()` without a `started()` override.
@@ -337,7 +337,7 @@ not have the re-mount survival problem — `static` is the load-bearing distinct
 **Lint check:** `lint-session-store-lazy-evict.sh` WARN — a `static Map<...>` field with a
 `.put(` call whose enclosing method has no same-method `.remove(` (sweep-on-insert) and no
 `Clock.schedule`-driven purge anywhere in the file.
-[ev: corpus B1160; src/com/angeles/DashboardPan/ux/DashboardConfigSession.java:31-126] — **Kit coverage:
+[ev: corpus B1160; <client-path>/site-b/DashboardConfigSession.java:31-126] — **Kit coverage:
 lint-session-store-lazy-evict.sh (FOLDED)**
 
 ---

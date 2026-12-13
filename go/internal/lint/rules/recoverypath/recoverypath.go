@@ -1,7 +1,7 @@
 // Package recoverypath is the lint-recovery-path rule: a protection or heat output slot (a name ending in
 // Out, Resistance, Heat or Resistencia) written OFF (`getX().setValue(false)` or `setX(false)`) only in
 // methods other than started, atSteadyState, changed, enable or start FAILs: nothing resets it when the
-// mode that gated it clears (the PANCCADIA stranded heater). Port of the awk in
+// mode that gated it clears (the client A stranded heater). Port of the awk in
 // toolbelt/lint-recovery-path.sh (the wrapper keeps the user-facing contract and its header documents the
 // rule and its mutation pins). Per-file rule over javasrc.Methods; a file's rows come in gawk's
 // `for (slot in a)` order.

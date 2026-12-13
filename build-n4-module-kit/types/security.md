@@ -203,7 +203,7 @@ text falls back to the default locale. `[ev: retro review2-signing-build-route �
 
 ### 2.5 oBIX exposure — licence, writes, watches, hidden ≠ protected `[ev: retro devguide415-r2-drivers-protocols Δ9]`
 
-The PANCCADIA read/write users talk oBIX (`types/dashboard.md` § Facade contract). Rules for the station side
+The client A read/write users talk oBIX (`types/dashboard.md` § Facade contract). Rules for the station side
 (4.15.6.20 guide; encoder read in obixDriver-rt 4.14.0.162 vineflower; other versions not verified):
 - **Licence:** the server needs the `obixDriver` feature with `export=true` and the `web` feature
   (`Obix/LicenseRequirement-OBIXDriver-9F25675C.txt:9` "To support an oBIX server, the obixDriver license"). Server disabled → HTTP 410 to every request; enabled but
@@ -713,7 +713,7 @@ so read the station's value at commissioning). `[ev: corpus B1349 C1]` `[ev: cor
 - **Set a header in servlet code only to deviate on purpose.** A `resp.setHeader()` for a name the filter already set
   REPLACES the station value for that response, so a hand-written CSP silently drops the operator's policy.
   `[ev: retro module-hardening-reqexec-closed-deltas Δ1]`
-- **A hand-rolled header helper is not a gap by itself.** An earlier audit flagged DashboardPan's and Apillm's
+- **A hand-rolled header helper is not a gap by itself.** An earlier audit flagged ModuleB's and Apillm's
   `setApiHeaders()` for missing `nosniff`/`X-Frame-Options`; with the filter in place those headers arrive anyway.
   Check the live response, not the source. `[ev: retro our-dashboard-audit-deltas Δ1]`
   `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ13]`

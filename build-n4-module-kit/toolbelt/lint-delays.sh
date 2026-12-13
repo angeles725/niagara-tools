@@ -5,9 +5,9 @@
 # floor, which causes Niagara's EngineManager to throw "time <= 0" at runtime and
 # silently drop the schedule.
 #
-# Real defect: ColdRoomPan BDefrostController.armTrigger used Math.max(delayMs, 0L) —
+# Real defect: ModuleA BDefrostController.armTrigger used Math.max(delayMs, 0L) —
 # when overdue, delayMs=0 -> d=0 -> "time <= 0" swallowed; defrost died silently 5x on
-# PANCCADIA 2026-09-02. lint-timers.sh cannot catch this class of bug.
+# client A 2026-09-02. lint-timers.sh cannot catch this class of bug.
 # [ev: corpus B801]
 #
 # The delay (second argument) is classified in this order:

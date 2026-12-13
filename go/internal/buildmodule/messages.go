@@ -36,7 +36,7 @@ const (
 // Build location and preflight.
 const (
 	msgSlowMount = "build.sh: WARN — %s (%s) is on a %s mount (WSL /mnt/<drive>) — builds run far slower than ext4.\n" +
-		"  Clone the source tree under an ext4 path (e.g. ~/modulos_niagara_n4/Cliente/...) and mirror niagara_home with toolbelt/mirror-niagara-home.sh (see build-verify.md)."
+		"  Clone the source tree under an ext4 path (e.g. <client-path>/...) and mirror niagara_home with toolbelt/mirror-niagara-home.sh (see build-verify.md)."
 	msgPreflight     = "==> preflight"
 	msgPreflightFail = "build.sh: preflight FAILed — fix the environment (or --no-preflight to skip)"
 )

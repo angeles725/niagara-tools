@@ -7,7 +7,7 @@
 # All lexicon content must use only ASCII (U+0000–U+007F); accented characters
 # must be represented as Unicode escapes (\uNNNN) per the Java .properties spec.
 #
-# Real defect trigger: UmbrellaDashboard-rt/module.lexicon values for "Presion"
+# Real defect trigger: ModuleD-rt/module.lexicon values for "Presion"
 # were previously authored as "Presión" (UTF-8); this lint would have caught it.
 #
 # A second FAIL (LA9): a `<Type>.<slot>` key. Niagara resolves a slot's display name with the BARE slot name in the

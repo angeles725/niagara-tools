@@ -1,11 +1,11 @@
 # Type: Workbench widget / PX view (wb) — SEED (feed as built)
 
-Workbench-side UI: Swing `BWbView`/editor tools, or PX views/widgets. Exemplar to READ: chihuahua-wb (`BatchLinkEditor`, a proper WB view). Corpus has the PX subsystem deeply (`corpus-nav connections 197`, blocks B179–B213) + module-anatomy B636.
+Workbench-side UI: Swing `BWbView`/editor tools, or PX views/widgets. Exemplar to READ: my-module-wb (`BatchLinkEditor`, a proper WB view). Corpus has the PX subsystem deeply (`corpus-nav connections 197`, blocks B179–B213) + module-anatomy B636.
 
 Not yet fully documented — seed pointers, feed via the retro step when you build one:
 
 - **`-wb` profile** only; register the view type + an `@AgentOn` (agent-on the component type) so it opens from the tree. `requiredPermissions` on the agent = view VISIBILITY only, never security.
-- **`-wb` gradle MUST include `com.tridium.convention.niagara-home-repositories` plugin:** a `-wb` subproject cannot resolve `:baja`/`:web` unless `id("com.tridium.convention.niagara-home-repositories")` is declared in its `<mod>-wb.gradle.kts`. The `-rt` gradle already declares it (chihuahua-wb relies on that); the `-wb` gradle does NOT inherit it, so declare it there too. Missing this plugin causes "Could not resolve `:baja`" at Gradle sync time. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ3]`
+- **`-wb` gradle MUST include `com.tridium.convention.niagara-home-repositories` plugin:** a `-wb` subproject cannot resolve `:baja`/`:web` unless `id("com.tridium.convention.niagara-home-repositories")` is declared in its `<mod>-wb.gradle.kts`. The `-rt` gradle already declares it (my-module-wb relies on that); the `-wb` gradle does NOT inherit it, so declare it there too. Missing this plugin causes "Could not resolve `:baja`" at Gradle sync time. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ3]`
 - **wb-agent registration — the `@AgentOn` in `@NiagaraType` is what writes the `<agent>` entry:** at compile time javac's `@NiagaraType` annotation processor (not Slot-o-Matic) updates `module-include.xml` with the type's registry information, its agents included (devguide `slot-o-matic.txt:191-193`). The Apillm build saw no `<agent>` block from an inline-only `@AgentOn` and added one by hand `[INFER — the processor did not run in that build]`; if Workbench does not discover the agent, check that the processor ran before hand-writing the block. Verify with `grep -r '<agent>' <mod>-wb/` after adding an `@AgentOn`. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ5]`
 - **PX views:** authored in Workbench PxEditor (GUI), shipped as module resources + registered as an agent view on a type; the same `.px` renders in the browser via the Hx/HTML5 profile. Editable fields via kitPx field editors; background image as a module resource. (Corpus B180/B194/B202/B203.) When to use Px vs Hx vs bajaux, the module file layout, binding ORDs and their audit, Hx theming,
   events and permissions: `types/hx-px.md`.
@@ -25,7 +25,7 @@ Not yet fully documented — seed pointers, feed via the retro step when you bui
 `[ev: user directive 2026-09-20]`
 
 ## How much wb is enough — the ladder (climb ONLY when needed)
-- **Author the LEAST wb the ladder allows:** rung 0 = **nothing** — the default property-sheet/wire-sheet views already render standard slots (kitControl ships 152 rt types with only 2 wb field editors); rung 1 = a `BWbFieldEditor @AgentOn(<value type>)` for ONE composite value that renders badly; rung 2 = a `BAbstractManager`/`BDeviceManager` ONLY when the component is a container of learned/discovered children; rung 3 = a `BWbComponentView` ONLY for non-tabular interaction. **Our ColdRoomPan/CompPan components sit at rung 0 — do not build a Manager.** [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
+- **Author the LEAST wb the ladder allows:** rung 0 = **nothing** — the default property-sheet/wire-sheet views already render standard slots (kitControl ships 152 rt types with only 2 wb field editors); rung 1 = a `BWbFieldEditor @AgentOn(<value type>)` for ONE composite value that renders badly; rung 2 = a `BAbstractManager`/`BDeviceManager` ONLY when the component is a container of learned/discovered children; rung 3 = a `BWbComponentView` ONLY for non-tabular interaction. **Our ModuleA/CompPan components sit at rung 0 — do not build a Manager.** [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
 - **Rung-2 has two authoring recipes — pick by context:** (a) **Tridium subclass recipe** — extend `BAbstractManager`/`BDeviceManager`, override `makeModel`/`makeController`/`makeLearn` (`BDriverManager.java:33-85`); use for a standalone driver that owns its own Manager container. (b) **Honeywell device-model PLUGIN recipe** — implement only `BIHonDeviceModel` (or `BIHonBacnetDeviceModel`); the plugin contributes columns, supported models, and commands (`BThermostatDeviceModel.java:22-53`); the shared `HonDeviceModel` framework (`HonDeviceModel.java:23`) discovers plugins from the registry — **zero Manager subclass code**. Prefer (b) for a device-family module that slots into an existing Manager framework; prefer (a) only when no shared framework exists. [ev: corpus B751 §751.3]
 - **FieldEditor recipe (rung 1):** ctor builds the widgets → `linkTo(widget, textModified, setModified)` → override `doLoadValue`/`doSaveValue`/`doSetReadonly`; compose child editors via `BWbFieldEditor.makeFor(value)`; register with `@AgentOn(<that value type>)`. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
 - **A Honeywell "Wizard" is usually a tabbed `BWbComponentView`, not a `BWizard`:** step-panes = tabs, backed by rt `BJob`s launched from an agent `BMenu`. Always mutate through the space (`newTransaction` / `tx.commit`); undo is inherited from the `Command`/`MgrEdit` framework, never hand-rolled. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
@@ -33,7 +33,7 @@ Not yet fully documented — seed pointers, feed via the retro step when you bui
 
 ## wb/model testable seam — exemplar-backed
 
-- **DWB1 — `-wb` is off-station testable via a `model/` lambda-injection seam (HIGH):** keep the business logic in a Baja-free `model/` package; inject the slot-availability check as a `Predicate<String>` so the model has zero Baja imports. The `BWidget` view stays the thin adapter. `chihuahua-wb`'s `LinkSlotNameUtil` + 33 pure `@Test` cases are the proven pattern. **This upgrades `-wb` from seed to exemplar-backed for the model layer.** [ev: corpus B762]
+- **DWB1 — `-wb` is off-station testable via a `model/` lambda-injection seam (HIGH):** keep the business logic in a Baja-free `model/` package; inject the slot-availability check as a `Predicate<String>` so the model has zero Baja imports. The `BWidget` view stays the thin adapter. `my-module-wb`'s `LinkSlotNameUtil` + 33 pure `@Test` cases are the proven pattern. **This upgrades `-wb` from seed to exemplar-backed for the model layer.** [ev: corpus B762]
 - **Dual-surface `@AgentOn` registration:** write `@NiagaraType(agent={@AgentOn(types={"mod:Type"}, requiredPermissions="r")})` on the view/FE; javac's `@NiagaraType` annotation processor (not Slot-o-Matic) emits `<type><agent><on type=…/></agent></type>` (devguide `slot-o-matic.txt:193`); multi-type `types={…}` = one view over several source types. `[ev: corpus B780]`
 
 ## bajaux data-channel dialects
@@ -55,7 +55,7 @@ Two dialects for delivering data to a bajaux `@AgentOn` view:
 2. **Model/view split (DWB1)**: isolate business logic in a Baja-free `model/` package; the view injects Baja access as a `Predicate<String>` or similar lambda — zero Baja imports in `model/`. [ev: corpus B809] [ev: corpus B817]
 3. **Thin view adapter**: the `BWbComponentView`/`BWbFieldEditor` subclass does layout + delegation only; it never contains business logic that belongs in `model/`. [ev: corpus B809] [ev: corpus B817]
 4. **Off-load UI-thread traversal**: `doInvoke` bodies must NOT call `getNavChildren`/`getNavNodes`/`BqlQuery` directly on the Swing EDT; run any station traversal off the UI thread — a `BSimpleJob.run()`, or the view-work queue `WbViewEventWorker.getInstance().invokeLater(r)` as Tridium's `BAbstractManager` does (workbench-wb vineflower `BAbstractManager.java:448`; that queue is a background worker thread, `WbViewEventWorker.java:31-37`, NOT the UI thread) — and marshal the UI update back to the UI thread with `BWidget.invokeLater(r)` (bajaui-wb vineflower `BWidget.java:871-873` → `UiEnv.get().invokeLater`). [ev: corpus B809] [ev: corpus B817]
-   > **Corrected (2026-10-24):** this rule said "marshal the UI update back with `WbViewEventWorker.invokeLater()`" (citation audit batch 6, 4ee1b853); that method only enqueues on a background worker, so it never reaches the UI thread. Found while fixing chihuahua `BBatchLinkEditor` (client branch fix/r10-batch-link-editor-ui-thread).
+   > **Corrected (2026-10-24):** this rule said "marshal the UI update back with `WbViewEventWorker.invokeLater()`" (citation audit batch 6, 4ee1b853); that method only enqueues on a background worker, so it never reaches the UI thread. Found while fixing my-module `BBatchLinkEditor` (client branch fix/r10-batch-link-editor-ui-thread).
 5. **Narrow `@AgentOn`**: target the narrowest specific type(s), never `@AgentOn(types="baja:Component")`. [ev: corpus B809] [ev: corpus B817]
    `lint-wb-threading.sh` WARNs on a `doInvoke` traversal (rule 4) and a broad `@AgentOn` without a reason (rule 5).
    Not documented by Tridium (`lint-wb-threading`): the developer guide has no Workbench threading page; the rule is
@@ -67,9 +67,9 @@ Two dialects for delivering data to a bajaux `@AgentOn` view:
 10. **Declare what you reference, no phantoms**: `module.xml` declares the companion `-rt`, `workbench-wb`, `bajaui-wb` and every module whose types the code uses — a MISSING companion `-rt` is the hard failure (`ClassNotFound` at Workbench start); a dep listed but never referenced is a phantom (`verify-module.sh` `phantom-dep` WARN, advisory). [ev: corpus B809 §809.5]
 11. **Fail-closed authorization for WB controls:** a control whose authorization mixin or PIN is absent must be DISABLED **and** HIDDEN by default — never open-by-default. An ABSENT mixin is the closed case; a pin of `-1` is not — in the Galileo exemplar `-1` means any level passes. On `loadValue()`, check the pin; if the user lacks the required permission call `widget.setEnabled(false)` **and** `widget.setVisible(false)`. A missing mixin ≠ "unprotected" — it equals "no access". `[ev: retro honeywell-wb-rt-wb-deltas Δ3]` `[ev: corpus B1079]`
 
-**DWB1 exemplar — chihuahua-wb `model/` tree** (commit `175eee8` [deferred: unverifiable — no local chihuahua checkout and no corpus block names the commit], `angeles725/chihuahua`):
+**DWB1 exemplar — my-module-wb `model/` tree** (commit `175eee8` [deferred: unverifiable — no local my-module checkout and no corpus block names the commit], `angeles725/my-module`):
 ```
-chihuahua-wb/src/com/angeles/chihuahua/wb/
+my-module-wb/src/com/angeles/mymodule/wb/
   model/
     DirectionButtonUtil.java   — Baja-free direction label logic
     DirectionLabelUtil.java    — Baja-free label text util
@@ -83,7 +83,7 @@ The `model/` package has zero Baja imports; station access is passed per call as
 
 ## Manager recipe — `BAbstractManager` wiring reference [ev: retro wb-manager-framework-deltas Δ1]
 
-> Rung-2 detail (extends the ladder above): reach here only when the component is a container of discovered/learned children. Our ColdRoomPan/CompPan panels sit at rung 0 — do not build a Manager unless the ladder says so.
+> Rung-2 detail (extends the ladder above): reach here only when the component is a container of discovered/learned children. Our ModuleA/CompPan panels sit at rung 0 — do not build a Manager unless the ladder says so.
 
 ### 6-object anatomy and boolean gates
 

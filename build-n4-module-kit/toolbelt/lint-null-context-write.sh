@@ -19,7 +19,7 @@
 # invoking user); a station-internal write has no user to attribute, and a null Context is the documented norm
 # there (types/actions.md `fire(..., null)` for autonomous events, Slot-o-Matic setters `set(x, v, null)`). It
 # cannot prove a receiver that is a parameter, a field, a field access or a call result, or a value that flows
-# from a caller: those stay rows (chihuahua writeBool(comp, slot, v) does).
+# from a caller: those stay rows (my-module writeBool(comp, slot, v) does).
 #
 # No-Context rows (issue #1263): a write that carries no Context at all is the same hazard as a null one: `set` checks the
 # user's permission and writes the audit row only when the Context is not null and has a user (ComplexSlotMap.java:662-666,

@@ -36,7 +36,7 @@ shellcheck 0.10.0, bats, lint-guard-pins --strict when a lint is added.
   record Δ4 as folded-by-Δ10.
 - Out-of-repo deltas (frontend-standard Δ8, deployment-profiles Δ4 → `tools/dashboard-preview.py` in
   the research repo) are recorded as deferred open_issues, not dropped.
-- roll-forward Δ4 pointer target `2026-09-25-panccadia-unknown-unit-outage.md` does not exist; only the
+- roll-forward Δ4 pointer target `2026-09-25-client-a-unknown-unit-outage.md` does not exist; only the
   existing slot-type retro gets the pointer; recorded in progress.
 
 ## Work units (tasks)
@@ -143,7 +143,7 @@ shellcheck 0.10.0, bats, lint-guard-pins --strict when a lint is added.
 - 2026-10-02 WU2 (branch `feat/fold-wu2-dashboard-runtime`, chained on `feat/fold-wu1-frontend-standard`):
   `types/dashboard.md` new § Poll loop reliability (fetchT timeout Δ1, self-scheduled polls Δ2, one timing
   config Δ8, success-time watchdog Δ3 REWRITING the failure-count watchdog text in place — the
-  panccadia-defrost-sequencing Δ1 citation kept —, fail-visible read path = amps-alarms Δ5 + auto-lock Δ3
+  client-a-defrost-sequencing Δ1 citation kept —, fail-visible read path = amps-alarms Δ5 + auto-lock Δ3
   merged); `setInterval` mentions in the live-data matrix and the REST-poll bullet retargeted; facade
   live-value-before-link (persistent-config Δ5); write confirmation + recent-changes view (frontend-standard
   Δ7 + servlet-write-audit Δ3 merged); interaction safety (reliability Δ6); cache-bust `?v=` (rc-file-split Δ2);
@@ -347,7 +347,7 @@ shellcheck 0.10.0, bats, lint-guard-pins --strict when a lint is added.
   - GREEN: build-sh 38/38, lint-structure 17/17, PF-plugin* 5/5, check-client-source 14/14, check-skill-drift 7/7, kit-links ok.
   - Observed mutations (restored byte-identical): LS14 (L14 row disabled -> LS14 not ok), BS-copy-lock (signature regex
     broken -> not ok), BS-ui-profile (--profile pass-through dropped -> not ok).
-  - Real smoke (read-only): check-client-source on the ColdRoomPan module root -> PASS (declared path, commit unknown);
+  - Real smoke (read-only): check-client-source on the ModuleA module root -> PASS (declared path, commit unknown);
     on a non-git client tree -> WARN; check-skill-drift on this machine -> FAIL (installed launcher differs from the tracked one).
   - `bats tests/*.bats`: 800 ok / 1 not ok (L1 dangling `toolbelt/lint-link-target-flags.sh` named in the new BUILD-STATE
     entry; reworded, kit-links re-run 0 not ok), 66 skips.
@@ -401,7 +401,7 @@ shellcheck 0.10.0, bats, lint-guard-pins --strict when a lint is added.
     word-boundary prefix rule after the first real smoke, not RED-first; pinned by its observed mutation).
   - Observed mutations (restored byte-identical): ML2 (not-found check dropped), ML4 (`\uNNNN` decode dropped), ML8
     (word-boundary test dropped) — each flips its pin.
-  - Real smoke (read-only, a client DashboardPan tree): the manual BEFORE the cut-out rename commit WARNs on the old
+  - Real smoke (read-only, a client ModuleB tree): the manual BEFORE the cut-out rename commit WARNs on the old
     label `"Temp. de corte (serpentín)"`; the manual after it does not; 49 other WARNs are prose quotes/paraphrases
     (advisory by design). 0.5 s.
   - `bats tests/*.bats` (serial): 864 ok / 0 not ok (66 env skips); mcp-n4-kit unittest 459 OK; shellcheck 0.11.0 only
@@ -425,8 +425,8 @@ shellcheck 0.10.0, bats, lint-guard-pins --strict when a lint is added.
   worklist: INDEX `<!-- disposition: … -->` + a line-2 disposition comment; `sweep-build-state.sh --age` skips such
   rows (RED D7 not ok → GREEN; mutation "skip dropped" flips D7). Ledger (`BUILD-STATE.md`, hand-edited per entry):
   stale duplicate WU1 entry removed, WU2 stray parenthesis fixed, RECONCILED clause on the 13 campaign entries, CAMPAIGN
-  CLOSED + DEFERRED out-of-repo preview entries, module `retro_pending` cleared (ColdRoomPan, CompPan, DashboardPan,
-  UmbrellaDashboard — their retros are folded), kit envelope version/last_change/last_commit/last_session + index row.
+  CLOSED + DEFERRED out-of-repo preview entries, module `retro_pending` cleared (ModuleA, CompPan, ModuleB,
+  ModuleD — their retros are folded), kit envelope version/last_change/last_commit/last_session + index row.
   Sanity: every `[ev:` closed, no duplicate list items, no entry outside a `build-state.v1` block. Close retro
   `retros/2026-10-02-retro-fold-campaign-close.md` (4 proposed Δ). Release: VERSION 0.28.1 → 0.29.0 (the brief's
   0.22.0 → 0.23.0 was stale: v0.23.0..v0.28.1 already exist), CHANGELOG v0.29.0 with WU0-WU11 and mcp-n4 #201/#203/#205.

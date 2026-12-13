@@ -148,7 +148,7 @@ shape the module map exists to stop: the test exists, but nothing says which fil
 component behaviour (slot outputs, notify chains, HOA/defrost interplay, links) is a `BTestNgStation` test that drives
 real slots and waits with `TestHelper.assertWillBeTrue` (§ TEST-G2); pure seams keep their WSL JUnit. A
 source-structural test (reading a `.java` file as text) is the last resort, kept only where no station route exists,
-and its header names the station test that replaces it or says why none can. Pilot: the ColdRoomPan-rt
+and its header names the station test that replaces it or says why none can. Pilot: the ModuleA-rt
 `BTestNgStation` suite, 6 tests, five production mutations observed biting (§ Running from WSL).
 `toolbelt/lint-structural-tests.sh <module-root>` WARNs (FAIL under `--strict`) a `srcTest` read of a `.java` path
 (`Files.readAllBytes`/`readAllLines`/`readString`/`lines`, `Paths.get`/`Path.of`) in a part whose `srcTest` has no
@@ -460,7 +460,7 @@ cmd.exe /c "cd /d C:\Users\<you>\AppData\Local\Temp\<copy> && gradlew.bat <same 
 - **`:jar` writes into `niagara_home`:** it overwrites `<niagara_home>/modules/<part>.jar` and installs
   `<part>Test.jar`; on a reference install back up the first, restore it and remove the second afterwards, then
   delete any `%TEMP%` copy. Same route for `slotomatic`/`jar`: `build-verify.md` § Raw gradle.
-- Proof: the ColdRoomPan-rt `BTestNgStation` pilot ran 6/6 this way on 4.15.3.28, and five production mutations
+- Proof: the ModuleA-rt `BTestNgStation` pilot ran 6/6 this way on 4.15.3.28, and five production mutations
   each failed 1-3 tests (client commit 337ee6c, retro `testing-parity-btestng`).
 - **Replace source-text tests with station tests, one mutation per boot.** A test that asserts on the Java source
   proves the text, not the behaviour. The round-10 campaign replaced six such client tests with `BTestNgStation`

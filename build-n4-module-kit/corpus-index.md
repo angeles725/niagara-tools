@@ -60,7 +60,7 @@ actionable punch-list) · `-wb` build → **B751** (the wb ladder) · `-ux` buil
 | **B877** | NDriver chassis vs DDF: the two generic driver bases, their comm-layer contracts and the transport matrix — read before choosing a driver framework (`types/driver-authoring.md` § 1.8) | driver |
 | **B1421** | DR5 station-test evidence: `BTestNgStation` needs its default Fox service, the WSL user-home lock and symlink-mirror walls, the Context-form discovery dispatch, and why a test run is judged by its counts — read before running driver station tests (`types/driver-authoring.md` § 12 / § 12.1) | driver / test |
 | **B957** | typeExtensionDemo SDK example (ux) — a browser type-extension with JS build + Jasmine tests; the ux SPI patterns in a real build | ux / exemplar |
-| **B1015** | Building `UmbrellaDashboard` — a dashboard-type N4 module (facade + servlet + 3D SPA), rt+ux built green @4.14; the DashboardPan exemplar in a second module | reference / dashboard |
+| **B1015** | Building `ModuleD` — a dashboard-type N4 module (facade + servlet + 3D SPA), rt+ux built green @4.14; the ModuleB exemplar in a second module | reference / dashboard |
 
 ## P2 — read when that feature/decision comes up
 
@@ -122,7 +122,7 @@ Added by the research fold (PR7). Idiom note: B778 + B782 + B785 are three insta
 | **B780** | `module.palette` + `module.lexicon` copy-ready conventions: palette `<p n= t= m=>` (bare-Type-minus-`B` names, plural folders, `m="alias=module"` once, nested pre-seed); lexicon is flat/module-global → PREFIX keys (`parent.child`) to dodge the B759 collision | P1 | palette / lexicon |
 | **B763** | The `-ux` servlet WRITE-surface, five gates: OPERATOR_WRITE fail-closed → hand-rolled `X-Requested-With` guard IN the pure `route()` → `SERVICE_ORD` pinning/allowlist → per-Ord lock + HTTP 423 → audit. Plus the pure RBAC test seam (`canWrite(boolean)`) | P1 | ux / security |
 | **B762** | Off-station testing seams for `-ux`: the pure `route()`→`RouteAction` seam, the purity gradient (inject Baja as a `Function`), and the SPA-JS limit (`node --check` = syntax only) | P1 | ux / test |
-| **B791** | Web-tier exemplars audit: servlet routing → B29; hx → B433; `module://` rc → B5/B752; `@AgentOn` web agent → B752/B421; Tridium CSRF → B58; plus DashboardPan divergences (CSRF via hand-rolled X-Requested-With = DELIBERATE, STRONGER-than-vendor; RBAC seam COLLAPSED = punch-list) | P2 | ux / web-tier |
+| **B791** | Web-tier exemplars audit: servlet routing → B29; hx → B433; `module://` rc → B5/B752; `@AgentOn` web agent → B752/B421; Tridium CSRF → B58; plus ModuleB divergences (CSRF via hand-rolled X-Requested-With = DELIBERATE, STRONGER-than-vendor; RBAC seam COLLAPSED = punch-list) | P2 | ux / web-tier |
 
 ### → `types/wb-widgets.md`
 
@@ -236,18 +236,18 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B46** | Writes con priority array desde SPA externa | `types/dashboard.md` |
 | **B50** | client audit cross-stack (Par A: client ↔ client) | `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
 | **B57** | Schedule + Nav + File + CSV domains audit + AP-33 file system disclosure | `types/security.md` |
-| **B65** | Cierre client + síntesis backlog MX60 final: 89 antipatterns + 38 reglas template + 200 implications + 7 decisiones arquitectónicas + stack MX60 + roadmap 10-16 sprints | `types/security.md` |
+| **B65** | Cierre client + síntesis backlog client B final: 89 antipatterns + 38 reglas template + 200 implications + 7 decisiones arquitectónicas + stack client B + roadmap 10-16 sprints | `types/security.md` |
 | **B66** | Pivote Analytics module Niagara N4: exploración inicial 424 archivos Java + arquitectura BAnalyticService 1881L + Algorithm DAG 64 blocks + AON encoding + BIAlarmSource integration + … | `types/dashboard.md` |
-| **B67** | Analytics deep dive para construir módulo MX60: librerías + 56 algorithm blocks + 17 combiners + 22 trend wrappers + Psychrometric HVAC + Degree-Day + veredictos PID/ML/Forecasting/Anomaly … | `types/math-control-libraries.md`, `types/ml-libraries.md` +1 |
+| **B67** | Analytics deep dive para construir módulo client B: librerías + 56 algorithm blocks + 17 combiners + 22 trend wrappers + Psychrometric HVAC + Degree-Day + veredictos PID/ML/Forecasting/Anomaly … | `types/math-control-libraries.md`, `types/ml-libraries.md` +1 |
 | **B92** | `lonhoneywellAXWizards`: suite de wizards Workbench para dispositivos LON Honeywell Excel 10 / XL15C / T7350, sobre el driver `lonworks` estándar de Tridium, deofuscado | `types/observability.md` |
 | **B106** | `honeywellSpyderTool` / `XL10NextGen`: la herramienta de programación del Spyder (3er motor de Function Blocks Honeywell — modelo **compilar→binario→descargar**), deofuscada | `types/observability.md` |
 | **B143** | nmodsreflow.77 (`-rt`): subsistema sync (colaboración config multiusuario JSON-Patch, favoritos por-usuario, sin locking) | `types/issues-and-gotchas.md` |
 | **B145** | nmodsreflow.77 (`-rt`): superficie REST de config (read con `?file=` traversal, overwrite total, delta = 2ª puerta a applyConfig) | `types/issues-and-gotchas.md` |
 | **B153** | client.77 (`-ux`): la SPA embarcada (identidad/build, framework Vue 2.6.14, contrato de globals, router hash) | `types/structure.md` |
-| **B163** | client MX60 (`-rt/-ux/-wb`): identidad, espina HTTP servlet y postura RBAC (esqueleto del focus) | `SOURCES.md` |
-| **B166** | client MX60 (`-ux/-rt`): subsistema de alarmas (BQL query, latch/unlatch, notes, ackAll, source grouping) | `types/dashboard.md`, `SOURCES.md` +1 |
-| **B167** | client MX60 (`-ux/-rt`): audit trail (ring auditLog, fire-and-forget, merge con SecurityHistory) | `types/observability.md`, `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
-| **B177** | Síntesis comparativa: client MX60 ↔ client, diferencias + análisis de brechas | `SOURCES.md` |
+| **B163** | client client B (`-rt/-ux/-wb`): identidad, espina HTTP servlet y postura RBAC (esqueleto del focus) | `SOURCES.md` |
+| **B166** | client client B (`-ux/-rt`): subsistema de alarmas (BQL query, latch/unlatch, notes, ackAll, source grouping) | `types/dashboard.md`, `SOURCES.md` +1 |
+| **B167** | client client B (`-ux/-rt`): audit trail (ring auditLog, fire-and-forget, merge con SecurityHistory) | `types/observability.md`, `odd/tasks/kit-improvement-candidates-2026-09-19.md` |
+| **B177** | Síntesis comparativa: client client B ↔ client, diferencias + análisis de brechas | `SOURCES.md` |
 | **B179** | PX Menu-Button / Dropdown (Workbench): no hay widget nativo, dos patrones viables | `types/wb-widgets.md`, `SOURCES.md` |
 | **B180** | PX Editor (Workbench): workflow oficial — crear vista, paleta, bindear, property sheet | `types/wb-widgets.md` |
 | **B181** | Gramática autoritativa del formato PX: PxDecoder / PxEncoder | `types/hx-px.md` |
