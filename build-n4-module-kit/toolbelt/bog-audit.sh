@@ -29,6 +29,14 @@
 #                                        --controller (the station runs on a controller) also a history of unlimited capacity ("0:<max>").
 #                                        A slot absent from the file is read as its code default. Reads the file only. [ev: issue #1211]
 #                                        [ev: code BNumericCovHistoryExt.java:99] [ev: corpus B1463 §1463.3] [ev: corpus B1474 §1474.4]
+#   CHECK22-24 restart checks (beside CHECK11; each for an output of an own module linked into a writable; a slot absent from the file is read as its
+#           code default; WARN/INFO rows never fail the run):
+#           CHECK22 min-off-on-start  WARN  BooleanWritable with a non-zero minInactiveTime and setMinInactiveTimeOnStart false: the off time is not
+#                                           applied at start. A writable with no minimum time is not a row.
+#           CHECK23 nrio-write-on-start WARN  writable under an NrioNetwork whose tuning policy (the proxy extension's tuningPolicyName, default
+#                                           defaultPolicy) has writeOnStart false: the image restarts at 0 and is sent whole (gap B1481-G2).
+#           CHECK24 saved-down        INFO  component saved with health.down true: the up write, not the start write, applies after a restart (gap B1481-G4).
+#                                           [ev: issue #1250] [ev: corpus B1481 §1481.2] [ev: corpus B1481 §1481.7] [ev: code BBooleanWritable.java:1229]
 #
 # Checks that need --source-dir (emits SKIP rows without it):
 #   CHECK2  action-flag-drift      WARN  (--strict -> FAIL)

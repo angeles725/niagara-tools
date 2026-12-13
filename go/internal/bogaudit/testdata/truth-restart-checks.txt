@@ -1,0 +1,93 @@
+-- args --
+@DIR@/f1/r.bog
+--module
+MyModule
+-- want --
+exit 0
+CHECK1  PASS  MyModule  components=1
+CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK22  WARN  Writables/ro1  minInactiveTime 300000 with setMinInactiveTimeOnStart false: the minimum off time is not applied at start, so the first start is not delayed (set it true to apply the time at start)
+CHECK23  WARN  Nrio/io/ro6  NRIO proxy on tuning policy 'defaultPolicy' with Write On Start false: the output image restarts at 0 and is sent whole, so an unchanged command is never put back and the output goes OFF after a restart (inferred, not run: gap B1481-G2)
+CHECK23  WARN  Nrio/io/ro8  NRIO proxy on tuning policy 'defaultPolicy' with Write On Start false: the output image restarts at 0 and is sent whole, so an unchanged command is never put back and the output goes OFF after a restart (inferred, not run: gap B1481-G2)
+CHECK24  INFO  Modbus/devDown  saved as down (health.down true): after a restart the up write, not the start write, applies to its points (inferred, not run: gap B1481-G4)
+# bog-audit: parse time 0.003s
+-- stderr --
+-- f1/r.bog (zip) --
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'>
+  <p n="out" t="b:StatusBoolean" v="false"/>
+ </p>
+ <p n='Writables' h='w0' m='c=control' t='b:Folder'>
+  <p n='ro1' h='r1' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n="minInactiveTime" t="b:RelTime" v="300000"/>
+   <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro2' h='r2' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n="minInactiveTime" t="b:RelTime" v="300000"/>
+   <p n="setMinInactiveTimeOnStart" t="b:boolean" v="true"/>
+   <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro3' h='r3' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro4' h='r4' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n="minInactiveTime" t="b:RelTime" v="0"/>
+   <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro5' h='r5' t='c:BooleanWritable'>
+   <p n="minInactiveTime" t="b:RelTime" v="300000"/>
+  </p>
+ </p>
+ <p n='Nrio' h='n1' m='nrio=nrio' t='nrio:NrioNetwork'>
+  <p n='tuningPolicies' t='driver:TuningPolicyMap'>
+   <p n='defaultPolicy' h='tp1' t='driver:TuningPolicy'>
+    <p n="writeOnStart" t="b:boolean" v="false"/>
+   </p>
+   <p n='slow' h='tp2' t='driver:TuningPolicy'>
+    <p n="writeOnStart" t="b:boolean" v="true"/>
+   </p>
+  </p>
+  <p n='io' h='n2' t='nrio:Nrio34Module'>
+   <p n='ro6' h='r6' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+    <p n='proxyExt' h='x6' t='nrio:NrioBooleanProxyExt'/>
+    <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+   </p>
+   <p n='ro7' h='r7' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+    <p n='proxyExt' h='x7' t='nrio:NrioBooleanProxyExt'>
+     <p n="tuningPolicyName" t="b:String" v="slow"/>
+    </p>
+    <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+   </p>
+   <p n='ro8' h='r8' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+    <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+   </p>
+  </p>
+ </p>
+ <p n='Modbus' h='m1' m='mb=modbus' t='mb:ModbusNetwork'>
+  <p n='tuningPolicies' t='driver:TuningPolicyMap'>
+   <p n='defaultPolicy' h='tp3' t='driver:TuningPolicy'>
+    <p n="writeOnStart" t="b:boolean" v="false"/>
+   </p>
+  </p>
+  <p n='ro9' h='r9' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='proxyExt' h='x9' t='mb:ModbusProxyExt'/>
+   <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='devDown' h='d1' t='mb:ModbusDevice'>
+   <p n='health' t='driver:PingHealth'>
+    <p n="down" t="b:boolean" v="true"/>
+   </p>
+  </p>
+  <p n='devUp' h='d2' t='mb:ModbusDevice'>
+   <p n='health' t='driver:PingHealth'>
+    <p n="down" t="b:boolean" v="false"/>
+   </p>
+  </p>
+  <p n='devNew' h='d3' t='mb:ModbusDevice'/>
+ </p>
+</bajaObjectGraph>

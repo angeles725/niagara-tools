@@ -36,6 +36,7 @@ func (a *audit) stationLogic() {
 	a.linkDirection()
 	a.numericToBool()
 	a.historyVolume()
+	a.restartChecks()
 }
 
 // group1 is the first capture of re in s as Python's int() prints it.

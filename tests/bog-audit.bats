@@ -725,3 +725,54 @@ XML
   [ "$status" -eq 0 ]
   [[ "$output" != *"CHECK21"* ]]
 }
+
+# --- CHECK22-24 restart checks (issue #1250): beside CHECK11, three saved settings that decide what equipment does after a restart ---
+restart_bog() {
+  local lnk fb
+  lnk="<p n='InLink' t='b:Link'><p n=\"sourceOrd\" v=\"h:p1\"/><p n=\"sourceSlotName\" v=\"out\"/><p n=\"targetSlotName\" v=\"in10\"/></p>"
+  fb="<p n='fallback' t='b:StatusBoolean'><p n=\"value\" v=\"false\"/></p>"
+  cat > "$T/restart.xml" <<XML
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'><p n="out" t="b:StatusBoolean" v="false"/></p>
+ <p n='ro1' h='r1' m='c=control' t='c:BooleanWritable'>$fb<p n="minInactiveTime" t="b:RelTime" v="300000"/>$lnk</p>
+ <p n='ro2' h='r2' t='c:BooleanWritable'>$fb<p n="minInactiveTime" t="b:RelTime" v="300000"/><p n="setMinInactiveTimeOnStart" t="b:boolean" v="true"/>$lnk</p>
+ <p n='ro3' h='r3' t='c:BooleanWritable'>$fb$lnk</p>
+ <p n='Nrio' h='n1' m='nrio=nrio' t='nrio:NrioNetwork'>
+  <p n='tuningPolicies' t='driver:TuningPolicyMap'>
+   <p n='defaultPolicy' h='tp1' t='driver:TuningPolicy'><p n="writeOnStart" t="b:boolean" v="false"/></p>
+   <p n='slow' h='tp2' t='driver:TuningPolicy'/>
+  </p>
+  <p n='ro6' h='r6' t='c:BooleanWritable'>$fb<p n='proxyExt' h='x6' t='nrio:NrioBooleanProxyExt'/>$lnk</p>
+  <p n='ro7' h='r7' t='c:BooleanWritable'>$fb<p n='proxyExt' h='x7' t='nrio:NrioBooleanProxyExt'><p n="tuningPolicyName" t="b:String" v="slow"/></p>$lnk</p>
+  <p n='devDown' h='d1' t='nrio:Nrio34Module'><p n='health' t='driver:PingHealth'><p n="down" t="b:boolean" v="true"/></p></p>
+  <p n='devNew' h='d2' t='nrio:Nrio34Module'/>
+ </p>
+</bajaObjectGraph>
+XML
+  ( cd "$T" && cp restart.xml file.xml && zip -q restart.bog file.xml && rm -f file.xml )
+}
+
+@test "BA16: CHECK22 — a minimum off time with Set Min Inactive Time On Start false WARNs; true, no time, and a slot absent from the file are clean" {
+  # Mutation: BA16 -- reading an absent setMinInactiveTimeOnStart as true, or a writable with no minimum time as a row
+  restart_bog
+  run "$BA" "$T/restart.bog" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK22')" -eq 1 ]
+  [[ "$output" == *"CHECK22  WARN  ro1  minInactiveTime 300000 with setMinInactiveTimeOnStart false"* ]]
+}
+
+@test "BA17: CHECK23 — Write On Start false on the policy of an NRIO proxy WARNs; another policy and an absent slot are clean" {
+  # Mutation: BA17 -- reading the default policy for a point that names another, or a non-NRIO network, as a row
+  restart_bog
+  run "$BA" "$T/restart.bog" --module MyModule
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK23')" -eq 1 ]
+  [[ "$output" == *"CHECK23  WARN  Nrio/ro6  NRIO proxy on tuning policy 'defaultPolicy' with Write On Start false"* ]]
+}
+
+@test "BA18: CHECK24 — a device saved with health.down true is an INFO row; the run still exits 0" {
+  restart_bog
+  run "$BA" "$T/restart.bog" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK24')" -eq 1 ]
+  [[ "$output" == *"CHECK24  INFO  Nrio/devDown  saved as down (health.down true)"* ]]
+}
