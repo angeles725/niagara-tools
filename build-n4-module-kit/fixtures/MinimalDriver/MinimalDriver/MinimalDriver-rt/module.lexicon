@@ -18,6 +18,9 @@ MinimalDriverPointDiscoveryLeaf.displayName=Minimal Driver Point Discovery Leaf
 
 # --- Slots ---
 udpConfig=UDP Config
+messagesSent=Messages Sent
+messagesTimedOut=Messages Timed Out
+lastTimeoutDevice=Last Timeout Device
 ipAddress=IP Address
 udpPort=UDP Port
 register=Register
