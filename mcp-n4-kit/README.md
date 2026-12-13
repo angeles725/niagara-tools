@@ -2897,6 +2897,16 @@ Tool rules:
   (logger `honeywellSpyderTool`). A job whose log shows none of this gets no `cause`.
   `compile` (Spyder only, no `arg`) rebuilds the compiled program (a CompilationJob; nothing
   reaches the controller) with the same read-back.
+  `validate` (Spyder only, no `arg`) runs the station's validation of the program (a ValidationJob with
+  `generateWarnings` true and `updateLogger` false, the struct's own defaults; the job loads the `ControlProgram`
+  itself); nothing reaches the controller and nothing is compiled. The read-back waits for the job like a
+  download, returns its `log` (and `cause`, `has_errors` when it failed) and `spyder_state`, the Spyder's
+  `validateStatus`, `compileStatusFlag` and `deviceStatus` as the station gives them (the station's code treats a
+  `validateStatus` of 1 or 2 as validation still required; the other values are not decoded). `batchDownload`
+  stays refused: it is a void action (no job to read back) and, unlike `spyderDownload`, runs neither the
+  download-in-progress guard nor `checkSpyderDownload` before it submits the same download job. The first
+  download of a new Spyder fails until it is Enabled and pinged (retro 2026-11-04): the read-back's `device_state`
+  shows it. Argument shapes from the decompiled station modules; `validate` is not yet run on a live station. [ev: issue #886]
   `loadControlProgram` (Spyder only, no `arg`) loads the Spyder's `ControlProgram` (a LoadJob), which
   the station unloads on its own; a path below it fails with only the path until it is loaded
   again. No inverse; the station can refuse with `HeapLimitReached` (heap past its configured

@@ -15,7 +15,7 @@ func invokeReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, replies
 		switch action {
 		case modelChange:
 			return modelChangeReadback(c, str(args, "ord"), p, replies[0])
-		case spyderDownload, spyderCompile:
+		case spyderDownload, spyderCompile, spyderValidate:
 			return spyderDownloadReadback(c, p, replies[0])
 		}
 		if action == "ping" {
