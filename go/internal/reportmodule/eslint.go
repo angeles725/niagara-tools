@@ -17,7 +17,9 @@ func (r *report) eslint(a artifact) {
 	if !isDir(rc) {
 		return
 	}
-	ownJS := hasOwnJS(rc)
+	roots := thirdPartyRoots(rc)
+	defer r.vendoredRows(a, roots)
+	ownJS := hasOwnJS(rc, roots...)
 	bin := r.getenv("KIT_ESLINT")
 	if local := r.x.tb + "/eslint/node_modules/.bin/eslint"; bin == "" && isExec(local) {
 		bin = local
@@ -37,7 +39,7 @@ func (r *report) eslint(a artifact) {
 	case old != "":
 		r.emit(a.name, skip, "eslint", "unavailable: eslint on PATH is "+old+"; the kit flat config needs ESLint >= 9 "+eslintHint)
 	default:
-		r.runESLint(a, rc, bin)
+		r.runESLint(a, rc, bin, roots)
 	}
 }
 
@@ -81,16 +83,17 @@ func versionMajor(v string) string {
 // runESLint runs `cd src/rc && eslint --config ... --format ... --no-warn-ignored .` and relays its rows; a file
 // that parses only as an ES module is linted again as one (lintAsModules). A binary named without a slash is
 // looked up on PATH, as the shell did after the cd.
-func (r *report) runESLint(a artifact, rc, bin string) {
+func (r *report) runESLint(a artifact, rc, bin string, roots []string) {
 	if !strings.Contains(bin, "/") {
 		bin = commandV(r.getenv("PATH"), bin)
 	}
 	code, out, ok := 127, "", true
 	if bin != "" {
-		out, code, ok = r.x.run(rc, bin, "--config", r.x.tb+"/eslint.config.mjs",
-			"--format", r.x.tb+"/eslint/rows-formatter.cjs", "--no-warn-ignored", ".")
+		args := append([]string{"--config", r.x.tb + "/eslint.config.mjs",
+			"--format", r.x.tb + "/eslint/rows-formatter.cjs", "--no-warn-ignored"}, ignoreArgs(roots)...)
+		out, code, ok = r.x.run(rc, bin, append(args, ".")...)
 		if ok {
-			out, code, ok = r.lintAsModules(rc, bin, out, code)
+			out, code, ok = r.lintAsModules(rc, bin, out, code, roots)
 		}
 	}
 	if r.truncated(a.name, "eslint", "eslint", ok) {
@@ -111,8 +114,11 @@ func (r *report) runESLint(a artifact, rc, bin string) {
 
 // hasOwnJS is `find <rc> \( -path '*/vendor' -o -path '*/ext' -o -name '.*' \) -prune -o -type f -name '*.js'
 // ! -name '*.min.js' -print | head -1` being non-empty: a regular *.js file (not *.min.js) under rc outside
-// any vendor/, ext/ or dot entry; symlinks are not followed and unreadable directories are skipped.
-func hasOwnJS(dir string) bool {
+// any vendor/, ext/ or dot entry, nor under a third-party root (eslint_vendored.go); symlinks are not followed
+// and unreadable directories are skipped.
+func hasOwnJS(dir string, roots ...string) bool { return jsBelow(dir, dir, roots) }
+
+func jsBelow(top, dir string, roots []string) bool {
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		n := e.Name()
@@ -122,7 +128,7 @@ func hasOwnJS(dir string) bool {
 		switch {
 		case e.Type().IsRegular() && strings.HasSuffix(n, ".js") && !strings.HasSuffix(n, ".min.js"):
 			return true
-		case e.IsDir() && hasOwnJS(dir+"/"+n):
+		case e.IsDir() && !isRoot(top, dir+"/"+n, roots) && jsBelow(top, dir+"/"+n, roots):
 			return true
 		}
 	}

@@ -37,13 +37,14 @@ func splitModuleOnly(out string) (kept string, files []string, removed bool) {
 // lintAsModules re-lints the files the script-mode run could only parse as ES modules with
 // eslint.module.config.mjs, and merges the two runs: the rows of both, and an exit code that no longer counts
 // the module-only parse rows. ok is false when the second run was cut short.
-func (r *report) lintAsModules(rc, bin, out string, code int) (string, int, bool) {
+func (r *report) lintAsModules(rc, bin, out string, code int, roots []string) (string, int, bool) {
 	kept, files, removed := splitModuleOnly(out)
 	if len(files) == 0 || code > 1 {
 		return out, code, true
 	}
 	args := append([]string{"--config", r.x.tb + "/eslint.module.config.mjs",
-		"--format", r.x.tb + "/eslint/rows-formatter.cjs", "--no-warn-ignored", "--"}, files...)
+		"--format", r.x.tb + "/eslint/rows-formatter.cjs", "--no-warn-ignored"}, ignoreArgs(roots)...)
+	args = append(append(args, "--"), files...)
 	out2, code2, ok := r.x.run(rc, bin, args...)
 	if !ok {
 		return kept + out2, code2, false
