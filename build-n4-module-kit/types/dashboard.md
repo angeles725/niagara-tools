@@ -534,9 +534,9 @@ static handler picks it.
   linked/writable state or limits changed (a repaint of the whole form breaks a field being edited). Also refresh it
   once after any write answered `not-linked` or `not-writable-source`. Test: a field that goes from unlinked to
   linked between two refreshes renders as linked without reopening the view. `[ev: issue #1363]`
-- No lint reads this yet: a chart fetch that runs on view open with no refresh path is a candidate for a later
-  `rc-scan.sh` check (a fetch of a history URL with no timer, `visibilitychange` or `document.hidden` in the file).
-  `[ev: issue #1356]`
+- `toolbelt/rc-scan.sh` WARNs `history-no-refresh`: a history query (a `fetch(` of a history URL, or a call of a
+  function named `*History*`) in a file with no `setInterval`, `setTimeout`, `visibilitychange` or `hidden`; a timer in
+  another file hides it. `[ev: issue #1356]`
 
 ## Critical-write step-up auth `[ev: corpus B803]`
 - Niagara ships NO core credential step-up — `Flags.CONFIRM_REQUIRED` is a UX-only confirm; the `electronicSignature` module is the only true sign-before-invoke. Step-up is MODULE-level code. `[ev: corpus B803]`

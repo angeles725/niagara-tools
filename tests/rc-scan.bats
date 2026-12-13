@@ -524,3 +524,22 @@ _inline_tree() {   # $1 = dir, $2 = body lines inside one inline <script>
   [[ "$output" == *"rc/index.html:1  static-url-nover: js/b.js?x=1&v "* ]]
   [[ "$output" != *"js/c.js"* ]]
 }
+
+@test "RC43: history-no-refresh WARNs a history query in a file with no timer, visibilitychange or hidden; a timer or a waiver is clean (#1356)" {
+  # Mutation: RC43 -- dropping the history-no-refresh pass loses the row for a chart queried once on open
+  local T="$BATS_TEST_TMPDIR/hist"
+  mkdir -p "$T/rc/js/pages" "$T/rc/js/services"
+  printf 'async function open(id) {\n  draw(await api.getHistory(id, "24h"));\n}\n' > "$T/rc/js/pages/chart.js"
+  printf 'export const getHistory = (id) => fetchT("/api/history?id=" + id);\n' > "$T/rc/js/services/api.js"
+  run "$RS" "$T" --strict
+  [ "$status" -eq 0 ]
+  [[ "$output" == "WARN  rc-scan  rc/js/pages/chart.js:2  history-no-refresh: a history query with no timer, visibilitychange or document.hidden anywhere in the file -- "* ]]
+  [ "${#lines[@]}" -eq 1 ]
+  printf 'async function open(id) {\n  draw(await api.getHistory(id, "24h"));\n  setInterval(() => open(id), 30000);\n}\n' > "$T/rc/js/pages/chart.js"
+  run "$RS" "$T" --strict
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  printf 'draw(await api.getHistory(id)); // rc-scan: allow history-no-refresh\n' > "$T/rc/js/pages/chart.js"
+  run "$RS" "$T" --strict
+  [ -z "$output" ]
+}
