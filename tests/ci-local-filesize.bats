@@ -130,6 +130,21 @@ debt() {
   [[ "$output" == *"internal/x/old.go 480 legacy recorded when the ratchet was created"* ]]
 }
 
+@test "CLF9: a changed script of 201 lines and no script-debt line fails --changed; the 200-line one passes (#1502)" {
+  # Mutation: CLF9 -- without the *.sh/*.js triggers of the file-size gate row a script-only change is left to CI.
+  # A .js file: a .sh one also starts shellcheck and the scripts readers, which this small fixture does not hold.
+  local i; for ((i = 0; i < 201; i++)); do printf '// line\n'; done > "$R/scripts/big.js"
+  cd "$R"
+  run bash scripts/ci-local.sh --changed
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"scripts/big.js: 201 lines, over 200 and not listed"* ]]
+  [[ "$output" == *"FAIL go test ./internal/filesize"* ]]
+  for ((i = 0; i < 200; i++)); do printf '// line\n'; done > "$R/scripts/big.js"
+  run bash scripts/ci-local.sh --changed
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS go test ./internal/filesize"* ]]
+}
+
 # base_with <path> <lines> — a listed Go file of <lines> lines, committed as the origin/main the next change is measured from.
 base_with() {
   debt "$1 $2 accepted the reason it stays whole"

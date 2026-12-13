@@ -29,8 +29,8 @@
 # change also runs tests/kit-links.bats on a snapshot of it; lib/ci-local-kitlinks.sh (T25). Its bats not provisioned
 # at the ci.yml pin (the download error, or one line when the provisioned bats is not the pinned version), or a git
 # error while detecting the change (one line), exits 3 (T32). It also runs the gates the changed files trigger, from
-# go/internal/cisteps/gates.go: `go test` of the Go packages that read the tree (a changed go/**/*.go runs the file-size
-# gate, #969; a changed *.md the cardwidth gate, #983), ci.yml's own lint steps, and scripts/pr-size.sh against origin/main
+# go/internal/cisteps/gates.go: `go test` of the Go packages that read the tree (a changed go/**/*.go, or *.sh/*.js of the
+# toolbelt or scripts, runs the file-size gate, #969, #1502; a changed *.md the cardwidth gate, #983), ci.yml's own lint steps, and scripts/pr-size.sh against origin/main
 # (WARN only: the size:exception label decides in CI). A test there fails when a ci.yml step or such a package has no row,
 # and the summary counts every failed check, gates included; lib/ci-local-gates.sh.
 # The tarballs are cached under ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/shellcheck-v0.10.0/ (--cache-dir)
