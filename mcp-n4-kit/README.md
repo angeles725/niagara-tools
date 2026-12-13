@@ -1041,6 +1041,14 @@ left out, or a heap that was not read, leaves `free_to_maintain_pct` or `free_pc
 `limit_note` or `heap_note`. Without `platform` the reply is unchanged. Not verified on 4.15: the 4.15.6.20 install and its
 help carry no Spyder module, so the guard is read from 4.14.0.162 only; not run on a station. Out of scope: changing the
 limit or unloading a program.
+Not checked (#849): a stray `npsdkUpdates/CLEAN_REQUEST` flag file on a JACE-9000 / Atlas controller makes its next platform
+reboot a factory reset: the native reboot then writes `FACTORY_REBOOT_REQUEST` instead of rebooting and a monitor asks the
+platform for `mode: factory-reset`. Station data is lost; licences, certificates and network configuration are kept. An
+interrupted clean-dist install can leave the flag behind. No tool here detects it, on purpose: the flag lives in the
+platform layer, not under the station home that `n4_read_file` serves, and no spy page or BQL shows it, so a probe would
+stay silent on an affected controller and read as a safety check. Before rebooting a JACE-9000 / Atlas after a clean-dist
+install that did not finish, look for the flag on the controller itself. A real check needs the platform daemon, or one
+live read on a JACE-9000 showing where the file is and that it is readable, and how the tool tells that model. [ev: issue #849]
 Threads and pools (#1190, no request of their own): the `spy:/util/JMX Info` page that gives the heap maximum also holds
 `threads` {`current`, `peak`, `total_started`} (its "JMX Thread Info" table: `current thread count`, `peak thread count`,
 `total started thread count`, `UtilSpy.JmxInfo`) and `pools`, a list of {`name`, `used`, `committed`, `max`} in KB (`pools_unit`)
