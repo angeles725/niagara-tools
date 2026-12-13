@@ -1079,6 +1079,26 @@ Modbus drivers. Guide paths are `niagara-help/versions/4.15.6.20/guides-clean/`.
   `BLocalBacnetDevice`; ping and poll threads queue behind it (corpus B1190 §1190.2, live on the PANCCADIA TC500:
   10 s × 4 = 40 s). Raise the timeout only with the retry count in view.
 
+**MS/TP trunk sheet — one table to fill in per trunk** `[ev: issue #1293]`: the numbers a trunk design needs, each row
+marked **vendor** (a printed figure of a manual, not the standard), **code** (a value the Java side sets or forwards),
+**derived** (arithmetic on those, not measured) or **unknown**. No figure is called "from the standard" without a clause:
+the manuals cite the standard and a wiring guideline without one, and the standard's text is not on disk
+(requires-source, gap B1483-G3). `[ev: corpus B1483 §1483.3]` `[ev: corpus B1483 §1483.4]` `[ev: corpus B1483 §1483.5]`
+
+| Row of the sheet | What to write | Class and source |
+|---|---|---|
+| Station MAC and Max Master | the station's MAC (0 to 127) and its Max Master; both are slots with facets 0 to 127 that the station forwards to the coprocessor or the native daemon | code (`BBacnetMstpLinkLayer.java:92-101`, `:305`, `:391`); what a value does for the ring is vendor text and an inference (see the `mstp-plan` bullet above) |
+| Each device: MAC and Max Master | one row per device; judge the MACs with `toolbelt/mstp-plan.sh --max-masters` | vendor (the device's own manual) |
+| Baud | 9600, 19200, 38400, 57600, 76800 or 115200 | code (the baud enum); every rotation figure below depends on it |
+| Length, in metres, and its class | write the printed figure and its class "vendor": 1200 m (4000 ft) up to 76.8 kbps and 800 m at 115.2 kbps are the lowest printed (products print 800 m, 1000 m, 2400 ft and 2600 ft at 115.2 kbps) | vendor; "about 200 m at 115200 baud" has no source: no document on disk gives it |
+| Loads, in unit loads | count unit loads, not devices: Niagara's page says 31 devices at full load up to 127 at quarter load, an electrical statement with no performance figure | vendor and Niagara help (`[CERT-doc]`); vendor figures of 40 to 45 devices per segment depend on traffic (one manual states 450 messages per minute per channel) |
+| Max Info Frames and usage timeout | leave 20 frames (range 1 to 100) and 20 ms (20, 35 or 85) unless a measurement says otherwise | code defaults (`BBacnetMstpLinkLayer.java:97-100`); the station's poll service keeps 2 requests in flight, so a value above a few frames cannot raise its poll rate `[INFER]` |
+| Idle rotation, tokens per second, dead-neighbour recovery, poll-list ceiling | run `toolbelt/mstp-rotation.sh --baud B --masters N`: 30 masters give 430 ms and 2.3 tokens per second at 9600 baud and 91 ms and 11.0 at 76800; a dead neighbour costs 0.46 to 0.62 s, nearly flat across bauds, because the usage timeout dominates | derived, not measured (gap B1483-G5); the script labels every line |
+| `Tokens` baseline | read the `Tokens` rate after commissioning and write it beside the derived figure; a large difference means traffic from other masters or postponed replies | measured on the trunk; unknown until read |
+
+"Max Master above the highest MAC adds scan time to every cycle" is not what the sources say: the extra scan is one Poll
+For Master per 50 tokens at the top node, and the cost shows in recovery after a neighbour dies. `[ev: corpus B1483 §1483.5]`
+
 ### 11.3 · Modbus data `[ev: retro devguide415-r2-drivers-protocols Δ6]`
 
 - Integer is unsigned 16-bit; Long/Float take two registers; Double and Long 64-bit take four (new in 4.15)
