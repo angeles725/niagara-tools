@@ -111,7 +111,8 @@ java() { mkdir -p "$(dirname "$1")"; printf 'package p;\n%s\npublic class B {}\n
   printf '<types>\n<type name="X" class="p.test.BX"/>\n</types>\n' > "$p/moduleTest-include.xml"
   run "$L" "$BATS_TEST_TMPDIR/ModuleA"
   [ "$status" -eq 1 ]
-  [ "${lines[0]}" = "FAIL  test-type-in-prod  $p/module-include.xml:3  p.test.BModuleATest: test type in the production module-include.xml (source $p/srcTest/p/test/BModuleATest.java) -- move the <type> line to moduleTest-include.xml; compileModuleTestJava appends it here (types/moduleTest.md)" ]
+  [ "${lines[0]}" = "FAIL  test-type-in-prod  $p/module-include.xml:3  p.test.BModuleATest: test type in the production module-include.xml (source $p/srcTest/p/test/BModuleATest.java) -- revert the line (\`git checkout -- $p/module-include.xml\`) after every moduleTest compile; moving it to moduleTest-include.xml does not stick, compileModuleTestJava appends it again (types/moduleTest.md)" ]
+  [[ "${lines[0]}" != *"move the <type> line"* ]]
   [[ "${lines[1]}" == "FAIL  test-type-in-prod  $p/module-include.xml:4  p.test.BX: test type in the production module-include.xml (also listed in $p/moduleTest-include.xml) -- "* ]]
   [ "${#lines[@]}" -eq 2 ]
 }
