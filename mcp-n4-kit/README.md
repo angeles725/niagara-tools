@@ -3341,6 +3341,34 @@ do not leave that to chance:
   until the master changes or the subordinate pulls (block 1469: no merge, no conflict report, no alarm).
 - Out of scope: creating or editing the export and import descriptors, and writing to the master.
 
+### Showing that the station recorded a schedule write (`verify_audit`)
+
+The read-back proves the structure, not that the station recorded who changed it. The editor's merge writes its own
+records and a BOX set goes through the slot map, so the shapes differ (block 1490 sections 1490.3.3, 1490.7.1 and
+1490.7.3, proposal S6, #1338):
+
+- `verify_audit: true` adds one read-only request after the write, the read-back and the settle poll: the same
+  AuditHistory read as `n4_read_audit`, with `target` the schedule (it matches the schedule and everything below it),
+  `user` the account of the session and `start` the moment the plan was made. `audit_limit` (default 100, 1 to 1000)
+  bounds the rows. The reply carries `audit_found` `{history_id, target, user, since, rows, row_count, truncated,
+  limits}`; the rows have `n4_read_audit`'s columns (`timestamp`, `operation`, `target`, `slot`, `old_value`,
+  `value`, `user`), newest first. Without the argument the reply is unchanged. The dry run reads nothing; its plan
+  says the audit will be read.
+- A read that cannot be made (no audit history, a refused read, no account name recorded for the session) gives
+  `audit_found: null` and a note in `notes`; the write stays as verified as the read-back made it and never fails
+  because of the audit.
+- `limits` is part of every `audit_found`, including an empty `rows: []`: no rows proves nothing (the history keeps
+  500 records by default and rolls, and a write path whose Context has no user name writes none); rows from another
+  path are not claimed; rows found show who wrote, not that nobody else's change was lost (a lost update is an
+  ordinary `Changed` row); and the slot names are paths under the schedule.
+- Observed on a lab station (4.14.0.162, 2026-11-30, the editor's save call, not a BOX set): one `Changed` row per
+  changed leaf (`monday/finish`, `tuesday/start`), named by its path under the schedule rather than one row per day;
+  rows of one save can share a millisecond, so their order means nothing. `[CERT]` `ScheduleUtil.java:208`.
+- Not run on a station: which rows one BOX set of a whole day leaves (one for the day slot or one per child), compared
+  with a browser save of the same change (gap B1490-G5). The BOX path through the slot map stays `[INFER]`; until a
+  lab run records it, `verify_audit` returns what the station holds and claims nothing about its shape.
+- Out of scope: the security history (logins) and deciding whether the records satisfy a compliance rule.
+
 ### Writing a schedule: per-day sets, not the editor's save
 
 The stock HTML5 editor does not write a schedule slot by slot. It loads an unmounted copy over a BOX RPC, edits it in
@@ -3354,7 +3382,7 @@ nothing in this section was run on a station):
 |---|---|---|
 | Unit of one write | The whole copy, merged by name into the live tree: differing values set, every live child the copy lacks removed, new ones added, then reordered. `[CERT]` schedule-rt `ScheduleUtil.java:176-345` | One BOX set per day given (that day's whole `DaySchedule`), one for the default output, one for the events list; a date is a remove or a bare add, then one set per part. `[CERT-doc]` the sections above |
 | Permission test | Operator write on the schedule, once in the RPC and once more on the same component in the merge; nothing per slot, and the merge's writes carry no Context. `[CERT]` schedule-ux `BScheduleRpc.java:124-146`, `:242-251`, `ScheduleUtil.java:176-345` | Per slot, by the slot map, when the Context carries the user: an operator slot needs operator write on its component, any other slot admin write; the day slots are not operator slots. `[CERT]` schedule-rt `BWeekSchedule.java:43-49`, baja `BUser.java:902-911`. That a day write is refused to an operator-only user is `[INFER]`: no run |
-| Audit record | The merge writes its own `Changed`, `Added`, `Removed`, `Renamed` or `Reordered` record per slot, and only with a user name. `[CERT]` `ScheduleUtil.java:208` | The slot map's `Changed` per set. `[CERT]` as block 1490 section 1490.7.1 cites block 1477 section 1477.2 (not re-read here). The two shapes were not compared on a station (gap B1490-G5) |
+| Audit record | The merge writes its own `Changed`, `Added`, `Removed`, `Renamed` or `Reordered` record per slot, and only with a user name. `[CERT]` `ScheduleUtil.java:208` | The slot map's `Changed` per set. `[CERT]` as block 1490 section 1490.7.1 cites block 1477 section 1477.2 (not re-read here). The two shapes were not compared on a station (gap B1490-G5); `verify_audit` reads the rows (see above) |
 | Race window | Everything changed since the copy was loaded: there is no version token, so a second save removes what the first added. `[CERT]` block 1490 section 1490.6 | One day, or the events list. `[CERT-doc]` `expect_last_modified` narrows it and does not close it (see "Refusing a write on a schedule that changed since it was read") |
 | Server-side validation | None beyond decoding: no date-range or overlap check (`ScheduleValidator` runs only in a separate RPC; the overlap check is in the browser), and an exception in the merge is caught, then `copyFrom` runs and the caller sees success. `[CERT]` `ScheduleUtil.java:200-203` | None on the station. The tool refuses before sending an unknown day, a malformed time, an end not after its start, overlapping ranges in a day, a missing or mistyped value, a part the kind lacks and an expired date (`allow_expired`). `[CERT]` `registry.json`, `go/internal/mcpn4/schedule/request.go`. Its code does not compare the start and end of a date range |
 | `lastModified` and `execute` | Per changed child through `modified()`, then once more at the end of `save`. `[CERT]` schedule-rt `BAbstractSchedule.java:56-66`, `BControlSchedule.java:205-212`, `:322-326` | Per set, through the same `modified()` hook. `[CERT]` same lines. That a BOX set moves `lastModified` was not observed live (see the section named above) |

@@ -24,7 +24,7 @@ func scheduleReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, repli
 		return nil, nil, nil, "", err
 	}
 	replyKeys(p).Set("last_modified", get(s.model, "last_modified")) // as the read-back saw it, to chain a second write
-	want := p.Data.(*pyjson.Object)
+	want, audit := dataOf(p)                                         // schedule_audit.go
 	observed := pyjson.NewObject()
 	for _, k := range want.Keys() {
 		w, _ := want.Get(k)
@@ -53,6 +53,9 @@ func scheduleReadback(c plan.Client, args *pyjson.Object, p *plan.Planned, repli
 		replyKeys(p).Set("removed_by_cleanup", gone)
 	}
 	settleReply(c, args, p, s) // schedule_settle.go
+	if audit != nil {
+		auditReply(c, args, p, audit) // schedule_audit.go: after the poll, so the records of the write are there
+	}
 	return want, replies, observed, verdict, nil
 }
 

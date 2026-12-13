@@ -13,7 +13,7 @@ import (
 // one batch.
 // Each part is one set op that replaces a whole subtree, so its inverse is one set op with the
 // subtree as loaded: the rollback restores the previous schedule exactly.
-var SetSchedule = plan.Impl{ScopeOrds: ordArg, Plan: schedulePlan, Readback: scheduleReadback}
+var SetSchedule = plan.Impl{ScopeOrds: ordArg, Plan: schedulePlan, PlanWith: schedulePlanWith, Readback: scheduleReadback}
 
 // scheduleState is a schedule loaded for a write: its handle, nodes, kind and decoded model.
 type scheduleState struct {

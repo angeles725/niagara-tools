@@ -24,6 +24,9 @@ const (
 	auditTargetClause = "(target like '%[1]s' or target like '%[1]s/*')"
 )
 
+// AuditRecordFields name the columns of AuditRecordsQuery by position (a localized station translates headers).
+var AuditRecordFields = []string{"timestamp", "operation", "target", "slot", "old_value", "value", "user"}
+
 // AuditOperations are the AuditEvent operations the AuditHistory keeps (baja AuditEvent
 // constants; Login, Logout, Login Failure, Logout (Timeout) and Recategorized go to the security
 // audit history instead: BAuditHistoryService.checkSecurityAudit).
