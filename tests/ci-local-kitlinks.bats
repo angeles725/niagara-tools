@@ -83,6 +83,8 @@ dangling_fragment() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"no shellcheck, bats-lint or gofmt file changed; running the tree gates"* ]]
   [[ "$output" != *"kit-links"* ]]
+  # the run ends with its seconds, so a wrapper that bounds `git push` can size its timeout (#1496)
+  [[ "$output" =~ ci-local:\ --changed\ total\ [0-9]+s\ \(lints\ and\ gates\ [0-9]+s,\ doc\ snapshot\ [0-9]+s\) ]]
 }
 
 @test "CL33: a changelog.d-only change runs kit-links" {

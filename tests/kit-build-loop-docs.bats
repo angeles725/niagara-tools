@@ -20,7 +20,9 @@ KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   grep -qF '`build/libs` is gradle'"'"'s scratch output' "$KIT/BUILD-LOOP.md"
 }
 
-raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify.md"; }
+flat() { tr '\n' ' ' | tr -s ' '; }
+
+raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify.md" | flat; }
 
 @test "#1488: the raw gradle block runs from <gradle-root>, names the install write and the ungated status" {
   run raw_gradle
@@ -93,7 +95,7 @@ PLUGIN_LS='ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/com.tr
 EMPTY_FIND='find "$(git rev-parse --git-common-dir)/objects" -type f -size 0'
 
 @test "#1495: BUILD-LOOP.md names empty loose git objects under Disk at round close, with detection and the way out" {
-  note="$(awk '/\*\*Empty loose git objects:\*\*/{f=1} f&&/^  - \*\*Landing scripts/{exit} f' "$KIT/BUILD-LOOP.md")"
+  note="$(awk '/\*\*Empty loose git objects:\*\*/{f=1} f&&/^  - \*\*Landing scripts/{exit} f' "$KIT/BUILD-LOOP.md" | flat)"
   [[ "$note" == *'object file'*'is empty'* ]]
   [[ "$note" == *'loose object'*'is corrupt'* ]]
   [[ "$note" == *"$EMPTY_FIND"* ]]
@@ -119,4 +121,40 @@ EMPTY_FIND='find "$(git rev-parse --git-common-dir)/objects" -type f -size 0'
   rm -rf "$d"
   [ "$status" -eq 0 ]
   [[ "$output" == *'/objects/ab/cdef0123456789abcdef0123456789abcdef01' ]]
+}
+
+push_snippet() { sed -E 's/^ +//' "$KIT/BUILD-LOOP.md" | awk '/^```bash$/{b=""; f=1; next} /^```$/{if(f&&b ~ /push_bounded\(\)/){printf "%s", b; exit} f=0; next} f{b=b $0 "\n"}'; }
+
+@test "#1496: BUILD-LOOP.md states the pre-push runtime rule: at least 5 minutes, never piped, ls-remote after a timeout" {
+  note="$(awk '/\*\*Push timeout:\*\*/{f=1} f&&/^  - \*\*Landing scripts/{exit} f' "$KIT/BUILD-LOOP.md" | flat)"
+  [[ "$note" == *'about two minutes'* ]]
+  [[ "$note" == *'at least 5 minutes'* ]]
+  [[ "$note" == *'never pipe it'* ]]
+  [[ "$note" == *'git ls-remote origin <branch>'* ]]
+  [ -n "$(push_snippet)" ]
+}
+
+@test "#1496: the documented push snippet reads the remote after a timeout and returns 124 (fake slow hook)" {
+  d="$(mktemp -d)"
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+  git init -q --bare "$d/remote.git"
+  git init -q -b main "$d/w"
+  git -C "$d/w" commit -q --allow-empty -m one
+  git -C "$d/w" remote add origin "$d/remote.git"
+  git -C "$d/w" push -q origin main
+  git -C "$d/w" commit -q --allow-empty -m two
+  printf '#!/bin/sh\nsleep 20\n' > "$d/w/.git/hooks/pre-push"; chmod +x "$d/w/.git/hooks/pre-push"
+  push_snippet > "$d/snippet.sh"
+  cd "$d/w"
+  run bash -c ". '$d/snippet.sh'; PUSH_TIMEOUT=1 push_bounded origin main"
+  cd /
+  remote_sha="$(git -C "$d/remote.git" rev-parse main)"
+  local_sha="$(git -C "$d/w" rev-parse main)"
+  rm -rf "$d"
+  [ "$status" -eq 124 ]
+  [[ "$output" == *'push timed out after 1s'* ]]
+  [[ "$output" == *"$remote_sha"*'refs/heads/main'* ]]
+  [ "$remote_sha" != "$local_sha" ]
+  [[ "$output" == *'local '"$local_sha"* ]]
 }

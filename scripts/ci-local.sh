@@ -13,6 +13,8 @@
 #     actions/setup-go -> the go on PATH);
 #   - a step it can neither run nor skip on purpose (sudo/apt-get, an unknown `uses:` action, a step-level
 #     env:/shell:/if:) is UNCOVERED: --list and the run both stop with exit 2 instead of skipping it silently.
+# Each step line ends with its seconds (`PASS <name> (12s)`, `FAIL <name> (exit 1, 12s)`), the summary and --changed print
+# the total: a wrapper that bounds `git push` (the pre-push hook runs --changed) is sized from them. (#1496)
 # --list prints RUN/SKIP per step; --only runs the steps whose name contains <substring>; -j N (default 3)
 # turns `bats tests/*.bats` into `bats -j N tests/*.bats`, and CI's `bats -j 4 --no-parallelize-within-files `
 # (four files at a time) into `bats -j N --no-parallelize-within-files `, when GNU parallel is on PATH; without
@@ -154,9 +156,11 @@ check_host_budget
 # --changed runs no workflow step: the lints and tree gates of the change, after the same host-budget gate, then
 # kit-links.
 if [ "$CHANGED" -eq 1 ]; then
-  rc=0 kl=0
+  rc=0 kl=0 t_chg=$SECONDS
   run_changed || rc=$?  # Mutation: CLF1 -- dropping the gates from run_changed lets an unlisted 201-line Go file through to CI.
+  t_kl=$SECONDS
   run_kit_links || kl=$?  # Mutation: CL30 -- dropping this call lets a dangling kit reference through to CI.
+  printf 'ci-local: --changed total %ds (lints and gates %ds, doc snapshot %ds)\n' "$((SECONDS - t_chg))" "$((t_kl - t_chg))" "$((SECONDS - t_kl))" >&2
   exit $((kl > rc ? kl : rc))
 fi
 
@@ -177,17 +181,18 @@ BATS_ALL='bats tests/*.bats' BATS_CI_J='bats -j 4 --no-parallelize-within-files 
 BATS_J="$BATS_ALL" BATS_LOCAL_J='bats '
 if command -v parallel >/dev/null 2>&1; then BATS_J="bats -j $JOBS tests/*.bats" BATS_LOCAL_J="bats -j $JOBS --no-parallelize-within-files "; fi
 mkdir -p "$WORK/runner-temp"
-passed=0 failed=0
+passed=0 failed=0 t_all=$SECONDS
 cd "$ROOT"
 for i in "${selected[@]}"; do
   printf '== %s\n' "${NAMES[$i]}"
+  t_step=$SECONDS
   body="$(js_tools_guard "${NAMES[$i]}" "${BODIES[$i]}" "$npm_selected")"
   body="${body//"$BATS_ALL"/"$BATS_J"}"
   body="${body//"$BATS_CI_J"/"$BATS_LOCAL_J"}"
   rc=0
   CI=true RUNNER_TEMP="$WORK/runner-temp" bash -e -c "$body" || rc=$?
-  if [ "$rc" -eq 0 ]; then printf 'PASS %s\n' "${NAMES[$i]}"; passed=$((passed + 1))
-  else printf 'FAIL %s (exit %d)\n' "${NAMES[$i]}" "$rc"; failed=$((failed + 1)); fi
+  if [ "$rc" -eq 0 ]; then printf 'PASS %s (%ds)\n' "${NAMES[$i]}" "$((SECONDS - t_step))"; passed=$((passed + 1))
+  else printf 'FAIL %s (exit %d, %ds)\n' "${NAMES[$i]}" "$rc" "$((SECONDS - t_step))"; failed=$((failed + 1)); fi
 done
-printf 'ci-local: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$(( ${#NAMES[@]} - ${#selected[@]} ))"
+printf 'ci-local: %d passed, %d failed, %d skipped, total %ds\n' "$passed" "$failed" "$(( ${#NAMES[@]} - ${#selected[@]} ))" "$((SECONDS - t_all))"
 [ "$failed" -eq 0 ]
