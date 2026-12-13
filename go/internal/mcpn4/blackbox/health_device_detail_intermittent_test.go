@@ -107,12 +107,19 @@ func TestStationHealthDeviceDetailHasNoIntermittentDeviceWhereNoneIs(t *testing.
 	}
 }
 
-// The list joins rows already read: device_detail sends the same five requests as before.
+// The list joins rows already read: device_detail sends the same five requests as before (the three
+// health queries and the two detail queries), beside the timeout selects of drivers=true (#1216).
 func TestStationHealthIntermittentListSendsNoRequestOfItsOwn(t *testing.T) {
 	r, sv := imRig(t)
 	r0(r, Args{"drivers": true, "device_detail": true})
-	if n := len(ordRequests(sv)); n != 5 {
-		t.Errorf("%d ORD requests, want the 3 health and 2 detail queries: %q", n, ordRequests(sv))
+	n := 0
+	for _, o := range ordRequests(sv) {
+		if !strings.Contains(o, "retryCount") && !strings.Contains(o, "apduTimeout") {
+			n++
+		}
+	}
+	if n != 5 {
+		t.Errorf("%d ORD requests besides the timeout selects, want the 3 health and 2 detail queries: %q", n, ordRequests(sv))
 	}
 }
 

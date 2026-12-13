@@ -100,6 +100,9 @@ func (t *Tools) StationHealth(args *pyjson.Object) (*pyjson.Object, error) {
 					return nil, err
 				}
 			}
+			if err := t.addTimeouts(drivers, base, maxRows, timeout); err != nil { // after poll: its rates are the ones compared
+				return nil, err
+			}
 			if tuning {
 				if err := t.addTuning(drivers, keyed["points"], base, maxRows, timeout); err != nil {
 					return nil, err

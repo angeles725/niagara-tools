@@ -54,14 +54,16 @@ func TestStationHealthDriversCountsDevicesAndProxyPointsPerNetwork(t *testing.T)
 			"devices_bad":           []any{map[string]any{"device": "slot:/Drivers/BacnetNetwork/Ahu1", "status": []any{"down"}}},
 			"devices_bad_truncated": false, "points": drvPoints(2, 1, 0, 1),
 			"points_bad":           []any{map[string]any{"point": "slot:/Drivers/BacnetNetwork/Ahu1/points/Temp", "status": []any{"down", "stale"}}},
-			"points_bad_truncated": false},
+			"points_bad_truncated": false,
+			"timeouts":             nil, "timeouts_note": "the bacnet:BacnetNetwork timeout select failed (HTTP 404 from station)"}, // #1216: this rig routes no timeout select
 		map[string]any{"network": "slot:/Drivers/ModbusNetwork", "name": "ModbusNetwork", "type": "modbusAsync:ModbusAsyncNetwork",
 			"status": []any{}, "enabled": true, "devices": map[string]any{"total": 2.0, "down": 0.0, "fault": 0.0, "disabled": 1.0, "unknown": 0.0},
 			"devices_bad": []any{map[string]any{"device": "slot:/Drivers/ModbusNetwork/Meter2", "status": []any{"disabled"},
 				"enabled": false}},
 			"devices_bad_truncated": false, "points": drvPoints(2, 0, 1, 0),
 			"points_bad":           []any{map[string]any{"point": "slot:/Drivers/ModbusNetwork/Meter1/points/kW", "status": []any{"fault"}}},
-			"points_bad_truncated": false},
+			"points_bad_truncated": false,
+			"timeouts":             nil, "timeouts_note": "the modbusAsync:ModbusAsyncNetwork timeout select failed (HTTP 404 from station)"},
 	}
 	if got := drivers["networks"]; !reflect.DeepEqual(got, want) {
 		t.Errorf("networks =\n%v\nwant\n%v", got, want)
