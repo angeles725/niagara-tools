@@ -114,6 +114,10 @@ three names in main source (a string or comment that merely contains one is no r
 [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a
 user). `[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
 
+A third-party module's source is not read, so `toolbelt/verify-module.sh` checks its bytecode: the default
+`auditor-tamper` check reads each class's constant pool and WARNs (FAIL under `--strict`) when a class refers to one of
+the three names. A clean jar prints no row. `[ev: issue #1209]`
+
 ---
 
 ## 2 · RBAC — role-based access control
