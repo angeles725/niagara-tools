@@ -108,6 +108,7 @@ func spyderDownloadReadback(c plan.Client, p *plan.Planned, reply any) (any, any
 	if state == "failed" || state == "canceled" {
 		failureDetail(c, p, observed, d.action, nodes, log, logErr)
 	}
+	validateState(c, p, d.action, observed)
 	if d.action == spyderDownload && state == "success" && !logHas(log, "Compiling the logic") {
 		observed.Set("hint", msgNoCompile)
 	}

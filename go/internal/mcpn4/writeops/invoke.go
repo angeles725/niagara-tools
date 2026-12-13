@@ -13,7 +13,7 @@ import (
 // (a driver network, device or point device ext checks its device; no setting changes) was added
 // after the Python port; the differential declares that difference.
 var AllowedActions = []string{"set", "active", "inactive", "auto", "override", "emergencyOverride", "emergencyActive",
-	"emergencyInactive", "emergencyAuto", "ping", writeDeviceInstance, modelChange, spyderDownload, spyderCompile, spyderLoad}
+	"emergencyInactive", "emergencyAuto", "ping", writeDeviceInstance, modelChange, spyderDownload, spyderCompile, spyderLoad, spyderValidate}
 
 // writeDeviceInstance is the Honeywell BACnet Spyder action that writes the component's
 // config/deviceObject/objectId into the controller found at the component's address (MS/TP
@@ -75,6 +75,8 @@ func invokePlan(c plan.Client, args *pyjson.Object) (planned *plan.Planned, err 
 		hint := ""
 		if action == "save" {
 			hint = "; use n4_save_station"
+		} else if action == "batchDownload" {
+			hint = msgBatchDownload
 		}
 		return nil, plan.ToolError("action " + pyjson.StrRepr(action) + " " + safety.ReasonAction + " (allowed: " +
 			strings.Join(AllowedActions, ", ") + ")" + hint)
@@ -102,6 +104,8 @@ func invokePlan(c plan.Client, args *pyjson.Object) (planned *plan.Planned, err 
 		return spyderCompilePlan(ordText, h, nodes, args)
 	case spyderLoad:
 		return spyderLoadPlan(ordText, h, nodes, args)
+	case spyderValidate:
+		return spyderValidatePlan(ordText, h, nodes, args)
 	case "override", "emergencyOverride", "emergencyActive", "emergencyInactive", "emergencyAuto":
 		return writableStatePlan(c, ordText, h, nodes, args, ms)
 	}
