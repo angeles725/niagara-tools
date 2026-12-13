@@ -5324,6 +5324,67 @@
     "idempotentHint": false
    },
    "needs_session": false
+  },
+  {
+   "name": "n4_spyder_program",
+   "description": "Set the objectName of named BACnet objects of a Honeywell Spyder's loaded program, compile it and (download) download it, as one plan and one token: the recipe proven live on three PUB1012S (#817). It never renames a BacnetNIFolder object slot: live, that made the compiler fail with its message lost; an item with any key but slot and name is refused. The dry run reads the program as the station holds it and refuses before any token: a Spyder whose ControlProgram is not loaded (run n4_invoke_action loadControlProgram first), a folder it cannot find in exactly one of ControlProgram/BacnetNIFolder and ControlProgram/SpyderApplicationLogic/BacnetNIFolder, an unknown slot, an objectName that is not a baja:String, an unchanged name, a slot listed twice, an empty name, two objects ending with the same objectName, more than 50 items, a bad download, and nothing to do. plan.ops are the objectName sets and the compile (the CompilationJob); plan.follow_up is the spyderDownload (arg full or quick), sent only after the compile job ended in success, so a failed compile sends nothing more. The inverse restores the previous objectNames in the station only: compile and spyderDownload have no inverse, and a download writes the program into the controller and restarts it, which stops controlling until the job ends (about 2 min on MS/TP; one unit at a time on a shared bus), so it puts traffic on the field network. The read-back reads each objectName back and returns the compile and download jobs as n4_invoke_action does (job, job_state, log, device_state and cause on failure); download.sent is false with the reason when it was not sent. The verdict is the weakest of them. Needs admin invoke rights. The server-side copy of another unit's program and the delete of the points a smaller model cannot hold are not part of this tool. Fixtures only: not run on a live station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ord": {
+      "type": "string",
+      "description": "ORD of the honeywellBacnetSpyder:BacnetSpyder whose ControlProgram is loaded"
+     },
+     "object_names": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+       "type": "object",
+       "properties": {
+        "slot": {
+         "type": "string",
+         "description": "Name of the object slot under the program's BacnetNIFolder; never renamed"
+        },
+        "name": {
+         "type": "string",
+         "description": "The new objectName of that object"
+        }
+       },
+       "required": [
+        "slot",
+        "name"
+       ]
+      },
+      "description": "The objectName to set on each named object; omit to compile and download only"
+     },
+     "download": {
+      "type": "string",
+      "enum": [
+       "full",
+       "quick"
+      ],
+      "description": "full or quick: download after a successful compile; omit to stop after the compile"
+     },
+     "dry_run": {
+      "type": "boolean",
+      "default": true,
+      "description": "true (default) returns the plan and a confirmation_token without touching the station; false executes and needs that token"
+     },
+     "confirmation_token": {
+      "type": "string",
+      "description": "Token returned by the matching dry run (single use)"
+     }
+    },
+    "required": [
+     "ord"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": false
   }
  ]
 }

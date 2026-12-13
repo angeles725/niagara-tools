@@ -2484,7 +2484,7 @@ Write tools exist only with `--allow-writes` (otherwise `tools/list` omits them
 and calling one returns JSON-RPC -32601): `n4_create_component`, `n4_add_history`, `n4_add_alarm`,
 `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_rename_component`, `n4_reorder_slots`, `n4_discover_devices`, `n4_discover_points`, `n4_global_discover_run`, `n4_make_station_template`, `n4_register_bacnet_spyder`, `n4_create_link`, `n4_alarm_note`, `n4_alarm_ext_enable`, `n4_create_role`, `n4_create_user`, plus the destructive class
 (`destructiveHint: true`) `n4_remove_component`, `n4_set_tags` (it removes tags and relations), `n4_rollback`,
-`n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_set_schedule` (it replaces each day given and the
+`n4_save_station`, `n4_ack_alarm`, `n4_alarm_force_clear`, `n4_spyder_program` (it downloads a program into a controller and restarts it), `n4_set_schedule` (it replaces each day given and the
 whole events list, one set each; an event it is not told to add or remove is kept; `n4_rollback` restores it) and
 `n4_invoke_action` (`active`, `inactive`, `auto`, `override` and the `emergency*` actions have no inverse). Example:
 
@@ -2628,7 +2628,7 @@ save), or when its auto-save finds that more than its period has passed since it
 loop wakes every 60 s, auto-save is on by default and the period is one hour by default (minimum one
 minute), both slots of the SystemService (`BSystemPlatformService`, 4.14.0.162). A change can therefore
 stay in memory for more than an hour, and a kill or a restore from a backup in that window loses it.
-The executed reply of these tools therefore carries the fields below: `n4_create_component`, `n4_create_role`, `n4_create_user`, `n4_add_history`, `n4_add_alarm`, `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_invoke_action`, `n4_create_link`, `n4_rename_component`, `n4_reorder_slots`, `n4_register_bacnet_spyder`, `n4_remove_component`, `n4_rollback`, `n4_set_schedule`, `n4_alarm_ext_enable`, `n4_remove_history`, `n4_set_tags`.
+The executed reply of these tools therefore carries the fields below: `n4_create_component`, `n4_create_role`, `n4_create_user`, `n4_add_history`, `n4_add_alarm`, `n4_copy_component`, `n4_apply`, `n4_replicate_points`, `n4_deploy_template`, `n4_set_slot`, `n4_set_flags`, `n4_invoke_action`, `n4_create_link`, `n4_rename_component`, `n4_reorder_slots`, `n4_register_bacnet_spyder`, `n4_spyder_program`, `n4_remove_component`, `n4_rollback`, `n4_set_schedule`, `n4_alarm_ext_enable`, `n4_remove_history`, `n4_set_tags`.
 The other write tools do not: `n4_save_station` reports its own `persisted`, `n4_make_station_template` writes a
 file, and `n4_ack_alarm`, `n4_alarm_note`, `n4_alarm_force_clear`, `n4_discover_devices`, `n4_discover_points` and
 `n4_global_discover_run` change no component slot.
@@ -3098,6 +3098,28 @@ Tool rules:
   `n4_discover_points`). `expected_model` (`PUB6438S`, `PUB1012S`, ...) compares the discovered
   hardware: another model is a `mismatch` whose hint names the `modelChange` to run before any program
   work. It does not ping: `n4_invoke_action ping` on the device reads the health after.
+- `n4_spyder_program(ord, object_names?, download?)` is the recipe proven live on three PUB1012S as one plan and one
+  token: set the `objectName` of each named BACnet object of the Spyder's loaded program, compile it and, with
+  `download` (`full` or `quick`), download it. `object_names` is a list of `{slot, name}` (up to 50): `slot` is the
+  object's slot under the program's `BacnetNIFolder`, `name` its new `objectName`. The tool never renames a
+  `BacnetNIFolder` slot (live, that made the compiler fail with its message lost): an item with any key but `slot` and
+  `name` is refused. The dry run reads the program as the station holds it and refuses before any token: a Spyder
+  whose `ControlProgram` is not loaded (run `n4_invoke_action loadControlProgram` first, the station unloads it on its
+  own), a `BacnetNIFolder` it cannot find in exactly one of `ControlProgram/BacnetNIFolder` and
+  `ControlProgram/SpyderApplicationLogic/BacnetNIFolder`, an unknown slot, an `objectName` that is not a `baja:String`,
+  an unchanged name, a slot listed twice, an empty name, two objects that would end with the same `objectName`, and a
+  call with neither `object_names` nor `download` (compile alone is `n4_invoke_action compile`). `plan.ops` are the sets
+  and the compile; `plan.follow_up` is the `spyderDownload`, sent only after the compile job ended in `success`, so a
+  failed compile (or one with no job, or one that does not end within 600 s) sends no download and `observed.download`
+  says `sent: false` with the reason. The inverse restores the previous names in the station only (`n4_rollback` does
+  it): compile and download have no inverse, and a download writes the program into the controller and restarts it,
+  which stops controlling until the job ends (about 2 min on MS/TP; one unit at a time on a shared bus), so it puts
+  traffic on the field network. The read-back returns `object_names` (`slot`, `requested`, `observed`, `previous`)
+  and the compile and download jobs exactly as `n4_invoke_action` does (`job`, `job_state`, `log`, `device_state` and
+  `cause` on a failure); the verdict is the weakest of them. The retro's server-side copy of another unit's program
+  and the delete of the points a smaller model cannot hold (the BOX `transfer` channel) are not part of this tool:
+  run `modelChange` with `n4_invoke_action`. Not yet run on a live station: the folder's place under the
+  `ControlProgram` and the job timing are read from the fake. [ev: issue #817]
 - `n4_create_role(name, permissions, enabled=true)` adds a `baja:Role` under `Services/RoleService`
   with its `permissions` (a `BPermissionsMap` text) and `enabled`, so a lab can make a role with a narrow
   map before an account holds it. `permissions` is `index=letters` entries joined by `;`, for example

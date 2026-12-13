@@ -62,15 +62,20 @@ func spyderDownloadPlan(ordText string, h any, nodes, args *pyjson.Object) (*pla
 	if kind != "full" && kind != "quick" {
 		return nil, plan.ToolError("spyderDownload needs arg = full or quick, got " + pyjson.Repr(raw))
 	}
-	full := "false"
-	if kind == "full" {
-		full = "true"
-	}
-	b := obj("nm", "p", "t", downloadParams, "s", []any{obj("nm", "p", "n", "fullDownload", "t", "baja:Boolean", "v", full)})
+	b := downloadBody(kind == "full")
 	targets := pyjson.NewObject()
 	targets.Set(ordText, h)
 	return &plan.Planned{Ops: []any{invokeOp(obj("h", h, "a", spyderDownload, "b", b))}, Inverse: []any{},
 		Targets: targets, Notes: []any{msgDownload}, Data: downloadData{action: spyderDownload, full: kind == "full"}}, nil
+}
+
+// downloadBody is the SpyderDownloadParameters struct with fullDownload set.
+func downloadBody(full bool) *pyjson.Object {
+	v := "false"
+	if full {
+		v = "true"
+	}
+	return obj("nm", "p", "t", downloadParams, "s", []any{obj("nm", "p", "n", "fullDownload", "t", "baja:Boolean", "v", v)})
 }
 
 // spyderCompilePlan plans compile (no arg) on a BacnetSpyder.
