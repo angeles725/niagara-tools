@@ -45,8 +45,8 @@ func (r *run) isTestType(class string) bool {
 
 // testLeakMsg is the moduletest row of a production <type> that registers a test type: moving the line to
 // moduleTest-include.xml is no fix (compileModuleTestJava appends it to module-include.xml again on the next
-// test compile), so the row says to revert the file. Declared difference from agentonincludesync's TestLeak.Msg,
-// which the lint still prints.
+// test compile), so the row says to revert the file. It gives the same advice, in the same words, as
+// agentonincludesync's TestLeak.Msg (#1510); only the file path in the git command differs.
 func testLeakMsg(l agentonincludesync.TestLeak, pd string) string {
 	return l.Class + ": test type in the production module-include.xml (" + l.Why + ") -- revert the line (`git checkout -- " +
 		pd + "/module-include.xml`) after every moduleTest compile; moving it to moduleTest-include.xml does not stick, " +
