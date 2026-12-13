@@ -49,13 +49,21 @@ func (t *Tools) addDeviceDetail(drivers *pyjson.Object, devices, points []*pyjso
 		entry.Set("address", row.address)
 		entry.Set("stale_points", stale[path])
 	}
-	tallies := deviceTallies(networks, devices)
+	tallies, intermittent := deviceTallies(networks, devices), intermittentDevices(networks, devices, points)
 	for _, n := range networks {
 		entry := n.(*pyjson.Object)
 		path := cellText(entry, "network")
-		c := tallies[path]
+		c, found := tallies[path], intermittent[path] // health_intermittent.go
+		pattern := downPattern(c[0], c[1], c[2], ports[path] != nil)
 		entry.Set("port", ports[path])
-		entry.Set("pattern", downPattern(c[0], c[1], c[2], ports[path] != nil))
+		entry.Set("intermittent", append([]any{}, found...))
+		if len(found) > 0 {
+			entry.Set("intermittent_note", noteIntermittent)
+			if pattern == nil {
+				pattern = intermittentPattern(len(found), c[0])
+			}
+		}
+		entry.Set("pattern", pattern)
 	}
 	if len(notes) > 0 {
 		drivers.Set("device_detail_note", strings.Join(notes, "; "))
