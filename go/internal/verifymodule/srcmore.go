@@ -31,6 +31,7 @@ func (r *run) moduleTest() bool {
 		return true
 	}
 	if !lint.IsDir(pd) {
+		r.layoutHint(pd)
 		r.row("SKIP", "moduletest", "no source dir "+pd)
 		return true
 	}
@@ -61,7 +62,7 @@ func (r *run) testTypesInProd(pd string) (ok, done bool) {
 		return true, true
 	}
 	for _, l := range leaks {
-		r.row("FAIL", "moduletest", l.Msg())
+		r.row("FAIL", "moduletest", testLeakMsg(l, pd))
 	}
 	return len(leaks) == 0, len(leaks) > 0
 }
