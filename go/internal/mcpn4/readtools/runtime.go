@@ -57,6 +57,9 @@ func (t *Tools) StationRuntime(args *pyjson.Object) (*pyjson.Object, error) {
 		out.Set("mismatch_count", len(mismatches))
 		out.Set("mismatches_truncated", len(mismatches) > maxRows)
 	}
+	if boolArg(args, "check_floors", false) {
+		out.Set("dependency_floors", t.runtimeFloors(parts, partsKnown, timeout))
+	}
 	verdict, note := restartVerdict(len(mismatches), why)
 	out.Set("restart_needed", verdict)
 	out.Set("restart_note", note)

@@ -1274,6 +1274,19 @@ otherwise; `restart_note` says which. Use it after a deploy: a station holds its
 while it runs, so a jar it loaded changes only after a restart. Measured on Niagara 4.15: 311
 loaded parts of 740 jars, under 1 s with the installation on a local disk and 13 to 20 s through
 a mounted Windows drive.
+`check_floors=true` (default false; read-only) answers "will this custom module load here?": for each loaded module that is
+not a Tridium module it reads the module's own page under the module manager (the link of its row; a module with several
+loaded parts is read once; one GET per module, at most 100) and compares the floor of each dependency its manifest declares
+with the installed version (the highest loaded part named like the dependency: `control-rt`, or any part of a module named
+`control`). `dependency_floors` has `modules` (each with `dependencies`: `name`, `vendor`, `floor`, `installed`, `verdict`)
+and the findings `blocked` (the floor is above the installed version: a module built against 4.15 that needs `web-rt 4.15.6`
+on a 4.14.0.162 station), `loose` (the floor is lower than the installed version by a major or minor), `unpinned` (no floor
+declared) and `unchecked` (a page the station refused, a link or Dependencies table not found, or beyond the cap: said with the
+reason, never counted as met, and `note` counts them). A dependency with no loaded part is `not_loaded`; an exact floor, or one
+equal on major and minor, is `ok`. The floors are the manifest's, not proof the station accepts the module: they say where to
+look. Without `check_floors` the reply is unchanged and no module page is read. The layout of the module page (a table titled
+"Dependencies" with a Module or Name, a Vendor and a Version column) was not recorded on a station; a page without it is
+`unchecked` with the path to read by hand (live check pending, #1275).
 
 ### Runbooks: MCP prompts and resources
 
