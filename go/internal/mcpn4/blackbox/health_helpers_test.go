@@ -31,7 +31,13 @@ const (
 // reads: the SystemService slots, the three status queries and the recorded spy metrics page.
 func shxHealthRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 	t.Helper()
-	r, sv := servletRig(t, nil)
+	return shxHealthRigWith(t, nil)
+}
+
+// shxHealthRigWith is shxHealthRig with the server options edited by configure.
+func shxHealthRigWith(t *testing.T, configure func(o *Options)) (*Rig, *boxstation.Servlets) {
+	t.Helper()
+	r, sv := servletRig(t, configure)
 	shxSystemService(r.Station, map[string][2]string{
 		"stationName": {"baja:String", "LabStation"}, "hostId": {"baja:String", "Lab-0000-0000"},
 		"model": {"baja:String", "Workstation"}, "niagaraVersion": {"baja:String", "4.15.6.20"},

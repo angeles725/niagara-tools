@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1711,6 +1711,46 @@ default or absent), `type_changed` and `handle_changed` (informational: a re-cre
 each cut to `limit` (`truncated`), `counts` of every list before the cut plus `unchanged`, and
 `notes` when the sides differ in station, subtree, recorded slots or contracts, or one was
 truncated. Recipe: snapshot before a change, snapshot after it, diff; explain every item.
+
+### Health snapshot and diff
+
+No source gives a threshold for engine scan time, interscan time, queue peaks or thread counts, so
+the only way to judge them is against the same station at an earlier time: before and after a
+module install, or week over week (#1196).
+
+`n4_health_snapshot(name, platform=true, engine=true, timeout_s=60)` reads what `n4_station_health`
+reads (the SystemService slots as `system`, the Global Capacity table as `capacity`, with `platform`
+the heap, CPU, memory, threads, pools and history database, with `engine` the scan, interscan and
+queue figures; no CPU sampling, no driver queries) plus the station's uptime from spy `sysInfo`,
+and keeps only the numbers, each under a dotted key such as `engine.scan.average_ms`,
+`platform.threads.peak` or `capacity.Points.used`. The file is `<state-dir>/snapshots/<name>.json`
+(0600, never overwritten: a taken name is refused), in the directory of the behaviour snapshots and
+under the same name rule. It records the station name, `taken_at` (this machine's clock),
+`station_time` and `uptime_s`. A value the station did not give is absent, never 0, and a section
+that could not be read is listed in `not_read`. Left out on purpose: lists without a name or type to
+key them by, the engine hogs (a top list whose members change), the platform `cpu` and `memory`
+items (they repeat `system`) and the days left to an expiry. Read-only toward the station: no plan,
+no token, nothing journaled as a write.
+
+`n4_health_diff(before, after)` compares two such files and returns only the numbers that changed,
+each as `{key, before, after, difference, cumulative}`. `cumulative` is true for a counter that only
+grows until the station restarts (the scan count, the thread and hog totals, capacity `used`).
+`station_restarted` is true when the uptime went down between the two snapshots (cumulative values
+then start again and `restart_note` says so), false when it did not, and null with a note when either
+uptime was not read. A number read in one snapshot only is in `not_read` with the side that has it
+(`read_in`), never a change to zero. There is no verdict: it reports numbers, not "regression". It
+reads two local files and does not contact the station. `n4_behavior_diff` refuses a health snapshot
+and the reverse, by the format each file names.
+
+Recipe: `n4_health_snapshot(name="before_<module>_<date>")`, install and restart, wait for the station
+to settle, `n4_health_snapshot(name="after_<module>_<date>")`, then
+`n4_health_diff(before=..., after=...)`. Read `station_restarted` first: after a restart every
+cumulative number is smaller or small again, and only the others compare.
+
+Not yet confirmed on a live station: the SystemService slot names, the spy page layouts (`sysInfo`
+ticks, `util/JMX Info`, the engine manager and metrics pages) and the printed numbers are read from
+the 4.14.0.162 sources and fixtures; the fake station is all that ran. Not in the snapshot yet: the
+poll statistics and the filesystem figures.
 
 ### Refrigeration fault rules over history
 

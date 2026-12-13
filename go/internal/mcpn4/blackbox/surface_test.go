@@ -75,4 +75,6 @@ var readTools = []string{
 	"n4_totalizer_audit",
 	"n4_history_import_audit",
 	"n4_restart_readiness",
+	"n4_health_snapshot",
+	"n4_health_diff",
 }
