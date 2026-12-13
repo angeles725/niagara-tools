@@ -1887,6 +1887,13 @@ only; never a production station.
       agent's reach: delete orphan `swap.vhdx` files and crash dumps, and compact `ext4.vhdx` (`fstrim -av` in
       WSL, then `wsl --shutdown` and diskpart `compact vdisk`); the vhdx never shrinks on its own.
       `[ev: retro r8-t41-host-safety Δ3]` `[ev: retro r8-t41-host-safety Δ7]`
+  - **Empty loose git objects:** after a `git add` in a worktree on a full or interrupted disk, a loose object can be an
+    empty file, and git fails later (`error: object file … is empty`, `fatal: loose object … is corrupt`) at commit,
+    push or in the pre-push hook, far from the cause. `host-budget.sh` checks mount usage and free space only, not
+    this. Find them: `find "$(git rev-parse --git-common-dir)/objects" -type f -size 0` (a worktree shares the
+    main checkout's object store, so look there; any line is a damaged object). Way out: free the disk first, delete
+    the named empty files, run `git fsck`, then re-add the files from the work tree (a missing blob is rewritten by
+    `git add`; a missing commit or tree needs the remote copy). `[ev: issue #1495]`
   - **Landing scripts:** poll `gh pr checks <n>` in a bounded loop instead of `gh pr checks --watch` (it hung
     15 minutes on a PR whose only check had passed). Resolve every path argument to an absolute path before
     any `cd` (a relative `--body-file` failed after `cd` into the worktree). Keep helper scripts in the
