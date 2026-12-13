@@ -506,9 +506,9 @@ static handler picks it.
   two stations under the same host name with different ports in one browser profile: use `localhost` for one and
   `127.0.0.1` for the other, or separate browser profiles. `[ev: issue #1362]`
 - **Test the session loss with a mocked fetch:** a mocked fetch that answers the login HTML stops every poller after
-  one failure and leaves a single message; a second failing call after that adds no message and no request. No lint
-  reads it yet: a candidate for `toolbelt/lint-spa-poll-no-recovery.sh` is a `fetch` helper that parses JSON with no
-  `redirected`, content-type or `text/html` check. `[ev: issue #1362]`
+  one failure and leaves a single message; a second failing call after that adds no message and no request.
+  `toolbelt/lint-spa-poll-no-recovery.sh` WARNs a file that calls `fetch(` and `.json(` and tests neither
+  `redirected` nor a content type nor `text/html`. `[ev: issue #1362]`
 
 ### Open detail view — what refreshes while it is open `[ev: issue #1356]`
 - **A chart queried once on open goes stale in minutes:** live tiles follow each snapshot, but a history chart fetched

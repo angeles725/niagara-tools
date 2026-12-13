@@ -1,0 +1,33 @@
+-- args --
+--strict
+@DIR@
+-- want --
+exit 0
+-- stderr --
+-- src/rc/js/services/redirected.js --
+async function api(url) {
+  const r = await fetch(url);
+  if (r.redirected) throw new SessionEnded();
+  return r.json();
+}
+-- src/rc/js/services/ctype.js --
+async function api(url) {
+  const r = await fetch(url);
+  if (!(r.headers.get("Content-Type") || "").includes("json")) throw new SessionEnded();
+  return r.json();
+}
+-- src/rc/js/services/html.js --
+async function api(url) {
+  const r = await fetch(url);
+  const t = r.headers.get("x-kind");
+  if (t === "text/html") throw new SessionEnded();
+  return r.json();
+}
+-- src/rc/js/services/text.js --
+const load = (u) => fetch(u).then((r) => r.text());
+-- src/rc/js/services/nofetch.js --
+function parse(r) { return r.json(); }
+-- src/rc/js/services/member.js --
+const rows = store.fetch(1).then((r) => r.json());
+-- src/rc/js/services/fetcht.js --
+const rows = fetchT("/api/x").then((r) => r.json());

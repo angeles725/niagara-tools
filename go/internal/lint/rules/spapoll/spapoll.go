@@ -79,6 +79,11 @@ const (
 // Check WARNs once at the first poll call when its function has a catch path and the file's recovery is
 // missing or not keyed on the last success.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
+	out, err := pollRows(f)
+	return append(out, sessionRows(f)...), err
+}
+
+func pollRows(f *javasrc.File) ([]lint.Finding, error) {
 	src := f.Raw
 	if strings.HasSuffix(f.Path, ".html") {
 		src = jssrc.HTMLScripts(src) // a page's JavaScript is its <script> contents

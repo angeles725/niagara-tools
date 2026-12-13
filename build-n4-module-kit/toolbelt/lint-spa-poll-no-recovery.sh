@@ -42,6 +42,14 @@
 #     WARN  3 but no 4  -> "... recovery is not keyed on time since the last success ..."
 #     FAIL  5           -> "... swallows a failure: its catch path neither rethrows nor returns and falls through
 #                          to a lastOk* clock stamp ..." (after the WARN row of the same file, if any)
+#     WARN  session loss (issue #1362; any file, not only a poll file) -> "fetch( parses a response with .json() and the file
+#                          tests neither response.redirected nor a content type ..." at the file's first fetch( call
+#   Session-loss row: a file that calls fetch( (or window.fetch() and .json( and has no `redirected`, `getResponseHeader` or a
+#   string naming a Content-Type header or text/html (comments dropped, strings read). A lost session answers the login HTML
+#   page with status 200: every poller fails on `Unexpected token '<'` and retries; the shared fetch helper must tell an
+#   ended session from a parse error, throw once and stop the pollers (types/dashboard.md Poll loop reliability).
+#   [ev: issue #1362] The check is per file: a helper that tests the response in another file is judged in that file, and
+#   a content-type test anywhere in the file counts, so a helper that tests the type of another request passes.
 #   Exit: 0  no WARN/FAIL (or WARN without --strict) · 1  any FAIL (with or without --strict), or any WARN under --strict · 3  usage/env, an unscannable source file or a sub-directory find cannot enter
 #
 # Known limitations (advisory heuristic): file-wide co-occurrence (a reload button elsewhere plus a
@@ -69,6 +77,7 @@
 # go/bin/n4lint when it is missing or older than a Go source, then this script execs `n4lint lint-spa-poll-no-recovery <args>`.
 # Needs `go` on PATH to build (exit 3 otherwise).
 # VCS-free by design (kit-links L2). LC_ALL=C.
+# Mutation: SPR20 -- dropping the session-loss row passes a helper that reads the login HTML page as a JSON parse error
 # Mutation: SPR19 -- reading a throw/return/Promise.reject inside a nested callback of the handler as the catch exiting
 #   (missed swallow), or `.catch(e => Promise.reject(e))` as no exit (false FAIL)
 # Mutation: SPR18 -- dropping the `conditional` regex or the brace-depth filter FAILs a stamp behind if/?:/&&/|| or in

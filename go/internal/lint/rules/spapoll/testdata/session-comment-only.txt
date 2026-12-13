@@ -1,0 +1,13 @@
+-- args --
+--strict
+@DIR@
+-- want --
+exit 1
+WARN  lint-spa-poll-no-recovery  @DIR@/src/rc/js/api.js:3  fetch( parses a response with .json() and the file tests neither response.redirected nor a content type -- a lost session answers the login HTML page, so every poll fails on a JSON parse error and keeps retrying; throw a session-ended error for a redirected or HTML response and stop the pollers once (types/dashboard.md Poll loop reliability)
+-- stderr --
+-- src/rc/js/api.js --
+// if (r.redirected) throw new SessionEnded();   /* content-type text/html */
+async function api(url) {
+  const r = await fetch(url);
+  return r.json();
+}

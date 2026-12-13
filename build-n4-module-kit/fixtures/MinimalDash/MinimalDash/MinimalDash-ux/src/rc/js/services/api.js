@@ -12,6 +12,8 @@ var MinimalDashApi = (function () {
     }).then(function (r) {
       clearTimeout(timer);
       if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      // A lost session answers the login HTML page: an ended session, not a JSON parse error (types/dashboard.md).
+      if (r.redirected || /text\/html/.test(r.headers.get('Content-Type') || '')) { throw new Error('session-ended'); }
       return r.json();
     }, function (e) {
       clearTimeout(timer);
