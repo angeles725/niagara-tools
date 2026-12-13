@@ -2844,6 +2844,70 @@
    "needs_session": true
   },
   {
+   "name": "n4_health_snapshot",
+   "description": "Store the numbers the health reads give under a name, to compare with a later snapshot by n4_health_diff before and after a module install or week over week (#1196). Read-only toward the station: no plan, no token, nothing journaled as a write. It reads the SystemService slots (system), the Global Capacity table (capacity), and with platform=true the platform section (heap, cpu, memory, threads, pools, history database; no CPU sampling) and with engine=true the engine's scan, interscan and queue figures (the same reads as n4_station_health), plus the station's uptime from spy sysInfo. Only numbers are kept, each under a dotted key such as engine.scan.average_ms or capacity.Points.used; lists are kept only for items with a name or type; a value the station did not give is absent, never 0, and a section that could not be read is listed in not_read. The file is <state-dir>/snapshots/<name>.json (0600, never overwritten: a taken name is refused), beside the behaviour snapshots. The reply gives name, station, taken_at, station_time, uptime_s (null with uptime_note when not read), values, sections (numbers per section), not_read and file. No threshold or verdict. Station-specific slot names and page layouts are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Snapshot name: letters, digits, '_' or '-', up to 80 (e.g. before_install_2026_12_12)"
+     },
+     "platform": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also read the platform section (heap, cpu, memory, threads, pools, history database)"
+     },
+     "engine": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also read the engine manager's scan, interscan and queue figures"
+     },
+     "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60,
+      "description": "Station read timeout in seconds"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
+  },
+  {
+   "name": "n4_health_diff",
+   "description": "Compare two health snapshots taken with n4_health_snapshot and return only the numbers that changed, each with before, after, difference and cumulative (true for a counter that only grows until a restart: scan count, thread and hog totals, capacity used). station_restarted is true when the uptime went down between the two snapshots (cumulative values then start again, and restart_note says so), false when it did not, and null with a note when either uptime was not read. A number present in one snapshot and absent in the other is listed in not_read with the side that has it, never as a change to zero. It reports numbers, never a verdict: no source gives a threshold, so judge them against the same station at an earlier time. Read-only; reads two files in <state-dir>/snapshots/ and does not contact the station.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "before": {
+      "type": "string",
+      "description": "Name of the earlier health snapshot"
+     },
+     "after": {
+      "type": "string",
+      "description": "Name of the later health snapshot"
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": false
+  },
+  {
    "name": "n4_hvac_faults",
    "description": "HVAC fault rules over history data, report only (read-only). Each rule named in rules reads the histories it names (the caller names them; none is found by tag or name) over the window (period, or start/end as n4_read_history takes them; one GET per history, read once per call, ISO timestamps and locale-free values) and lists its findings as {count, items, more} (up to limit items, each with fact). Every threshold is an argument, with no default: the sources disagree. A sample holds until the next. A boolean history counts true as 1, and an optional gate history (fan, occupied, cooling) is on when above 0; a record whose status is null carries no value and is left out. A rule whose history could not be read is {not_checked: why}, never clean; summary has one line per rule (ok, N finding(s), not checked: why); histories lists each read, in order, with records, null_records and truncated (more records existed: the oldest were cut; narrow the window or raise max_rows). An event still open at end is cut there. These are leads from history shapes, not diagnoses: a sensor that reads wrong gives the same finding as a stuck actuator. simultaneous_heat_cool: each period in which the heating and the cooling signal were both above min_open_pct for at least min_minutes (and, when given, fan_history and occupied_history were on), with its start, end and the time-weighted mean of each signal. The vendor's Analytics algorithm uses above 0 percent for 15 minutes; the caller chooses. economizer_not_used: each period with outdoor air below oat_below and the outdoor-air damper at or under damper_at_most_pct for at least min_minutes (and, when given, cooling_history above 0 and occupied_history on), with the mean damper and outdoor air. The vendor's algorithm uses 30 minutes; the caller chooses and states the unit. mixed_air_out_of_range: each period in which mixed air was below the lower, or above the higher, of return and outdoor air by more than tolerance for at least min_minutes (fan_history on, when given), with the means and max_excess (the largest distance beyond the range, before the tolerance); open-fdd rule FC2 uses 1.15 F as its tolerance. Two histories are aligned by holding the last value; max_gap_minutes (optional, every history of the rule) breaks a period at a gap instead of bridging it. hunting: each consecutive window of window_minutes (from the first record) in which the output moved over at least min_span and reversed direction at least min_reversals times, counting only changes larger than deadband, with span, reversals and samples; open-fdd PID-HUNT-1 uses a one-hour window, 20 percent, 4 reversals and a 1 percent deadband. A window that runs past the end of the period read, or has fewer than min_reversals + 2 samples, is listed under insufficient_data (with data_share and the reason) and is never reported as clean; the summary line says so (a flat output that records only on change has few records and reads as insufficient_data). setpoint_never_resets: one finding, or none, for the period as a whole: the setpoint stayed within max_setpoint_span while the load moved over at least min_load_span, with the range of each. A lead: a fixed setpoint can be the design. A history with no records in the window is insufficient_data, never clean. command_feedback_mismatch: each period in which the feedback differed from the command by more than max_difference (a numeric pair; refused without it) or disagreed with it (a boolean pair, which needs no max_difference) for at least min_minutes; the two histories must be of the same kind (the tool learns it from the records), the finding says compared_as. output_at_limit: each period in which the output was at or beyond at_least (or at_most; exactly one of them) for at least min_minutes. leak_when_closed: each period in which the valve command was at or under closed_at_most, past settle_minutes after it closed (a valve already closed at the first record counts from there), and the temperature across the coil (downstream_history minus upstream_history, as a magnitude) still differed by more than max_delta, for at least min_minutes (fan_history on, when given); peak_delta is the largest difference. A lead: a wrong sensor or a second coil between the two sensors gives the same finding.",
    "inputSchema": {
@@ -3267,70 +3331,6 @@
     "openWorldHint": false
    },
    "needs_session": true
-  },
-  {
-   "name": "n4_health_snapshot",
-   "description": "Store the numbers the health reads give under a name, to compare with a later snapshot by n4_health_diff before and after a module install or week over week (#1196). Read-only toward the station: no plan, no token, nothing journaled as a write. It reads the SystemService slots (system), the Global Capacity table (capacity), and with platform=true the platform section (heap, cpu, memory, threads, pools, history database; no CPU sampling) and with engine=true the engine's scan, interscan and queue figures (the same reads as n4_station_health), plus the station's uptime from spy sysInfo. Only numbers are kept, each under a dotted key such as engine.scan.average_ms or capacity.Points.used; lists are kept only for items with a name or type; a value the station did not give is absent, never 0, and a section that could not be read is listed in not_read. The file is <state-dir>/snapshots/<name>.json (0600, never overwritten: a taken name is refused), beside the behaviour snapshots. The reply gives name, station, taken_at, station_time, uptime_s (null with uptime_note when not read), values, sections (numbers per section), not_read and file. No threshold or verdict. Station-specific slot names and page layouts are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "description": "Snapshot name: letters, digits, '_' or '-', up to 80 (e.g. before_install_2026_12_12)"
-     },
-     "platform": {
-      "type": "boolean",
-      "default": true,
-      "description": "Also read the platform section (heap, cpu, memory, threads, pools, history database)"
-     },
-     "engine": {
-      "type": "boolean",
-      "default": true,
-      "description": "Also read the engine manager's scan, interscan and queue figures"
-     },
-     "timeout_s": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 600,
-      "default": 60,
-      "description": "Station read timeout in seconds"
-     }
-    },
-    "required": [
-     "name"
-    ]
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "openWorldHint": false
-   },
-   "needs_session": true
-  },
-  {
-   "name": "n4_health_diff",
-   "description": "Compare two health snapshots taken with n4_health_snapshot and return only the numbers that changed, each with before, after, difference and cumulative (true for a counter that only grows until a restart: scan count, thread and hog totals, capacity used). station_restarted is true when the uptime went down between the two snapshots (cumulative values then start again, and restart_note says so), false when it did not, and null with a note when either uptime was not read. A number present in one snapshot and absent in the other is listed in not_read with the side that has it, never as a change to zero. It reports numbers, never a verdict: no source gives a threshold, so judge them against the same station at an earlier time. Read-only; reads two files in <state-dir>/snapshots/ and does not contact the station.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "before": {
-      "type": "string",
-      "description": "Name of the earlier health snapshot"
-     },
-     "after": {
-      "type": "string",
-      "description": "Name of the later health snapshot"
-     }
-    },
-    "required": [
-     "before",
-     "after"
-    ]
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "openWorldHint": false
-   },
-   "needs_session": false
   }
  ],
  "write_tools": [
