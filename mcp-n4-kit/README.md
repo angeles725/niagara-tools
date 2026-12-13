@@ -328,6 +328,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1399,7 +1400,7 @@ and `sysManagers/stationManager`. The pages the tool reads itself were fetched o
 | 25 | Modbus or serial driver: are messages failing? | `P/<network slot path>`; `P/<network slot path>/<device>` | network: `Comm`, `Total Sent Messages`, `Sent Messages per Second`, `Total Received Messages`, `Total Failed Messages (timeouts)`; Modbus adds `Total CRC Errors`, `Total LRC Errors`, `Total Transaction ID Errors`, `Total Partial Rx Msgs`; device: `Total Timeouts`, `Total CRC Errors` | network page: 4.14.0.162 lab, 2026-11-30, with the network disabled (the message counters were absent). Device page: not read on a station |
 | 26 | Which devices are failing their ping right now? | `P/<network slot path>/monitor` | table "Pingables currently failing": Pingable, Consecutive Ping Fails, Current Status | 4.14.0.162 lab, 2026-11-30: the base page only, no failing-pingables table (the network was disabled) |
 | 27 | Is a worker (alarm, driver) backed up? | `P/<component with a worker>`, e.g. `P/Services/AlarmService`, `P/Drivers/<net>/worker` | `isAlive`, `upTime`, `processing`, `numProcessed`, `average`, `utilization`, `queue.size`, `queue.maxSize`; alarm: `workInAlarmQueue` | not read on a station |
-| 28 | What is the data-recovery service doing? | `sysManagers/dataRecoveryManager` | "Data recovery Performance Metrics", "Last 10 flushes", block sizes, "Data recovery Sources" | not read on a station |
+| 28 | What is the data-recovery service doing? | `sysManagers/dataRecoveryManager` | "Data recovery Performance Metrics", "Last 10 flushes", block sizes, "Data recovery Sources"; `n4_dr_load_report` ranks the events | not read on a station |
 | 29 | What is the job service running? | `P/Services/JobService` | tables "Jobs" (Name, State, Progress, Start, Heartbeat, End) and "Thread Pool" | not read on a station |
 
 Notes:
@@ -1478,6 +1479,33 @@ look. Without `check_floors` the reply is unchanged and no module page is read. 
 "Dependencies" with a Module or Name, a Vendor and a Version column) was not recorded on a station; a page without it is
 `unchecked` with the path to read by hand (live check pending, #1275).
 
+
+
+### What feeds the DataRecoveryService most
+
+`n4_dr_load_report(timeout_s=60)` (#1308) ranks the sources of the recovery store's load and lists the slots that are candidates for the
+Non-Critical flag; read-only (no plan, no token, nothing journaled). Every recorded change is a synchronous append to a small
+non-volatile store, so a module or a link that rewrites a persisted slot at timer rate fills it and forces early station saves. The
+component recorder keeps a list of its recent events, limit 200 (`sys.dataRecovery.spy.limit`,
+`BDataRecoveryComponentRecorder.java:97-102`, `:555`, 4.14.0.162; the recorder and alarm classes are identical on 4.15.6.20), and the spy
+page `sysManagers/dataRecoveryManager` shows it, with the alarm database's "Alarm Events Recently Recorded"
+(`BFileAlarmDatabase.java:339-402`). A slot flagged TRANSIENT or Non-Critical, and a changed event on a LINK_TARGET slot, are not
+recorded (`BDataRecoveryComponentRecorder.java:123-166`). Non-Critical exists from 4.10 and is cleared by default; the help's example of an
+unsuitable station saved every 6 minutes.
+
+The page is fetched once per call. It holds the block monitor while it renders, so the tool refuses a repeat inside 60 s before any
+request (it is never polled). The reply states that the list is the last 200 events, not a rate (`window_note`). `ranked` is
+`[{source, slot_path, events, bytes}]`, most events first, then most bytes (`bytes` null when the page has no size column);
+`alarm_events` the rows of the alarm table as found. `non_critical_candidates` `[{slot_path, events, bytes, why}]` are the slots written
+at least 5 times in the window whose name does not suggest a setpoint (`setpoint`, `sp`, `target`, `limit`, `fallback`, `default`,
+`override`, `min`, `max`, `enable`), that carry no operator flag and that no link writes into (the source of a link may be an operator
+write path); each reads the slot's component once (the 20 best-ranked only). A slot that cannot be judged is in `excluded`
+`[{slot_path, events, reason}]`, never listed as a candidate. A station with no such page answers `not_applicable` (a Supervisor has no
+DataRecoveryService), a page with no events table `not_recognized` with its table titles, never an empty load. The tool sets no flag:
+that is a write the existing flag tools make, and a flagged slot is not recovered after a power cut, so "rebuildable" is the caller's check.
+Live check not done yet: the layout of the page's rows on a controller. The events are taken as the rows of the table with a path column
+(a Slot Path or Path header), with optional Source and Bytes columns; a different layout is `not_recognized`. The history side beyond what
+the page lists is not read.
 
 ### After an unexpected reboot: was the stop clean, what was lost
 
