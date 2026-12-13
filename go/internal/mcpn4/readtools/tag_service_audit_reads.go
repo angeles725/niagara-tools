@@ -16,7 +16,6 @@ import (
 
 const (
 	tsSpyBlock     = "tag rule index info"
-	tsNotChecked   = "not_checked"
 	tsLicenceName  = "tridium:tags"
 	tsLicenceLimit = "dictionary.limit"
 )
@@ -33,7 +32,7 @@ func (t *Tools) tsIndexInfo(timeout int) (*pyjson.Object, error) {
 		return nil, err
 	}
 	if page == nil {
-		return obj("status", tsNotChecked, "path", route, "reason", fmt.Sprintf("the spy page answered %v (http %v)",
+		return obj("status", notChecked, "path", route, "reason", fmt.Sprintf("the spy page answered %v (http %v)",
 			lookup(got, "status"), lookup(got, "http_status"))), nil
 	}
 	for _, tb := range page.Tables {
@@ -52,7 +51,7 @@ func (t *Tools) tsIndexInfo(timeout int) (*pyjson.Object, error) {
 		}
 		return obj("status", spyOK, "path", route, "counts", counts), nil
 	}
-	return obj("status", tsNotChecked, "path", route, "reason", "the page holds no table titled 'Tag rule index info'"), nil
+	return obj("status", notChecked, "path", route, "reason", "the page holds no table titled 'Tag rule index info'"), nil
 }
 
 // tsDictionaryCount is the dictionaries item: how many the service holds against the licence limit
