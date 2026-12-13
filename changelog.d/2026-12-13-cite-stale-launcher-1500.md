@@ -1,0 +1,5 @@
+### Added — `kit-cite-resolve`: `STALE_LAUNCHER` for a line cite into a launcher script (#1500)
+
+- A `file:line` (or `file:a-b`) cite that resolves to a shell script whose body gets its binary from `go_tool_bin` (a launcher such as `build.sh` or `verify-module.sh`) is now `STALE_LAUNCHER`, not `RESOLVED`: the line exists but says nothing about the logic that moved to Go. The detail names the Go tool to cite instead (`go/cmd/<tool>`). A cite with no line, and a line cite into a script with its own logic, resolve as before.
+- `STALE_LAUNCHER` is a finding on live doctrine (`--strict` exits 1) and `HISTORICAL_DRIFT` on a history card (retros, ledger fragments, `BUILD-STATE*.md`, `CHANGELOG.md`), like a moved line. The live set is clean today: the four stale cites were re-pointed in PR #1511.
+- Not done: the second half of the proposal, a prose claim that names a token (`GARGS`) next to a cite checked for that token on the line. A cite that carries its own tokens is already checked for them (`MISSING_SECTION` when absent); inferring a token from the prose around a cite is a parser change that is left open.

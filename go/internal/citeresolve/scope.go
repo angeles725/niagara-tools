@@ -55,7 +55,7 @@ func NewClassifier(kit string, rules []PathRule) Classifier {
 // drifting are the statuses that become HISTORICAL_DRIFT on a history card: the cited place moved or shrank,
 // its anchored text moved, or it sits outside the repository (a retro records what was read where).
 var drifting = map[Status]bool{MissingFile: true, MissingSection: true, MissingDelta: true, LineOutOfRange: true, Drift: true,
-	OutsideRepo: true}
+	OutsideRepo: true, StaleLauncher: true}
 
 // passing are the statuses --strict accepts.
 var passing = map[Status]bool{Resolved: true, HistoricalDrift: true, UnverifiableKind: true, SkippedTemplate: true}
