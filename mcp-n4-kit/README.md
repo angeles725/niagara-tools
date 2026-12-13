@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -2084,6 +2084,36 @@ a count of null, never an empty list. Other drivers' history imports, history ex
 not done yet: not run on a station with history imports on 4.14.0.162, so the type name and the columns (`enabled`, `status`, `state`,
 `lastAttempt`, `lastSuccess`, `lastFailure`, `faultCause`, `executionTime`, taken from `BAbstractDescriptor`) and the printed form of
 `executionTime` are unconfirmed.
+
+
+Restart readiness: `n4_restart_readiness(scope="station:|slot:/", limit=50)` (#1227) says what each writable proxy point would send to
+the field after a station restart, read-only (no plan, no token, nothing journaled). It depends on settings that sit in different
+places, and nobody reads them off a station without opening each point. Code-read on Niagara 4.14.0.162 (block 1481 §1481.1 to
+§1481.4, §1481.8; nothing run on a station or a device): Write On Start, On Up and On Enabled default true in the base policy
+(`BTuningPolicy.java:177`, `:206`, `:235`) and each schedules a write 5 s later, with nothing written before steady state
+(`Tuning.java:201-217`, `:725`, `:583-586`); the device's health is saved and decides whether the start write or the up write applies
+(`BDevice.java:202`, `:380`; `BPingHealth.java:96`); a null output sends nothing on Modbus (`BBasicProxyExt.java:98-103`), releases slot 16
+on a prioritized BACnet object, and on NRIO the write is skipped at run time and the output image starts at 0 and is forced out at steady
+state plus 30 s (`BNrio16WriteProxyExt.java:216-221`, `BNrio16Module.java:906-907`, `:915`, `BNrioNetwork.java:1497-1511`); NRIO outputs
+go OFF and 0 V 8 s after the controller is lost unless Enable Comm Loss Defaults is set (`NdioBoardIOproperties.txt:20`). The start write
+leaving 5 to 25 s after steady state and an unwritten NRIO output going out as OFF or 0 V are inferred, not run (gaps B1481-G1, G2, G4).
+
+Reply: `points` `{status, count, items, more}`, each item `{ord, driver, network, device, policy, write_on_start, write_on_up,
+write_on_enabled, max_write_time, device_down, fallback_null, in1, in8, override_expiration, verdict, text, note}` over the writable
+proxy points. `verdict` is one of `start-write`, `up-write-after-ping` (the device was saved down), `no-write-until-change` (the
+applicable write flag is false, and every NiagaraNetwork point), `nothing-null` (the applicable write happens and the saved `in1`, `in8` and
+the Fallback are null: Modbus sends nothing, BACnet releases slot 16) and `nrio-zero-image`; every `text` ends "from configuration
+and code reading, not measured". A point of another driver (LON, OPC, nCloud) has no verdict and the note "driver not covered"; a
+point whose policy, device or networks were not read has no verdict and says why. A null output is a null Fallback with null `in1` and
+`in8`: a link or a schedule can still give an input a value after the start, so `nothing-null` and `nrio-zero-image` are leads. `totals`
+(`points`, `by_verdict`, `by_network`) and `safe_state`, each `{count, items, more}`: `null_fallback`, `nrio_comm_loss_defaults_off` and
+`nrio_write_on_start_false`. One BQL per table: the networks, the devices (`health.down`), the tuning policies (the select
+`n4_station_health` `tuning=true` reads, shared as it is), the proxy points, and the NRIO modules only when an NRIO network or point exists
+(otherwise that list is count 0 with a note); a table the station refuses is named in `not_checked` with its reason in `notes`, never a
+verdict. Not in scope: changing a policy or a Fallback, and the BooleanWritable minimum off time at start (`n4_restart_state_audit`
+check c). Live check not done yet on 4.14.0.162, where the lab station has Modbus, BACnet and NRIO networks (disabled): every query above and
+the slot names `proxyExt.tuningPolicyName`, `fallback`, `in1`, `in8`, `overrideExpiration`, `health.down`, `enableCommLossDefaults` and the
+type `nrio:NrioModule`, and the printed form of a null `StatusNumeric` (read here as "- {null}", "null" or empty).
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
