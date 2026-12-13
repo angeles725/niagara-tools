@@ -86,19 +86,7 @@ func lastCall(toks []javasrc.Token, from, to int) string {
 	}
 	var parts []string
 	for _, a := range args {
-		parts = append(parts, render(toks[a[0]:a[1]]))
+		parts = append(parts, linescan.Render(toks[a[0]:a[1]]))
 	}
 	return toks[open-1].Text + "(" + strings.Join(parts, ", ") + ")"
-}
-
-// render writes tokens back as source: a space between two names, numbers or literals that touch.
-func render(ts []javasrc.Token) string {
-	var b strings.Builder
-	for i, t := range ts {
-		if i > 0 && t.Kind != javasrc.TokPunct && ts[i-1].Kind != javasrc.TokPunct {
-			b.WriteByte(' ')
-		}
-		b.WriteString(t.Text)
-	}
-	return b.String()
 }

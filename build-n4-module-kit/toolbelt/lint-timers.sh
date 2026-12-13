@@ -4,7 +4,8 @@
 # Usage: lint-timers.sh <java-root>
 #   Scans all *.java files recursively under <java-root> (dot-dirs and sibling *-worktrees checkouts pruned).
 #   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, jdk-thread,
-#   atSteadyState-only-timer, orphan-flag, release-gate-parity, wall-clock-timer, tick-resolves-ord).
+#   atSteadyState-only-timer, orphan-flag, release-gate-parity, wall-clock-timer, tick-resolves-ord, wall-clock-age-purge,
+#   wall-elapsed).
 #   A class with no timers emits no FAIL (silently skipped).
 #
 # Row format: FAIL|PASS|WARN  <check>  <file>:<line>  <detail>   (WARN never changes the exit status)
@@ -53,6 +54,9 @@
 # Mutation: JC-loop -- dropping the job-cancel pass lets a BSimpleJob loop run with no isAlive() check
 # Mutation: JC-comment -- matching comment text lets a commented-out isAlive() silence the WARN
 # Mutation: TR1-code -- scanning the raw lines (comments and strings kept) FAILs a schedule that is only mentioned
+# Mutation: WC3 -- reading any clockChanged as realigning every ticket clears an override that only logs
+# Mutation: WE1 -- reading every subtraction WARNs a query window (now - 86400000) and a Clock.ticks() difference
+# Mutation: WE2 -- ignoring the clockChanged override or the waiver WARNs a class that handles a clock step
 # Mutation: WC1 -- dropping the clockChanged test WARNs an absolute timer in a class that realigns itself
 # Mutation: WC2 -- reading every Clock.schedule* time argument WARNs a relative periodic timer
 # Mutation: TO1 -- reading every handler (not only the one a Clock.schedule* call names) WARNs an action no timer drives
@@ -137,16 +141,22 @@
 #                     rule 2). [ev: retro continuous-fan-post-defrost-delay Δ2]
 #                     [ev: retro panccadia-restart-seq-comp-lockout-hours Δ8]
 #
-#   wall-clock-timer  WARN (advisory, issue #1252). A Clock.schedule*/schedulePeriodically call whose
-#                     time argument is a BAbsTime built in the same method (BAbsTime.make(...),
-#                     Clock.time(), Clock.nextTopOfMinute() or a local declared BAbsTime; for
-#                     schedulePeriodically the 5-argument absolute-start form) in a class that does
-#                     not override clockChanged. "Next 02:00" by hand is realigned after every clock
-#                     change and a trigger missed across a restart is lost without trace: wall-clock
-#                     work belongs to a TriggerSchedule (it keeps nextTrigger and fires triggerMissed);
-#                     if the timer stays, override clockChanged. types/logic.md § Fixed wall-clock
-#                     actions. [ev: code Clock.java:223,258] [ev: code BTriggerSchedule.java:274,524-527]
-#                     [ev: doc module-best-practices §7 rule T6] [ev: issue #1252]
+#   wall-clock-timer  WARN (advisory, issue #1252). A Clock.schedule/schedulePeriodically call whose time
+#                     argument is a BAbsTime from any source (built here: BAbsTime.make(...), Clock.time(),
+#                     Clock.nextTopOfMinute(); or a name the file declares BAbsTime: a local, a field, a
+#                     parameter; for schedulePeriodically the 5-argument absolute-start form) in a class with
+#                     no clockChanged that TOUCHES THE SAME TICKET FIELD (reads, assigns or cancels it): an
+#                     override that only logs does not clear the row; a call whose result is assigned to no
+#                     field is cleared by any override. One row per ticket field, at its first call. "Next
+#                     02:00" by hand is realigned after every clock change and a trigger missed across a restart
+#                     is lost without trace: wall-clock work belongs to a TriggerSchedule (it keeps nextTrigger
+#                     and fires triggerMissed); if the timer stays, override clockChanged. clockChanged is
+#                     called only for a step of 1 s or more, never for a daylight-saving change, and a periodic
+#                     absolute ticket adds its period to its stored target and is never recomputed from now.
+#                     types/logic.md § Fixed wall-clock actions. [ev: code Clock.java:223,258]
+#                     [ev: code BTriggerSchedule.java:274,524-527] [ev: code EngineManager.java:241-274,331-391]
+#                     [ev: code NClockTicket.java:90-108] [ev: code BRaiseLower.java:947-951,972]
+#                     [ev: doc module-best-practices §7 rule T6] [ev: corpus B1482 §1482.2, §1482.5] [ev: issue #1252]
 #
 #   tick-resolves-ord WARN (advisory, issue #1252; a JUDGEMENT CALL: the cost is certified, calling it a
 #                     smell is ours). A BOrd.make( or .resolve( inside the do<Action> handler of an
@@ -157,7 +167,24 @@
 #                     a resolve in started() are not read. [ev: doc devguide execution.txt:30,32,64-66]
 #                     [ev: doc module-best-practices §7 rule F1]
 #
-#   Waiver (both rows): a `// timer-ok: <reason>` comment line directly above the line of the call; a
+#   wall-clock-age-purge  WARN (advisory, a JUDGEMENT CALL: the evidence is one purge in a production module).
+#                     A subtraction of two wall-clock reads (System.currentTimeMillis(), Clock.millis(),
+#                     BAbsTime.now().getMillis(), or a name assigned from one; the other side a non-constant
+#                     name that holds a stored stamp) in the condition of an if whose branch removes
+#                     (remove(, removeIf(, clear(). An age taken from the wall clock jumps with a clock step: a
+#                     controller that boots with a wrong date and is then synchronized makes every stamp look old.
+#                     Keep a monotone count, purge on an operator action, or override clockChanged. A query window
+#                     (now - 86400000), a stamp that is only stored or formatted and a Clock.ticks() difference
+#                     give no row. [ev: doc Clock.html:337 "ticks are independent of changes to system time"]
+#                     [ev: corpus B1470 §1470.2] [ev: corpus B1482 §1482.5]
+#
+#   wall-elapsed      WARN (advisory, a JUDGEMENT CALL: only platform code backs it). The same subtraction when
+#                     it is stored in a variable named period, elapsed, duration, interval or age, or it (or the
+#                     variable that holds it) is compared with a number, in a class with no clockChanged override:
+#                     a step forward of 1 h gives one 3600 s period, a step back a negative one. Use Clock.ticks().
+#                     [ev: code BSlidingWindowDemandCalc.java:917-929] [ev: corpus B1482 §1482.5 row K5]
+#
+#   Waiver (all rows): a `// timer-ok: <reason>` comment line directly above the line of the call; a
 #   marker with no reason, one further up, one that trails code and a block comment do not waive it.
 #   The reason is the judgement: say why this timer stays absolute or why this tick must resolve.
 #

@@ -1060,7 +1060,7 @@ _wt_src() { # <name> <body lines of the class, after the ticket field>; the clas
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  wall-clock-timer  $BATS_TEST_TMPDIR/m-rt/src/BAbs.java:7  Clock.schedule is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged"* ]]
+  [[ "$output" == *"WARN  wall-clock-timer  $BATS_TEST_TMPDIR/m-rt/src/BAbs.java:7  Clock.schedule is armed to an absolute time and the class has no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged to cancel and re-arm it"* ]]
   _wt_src BAbs <<'JAVA'
   public void arm() { t = Clock.schedule(this, Clock.nextTopOfMinute(), nightly, null); }
   public void clockChanged(BRelTime shift) { if (t != null) t.cancel(); arm(); }
@@ -1111,4 +1111,65 @@ JAVA
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
   [[ "$output" != *"tick-resolves-ord"* ]]
+}
+
+# --- issue #1252 comments: the clockChanged that touches the ticket, wall-clock-age-purge and wall-elapsed (advisory WARN rows) ---
+
+@test "WC3: a clockChanged that only logs does not clear the row; one that touches the ticket field does" {
+  # Mutation: WC3 -- reading any clockChanged as realigning every ticket clears an override that only logs
+  _wt_src BAbs <<'JAVA'
+  public void arm(BAbsTime when) { t = Clock.schedule(this, when, once, null); }
+  public void clockChanged(BRelTime shift) { log.info("stepped"); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"BAbs.java:5  Clock.schedule is armed to an absolute time and the class has a clockChanged that does not touch ticket t:"* ]]
+  _wt_src BAbs <<'JAVA'
+  public void arm(BAbsTime when) { t = Clock.schedule(this, when, once, null); }
+  public void clockChanged(BRelTime shift) { if (t != null) t.cancel(); arm(BAbsTime.now()); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"wall-clock-timer"* ]]
+}
+
+@test "WE1: an age or an elapsed time taken from the wall clock WARNs; the ticks difference, a query window and a stored stamp do not" {
+  # Mutation: WE1 -- reading every subtraction WARNs a query window (now - 86400000) and a Clock.ticks() difference
+  _wt_src BAge <<'JAVA'
+  private long last;
+  public void purge() {
+    long now = System.currentTimeMillis();
+    if (now - stamp > maxAgeMs) latches.remove(k);
+    long from = now - 86400000;
+    rec.ts = Clock.millis();
+  }
+  public void pulse() {
+    long dt = Clock.millis() - last;
+    if (dt > 50000) { slow(); }
+    long gap = Clock.ticks() - lastTicks;
+    if (gap > 50000) { slow(); }
+  }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  wall-clock-age-purge  $BATS_TEST_TMPDIR/m-rt/src/BAge.java:8  an age taken from the wall clock (now - stamp) decides what to remove:"* ]]
+  [[ "$output" == *"WARN  wall-elapsed  $BATS_TEST_TMPDIR/m-rt/src/BAge.java:13  an elapsed time taken from the wall clock (Clock.millis() - last) jumps with a clock step; use Clock.ticks()"* ]]
+  [ "$(printf '%s\n' "$output" | grep -c 'wall-clock-age-purge\|wall-elapsed')" -eq 2 ]
+}
+
+@test "WE2: a class that overrides clockChanged, and a '// timer-ok: <reason>' line, give no wall-elapsed row" {
+  # Mutation: WE2 -- ignoring the clockChanged override or the waiver WARNs a class that handles a clock step
+  _wt_src BAge <<'JAVA'
+  public void clockChanged(BRelTime shift) { last = Clock.millis(); }
+  public void pulse() { long dt = Clock.millis() - last; if (dt > 50000) { slow(); } }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"wall-elapsed"* ]]
+  _wt_src BAge <<'JAVA'
+  public void pulse() {
+    // timer-ok: a display age of a log line, never a decision
+    long age = System.currentTimeMillis() - created;
+  }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"wall-elapsed"* ]]
 }

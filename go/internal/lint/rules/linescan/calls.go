@@ -105,3 +105,19 @@ func ArgRanges(toks []javasrc.Token, open int) [][2]int {
 	}
 	return out
 }
+
+// Render writes tokens back as source for a row: a space between two names, numbers or literals that touch, and around a binary
+// + or - (one that follows a name, a literal or a closing bracket).
+func Render(ts []javasrc.Token) string {
+	var b strings.Builder
+	for i, t := range ts {
+		binary := func(j int) bool {
+			return (ts[j].Text == "+" || ts[j].Text == "-") && j > 0 && (ts[j-1].Kind != javasrc.TokPunct || ts[j-1].Text == ")" || ts[j-1].Text == "]")
+		}
+		if i > 0 && (t.Kind != javasrc.TokPunct && ts[i-1].Kind != javasrc.TokPunct || binary(i) || binary(i-1)) {
+			b.WriteByte(' ')
+		}
+		b.WriteString(t.Text)
+	}
+	return b.String()
+}

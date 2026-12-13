@@ -3,9 +3,7 @@ wc
 -- want --
 exit 0
 PASS  timer-ticket  @DIR@/wc/BNightly.java:4  timer cancelled in stopped()
-WARN  wall-clock-timer  @DIR@/wc/BNightly.java:7  Clock.schedule is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
-WARN  wall-clock-timer  @DIR@/wc/BNightly.java:10  Clock.schedule is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
-WARN  wall-clock-timer  @DIR@/wc/BNightly.java:13  Clock.schedulePeriodically is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
+WARN  wall-clock-timer  @DIR@/wc/BNightly.java:7  Clock.schedule is armed to an absolute time and the class has no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged to cancel and re-arm it (it is not called for a daylight-saving change or a step under 1 s, and a periodic absolute ticket is not recomputed from now) (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
 -- wc/BNightly.java --
 package demo;
 import javax.baja.sys.*;
