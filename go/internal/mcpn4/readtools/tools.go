@@ -118,6 +118,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_no_audit_slots"] = t.NoAuditSlots
 	s.Handlers["n4_export_audit"] = t.ExportAudit
 	s.Handlers["n4_job_leftovers"] = t.JobLeftovers
+	s.Handlers["n4_heap_sample"] = t.HeapSample
 }
 
 func toolError(format string, a ...any) error {
