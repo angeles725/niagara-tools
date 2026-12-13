@@ -135,7 +135,7 @@ A missing mixin ≠ "unprotected"; it equals "no access". See `types/wb-widgets.
 
 `BComponent.invoke(action, arg, context)` enforces permission via `checkInvoke` on the caller's `context` (operator = bit 4 `operatorInvoke`; admin = bit 64 `adminInvoke`; a null context skips the check and is **system-privileged**).
 
-**`post()` is DIFFERENT:** `post(action, arg)` enqueues the dispatch asynchronously. The enqueued invocation runs with **NO RBAC enforcement** — the caller's `Context` is dropped entirely. The dispatched action executes as system-privileged regardless of who posted it.
+**The default `post()` is DIFFERENT:** `post(action, arg)` enqueues the dispatch asynchronously. The enqueued invocation runs with **NO RBAC enforcement** — the caller's `Context` is dropped entirely. The dispatched action executes as system-privileged regardless of who posted it, and writes **no audit record**, even for a logged-in user: the framework writes it only when the Context has a user (`com/tridium/sys/engine/EngineUtil.java:33-35`). A `post()` override that queues `new Invocation(this, action, arg, cx)` keeps the Context (`javax/baja/util/Invocation.java:24-26`): that run is permission-checked and audited. `toolbelt/lint-async-audit.sh` WARNs a visible `ASYNC` action whose class has no such override. `[ev: issue #1208]` `[ev: corpus B1477 §1477.2]`
 
 **Security rule:** check the caller's permission yourself **before** calling `post()` for any action that requires `OPERATOR` or `ADMIN` authority. Pattern:
 
@@ -147,7 +147,7 @@ user.checkInvoke(myComponent, myAction);  // throws PermissionException if denie
 post(myAction, arg, cx);  // safe to post after the check
 ```
 
-Never rely on the framework to enforce RBAC across the `post()` boundary. This complements §1.1 (null-Context write hazard): that rule covers `set()`/`invoke()` with explicit null; this rule covers `post()` which implicitly drops context on every call.
+Never rely on the framework to enforce RBAC across the `post()` boundary. This complements §1.1 (null-Context write hazard): that rule covers `set()`/`invoke()` with explicit null; this rule covers the default `post()`, which implicitly drops context on every call.
 
 **Gate:** `toolbelt/lint-post-permission.sh` FAILs a `post(` in a request, RPC or `do<Action>(…, Context)`
 handler with no `checkInvoke`/`checkWrite`/`getPermissionsFor`/`canInvoke`/`hasOperatorInvoke`/`hasAdminInvoke`

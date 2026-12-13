@@ -1,0 +1,61 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-async-audit  @DIR@/src/com/acme/BDefault.java:4  ASYNC action "start" is visible and the class has no post() override that queues new Invocation(this, action, arg, cx): on the default post() the queued run has a null Context, so no audit record is written, even for a logged-in user; keep the Context in a post() override, make the action synchronous, or write your own record through Sys.getAuditor() (types/actions.md § 2, types/security.md § 2.4)
+WARN  lint-async-audit  @DIR@/src/com/acme/BNoCx.java:4  ASYNC action "start" is visible and the class has no post() override that queues new Invocation(this, action, arg, cx): on the default post() the queued run has a null Context, so no audit record is written, even for a logged-in user; keep the Context in a post() override, make the action synchronous, or write your own record through Sys.getAuditor() (types/actions.md § 2, types/security.md § 2.4)
+WARN  lint-async-audit  @DIR@/src/com/acme/BSuper.java:4  ASYNC action "start" is visible and the class has no post() override that queues new Invocation(this, action, arg, cx): on the default post() the queued run has a null Context, so no audit record is written, even for a logged-in user; keep the Context in a post() override, make the action synchronous, or write your own record through Sys.getAuditor() (types/actions.md § 2, types/security.md § 2.4)
+WARN  lint-async-audit  @DIR@/src/com/acme/BTwo.java:4  ASYNC action "stop" is visible and the class has no post() override that queues new Invocation(this, action, arg, cx): on the default post() the queued run has a null Context, so no audit record is written, even for a logged-in user; keep the Context in a post() override, make the action synchronous, or write your own record through Sys.getAuditor() (types/actions.md § 2, types/security.md § 2.4)
+-- stderr --
+-- src/com/acme/BDefault.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC | Flags.OPERATOR)
+public class BDefault extends BComponent
+{
+  public void doStart() { go(); }
+}
+-- src/com/acme/BNoCx.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC)
+public class BNoCx extends BComponent
+{
+  public void doStart(Context cx) { go(); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    pool.execute(new Invocation(this, action, arg, null));
+    return null;
+  }
+}
+-- src/com/acme/BSuper.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC)
+public class BSuper extends BComponent
+{
+  public void doStart() { go(); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    return super.post(action, arg, cx);
+  }
+}
+-- src/com/acme/BTwo.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "stop", flags = Flags.ASYNC)
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN | Flags.ASYNC)
+public class BTwo extends BComponent
+{
+  public void doStop() { go(); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    Context other = cx;
+    pool.execute(new Invocation(this, action, arg, other));
+    return null;
+  }
+}

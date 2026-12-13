@@ -1,0 +1,24 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-no-audit-visible  @DIR@/src/com/acme/BWaive.java:5  NO_AUDIT on the visible action "ping" is waived: probe sent by the poll loop every second
+WARN  lint-no-audit-visible  @DIR@/src/com/acme/BWaive.java:6  NO_AUDIT on the property "scratch" is waived: scratch value, never operator data
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BWaive.java:8  NO_AUDIT on the visible action "bare": no invocation of it by a person is audited; the waiver has no reason: write // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BWaive.java:11  NO_AUDIT on the visible action "far": no invocation of it by a person is audited; add Flags.HIDDEN (an internal callback), drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+-- stderr --
+-- src/com/acme/BWaive.java --
+package com.acme;
+
+@NiagaraType
+// lint-no-audit-visible: waived probe sent by the poll loop every second
+@NiagaraAction(name = "ping", flags = Flags.OPERATOR | Flags.NO_AUDIT)
+@NiagaraProperty(name = "scratch", type = "int", defaultValue = "0", flags = Flags.NO_AUDIT) // lint-no-audit-visible: waived scratch value, never operator data
+// lint-no-audit-visible: waived
+@NiagaraAction(name = "bare", flags = Flags.NO_AUDIT)
+// lint-no-audit-visible: waived this is two lines up
+
+@NiagaraAction(name = "far", flags = Flags.NO_AUDIT)
+public class BWaive extends BComponent
+{
+}

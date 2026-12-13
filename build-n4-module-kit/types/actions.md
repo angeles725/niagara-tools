@@ -91,6 +91,14 @@ short periods".
   one (`Invocation.coalesce` returns the newcomer, `javax/baja/util/Invocation.java:49-50`).
 - **A queued ASYNC action runs with a null Context** (`EngineManager.java:306-310`: `doInvoke(…, entry.arg, null)`):
   never read `cx.getUser()` there; check permissions before posting (`types/security.md` § 2.4).
+- **An `ASYNC` action on the default `post()` is not audited, even for a logged-in user.** The queued run has a null
+  Context, and the framework writes the `Invoked` record only when the Context has a user
+  (`com/tridium/sys/engine/EngineUtil.java:33-35`); a `post()` override that queues
+  `new Invocation(this, action, arg, cx)` keeps the Context (`Invocation.run()` invokes with the Context it was
+  built with, `javax/baja/util/Invocation.java:24-26`), so that run is permission-checked and audited. A command that
+  must be traceable is synchronous, keeps the Context in `post()`, or its handler writes its own record.
+  `toolbelt/lint-async-audit.sh` WARNs a visible (not `HIDDEN`) `ASYNC` action in a class with no such `post()`
+  override. `[ev: issue #1208]` `[ev: corpus B1471 §1471.3.4]` `[ev: corpus B1477 §1477.2]`
 - **The sanctioned offload** for slow work is an `ASYNC` action whose `post()` override hands
   `new Invocation(this, action, arg, cx)` to the module's own executor or worker, which calls `invoke()` on it.
   **Never run a handler through `this::doX`, `new Thread(() -> doX(…))` or a pool task that calls `doX`:** that skips
@@ -168,8 +176,12 @@ modifications are only audited when the modification method is passed a non-null
    record. That is the reason to put it on a hidden internal callback that a person's call could still reach
    (`[INFER]`: it is what Tridium's own flags are for), not to "keep the trail clean" of timer ticks.
    `[ev: corpus B1477 §1477.6]`
-3. **On an action a person operates, the flag removes that person's record: do not set it there.** No lint checks
-   this yet (proposed as #1208).
+3. **On an action a person operates, the flag removes that person's record: do not set it there.**
+   `toolbelt/lint-no-audit-visible.sh` FAILs `Flags.NO_AUDIT` on an action without `Flags.HIDDEN` and on any
+   `@NiagaraProperty` that carries it (a write to a property is audited the same way); a
+   `// lint-no-audit-visible: waived <reason>` comment on the slot's line or the comment line above turns the row into
+   a WARN that prints the reason. Only the named flag is read, not a numeric flags value. `[ev: issue #1208]`
+   `[ev: corpus B1471 §1471.3.4]`
 
 Tridium's own code consistently sets `HIDDEN|NO_AUDIT|ASYNC` on internal callbacks (escalateAlarms, expire,
 retrieveResults). [ev: code `Flags.java` NO_AUDIT=0x800]

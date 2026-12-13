@@ -1,0 +1,32 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BTimer.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN | Flags.ASYNC | Flags.NO_AUDIT)
+@NiagaraAction(name = "expire", flags = HIDDEN | NO_AUDIT)
+@NiagaraAction(name = "reset", flags = Flags.OPERATOR | Flags.CONFIRM_REQUIRED)
+@NiagaraAction(name = "plain")
+@NiagaraProperty(name = "limit", type = "int", defaultValue = "5", flags = Flags.SUMMARY)
+@NiagaraProperty(name = "other", type = "int", defaultValue = "5")
+public class BTimer extends BComponent
+{
+  // @NiagaraAction(name = "x", flags = Flags.NO_AUDIT)
+  String s = "@NiagaraProperty(name = \"y\", flags = Flags.NO_AUDIT)";
+  public static final Action a = newAction(Flags.HIDDEN | Flags.NO_AUDIT);
+  public static final Action b = newAction(Flags.OPERATOR, BString.make("NO_AUDIT"));
+  public static final Property p = newProperty(Flags.SUMMARY, 1);
+}
+-- src/com/acme/BNumeric.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "reset", flags = 2048)
+public class BNumeric extends BComponent
+{
+}
