@@ -1,0 +1,7 @@
+### Added — mcp-n4 `n4_spy_page`: `kind` on each link, `allow_costly`, and a note on the action layout of the station version (#1277)
+
+- Each entry of `links` gets `kind`: `costly` for the pages that cost the station (`sysManagers/engineManager/hogs`, `platform diagnostics/*`, `localHistory/<name>`, `console/*`, `niagaraNetwork/stations/<s>/pointsClient` and `pointsServer`), `page` for the rest. The census is data in `go/internal/mcpn4/spy/costly.go`, each row with its reason and the code line (block 1484 §1484.7); a folder page is not in it (its size is inferred).
+- A call whose path is a costly page needs the new argument `allow_costly: true`. Without it the reply is `status: not_fetched` with `kind`, `reason` and the path, and the station gets no request. `n4_station_health` and `n4_station_runtime` read their own pages and are not gated.
+- The reply carries `note` on the layout: 4.14 (links refused and listed in `links_refused`, `actions` empty), 4.15 (forms in `actions`), or `version not known`. The version is the one `n4_connect` holds; no request is added.
+- README: `max_rows` and `max_bytes` cut the reply and do not bound the station's work; the table of costly pages; "measured on 4.15" replaced by a sentence naming both layouts. Skill and the tools/list golden describe it.
+- Not verified on a station (the lab station is down): the byte size and time of one `hogs` read on 4.14.0.162 (the issue asks for one measure as an example), and the 4.15 forms layout (by bytecode only).

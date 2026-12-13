@@ -35,7 +35,7 @@ func TestSpyPageListsChildPagesAsRelativePathsThatCanBeReadNext(t *testing.T) {
 	r, sv := shxSpyRig(t)
 	out := r.Srv.OK("n4_spy_page", nil)
 	links := objects(out["links"])
-	if out["title"] != "Index" || len(links) != 19 || !reflect.DeepEqual(links[5], map[string]any{"name": "util", "path": "util"}) {
+	if out["title"] != "Index" || len(links) != 19 || !reflect.DeepEqual(links[5], map[string]any{"name": "util", "path": "util", "kind": "page"}) {
 		t.Fatalf("title %v, links %v", out["title"], out["links"])
 	}
 	child := r.Srv.OK("n4_spy_page", Args{"path": links[5]["path"]})
@@ -170,7 +170,7 @@ func TestSpyPageDoesNotReturnTheTokenedLinksOfA414PageAndNamesThemRefused(t *tes
 	shxServeSpy(sv, "util", boxstation.SpyPage{Body: spy414Util(t)})
 	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
 	if res.Structured["status"] != "ok" || !reflect.DeepEqual(res.Structured["links"],
-		[]any{map[string]any{"name": "JMX Info", "path": "util/JMX Info"}}) {
+		[]any{map[string]any{"name": "JMX Info", "path": "util/JMX Info", "kind": "page"}}) {
 		t.Fatalf("out = %v", res.Structured)
 	}
 	wantRefused := []any{map[string]any{"path": "util/gc", "rule": "tokened_link"},
@@ -211,7 +211,7 @@ func TestSpyPageStillReadsPagesThatOnlyLookLikeActions(t *testing.T) {
 	r, sv := shxSpyRig(t)
 	for _, path := range []string{"nav/localhost/station/Reset", "sysManagers/engineManager/hogs", "sysManagers/engineManager"} {
 		shxServeSpy(sv, path, boxstation.SpyPage{Body: shxSpyFixture(t, "metrics.html")})
-		if out := r.Srv.OK("n4_spy_page", Args{"path": path}); out["status"] != "ok" || out["path"] != path {
+		if out := r.Srv.OK("n4_spy_page", Args{"path": path, "allow_costly": true}); out["status"] != "ok" || out["path"] != path {
 			t.Errorf("%s: out = %v", path, out)
 		}
 	}
