@@ -3,6 +3,7 @@
 # types/frontend-standard.md): open-view refresh, chart buckets, override durations, masking, technician view,
 # lost session, write baseline. Each test names the issue it pins. A pin reads a section by its heading.
 
+# shellcheck disable=SC2016  # the backticks in the pinned phrases are the literal card text
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   CARD="$KIT/types/dashboard.md"
