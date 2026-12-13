@@ -134,3 +134,90 @@ teardown() { rm -rf "$TMPDIR_T"; }
   [[ "$output" == *"B.java:10  null-Context write"* ]]
   [[ "$output" == *"S.java:4  null-Context write"* ]]
 }
+
+# --- issue #1263: writes that carry no Context at all (do<Action> with no Context, request handler, thread body) ---
+
+_nc() { mkdir -p "$TMPDIR_T/M/src"; cat > "$TMPDIR_T/M/src/$1.java"; }
+
+@test "NCW-nc1: add, remove and a generated setter in a do<Action> with no Context WARN; with a Context they are clean" {
+  _nc A <<'JAVA'
+public class A extends BComponent {
+  public void doSync() {
+    parent.add("n", new BFolder());
+    parent.remove(slot);
+    comp.setX(1);
+  }
+  public void doOk(Context cx) {
+    parent.add("n", new BFolder(), Flags.NONE, null, cx);
+    comp.setX(1);
+  }
+}
+JAVA
+  run "$L" "$TMPDIR_T/M/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"A.java:3  no-Context write in doSync(), a do<Action> with no Context parameter: parent.add(\"n\", new BFolder());"* ]]
+  [[ "$output" == *"A.java:4  no-Context write in doSync(), a do<Action> with no Context parameter: parent.remove(slot);"* ]]
+  [[ "$output" == *"A.java:5  no-Context write in doSync(), a do<Action> with no Context parameter: comp.setX(1);"* ]]
+  [ "$(printf '%s\n' "$output" | grep -c WARN)" -eq 3 ]
+  run "$L" --strict "$TMPDIR_T/M/src"
+  [ "$status" -eq 1 ]
+}
+
+@test "NCW-nc2: a collection, a servlet response and an atomic are no component" {
+  _nc A <<'JAVA'
+public class A extends BComponent {
+  private final List<String> names = new ArrayList<>();
+  private AtomicBoolean running;
+  public void doSync(HttpServletResponse resp) {
+    names.add(0, "a");
+    names.remove(x);
+    running.set(true);
+    resp.setStatus(200);
+  }
+}
+JAVA
+  run "$L" --strict "$TMPDIR_T/M/src"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "NCW-nc3: a task given to an executor or a thread WARNs; a forEach lambda and a task with a Context do not" {
+  _nc A <<'JAVA'
+public class A extends BComponent {
+  void kick(Context cx) {
+    executor.submit(() -> comp.setX(1));
+    executor.execute(() -> comp.set(p, v, cx));
+    list.forEach(o -> comp.setX(1));
+    new Thread(new Runnable() {
+      public void run() { comp.invoke(act, arg); }
+    }).start();
+  }
+}
+JAVA
+  run "$L" "$TMPDIR_T/M/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"A.java:3  no-Context write in a task given to submit(): "* ]]
+  [[ "$output" == *"A.java:7  no-Context write in run(), a thread body: "* ]]
+  [ "$(printf '%s\n' "$output" | grep -c WARN)" -eq 2 ]
+}
+
+@test "NCW-nc4: this, an own child and a '// null-context-ok: <reason>' line are no row; a bare marker is" {
+  _nc A <<'JAVA'
+public class A extends BComponent {
+  public void doSeed() {
+    this.add("n", new BFolder());
+    setX(1);
+    BComponent child = (BComponent) get("a");
+    child.setZ(3);
+    // null-context-ok: a one-time import by the operator, audited by the caller
+    comp.setY(2);
+    // null-context-ok:
+    comp.setW(4);
+  }
+}
+JAVA
+  run "$L" "$TMPDIR_T/M/src"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c WARN)" -eq 1 ]
+  [[ "$output" == *"A.java:10  no-Context write in doSeed(), a do<Action> with no Context parameter: comp.setW(4);"* ]]
+}

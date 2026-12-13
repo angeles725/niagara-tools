@@ -42,6 +42,17 @@ a job's changes are audited only where its code passes `cx` on. Write `other.set
 Context (one method body: a helper that writes is not seen, and naming `cx` anywhere clears the row; the literal-null
 case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`
 
+**A write with no Context at all is the same hazard in three more places.** `add(name, value)` and `remove(property)` have no
+Context overload that a handler can skip, a generated one-argument setter passes null, and the body of a thread, an executor
+task or a worker has no caller to take a Context from. `toolbelt/lint-null-context-write.sh` WARNs, on a component other than
+`this`, an `add(` with two or three arguments, a `remove(` with one and a generated setter `setX(v)` inside a `do<Action>` that
+has no Context parameter, a request handler (a `WebOp` or servlet request parameter, `doGet`, `doPost`) and a thread body (a
+`run()`, or a lambda or anonymous class given to `new Thread(` or an executor); in a thread body it also WARNs `set`, `setInt`,
+... and `invoke` with no Context argument. A component seeding itself (`this`, an own child) is no row; a Context captured from
+the caller and passed on is no row; `// null-context-ok: <reason>` on the line above silences one. The platform checks the
+permission and writes the audit record only when the Context has a user. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:159-173,213-215`
+(`set`, `add`, `remove`, `invoke` check permissions with a non-null Context and user; changes are audited only then). `[ev: issue #1263]`
+
 ### 1.2 oBIX PUT attribution gap (known limitation)
 
 Writes arriving via oBIX PUT go through a shared machine-level login user (not the
@@ -632,7 +643,8 @@ Do not reproduce them.
 
 **Shipped lint checks** (advisory WARN rows in `report-module.sh`; not in `verify-module.sh`):
 - `toolbelt/lint-null-context-write.sh` — flags `set(slot, val, null)` / `invoke(action, val, null)` with a null
-  `Context` (a framework-internal seed write is no row).
+  `Context` (a framework-internal seed write is no row), and `add(` / `remove(` / a generated setter with no Context in a
+  `do<Action>` with no Context parameter, a request handler or a thread body (§ 1.1).
 - `toolbelt/lint-bql-string-concat.sh` — flags `BqlQuery.make(...)` or a `bql:` ORD built with a `+` operand.
 - `toolbelt/lint-arbitrary-ord.sh` — flags `BOrd.make(x)` where `x` is a variable (FP-prone, so WARN only); waive a
   reviewed call with a reason marker.
