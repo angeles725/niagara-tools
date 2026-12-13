@@ -10,7 +10,7 @@ import (
 // n4_global_discover: one table of the whole station, every driver: networks, devices (with an
 // address per driver) and the points of each device, from the queries n4_station_health reads plus
 // the address columns. mode inventory (the default) is read-only and puts no traffic on a field
-// network; mode discover is the write tool n4_global_discover_run (#1201).
+// network; mode discover is the write tool n4_global_discover_run (#1201), refused here.
 
 const globalDiscoverBase = "station:|slot:/Drivers"
 

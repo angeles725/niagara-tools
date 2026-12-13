@@ -137,7 +137,7 @@ func TestGlobalDiscoverReadsOnlyAndRefusesAnUnavailableMode(t *testing.T) {
 			t.Errorf("request %q is not a read", q)
 		}
 	}
-	if msg := r.Srv.Err("n4_global_discover", Args{"mode": "discover"}); !strings.Contains(msg, "#1201") {
+	if msg := r.Srv.Err("n4_global_discover", Args{"mode": "discover"}); !strings.Contains(msg, "n4_global_discover_run") {
 		t.Errorf("mode discover: %q", msg)
 	}
 }
