@@ -354,6 +354,14 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
 - **STRIP gotcha — null/fault source holds last-good target, does NOT surface fault:** a `Status → plain` converter (e.g. `BStatusNumeric → double`) on a heterogeneous link fires inside `propagate`. When the source status is `null`, the STRIP converter returns the **unchanged target value** (last-known-good) — NOT null and NOT NaN (`converters-rt` vineflower 4.14.0.162 `BStatusNumericToBoolean.java:49`); a faulted, down or stale source still has its value converted and its status bits dropped. The fault is silently absorbed at the conversion seam; the target slot never sees an invalid status. This is architecturally correct (preserves last-known-good across a type seam) but violates the "degrade honestly" rule if the author expects fault to propagate. **Rule:** always check `BStatus.isValid()` on the SOURCE side of a cross-type link before trusting the target value; do not assume a faulted source drives the target to null/fault. `[ev: corpus B871 §871.4]`
 - **Enum → double bridge is ordinal-only (lossy):** an enum→double converter returns the enum's ordinal. The semantic tag is lost; a round-trip through a `double` destroys enum identity. `[ev: corpus B871 §871.2-3, B928]`
 - **`BConversionLink` stale-converter rule — delete and re-create the link after retyping a source slot:** the converter is persisted at link-creation and chosen ONCE by the `@Adapter(from, to)` registry; when the source slot's type later changes, `propagate()` applies the OLD converter with no try/catch — the result is either a SEVERE-abort (throwing converter) or a silently wrong value (coercing converter). The framework does NOT re-select the converter on retype. Fix: after retyping the source, delete the link and create a new one so the registry picks the correct converter. `[ev: retro module-hardening-failure-modes-deltas Δ8]`
+- **`bog-audit.sh` reads a saved station file for the STRIP pattern** `[ev: issue #1271]`: CHECK25 WARNs a conversion link
+  whose converter is `Status<Numeric|Boolean|Enum>To<plain>` into a writable's `in<N>` or into a component that feeds a
+  writable (a plain status-to-status link and a strip link into a display slot are clean); CHECK26 WARNs a link from a
+  point or proxy point into a kitControl math, logic or switch object that saves no `propagateFlags`, since the default
+  mask lets a faulted, down or stale input give an ok output. Both rows say "status bits are dropped here: set
+  `propagateFlags` or keep the status type end to end". The converter returns the unchanged target for a null source
+  (`BStatusNumericToBoolean.java:49`, 4.14.0.162, read again for this check). `[ev: corpus B1468 §1468.2]`
+  `[ev: corpus B1468 §1468.3]` `[ev: code BStatusNumericToBoolean.java:49]`
 
 ### Dangling link silent degradation `[ev: retro module-hardening-failure-modes-deltas Δ6]`
 

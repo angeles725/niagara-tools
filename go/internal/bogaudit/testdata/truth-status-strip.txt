@@ -1,0 +1,57 @@
+-- args --
+@DIR@/f1/s.bog
+--module
+MyModule
+-- want --
+exit 0
+CHECK1  PASS  MyModule  components=3
+CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK25  WARN  Calc  link Pan_1.out -> x through StatusNumericToDouble: status bits are dropped here: set propagateFlags or keep the status type end to end
+CHECK25  WARN  Writables/ro1  link Pan_1.out -> in10 through StatusNumericToBoolean: status bits are dropped here: set propagateFlags or keep the status type end to end
+CHECK26  WARN  Logic/add1  link Logic/pt1.out -> inA into kitControl Add with propagateFlags at its default: status bits are dropped here: set propagateFlags or keep the status type end to end
+# bog-audit: parse time 0.003s
+-- stderr --
+-- f1/s.bog (zip) --
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'><p n="out" t="b:StatusNumeric" v="0"/></p>
+ <p n='Calc' h='k1' t='OWN:Calc'>
+  <p n='L1' t='b:ConversionLink'><p n="sourceOrd" t="b:Ord" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="x"/><p n="converter" m="conv=converters" t="conv:StatusNumericToDouble"/></p>
+  <p n="x" t="b:double" v="0"/>
+  <p n="out" t="b:StatusNumeric" v="0"/>
+ </p>
+ <p n='Tile' h='t1' t='OWN:Tile'>
+  <p n='L2' t='b:ConversionLink'><p n="sourceOrd" t="b:Ord" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="valueText"/><p n="converter" m="conv=converters" t="conv:StatusNumericToDouble"/></p>
+ </p>
+ <p n='Writables' h='w0' m='c=control' t='b:Folder'>
+  <p n='ro1' h='r1' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='L3' t='b:ConversionLink'><p n="sourceOrd" t="b:Ord" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/><p n="converter" m="conv=converters" t="conv:StatusNumericToBoolean"/></p>
+  </p>
+  <p n='ro2' h='r2' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='L4' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro3' h='r3' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='L5' t='b:Link'><p n="sourceOrd" v="h:k1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
+  </p>
+  <p n='ro4' h='r4' t='c:BooleanWritable'><p n='fallback' t='b:StatusBoolean'><p n="value" v="false"/></p>
+   <p n='L6' t='b:ConversionLink'><p n="sourceOrd" t="b:Ord" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in9"/><p n="converter" m="conv=converters" t="conv:EnumToStatusBoolean"/></p>
+  </p>
+ </p>
+ <p n='Logic' h='l0' m='kc=kitControl' t='b:Folder'>
+  <p n='pt1' h='q1' m='nm=niagaraDriver' t='nm:NumericPoint'><p n="out" t="b:StatusNumeric" v="0"/></p>
+  <p n='add1' h='a1' t='kc:Add'>
+   <p n='L7' t='b:Link'><p n="sourceOrd" v="h:q1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="inA"/></p>
+  </p>
+  <p n='add2' h='a2' t='kc:Add'>
+   <p n="propagateFlags" t="b:Status" v="0"/>
+   <p n='L8' t='b:Link'><p n="sourceOrd" v="h:q1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="inA"/></p>
+  </p>
+  <p n='add3' h='a3' t='kc:Add'>
+   <p n='L9' t='b:Link'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="inA"/></p>
+  </p>
+ </p>
+</bajaObjectGraph>

@@ -32,6 +32,7 @@ type link struct {
 	container            string
 	hasContainer         bool
 	srcH, srcSlot, tgtSl string
+	conv                 string // a ConversionLink's converter, as its simple type ("StatusNumericToDouble")
 }
 
 // graph is what the scan of the bog builds: components by handle (dict order), the count of each handle
@@ -138,6 +139,9 @@ func (b *builder) start(e xmlsrc.Element) {
 		}
 	}
 	parent := b.top()
+	if b.inLink && n == "converter" && t != "" {
+		b.cur.conv = t[strings.LastIndexByte(t, ':')+1:]
+	}
 	switch {
 	case b.inLink:
 		switch {

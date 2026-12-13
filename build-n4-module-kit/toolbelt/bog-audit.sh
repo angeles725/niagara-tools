@@ -37,6 +37,14 @@
 #                                           defaultPolicy) has writeOnStart false: the image restarts at 0 and is sent whole (gap B1481-G2).
 #           CHECK24 saved-down        INFO  component saved with health.down true: the up write, not the start write, applies after a restart (gap B1481-G4).
 #                                           [ev: issue #1250] [ev: corpus B1481 §1481.2] [ev: corpus B1481 §1481.7] [ev: code BBooleanWritable.java:1229]
+#   CHECK25-26 status strip (issue #1271; WARN, file only, never fail the run). A link from a status value to a plain number or boolean runs a converter
+#           that tests only for null: a down, stale, disabled or faulted source delivers its last value as if it were good and its status bits do not reach
+#           the target. CHECK25 status-strip-link: a ConversionLink whose converter is Status<Numeric|Boolean|Enum>To<plain> (not ...ToStatus<X>) into a
+#           writable's in<N> or into a component that feeds a writable. A plain b:Link (PROPAGATE) and a strip link into a display slot are clean.
+#           CHECK26 propagate-flags-default: a link from a point or proxy point (a type ending Point or Writable) into a kitControl math, logic or switch
+#           object that saves no propagateFlags (a slot absent from the file is at its default). Row: link, source, target, "status bits are dropped here:
+#           set propagateFlags or keep the status type end to end". Limits: converter and type names only; a link into a command action is not read.
+#           [ev: issue #1271] [ev: corpus B1468 §1468.2] [ev: corpus B1468 §1468.3] [ev: code BStatusNumericToBoolean.java:49]
 #
 # Checks that need --source-dir (emits SKIP rows without it):
 #   CHECK2  action-flag-drift      WARN  (--strict -> FAIL)
