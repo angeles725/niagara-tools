@@ -18,12 +18,13 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
-const usage = "usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--strict]\n"
+const usage = "usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--controller] [--strict]\n"
 
 type options struct {
 	bog, srcDir string
 	modules     []string
 	strict      bool
+	controller  bool // the station runs on a controller: its history capacity is flash (CHECK21)
 }
 
 // parseArgs is the bash argument loop: a value option takes the next argument whatever it is.
@@ -43,6 +44,8 @@ func parseArgs(args []string) (options, bool) {
 			}
 		case a == "--strict":
 			o.strict = true
+		case a == "--controller":
+			o.controller = true
 		case strings.HasPrefix(a, "--") || o.bog != "":
 			return o, false
 		default:
@@ -67,7 +70,7 @@ func Main(args []string, s cli.Stdio) int {
 	if doc == nil {
 		return code
 	}
-	a := &audit{out: s.Out, g: build(doc), own: map[string]bool{}, strict: o.strict}
+	a := &audit{out: s.Out, g: build(doc), own: map[string]bool{}, strict: o.strict, controller: o.controller}
 	for _, w := range doc.Warnings() { // read as Niagara reads it, never silently
 		a.emit("XML", "WARN", fmt.Sprintf("%s:%d:%d", w.Path, w.Line, w.Col), w.Msg)
 	}
@@ -150,12 +153,13 @@ func isZip(path string) bool {
 
 // audit runs the checks over one graph and prints their rows.
 type audit struct {
-	out    io.Writer
-	g      *graph
-	src    *sources // nil without --source-dir
-	own    map[string]bool
-	strict bool
-	failed bool
+	out        io.Writer
+	g          *graph
+	src        *sources // nil without --source-dir
+	own        map[string]bool
+	strict     bool
+	controller bool
+	failed     bool
 }
 
 func (a *audit) emit(check, status, path, detail string) {
@@ -202,13 +206,4 @@ func (a *audit) byPath() []*comp {
 	}
 	sort.SliceStable(cs, func(i, j int) bool { return cs[i].path < cs[j].path })
 	return cs
-}
-
-// isOff is Python's `v.lower() in (”, 'false', '0', 'null')`.
-func isOff(v string) bool {
-	switch strings.ToLower(v) {
-	case "", "false", "0", "null":
-		return true
-	}
-	return false
 }

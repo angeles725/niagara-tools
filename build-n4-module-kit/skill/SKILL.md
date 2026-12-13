@@ -199,7 +199,8 @@ shard (opus) before writing; these are high blast-radius changes that need archi
 `[ev: ORCHESTRATION.md §2; live read of the agent definitions model: frontmatter, 2026-10-24]` **HARD gate for a new
 control state machine or a new facet/unit:** produce the design-shard checklist of `$KIT/ORCHESTRATION.md` §3.b in the
 feature doc (states + guards, invalid-sensor behavior, min-on/min-off interplay, config bounds, boot-critical
-expressions, automatic-action latch) — or record `Design shard: waived (<reason>)`; a silent skip fails the step.
+expressions, automatic-action latch, history/alarm volume of an extension added per instance) — or record
+`Design shard: waived (<reason>)`; a silent skip fails the step.
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 1d. Behavior questions (interaction format): ask with the native multiple-choice question UI when it is available — at
 most 4 related questions per round, each with 2-4 options, the recommended one first and labeled "(Recomendado)" (or the
@@ -323,7 +324,7 @@ by hand after `ps -p <pid>` (`BUILD-LOOP.md` § 6). `[ev: retro build-kit-bench-
 
 ## Steps no tool checks (the reviewer does)
 
-Nine steps of this skill are judged by the reviewer, not by a gate: nothing under `toolbelt/`, `scripts/` or `go/`
+Eleven steps of this skill are judged by the reviewer, not by a gate: nothing under `toolbelt/`, `scripts/` or `go/`
 reads the feature document, the console of a session, or the operator's backup. Each is marked here as UNCHECKED so
 a green gate is never read as proof of it (checked 2026-11-23 by searching those trees for each step's wording;
 the 2026-11-15 audit listed them). `[ev: retro doc-coverage-audit Δ21]` Three of them (the tier line, the Behavior
@@ -335,6 +336,7 @@ forwards it (issue #1145).
 |---|---|---|
 | Behavior decisions table, every unstated behavior answered before the first write | Hard Rules, `BUILD-LOOP.md` § 1 | ADVISORY row of `report-module.sh --feature-doc` if heading or content is missing; the reviewer reads the answers |
 | Design-shard checklist, or its waiver with a reason | step 1c, `ORCHESTRATION.md` § 3.b | UNCHECKED: the reviewer reads the design shard or the waiver |
+| History and alarm volume of an extension added per instance: count x capacity x interval, flash bytes, history limit, tolerance of each COV history | step 1c, `ORCHESTRATION.md` § 3.b item 17 | UNCHECKED: the reviewer reads the arithmetic; `bog-audit.sh` CHECK21 lists a COV tolerance 0 and, with `--controller`, an unlimited capacity |
 | `## Checks skipped` section for every check not run | `BUILD-LOOP.md` § 5, `METHODOLOGY.md` | ADVISORY row of `report-module.sh --feature-doc` if the heading is missing; a SKIPped floor check reads INCOMPLETE |
 | Priority tier P0-P3 recorded before the first write | Hard Rules, `BUILD-LOOP.md` § 0.c | ADVISORY row of `report-module.sh --feature-doc` if no tier line is found; the reviewer reads a P0 commit body |
 | Preview before compiling (UI types) | Hard Rules, step 3 | UNCHECKED: `dashboard-preview` is an external tool, no gate runs it |
@@ -409,10 +411,11 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   integration; exit 0 CLEAN / 1 FAILs / 3 env; run last in step 5 before hand-off) [ev: retro campaign7-report-module]
   [ev: retro campaign8-report-integration], `$KIT/toolbelt/rc-scan.sh` (browser-resource lint over rc/ assets; exit 0
   clean / 1 any FAIL / 3 usage; run before hand-off on any -ux profile with rc/) [ev: retro campaign8-rc-scan],
-  `$KIT/toolbelt/bog-audit.sh` (station config.bog auditor; CHECK1-CHECK12; exit 0 clean / 1 any FAIL / 3 usage, not a
+  `$KIT/toolbelt/bog-audit.sh` (station config.bog auditor; CHECK1-CHECK21; exit 0 clean / 1 any FAIL / 3 usage, not a
   file, no file.xml in a zip, a malformed bog or no component of the named modules; a Go command since round 10, no
-  python3; add --source-dir for source-coupled checks CHECK2-7; proxy-link-safety CHECK11 is FAIL)
-  [ev: retro campaign8-bog-audit], `$KIT/toolbelt/station-snapshot.sh` (audit-surface snapshot: copies config.bog +
+  python3; add --source-dir for source-coupled checks CHECK2-7; proxy-link-safety CHECK11 is FAIL; history-volume
+  CHECK21 is WARN, and `--controller` adds the unlimited-capacity rows) [ev: retro campaign8-bog-audit],
+  `$KIT/toolbelt/station-snapshot.sh` (audit-surface snapshot: copies config.bog +
   console*.txt, writes manifest.json with sha256; exit 0 ok / 1 copy fail / 3 usage; run before/after deploy; source
   never written) [ev: retro campaign8-station-snapshot], `$KIT/toolbelt/lint-servlet.sh` (BWebServlet security lint:
   auth gate, input-400, unbounded-set, cache-nofinger, log-in-handler, csrf-xrw-only; exit 0 clean or WARN-only / 1 any

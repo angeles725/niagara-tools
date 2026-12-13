@@ -62,6 +62,15 @@ not boot: `types/distribution.md` § 10; File Transfer Client is not an install 
 - On a controller the file system writes alarm and history data straight to flash, to free RAM
   (`G/ConfiguringMemoryToImprovePerforman-2993BF3C.txt:21` "The file system writes the alarm and history"). `[INFER]` flash has finite write endurance: keep
   history intervals and alarm rates at what the site needs; never log a fast-changing value COV without a tolerance.
+- **A history or alarm extension added per instance multiplies its cost by the instance count** `[ev: issue #1211]`: the
+  flash bytes of a numeric history are `1664 + ceil(capacity / 340) x 4096` (the default of 500 records takes 9 856
+  bytes, 8 640 records take 108 160), and Tridium's recommended JACE-9000 limit is 10 000 histories of 8 640 records
+  (about 1 GiB of the 7.28 GiB eMMC) `[ev: corpus B1463 §1463.3]`. Each history also counts against the licence's
+  history limit, and the Audit and Log histories are among them. A numeric COV history has `changeTolerance` 0 by
+  default, so every change is a record (`BNumericCovHistoryExt.java:99`); a history defaults to 500 records, roll, 15
+  min `[ev: code BNumericCovHistoryExt.java:99]` `[ev: corpus B1474 §1474.4]`. State count x capacity x interval and a
+  tolerance in the design (`ORCHESTRATION.md` § 3.b item 17); `bog-audit.sh` CHECK21 lists a numeric COV history at
+  tolerance 0 and, with `--controller`, an unlimited capacity in a saved station file.
 - A Supervisor's station heap is `-Xmx` in `station.java.options` of Daemon Home `etc/nre.properties` — one key for
   every daemon-started station (corpus B1284 §1284.2.1) — **unless the licence carries a heap limit.** On a host that
   is not a controller the daemon reads the `globalCapacity` feature at every station launch; when `heap.limit` is

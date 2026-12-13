@@ -108,6 +108,12 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
     Station Started (40 s or more on NRIO), so a module that needs a defined output earlier relies on the device
     (`types/logic-authoring.md` § Output across restart, from code reading). No lint checks this yet.
     `[ev: corpus B1481 §1481.8]` `[ev: issue #1248]`
+17. For a module or template that adds a history or alarm extension per instance: the design declares count x capacity x
+    interval, the flash bytes (a numeric history takes `1664 + ceil(capacity / 340) x 4096`), the effect on the
+    licence's `history.limit` (Audit and Log histories count too) and a tolerance for every numeric COV history (the
+    default 0 records every change). The reviewer reads the arithmetic; `bog-audit.sh` CHECK21 lists a numeric COV
+    history at tolerance 0 and, with `--controller`, an unlimited capacity in a saved station file. `types/platform.md`
+    has the formula and the vendor limit. `[ev: corpus B1463 §1463.3]` `[ev: corpus B1474 §1474.7]` `[ev: issue #1211]`
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 
 ### 3.c Writer prompt template — fixed clauses

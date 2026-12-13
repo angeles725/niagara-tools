@@ -7,7 +7,7 @@
 #
 # Usage:
 #   bog-audit.sh <config.bog|file.xml> --module <MOD> [--module <MOD>]...
-#                [--source-dir <DIR>] [--strict]
+#                [--source-dir <DIR>] [--controller] [--strict]
 #
 # Row format: <CHECK_ID>  PASS|FAIL|WARN|SKIP  <component-path>  <detail>
 # Exits:      0 clean · 1 any FAIL · 3 usage, not a file, no file.xml in a zip, a malformed bog
@@ -25,6 +25,10 @@
 #   CHECK20 numeric-to-bool-direct FAIL  Mode/Command/Cmd slot -> BOrLogic/BAndLogic/BNotLogic, no Equal() intermediate
 #           Limitation: name heuristic only — type reflection not available from bog XML.
 #                       False negative when the numeric source slot does not carry Mode/Command/Cmd in its name.
+#   CHECK21 history-volume         WARN  numeric COV history with changeTolerance 0 (the default: every change is a record); with
+#                                        --controller (the station runs on a controller) also a history of unlimited capacity ("0:<max>").
+#                                        A slot absent from the file is read as its code default. Reads the file only. [ev: issue #1211]
+#                                        [ev: code BNumericCovHistoryExt.java:99] [ev: corpus B1463 §1463.3] [ev: corpus B1474 §1474.4]
 #
 # Checks that need --source-dir (emits SKIP rows without it):
 #   CHECK2  action-flag-drift      WARN  (--strict -> FAIL)

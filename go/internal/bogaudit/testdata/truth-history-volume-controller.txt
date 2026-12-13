@@ -1,0 +1,39 @@
+-- args --
+@DIR@/f1/h.bog
+--module
+MyModule
+--controller
+-- want --
+exit 0
+CHECK1  PASS  MyModule  components=1
+CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK21  WARN  covZero  numeric COV history with changeTolerance 0 (every change is a record): set a tolerance
+CHECK21  WARN  covDefault  numeric COV history with changeTolerance 0 (every change is a record): set a tolerance
+CHECK21  WARN  intervalUnlimited  history with unlimited capacity (capacity 0:0) on a controller: nothing caps it before the flash does, set a record count
+# bog-audit: parse time 0.003s
+-- stderr --
+-- f1/h.bog (zip) --
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'/>
+ <p n='covZero' h='h1' m='history=history' t='history:NumericCovHistoryExt'>
+  <p n="changeTolerance" t="b:double" v="0.0"/>
+  <p n="historyConfig" t="history:HistoryConfig">
+   <p n="capacity" t="history:Capacity" v="1:500"/>
+  </p>
+ </p>
+ <p n='covHalf' h='h2' t='history:NumericCovHistoryExt'>
+  <p n="changeTolerance" t="b:double" v="0.5"/>
+ </p>
+ <p n='covDefault' h='h3' t='history:NumericCovHistoryExt'/>
+ <p n='intervalUnlimited' h='h4' t='history:NumericIntervalHistoryExt'>
+  <p n="historyConfig" t="history:HistoryConfig">
+   <p n="capacity" t="history:Capacity" v="0:0"/>
+  </p>
+ </p>
+ <p n='booleanCov' h='h5' t='history:BooleanCovHistoryExt'/>
+</bajaObjectGraph>

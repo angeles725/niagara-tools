@@ -3,7 +3,7 @@
 -- want --
 exit 3
 -- stderr --
-usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--strict]
+usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--controller] [--strict]
 -- f1/base.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
