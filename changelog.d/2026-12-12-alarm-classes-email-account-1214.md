@@ -1,0 +1,6 @@
+### Added — `n4_list_alarm_classes` audit reads the outgoing email account behind each email recipient (#1214)
+
+- With `audit=true` each `email:EmailRecipient` with an `emailAccount` gains `account` `{exists, enabled, status, persistent, queue_size, max_queue_size, number_sent, max_sendable_per_day, number_discarded, last_discard, last_discard_cause, pollrate, last_poll_failure_cause}`, joined by account name from one select over `email:OutgoingAccount`, sent only when an email recipient exists. A value the station did not give is `null`.
+- New problems: `account_not_found`, `account_disabled`, `not_persistent` (the queue is in memory, so a restart loses it), `discarding` (the cause quoted), `near_daily_cap` and `queue_near_full` (90 % or more). A recipient with an empty `emailAccount` has `account: null` with a note and no problem; a failed or cut select leaves `account: null` with `account_note` and the problem `account_unread`, so the recipient is not counted as clean.
+- Fail closed: the select names its columns; the host, the account name, the password and the authenticator are never read. The two cause texts are quoted only because they are allowlisted here.
+- Not run on a station with an EmailService: the column names and the type spec `email:OutgoingAccount`.
