@@ -145,9 +145,22 @@ func (t *Tools) ListLinks(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 	}
 	t.markFanIn(nodes, kept, entries)
+	var validation *pyjson.Object
+	if boolArg(args, "validate", false) && len(kept) > 0 {
+		if validation, err = t.validateLinks(nodes, ord, kept, entries); err != nil {
+			return nil, err
+		}
+	}
 	shown := make([]any, len(entries))
 	for i, e := range entries {
 		shown[i] = e
 	}
-	return obj("ord", ord, "links", shown), nil
+	out := obj("ord", ord, "links", shown)
+	if boolArg(args, "validate", false) {
+		if validation == nil {
+			validation = obj("checked", 0, "valid", 0, "invalid", 0, "not_checked", 0)
+		}
+		out.Set("validation", validation)
+	}
+	return out, nil
 }

@@ -62,23 +62,23 @@ type Station struct {
 
 	mu sync.Mutex
 	// hook is guarded by mu; see SetHook.
-	hook     func(frame map[string]any) (status int, body []byte)
-	version  string // what GET /obix/about/ reports; "" answers 404
-	sessions map[string]bool
-	root     *Node
-	byHandle map[string]*Node
-	registry map[string]any // see SetRegistry
-	next     int
-	events   []any
-	requests int
+	hook           func(frame map[string]any) (status int, body []byte)
+	version        string // what GET /obix/about/ reports; "" answers 404
+	sessions       map[string]bool
+	root           *Node
+	byHandle       map[string]*Node
+	registry       map[string]any // see SetRegistry
+	events         []any
+	next, requests int
 	// accounts are the users AddAccount lets log in besides User; attempts counts the BOX requests
 	// of each user name (see authorized).
 	accounts map[string]string
 	attempts map[string]int
 	saves    int
 	// supertypes is what the type registry answers as "p", by type spec (SetSupertype).
-	supertypes map[string]string
-	implied    map[string]*implied // see SetImplied
+	supertypes   map[string]string
+	implied      map[string]*implied // see SetImplied
+	linkRefusals map[string]string   // the check-only checkLinks refused, by linkKey (RefuseLinkCheck)
 }
 
 // New is a station named name with the login user / password and the Folder component.
