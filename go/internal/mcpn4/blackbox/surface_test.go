@@ -71,4 +71,5 @@ var readTools = []string{
 	"n4_backup_preview",
 	"n4_unaudited_sources",
 	"n4_explain_change",
+	"n4_restart_state_audit",
 }

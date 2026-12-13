@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -2011,6 +2011,33 @@ link is listed in `links_in` as context. A failed audit read gives `audit_rows` 
 parent has no active level, so no link is judged. The BACnet export descriptor of a point is not looked up, and the time of the
 change is the caller's (no point history is read). Live check not done yet on 4.14.0.162: the audit `target` form of a point,
 that the `Invoked` rows of an override carry the duration text the station prints, and the `proxyExt` slot of a proxy point.
+
+
+Restart state audit: `n4_restart_state_audit(base="station:|slot:/", limit=50)` (#1222) lists the stock kitControl and control objects
+that act differently after a station restart, read-only (no plan, no token, nothing journaled). None of it shows on a running
+station. From the Tridium source of Niagara 4.14.0.162, block 1478 §1478.1, not run on a station: a latch's `out` and `clock` are
+transient and its edge memory is two private fields (`BBooleanLatch.java:70`, `BLatch.java:91`, `:191-192`); a counter's `out` is
+saved but its edge memory restarts at false and `started()` is empty (`BCounter.java:90`, `:294-297`, `:346`, `:409-412`); a one-shot's
+output is transient and its edge memory a field (`BOneShot.java:169`, `:266-285`, `:354`); a lead-lag's outputs and feedback inputs are
+transient (`BLeadLagRuntime.java:388`, `:618`, `:912-916`) and a sequence zeroes its outputs at start (`BSequence.java:732-746`); a
+`BooleanWritable` applies `minInactiveTime` at start only when `setMinInactiveTimeOnStart` is true, which defaults to false
+(`BBooleanWritable.java:837`, `:1016-1036`; `control-BooleanWritable.txt:25`). That an edge object fires again with its input true, and that a
+latch outputs its default after a restart, are inferred, not run (gap B1478-G1).
+
+Reply: `summary` ("N object(s) to review before a restart": nothing is called a fault), `classes` (`latch`, `counter`, `one_shot`,
+`lead_lag`, `sequence`, `boolean_writable`, each `{status, count, types, restart}` with `restart` the restart class, and `unjudged`
+for a value the tool cannot read), `findings` `{count, items, more}` with each item `{check, path, type, fact}` and the fact one
+sentence on what the restart does with the block section: (a) a one-shot, a counter or a latch clock whose input is true now and whose
+`out` links to an action, a writable input or another counter; (b) a latch whose `out` feeds an alarm extension or a command; (c) a
+BooleanWritable with `minInactiveTime` above 0 and `setMinInactiveTimeOnStart` false; (d) a lead-lag with an `out<N>` in use and no
+link into `feedback<N>`. One BQL per type (the latch has two, `kitControl:BooleanLatch` and `kitControl:Latch`, merged by path) and
+one link scan of `base`, 3 levels deep; a link whose source the scan did not load is counted in `link_scan.unresolved_source` and
+not followed. A type that answers no rows is count 0; a read the station refuses is `not_checked` with its reason and a count of
+null, named in `not_checked` (the other classes are still answered); a failed link scan leaves checks a, b and d unmade. Not in
+scope: restarting anything, seeding a state, objects made by a module, totalizers (`n4_totalizer_audit`) and field outputs. Live
+check not done yet on 4.14.0.162: every type name above and the slot names `countUp`, `countDown`, `in`, `clock`, `minInactiveTime`,
+`setMinInactiveTimeOnStart`, `out<N>` and `feedback<N>` (from the class names, not from a station), and the printed form of a
+`StatusBoolean` and of a `RelTime` in a BQL cell.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
