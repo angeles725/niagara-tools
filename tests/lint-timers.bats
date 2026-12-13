@@ -1038,3 +1038,77 @@ _GATE_HEAD=(
   # no row is file-level
   if printf '%s\n' "$output" | grep -qE '\.java: '; then return 1; fi
 }
+
+# --- issue #1252: wall-clock-timer and tick-resolves-ord (advisory WARN rows) ---
+
+_wt_src() { # <name> <body lines of the class, after the ticket field>; the class cancels its ticket in stopped()
+  mkdir -p "$BATS_TEST_TMPDIR/m-rt/src"
+  printf '<permissions/>\n' > "$BATS_TEST_TMPDIR/m-rt/module-permissions.xml"
+  { printf 'package demo;\nimport javax.baja.sys.*;\npublic final class %s extends BComponent {\n  private Clock.Ticket t;\n' "$1"
+    cat
+    printf '  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }\n}\n'
+  } > "$BATS_TEST_TMPDIR/m-rt/src/$1.java"
+}
+
+@test "WC1: an absolute timer in a class with no clockChanged WARNs and keeps exit 0; clockChanged makes it clean" {
+  # Mutation: WC1 -- dropping the clockChanged test WARNs an absolute timer in a class that realigns itself
+  _wt_src BAbs <<'JAVA'
+  public void arm() {
+    BAbsTime at = BAbsTime.make(Clock.time(), 2, 0, 0, 0);
+    t = Clock.schedule(this, at, nightly, null);
+  }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  wall-clock-timer  $BATS_TEST_TMPDIR/m-rt/src/BAbs.java:7  Clock.schedule is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged"* ]]
+  _wt_src BAbs <<'JAVA'
+  public void arm() { t = Clock.schedule(this, Clock.nextTopOfMinute(), nightly, null); }
+  public void clockChanged(BRelTime shift) { if (t != null) t.cancel(); arm(); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"wall-clock-timer"* ]]
+}
+
+@test "WC2: a relative periodic or relative one-shot timer is clean" {
+  # Mutation: WC2 -- reading every Clock.schedule* time argument WARNs a relative periodic timer
+  _wt_src BAbs <<'JAVA'
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"wall-clock-timer"* ]]
+}
+
+@test "TO1: a tick handler that resolves an ORD WARNs; an action no timer names is not read" {
+  # Mutation: TO1 -- reading every handler (not only the one a Clock.schedule* call names) WARNs an action no timer drives
+  _wt_src BPoll <<'JAVA'
+  public void started() throws Exception { src = (BComponent) BOrd.make("station:|slot:/a").get(); }
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() { Object v = BOrd.make("station:|slot:/a").resolve(this).get(); }
+  public void doOther() { BOrd.make("x").get(); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'WARN  tick-resolves-ord')" -eq 1 ]
+  [[ "$output" == *"WARN  tick-resolves-ord  $BATS_TEST_TMPDIR/m-rt/src/BPoll.java:7  doTick() runs from Clock.schedulePeriodically (tick) and resolves an ORD every period: use a link or a Subscriber, or resolve once and keep the reference (a judgement call"* ]]
+}
+
+@test "TO2: a tick that reads a field resolved in started() is clean; a '// timer-ok: <reason>' line waives a resolve" {
+  # Mutation: TO2 -- reading started() as a tick handler WARNs the one-time resolve that the row recommends
+  _wt_src BPoll <<'JAVA'
+  public void started() throws Exception { src = (BComponent) BOrd.make("station:|slot:/a").get(); }
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() { double d = src.getX(); }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"tick-resolves-ord"* ]]
+  _wt_src BPoll <<'JAVA'
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() {
+    // timer-ok: the target is chosen by the operator and may move
+    Object v = BOrd.make("station:|slot:/a").resolve(this).get();
+  }
+JAVA
+  run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [[ "$output" != *"tick-resolves-ord"* ]]
+}

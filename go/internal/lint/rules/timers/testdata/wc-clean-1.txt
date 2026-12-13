@@ -1,0 +1,42 @@
+-- root --
+wc
+-- want --
+exit 0
+PASS  timer-ticket  @DIR@/wc/BA.java:4  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/wc/BB.java:4  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/wc/BC.java:4  timer cancelled in stopped()
+WARN  wall-clock-timer  @DIR@/wc/BC.java:9  Clock.schedule is armed to an absolute time in a class with no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
+-- wc/BA.java --
+package demo;
+import javax.baja.sys.*;
+public final class BA extends BComponent {
+  private Clock.Ticket t;
+  public void arm() { t = Clock.schedule(this, BAbsTime.make(Clock.time(), 2, 0, 0, 0), nightly, null); }
+  public void clockChanged(BRelTime shift) { if (t != null) t.cancel(); arm(); }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- wc/BB.java --
+package demo;
+import javax.baja.sys.*;
+public final class BB extends BComponent {
+  private Clock.Ticket t;
+  public void arm() {
+    t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null);
+    BRelTime r = BRelTime.makeMinutes(3);
+    t = Clock.schedule(this, r, tick, null);
+  }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- wc/BC.java --
+package demo;
+import javax.baja.sys.*;
+public final class BC extends BComponent {
+  private Clock.Ticket t;
+  public void arm() {
+    // timer-ok: a one-shot at a fixed instant given by the operator, never a recurring wall-clock job
+    t = Clock.schedule(this, BAbsTime.make(2026, 1, 1), once, null);
+    // timer-ok:
+    t = Clock.schedule(this, BAbsTime.make(2026, 1, 2), once, null);
+  }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
