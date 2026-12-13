@@ -781,8 +781,18 @@ gains `port` (`serialPortConfig.portName`; `null` on a network with no serial po
 serial network: check bus wiring, termination, polarity and the port; on any other, such as
 BACnet/IP: check the shared network path, the station's interface, switches or routers, and the
 devices' power), `{kind: "single", ...}` when exactly one of 2 or more devices is bad and it is down (check
-that device's address and power), else `null`. A value the station did not give is `null`, never a
-guess; `drivers.device_detail_note` names a detail query that failed.
+that device's address and power), else `null`. Each network also gains `intermittent`
+(`[{device, fault_points, total_points}]`, `[]` when none; #1226): the devices that are neither down, in fault
+nor disabled and have at least one proxy point in fault. A device that answers some requests and times out on
+others is never marked down, because a good answer resets its failure counter (the device goes down at the third
+unanswered request in a row with the default of 2, `MA/BModbusAsyncNetwork.java:328-349`,
+`MT/BModbusTcpDevice.java:257-269`), yet each timeout stalls the poll thread of its whole network; on the station
+it shows as a few points in fault under a device that reads ok. The list joins the device and point rows the
+section already read, so it sends no request. A network with a `bus` or `single` pattern keeps it and still fills
+`intermittent`; a network with neither gets `pattern: {kind: "intermittent", devices, total, hint}`. It is a lead
+from status only (`intermittent_note` says so): the cause of a point's fault is not read, so the hint says "points
+in fault", not "timeouts". Not run on a station with a flapping device (gap B1480-G1). A value the station did not
+give is `null`, never a guess; `drivers.device_detail_note` names a detail query that failed.
 `poll=true` (needs `drivers=true`, refused otherwise; two more BQL requests, sent only when it is on)
 adds `poll` to each network entry: a list with one entry per poll scheduler below the network, read by
 `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate,
