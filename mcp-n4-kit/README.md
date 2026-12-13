@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1988,6 +1988,29 @@ says the list is places where the station changes without a record, not faults: 
 does not make those changes audited. Live check not done yet on 4.14.0.162: every BQL type name and slot name above (taken from
 the class names of the Tridium source, not from a station), the layout of a schedule's `schedule/specialEvents`, and whether a
 type the station does not have answers no rows or an error (this tool reports an error as `not_checked`, never as 0).
+
+
+Explain a change: `n4_explain_change(point, at, window="1h")` (#1221) names the likely mechanism behind a value change of one point
+at one time, read-only (no plan, no token, nothing journaled). It is a lead, not a proof. A record is written only when a change
+reaches the slot map with a user (`security.txt:215`), so a link, a schedule, an override that ran out and a driver read leave none:
+an empty audit read is not the end of the search, and on a station an override that expired left only the record of its start
+(live, 4.14.0.162, 2026-11-30). The tool joins the reads that were made one by one and has no query of its own: one
+`n4_read_audit` read of the point (from 7 days before the window to its end, 200 rows), the link scan of the point, the schedule
+handles and the writables below its parent as `n4_override_audit` reads them (the active level is the `@ <level>` of the `out` text).
+
+Reply: `verdict` and `support`, the items that back it (a verdict is never given without one). In this order: `override-expiry` (an
+audit row of an override whose applied duration, #1219 and as configured now, ends inside the window), `user` (an audit row for the
+point inside the window, which is `at` minus `window` to `at` plus `window`), `schedule` (a link into the input that holds the active
+level, `in<level>`, whose source is a schedule), `link` (that link from anything else), `driver` (a proxy point, a `proxyExt` that is
+not a `NullProxyExt`, with no audit row and no link into it), else `unknown`. A point with an audit row and a link is `user`, and the
+link is listed in `links_in` as context. A failed audit read gives `audit_rows` `{status: not_checked, reason}` and `unknown`, never
+`link` by elimination. Also `audit_rows` (inside the window), `links_in` (each link with `slot`, `source`, `source_ord`, `schedule`,
+`holds_active_level` and `read_now`), `schedule` (the schedule feeding `in16` now), `override` (`level`, `out`, `expires`,
+`expiration_at`, read now), `rules`, `caveat` and `notes`. The caveat says the present configuration is read now, not at the time
+`at`: a link added since then is listed with that caveat and one removed since is missing. A point that is not a writable below its
+parent has no active level, so no link is judged. The BACnet export descriptor of a point is not looked up, and the time of the
+change is the caller's (no point history is read). Live check not done yet on 4.14.0.162: the audit `target` form of a point,
+that the `Invoked` rows of an override carry the duration text the station prints, and the `proxyExt` slot of a proxy point.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
