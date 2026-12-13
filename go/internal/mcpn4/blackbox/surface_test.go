@@ -59,4 +59,5 @@ var readTools = []string{
 	"n4_no_audit_slots",
 	"n4_log_summary",
 	"n4_export_audit",
+	"n4_job_leftovers",
 }
