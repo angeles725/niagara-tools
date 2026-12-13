@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # pre-push — client-repository gate: no Java package may be declared in two N4 modules (issue #142), and no test
-# type may sit in a production module-include.xml (issue #1492).
+# type may sit in a production module-include.xml (issue #1492), and no signing root may lack its block (issue #1481).
 # Installed by the kit's scripts/install-client-hooks.sh into <client-repo>/.githooks/pre-push; do not edit the
 # copy — re-run the installer with --force to update it from the kit template.
 #
 # For every pushed ref it exports the pushed COMMIT (not the working tree) and runs the kit's
 # split-package-check.sh --strict on it. It blocks the push when:
 #   - a package is split across two modules (checker exit 1), or
+#   - a module that records an expected_signer in its BUILD-STATE.md has a gradle root that applies
+#     com.tridium.niagara-signing without the niagaraSigning block (the L15 row of the kit's lint-structure.sh): a
+#     direct gradlew build would sign with the development key (#1481), or
 #   - a production module-include.xml registers a test type (the `test-type-in-prod` row of the kit's
 #     lint-agent-on-include-sync.sh: its class is under the part's srcTest/ or in its moduleTest-include.xml; the
 #     gradle plugin's compileModuleTestJava appends it, and the next jar would ship it), or
@@ -72,11 +75,34 @@ while read -r _lref lsha _rref _rsha; do
   else
     printf 'pre-push: note: lint-agent-on-include-sync.sh not found in %s; the test-type check is skipped.\n' "$toolbelt" >&2
   fi
+  # A signing root with no niagaraSigning block, in a module that records an expected_signer (#1481): a direct
+  # `gradlew jar` (not build.sh) then signs with the per-machine development key and the station refuses the jars.
+  # Only the L15 rows of the module's own lint-structure run count, and only for a BUILD-STATE.md that records a
+  # signer other than `unknown`; a toolbelt that predates the lint leaves this check out (said on stderr).
+  slint="$toolbelt/lint-structure.sh"
+  if [ ! -f "$slint" ]; then
+    printf 'pre-push: note: lint-structure.sh not found in %s; the signing-block check is skipped.\n' "$toolbelt" >&2
+  else
+    while IFS= read -r state; do
+      state="$dir/${state#./}"
+      grep -Eq '^expected_signer:[[:space:]]*[A-Za-z0-9._-]+' "$state" || continue
+      grep -Eq '^expected_signer:[[:space:]]*unknown([[:space:]]|$)' "$state" && continue
+      lout=$(bash "$slint" "$(dirname "$state")" 2>&1) || true
+      lout=${lout//"$dir/"/}
+      rows=$(grep ' L15: ' <<< "$lout") || true
+      if [ -n "$rows" ]; then
+        printf '%s\n' "$rows" >&2
+        printf 'pre-push: a root that signs with the development key in %s (%s records an expected_signer): append templates/signing-root.gradle.kts to that build.gradle.kts and set niagaraSigningAlias and niagaraSigningProfile; never hand off jars of a direct gradlew build.\n' \
+          "$lsha" "${state#"$dir/"}" >&2
+        [ "$rc" -eq 3 ] || rc=1
+      fi
+    done < <(cd "$dir" && find . -name BUILD-STATE.md -type f -not -path './.*' | sort)
+  fi
 done
 
 case "$rc" in
   0) ;;
-  1) block "fix the rows above (split packages, test types in module-include.xml), or push with --no-verify as an explicit operator decision" 1 ;;
+  1) block "fix the rows above (split packages, test types in module-include.xml, a signing root without its block), or push with --no-verify as an explicit operator decision" 1 ;;
   *) block "a pushed commit could not be verified (reason above); fix the cause and push again (or --no-verify as an explicit operator decision)" "$rc" ;;
 esac
 exit 0

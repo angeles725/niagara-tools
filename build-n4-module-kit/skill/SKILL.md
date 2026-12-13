@@ -235,6 +235,9 @@ strict happens only on request, in the order of `$KIT/types/structure.md` § Leg
    Confirm: bytecode major 52, signed jars — signed by the module's own alias: with `niagaraSigningAlias` configured
    `build.sh` passes `verify-module.sh --expected-signer` and another signer FAILs; a
    `WARN — no niagaraSigningAlias is configured` line means any signature (the development key included) was accepted.
+   Never hand off jars of a direct `gradlew` call: it runs neither this precheck nor that gate, and a root with no
+   `niagaraSigning {}` block signs with the per-machine development key. Run `verify-module.sh --expected-signer
+   <alias>` on any jar before it goes to a station; the client pre-push hook refuses such a root. `[ev: issue #1481]`
    The envelope's optional `expected_signer: <alias>` records it once: `build.sh` uses it when no alias is configured
    and refuses (exit 10) a configured alias that differs. Its `niagara_target: <version>` and `plugin_version:
    <version>` (in `<module-root>/BUILD-STATE.md`) tie the module to its station: `build.sh` refuses a

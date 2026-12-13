@@ -254,3 +254,71 @@ _leak() {
   [[ "$output" == *"com.acme.leak.test.BATest"* ]]
   [[ "$output" == *"split package"* ]]
 }
+
+# --- #1481: the hook refuses a root that signs with the development key where the module records a signer ---
+
+# _sg_module <block 0|1> <state line> — Group/ is the gradle root (settings + build.gradle.kts applying the signing
+# plugin, with the niagaraSigning block when <block> is 1) and Group/Mod the module root, whose BUILD-STATE.md holds
+# <state line> in its envelope. The module part is a clean one (one package, no leak).
+_sg_module() {
+  _mod Group/Mod/Foo-rt com.acme.sg Foo
+  printf '<types><type name="Foo" class="com.acme.sg.Foo"/></types>\n' > "$CR/Group/Mod/Foo-rt/module-include.xml"
+  printf 'Foo.displayName=Foo\n' > "$CR/Group/Mod/Foo-rt/module.lexicon"
+  printf '<p n="Foo" t="x:Foo"/>\n' > "$CR/Group/Mod/Foo-rt/module.palette"
+  printf 'plugins { id("com.tridium.niagara-module") }\n' > "$CR/Group/Mod/Foo-rt/build.gradle.kts"
+  printf 'val gradlePluginVersion: String = providers.gradleProperty("niagaraPluginVersion").getOrElse("7.6.17")\n' > "$CR/Group/settings.gradle.kts"
+  printf 'plugins { id("com.tridium.niagara-signing") }\n' > "$CR/Group/build.gradle.kts"
+  if [ "$1" = 1 ]; then
+    printf '%s\n' 'signingServices { signingProfileFactory { allowDefaultProfile.set(false) } }' 'niagaraSigning {' \
+      '  aliases.set(listOf("CodeSigning"))' '  signingProfileFile.set(layout.projectDirectory.file("profile.xml"))' '}' >> "$CR/Group/build.gradle.kts"
+  fi
+  printf '<!-- build-state.v1 -->\nmodule: Mod\n%s\n<!-- /build-state.v1 -->\n' "$2" > "$CR/Group/Mod/BUILD-STATE.md"
+  _commit sg
+}
+_push_head() {
+  bash "$INSTALLER" "$CR"
+  sha=$(git -C "$CR" rev-parse HEAD)
+  run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+}
+
+@test "CPH-SG1: a root that applies niagara-signing with no signing block, in a module that records an expected_signer, blocks the push (exit 1)" {
+  # Mutation: CPH-SG1 -- dropping the lint-structure L15 call lets a direct gradlew build ship development-key jars.
+  _sg_module 0 'expected_signer: CodeSigning'
+  _push_head
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"L15"* ]]
+  [[ "$output" == *"Group/build.gradle.kts"* ]]
+  [[ "$output" == *"templates/signing-root.gradle.kts"* ]]
+  [[ "$output" == *"development key"* ]]
+  [[ "$output" == *"push blocked"* ]]
+  [[ "$output" != *"$BATS_TEST_TMPDIR"* ]]
+}
+
+@test "CPH-SG2: the same root with the signing block passes (exit 0)" {
+  _sg_module 1 'expected_signer: CodeSigning'
+  _push_head
+  [ "$status" -eq 0 ]
+}
+
+@test "CPH-SG3: no recorded signer (absent or unknown): a root without the block is not this gate's business (exit 0)" {
+  _sg_module 0 'expected_signer: unknown'
+  _push_head
+  [ "$status" -eq 0 ]
+  git -C "$CR" rm -q --cached Group/Mod/BUILD-STATE.md
+  printf '<!-- build-state.v1 -->\nmodule: Mod\n<!-- /build-state.v1 -->\n' > "$CR/Group/Mod/BUILD-STATE.md"
+  _commit nosigner
+  _push_head
+  [ "$status" -eq 0 ]
+}
+
+@test "CPH-SG4: a kit toolbelt without lint-structure.sh leaves the signing check out and says so (exit 0)" {
+  _sg_module 0 'expected_signer: CodeSigning'
+  local tb="$BATS_TEST_TMPDIR/tb" f
+  mkdir -p "$tb"
+  for f in "$KIT/toolbelt"/*; do [ "$(basename "$f")" = lint-structure.sh ] || ln -s "$f" "$tb/"; done
+  bash "$INSTALLER" "$CR"
+  sha=$(git -C "$CR" rev-parse HEAD)
+  N4_KIT_TOOLBELT="$tb" run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"lint-structure.sh not found"* ]]
+}
