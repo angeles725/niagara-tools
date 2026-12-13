@@ -25,10 +25,9 @@
 #   Row:  WARN  lint-history-literal-name  <file>:<line>  literal-name: setHistoryName(BFormat.make("<text>")) sets the literal historyName "<text>"; a literal historyName makes every copy collide: ... (types/logic-authoring.md § History identity)
 #   Row:  WARN  lint-history-literal-name  <file>:<line>  literal-name: <p name="historyName"> holds the literal "<text>"; a literal historyName makes every copy collide: ...
 #   Exit: 0  clean or WARN-only · 1  any WARN under --strict · 3  usage/env, a root with none of *.java, *.xml, *.bog, *.palette
-# Mutation: HLN1 -- dropping the % test WARNs %parent.name% and the token patterns
-# Mutation: HLN2 -- reading only Java passes a palette or a bog line with a literal historyName
-# Mutation: HLN3 -- reading comments and strings as code WARNs a commented call and a quoted one
-# Mutation: HLN4 -- accepting a marker with no reason, or one that is not directly above, silences the row
+# Mutation: HLN1 -- dropping the % test or the palette pass loses a row
+# Mutation: HLN2 -- warning on any historyName WARNs the token patterns
+# Mutation: HLN3 -- accepting a marker with no reason, or one that is not directly above, silences the row
 # VCS-free by design.
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/helpers/stub-toolbelt.bash) links this script from another dir.
