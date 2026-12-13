@@ -9,13 +9,14 @@ package platread
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
 const (
 	exitUsage = 3
-	usage     = "usage: plat-read [--env FILE] [--home DIR] [--dry-run] details|liststations|ipconfig"
+	usage     = "usage: plat-read [--env FILE] [--home DIR] [--timeout DUR] [--dry-run] details|liststations|ipconfig"
 	masked    = "<masked>"
 )
 
@@ -26,6 +27,7 @@ var readVerbs = map[string]bool{"details": true, "liststations": true, "ipconfig
 type call struct {
 	verb, home, env string
 	dry             bool
+	timeout         time.Duration // --timeout: how long plat may take; DefaultTimeout when 0
 }
 
 // Main is the plat-read command.
@@ -41,6 +43,16 @@ func Main(args []string, s cli.Stdio) int {
 			} else {
 				c.home = args[i]
 			}
+		case a == "--timeout":
+			d, ok := time.Duration(0), i+1 < len(args)
+			if ok {
+				i++
+				d, ok = ParseTimeout(args[i])
+			}
+			if !ok {
+				return bad(s, "--timeout needs a positive duration such as 30s or 2m")
+			}
+			c.timeout = d
 		case strings.HasPrefix(a, "-") || c.verb != "":
 			return bad(s, "unexpected argument "+a)
 		default:

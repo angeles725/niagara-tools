@@ -3,7 +3,6 @@ package platread
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -73,22 +72,18 @@ func Clean(output string) string {
 // DryCall is what a dry run prints for the plat command args: plat's own argv is only `script`.
 func DryCall(args []string) string { return "plat script  # stdin: " + strings.Join(args, " ") }
 
-// Run runs the plat command args (verb first, the credential included) through `plat script` on exe, with
-// the command on stdin, and returns plat's combined output with the script's prompts removed.
-func (c cred) Run(exe string, args []string) ([]byte, error) {
+// checkArgs refuses an argument `plat script` would split: its command line has no quoting.
+func (c cred) checkArgs(args []string) error {
 	for _, a := range args {
 		if strings.IndexFunc(a, unicode.IsSpace) >= 0 || strings.ContainsAny(a, "\x00") {
 			what := "argument " + c.Mask(a)
 			if strings.Contains(a, c.password) {
 				what = "the platform password"
 			}
-			return nil, fmt.Errorf("%s contains whitespace; plat script splits its command on spaces", what)
+			return fmt.Errorf("%s contains whitespace; plat script splits its command on spaces", what)
 		}
 	}
-	cmd := exec.Command(exe, "script")
-	cmd.Stdin = strings.NewReader(strings.Join(args, " ") + "\nquit\n")
-	out, err := cmd.CombinedOutput()
-	return []byte(stripPrompts(string(out))), err
+	return nil
 }
 
 // stripPrompts drops what `plat script` prints around the answer: the banner and the "> " prompt, which
