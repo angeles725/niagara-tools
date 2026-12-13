@@ -19,3 +19,22 @@ KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   grep -qF '`build/libs` is gradle'"'"'s scratch output' "$KIT/build-verify.md"
   grep -qF '`build/libs` is gradle'"'"'s scratch output' "$KIT/BUILD-LOOP.md"
 }
+
+raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify.md"; }
+
+@test "#1488: the raw gradle block runs from <gradle-root>, names the install write and the ungated status" {
+  run raw_gradle
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'cd <gradle-root>'* ]]
+  [[ "$output" != *'<module-root>'* ]]
+  [[ "$output" == *'holds `gradlew`'* ]]
+  [[ "$output" == *'worktree root'* ]]
+  [[ "$output" == *'`:jar` installs into `<niagara_home>/modules`'* ]]
+  [[ "$output" == *'A raw run is not gated'* ]]
+  [[ "$output" == *'verify-module.sh --src <MOD dir> --expected-signer <alias> <jar>'* ]]
+}
+
+@test "#1488: <module-root> is defined once in build-verify.md and BUILD-LOOP.md names <gradle-root> beside the argument-order warning" {
+  [ "$(grep -cF '`<module-root>` of `build.sh` is the `<gradle-root>`' "$KIT/build-verify.md")" -eq 1 ]
+  grep -qF '`<gradle-root>`' "$KIT/BUILD-LOOP.md"
+}
