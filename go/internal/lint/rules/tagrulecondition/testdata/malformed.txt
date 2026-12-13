@@ -1,0 +1,8 @@
+-- args --
+@DIR@/src
+-- want --
+exit 3
+-- stderr --
+lint-tag-rule-condition: @DIR@/src/pal.palette:1:42: element <p> opened at 1:18 is never closed
+-- src/pal.palette --
+<bajaObjectGraph><p n="x" t="td:TagRule">

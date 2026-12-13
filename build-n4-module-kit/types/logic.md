@@ -777,6 +777,17 @@ injection-safe route where tags suffice (devguide `neql.txt:20,28-46,282-285`; `
 hierarchy caches live on the heap (recreate after edits); verify with Spy "Tags Implied" (corpus B1329 §1329.1
 rows 4-8). `[ev: retro devguide415-r2-security-tags-analytics Δ7]`
 
+**Two lints read the rules and the reads** `[ev: issue #1325]`: `toolbelt/lint-tag-rule-condition.sh <src-root>` WARNs
+a `BTagRule` (Java, or a `TagRule` element of a palette or XML file) with no condition (the condition defaults to
+`BNever`, so the rule implies nothing, `BTagRule.java:51`), a `HasAncestor` or `HasRelation` condition in a rule that is
+not a `ScopedTagRule`, and an `Or` of more than `--max-or` terms (default 6).
+`toolbelt/lint-tags-hot-path.sh <src-root>` WARNs `.tags().get(`, `.tags().contains(` and `.relations()` inside
+`changed()`, a timer callback or a loop body: each call builds a new tag set and a miss scans every property and inbound
+relation (`BComponent.java:101-153`, `ComponentRelations.java:121-168`); read a slot, or cache the answer in
+`started()`. Both are advisory, as no timing was taken (gap B1488-G1). `tag-rule-ok: <reason>` and
+`// tags-hot-path-ok: <reason>` on the line above waive a row. `[ev: corpus B1488 §1488.2]`
+`[ev: corpus B1488 §1488.3]`
+
 **`hs` against `h4`: which dictionary the station runs** `[ev: corpus B1488 §1488.5]`: a query or a tag list written
 for one does not carry to the other. The data files of both are identical in 4.14.0.162 and 4.15.6.20
 `[ev: corpus B1488 §1488.8]`.

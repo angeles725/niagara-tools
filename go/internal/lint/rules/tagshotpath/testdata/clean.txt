@@ -1,0 +1,29 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Clean.java --
+class Clean extends BComponent {
+  public void started() {
+    for (BComponent c : kids) { if (c.tags().contains(id)) hot.add(c); }
+    Object v = target.tags().get(id);
+  }
+  void plain() { Object v = target.tags().get(id); target.relations(); }
+  public void changed(Property p, Context cx) {
+    Object v = getSlotValue();
+    // not a call of the tag api
+    String s = "x.tags().get(id)";
+  }
+  public void changed(Property p, Context cx) {
+    // tags-hot-path-ok: the tag set is the input of this rule engine and changes with the component
+    Object v = target.tags().get(id);
+  }
+  void tags() { }
+  void other(Foo f) { f.tags(); f.relations(x); Foo.relations(); }
+}
+-- src/NoCallback.java --
+class NoCallback extends BComponent {
+  public void changed() { Object v = target.tags().get(id); }
+}

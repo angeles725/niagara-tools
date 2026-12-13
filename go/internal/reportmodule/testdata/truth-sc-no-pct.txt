@@ -52,6 +52,8 @@ A  SKIP  lint-power-safe-write  no src/
 A  SKIP  lint-history-literal-name  no src/
 A  SKIP  lint-history-id-from-name  no src/
 A  SKIP  lint-backup-excluded-names  no src/
+A  SKIP  lint-tag-rule-condition  no src/
+A  SKIP  lint-tags-hot-path  no src/
 A  SKIP  lint-history-null-context  no src/
 A  SKIP  lint-auditor-tamper  no src/
 A  SKIP  lint-service-types  no src/
@@ -113,6 +115,8 @@ B  SKIP  lint-power-safe-write  no src/
 B  SKIP  lint-history-literal-name  no src/
 B  SKIP  lint-history-id-from-name  no src/
 B  SKIP  lint-backup-excluded-names  no src/
+B  SKIP  lint-tag-rule-condition  no src/
+B  SKIP  lint-tags-hot-path  no src/
 B  SKIP  lint-history-null-context  no src/
 B  SKIP  lint-auditor-tamper  no src/
 B  SKIP  lint-service-types  no src/
@@ -137,7 +141,7 @@ B  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 2 artifacts · 12 PASS · 0 FAIL · 0 WARN · 119 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 2 artifacts · 12 PASS · 0 FAIL · 0 WARN · 123 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

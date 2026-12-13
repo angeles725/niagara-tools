@@ -1,0 +1,11 @@
+-- args --
+--max-or
+x
+@DIR@/src
+-- want --
+exit 3
+-- stderr --
+lint-tag-rule-condition: --max-or needs a non-negative integer
+usage: lint-tag-rule-condition.sh [--strict] [--max-or <n>] <src-root>
+-- src/A.java --
+class A { }

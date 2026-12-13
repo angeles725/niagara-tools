@@ -1,0 +1,34 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:3  no-condition: <p n="bare" t="td:TagRule"> has no condition child: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:5  no-condition: <p n="bareScoped" t="td:ScopedTagRule"> has no condition child: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:11  unscoped-walk: <p n="a" t="td:HasAncestor"> in a rule that is not scoped is tested for every component of the station and BHasAncestor walks the entity and every ancestor with no visited set (BHasAncestor.java:30-52): use a scoped rule, which tests its scope first (BScopedTagRule.java:49-51); or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:16  unscoped-walk: <p n="b" t="td:HasRelation"> in a rule that is not scoped is tested for every component of the station: use a scoped rule, which tests its scope first (BScopedTagRule.java:49-51); or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:20  or-terms: <p n="condition" t="td:Or"> has 7 terms, more than the limit of 6 (--max-or <n>): an Or of tag tests evaluates every term for a component that matches none (OrExpression.java:37-39); narrow it with a scoped rule or split it; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/pal.palette --
+<bajaObjectGraph version="4.0">
+  <p n="rules" t="td:TagRuleList">
+    <p n="bare" t="td:TagRule"><p n="tagList" t="td:TagInfoList"/></p>
+    <p n="ok" t="td:TagRule"><p n="condition" t="td:IsType" v="x"/></p>
+    <p n="bareScoped" t="td:ScopedTagRule"><p n="scope" v="y"/></p>
+    <p n="okScoped" t="td:ScopedTagRule"><p n="condition" t="td:HasAncestor"/></p>
+    <!-- <p n="commented" t="td:TagRule"/> -->
+    <p n="walk" t="td:TagRule">
+      <p n="tagList" t="td:TagInfoList"/>
+      <p n="condition" t="td:And">
+        <p n="a" t="td:HasAncestor"/>
+      </p>
+    </p>
+    <p n="rel" t="td:TagRule">
+      <p n="condition" t="td:And"><p n="a" t="td:IsType"/>
+        <p n="b" t="td:HasRelation"/>
+      </p>
+    </p>
+    <p n="many" t="td:ScopedTagRule">
+      <p n="condition" t="td:Or"><p n="a" t="td:IsType"/><p n="b" t="td:IsType"/><p n="c" t="td:IsType"/><p n="d" t="td:IsType"/><p n="e" t="td:IsType"/><p n="f" t="td:IsType"/><p n="g" t="td:IsType"/></p>
+    </p>
+  </p>
+</bajaObjectGraph>

@@ -1,0 +1,8 @@
+<bajaObjectGraph version="4.0">
+  <p n="rules" t="td:TagRuleList">
+    <!-- tag-rule-ok: the condition is set by the installer -->
+    <p n="bare" t="td:TagRule"/>
+    <!-- tag-rule-ok: -->
+    <p n="bare2" t="td:TagRule"/>
+  </p>
+</bajaObjectGraph>

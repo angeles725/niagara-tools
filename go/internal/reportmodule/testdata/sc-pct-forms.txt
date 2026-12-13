@@ -53,6 +53,8 @@ P1  SKIP  lint-power-safe-write  no src/
 P1  SKIP  lint-history-literal-name  no src/
 P1  SKIP  lint-history-id-from-name  no src/
 P1  SKIP  lint-backup-excluded-names  no src/
+P1  SKIP  lint-tag-rule-condition  no src/
+P1  SKIP  lint-tags-hot-path  no src/
 P1  SKIP  lint-history-null-context  no src/
 P1  SKIP  lint-auditor-tamper  no src/
 P1  SKIP  lint-service-types  no src/
@@ -115,6 +117,8 @@ P2  SKIP  lint-power-safe-write  no src/
 P2  SKIP  lint-history-literal-name  no src/
 P2  SKIP  lint-history-id-from-name  no src/
 P2  SKIP  lint-backup-excluded-names  no src/
+P2  SKIP  lint-tag-rule-condition  no src/
+P2  SKIP  lint-tags-hot-path  no src/
 P2  SKIP  lint-history-null-context  no src/
 P2  SKIP  lint-auditor-tamper  no src/
 P2  SKIP  lint-service-types  no src/
@@ -177,6 +181,8 @@ P3  SKIP  lint-power-safe-write  no src/
 P3  SKIP  lint-history-literal-name  no src/
 P3  SKIP  lint-history-id-from-name  no src/
 P3  SKIP  lint-backup-excluded-names  no src/
+P3  SKIP  lint-tag-rule-condition  no src/
+P3  SKIP  lint-tags-hot-path  no src/
 P3  SKIP  lint-history-null-context  no src/
 P3  SKIP  lint-auditor-tamper  no src/
 P3  SKIP  lint-service-types  no src/
@@ -239,6 +245,8 @@ P4  SKIP  lint-power-safe-write  no src/
 P4  SKIP  lint-history-literal-name  no src/
 P4  SKIP  lint-history-id-from-name  no src/
 P4  SKIP  lint-backup-excluded-names  no src/
+P4  SKIP  lint-tag-rule-condition  no src/
+P4  SKIP  lint-tags-hot-path  no src/
 P4  SKIP  lint-history-null-context  no src/
 P4  SKIP  lint-auditor-tamper  no src/
 P4  SKIP  lint-service-types  no src/
@@ -301,6 +309,8 @@ P5  SKIP  lint-power-safe-write  no src/
 P5  SKIP  lint-history-literal-name  no src/
 P5  SKIP  lint-history-id-from-name  no src/
 P5  SKIP  lint-backup-excluded-names  no src/
+P5  SKIP  lint-tag-rule-condition  no src/
+P5  SKIP  lint-tags-hot-path  no src/
 P5  SKIP  lint-history-null-context  no src/
 P5  SKIP  lint-auditor-tamper  no src/
 P5  SKIP  lint-service-types  no src/
@@ -325,7 +335,7 @@ P5  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 23 PASS · 0 FAIL · 2 WARN · 296 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 23 PASS · 0 FAIL · 2 WARN · 306 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
