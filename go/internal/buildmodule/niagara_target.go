@@ -1,9 +1,6 @@
 package buildmodule
 
 import (
-	"strings"
-
-	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
 	"github.com/angeles725/niagara-tools/go/internal/modjar"
 	"github.com/angeles725/niagara-tools/go/internal/niagaraversion"
 )
@@ -16,34 +13,25 @@ import (
 //   - --target-version defaults to the major.minor of niagara_target, and another major.minor is exit 10;
 //   - --plugin-version (or $NIAGARA_PLUGIN_VERSION) defaults to plugin_version, and another value is exit 10.
 //
-// One INFO line says which record set what. A module with no record, or `unknown`, builds as before; a malformed
+// The record is that of BUILD-STATE.md, each field replaced by the one of the block --target names in
+// .build-targets (buildtarget.go, #1486). One INFO line per file or block says which record set what. A module with no record, or `unknown`, builds as before; a malformed
 // record of the module is exit 10.
 func (b *build) applyNiagaraTarget() int {
-	file, text, code := b.stateRecord()
-	if code != proceed || file == "" {
+	rec, from, code := b.niagaraRecord()
+	if code != proceed || (rec.Version == "" && rec.Plugin == "") {
 		return code
 	}
-	rec, err := buildstatefields.ModuleTarget(text, b.opt.mod)
-	if err != nil {
-		b.warn(msgSignerInvalid, err.Error(), file)
-		return ExitEnv
-	}
-	if rec.Version == "" && rec.Plugin == "" {
-		return proceed
-	}
-	var set []string
 	if rec.Version != "" {
 		line := niagaraversion.MajorMinor(rec.Version)
-		if code := b.checkTargetHome(rec.Version, line, file); code != proceed {
+		if code := b.checkTargetHome(rec.Version, line, from.version); code != proceed {
 			return code
 		}
 		if b.opt.target == "" {
 			b.opt.target = line
 		} else if niagaraversion.MajorMinor(b.opt.target) != line {
-			b.warn(msgTargetFlagDiffers, b.opt.target, rec.Version, line, b.opt.mod, file)
+			b.warn(msgTargetFlagDiffers, b.opt.target, rec.Version, line, b.opt.mod, from.version)
 			return ExitEnv
 		}
-		set = append(set, "--target-version "+b.opt.target)
 	}
 	if rec.Plugin != "" {
 		switch b.plugin {
@@ -51,25 +39,12 @@ func (b *build) applyNiagaraTarget() int {
 			b.plugin = rec.Plugin
 		case rec.Plugin:
 		default:
-			b.warn(msgPluginFlagDiffers, b.plugin, rec.Plugin, b.opt.mod, file)
+			b.warn(msgPluginFlagDiffers, b.plugin, rec.Plugin, b.opt.mod, from.plugin)
 			return ExitEnv
 		}
-		set = append(set, "--plugin-version "+b.plugin)
 	}
-	b.say(msgNiagaraRecord, file, b.opt.mod, recordedFields(rec), strings.Join(set, ", "))
+	b.recordLines(rec, from, b.opt.target, b.plugin)
 	return proceed
-}
-
-// recordedFields words what the record holds: "niagara_target 4.15.6.20, plugin_version 7.6.22".
-func recordedFields(rec buildstatefields.Target) string {
-	var fields []string
-	if rec.Version != "" {
-		fields = append(fields, buildstatefields.TargetField+" "+rec.Version)
-	}
-	if rec.Plugin != "" {
-		fields = append(fields, buildstatefields.PluginField+" "+rec.Plugin)
-	}
-	return strings.Join(fields, ", ")
 }
 
 // checkTargetHome compares the Niagara version of niagara_home with the recorded target, and for a mirror also

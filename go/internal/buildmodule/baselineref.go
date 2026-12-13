@@ -18,7 +18,7 @@ import (
 // [ev: retro mcpn4-history-batch-tools Δ4]
 func (b *build) extractBaselines() int {
 	ref, rec := b.opt.baselineRef, deployRecord{}
-	if b.opt.deployTarget != "" {
+	if b.opt.deployTarget != "" && !b.opt.firstDeploy {
 		var code int
 		if rec, code = b.resolveTarget(); code != proceed {
 			return code

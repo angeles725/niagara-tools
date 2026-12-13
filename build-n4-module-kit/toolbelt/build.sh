@@ -6,8 +6,7 @@
 # Usage: build.sh [--profiles rt,ux,wb,doc] [--target-version X.Y] [--plugin-version V] [--ui-profile P] [--legacy]
 #                 [--gradle-prop k=v]... [--werror] [--no-preflight] [--no-report] [--no-drift-check]
 #                 [--install-into-home] [--sign-with-user-profile] [--first-deploy | --schema-baseline-ref <deployed-ref> | --target <name>]
-#                 [--build-state <file>]
-#                 [--feature-doc <file>] [--scratch <dir>]
+#                 [--build-state <file>] [--feature-doc <file>] [--scratch <dir>]
 #                 <module-root> <MOD> [niagara_home]
 #        (<module-root> and niagara_home may be Windows drive paths, C:\Niagara\... or C:/Niagara/...: read as /mnt/c/Niagara/...,
 #        one "build.sh: INFO — <given> read as <path>" line each, #1498; a UNC path is not read.)
@@ -17,10 +16,9 @@
 #                   an ancestor holds ./gradlew (the REPO root was passed), the error lists every gradle root
 #                   found up to 3 levels BELOW it — descend into one. [ev: retro comppan-fase2-amps-alarms Δ2]
 #                   (report-module.sh's <module-root> is one level down, <module-root>/<MOD>: the module directory.)
-#   niagara_home    arg 3, else $niagara_home. It must be a mirror (mirror-niagara-home.sh, holds .niagara-mirror):
+#   niagara_home    arg 3, else the --target block's (below), else $niagara_home. It must be a mirror (mirror-niagara-home.sh, holds .niagara-mirror):
 #                   gradle's :jar step copies the jar into <niagara_home>/modules, so a marker-less home exits 10.
-#   --install-into-home  opt in to building into a real (marker-less) niagara_home; its modules/ jar is replaced.
-#                   [ev: retro r10-buildsh-mirror-guard]
+#   --install-into-home  opt in to building into a real (marker-less) niagara_home; its modules/ jar is replaced. [ev: retro r10-buildsh-mirror-guard]
 #   --compile-only  builds nothing: javac of every .java under <module-root>/<MOD>/<MOD>-{rt,ux,wb,doc}/src (--profiles
 #                   picks the parts) against <niagara_home>/modules/*.jar, Java 8 source and target, no annotation
 #                   processing. No gradle, no Slot-o-Matic, no signing, no jar, nothing written under the module or
@@ -29,8 +27,7 @@
 #                   that touches an adapter: a pure JUnit run never compiles the Baja adapters, so a helper a refactor
 #                   deleted fails only at gradle's compile. javac's diagnostics are the output; a failed compile is
 #                   exit 30 (gradle is not run), no source or no jar is exit 10, with --sign-with-user-profile exit 2.
-#                   Third-party jars and sources Slot-o-Matic generates are not on the class path.
-#                   [ev: retro client-e-dashboard-live-check Δ30]
+#                   Third-party jars and sources Slot-o-Matic generates are not on the class path. [ev: retro client-e-dashboard-live-check Δ30]
 #   --sign-with-user-profile  a mirror build is signed by the mirror user home's throwaway key and can never be
 #                   installed; this runs the same gradle tasks (clean, slotomatic, jar, Java 8 toolchain,
 #                   -Pniagara_home=<niagara_home>) under your REAL HOME instead, with no user.home isolation, so the
@@ -55,8 +52,7 @@
 #   --no-report     skip report-module punch-list at the end (useful for quick inner rebuild loops)
 #   --feature-doc <file>  forwarded to report-module.sh --feature-doc: its ADVISORY rows for the skill steps
 #                   the feature doc lacks (tier line, Behavior decisions, Checks skipped) show in the build's
-#                   punch-list; a file that cannot be read is report-module's one ADVISORY row, not a refusal.
-#                   Without the option nothing is read. [ev: issue #1145]
+#                   punch-list; a file that cannot be read is report-module's one ADVISORY row, not a refusal. Without the option nothing is read. [ev: issue #1145]
 #   --scratch <dir>  the existing directory the run makes its temporaries in (the baseline snapshot of the deployed jars,
 #                   the gradle timestamp file), as a subdirectory it removes at the end. Default $TMPDIR, else the
 #                   system temporary directory; a caller's scripts pass their own dir, never a literal /tmp, which a
@@ -75,20 +71,26 @@
 #                   never a schema-risk ERROR (exit 10) or INCOMPLETE (exit 53). [ev: retro client-2.3.0 K4] Exit 2
 #                   before gradle when <deployed-ref> is not a commit of the module's repository, <MOD> does not exist at
 #                   it, an artifact already has a .deploy-baseline (remove it, or drop the option to use it), or with
-#                   --first-deploy; a missing version-control tool is exit 10, a failed extraction exit 1.
-#                   [ev: retro mcpn4-history-batch-tools Δ4]
+#                   --first-deploy; a missing version-control tool is exit 10, a failed extraction exit 1. [ev: retro mcpn4-history-batch-tools Δ4]
 #   --target <name>  the deployed ref comes from a record, not from the mirror (<niagara_home>/modules is a build sandbox, never
 #                   the deployed state): the line "<name> <MOD>@<vendorVersion>=<commit>" of <module-root>/.deploy-targets
 #                   (one per target and module; "#" starts a comment) names the commit the station runs, used as
 #                   --schema-baseline-ref would be; "==> deploy target <name>: ..." says what was read, and a vendorVersion
 #                   that differs from the defaultModuleVersion at that commit is a WARN. No line for the module, or one
-#                   that does not read, is exit 2 before gradle; it excludes --schema-baseline-ref and --first-deploy.
+#                   that does not read, is exit 2 before gradle; it excludes --schema-baseline-ref and --first-deploy (but see
+#                   <module-root>/.build-targets below).
 #                   The drift gate below then compares with that record too, not with the mirror's own-build record:
 #                   changed bytes at the recorded vendorVersion are exit 51 (the station runs that version, even
 #                   when the mirror's jar is this checkout's own build), and at any other version no station
 #                   has it, so one "INFO — <file> records <MOD>@<v> for <name>, not <v2>" line says the check is
 #                   skipped. The record names a version, not bytes: the bytes compared are still the mirror's jar.
 #                   scripts/ng-deploy.sh --target <name> writes the line after a deploy that went through.
+#                   <module-root>/.build-targets is the build target of the same name (#1486; with it --first-deploy is allowed, for a
+#                   target never deployed): its block "[<name>]" (niagara_home, jdk, niagara_target, plugin_version; "key = value" lines,
+#                   "#" a whole-line comment, paths written out in full; niagara_user_home and modules_dir are ng-deploy.sh's) sets what
+#                   the niagara_home argument, $niagara_home, $JAVA8 and BUILD-STATE.md's record set otherwise: the command line wins,
+#                   it wins over the rest, and the checks below hold the build to it. An unknown target or a file that does not read
+#                   is exit 10 before gradle; no file changes nothing. ng-deploy.sh --target <name> reads the same block.
 #                   Without it, --schema-baseline-ref WARNs when the mirror holds another version, worded "the mirror
 #                   holds <MOD>-rt X (a build, not necessarily what a station runs); deployed version unknown".
 #   --build-state <file>  the file holding the module's build-state.v1 envelope (the expected-signer paragraph below);
@@ -110,7 +112,7 @@
 #                   build: one "INFO — the mirror's <jar> is this checkout's own build of <version>, not a release: drift
 #                   check skipped" line, no exit 51. No record, an unreadable one or another digest: exit 51 as before.
 #                   Gitignore .build/ in the module repository (the kit fixtures' .gitignore ignore build/ only).
-#   $JAVA8          JDK 8 path (default /usr/lib/jvm/java-8-openjdk-amd64)
+#   $JAVA8          JDK 8 path (default /usr/lib/jvm/java-8-openjdk-amd64; the --target block's jdk wins over it)
 # Profiles: by default every <MOD>-<p> dir (p = rt, ux, wb, doc, in that order) that has a gradle file AND sources
 #   under src/ is built; a scaffold (gradle file, no sources) is reported "skipped". --profiles replaces
 #   auto-detection entirely. The -doc help part (scaffold-module.sh --with-doc) gets :<MOD>-doc:clean and :jar and
@@ -134,8 +136,7 @@
 #   First deploy: when modules/ held no jar of the profile before the build there is nothing to restore, so a gate
 #   FAIL removes the jar gradle just installed (one "Removed the newly-installed" line, exit 50 as before); left there,
 #   a later run without the alias would take its signer as the expected one and pass. A gate PASS leaves it. Under
-#   --no-drift-check nothing is removed either. The development signer is recognised in any case (niagara4.SF).
-#   (source: delta B5 of an external session retro, 2026-11-13)
+#   --no-drift-check nothing is removed either. The development signer is recognised in any case (niagara4.SF). (source: delta B5 of an external session retro, 2026-11-13)
 # Recorded expected signer (#1131): the module's build-state.v1 envelope may carry an optional `expected_signer:
 #   <alias>` field (letters, digits, '.', '_' or '-'; `unknown` or no field records nothing). build.sh reads the
 #   envelope whose `module:` is <MOD> from --build-state, else <module-root>/BUILD-STATE.md when that file exists,
@@ -152,8 +153,7 @@
 #   Only <MOD>'s envelopes count here; the sweep checks them all. No field or file: unchanged.
 # Recorded Niagara target (#1158): the same envelope may carry `niagara_target: <version>` (2 to 4 dotted numbers,
 #   e.g. 4.15.6.20; the Niagara version of the module's station) and `plugin_version: <version>` (e.g. 7.6.22);
-#   `unknown` or no field records nothing. Read from the same file, right after the signer, before preflight and
-#   gradle:
+#   `unknown` or no field records nothing. Read from the same file, right after the signer, before preflight and gradle:
 #   (1) niagara_home's Niagara version (the vendorVersion of its modules/baja.jar, and for a mirror that of the
 #   installation it was made from when readable) must equal niagara_target in major.minor, or exit 10 naming both
 #   versions and the file (a version that cannot be read is a WARN); (2) --target-version defaults to the major.minor

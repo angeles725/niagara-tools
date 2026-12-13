@@ -3,7 +3,7 @@
 // and the report-module punch-list. It follows the bash tool it replaces line for line: same rows on the same
 // stream, same exit codes, and the same commands run with the same arguments, environment and directory.
 //
-// One file per responsibility, in chain order: options.go (flags), inputs.go (roots, JDK, niagara_home),
+// One file per responsibility, in chain order: options.go (flags), inputs.go (roots, JDK, niagara_home), buildtarget.go (the block of --target in .build-targets),
 // baselineref.go (--schema-baseline-ref), location.go (WSL mount warning, preflight), profiles.go and gradleconf.go (what gradle builds and with which
 // arguments), mirror.go (user.home isolation), baseline.go (pre-build snapshot and restore), replaced.go (the
 // mirror jar a passing build replaced: kept, and --restore-mirror; the installation the mirror was made from), gradle.go and
@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
@@ -47,7 +48,8 @@ type build struct {
 	// modulesMu serialises what puts modules/ back (restoreBaseline, removeFirstDeploy), what reads it after the run (keepReplaced) and the removal of
 	// the snapshot (cleanup) between the chain and the signal handler, which holds it until the run ends.
 	modulesMu  sync.Mutex
-	gradle     gradleRun // the running gradle, which a signal stops before the restore (gradleproc.go)
+	gradle     gradleRun                     // the running gradle, which a signal stops before the restore (gradleproc.go)
+	block      *buildstatefields.BuildTarget // --target: its block of .build-targets, nil without the file (buildtarget.go)
 	baseline   map[string]snapshot
 	deployed   deployRecord    // --target: the recorded deploy of the module, which the drift gate compares with; zero without it
 	undeployed map[string]bool // the profiles with no jar in modules/ before gradle ran (a first deploy)

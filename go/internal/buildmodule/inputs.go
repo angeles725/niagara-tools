@@ -31,11 +31,10 @@ func (b *build) resolveInputs() int {
 	if code := b.findGradleRoot(); code != proceed {
 		return code
 	}
-	b.java8 = b.s.Env("JAVA8")
-	if b.java8 == "" {
-		b.java8 = "/usr/lib/jvm/java-8-openjdk-amd64"
+	if code := b.loadBuildTarget(); code != proceed {
+		return code
 	}
-	b.home = o.home
+	b.java8, b.home = b.buildJDK(), b.buildHome()
 	gate := b.here + "/" + gateScript
 	switch {
 	case !lint.IsDir(b.java8):

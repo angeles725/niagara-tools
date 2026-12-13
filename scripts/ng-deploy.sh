@@ -3,7 +3,8 @@
 # Usage: ng-deploy.sh [--mode A|B|C] [--env-file PATH] [--no-backup] [--full-backup] [--keep N]
 #        ng-deploy.sh [--no-deploy] [--with-slotomatic] [--strict-slotomatic] [--no-gate] [--install-into-home]
 #        ng-deploy.sh ... [--target <name>]: records the deploy in <module-root>/.deploy-targets
-#        (build.sh --target reads it).
+#        (build.sh --target reads it) and, when <module-root>/.build-targets has a [<name>] block, takes
+#        NIAGARA_HOME, NIAGARA_USER_HOME, JAVA_HOME and STATION_MODULES_DIR from it (--help: "Build targets").
 #        ng-deploy.sh [--gradle-prop k=v]...   (forwarded to gradlew as -Pk=v, as build.sh does)
 #        ng-deploy.sh [--build-state <file>]   (the build-state.v1 envelope whose expected_signer the deploy expects)
 #        ng-deploy.sh [--help] [--version]

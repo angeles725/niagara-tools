@@ -1131,6 +1131,20 @@ STUB
     [ -z "$output" ]
 }
 
+@test "NG-build-target: --target <name> takes the station of its [name] block in .build-targets, and an unknown target is exit 10 (#1486)" {
+    _gate_env; _fake_gate 0
+    mkdir -p "$TMPDIR_T/st2/modules"
+    printf '[st2]\nmodules_dir = %s\n' "$TMPDIR_T/st2/modules" > "$TMPDIR_T/fakebin/.build-targets"
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode B --target st2
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[ng-deploy] build target st2 ($TMPDIR_T/fakebin/.build-targets): STATION_MODULES_DIR=$TMPDIR_T/st2/modules"* ]]
+    [ -f "$TMPDIR_T/st2/modules/test-ux.jar" ]
+    [ ! -e "$TMPDIR_T/modules/test-ux.jar" ]
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode B --target st3
+    [ "$status" -eq 10 ]
+    [[ "$output" == *"[ng-deploy] ERROR --target st3: $TMPDIR_T/fakebin/.build-targets: no target \"st3\" (the file has: st2)"* ]]
+}
+
 @test "NG-next-steps: a deploy that went through ends with what it wrote, who signed, what to do next and how to undo; a failed one does not" {
     _gate_env; _fake_gate 0
     run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode A
