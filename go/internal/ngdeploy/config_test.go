@@ -54,9 +54,9 @@ func TestAnExpectedTypeCountMustBeAWholeNumber(t *testing.T) {
 func TestStationModulesDirMustBeAnExistingWSLPath(t *testing.T) {
 	f := newFixture(t)
 	for value, want := range map[string]string{
-		`'C:\Niagara\modules'`: "STATION_MODULES_DIR must use WSL /mnt/c/... paths, not Windows-style backslashes",
-		f.dir + "/absent":      "STATION_MODULES_DIR path not found: " + f.dir + "/absent",
-		f.env:                  "STATION_MODULES_DIR path not found: " + f.env,
+		`'\\srv\share\modules'`: "STATION_MODULES_DIR must use WSL /mnt/c/... paths, not Windows-style backslashes",
+		f.dir + "/absent":       "STATION_MODULES_DIR path not found: " + f.dir + "/absent",
+		f.env:                   "STATION_MODULES_DIR path not found: " + f.env,
 	} {
 		f.set("STATION_MODULES_DIR", value)
 		if code := f.run(); code != ExitEnv || f.err != "[ng-deploy] ERROR "+want+"\n" || f.calls() != "" {

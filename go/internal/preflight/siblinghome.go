@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
 // siblingHome warns when a sibling module root pins another niagara_home than the one this run targets: one
@@ -66,11 +67,9 @@ func homeKey(p, base string) string {
 	return p
 }
 
-// winMount reads a value starting `<drive>:` (backslashes included) as /mnt/<drive>/…; any other value is
-// returned as it is.
+// winMount reads a value starting `<drive>:` (backslashes included) as /mnt/<drive>/… (winpath.ToWSL); any other
+// value, a UNC path included, is returned as it is.
 func winMount(home string) string {
-	if len(home) >= 2 && home[1] == ':' && strings.ContainsRune("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", rune(home[0])) {
-		return "/mnt/" + strings.ToLower(home[:1]) + strings.ReplaceAll(home[2:], `\`, "/")
-	}
-	return home
+	out, _, _ := winpath.ToWSL(home)
+	return out
 }

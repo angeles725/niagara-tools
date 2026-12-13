@@ -10,6 +10,7 @@
 # install, so this also pins cross-version builds (mirror 4.14 -> jar stamps baja 4.14).
 #
 # Usage:  mirror-niagara-home.sh <source_niagara_home> <mirror_dir> [exclude-jar ...]
+#         A Windows drive path (C:\Niagara\... or C:/Niagara/...) for either directory is read as /mnt/c/Niagara/..., said once on stderr (#1498).
 # Example (ColdRoomPan against Honeywell 4.14, station running):
 #   mirror-niagara-home.sh /mnt/c/Honeywell/OptimizerSupervisor-N4.14.0.162 "$HOME/niagara-mirror-hon414" ColdRoomPan-rt.jar
 #   ./gradlew :ColdRoomPan-rt:{clean,slotomatic,jar} -Pniagara_home="$HOME/niagara-mirror-hon414" \

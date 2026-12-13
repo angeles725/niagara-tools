@@ -22,7 +22,7 @@ func Main(args []string, s cli.Stdio) int {
 		fmt.Fprint(s.Err, usage)
 		return ExitUsage
 	}
-	jar, target := args[0], args[1]
+	jar, target := readWindows(s, args[0]), readWindows(s, args[1])
 	compiled, err := CompiledFor(jar)
 	if err != nil {
 		fmt.Fprintf(s.Err, "check-target-version: %v\n", err)
