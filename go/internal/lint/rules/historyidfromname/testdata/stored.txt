@@ -1,0 +1,20 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Slot.java --
+class Slot extends BComponent {
+  public static final Property id = newProperty(0, BHistoryId.NULL, null);
+  void bind(String stationName, String historyName) { setId(BHistoryId.make("/" + stationName + "/" + historyName)); }
+}
+-- src/Annotated.java --
+@NiagaraProperty(name = "historyId", type = "BHistoryId", defaultValue = "BHistoryId.NULL")
+class Annotated extends BComponent {
+  void bind(BComponent p) { setHistoryId(BHistoryId.make("/s/" + p.getName())); }
+}
+-- src/Getter.java --
+class Getter extends BComponent {
+  public BHistoryId getHistoryId() { return (BHistoryId) get(historyId); }
+  void bind(BComponent p) { setHistoryId(BHistoryId.make("/s/" + p.getName())); }
+}

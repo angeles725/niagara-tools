@@ -79,6 +79,9 @@ var perArtifact = []member{
 	{script: "lint-job-result-cap", f: warnOnly},
 	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
 	{script: "lint-power-safe-write", f: warnOnly},
+	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.
+	{script: "lint-history-literal-name", f: warnOnly},
+	{script: "lint-history-id-from-name", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.

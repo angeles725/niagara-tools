@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-literal-name  @DIR@/src/pal.palette:4  literal-name: <p name="historyName"> holds the literal "Boiler"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/pal.palette:6  literal-name: <p name="historyName"> holds the literal "Pump"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/station.bog:3  literal-name: <p name="historyName"> holds the literal "Chiller"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/pal.palette --
+<bajaObjectGraph version="4.0">
+  <p m="b=baja" t="b:Folder">
+    <p n="h" t="history:NumericIntervalExt"><p n="historyName" t="baja:Format" v="%parent.name%"/></p>
+    <p n="h2" t="history:NumericIntervalExt"><p v="Boiler" n="x"/><p t="baja:Format" name="historyName" v="Boiler"/></p>
+    <p n="h3"><p name="historyName" v="%parent.parent.name%_%parent.name%"/></p>
+    <p n="h4"><p name='historyName' v='Pump'/></p>
+    <p n="h5"><p name="historyName" v=""/></p>
+    <p n="h6"><p name="enabled" v="Boiler"/><p n="enabled" v="Boiler"/></p>
+    <!-- <p name="historyName" v="Commented"/> -->
+  </p>
+</bajaObjectGraph>
+-- src/station.bog --
+<bajaObjectGraph version="4.0">
+  <p n="x">
+    <p n="historyName" t="baja:Format" v="Chiller"/>
+  </p>
+</bajaObjectGraph>

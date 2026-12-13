@@ -11,6 +11,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/crosspartclass"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/deprecatedapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/dynamicslotstore"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historyidfromname"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historyliteralname"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historynullcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobresultcap"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobsubmitcallback"
@@ -33,7 +35,7 @@ import (
 // BajaScript Complex.set call form that cannot work, and the deprecated callback forms), #1251 (an ASYNC action that
 // carries its value in the argument on the default engine queue), #1257 (a permission test on an ORD target resolved
 // with no Context), #1254 (dynamic slots used as a data store) and #1209 (request-serving code that edits, reads or
-// acks past the user's permission), #1328 (a job that adds one child per result with no cap) and #1324 (a station file written in place, with no temp file, sync or atomic move). WARN-only rules go at the end. Adding a rule here keeps rules.go under the
+// acks past the user's permission), #1328 (a job that adds one child per result with no cap) and #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a history id built from a name). WARN-only rules go at the end. Adding a rule here keeps rules.go under the
 // 200-line ratchet.
 func advisory() []lint.Spec {
 	return []lint.Spec{
@@ -56,5 +58,7 @@ func advisory() []lint.Spec {
 		historynullcontext.Spec(),
 		jobresultcap.Spec(),
 		powersafewrite.Spec(),
+		historyliteralname.Spec(),
+		historyidfromname.Spec(),
 	}
 }

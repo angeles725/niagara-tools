@@ -1,0 +1,23 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-id-from-name  @DIR@/src/A.java:4  id-from-name: BHistoryId.make("/" + stationName + "/" + historyName) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-id-from-name  @DIR@/src/A.java:7  id-from-name: BHistoryId.make("/" + point.getName()) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-id-from-name  @DIR@/src/A.java:8  id-from-name: BHistoryId.make("/s/" + ext.getParent().getDisplayName()) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-id-from-name  @DIR@/src/A.java:9  id-from-name: BHistoryId.make("/s/" + slotPath) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/A.java --
+class A {
+  BHistoryId idFor(String stationName, String historyName, BComponent point, BHistoryExt ext, String slotPath) {
+    BHistoryId a = null;
+    a = BHistoryId.make("/" + stationName + "/" + historyName);
+    BHistoryId b = BHistoryId.make("/fixed/id");
+    BHistoryId c = BHistoryId.make("/" + count);
+    BHistoryId d = BHistoryId.make("/" + point.getName());
+    BHistoryId e = BHistoryId.make("/s/" + ext.getParent().getDisplayName());
+    BHistoryId f = BHistoryId.make("/s/" + slotPath);
+    BHistoryId g = BHistoryId.make(stationName);
+    return a;
+  }
+}

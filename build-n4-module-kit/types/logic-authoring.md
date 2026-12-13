@@ -987,6 +987,15 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
   `Histories/aHistoryNames.txt:7-9`, is the point's own slot name, which the Workbench makes unique when it adds or
   pastes the point `[INFER]`); never rename a history from the History space (it splits too, corpus B1324 row 9).
   The six rules of the history id: `### History identity` below. `[ev: corpus B1485 §1485.4, §1485.7 row 6]`
+- **Two lints read this:** `toolbelt/lint-history-literal-name.sh <src-root>` WARNs a literal `historyName`:
+  `setHistoryName(BFormat.make("Boiler"))` in Java, or a `<p name="historyName" v="Boiler"/>` line of an XML, bog or
+  palette file the module ships, when the text holds no `%`; a copy then resolves the same id and the second one
+  faults. `toolbelt/lint-history-id-from-name.sh <src-root>` WARNs a `BHistoryId.make(` built by concatenation from
+  `getName()`, `getDisplayName()`, a slot path or a variable named like a name, in a class with no `BHistoryId`
+  property that stores the id: an id built from a name changes with the name, and imports and exports key on it. A
+  `history-name-ok: <reason>` or `// history-id-name-ok: <reason>` comment on the line above waives a row (an id derived
+  from a name by design, a fixture of the duplicate-id fault). One class, no data flow; a template (`.ntpl`) is not
+  opened. `[ev: issue #1302]` `[ev: corpus B1485 §1485.4]` `[ev: corpus B1485 §1485.6]`
 - **Size it:** `capacity` defaults to 500 records (`javax/baja/history/BHistoryConfig.java:93`, same copy) — at a
   15 min interval that is about five days; set it for defrost and compressor trends.
 - **On the history of a station totalizer leave Min and Max Rollover unspecified.** The delta view treats a lower

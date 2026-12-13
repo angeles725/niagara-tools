@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-literal-name  @DIR@/src/A.java:4  literal-name: setHistoryName(BFormat.make("Boiler")) sets the literal historyName "Boiler"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/A.java:5  literal-name: setHistoryName(BFormat.make("boiler-1")) sets the literal historyName "boiler-1"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/A.java --
+class A {
+  void f(BHistoryExt ext) {
+    ext.setHistoryName(BFormat.make("%parent.name%"));
+    ext.setHistoryName(BFormat.make("Boiler"));
+    setHistoryName(BFormat.make("boiler-1"));
+    ext.setHistoryName(BFormat.make("%parent.parent.name%_%parent.name%"));
+    ext.setHistoryName(BFormat.make(pattern));
+    ext.setHistoryName(other);
+    // ext.setHistoryName(BFormat.make("Commented"));
+    String s = "ext.setHistoryName(BFormat.make(\"Quoted\"))";
+    ext.setName(BFormat.make("NotHistory"));
+  }
+}

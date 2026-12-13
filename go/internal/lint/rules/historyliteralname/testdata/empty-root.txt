@@ -1,0 +1,8 @@
+-- args --
+@DIR@/src
+-- want --
+exit 3
+ERROR  lint-history-literal-name  @DIR@/src  no *.java, *.xml, *.bog or *.palette to scan (K20: wrong path or empty scaffold)
+-- stderr --
+-- src/README.txt --
+nothing to read

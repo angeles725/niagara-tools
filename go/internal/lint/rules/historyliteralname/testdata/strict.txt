@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-history-literal-name  @DIR@/src/A.java:1  literal-name: setHistoryName(BFormat.make("Boiler")) sets the literal historyName "Boiler"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/A.java --
+class A { void f() { setHistoryName(BFormat.make("Boiler")); } }

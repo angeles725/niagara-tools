@@ -1,0 +1,20 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-id-from-name  @DIR@/src/W.java:6  id-from-name: BHistoryId.make("/" + p.getName()) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-id-from-name  @DIR@/src/W.java:8  id-from-name: BHistoryId.make("/" + p.getName()) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-id-from-name  @DIR@/src/W.java:9  id-from-name: BHistoryId.make("/" + p.getName()) builds the history id from a name; an id built from a name changes with the name, and the id is the contract between stations (imports and exports key on it): store the id in a BHistoryId property, or put "// history-id-name-ok: <reason>" on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/W.java --
+class W {
+  void f(BComponent p) {
+    // history-id-name-ok: the id is derived from the name by design; the import side re-keys on rename
+    BHistoryId a = BHistoryId.make("/" + p.getName());
+    // history-id-name-ok:
+    BHistoryId b = BHistoryId.make("/" + p.getName());
+    // an ordinary comment
+    BHistoryId c = BHistoryId.make("/" + p.getName());
+    BHistoryId d = BHistoryId.make("/" + p.getName()); // history-id-name-ok: trails code
+  }
+}
