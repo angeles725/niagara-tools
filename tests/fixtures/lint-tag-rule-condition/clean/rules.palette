@@ -1,0 +1,8 @@
+<bajaObjectGraph version="4.0">
+  <p n="rules" t="td:TagRuleList">
+    <p n="typed" t="td:TagRule"><p n="condition" t="td:IsType" v="driver:Device"/></p>
+    <p n="scoped" t="td:ScopedTagRule">
+      <p n="condition" t="td:HasAncestor"/>
+    </p>
+  </p>
+</bajaObjectGraph>

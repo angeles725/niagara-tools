@@ -81,24 +81,13 @@ func bounded(head []javasrc.Token) bool {
 	return false
 }
 
-// loopBodies are the token ranges [from, to) of the bodies of the unbounded loops of body.
+// loopBodies are the token ranges [from, to) of the bodies of the unbounded loops of body: a for or while whose head is not
+// bounded, and every do and forEach( (linescan.Loops).
 func loopBodies(toks []javasrc.Token, body [2]int) [][2]int {
 	var out [][2]int
-	for k := body[0]; k < body[1]; k++ {
-		switch toks[k].Text {
-		case "for", "while":
-			if k+1 < len(toks) && toks[k+1].Text == "(" {
-				end := linescan.CloseParen(toks, k+1)
-				if end+1 < len(toks) && !bounded(toks[k+2:end]) {
-					out = append(out, [2]int{end + 1, linescan.StmtEnd(toks, end+1)})
-				}
-			}
-		case "do":
-			out = append(out, [2]int{k + 1, linescan.StmtEnd(toks, k+1)})
-		case "forEach":
-			if k+1 < len(toks) && toks[k+1].Text == "(" {
-				out = append(out, [2]int{k + 2, linescan.CloseParen(toks, k+1)})
-			}
+	for _, l := range linescan.Loops(toks, body) {
+		if l.Head == nil || !bounded(l.Head) {
+			out = append(out, l.Body)
 		}
 	}
 	return out

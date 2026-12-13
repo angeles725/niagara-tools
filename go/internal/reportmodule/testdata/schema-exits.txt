@@ -50,6 +50,8 @@ N1  SKIP  lint-power-safe-write  no src/
 N1  SKIP  lint-history-literal-name  no src/
 N1  SKIP  lint-history-id-from-name  no src/
 N1  SKIP  lint-backup-excluded-names  no src/
+N1  SKIP  lint-tag-rule-condition  no src/
+N1  SKIP  lint-tags-hot-path  no src/
 N1  SKIP  lint-history-null-context  no src/
 N1  SKIP  lint-auditor-tamper  no src/
 N1  SKIP  lint-service-types  no src/
@@ -110,6 +112,8 @@ S0  SKIP  lint-power-safe-write  no src/
 S0  SKIP  lint-history-literal-name  no src/
 S0  SKIP  lint-history-id-from-name  no src/
 S0  SKIP  lint-backup-excluded-names  no src/
+S0  SKIP  lint-tag-rule-condition  no src/
+S0  SKIP  lint-tags-hot-path  no src/
 S0  SKIP  lint-history-null-context  no src/
 S0  SKIP  lint-auditor-tamper  no src/
 S0  SKIP  lint-service-types  no src/
@@ -170,6 +174,8 @@ S1  SKIP  lint-power-safe-write  no src/
 S1  SKIP  lint-history-literal-name  no src/
 S1  SKIP  lint-history-id-from-name  no src/
 S1  SKIP  lint-backup-excluded-names  no src/
+S1  SKIP  lint-tag-rule-condition  no src/
+S1  SKIP  lint-tags-hot-path  no src/
 S1  SKIP  lint-history-null-context  no src/
 S1  SKIP  lint-auditor-tamper  no src/
 S1  SKIP  lint-service-types  no src/
@@ -230,6 +236,8 @@ S2  SKIP  lint-power-safe-write  no src/
 S2  SKIP  lint-history-literal-name  no src/
 S2  SKIP  lint-history-id-from-name  no src/
 S2  SKIP  lint-backup-excluded-names  no src/
+S2  SKIP  lint-tag-rule-condition  no src/
+S2  SKIP  lint-tags-hot-path  no src/
 S2  SKIP  lint-history-null-context  no src/
 S2  SKIP  lint-auditor-tamper  no src/
 S2  SKIP  lint-service-types  no src/
@@ -290,6 +298,8 @@ S3  SKIP  lint-power-safe-write  no src/
 S3  SKIP  lint-history-literal-name  no src/
 S3  SKIP  lint-history-id-from-name  no src/
 S3  SKIP  lint-backup-excluded-names  no src/
+S3  SKIP  lint-tag-rule-condition  no src/
+S3  SKIP  lint-tags-hot-path  no src/
 S3  SKIP  lint-history-null-context  no src/
 S3  SKIP  lint-auditor-tamper  no src/
 S3  SKIP  lint-service-types  no src/
@@ -350,6 +360,8 @@ S4  SKIP  lint-power-safe-write  no src/
 S4  SKIP  lint-history-literal-name  no src/
 S4  SKIP  lint-history-id-from-name  no src/
 S4  SKIP  lint-backup-excluded-names  no src/
+S4  SKIP  lint-tag-rule-condition  no src/
+S4  SKIP  lint-tags-hot-path  no src/
 S4  SKIP  lint-history-null-context  no src/
 S4  SKIP  lint-auditor-tamper  no src/
 S4  SKIP  lint-service-types  no src/
@@ -410,6 +422,8 @@ S5  SKIP  lint-power-safe-write  no src/
 S5  SKIP  lint-history-literal-name  no src/
 S5  SKIP  lint-history-id-from-name  no src/
 S5  SKIP  lint-backup-excluded-names  no src/
+S5  SKIP  lint-tag-rule-condition  no src/
+S5  SKIP  lint-tags-hot-path  no src/
 S5  SKIP  lint-history-null-context  no src/
 S5  SKIP  lint-auditor-tamper  no src/
 S5  SKIP  lint-service-types  no src/
@@ -470,6 +484,8 @@ S6  SKIP  lint-power-safe-write  no src/
 S6  SKIP  lint-history-literal-name  no src/
 S6  SKIP  lint-history-id-from-name  no src/
 S6  SKIP  lint-backup-excluded-names  no src/
+S6  SKIP  lint-tag-rule-condition  no src/
+S6  SKIP  lint-tags-hot-path  no src/
 S6  SKIP  lint-history-null-context  no src/
 S6  SKIP  lint-auditor-tamper  no src/
 S6  SKIP  lint-service-types  no src/
@@ -494,7 +510,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 474 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
+report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 490 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

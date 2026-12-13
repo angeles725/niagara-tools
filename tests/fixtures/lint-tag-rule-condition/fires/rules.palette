@@ -1,0 +1,8 @@
+<bajaObjectGraph version="4.0">
+  <p n="rules" t="td:TagRuleList">
+    <p n="bare" t="td:TagRule"><p n="tagList" t="td:TagInfoList"/></p>
+    <p n="walk" t="td:TagRule">
+      <p n="condition" t="td:HasAncestor"/>
+    </p>
+  </p>
+</bajaObjectGraph>

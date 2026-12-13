@@ -1,0 +1,17 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-tags-hot-path  @DIR@/src/W.java:6  tags-hot-path: .tags().get( in a changed() callback: each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tags-hot-path  @DIR@/src/W.java:7  tags-hot-path: .tags().get( in a changed() callback: each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/W.java --
+class W extends BComponent {
+  public void changed(Property p, Context cx) {
+    // tags-hot-path-ok: the tag is the input of this rule engine
+    Object a = target.tags().get(id);
+    // tags-hot-path-ok:
+    Object b = target.tags().get(id);
+    Object c = target.tags().get(id); // tags-hot-path-ok: trails code
+  }
+}

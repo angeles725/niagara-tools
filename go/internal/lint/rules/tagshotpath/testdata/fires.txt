@@ -1,0 +1,32 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-tags-hot-path  @DIR@/src/A.java:4  tags-hot-path: .tags().get( in a changed() callback: each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tags-hot-path  @DIR@/src/A.java:9  tags-hot-path: .tags().contains( in a loop body of A.scan(): each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tags-hot-path  @DIR@/src/A.java:12  tags-hot-path: .relations() in a loop body of A.scan(): each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tags-hot-path  @DIR@/src/A.java:15  tags-hot-path: .tags().get( in refresh(), called from a changed() callback: each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tags-hot-path  @DIR@/src/A.java:18  tags-hot-path: .relations() in a ticket handler (Clock.schedulePeriodically names tick): each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A extends BComponent {
+  public void changed(Property p, Context cx) {
+    Object v = target.tags().get(id);
+    refresh();
+  }
+  void scan(List<BComponent> all) {
+    for (BComponent c : all) {
+      if (c.tags().contains(id)) n++;
+    }
+    int i = 0;
+    while (i < 3) { c.relations(); i++; }
+  }
+  void refresh() {
+    Object v = target.tags().get(id);
+  }
+  public void doTick() {
+    target.relations();
+  }
+  void start() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+}

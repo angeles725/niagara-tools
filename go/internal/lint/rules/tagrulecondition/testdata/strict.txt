@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-tag-rule-condition  @DIR@/src/A.java:1  no-condition: new BTagRule() with no setCondition( or "condition" in the file: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/A.java --
+class A { Object f() { return new BTagRule(); } }

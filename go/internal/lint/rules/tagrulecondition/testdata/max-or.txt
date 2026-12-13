@@ -1,0 +1,13 @@
+-- args --
+--max-or
+3
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/pal.palette --
+<bajaObjectGraph version="4.0">
+  <p n="many" t="td:ScopedTagRule">
+    <p n="condition" t="td:Or"><p n="a" t="td:IsType"/><p n="b" t="td:IsType"/><p n="c" t="td:IsType"/></p>
+  </p>
+</bajaObjectGraph>

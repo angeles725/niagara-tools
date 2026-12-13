@@ -1,0 +1,5 @@
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: lint-tag-rule-condition.sh [--strict] [--max-or <n>] <src-root>

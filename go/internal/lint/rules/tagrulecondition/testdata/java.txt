@@ -1,0 +1,44 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-tag-rule-condition  @DIR@/src/A.java:4  no-condition: new BTagRule() with no setCondition( or "condition" in the file: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/B.java:5  unscoped-walk: new BHasAncestor( in a rule that is not scoped is tested for every component of the station and BHasAncestor walks the entity and every ancestor with no visited set (BHasAncestor.java:30-52): use a scoped rule, which tests its scope first (BScopedTagRule.java:49-51); or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/B.java:6  unscoped-walk: new BHasRelation( in a rule that is not scoped is tested for every component of the station: use a scoped rule, which tests its scope first (BScopedTagRule.java:49-51); or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  void f(BTagRuleList list) {
+    list.add("r", new BTagRule());
+    // new BTagRule() in a comment
+    String s = "new BTagRule()";
+  }
+}
+-- src/B.java --
+package com.x;
+class B {
+  void f(BTagRule r) {
+    r.setCondition(null);
+    BCondition a = new BHasAncestor(x);
+    BCondition b = new BHasRelation(y);
+    BCondition c = new BIsType(z);
+    BTagRule rule = new BTagRule();
+  }
+}
+-- src/Scoped.java --
+class Scoped {
+  void f() {
+    BScopedTagRule r = new BScopedTagRule();
+    r.setCondition(new BHasAncestor(x));
+    BTagRule plain = new BTagRule();
+    plain.setCondition(new BIsType(z));
+  }
+}
+-- src/Cond.java --
+class Cond {
+  void f(BComponent c) {
+    BTagRule r = new BTagRule();
+    r.set("condition", new BIsType(t));
+  }
+}

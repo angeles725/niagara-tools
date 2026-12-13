@@ -1,0 +1,24 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-tag-rule-condition  @DIR@/src/A.java:7  no-condition: new BTagRule() with no setCondition( or "condition" in the file: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+WARN  lint-tag-rule-condition  @DIR@/src/pal.palette:5  no-condition: <p n="r2" t="td:TagRule"> has no condition child: the condition property defaults to BNever, so the rule implies nothing (BTagRule.java:51); set one, for example an IsType test; or put "tag-rule-ok: <reason>" in a comment on the line above (types/logic.md § Ship a tag dictionary)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  void f(BTagRuleList list) {
+    // tag-rule-ok: the rule only carries a tag list for a hand-written condition added at commissioning
+    list.add("a", new BTagRule());
+    // tag-rule-ok:
+    list.add("b", new BTagRule());
+  }
+}
+-- src/pal.palette --
+<bajaObjectGraph version="4.0">
+  <!-- tag-rule-ok: the condition is set by the installer -->
+  <p n="r1" t="td:TagRule"/>
+  <!-- tag-rule-ok: -->
+  <p n="r2" t="td:TagRule"/>
+</bajaObjectGraph>

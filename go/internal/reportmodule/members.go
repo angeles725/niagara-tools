@@ -84,6 +84,9 @@ var perArtifact = []member{
 	{script: "lint-history-id-from-name", f: warnOnly},
 	// issue #1306: a module file named or placed where the online backup leaves it out; advisory WARN rows, no verdict row.
 	{script: "lint-backup-excluded-names", f: warnOnly},
+	// issue #1325: a tag rule with no condition, a HasAncestor or HasRelation outside a scoped rule or an Or of many terms; and a tag read in changed(), a timer callback or a loop; advisory WARN rows, no verdict row.
+	{script: "lint-tag-rule-condition", f: warnOnly},
+	{script: "lint-tags-hot-path", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.
