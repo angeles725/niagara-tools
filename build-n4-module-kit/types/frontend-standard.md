@@ -294,6 +294,13 @@ rc/
   at `devicePixelRatio` < 1 (the issue's evidence). It also WARNs a file under `rc/vendor/` that no row lists, and
   vendor files with no `rc/vendor/VENDORED.md`. Fix: upgrade to the fixed version, or add the row. Add a table row
   when a library defect reaches a station. `[ev: issue #1123]`
+- [both] Vendored code lives under a path segment named `vendor` (`rc/vendor/...`): ESLint skips only `vendor/`, `ext/` and
+  `*.min.js`, and `lint-vendor-floor.sh` and `lint-vendored.sh` read only `rc/vendor/`. A library kept under another
+  name (`rc/app/lib/three/` with its `LICENSE`) is met by `report-module.sh` as a third-party root: a directory below
+  `rc/` outside `vendor/` and `ext/` that holds a `LICENSE`, `LICENCE`, `COPYING` or `NOTICE` file. ESLint ignores it and
+  one WARN row `vendored code outside vendor/: <root>` names it, instead of one FAIL per upstream style rule; the ES
+  floor and the known-defects table do not read it, so move it under `rc/vendor/`. Not read yet: entries of `rc/vendor/THIRD-PARTY.md`
+  and a `vendored_roots:` list in the BUILD-STATE envelope. `[ev: issue #1354]`
 
 ## Vendor catalog `[ev: retro dashboard-frontend-standard Δ15]`
 
@@ -439,7 +446,7 @@ ESLint (§ 2 function size, § 11 quality): `toolbelt/eslint.config.mjs` is the 
 error, FAIL), browser globals, `no-unused-vars` (locals; classic scripts share one global scope, so
 a top-level symbol used by another file is not flagged), `max-lines-per-function` 60 (WARN),
 `no-console` except `console.error`, `eqeqeq`. `report-module.sh` runs it on every `-ux`
-artifact's own `src/rc` js (vendor/, ext/, `*.min.js` excluded) and relays its rows (error → FAIL,
+artifact's own `src/rc` js (vendor/, ext/, `*.min.js` and a third-party root excluded) and relays its rows (error → FAIL,
 warning → WARN). This covers the function-length and dead-local rule; a dead TOP-LEVEL symbol and a
 `typeof` guard on an own symbol are not mechanized (review). Prettier is optional.
 `[ev: retro dashboard-frontend-standard Δ10]` `[ev: retro dashboard-frontend-standard Δ4]`

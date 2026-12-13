@@ -12,7 +12,9 @@
 # Once per run: triage-console.sh --console-dir <dir> (SKIP row when --console-dir is absent).
 # *-ux frontend members (WU4): rc-scan.sh receives --profile <ui_profile> and --legacy from this
 # script's own flags (the caller reads the module's BUILD-STATE envelope; no envelope parsing here);
-# ESLint with toolbelt/eslint.config.mjs on src/rc js (SKIP "no rc js" when only vendor/ext/min);
+# ESLint with toolbelt/eslint.config.mjs on src/rc js (SKIP "no rc js" when only vendor/ext/min); a directory below src/rc,
+# outside vendor/ and ext/, that holds a LICENSE/LICENCE/COPYING/NOTICE file is a third-party root: ESLint ignores it and one
+# WARN row `eslint  vendored code outside vendor/: <root>` names it (issue #1354);
 # lint-vendor-floor.sh on src/rc/vendor, then lint-vendored.sh on src/rc (issue #1145): WARN rows for a vendored
 # file at a version the kit's known-defects table lists, never a verdict change; an rc dir without vendor/ gets
 # no row. A missing node/eslint/acorn is one SKIP row naming the

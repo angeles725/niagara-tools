@@ -1,0 +1,51 @@
+-- args --
+--lint-only
+m
+-- want --
+exit 0
+A-ux  SKIP  verify-module  no built jar under build/libs (floor check not run)
+A-ux  SKIP  lint-lexicon-ascii  no *.lexicon under A-ux
+A-ux  PASS  lint-link-target-flags  clean (no wiring map)
+A-ux  PASS  lint-no-system-out  clean
+A-ux  PASS  lint-slotomatic-markers  clean
+A-ux  SKIP  lint-servlet  no BWebServlet
+A-ux  PASS  rc-scan  clean
+A-ux  WARN  eslint  rc:1  args [--config] [@DIR@/toolbelt/eslint.config.mjs] [--format] [@DIR@/toolbelt/eslint/rows-formatter.cjs] [--no-warn-ignored] [--ignore-pattern] [app/lib/three/**] [.]
+A-ux  PASS  eslint  no failing row (1 WARN row above)
+A-ux  WARN  eslint  vendored code outside vendor/: app/lib/three (holds a third-party LICENSE; ESLint skips it; move it under vendor/ for the ES floor and known-defects checks)
+A-ux  PASS  lint-no-md5-credential-digest  clean
+A-ux  PASS  lint-size  clean
+A-ux  PASS  lint-license-isoperational-gate  clean
+A-ux  PASS  lint-set-null-ord  clean
+A-ux  PASS  lint-ws-placement  clean
+A-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from the deployed commit (put its tag or commit in place of <deployed-ref>): T=$(mktemp -d) && git -C m/A-ux archive -o "$T/b.tar" <deployed-ref> . && mkdir m/A-ux/.deploy-baseline && tar -x -f "$T/b.tar" -C m/A-ux/.deploy-baseline; rm -rf "$T" — or --first-deploy for a never-deployed module (build-verify.md § Schema-risk deploy workflow)
+(module)  PASS  lint-agent-on-shape  clean
+(module)  PASS  lint-agent-on-include-sync  clean
+(module)  PASS  lint-structure  clean
+(module)  PASS  lint-module-map  clean
+(module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
+(module)  PASS  lint-write-path  clean
+(module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-vacuous-tests  clean
+(module)  PASS  lint-permissions-xml  clean
+(module)  PASS  lint-dashboard-write-save  clean
+(module)  PASS  lint-ntpl-manifest-deps  clean
+(run)  SKIP  triage-console  no --console-dir
+report-module: 1 artifact · 20 PASS · 0 FAIL · 2 WARN · 5 SKIP · 0 ADVISORY  ->  CLEAN
+-- stderr --
+report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
+-- @kind --
+truth: a directory below src/rc (outside vendor/ and ext/) holding a LICENSE file is third-party code (issue #1354): ESLint
+is told to ignore it (--ignore-pattern <root>/**) and one WARN row names it, instead of one FAIL per upstream style rule.
+-- @env --
+KIT_ESLINT=@DIR@/bin/eslint
+-- bin/eslint (mode 755) --
+#!/usr/bin/env bash
+printf "WARN  eslint  %s:1  args" "$PWD"; printf " [%s]" "$@"; printf "\n"; exit 0
+-- m/A-ux/src/rc/js/app.js --
+var a = 1;
+-- m/A-ux/src/rc/app/lib/three/LICENSE --
+The MIT License
+-- m/A-ux/src/rc/app/lib/three/addons/Orbit.js --
+if (a == b) console.log(a);
+-- toolbelt/.stub-rest --
