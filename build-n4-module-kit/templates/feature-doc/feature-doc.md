@@ -52,6 +52,20 @@ Every check the session skipped under time pressure, and why (`BUILD-LOOP.md` §
 Behaviors decided without an explicit user answer, repeated in the close message as "Assumptions I made — confirm or
 change" (`BUILD-LOOP.md` §7). An empty register says `none`.
 
+## Health delta
+The lab-station reading before and after installing N instances (`BUILD-LOOP.md` §6.d). A figure not read says
+`not read`. No threshold: an unexplained regression stops the hand-off. Or `waived (<reason>)` for a change that adds
+no instance, thread or periodic work.
+
+N = <instances> · station <name> · tool `n4_station_health` (`engine=true`, `platform=true`).
+
+| Reading | engine scan avg ms | engine scan peak ms | interscan peak ms | action-queue peak | heap low point kb | threads |
+|---------|--------------------|---------------------|-------------------|-------------------|-------------------|---------|
+| before <time> | | | | | | |
+| after <time> | | | | | | |
+
+Explained differences (cause per row), if any:
+
 ## Parked advisories
 Review advisories that are not a fail-open or a regression of this feature (`ORCHESTRATION.md` §7). Or `none`.
 

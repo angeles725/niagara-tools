@@ -323,7 +323,7 @@ by hand after `ps -p <pid>` (`BUILD-LOOP.md` § 6). `[ev: retro build-kit-bench-
 
 ## Steps no tool checks (the reviewer does)
 
-Eight steps of this skill are judged by the reviewer, not by a gate: nothing under `toolbelt/`, `scripts/` or `go/`
+Nine steps of this skill are judged by the reviewer, not by a gate: nothing under `toolbelt/`, `scripts/` or `go/`
 reads the feature document, the console of a session, or the operator's backup. Each is marked here as UNCHECKED so
 a green gate is never read as proof of it (checked 2026-11-23 by searching those trees for each step's wording;
 the 2026-11-15 audit listed them). `[ev: retro doc-coverage-audit Δ21]` Three of them (the tier line, the Behavior
@@ -341,6 +341,7 @@ forwards it (issue #1145).
 | `cnav` / `corpus-index.md` search before deriving anything | Hard Rules, step 2 | UNCHECKED: the feature document names the blocks read; nothing verifies the search ran |
 | Console triage after a reload | step 6 | UNCHECKED: `triage-console.sh` exists (`go/internal/triageconsole`) but no gate requires that it ran |
 | Full station backup before a runtime install | `BUILD-LOOP.md` § 6 | UNCHECKED: `ng-deploy.sh` backs up the module's own jars (lightweight); the platform backup is an operator step |
+| Health delta: the engine, heap and thread readings of the lab station before and after N instances | `BUILD-LOOP.md` § 6.d | UNCHECKED: the reviewer reads the feature document's `## Health delta`; `n4_station_health` (`engine=true`, `platform=true`) takes the readings, and no gate reads or compares them |
 
 A step moves out of this table in the change that gives it a check, with its test.
 

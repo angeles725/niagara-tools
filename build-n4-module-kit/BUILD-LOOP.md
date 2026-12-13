@@ -1742,6 +1742,49 @@ disabled. A Spyder is not done until its state is read back:
    station's error, and mcp-n4 names that cause in the error (load the program again, then repeat the call).
    `[ev: code go/internal/mcpn4/plan/observe.go]`
 
+## 6.d Health delta — a reading of the lab station before and after installing N instances `[ev: issue #1206]`
+
+A module that doubles the engine scan time or leaks threads passes every gate in § 5, so a module's own cost is read
+once, on the lab station, before the hand-off. The step compares the station with itself: no threshold exists for these
+figures `[ev: corpus B1474 §1474.7]`, so the author judges the difference and writes the judgment down. Lab station
+only; never a production station.
+
+1. Before the first install, with the lab station idle, take the BEFORE reading (the list below) and write it in the
+   feature document's `## Health delta` table (`templates/feature-doc/feature-doc.md`), row `before`.
+2. Install N instances of the module on the lab station (N is the count the site will run; one instance proves
+   nothing about a count) and let it run through at least one full `interval` cycle of each instance.
+3. Take the AFTER reading the same way, at the same idle state, and write row `after`. Record N, the station's name
+   and both reading times in the same section.
+4. Optional, for a module that writes control points: `n4_behavior_snapshot` before step 2 and
+   `n4_behavior_diff` (omit `after` to read the live station) after it; a changed point outside the module is a
+   regression to explain.
+
+| Reading | Read from | Where in the reply |
+|---|---|---|
+| engine scan average | `n4_station_health` with `engine=true` | `engine.scan.average_ms` (and `last10_average_ms`) |
+| engine scan peak | same | `engine.scan.peak` (`ms`, `at`) |
+| interscan peak | same | `engine.scan.peak_interscan` (`ms`, `at`) |
+| action-queue peak | same | `engine.queues.actions.peak` |
+| top engine hogs (to see this module's components) | same, with `top` (1 to 100, default 10) | `engine.hogs.items`: cumulative since the last reset or start, not a rate |
+| heap low point | `n4_station_health` with `platform=true` for the heap in use now | `platform.heap.used_kb`: a reading of now, not the low point; write the low point only if you read it, else `not read` |
+| thread count | same | `platform.threads.current` (and `peak`, `total_started`) |
+
+- `engine=true` reads two spy pages and needs a super user: a user who is not one gets `engine` null with an
+  `engine_note`, and the engine cells read `not read`, never 0.
+- The heap low point is the lowest heap in use after a garbage collection. `spy:/util/gc` forces a collection, so it is
+  never opened on a station that is running, by hand or by a tool. A heap in use that is not a low point is written as
+  such.
+- A figure the station did not answer is `not read` in its cell, never a guess `[INFER]`.
+- **Stop:** the hand-off stops on a regression the author cannot explain: a scan average or interscan peak that rose
+  with the instance count more than the module's work accounts for, an action-queue peak that grew, or a thread count
+  that rose by more than the threads the module starts (named; `types/actions.md` § 2 for an executor thread).
+  An explained rise is written next to the table with its cause. There is no pass/fail number.
+- The module's own view of its cost is the three READONLY | TRANSIENT slots the `logic` scaffold ships
+  (`lastCycleMs`, `maxCycleMs`, `cycleCount`; `types/observability.md` § 5), readable by an operator without a super
+  user: add them to the AFTER reading.
+- No tool reads the two readings yet (the step is UNCHECKED in the skill's table `Steps no tool checks`): the reviewer
+  reads the feature document's `## Health delta`.
+
 ## 7. Retro + close (HARD close gate — not optional)
 - **Lead merge/settle order:** merge ff-only → verify `git log -1` equals the blessed tip → THEN settle the ledger; a
   ledger settle on a reported-but-unverified merge records the wrong evidence revision. For parallel workers: rebase

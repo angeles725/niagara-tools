@@ -39,4 +39,28 @@ public class MinimalPanLogicTest
   {
     assertFalse("negative ms must be rejected", MinimalPanLogic.isValidInterval(-1L));
   }
+
+  @Test
+  public void firstCycleSetsTheMaximum()
+  {
+    assertEquals("the first cycle (maximum still 0) sets it", 7L, MinimalPanLogic.maxCycle(0L, 7L));
+  }
+
+  @Test
+  public void largerCycleReplacesTheMaximum()
+  {
+    assertEquals("a longer cycle replaces the maximum", 40L, MinimalPanLogic.maxCycle(12L, 40L));
+  }
+
+  @Test
+  public void smallerCycleKeepsTheMaximum()
+  {
+    assertEquals("a shorter cycle does not lower the maximum", 12L, MinimalPanLogic.maxCycle(12L, 3L));
+  }
+
+  @Test
+  public void equalCycleKeepsTheMaximum()
+  {
+    assertEquals("an equal cycle leaves the maximum", 12L, MinimalPanLogic.maxCycle(12L, 12L));
+  }
 }

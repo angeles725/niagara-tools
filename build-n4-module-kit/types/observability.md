@@ -261,6 +261,11 @@ Prefer these surfaces in order:
 
 1. **`READONLY|TRANSIENT` property slots** — wire-sheet visible, linkable, serialized as
    zero/false on restart. Use for cycle counters, error counts, last-poll timestamp.
+   Example: the `logic` scaffold's `BMinimalPan` ships `lastCycleMs`, `maxCycleMs` and `cycleCount` as
+   `READONLY|TRANSIENT` `long` slots the tick updates (the maximum through the pure helper `maxCycle`); copy that shape.
+   The engine statistics of the whole station sit on a spy page only a super user reads `[ev: issue #1206]`; these
+   slots are the module's own cost, readable without one. `BUILD-LOOP.md` § 6.d reads both before and after a lab
+   install.
 2. **`faultCause` string slot** — one-liner for the current fault; keep it actionable.
 3. **Spy page** — live snapshot of internal structures too large or volatile for a slot.
 4. **`INFO`+ log messages** — kept by `BLogHistoryService` (`minimumSeverity` default `info`, so INFO is kept
