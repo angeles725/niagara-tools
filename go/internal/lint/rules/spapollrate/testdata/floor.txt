@@ -1,0 +1,13 @@
+-- args --
+--min-interval-ms
+500
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spa-poll-rate  @DIR@/src/rc/a.js:2  setInterval(…, 400) polls every 400 ms (150 requests per minute per open tab, floor 500 ms) and no visibilitychange handler pauses it while document.hidden: raise the interval, or clear it on visibilitychange and resume with an immediate poll (types/frontend-standard.md § LAN profile)
+-- stderr --
+-- src/rc/a.js --
+function refresh() {}
+setInterval(refresh, 400);
+setInterval(refresh, 500);
+setInterval(refresh, 1000);

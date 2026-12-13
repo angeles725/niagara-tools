@@ -11,6 +11,7 @@ A-ux  PASS  lint-slotomatic-markers  clean
 A-ux  WARN  jasmine  no srcTest/rc/spec  add specs
 A-ux  WARN  jasmine  
 A-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+A-ux  SKIP  lint-spa-poll-rate  no src/rc/
 A-ux  SKIP  lint-servlet  no BWebServlet
 A-ux  SKIP  rc-scan  no src/rc/
 A-ux  PASS  lint-no-md5-credential-digest  clean
@@ -31,7 +32,7 @@ A-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 18 PASS · 0 FAIL · 2 WARN · 7 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 1 artifact · 18 PASS · 0 FAIL · 2 WARN · 8 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

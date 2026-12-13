@@ -1,0 +1,5 @@
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: lint-subscribe-in-loop.sh [--strict] <src-root>...

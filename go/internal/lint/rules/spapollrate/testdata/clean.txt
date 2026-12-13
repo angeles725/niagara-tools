@@ -1,0 +1,30 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/rc/b.js --
+function refresh() {}
+const t = setInterval(refresh, 1000);
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { clearInterval(t); } else { refresh(); }
+});
+-- src/rc/d.js --
+function refresh() {}
+setInterval(refresh, 750);
+function onVis() { if (document.hidden) { stopPolling(); } }
+document.addEventListener('visibilitychange', onVis);
+-- src/rc/e.js --
+function refresh() {}
+setInterval(refresh, 750);
+document.addEventListener('visibilitychange', this.onVisibility);
+-- src/rc/f.js --
+// setInterval(refresh, 100);
+const s = "setInterval(refresh, 100)";
+function once() { setTimeout(refresh, 100); }
+function later() { setTimeout(() => refresh(), 100); }
+setInterval(refresh, 2000);
+setInterval(refresh, 60 * 1000);
+-- src/rc/g.min.js --
+setInterval(a,100);

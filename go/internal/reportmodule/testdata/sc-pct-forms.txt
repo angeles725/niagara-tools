@@ -41,6 +41,7 @@ P1  SKIP  lint-edge-seed  no src/
 P1  SKIP  lint-poll-no-ping  no src/
 P1  SKIP  lint-service-types  no src/
 P1  SKIP  lint-driver-scaffold  no src/
+P1  SKIP  lint-subscribe-in-loop  no src/
 P1  SKIP  lint-servlet-write-guards  no src/
 P1  SKIP  lint-no-md5-credential-digest  no src/
 P1  SKIP  lint-size  no src/
@@ -86,6 +87,7 @@ P2  SKIP  lint-edge-seed  no src/
 P2  SKIP  lint-poll-no-ping  no src/
 P2  SKIP  lint-service-types  no src/
 P2  SKIP  lint-driver-scaffold  no src/
+P2  SKIP  lint-subscribe-in-loop  no src/
 P2  SKIP  lint-servlet-write-guards  no src/
 P2  SKIP  lint-no-md5-credential-digest  no src/
 P2  SKIP  lint-size  no src/
@@ -131,6 +133,7 @@ P3  SKIP  lint-edge-seed  no src/
 P3  SKIP  lint-poll-no-ping  no src/
 P3  SKIP  lint-service-types  no src/
 P3  SKIP  lint-driver-scaffold  no src/
+P3  SKIP  lint-subscribe-in-loop  no src/
 P3  SKIP  lint-servlet-write-guards  no src/
 P3  SKIP  lint-no-md5-credential-digest  no src/
 P3  SKIP  lint-size  no src/
@@ -176,6 +179,7 @@ P4  SKIP  lint-edge-seed  no src/
 P4  SKIP  lint-poll-no-ping  no src/
 P4  SKIP  lint-service-types  no src/
 P4  SKIP  lint-driver-scaffold  no src/
+P4  SKIP  lint-subscribe-in-loop  no src/
 P4  SKIP  lint-servlet-write-guards  no src/
 P4  SKIP  lint-no-md5-credential-digest  no src/
 P4  SKIP  lint-size  no src/
@@ -221,6 +225,7 @@ P5  SKIP  lint-edge-seed  no src/
 P5  SKIP  lint-poll-no-ping  no src/
 P5  SKIP  lint-service-types  no src/
 P5  SKIP  lint-driver-scaffold  no src/
+P5  SKIP  lint-subscribe-in-loop  no src/
 P5  SKIP  lint-servlet-write-guards  no src/
 P5  SKIP  lint-no-md5-credential-digest  no src/
 P5  SKIP  lint-size  no src/
@@ -240,7 +245,7 @@ P5  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 23 PASS · 0 FAIL · 2 WARN · 211 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 23 PASS · 0 FAIL · 2 WARN · 216 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

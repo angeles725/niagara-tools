@@ -117,7 +117,11 @@ var perArtifact = []member{
 	{script: "lint-jasmine-ux", suffix: "-ux", in: inArtifact, f: filter{sel: "WARN", mode: nosite}},
 	{script: "lint-wb-external-ord-value", suffix: "-wb", f: warnOnly},
 	{script: "lint-spa-poll-no-recovery", suffix: "-ux", in: inRc, f: failWarn},
+	// issue #1207: a browser poll under the floor with no pausing visibilitychange handler; advisory WARN rows, no verdict row.
+	{script: "lint-spa-poll-rate", suffix: "-ux", in: inRc, f: warnOnly},
 	{script: "lint-subscribe-without-unsubscribe", suffix: "-rt", f: warnOnly},
+	// issue #1207: a subscribe( in a loop with no cap on its iterations (a servlet in a -ux part too); advisory WARN rows, no verdict row.
+	{script: "lint-subscribe-in-loop", f: warnOnly},
 	{script: "lint-recovery-path", suffix: "-rt", f: failOnly, v: rows},
 	{script: "lint-config-sanity", suffix: "-rt", f: failWarn, v: failRows},
 	{script: "lint-status-parity", suffix: "-rt", f: warnOnly},

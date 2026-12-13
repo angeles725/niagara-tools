@@ -1,0 +1,25 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spa-poll-rate  @DIR@/src/rc/js/fast.js:2  setInterval(…, cfg.fastMs) polls every 1000 ms (60 requests per minute per open tab, floor 2000 ms) and no visibilitychange handler pauses it while document.hidden: raise the interval, or clear it on visibilitychange and resume with an immediate poll (types/frontend-standard.md § LAN profile)
+WARN  lint-spa-poll-rate  @DIR@/src/rc/js/fast.js:3  setInterval(…, cfg.twice): interval not readable (not a number, a product of numbers, a const of this file or a config property with one numeric value in rc/), so the poll rate is not judged: write the interval as a literal or a const (types/frontend-standard.md § LAN profile)
+WARN  lint-spa-poll-rate  @DIR@/src/rc/js/fast.js:4  setInterval(…, cfg.missing): interval not readable (not a number, a product of numbers, a const of this file or a config property with one numeric value in rc/), so the poll rate is not judged: write the interval as a literal or a const (types/frontend-standard.md § LAN profile)
+-- stderr --
+-- src/rc/js/config.js --
+var Config = {
+  pollMs: 5000,
+  fastMs: 1000,
+  twice: 500,
+  other: { twice: 4000 },
+  note: flag ? first : 100
+};
+-- src/rc/js/store.js --
+function poll() {}
+setInterval(poll, cfg.pollMs);
+setInterval(poll, this.cfg.pollMs);
+-- src/rc/js/fast.js --
+function poll() {}
+setInterval(poll, cfg.fastMs);
+setInterval(poll, cfg.twice);
+setInterval(poll, cfg.missing);

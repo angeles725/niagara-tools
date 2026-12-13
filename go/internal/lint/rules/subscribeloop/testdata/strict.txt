@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-subscribe-in-loop  @DIR@/src/A.java:1  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+-- stderr --
+-- src/A.java --
+class A { void a() { for (BComponent c : all) sub.subscribe(c); } }

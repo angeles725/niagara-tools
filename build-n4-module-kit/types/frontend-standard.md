@@ -313,6 +313,10 @@ written for the panel):
   `width` above 360px. Runtime check: `toolbelt/hmi-sweep.js --url <page> --profile lan` (360/768/1280 px) fails
   a horizontal document scroll; `--widths W1,W2,...` sweeps custom widths, each row names its `width=`.
 - [LAN] Pause polling on `visibilitychange` while `document.hidden`; resume with an immediate poll.
+  `toolbelt/lint-spa-poll-rate.sh` WARNs a `setInterval` or a recurring `setTimeout` under 2000 ms (`--min-interval-ms`)
+  in a file whose `visibilitychange` handler does not pause it, and an interval it cannot read as a number or a const;
+  the feature document states the requests per minute per open tab (§ Poll budget of its template).
+  `[ev: issue #1207]` `[ev: corpus B1474 §1474.7 K8]` `[ev: corpus B806 §806.5]`
 - [LAN] Handle session expiry: a 401 shows a re-login prompt, never a silent retry loop.
 - [LAN] Write audit uses the real Niagara user — per-user attribution is possible only here (the
   panel runs one shared login).

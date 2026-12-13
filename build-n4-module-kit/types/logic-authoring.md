@@ -32,6 +32,12 @@ Every `subscribe()` call in `started()` MUST have a matching `unsubscribe()` (or
 while "There are one or more active Subscribers"; `Subscriber` keeps the list of components and `unsubscribeAll()`
 cleans it up.
 
+**Size:** each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component;
+a servlet or reader that subscribes every component it finds costs a load that grows with the data and the users.
+Bound what a loop subscribes by a constant or a checked limit, or state the bound in a `// subscribe-bound: <reason>`
+comment. `toolbelt/lint-subscribe-in-loop.sh` WARNs a `subscribe(` inside a loop with neither; `report-module.sh` runs it
+on every artifact's `src/`. `[ev: issue #1207]` `[ev: corpus B1474 §1474.7 K10]` `[ev: corpus B1271 §1271.3.3]`
+
 - **`BEventService` routing — routing IS the Baja link graph, no imperative registry:** `BEventSource.routeTo(name, routable)` = `add(name, consumer)` + `linkTo(source.event → consumer.process)`. `BEventFilter` chains (consumer = process action, producer = event topic). `BEventRecipient` is terminal async delivery via `ThreadPoolWorker`. The event envelope is a uniform `BEvent` (uuid / timestamp / source ORD / open value). Cross-station delivery uses `BStationRecipient` (Fox `EventChannel`). `BComponentEventSource` wraps a `Subscriber.event(BComponentEvent)` into a `BEvent`; `BComponentTypeEventSource` uses `TypeSubscriber` internally — the event module is an OVERLAY on the B867 subscription primitives. **License required:** `tridium:eventService`. `[ev: corpus B873 §873.1-4]`
 - **EXCEPTION — analytics nodes register by TYPE, not by an agent:** a custom analytics node is a `@NiagaraType` subclass of `javax.bajax.analytics.algorithm.BOutputBlock` (implement `getValue`/`getTrend`, or `BFunctionBlock.apply` for single-input); inputs are `BBlockPin` `@NiagaraProperty` wired by `BLink` DAG edges; registered by a plain `module.xml <type>` with NO `@AgentOn`; external feed = the duck-typed `AnalyticDataSource.Provider`. `[ev: corpus B773]`
   **Documented scope** `[ev: retro devguide415-r2-security-tags-analytics Δ9]`: the 4.15.6.20 developer guide covers only
