@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`, `n4_mstp_report`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1847,6 +1847,47 @@ select per address field and device type, so a column the station cannot resolve
 Not yet confirmed on a live station: every address column (address path not verified live: the
 slot names are from the 4.14.0.162 sources and the fake station), and whether a select over a type
 returns `null` rather than an error for a column the type lacks. The first live run is the check.
+
+### MS/TP trunks: `n4_mstp_report`
+
+MS/TP trunk set-up is read by hand, and the station validates none of it: nothing compares the
+station's own address with its Max Master, and the value is forwarded to a coprocessor or a native
+daemon. `n4_mstp_report(network?, base?, max_rows, timeout_s)` joins the slots (#1282). Read-only:
+slot loads of the components below `<BACnet network>/bacnetComm/network` and one device query per
+network; no plan, no token, no slot written.
+
+For each BACnet network (`network` names one; otherwise every one below `base`) and each MS/TP port:
+`port`, `port_name`, `trunk` (`mstpTrunk`), `baud` and `baud_bps`, `mstp_address`, `max_master`,
+`max_info_frames`, `network_number`, the port's `status` flags and `fault_cause`, the hidden
+`usage_timeout` and `tx_throttle` read by name, and `devices` (path, name, MAC; the built-in local
+device is left out). A slot the station does not answer is `null` with a line in the port's `notes`;
+a slot at its type default is filled from the type contract, as `n4_read_slots` does. A network with
+no MS/TP port has `ports: []`, not an error.
+
+A device is placed on a port when the network number of its BACnet address equals the port's
+`networkNumber` and its MAC is one octet. That rule is inferred, not confirmed on a station. A
+one-octet MAC no port takes is listed under `unassigned` with no finding; `devices_not_mstp` counts
+the other addresses (BACnet/IP and the like).
+
+`findings`:
+
+- `station_mac_above_max_master` (error): the station's address is above its own Max Master. Nothing
+  in the station's code stops it, and the vendor definition of Max Master (the highest allowable
+  address for controllers) makes it contradictory.
+- `device_mac_above_station_max_master` (information only, never an error): whether it matters
+  depends on the node that polls that MAC, which the station cannot read. A vendor-quoted safe rule is
+  to set Max Master to the highest MAC with room for the highest-MAC master.
+- `duplicate_mac`: two or more devices of one port share a MAC (the same MAC on two ports is none).
+- `mstp_ports_over_6`: more ports than the code cap (licence `port.limit`).
+
+The reply says `note`: this reads configuration, not the wire. A port that loads can still carry a
+wrong value, and the values the coprocessor is running are not read here.
+
+Not yet confirmed on a live station: the slot names and defaults of `BBacnetMstpLinkLayer`
+(`portName`, `mstpTrunk`, `baudRate`, `mstpAddress`, `maxMaster`, `maxInfoFrames`, hidden
+`usageTimeout` and `txThrottle`) and of the port (`networkNumber`), whether a load carries the hidden
+slots, how a device address prints (`network:MAC` as hex octets is assumed, as in
+`n4_discover_devices`), and the device-to-trunk rule.
 
 ### Refrigeration fault rules over history
 
