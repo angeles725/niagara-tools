@@ -471,6 +471,14 @@ encoded too. `[ev: corpus B1418 §1418.1]` `[ev: retro course-recordings Δ6]`
   closes. Resolve with the caller's Context: a servlet with its `WebOp`, an action with its own `cx`, a worker
   with the Context captured before the hand-off (§ 2.4). Recipe: `types/logic-authoring.md` § ORD resolution.
   `[ev: corpus B1316 §1316.2]`
+  `toolbelt/lint-ord-target-context.sh` WARNs a `canRead()`, `canWrite()` or `canInvoke()` asked of an `OrdTarget` resolved
+  with `resolve(base)`, `resolve(base, null)`, `get()` or `get(base)` (a variable assigned in the method, or the call chain),
+  and `lint-servlet-write-guards` no longer counts such a test as the target check of a write (`no-target-permission`). The same
+  lint WARNs `cx.getUser().x()` or a bare `getUser().x()` in a `do<Action>` or `changed` body with no `cx != null` or
+  `getUser() != null` test before it: a link or a timer reaches that code with a null Context. `// ord-context-ok: <reason>`
+  on the line above turns a row into an ADVISORY row that prints the reason. [CERT-doc]
+  `niagara-help/devguide-clean/security/security.txt:159-173` (the methods check permissions only "if a non-null Context is
+  passed with a non-null BUser"). `[ev: issue #1257]` `[ev: corpus B1470 §1470.4]`
 - **A custom `BOrdScheme`** (registered with `ordScheme="id"`, `types/module-wiring.md`) returns its own
   `OrdQuery` from `parse(body)` (default: a `BasicQuery`), implements `resolve(OrdTarget base, OrdQuery query)`
   (docSource 4.14.0.162 `javax/baja/naming/BOrdScheme.java:105-119`), throws `InvalidOrdBaseException` for a base it

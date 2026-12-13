@@ -180,3 +180,5 @@ that have a `-ux` artifact were re-recorded with `-update`; each diff adds `SKIP
 and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
 
 Issue #1251 (2026-12-12) added the per-artifact member `lint-async-arg-queue` (after `lint-async-audit`, WARN rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-async-arg-queue  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
+
+Issue #1257 (2026-12-12) added the per-artifact member `lint-ord-target-context` (before `lint-service-types`, WARN and ADVISORY rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-ord-target-context  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.

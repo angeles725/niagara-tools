@@ -10,7 +10,8 @@
 //   - no-target-permission (WARN): a component write (scope.go: not a JDBC setInt, a List.set, an
 //     AtomicReference.set) or invoke(...) with no target check earlier in the same
 //     method that names the written receiver and whose result is used (checks.go); a requireTargetWrite
-//     declared in the file counts only when it checks its first parameter (helper.go).
+//     declared in the file counts only when it checks its first parameter (helper.go); a canWrite() asked of an
+//     OrdTarget resolved with no Context counts for nothing (the target answers true with no user, issue #1257).
 //   - no-csrf (WARN): a BWebServlet that writes and calls no verifyCsrfToken( (nor names CsrfProtectedFilter,
 //     and has no X-Requested-With guard, which lint-servlet csrf-xrw-only reports, and names no dispatch class of
 //     its directory that does: dispatch.go), once per file at the class line.
@@ -34,6 +35,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
 )
 
 // ID is the lint name.
@@ -84,7 +86,7 @@ func checkFile(f *javasrc.File, csrfDispatch map[string]bool) []lint.Finding {
 		}
 	}
 	plain := plainReceivers(lines)
-	out = append(out, unguardedWrites(methods, lines, al, plain, helperOK(methods, lines, al))...)
+	out = append(out, unguardedWrites(methods, lines, al, plain, helperOK(methods, lines, al), contextless(code))...)
 	if row, ok := noCsrf(code, lines, plain, csrfDispatch); ok {
 		out = append(out, row)
 	}
@@ -94,7 +96,7 @@ func checkFile(f *javasrc.File, csrfDispatch map[string]bool) []lint.Finding {
 // unguardedWrites is one no-target-permission row per write line with no target check naming its receiver on
 // an earlier line, or earlier on the same line, of the same method (checks.go). A line in two bodies (a nested
 // class) reports once.
-func unguardedWrites(methods []javasrc.Method, lines []string, al map[int]aliases, plain map[string]bool, helper bool) []lint.Finding {
+func unguardedWrites(methods []javasrc.Method, lines []string, al map[int]aliases, plain map[string]bool, helper bool, bad map[int]bool) []lint.Finding {
 	var out []lint.Finding
 	seen := map[int]bool{}
 	for _, m := range methods {
@@ -103,7 +105,7 @@ func unguardedWrites(methods []javasrc.Method, lines []string, al map[int]aliase
 		for i := m.Start; i <= m.End && i <= len(lines); i++ {
 			ln := lines[i-1]
 			var here []check
-			if !isSelf(ln, al[i]) {
+			if !isSelf(ln, al[i]) && !bad[i] {
 				here = checksOn(ln, prev, helper)
 			}
 			if loc := firstWrite(ln, plain); loc != nil && !seen[i] {
@@ -118,6 +120,17 @@ func unguardedWrites(methods []javasrc.Method, lines []string, al map[int]aliase
 				prev = lc
 			}
 		}
+	}
+	return out
+}
+
+// contextless is the 1-based lines whose target test asks an OrdTarget resolved with no Context (lint-ord-target-context row
+// 1): the target answers true with no user, so the test is no target check.
+func contextless(code []string) map[int]bool {
+	toks := javasrc.Tokens(code)
+	out := map[int]bool{}
+	for _, h := range ordtargetcontext.Hits(toks, javasrc.Decls(toks)) {
+		out[h.Line+1] = true
 	}
 	return out
 }

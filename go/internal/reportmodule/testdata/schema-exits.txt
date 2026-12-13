@@ -43,6 +43,7 @@ N1  SKIP  lint-code-link-check  no src/
 N1  SKIP  lint-job-submit-in-callback  no src/
 N1  SKIP  lint-changed-self-write  no src/
 N1  SKIP  lint-status-validity  no src/
+N1  SKIP  lint-ord-target-context  no src/
 N1  SKIP  lint-service-types  no src/
 N1  SKIP  lint-driver-scaffold  no src/
 N1  SKIP  lint-subscribe-in-loop  no src/
@@ -94,6 +95,7 @@ S0  SKIP  lint-code-link-check  no src/
 S0  SKIP  lint-job-submit-in-callback  no src/
 S0  SKIP  lint-changed-self-write  no src/
 S0  SKIP  lint-status-validity  no src/
+S0  SKIP  lint-ord-target-context  no src/
 S0  SKIP  lint-service-types  no src/
 S0  SKIP  lint-driver-scaffold  no src/
 S0  SKIP  lint-subscribe-in-loop  no src/
@@ -145,6 +147,7 @@ S1  SKIP  lint-code-link-check  no src/
 S1  SKIP  lint-job-submit-in-callback  no src/
 S1  SKIP  lint-changed-self-write  no src/
 S1  SKIP  lint-status-validity  no src/
+S1  SKIP  lint-ord-target-context  no src/
 S1  SKIP  lint-service-types  no src/
 S1  SKIP  lint-driver-scaffold  no src/
 S1  SKIP  lint-subscribe-in-loop  no src/
@@ -196,6 +199,7 @@ S2  SKIP  lint-code-link-check  no src/
 S2  SKIP  lint-job-submit-in-callback  no src/
 S2  SKIP  lint-changed-self-write  no src/
 S2  SKIP  lint-status-validity  no src/
+S2  SKIP  lint-ord-target-context  no src/
 S2  SKIP  lint-service-types  no src/
 S2  SKIP  lint-driver-scaffold  no src/
 S2  SKIP  lint-subscribe-in-loop  no src/
@@ -247,6 +251,7 @@ S3  SKIP  lint-code-link-check  no src/
 S3  SKIP  lint-job-submit-in-callback  no src/
 S3  SKIP  lint-changed-self-write  no src/
 S3  SKIP  lint-status-validity  no src/
+S3  SKIP  lint-ord-target-context  no src/
 S3  SKIP  lint-service-types  no src/
 S3  SKIP  lint-driver-scaffold  no src/
 S3  SKIP  lint-subscribe-in-loop  no src/
@@ -298,6 +303,7 @@ S4  SKIP  lint-code-link-check  no src/
 S4  SKIP  lint-job-submit-in-callback  no src/
 S4  SKIP  lint-changed-self-write  no src/
 S4  SKIP  lint-status-validity  no src/
+S4  SKIP  lint-ord-target-context  no src/
 S4  SKIP  lint-service-types  no src/
 S4  SKIP  lint-driver-scaffold  no src/
 S4  SKIP  lint-subscribe-in-loop  no src/
@@ -349,6 +355,7 @@ S5  SKIP  lint-code-link-check  no src/
 S5  SKIP  lint-job-submit-in-callback  no src/
 S5  SKIP  lint-changed-self-write  no src/
 S5  SKIP  lint-status-validity  no src/
+S5  SKIP  lint-ord-target-context  no src/
 S5  SKIP  lint-service-types  no src/
 S5  SKIP  lint-driver-scaffold  no src/
 S5  SKIP  lint-subscribe-in-loop  no src/
@@ -400,6 +407,7 @@ S6  SKIP  lint-code-link-check  no src/
 S6  SKIP  lint-job-submit-in-callback  no src/
 S6  SKIP  lint-changed-self-write  no src/
 S6  SKIP  lint-status-validity  no src/
+S6  SKIP  lint-ord-target-context  no src/
 S6  SKIP  lint-service-types  no src/
 S6  SKIP  lint-driver-scaffold  no src/
 S6  SKIP  lint-subscribe-in-loop  no src/
@@ -422,7 +430,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 402 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
+report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 410 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-ord-target-context  @DIR@/src/W.java:6  waived (a fixed ORD of this module, resolved at start with the station context): OrdTarget t resolved with no Context (resolve(base)) is asked canWrite(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/W.java:8  an ORD target resolved with no Context (resolve(base)) is asked canRead(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+ADVISORY  lint-ord-target-context  @DIR@/src/W.java:10  waived (the link always passes a context with a user): W.doA() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+-- stderr --
+-- src/W.java --
+package com.x;
+public class W extends BComponent {
+  public void doA(Context cx) {
+    OrdTarget t = ord.resolve(base);
+    // ord-context-ok: a fixed ORD of this module, resolved at start with the station context
+    if (t.canWrite()) { go(); }
+    // ord-context-ok:
+    if (ord.resolve(base).canRead()) { go(); }
+    // ord-context-ok: the link always passes a context with a user
+    String n = cx.getUser().getName();
+  }
+}
