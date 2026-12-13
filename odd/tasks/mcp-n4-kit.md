@@ -113,7 +113,7 @@ Out of scope:
     - Frontmatter: `name: mcp-n4`, `description: "Trigger: …"`, `license: Apache-2.0`, metadata `version "0.1"`.
     - Kit resolution, in order:
       1. `$MCP_N4_KIT` containing `METHODOLOGY.md`;
-      2. the default `/home/cristian/modulos_niagara_n4/niagara-tools/mcp-n4-kit`;
+      2. the default `<kit-checkout>/mcp-n4-kit`;
       3. `fd`, requiring `mcp_n4/server.py`; never `$HOME` or `/`; ask when ambiguous.
     - Body: read METHODOLOGY first, register the server (README), the checklist, and the hard rules:
       - never write without showing the dry-run plan;
