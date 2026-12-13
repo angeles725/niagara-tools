@@ -919,9 +919,9 @@ the station has no such page, the answer is not HTML or not a licence page), nev
 licence; a refused login on it fails the call like on any section. A section that fails is `{"error": "..."}` and the others still answer; only an
 authentication failure fails the call.
 Spy pages (the station's diagnostics tree, the pages of the Workbench Spy view):
-`n4_spy_page(path="", max_rows=500, max_bytes=2097152)` sends one `GET /ord?spy:/<path>` with
+`n4_spy_page(path="", max_rows=500, max_bytes=2097152, allow_costly=False)` sends one `GET /ord?spy:/<path>` with
 the session's credentials and returns the page as data: `title`, `tables` (each with its `title`,
-`header` and `rows` of cells), `links` (the child pages, each `path` ready to pass back; a link that changes the station is never returned, see below), `actions`
+`header` and `rows` of cells), `links` (the child pages, each `path` ready to pass back, with its `kind`: `costly` or `page`, see "Costly pages" below; a link that changes the station is never returned, see below), `actions`
 (the POST forms the page offers, by clean spy path without the query or fragment of the form's
 action: named, never invoked; the content of a form field, `textarea`, `select`, `button` or an
 `input` value, is never returned, wherever it sits) and `text` (what sits outside the tables). An empty `path` is the index. It only reads:
@@ -943,13 +943,18 @@ rule (`tokened_link` or `action_page`) and says to give a path that is a page, n
 rule is not in `links`: it is counted in `links_skipped` and named in `links_refused` (a list of `path`, the clean name
 without the token value, and `rule`), so the reply never carries a live token and shows that the page offers state changes. `status` is `ok`, `forbidden` (403: the
 user may not read spy pages, which need a super user), `not_found` (404, or the station's "Spy Not
-Found" page), `not_html` or `parse_timeout` (the page was fetched but not parsed within
-`timeout_s`); a 401 is an authentication error like on any other read. `truncated`
+Found" page), `not_html`, `parse_timeout` (the page was fetched but not parsed within
+`timeout_s`) or `not_fetched` (a costly page asked for without `allow_costly`: nothing was sent); a 401 is an authentication error like on any other read. `truncated`
 is true when a cap cut the reply and `truncated_by` names the caps: `max_bytes`, `max_rows` (rows
 across all tables), `tables` (200), `row_cells` (100 per row), `links` (500), `actions` (100),
 `name` (a link name or title over 200 characters), `cell`, `text`. The caps bound the reply as a
-whole, whatever the page holds. Spy pages are diagnostics, not an API: their layout differs between
-Niagara versions (this reader was measured on 4.15), so read the tables as found.
+whole, whatever the page holds. `max_rows` and `max_bytes` cut the reply on the client: they do not bound the work the
+station does to write the page (see "Costly pages"). Spy pages are diagnostics, not an API: their layout differs between
+Niagara versions, so read the tables as found. Two layouts of actions are known: on 4.14.0.162 every action is a link
+whose name carries a token (refused, named in `links_refused`, and `actions` stays empty, which does not mean the page
+offers nothing); on 4.15.6.20, by bytecode, the same actions are POST forms, named in `actions`. The reply's `note` says
+which one the session's station version has (`version not known` when `n4_connect` did not detect one); it comes from the
+session and adds no request.
 Which page answers which question, with its path, the fields to read and what was read on a station: "Spy pages by
 question" below.
 The licence in one call: `n4_license_info(feature=None, max_features=50)` reads the station's
@@ -1210,8 +1215,21 @@ Notes:
   sorts every component, `platform diagnostics/<command>` starts an operating-system process per fetch
   (`flash disk usage` runs `du -k /`), `console/<file>` reads the whole file, `localHistory/<history name>`
   may open the history file, `asyncQueue` takes the engine queue's monitor, and `P/<folder with many children>`
-  prints one row per slot with no paging. The tool does not tag these (proposed in #1277). `[CERT]` block 1484 section
-  1484.7; the cost itself is `[INFER]`.
+  prints one row per slot with no paging (not tagged: its size is `[INFER]`). `[CERT]` block 1484 section
+  1484.7; the cost itself is `[INFER]`. The tool tags the first five by `kind: costly` on each link of `links` and
+  answers a call on one of them without `allow_costly=true` with `status: not_fetched`, `kind`, a `reason` and no
+  request to the station (`n4_station_health` and `n4_station_runtime` name their pages and are not gated):
+
+  | Page | Why it costs | Code (4.14.0.162) |
+  |---|---|---|
+  | `sysManagers/engineManager/hogs` | builds an array of every component, reads two counters of each, sorts all, prints 100 | `EngineManager.java:580-625` |
+  | `platform diagnostics/<command>` | starts an OS process on the request thread and reads it to the end; `flash disk usage` runs `du -k /` | `QnxCmdPage.java:28-50` |
+  | `localHistory/<history name>` | opens the history table; may wait in 1 s steps for a table another thread is opening | `BLocalHistoryDatabase.java:497-525` |
+  | `console/<file>` | reads the whole file into memory; backup files can be large | `ConsoleSpyDir.java:48-63` |
+  | `niagaraNetwork/stations/<s>/pointsClient`, `.../pointsServer` | iterates every proxy point, or every subscription | `SpyPointsClient.java:37-78`, `SpyPointsServer.java:35-65` |
+
+  The table is data in `go/internal/mcpn4/spy/costly.go`. No threshold of "too many components" is known, so none is
+  proposed; `max_rows` and `max_bytes` stay client caps.
 - Two groups of state-changing pages sit beside a page that may be read: `logSetup` (the page is read, its
   `logSetup/<LEVEL>` links change a level) and `sysManagers/engineManager` (the page and `hogs` are read, `resetHogs`
   and `resetPeakScanTime` clear counters). The tool refuses those paths and any name holding the CSRF token marker,

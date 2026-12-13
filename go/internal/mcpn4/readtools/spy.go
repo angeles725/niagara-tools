@@ -92,7 +92,14 @@ func (t *Tools) spyFetch(path string, lim spy.Limits, maxBytes, timeout int) (*p
 // SpyPage is n4_spy_page: the page at path as its title, tables, child links, action names and
 // text, with the caps that cut it.
 func (t *Tools) SpyPage(args *pyjson.Object) (*pyjson.Object, error) {
-	out, page, err := t.spyFetch(strArg(args, "path", ""), spy.Limits{MaxRows: intArg(args, "max_rows", spy.DefaultMaxRows)},
+	path := strArg(args, "path", "")
+	if out, err := spyCostlyGate(path, args); err != nil || out != nil {
+		if out != nil {
+			t.recordRead("n4_spy_page", "path", args, 0)
+		}
+		return out, err
+	}
+	out, page, err := t.spyFetch(path, spy.Limits{MaxRows: intArg(args, "max_rows", spy.DefaultMaxRows)},
 		intArg(args, "max_bytes", box.MaxSpyBytes), intArg(args, "timeout_s", 60))
 	if err != nil {
 		return nil, err
@@ -100,6 +107,7 @@ func (t *Tools) SpyPage(args *pyjson.Object) (*pyjson.Object, error) {
 	rows := 0
 	if page != nil {
 		rows = spyPageReply(out, page)
+		out.Set("note", spyLayoutNote(t.Ctx.Session.Version))
 	}
 	t.recordRead("n4_spy_page", "path", args, rows)
 	return out, nil
@@ -122,7 +130,7 @@ func spyPageReply(out *pyjson.Object, page *spy.Page) int {
 	}
 	links := make([]any, len(page.Links))
 	for i, l := range page.Links {
-		links[i] = obj("name", l.Name, "path", l.Path)
+		links[i] = obj("name", l.Name, "path", l.Path, "kind", spy.Kind(l.Path))
 	}
 	out.Set("title", page.Title)
 	out.Set("tables", tables)
