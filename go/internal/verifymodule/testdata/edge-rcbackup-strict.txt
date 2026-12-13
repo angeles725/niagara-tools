@@ -9,22 +9,13 @@ PASS  signed     @DIR@/rc.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + s
 PASS  types      @DIR@/rc.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/rc.jar  no --target-version
 FAIL  stored     @DIR@/rc.jar  2 deflated entries (run stored-repack.sh before re-signing in Workbench)
-SKIP  typecount  @DIR@/rc.jar  no --src
-SKIP  facets     @DIR@/rc.jar  no --src
-SKIP  facets-req  @DIR@/rc.jar  no --src
-SKIP  ord-literal  @DIR@/rc.jar  no --src
 FAIL  rcbackup   @DIR@/rc.jar  editor/backup files under rc/ (drop them): rc/a.js~ rc/sub/d.js~ rc/c.bak rc/c.bak2 rc/b.orig
 SKIP  palette    @DIR@/rc.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/rc.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/rc.jar  no --src
 SKIP  moduletest  @DIR@/rc.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/rc.jar  no --src
-SKIP  transient-operator  @DIR@/rc.jar  no --src
 SKIP  compact3-import  @DIR@/rc.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/rc.jar  no --src
-SKIP  slot-wall  @DIR@/rc.jar  no --src
-SKIP  station-save  @DIR@/rc.jar  no --src
-verify-module: 3 passed, 2 failed, 15 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/rc.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 2 failed, 6 skipped, 0 warned -> FAILED
 -- stderr --
 -- rc.jar (jar) --
 --- META-INF/ (stored) ---

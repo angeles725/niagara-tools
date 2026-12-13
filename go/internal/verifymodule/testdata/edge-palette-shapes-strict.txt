@@ -8,10 +8,6 @@ PASS  signed     @DIR@/P-wb.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF +
 PASS  types      @DIR@/P-wb.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/P-wb.jar  no --target-version
 SKIP  stored     @DIR@/P-wb.jar  no --stored
-SKIP  typecount  @DIR@/P-wb.jar  no --src
-SKIP  facets     @DIR@/P-wb.jar  no --src
-SKIP  facets-req  @DIR@/P-wb.jar  no --src
-SKIP  ord-literal  @DIR@/P-wb.jar  no --src
 FAIL  palette-type  @DIR@/P-wb.jar  module.palette t="com.x.Cls is a Java class name, not <symbol>:<Type>" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
 FAIL  palette-type  @DIR@/P-wb.jar  module.palette t=":Bare has no <symbol>: prefix" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
 FAIL  palette-type  @DIR@/P-wb.jar  module.palette t="Plain has no <symbol>: prefix" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
@@ -19,15 +15,10 @@ FAIL  palette-type  @DIR@/P-wb.jar  module.palette t="q:Q uses symbol q that no 
 WARN  palette-root  @DIR@/P-wb.jar  module.palette uses a baja Folder (t="b:Folder" t="bb:Folder"), root or nested: access-controlled — use the baja UnrestrictedFolder (t="b:UnrestrictedFolder") for ungated palette expansion [ev: corpus B746 §746.1]
 PASS  palette    @DIR@/P-wb.jar  module.palette has 4 component entries
 PASS  wb-scaffold  @DIR@/P-wb.jar  ok (2 classes, 8 palette entries)
-SKIP  phantom-dep  @DIR@/P-wb.jar  no --src
 SKIP  moduletest  @DIR@/P-wb.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/P-wb.jar  no --src
-SKIP  transient-operator  @DIR@/P-wb.jar  no --src
 SKIP  compact3-import  @DIR@/P-wb.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/P-wb.jar  no --src
-SKIP  slot-wall  @DIR@/P-wb.jar  no --src
-SKIP  station-save  @DIR@/P-wb.jar  no --src
-verify-module: 5 passed, 4 failed, 14 skipped, 1 warned -> FAILED
+SKIP  src-checks  @DIR@/P-wb.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 5 passed, 4 failed, 5 skipped, 1 warned -> FAILED
 -- stderr --
 -- P-wb.jar (jar) --
 --- META-INF/ (stored) ---

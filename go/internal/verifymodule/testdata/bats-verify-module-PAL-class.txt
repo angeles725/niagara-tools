@@ -7,22 +7,13 @@ PASS  signed     @DIR@/j.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + si
 PASS  types      @DIR@/j.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/j.jar  no --target-version
 SKIP  stored     @DIR@/j.jar  no --stored
-SKIP  typecount  @DIR@/j.jar  no --src
-SKIP  facets     @DIR@/j.jar  no --src
-SKIP  facets-req  @DIR@/j.jar  no --src
-SKIP  ord-literal  @DIR@/j.jar  no --src
 FAIL  palette-type  @DIR@/j.jar  module.palette t="com.x.BDemo is a Java class name, not <symbol>:<Type>" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
 WARN  palette    @DIR@/j.jar  empty palette but module declares 1 type(s) — nothing to drag in Workbench (add one <p n=.../> per exposed type)
 SKIP  wb-scaffold  @DIR@/j.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/j.jar  no --src
 SKIP  moduletest  @DIR@/j.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/j.jar  no --src
-SKIP  transient-operator  @DIR@/j.jar  no --src
 SKIP  compact3-import  @DIR@/j.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/j.jar  no --src
-SKIP  slot-wall  @DIR@/j.jar  no --src
-SKIP  station-save  @DIR@/j.jar  no --src
-verify-module: 3 passed, 1 failed, 15 skipped, 1 warned -> FAILED
+SKIP  src-checks  @DIR@/j.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 1 failed, 6 skipped, 1 warned -> FAILED
 -- stderr --
 -- j.jar (jar) --
 --- META-INF/ (stored) ---

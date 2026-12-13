@@ -8,21 +8,12 @@ PASS  signed     @DIR@/Scaffold-wb.jar  signed by alias NIAGARA4 (META-INF/<ALIA
 PASS  types      @DIR@/Scaffold-wb.jar  0 declared types resolve to classes
 SKIP  baja       @DIR@/Scaffold-wb.jar  no --target-version
 SKIP  stored     @DIR@/Scaffold-wb.jar  no --stored
-SKIP  typecount  @DIR@/Scaffold-wb.jar  no --src
-SKIP  facets     @DIR@/Scaffold-wb.jar  no --src
-SKIP  facets-req  @DIR@/Scaffold-wb.jar  no --src
-SKIP  ord-literal  @DIR@/Scaffold-wb.jar  no --src
 PASS  palette    @DIR@/Scaffold-wb.jar  module.palette has 0 component entries
 FAIL  wb-scaffold  @DIR@/Scaffold-wb.jar  empty -wb jar: 0 classes, 0 palette entries — nothing packaged (add src or a palette entry)
-SKIP  phantom-dep  @DIR@/Scaffold-wb.jar  no --src
 SKIP  moduletest  @DIR@/Scaffold-wb.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/Scaffold-wb.jar  no --src
-SKIP  transient-operator  @DIR@/Scaffold-wb.jar  no --src
 SKIP  compact3-import  @DIR@/Scaffold-wb.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/Scaffold-wb.jar  no --src
-SKIP  slot-wall  @DIR@/Scaffold-wb.jar  no --src
-SKIP  station-save  @DIR@/Scaffold-wb.jar  no --src
-verify-module: 3 passed, 2 failed, 14 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/Scaffold-wb.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 2 failed, 5 skipped, 0 warned -> FAILED
 -- stderr --
 -- Scaffold-wb.jar (jar) --
 --- META-INF/ (stored) ---

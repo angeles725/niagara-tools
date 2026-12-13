@@ -12,26 +12,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
-// srcOrSkip is the opening of every --src check: the jar's profile dir <src>/<jar basename>, or the
-// "no --src" SKIP row (ok false).
-func (r *run) srcOrSkip(check string) (pd string, ok bool) {
-	if r.src == "" {
-		r.row("SKIP", check, "no --src")
-		return "", false
-	}
-	return r.src + "/" + basename(r.jar.path, ".jar"), true
-}
-
-// srcDirOrSkip is srcOrSkip, then the "no <pd>/src" SKIP row when that is not a directory.
-func (r *run) srcDirOrSkip(check string) (string, bool) {
-	pd, ok := r.srcOrSkip(check)
-	if ok && !lint.IsDir(pd+"/src") {
-		r.row("SKIP", check, "no "+pd+"/src")
-		return "", false
-	}
-	return pd, ok
-}
-
 // javaFiles is the bash java_files: every *.java under root through the shared walk (dot and *-worktrees
 // dirs pruned, D9b). A sub-directory the walk cannot enter is named on stderr once per run and makes the
 // verdict INCOMPLETE (exit 3); the files it did list are still checked.

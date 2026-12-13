@@ -7,22 +7,13 @@ PASS  signed     @DIR@/N-wb.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF +
 PASS  types      @DIR@/N-wb.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/N-wb.jar  no --target-version
 SKIP  stored     @DIR@/N-wb.jar  no --stored
-SKIP  typecount  @DIR@/N-wb.jar  no --src
-SKIP  facets     @DIR@/N-wb.jar  no --src
-SKIP  facets-req  @DIR@/N-wb.jar  no --src
-SKIP  ord-literal  @DIR@/N-wb.jar  no --src
 FAIL  palette-type  @DIR@/N-wb.jar  module.palette t="y:Bad uses symbol y that no m="y=<module>" declared" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
 WARN  palette    @DIR@/N-wb.jar  empty palette but module declares 1 type(s) — nothing to drag in Workbench (add one <p n=.../> per exposed type)
 PASS  wb-scaffold  @DIR@/N-wb.jar  ok (2 classes, 1 palette entries)
-SKIP  phantom-dep  @DIR@/N-wb.jar  no --src
 SKIP  moduletest  @DIR@/N-wb.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/N-wb.jar  no --src
-SKIP  transient-operator  @DIR@/N-wb.jar  no --src
 SKIP  compact3-import  @DIR@/N-wb.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/N-wb.jar  no --src
-SKIP  slot-wall  @DIR@/N-wb.jar  no --src
-SKIP  station-save  @DIR@/N-wb.jar  no --src
-verify-module: 4 passed, 1 failed, 14 skipped, 1 warned -> FAILED
+SKIP  src-checks  @DIR@/N-wb.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 4 passed, 1 failed, 5 skipped, 1 warned -> FAILED
 -- stderr --
 -- N-wb.jar (jar) --
 --- META-INF/ (stored) ---

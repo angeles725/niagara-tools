@@ -91,7 +91,7 @@ good_dir() {
   [[ "$output" == *"PASS  types"* ]]
   [[ "$output" == *"SKIP  baja"* ]]
   [[ "$output" == *"SKIP  stored"* ]]
-  [[ "$output" == *"SKIP  typecount"* ]]
+  [[ "$output" == *"SKIP  src-checks"* ]]
   [[ "$output" == *"ALL PASS"* ]]
 }
 
@@ -449,7 +449,7 @@ KTS
   good_dir "$TMPDIR_T/d"; make_jar "$TMPDIR_T/j.jar" "$TMPDIR_T/d"
   run "$VM" "$TMPDIR_T/j.jar"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"SKIP  cross-module-type"* ]]
+  [[ "$output" == *"SKIP  src-checks"*"cross-module-type"* ]]
 }
 
 # ---------------------------------------------------------------------------
@@ -702,26 +702,33 @@ JAVA
 }
 
 # --- VSRC: the shared --src check opening (src_or_skip / src_dir_or_skip) and Java walk (java_files) ---
-# Every --src check opens the same way: SKIP "no --src" without --src, then (for the checks that walk
+# Every --src check opens the same way: without --src it joins the one SKIP src-checks row, then (for the checks that walk
 # <profile>/src) SKIP "no <profile>/src" when that dir is absent. VSRC1/VSRC2 pin those exact rows per
 # check, so a refactor of the shared opening cannot drop or reword one. VSRC3 pins the D9b dot-dir prune
 # of the shared walk for every walking check.
-# NAMED MUTATION: reword the "no --src" detail in src_or_skip -> VSRC1 fails.
+# NAMED MUTATION: drop a check from the noSrc list in src_or_skip (nosrc.go) -> VSRC1 fails.
 # NAMED MUTATION: drop `-type d -name '.*' -prune -o` from java_files -> VSRC3 fails.
 
 # vsrc_row <status> <check> <jar> <detail>: one report row in verify-module's exact format.
 vsrc_row() { printf '%-4s  %-9s  %s  %s\n' "$1" "$2" "$3" "$4"; }
 
-@test "VSRC1: without --src every source check reports SKIP 'no --src' (exact rows)" {
+@test "VSRC1: without --src the twelve source checks are ONE SKIP src-checks row and the verdict says so (#1490)" {
   good_dir "$TMPDIR_T/d"; make_jar "$TMPDIR_T/Foo-rt.jar" "$TMPDIR_T/d"
   j="$TMPDIR_T/Foo-rt.jar"
   run "$VM" "$j"
   [ "$status" -eq 0 ]
-  for c in typecount facets facets-req ord-literal phantom-dep moduletest cross-module-type \
-           transient-operator compact3-import subscription-leak slot-wall station-save; do
-    row=$(vsrc_row SKIP "$c" "$j" "no --src")
-    printf '%s\n' "$output" | grep -qxF "$row" || { echo "missing row: $row"; return 1; }
-  done
+  names="typecount, facets, facets-req, ord-literal, phantom-dep, moduletest, cross-module-type, transient-operator, compact3-import, subscription-leak, slot-wall, station-save"
+  row=$(vsrc_row SKIP src-checks "$j" "--src not given: 12 checks not run ($names)")
+  printf '%s\n' "$output" | grep -qxF "$row" || { echo "missing row: $row"; return 1; }
+  [[ "$output" != *"no --src"* ]]
+  [[ "$output" == *"-> ALL PASS (source checks not run)"* ]]
+}
+
+@test "VSRC1b: --require-src without --src is FAILED, exit 1 (#1490)" {
+  good_dir "$TMPDIR_T/d"; make_jar "$TMPDIR_T/Foo-rt.jar" "$TMPDIR_T/d"
+  run "$VM" --require-src "$TMPDIR_T/Foo-rt.jar"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"-> FAILED (--require-src: --src not given)"* ]]
 }
 
 @test "VSRC2: --src with no <profile>/src makes every walking check report SKIP 'no <pd>/src' (exact rows)" {

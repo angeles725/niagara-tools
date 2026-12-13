@@ -7,22 +7,13 @@ PASS  signed     @DIR@/Bad-wb.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF
 PASS  types      @DIR@/Bad-wb.jar  0 declared types resolve to classes
 SKIP  baja       @DIR@/Bad-wb.jar  no --target-version
 SKIP  stored     @DIR@/Bad-wb.jar  no --stored
-SKIP  typecount  @DIR@/Bad-wb.jar  no --src
-SKIP  facets     @DIR@/Bad-wb.jar  no --src
-SKIP  facets-req  @DIR@/Bad-wb.jar  no --src
-SKIP  ord-literal  @DIR@/Bad-wb.jar  no --src
 FAIL  palette-type  @DIR@/Bad-wb.jar  module.palette t="x:Demo uses symbol x that no m="x=<module>" declared" — write t="<symbol>:<Type>" with m="<symbol>=<module>" declared once [ev: retro n4-course-authoring-files-and-libraries Δ3]
 PASS  palette    @DIR@/Bad-wb.jar  module.palette has 0 component entries
 PASS  wb-scaffold  @DIR@/Bad-wb.jar  ok (0 classes, 1 palette entries)
-SKIP  phantom-dep  @DIR@/Bad-wb.jar  no --src
 SKIP  moduletest  @DIR@/Bad-wb.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/Bad-wb.jar  no --src
-SKIP  transient-operator  @DIR@/Bad-wb.jar  no --src
 SKIP  compact3-import  @DIR@/Bad-wb.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/Bad-wb.jar  no --src
-SKIP  slot-wall  @DIR@/Bad-wb.jar  no --src
-SKIP  station-save  @DIR@/Bad-wb.jar  no --src
-verify-module: 4 passed, 2 failed, 14 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/Bad-wb.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 4 passed, 2 failed, 5 skipped, 0 warned -> FAILED
 -- stderr --
 -- Bad-wb.jar (jar) --
 --- META-INF/ (stored) ---

@@ -63,10 +63,14 @@
 # The list above is every check the gate runs, in the order it runs them (the checks table,
 # go/internal/verifymodule; pinned by TestHeaderListsEveryCheck).
 #
-# Usage: verify-module.sh [--target-version X.Y] [--stored] [--src <module-dir>] [--strict]
+# Usage: verify-module.sh [--target-version X.Y] [--stored] [--src <module-dir>] [--require-src] [--strict]
 #                         [--expected-signer ALIAS] <jar>...
 #   <module-dir> = the dir holding the profile dirs (e.g. .../Dashboard/DashboardPan); the profile is
-#   derived from each jar's basename (DashboardPan-rt.jar -> DashboardPan-rt/).
+#   derived from each jar's basename (ModuleA-rt.jar -> ModuleA-rt/, sources in <profile>/src).
+#   Without --src the [--src] checks do not run: ONE row `SKIP src-checks <jar> --src not given: N checks not
+#   run (<names>)` names them and a passing run ends `ALL PASS (source checks not run)`, exit 0;
+#   --require-src turns that into `FAILED (--require-src: --src not given)`, exit 1. A --src whose profile
+#   dir is missing prints the expected layout once on stderr.
 # Report: one row per check per jar: PASS|FAIL|SKIP  <check>  <jar>  <detail>; a summary line closes it.
 # Exit: 0 every executed check passed · 1 at least one check FAILED · 2 usage · 3 environment (tool missing, jar unreadable,
 #   or a --src sub-directory the walk could not enter: the rows still print, the verdict is INCOMPLETE).

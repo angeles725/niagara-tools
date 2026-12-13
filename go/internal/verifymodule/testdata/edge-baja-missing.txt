@@ -9,21 +9,12 @@ PASS  signed     @DIR@/nb.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + s
 PASS  types      @DIR@/nb.jar  1 declared types resolve to classes
 FAIL  baja       @DIR@/nb.jar  no baja dependency in module.xml
 SKIP  stored     @DIR@/nb.jar  no --stored
-SKIP  typecount  @DIR@/nb.jar  no --src
-SKIP  facets     @DIR@/nb.jar  no --src
-SKIP  facets-req  @DIR@/nb.jar  no --src
-SKIP  ord-literal  @DIR@/nb.jar  no --src
 SKIP  palette    @DIR@/nb.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/nb.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/nb.jar  no --src
 SKIP  moduletest  @DIR@/nb.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/nb.jar  no --src
-SKIP  transient-operator  @DIR@/nb.jar  no --src
 SKIP  compact3-import  @DIR@/nb.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/nb.jar  no --src
-SKIP  slot-wall  @DIR@/nb.jar  no --src
-SKIP  station-save  @DIR@/nb.jar  no --src
-verify-module: 3 passed, 1 failed, 15 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/nb.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 1 failed, 6 skipped, 0 warned -> FAILED
 -- stderr --
 -- nb.jar (jar) --
 --- META-INF/ (stored) ---

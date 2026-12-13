@@ -17,6 +17,7 @@ SKIP  ord-literal  @DIR@/Foo-ux.jar  no @DIR@/mod/Foo-ux/src
 SKIP  palette    @DIR@/Foo-ux.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/Foo-ux.jar  not a -wb jar
 -- stderr --
+verify-module: --src @DIR@/mod has no @DIR@/mod/Foo-ux/src: expected <src>/<jar basename>/src, where <src> is the dir that holds the profile dirs, not a gradle root
 verify-module: @DIR@/mod/Foo-ux/Foo-ux.gradle.kts: line 3: unterminated string
 -- Foo-ux.jar (jar) --
 --- META-INF/module.xml (stored) ---

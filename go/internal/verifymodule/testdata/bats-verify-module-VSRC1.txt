@@ -7,21 +7,10 @@ PASS  signed     @DIR@/Foo-rt.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF
 PASS  types      @DIR@/Foo-rt.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/Foo-rt.jar  no --target-version
 SKIP  stored     @DIR@/Foo-rt.jar  no --stored
-SKIP  typecount  @DIR@/Foo-rt.jar  no --src
-SKIP  facets     @DIR@/Foo-rt.jar  no --src
-SKIP  facets-req  @DIR@/Foo-rt.jar  no --src
-SKIP  ord-literal  @DIR@/Foo-rt.jar  no --src
 SKIP  palette    @DIR@/Foo-rt.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/Foo-rt.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/Foo-rt.jar  no --src
-SKIP  moduletest  @DIR@/Foo-rt.jar  no --src
-SKIP  cross-module-type  @DIR@/Foo-rt.jar  no --src
-SKIP  transient-operator  @DIR@/Foo-rt.jar  no --src
-SKIP  compact3-import  @DIR@/Foo-rt.jar  no --src
-SKIP  subscription-leak  @DIR@/Foo-rt.jar  no --src
-SKIP  slot-wall  @DIR@/Foo-rt.jar  no --src
-SKIP  station-save  @DIR@/Foo-rt.jar  no --src
-verify-module: 3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS
+SKIP  src-checks  @DIR@/Foo-rt.jar  --src not given: 12 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, moduletest, cross-module-type, transient-operator, compact3-import, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 0 failed, 5 skipped, 0 warned -> ALL PASS (source checks not run)
 -- stderr --
 -- Foo-rt.jar (jar) --
 --- META-INF/ (stored) ---

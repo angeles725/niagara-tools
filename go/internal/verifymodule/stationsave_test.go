@@ -97,7 +97,7 @@ func TestStationSaveNoSrc(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, map[string]string{"Foo-rt.jar": "META-INF/module.xml=<module/>", "mod/keep.txt": ""})
 	_, out, _ := runMain(dir, "@DIR@/Foo-rt.jar")
-	if want := "SKIP  station-save  @DIR@/Foo-rt.jar  no --src\n"; !strings.Contains(out, want) {
+	if want := "SKIP  src-checks  @DIR@/Foo-rt.jar  --src not given: 12 checks not run (" + nosrcChecks + ")\n"; !strings.Contains(out, want) {
 		t.Errorf("no --src: want %q in\n%s", want, out)
 	}
 	_, out, _ = runMain(dir, "--src", "@DIR@/mod", "@DIR@/Foo-rt.jar")

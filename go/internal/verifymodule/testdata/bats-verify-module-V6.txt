@@ -8,21 +8,12 @@ PASS  signed     @DIR@/defl.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF +
 PASS  types      @DIR@/defl.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/defl.jar  no --target-version
 FAIL  stored     @DIR@/defl.jar  2 deflated entries (run stored-repack.sh before re-signing in Workbench)
-SKIP  typecount  @DIR@/defl.jar  no --src
-SKIP  facets     @DIR@/defl.jar  no --src
-SKIP  facets-req  @DIR@/defl.jar  no --src
-SKIP  ord-literal  @DIR@/defl.jar  no --src
 SKIP  palette    @DIR@/defl.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/defl.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/defl.jar  no --src
 SKIP  moduletest  @DIR@/defl.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/defl.jar  no --src
-SKIP  transient-operator  @DIR@/defl.jar  no --src
 SKIP  compact3-import  @DIR@/defl.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/defl.jar  no --src
-SKIP  slot-wall  @DIR@/defl.jar  no --src
-SKIP  station-save  @DIR@/defl.jar  no --src
-verify-module: 3 passed, 1 failed, 15 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/defl.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 1 failed, 6 skipped, 0 warned -> FAILED
 -- stderr --
 -- defl.jar (jar) --
 --- META-INF/ (stored) ---
