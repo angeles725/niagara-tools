@@ -1753,6 +1753,34 @@ Not yet confirmed on a live station: the SystemService slot names, the spy page 
 ticks, `util/JMX Info`, the engine manager and metrics pages) and the printed numbers are read from
 the 4.14.0.162 sources and fixtures; the fake station is all that ran. Not in the snapshot yet: the
 poll statistics and the filesystem figures.
+### One proxy point's tuning state
+
+`n4_point_tuning_state(point, timeout_s=60)` (#1281) answers "is this output going to the field, and when did it last
+go?" from the spy page of the point's proxy extension (row 21 above): one GET of `P/<point slot path>/proxyExt`, built
+from `point` (an ORD or slot path such as `station:|slot:/Drivers/ModbusNet/Device$201/Temp`, `$20` for a space). It is
+read-only: no plan, no token, nothing journaled. The reply has `status` (`ok`, or `not_checked` with a `reason`: the
+point has no `proxyExt` page, so it has no proxy extension or the path names no point; a 403, which says spy pages need
+a super user; a page with no ProxyExt table), `point`, `page` (the route read) and `observed_at` (this server's clock
+when the page was read: the page prints no time, and the station's clock was not read, so it is not the station's time).
+Beside them, as the page prints them: `fatal_fault`, `stale`, `read_fault` and `write_fault` (text; `null` when the page
+prints null), `last_working_age_s`, `read_age_s`, `write_age_s` and `write_desired_age_s` (seconds, parsed from the
+printed `null`, `<n>ms` or `<n>sec`, so `120ms` is 0.12; any other text is `null` with a note), `subscribed`,
+`write_pending`, `state` (the words as printed, such as `{down disabled desiredSub}`), `process_id`, and for a BACnet
+proxy `bacnet` with `last_write_level`, `last_read_error`, `sub_state` and `prioritized_pv` as printed (`null` for a
+page that prints none of them).
+
+The numbers are ages at the moment of the read, not the times of events, and they do not replace the point's `status`
+and `faultCause` slots, which stay the first read. Rows are read by name, never by position, and an unknown row is
+ignored, since the printed names differ between versions; the row the platform spells `tuning.wrieDesiredTicks` is
+never required (the correct spelling is read too). It gives no verdict ("will write on start"): that is
+`n4_restart_readiness`, which reads the policy slots.
+
+**Live check not done:** the Modbus page is the lab capture of 2026-11-30 (4.14.0.162) as the research notes record it,
+laid out here as name/value rows of a "ProxyExt" table; no spy page was fetched for this tool. The BACnet rows are written from the
+code's own printing (`BBacnetProxyExt`), not captured, so `last_write_level` and the others are text as printed. To
+confirm on a station that has a BACnet proxy point: fetch one page and check the row names and the form of
+`lastWriteLevel`; the meaning of each word of `state` beyond `{down disabled desiredSub}`, and the base of the ages after a
+station restart, are not known.
 
 ### Refrigeration fault rules over history
 
