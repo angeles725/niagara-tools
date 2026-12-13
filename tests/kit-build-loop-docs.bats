@@ -38,3 +38,19 @@ raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify
   [ "$(grep -cF '`<module-root>` of `build.sh` is the `<gradle-root>`' "$KIT/build-verify.md")" -eq 1 ]
   grep -qF '`<gradle-root>`' "$KIT/BUILD-LOOP.md"
 }
+
+@test "#1489: the first signing bullet no longer says a supervisor ACCEPTS the development key, and says to read the mode" {
+  first="$(awk '/^## Signing per deploy target/{f=1;next} g&&/^  /{b=b" "$0;next} g{print b;exit} f&&/^- /{b=$0;g=1}' "$KIT/build-verify.md" | tr -s ' ')"
+  [[ "$first" != *'ACCEPTS'* ]]
+  [[ "$first" == *'Read the mode'* ]]
+  [[ "$first" == *'niagara.moduleVerificationMode'* ]]
+  [[ "$first" == *'--expected-signer'* ]]
+  [[ "$first" == *'Never import the development certificate into a production trust store'* ]]
+  [[ "$first" == *'2026-09-01'* ]]
+}
+
+@test "#1489: BUILD-LOOP § 6 no longer says the signing is automatic without the mode" {
+  run grep -nF -- '- Sign (auto), stop station' "$KIT/BUILD-LOOP.md"
+  [ "$status" -eq 1 ]
+  grep -qF 'niagara.moduleVerificationMode' <(awk '/^## 6\. Deploy \(station\)/{f=1;next} /^## 6\.a/{f=0} f' "$KIT/BUILD-LOOP.md")
+}

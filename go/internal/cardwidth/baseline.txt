@@ -7,7 +7,7 @@ build-n4-module-kit/METHODOLOGY.md 143
 build-n4-module-kit/ORCHESTRATION.md 3
 build-n4-module-kit/README.md 7
 build-n4-module-kit/SOURCES.md 6
-build-n4-module-kit/build-verify.md 94
+build-n4-module-kit/build-verify.md 93
 build-n4-module-kit/corpus-index.md 3
 build-n4-module-kit/types/actions.md 2
 build-n4-module-kit/types/cloud-connector.md 10
