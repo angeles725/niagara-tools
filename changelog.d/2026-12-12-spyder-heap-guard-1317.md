@@ -1,0 +1,6 @@
+### Added — `n4_station_health` platform: the Spyder heap guard head-room, whether a load or learn would be refused (#1317)
+
+- `platform=true` adds `spyder_heap_guard` `{free_to_maintain_pct, free_pct_now, would_refuse_estimate, note, source}`: the `freeHeapToMaintain` slot of `Services/SpyderConfiguration` (one slot load) against the free share of the committed heap the `heap` item already read from `sysInfo`. A Spyder load, a learn and the engineering-mode command are refused unless the truncated free share is above the limit, so 30.0 to 30.99 % is refused at the default 30.
+- `would_refuse_estimate` carries the note "estimate: the station checks after a forced collection, this read does not": the tool never invokes the check and never forces a collection. When it is true, `warnings` says a load, a learn or the engineering-mode command would be refused.
+- No `Services/SpyderConfiguration` gives `null` with `spyder_heap_guard_note` (the first Spyder action creates it); a limit outside 0 to 100 is returned as read with a warning; a limit or heap not read leaves that figure `null` with a note. Without `platform` the reply is unchanged.
+- Not verified on 4.15 (the 4.15.6.20 install carries no Spyder module) and not run on a station: the slot name, the `SpyderConfiguration` type and the truncated-integer arithmetic come from the 4.14.0.162 code.

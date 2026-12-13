@@ -1012,6 +1012,25 @@ name of the extension is matched by its `AlarmExt` ending, and the Fox listener 
 (the lab proof of the issue runs this on a station with an expired `default` certificate and no alarm extension and
 records the reply). Out of scope: adding the extension (a write), renewing or replacing a certificate, and peer
 certificates and Allowed Hosts rows (no read-only route, gap B1479-G5).
+Spyder heap guard (#1317): `platform=true` adds `spyder_heap_guard` `{free_to_maintain_pct, free_pct_now, would_refuse_estimate, note, source}`.
+Loading a Spyder program, learning its logic and the engineering-mode command each stop with "Cannot perform action. Heap
+space has reached the configured Limit." (`HeapLimitReached`) when the guard fails, and nothing logs the refusal. The guard
+is `freeHeapToMaintain` (an integer, default 30, facets 0 to 100) on `Services/SpyderConfiguration`, a service the first
+Spyder action creates with its defaults when it is missing (`BSpyderConfigurationService.java:50`, `:98-108`, 4.14.0.162).
+The station forces a collection, then refuses unless `(long)(freeMemory / totalMemory * 100)` is above `(long)limit`
+(`:116-125`; the arithmetic is an inference), so a free share of 30.0 to 30.99 % is refused at the default. It measures the
+committed heap, not the maximum: a refusal means live data above about 70 % of what the JVM has committed. The tool reads
+the slot (one slot load) and sets it against the free share of the committed heap the `heap` item already read from
+`sysInfo`: `free_pct_now` is `(committed - used) / committed` in percent (two decimals; the estimate truncates the exact
+share), `would_refuse_estimate` is true when that truncated share is not above the limit, and `warnings` then says a load,
+a learn or the engineering-mode command would be refused. The note reads "estimate: the station checks after a forced
+collection, this read does not": the tool never invokes the check (`isHeapWithinConfiguredLimit`), so it never forces a
+collection and never pauses the engine. `spyder_heap_guard` is `null` with `spyder_heap_guard_note` when the service was not
+returned (the first Spyder action creates it); a limit outside 0 to 100 is returned as read with a warning; a slot the load
+left out, or a heap that was not read, leaves `free_to_maintain_pct` or `free_pct_now` and the estimate `null` with
+`limit_note` or `heap_note`. Without `platform` the reply is unchanged. Not verified on 4.15: the 4.15.6.20 install and its
+help carry no Spyder module, so the guard is read from 4.14.0.162 only; not run on a station. Out of scope: changing the
+limit or unloading a program.
 Threads and pools (#1190, no request of their own): the `spy:/util/JMX Info` page that gives the heap maximum also holds
 `threads` {`current`, `peak`, `total_started`} (its "JMX Thread Info" table: `current thread count`, `peak thread count`,
 `total started thread count`, `UtilSpy.JmxInfo`) and `pools`, a list of {`name`, `used`, `committed`, `max`} in KB (`pools_unit`)

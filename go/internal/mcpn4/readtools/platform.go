@@ -34,6 +34,12 @@ func (t *Tools) healthPlatform(a platformArgs, system, license *pyjson.Object) (
 	}
 	setItem(out, "heap", heap, note)
 	warnings = append(warnings, heapWarnings(heap)...)
+	guard, guardNote, guardWarn, err := t.platformSpyder(heap, note) // platform_spyder.go
+	if err != nil {
+		return nil, err
+	}
+	setItem(out, "spyder_heap_guard", guard, guardNote)
+	warnings = append(warnings, guardWarn...)
 	cpu, cpuWhy, memory, memoryWhy := systemItems(system)
 	setItem(out, "cpu", cpu, cpuWhy)
 	setItem(out, "memory", memory, memoryWhy)
