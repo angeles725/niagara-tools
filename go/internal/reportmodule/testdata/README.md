@@ -186,3 +186,8 @@ Issue #1257 (2026-12-12) added the per-artifact member `lint-ord-target-context`
 Issue #1254 (2026-12-12) added the per-artifact member `lint-dynamic-slot-store` (before `lint-service-types`, WARN rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-dynamic-slot-store  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
 
 Issue #1209 (2026-12-12) added the per-artifact members `lint-history-null-context` (WARN rows relayed, no verdict row) and `lint-auditor-tamper` (FAIL rows relayed, no verdict row), both before `lint-service-types`. The cases that print members were re-recorded with `-update`; each diff adds `SKIP  <lint>  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
+
+Issue #1255 (2026-12-12) added the per-artifact member `lint-deprecated-api` (before `lint-service-types`): it takes the report's
+`--target-version` as `--version`, relays its FAIL and WARN rows (no verdict row), and runs only when `--target-version` is given,
+so no row of any case without it moved. The one case that gives it, `vm-args-exit3`, was re-recorded with `-update`: its diff adds
+`SKIP  lint-deprecated-api  no src/` rows only and moves the summary's SKIP count by exactly those rows, its exit line and verdict unchanged.

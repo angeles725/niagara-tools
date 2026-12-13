@@ -1,0 +1,39 @@
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+--strict
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-deprecated-api  @DIR@/src  checked against the deprecated list of Niagara 4.14.0.162 (6 entries)
+-- stderr --
+-- data/4.14.0.162.tsv --
+# test list of Niagara 4.14.0.162
+class	javax.baja.util.StringToIntMap	Use Map<String,Integer>
+method	javax.baja.sys.Sys.getLocalHost()	the address may not be reachable in a multihomed environment
+method	javax.baja.ui.toolbar.BIToolBar.add(String, Command)	use BIToolBar.addButton(String, Command) instead.
+constructor	javax.baja.nre.util.Array(Collection<T>)	use Array(Class, Collection)
+field	javax.baja.bacnet.BacnetConst.BACNET_SF_MASK	
+method	javax.baja.sys.BObject.toString(Context)	use toString(Context) of the subclass
+-- data/4.15.6.20.tsv --
+# test list of Niagara 4.14.0.162
+class	javax.baja.util.StringToIntMap	Use Map<String,Integer>
+method	javax.baja.sys.Sys.getLocalHost()	the address may not be reachable in a multihomed environment
+method	javax.baja.ui.toolbar.BIToolBar.add(String, Command)	use BIToolBar.addButton(String, Command) instead.
+constructor	javax.baja.nre.util.Array(Collection<T>)	use Array(Class, Collection)
+field	javax.baja.bacnet.BacnetConst.BACNET_SF_MASK	
+method	javax.baja.sys.BObject.toString(Context)	use toString(Context) of the subclass
+method	javax.baja.history.BCapacity.makeByStorageSize(long)	- use makeByRecordCount() instead. (removed in Niagara 5)
+class	javax.baja.x.BNew	use BNewer
+-- src/C.java --
+package com.x;
+import java.util.List;
+public class C {
+  List<String> l;
+  void f() { l.add("x"); l.add(0, "y"); x.toString(); Sys.getLocalHost(); }
+}
+-- src/srcTest/T.java --
+import javax.baja.util.StringToIntMap;
+class T { void f() { Sys.getLocalHost(); } }

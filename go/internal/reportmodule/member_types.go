@@ -39,6 +39,9 @@ type member struct {
 	// home: the member takes the installation, `--niagara-home <dir>` before its input when report-module
 	// was given one; without it the member reads NIAGARA_HOME from the environment it inherits.
 	home bool
+	// target: the member takes the build's Niagara version, `--version <x.y>` before its input; without --target-version it does
+	// not run and prints no row (there is no version to judge against).
+	target bool
 	// onDoc: the member also runs on a -doc artifact (help pages only: no Java, no rc, no types). Every other
 	// member without a suffix is skipped there, one SKIP row in all (docPartNote), not an env fault per lint.
 	onDoc   bool

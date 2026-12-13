@@ -14,6 +14,9 @@ func (r *report) step(a artifact, m member) {
 	if !strings.HasSuffix(a.name, m.suffix) || isDocPart(a.name) && !m.onDoc {
 		return
 	}
+	if m.target && r.o.targetVersion == "" { // no version to judge against: the member is not part of this report
+		return
+	}
 	r.inFloor = m.floor
 	if m.special != nil {
 		m.special(r, a)
@@ -33,6 +36,9 @@ func (r *report) step(a artifact, m member) {
 		}
 	}
 	args := []string{dir}
+	if m.target {
+		args = []string{"--version", r.o.targetVersion, dir}
+	}
 	if m.home && r.o.niagaraHome != "" {
 		args = []string{"--niagara-home", r.o.niagaraHome, dir}
 	}
