@@ -116,6 +116,7 @@ public final class AutoSetupActivator
       BAlarmClass ac = new BAlarmClass();
       int index = AutoSetup.appendIndex(alarms.getChildComponents().length);
       ac.add(WS, BWsAnnotation.make(GRID.p(index), GRID.q(index), GRID.width()), Flags.READONLY);
+      // slot-store-ok: name comes from AutoSetup.CLASSES, the module's fixed list of alarm class names, never from the station or a field
       alarms.add(name, ac);
       changed = true;
       BAlarmRecipient console = consoleRecipient(alarms);

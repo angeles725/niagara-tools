@@ -30,7 +30,7 @@ type place struct {
 // noContext lists the no-Context rows of a file, in line order; a line in done (it has a row already) gets none.
 func noContext(f *javasrc.File, code []string, done map[int]bool) []lint.Finding {
 	s := newSeeds(code)
-	types := declared(s.toks)
+	types := linescan.Declared(s.toks)
 	var out []lint.Finding
 	for _, p := range places(s) {
 		for k := p.rng[0]; k+1 < p.rng[1]; k++ {

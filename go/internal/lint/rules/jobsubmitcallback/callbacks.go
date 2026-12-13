@@ -20,7 +20,6 @@ var pollNames = map[string]bool{"doPing": true, "ping": true, "pingOk": true, "p
 func callbacks(toks []javasrc.Token, decls []javasrc.Decl) map[int]string {
 	ticks := linescan.ScheduledActions(toks)
 	out := map[int]string{}
-	root := map[int]string{}
 	for i, d := range decls {
 		switch {
 		case property[d.Name] && hasParam(d, "Property"):
@@ -33,19 +32,16 @@ func callbacks(toks []javasrc.Token, decls []javasrc.Decl) map[int]string {
 		default:
 			continue
 		}
-		root[i] = out[i]
 	}
-	for changed := true; changed; {
-		changed = false
-		for i := range out {
-			d := decls[i]
-			for _, name := range calls(toks[d.Body[0]:d.Body[1]]) {
-				for j, c := range decls {
-					if _, done := out[j]; !done && c.Class == d.Class && c.Name == name {
-						out[j], root[j], changed = name+"(), called from "+root[i], root[i], true
-					}
-				}
-			}
+	var seeds []int
+	for i := range decls {
+		if _, ok := out[i]; ok {
+			seeds = append(seeds, i)
+		}
+	}
+	for i, r := range linescan.Reach(toks, decls, seeds) {
+		if i != r {
+			out[i] = decls[i].Name + "(), called from " + out[r]
 		}
 	}
 	return out
@@ -68,17 +64,3 @@ func hasParam(d javasrc.Decl, typ string) bool {
 }
 
 func lowerFirst(s string) string { return strings.ToLower(s[:1]) + s[1:] }
-
-// calls lists the names called with no receiver (`name(`) or on this (`this.name(`) in a method body.
-func calls(body []javasrc.Token) []string {
-	var out []string
-	for k, t := range body {
-		if t.Kind != javasrc.TokIdent || k+1 >= len(body) || body[k+1].Text != "(" {
-			continue
-		}
-		if k == 0 || body[k-1].Text != "." && body[k-1].Text != "new" || k >= 2 && body[k-1].Text == "." && body[k-2].Text == "this" {
-			out = append(out, t.Text)
-		}
-	}
-	return out
-}

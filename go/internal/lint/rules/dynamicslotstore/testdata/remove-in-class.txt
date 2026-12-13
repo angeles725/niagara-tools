@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/D.java:12  add-in-callback: add(SlotPath.escape(name), ...) in E.changed(), a changed() callback, adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; keep data in a history or a file, or add as transient and remove (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/D.java --
+package com.x;
+public class D extends BComponent {
+  public void changed(Property p, Context cx) {
+    add(SlotPath.escape(name), v);
+  }
+  void prune(BComponent c, Property p) {
+    remove(p);
+  }
+}
+class E extends BComponent {
+  public void changed(Property p, Context cx) {
+    add(SlotPath.escape(name), v);
+  }
+}
