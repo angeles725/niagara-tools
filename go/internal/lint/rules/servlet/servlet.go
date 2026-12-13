@@ -62,6 +62,7 @@ const (
 	msgCatch    = "catch around parse without 400 response (silent default may write bad value)"
 	msgInput    = "parseDouble/parseInt without enclosing try/catch -> may not return 400 on bad input"
 	msgCache    = "Cache-Control max-age>0 on rc asset without fingerprint"
+	msgIdentity = "getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)"
 	msgCsrfOnly = "X-Requested-With guard without CsrfUtil/csrfToken (use Niagara CSRF token) [ev: corpus B813]"
 	msgHandler  = "method %s() spans %d lines (> %d) inside the servlet -- move its route group into a" +
 		" ux/route/<Route>Handler class (types/dashboard.md § DUX1)"
@@ -221,24 +222,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	add := func(sev lint.Severity, check string, line int, msg string) {
 		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
 	}
-	for i, ln := range lines {
-		if !handler.MatchString(ln) {
-			continue
-		}
-		body := block(lines, i)
-		if write.MatchString(body) && !auth.MatchString(body) {
-			add(lint.Fail, "auth", i+1, msgAuth)
-		}
-		if typedSet.MatchString(body) && !clamp.MatchString(body) {
-			add(lint.Unset, "unbounded-set", i+1, msgUnbound)
-		}
-		if strings.Contains(body, "LOG.info(") {
-			add(lint.Unset, "log-in-handler", i+1, msgLog)
-		}
-		if respWrite.MatchString(body) && !hasXCTO {
-			add(lint.Info, "api-response-headers", i+1, msgHeaders)
-		}
-	}
+	out = append(out, handlerRows(lines, hasXCTO)...)
 
 	tries := javasrc.TryBlocks(code)
 	for _, c := range decidingCatches(tries) {
@@ -259,6 +243,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	decls := javasrc.Decls(toks)
 	rows, rcErr := cacheRows(f.Path, code, toks, decls)
 	out = append(out, rows...)
+	out = append(out, identityRows(toks, decls)...)
 
 	if hasXHR && !hasCsrf {
 		for i, sl := range code {

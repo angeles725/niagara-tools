@@ -70,6 +70,11 @@
 #                       station's header providers reach every module servlet through
 #                       TridiumSecurityFilter, and a servlet-level header REPLACES them.
 #                       [ev: corpus B1133 UXS1] [ev: corpus B1349 C1]
+#   identity-from-request WARN  getRemoteUser() used as a value (assigned, passed on, logged, returned) in a method that has a
+#                       WebOp in scope (a parameter or a name in its body): use op.getUser().getUsername(); the WebOp is the
+#                       request's Context and carries the BUser, the container name is SlotPath-escaped (not confirmed on a
+#                       station) and needs a second lookup. A null test (== null, != null, either side), a call whose result is
+#                       dropped and a method with no WebOp (a plain servlet filter) are clean. types/servlet-write.md. [ev: issue #1264]
 #   handler-size  WARN/FAIL  a method of a servlet file spanning more than 80 lines (its name line to its closing
 #                       brace, go/internal/javasrc Decls): the servlet is a router and each route group's
 #                       handling belongs in its own ux/route/<Route>Handler class (types/dashboard.md DUX1).

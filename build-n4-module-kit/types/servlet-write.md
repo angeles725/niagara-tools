@@ -122,3 +122,8 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/csrfProtection.txt:102-110`:
   `CsrfUtil.verifyCsrfToken(request)` "may be used only for code that cannot use the CsrfProtectedFilter"; the filter
   is `csrfProtection.txt:12-32`.
+- `req.getRemoteUser()` used as a value (assigned, passed on, logged, returned) in a method that has a `WebOp`
+  (`identity-from-request`, WARN, in `lint-servlet`): take the caller from the `WebOp`, `op.getUser().getUsername()`; the
+  `WebOp` is the request's Context and already carries the `BUser`, while the container name is SlotPath-escaped
+  (unconfirmed on a station) and needs an unescape and a second user-service lookup. `req.getRemoteUser() == null`
+  as an authenticated-or-not test stays clean, and so does a servlet filter with no `WebOp`. `[ev: issue #1264]`

@@ -1,0 +1,37 @@
+truth: identity-from-request (WARN, issue #1264): getRemoteUser() used as a value (assigned, passed on, returned) in a
+method that has a WebOp in scope names the caller by the container's SlotPath-escaped name; the WebOp carries the BUser,
+op.getUser().getUsername(). An authenticated-or-not test (== null, != null, either side) stays clean, and so does a
+method with no WebOp (a plain filter), op.getUser().getUsername() and a call whose result is dropped.
+-- args --
+@DIR@/m
+-- want --
+exit 0
+WARN  identity-from-request  A.java:4  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)
+WARN  identity-from-request  A.java:5  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)
+WARN  identity-from-request  A.java:21  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)
+-- stderr --
+-- m/A.java --
+class A extends BWebServlet {
+  void doPost(WebOp op) {
+    HttpServletRequest req = op.getRequest();
+    String u = req.getRemoteUser();
+    LOG.fine(req.getRemoteUser());
+    if (req.getRemoteUser() == null) { return; }
+    if (null != req.getRemoteUser()) { return; }
+    boolean authed = req.getRemoteUser() != null;
+    String name = op.getUser().getUsername();
+    c.set(p, v, op);
+  }
+  // a comment: String c = req.getRemoteUser();
+  void doGet(WebOp op) {
+    String s = "req.getRemoteUser()";
+  }
+  void doFilter(ServletRequest req) {
+    String who = ((HttpServletRequest) req).getRemoteUser();
+  }
+  String who(HttpServletRequest req, WebOp op) {
+    // returns the name
+    return req.getRemoteUser();
+  }
+  void ping(WebOp op) { req.getRemoteUser(); }
+}
