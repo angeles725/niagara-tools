@@ -10,18 +10,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
-var anchors = map[string]bool{"getStationHome": true, "BIFile": true, "BFileSpace": true, "BDirectory": true}
-
-// stationFile: the file names a station-file anchor.
-func stationFile(toks []javasrc.Token) bool {
-	for _, t := range toks {
-		if t.Kind == javasrc.TokLiteral && (strings.Contains(t.Text, "file:^") || strings.Contains(t.Text, "^^")) || anchors[t.Text] {
-			return true
-		}
-	}
-	return false
-}
-
 // write is one write call: its line (0-based) and how a row writes it.
 type write struct {
 	line int

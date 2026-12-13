@@ -161,8 +161,12 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
 
   The default excludes are `*.hdb;*.adb;*.lock;*backup*;console.*;config.bog.b*;config_backup*`
   (`BBackupService.java:149-152`, `backup-BackupService.txt:114`): **never name a module file `*backup*`** — an
-  accumulator backup called `run-backup.json` is left out of every `.dist` [INFER: pattern match, not run live].
-  Name it `<instance>-<name>.json` as above. A history or alarm a client must keep is exported, not backed up.
+  accumulator backup called `run-backup.json` is left out of every `.dist`: the filter is a whole-name glob where `*`
+  matches any run of characters (`BBackupService.java:129-158`, name test `:1002-1008`; `PatternFilter.java:56-99`),
+  and only whether the match ignores case is [INFER] (not read). `[ev: corpus B1486 §1486.2]`
+  Name it `<instance>-<name>.json` as above; the five questions of a restore are in `types/logic-authoring.md`
+  § A module that keeps data must survive a restore, and `toolbelt/lint-backup-excluded-names.sh` reads the
+  names. A history or alarm a client must keep is exported, not backed up.
 - **A JACE auto-saves once a DAY and keeps NO backup by default.** Base `BSystemPlatformService`: HOUR and 3 backups
   (`BSystemPlatformService.java:116`); the QNX subclass and the J8 startup guide: "every 24 hours for any embedded
   JACE", "Versions to Keep — Default is 0" (`J8ReviewingadjustingPlatformServicesP-A88B80EC.txt:39-45`). That is
