@@ -20,7 +20,7 @@ remote="$1" branch="$2"
 shift 2
 limit="${PUSH_TIMEOUT:-300}"
 if [ $# -gt 0 ]; then
-  [ "$1" = --timeout ] && [ $# -eq 2 ] || usage
+  if [ "$1" != --timeout ] || [ $# -ne 2 ]; then usage; fi
   limit="$2"
 fi
 case "$limit" in '' | *[!0-9]*) usage ;; esac
