@@ -182,3 +182,33 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   has 'Every network call has a timeout'
   has 'the watchdog keys on time since the last SUCCESS'
 }
+
+@test "TV1 #1361: the status is one sentence from real data only, with three states" {
+  section '## Technician-first equipment view'
+  for w in 'issue #1361' 'one sentence' 'real data' 'working fine' 'has an alarm' 'not communicating' 'acknowledge'; do has "$w"; done
+}
+
+@test "TV2 #1361: the task first: a thermostat card with clamped steps, the allowed range and one Save on the normal write flow" {
+  section '## Technician-first equipment view'
+  for w in 'thermostat' 'room temperature' 'requested temperature' 'clamped to the point limits' 'allowed range' 'one Save' 'normal write flow'; do has "$w"; done
+}
+
+@test "TV3 #1361: the graphic stays visible, the chart and the last changes sit beside it, the rest is folded" {
+  section '## Technician-first equipment view'
+  for w in '3D or graphic' 'last changes' 'more equipment data' 'unchanged in behavior' 'technical labels'; do has "$w"; done
+}
+
+@test "TV4 #1361: no emoji, no gradients, colour only for state, the module's palette tokens" {
+  section '## Technician-first equipment view'
+  for w in 'No emoji' 'no gradients' 'colour only for state' 'palette tokens'; do has "$w"; done
+}
+
+@test "TV5 #1361: the technical words are named as the ones kept off the first screen" {
+  section '## Technician-first equipment view'
+  for w in 'BACnet object codes' 'priority numbers' 'facets'; do has "$w"; done
+}
+
+@test "TV6 #1361: the fail-visible read path and the touch panel config rules are still stated" {
+  grep -qF 'Fail-visible read path' "$CARD"
+  grep -qF '## Config panel UX on a fixed touch panel' "$CARD"
+}

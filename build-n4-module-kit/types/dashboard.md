@@ -734,6 +734,25 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   the very lock they own. Add a structural test that the mark's code path never sets `disabled` on a HOA button. The
   design-shard item is `ORCHESTRATION.md` § 3.b item 6. `[ev: issue #870]` (retro R1 ΔB8)
 
+## Technician-first equipment view `[ev: issue #1361]`
+A detail view that put every live value, override, mode, commissioning field and chart on one screen, in technical
+words (BACnet object codes, priority numbers, «masked», «override», «facets»), confused maintenance technicians.
+Several design rounds with them converged on the layout below, built for a VAV box. Use it for a view whose reader
+fixes equipment, not one who commissions it. `[ev: issue #1361]`
+- **Status in one sentence at the top, from real data only:** working fine, has an alarm (its text, its time and an
+  acknowledge button), or not communicating. A sentence the data cannot back is not shown: an unlinked or stale
+  point reads «not communicating», never «working fine» (§ Poll loop reliability, fail-visible read path).
+- **The task first, a thermostat-style card:** the room temperature large; what the unit is doing in plain words; the
+  requested temperature with − / + in steps clamped to the point limits; the allowed range written next to it; one
+  Save that uses the normal write flow (§ Write path) and says in plain words when the equipment has the value.
+- **Keep the 3D or graphic of the equipment visible** when the module has one (§ 3D device models).
+- **The history chart and the last changes sit beside the card** (§ Charts on an HMI, § Open detail view).
+- **Everything else is folded under «more equipment data», unchanged in behavior:** overrides, modes, commissioning
+  fields and the rest keep their logic and their write path; technical labels (object codes, levels, facets) appear
+  only there.
+- **No emoji, no gradients, colour only for state, and the module's existing palette tokens**
+  (the CSS variables the module already defines), never a new colour for this view.
+
 ## Charts on an HMI
 - **Before hand-rolling a chart, use the stock webChart where it fits:** a Px/Hx page or a `lan` view embeds the
   `ChartWidget` (an HTML5 WebWidget); a custom SPA may read `GET /webChart/query/data/<ord>` (the servlet checks the
