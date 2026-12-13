@@ -130,3 +130,23 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   section '### Write path'
   has 'keeps its own blocking rule'
 }
+
+@test "WB1 #1364: after a confirmed write the form baseline (expected) becomes the confirmed value" {
+  section '### Write path'
+  for w in 'issue #1364' 'baseline' '`expected`' 'read-back' 'alternated'; do has "$w"; done
+}
+
+@test "WB2 #1364: a periodic refresh moves the baseline only while the field is not being edited" {
+  section '### Write path'
+  for w in 'periodic refresh' 'not being edited'; do has "$w"; done
+}
+
+@test "WB3 #1364: the stale refusal does not name another user unless the audit shows one, and states the new value" {
+  section '### Write path'
+  for w in 'another user' 'audit' 'The value changed since you opened the view: it is now X. Check it and save again.' '409'; do has "$w"; done
+}
+
+@test "WB4 #1364: two tests are named: two writes in a row pass; a real external change is still refused" {
+  section '### Write path'
+  for w in 'two consecutive writes' 'external change' 'still refused as stale'; do has "$w"; done
+}
