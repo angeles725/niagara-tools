@@ -92,15 +92,18 @@ func (t *Tools) spyFetch(path string, lim spy.Limits, maxBytes, timeout int) (*p
 // SpyPage is n4_spy_page: the page at path as its title, tables, child links, action names and
 // text, with the caps that cut it.
 func (t *Tools) SpyPage(args *pyjson.Object) (*pyjson.Object, error) {
-	path := strArg(args, "path", "")
+	path, names, byComponent, err := spyTarget(args)
+	if err != nil {
+		return nil, err
+	}
 	if out, err := spyCostlyGate(path, args); err != nil || out != nil {
 		if out != nil {
 			t.recordRead("n4_spy_page", "path", args, 0)
 		}
 		return out, err
 	}
-	out, page, err := t.spyFetch(path, spy.Limits{MaxRows: intArg(args, "max_rows", spy.DefaultMaxRows)},
-		intArg(args, "max_bytes", box.MaxSpyBytes), intArg(args, "timeout_s", 60))
+	maxBytes, timeout := intArg(args, "max_bytes", box.MaxSpyBytes), intArg(args, "timeout_s", 60)
+	out, page, err := t.spyFetch(path, spy.Limits{MaxRows: intArg(args, "max_rows", spy.DefaultMaxRows)}, maxBytes, timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +112,19 @@ func (t *Tools) SpyPage(args *pyjson.Object) (*pyjson.Object, error) {
 		rows = spyPageReply(out, page)
 		out.Set("note", spyLayoutNote(t.Ctx.Session.Version))
 	}
-	t.recordRead("n4_spy_page", "path", args, rows)
+	if byComponent {
+		out.Set("component", strArg(args, "component", ""))
+		if strArg(out, "status", "") == spyNotFound {
+			if err := t.spyWalkUp(out, names, maxBytes, timeout); err != nil {
+				return nil, err
+			}
+		}
+	}
+	key := "path"
+	if byComponent {
+		key = "component"
+	}
+	t.recordRead("n4_spy_page", key, args, rows)
 	return out, nil
 }
 
