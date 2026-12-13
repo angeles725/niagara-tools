@@ -281,3 +281,18 @@ make_adapter() {
   [ "$status" -eq 3 ]
   [[ "$output" == *"has no modules/*.jar"* ]]
 }
+
+@test "P-tmp-fallback: with TMPDIR unset and no --scratch the compile output falls back to /tmp: a WARN with the --scratch hint, the run still passes (#1510)" {
+  make_test "Adder.add(2,2) == 4"
+  run env -u TMPDIR "$RUN" "$RT" com.example.demo.AdderTest
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"run-pure-test: WARN — TMPDIR is not set and no --scratch"* ]]
+  [[ "$output" == *"pass --scratch <dir> or export TMPDIR"* ]]
+  mkdir -p "$BATS_TEST_TMPDIR/scr"
+  run env -u TMPDIR "$RUN" --scratch "$BATS_TEST_TMPDIR/scr" "$RT" com.example.demo.AdderTest
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"TMPDIR is not set"* ]]
+  TMPDIR="$BATS_TEST_TMPDIR/scr" run "$RUN" "$RT" com.example.demo.AdderTest
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"TMPDIR is not set"* ]]
+}

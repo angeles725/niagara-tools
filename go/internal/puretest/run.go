@@ -89,6 +89,9 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 	r.noticeCopies(hamcrestJar, t.hamcrests)
 	// The classes go to a temporary directory: the module tree may be another session's working tree. It is a new
 	// subdirectory of --scratch (else $TMPDIR), and the only thing the run removes.
+	if r.scratch == "" && r.s.Env("TMPDIR") == "" {
+		fmt.Fprintln(r.s.Err, prefix+msgTmpFallback)
+	}
 	tmp, err := os.MkdirTemp(r.scratch, tempPattern)
 	if err != nil {
 		return r.die(exitNoChdir, msgNoTemp, err)

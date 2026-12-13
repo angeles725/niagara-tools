@@ -128,7 +128,7 @@ func TestToolbeltEnvIsNotHandedOn(t *testing.T) {
 func TestHostToolFailuresEndTheChain(t *testing.T) {
 	for _, flags := range [][]string{nil, {"--no-drift-check"}} {
 		f := newFixture(t)
-		t.Setenv("TMPDIR", f.dir+"/no-tmp")
+		f.env["TMPDIR"] = f.dir + "/no-tmp"
 		f.wants("no TMPDIR", f.build(flags...), ExitFault, "build.sh: cannot make a temporary ", " in "+f.dir+"/no-tmp: No such file or directory")
 		if f.call("gradlew") != "" {
 			t.Errorf("%v: gradlew ran", flags)

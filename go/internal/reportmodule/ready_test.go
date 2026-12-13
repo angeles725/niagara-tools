@@ -46,7 +46,7 @@ func TestReadyEveryCheckPasses(t *testing.T) {
 	}
 	args, err := os.ReadFile(filepath.Join(fx.tb, "verify.args"))
 	must(t, err)
-	if got, w := strings.TrimSpace(string(args)), "--expected-signer acmesigner --src "+fx.root+" "+fx.jar; got != w {
+	if got, w := strings.TrimSpace(string(args)), "--expected-signer acmesigner --require-src --src "+fx.root+" "+fx.jar; got != w {
 		t.Errorf("verify-module args = %q, want %q", got, w)
 	}
 }

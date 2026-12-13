@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
@@ -56,9 +55,10 @@ func newFixture(t *testing.T) *fixture {
 	f.mkdir(f.home + "/" + m2Repository + "/" + modulePluginDir + "/7.6.17")
 	f.mkdir(f.home + "/modules")
 	f.mkdir(d + "/j8")
+	f.mkdir(d + "/tmp") // the run's $TMPDIR: an unset one prints the /tmp fallback WARN, which only the tests about it want
 	f.write(d+"/mounts", "rootfs / ext4 rw 0 0\n")
 	f.env = map[string]string{
-		ToolbeltEnv: f.kit, "JAVA8": d + "/j8", "HOME": d + "/home", fstype.MountsEnv: d + "/mounts",
+		ToolbeltEnv: f.kit, "JAVA8": d + "/j8", "HOME": d + "/home", "TMPDIR": d + "/tmp", fstype.MountsEnv: d + "/mounts",
 		"niagara_home": "", "NIAGARA_PLUGIN_VERSION": "", "JAVA_TOOL_OPTIONS": "", "GRADLE_USER_HOME": "",
 		gradleEnvPrefix + aliasProperty: "",
 	}
@@ -77,24 +77,6 @@ func (f *fixture) run(args ...string) int {
 	}})
 	f.out, f.err = out.String(), errs.String()
 	return code
-}
-
-// lockedBuffer is a bytes.Buffer two goroutines may write.
-type lockedBuffer struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
-}
-
-func (l *lockedBuffer) Write(p []byte) (int, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.buf.Write(p)
-}
-
-func (l *lockedBuffer) String() string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.buf.String()
 }
 
 // signs configures a signing alias, which keeps the no-signer WARN out of a test about other messages.

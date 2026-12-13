@@ -1,0 +1,5 @@
+### Changed — `report-module --ready` passes `--require-src`; `build.sh` and `run-pure-test` warn on the `/tmp` fallback (#1510)
+
+- `report-module --ready` runs `verify-module --require-src --src <root> <jar>`: a ready jar is never judged on a gate that skipped its source checks (the run now fails instead of ending `ALL PASS (source checks not run)`). `--src` was already passed; the flag only closes the case where it is lost.
+- `build.sh` and `run-pure-test`: with `TMPDIR` unset and no `--scratch`, the temporary files still go to the system temporary directory, now with one `WARN — TMPDIR is not set and no --scratch: …; pass --scratch <dir> or export TMPDIR` line on stderr. Exit codes and every other line are unchanged: a warning, not a refusal, so a caller that never set `TMPDIR` keeps working (the refuse-or-warn choice stays open: raising the warning to a refusal is one line in each tool).
+- Not done here, as agreed: item 2 of the issue (the `test-type-in-prod` text of `lint-agent-on-include-sync`, its goldens and bats), which needs `go/internal/lint/`.
