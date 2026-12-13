@@ -108,4 +108,38 @@ See `docs/knowledge-base/slotomatic.md` for full slotomatic workflow.
 
 ---
 
+## Card 5: A killed build leaves a gradle cache lock or a damaged checksum file
+
+**Symptom**: after a build was killed (Ctrl-C twice, a closed terminal, a timeout wrapper, or the kit's own
+interrupt handling: `build.sh` passes SIGINT/SIGTERM on, waits 10 s for gradle, then ends it with SIGKILL) the next build fails
+before compiling anything with a message about the cache, not about the module. Gradle prints, in its own words
+(not reproduced by the kit; the wording differs between gradle versions):
+
+- `Timeout waiting to lock <cache name> (<GRADLE_USER_HOME>/caches/<version>/<dir>). It is currently in use by another Gradle instance.`
+- `Could not read ... checksums ...` or `Could not read workspace metadata from <GRADLE_USER_HOME>/caches/...`, on a file under `caches/modules-2/` or `caches/<version>/`.
+
+`build.sh` has no pattern for these, so the failure is reported as the generic gradle failure (exit 30).
+
+**Cause**: a hard kill during a dependency or cache write leaves a lock held by a process that no longer exists, or a
+half-written checksum/metadata file. `GRADLE_USER_HOME` defaults to `~/.gradle`.
+
+**Recovery** (two commands, nothing else):
+
+```bash
+./gradlew --stop        # from the gradle root: ends the daemons that may still hold the lock
+ls -l "${GRADLE_USER_HOME:-$HOME/.gradle}"/caches/<version>/<dir>/   # find the single file the message names
+rm "<the one lock or checksum file the message names>"
+```
+
+Check with `ps` that no `java` process of gradle is left before deleting a lock (a live daemon owns its lock).
+Delete only the file the message names: a `*.lock` under `caches/<version>/` or the named checksum/metadata file,
+never the cache directory, `modules-2` or `caches/<version>` as a whole (that forces every dependency to be
+fetched again, and the Tridium plugins are not on the public portal; they come from `<niagara_home>/etc/m2`). Then
+run the build again.
+
+**Not done by the kit yet**: a classified exit text that names the cache path, and a longer SIGTERM wait before the
+SIGKILL (issue #1494).
+
+---
+
 ← Back to [GOTCHAS index](../GOTCHAS.md)
