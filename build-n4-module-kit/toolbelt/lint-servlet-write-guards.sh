@@ -15,6 +15,10 @@
 #                               super.getPermissions(cx), an unqualified getPermissions(cx), user.getPermissions(cx) /
 #                               getUser().getPermissions(cx), also through a local bound in the method to the user or the
 #                               servlet (BUser caller …; caller = op.getUser(); self = this; then caller.getPermissions(cx))
+#                               The cast form u.getPermissions((Context) u) and (javax.baja.sys.Context) u counts, on a user looked up
+#                               by name (BUser u = userService.getUser(name)); a helper class that names no servlet type is read for
+#                               this row alone when a web file of its own directory names its type (UserRights.mayWrite(name)); a
+#                               helper in another directory is not seen. [ev: issue #1256]
 #   no-target-permission  WARN  a component write (.set / .setDouble / … ; not a call that cannot be one: a one-argument
 #                               set(v), a numeric first argument as in JDBC setInt(1, v) or List.set(0, x), or a variable
 #                               of this file declared only as a PreparedStatement, List, Atomic*, Calendar or ThreadLocal)

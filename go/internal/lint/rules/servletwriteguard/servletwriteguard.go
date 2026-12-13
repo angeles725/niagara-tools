@@ -59,10 +59,10 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 // CheckTree checks each file in walk order; the files are read together only for the dispatch classes
 // that check the CSRF token for a servlet of their directory (dispatch.go).
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	csrf := csrfTypes(files)
+	csrf, helpers := csrfTypes(files), calledHelpers(files)
 	var out []lint.Finding
 	for _, f := range files {
-		for _, fd := range checkFile(f, csrf[filepath.Dir(f.Path)]) {
+		for _, fd := range checkFile(f, csrf[filepath.Dir(f.Path)], helpers[f.Path]) {
 			fd.Path = f.Path
 			out = append(out, fd)
 		}
@@ -70,20 +70,20 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	return out, nil
 }
 
-// checkFile is the findings of one file; csrfDispatch are the types of its directory that check the token.
-func checkFile(f *javasrc.File, csrfDispatch map[string]bool) []lint.Finding {
+// checkFile is the findings of one file; csrfDispatch are the types of its directory that check the token;
+// helper marks a non-web file that a web file of its directory names (helperclass.go): only its self rows.
+func checkFile(f *javasrc.File, csrfDispatch map[string]bool, helper bool) []lint.Finding {
 	code := f.Stripped()                         // comments blanked, literals kept
 	lines, _ := javasrc.BlankLiterals(code, nil) // literal contents blanked too: the code shapes
-	if !anyLine(lines, web.MatchString) {
+	isWeb := anyLine(lines, web.MatchString)
+	if !isWeb && !helper {
 		return nil
 	}
 	methods := f.Methods()
 	al := aliasesByLine(methods, lines)
-	var out []lint.Finding
-	for i, ln := range lines {
-		if isSelf(ln, al[i+1]) {
-			out = append(out, lint.Finding{Check: "self-permission", Severity: lint.Fail, Line: i + 1, Msg: msgSelf})
-		}
+	out := selfRows(lines, al)
+	if !isWeb {
+		return out
 	}
 	plain := plainReceivers(lines)
 	out = append(out, unguardedWrites(methods, lines, al, plain, helperOK(methods, lines, al), contextless(code))...)
