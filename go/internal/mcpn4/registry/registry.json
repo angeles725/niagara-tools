@@ -2840,6 +2840,99 @@
    "needs_session": true
   },
   {
+   "name": "n4_hvac_faults",
+   "description": "HVAC fault rules over history data, report only (read-only). Each rule named in rules reads the histories it names (the caller names them; none is found by tag or name) over the window (period, or start/end as n4_read_history takes them; one GET per history, read once per call, ISO timestamps and locale-free values) and lists its findings as {count, items, more} (up to limit items, each with fact). Every threshold is an argument, with no default: the sources disagree. A sample holds until the next. A boolean history counts true as 1, and an optional gate history (fan, occupied, cooling) is on when above 0; a record whose status is null carries no value and is left out. A rule whose history could not be read is {not_checked: why}, never clean; summary has one line per rule (ok, N finding(s), not checked: why); histories lists each read, in order, with records, null_records and truncated (more records existed: the oldest were cut; narrow the window or raise max_rows). An event still open at end is cut there. These are leads from history shapes, not diagnoses: a sensor that reads wrong gives the same finding as a stuck actuator. simultaneous_heat_cool: each period in which the heating and the cooling signal were both above min_open_pct for at least min_minutes (and, when given, fan_history and occupied_history were on), with its start, end and the time-weighted mean of each signal. The vendor's Analytics algorithm uses above 0 percent for 15 minutes; the caller chooses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "rules": {
+      "type": "object",
+      "description": "The rules to run, each with its histories and thresholds",
+      "properties": {
+       "simultaneous_heat_cool": {
+        "type": "object",
+        "properties": {
+         "heating_history": {
+          "type": "string",
+          "description": "Heating valve command or position (numeric, percent) history id (/<station>/<name>, or a bare name of the connected station)"
+         },
+         "cooling_history": {
+          "type": "string",
+          "description": "Cooling valve command or position (numeric, percent) history id (/<station>/<name>, or a bare name of the connected station)"
+         },
+         "fan_history": {
+          "type": "string",
+          "description": "Optional supply fan (boolean) gate: the rule counts only while it is on; history id (/<station>/<name>, or a bare name of the connected station)"
+         },
+         "occupied_history": {
+          "type": "string",
+          "description": "Optional occupied (boolean) gate: the rule counts only while it is on; history id (/<station>/<name>, or a bare name of the connected station)"
+         },
+         "min_open_pct": {
+          "type": "number",
+          "description": "Both signals must be above this, percent"
+         },
+         "min_minutes": {
+          "type": "number",
+          "description": "Shortest period reported, minutes",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "heating_history",
+         "cooling_history",
+         "min_open_pct",
+         "min_minutes"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "period": {
+      "type": "string",
+      "description": "A history period instead of start/end, as n4_read_history takes it (e.g. today, yesterday, last7Days)"
+     },
+     "start": {
+      "type": "string",
+      "description": "Window start, BAbsTime (2026-11-15T00:00:00.000-06:00)"
+     },
+     "end": {
+      "type": "string",
+      "description": "Window end, BAbsTime; an event still open at the end is cut there"
+     },
+     "max_rows": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000,
+      "default": 5000,
+      "description": "Most records read per history"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 50,
+      "description": "Most items listed per rule"
+     },
+     "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60,
+      "description": "Read timeout per history, seconds"
+     }
+    },
+    "required": [
+     "rules"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
+  },
+  {
    "name": "n4_health_snapshot",
    "description": "Store the numbers the health reads give under a name, to compare with a later snapshot by n4_health_diff before and after a module install or week over week (#1196). Read-only toward the station: no plan, no token, nothing journaled as a write. It reads the SystemService slots (system), the Global Capacity table (capacity), and with platform=true the platform section (heap, cpu, memory, threads, pools, history database; no CPU sampling) and with engine=true the engine's scan, interscan and queue figures (the same reads as n4_station_health), plus the station's uptime from spy sysInfo. Only numbers are kept, each under a dotted key such as engine.scan.average_ms or capacity.Points.used; lists are kept only for items with a name or type; a value the station did not give is absent, never 0, and a section that could not be read is listed in not_read. The file is <state-dir>/snapshots/<name>.json (0600, never overwritten: a taken name is refused), beside the behaviour snapshots. The reply gives name, station, taken_at, station_time, uptime_s (null with uptime_note when not read), values, sections (numbers per section), not_read and file. No threshold or verdict. Station-specific slot names and page layouts are from the 4.14.0.162 sources and the fake station, not yet confirmed on a live station.",
    "inputSchema": {
