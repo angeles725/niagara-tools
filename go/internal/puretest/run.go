@@ -11,11 +11,22 @@ import (
 )
 
 // run is one invocation: where its messages and its children's output go.
-type run struct{ s cli.Stdio }
+type run struct {
+	s       cli.Stdio
+	scratch string // --scratch: the directory the run makes its own subdirectory in; "" is $TMPDIR (os.TempDir)
+}
 
-// Main implements `run-pure-test <module-rt-dir> <pkg.TestClass>` and `run-pure-test --all <module-rt-dir>`.
+// Main implements `run-pure-test [--scratch <dir>] <module-rt-dir> <pkg.TestClass>` and
+// `run-pure-test [--scratch <dir>] --all <module-rt-dir>`.
 func Main(args []string, s cli.Stdio) int {
-	r := &run{s}
+	r := &run{s: s}
+	args, ok := r.takeScratch(args)
+	if !ok {
+		return r.die(ExitUsage, msgUsage)
+	}
+	if r.scratch != "" && !lint.IsDir(r.scratch) {
+		return r.die(ExitEnv, msgNoScratch, r.scratch)
+	}
 	if len(args) == 2 && args[0] == flagAll {
 		return r.all(args[1])
 	}
@@ -76,8 +87,9 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 	}
 	r.noticeCopies(junitJar, t.junits)
 	r.noticeCopies(hamcrestJar, t.hamcrests)
-	// The classes go to a temporary directory: the module tree may be another session's working tree.
-	tmp, err := os.MkdirTemp("", tempPattern)
+	// The classes go to a temporary directory: the module tree may be another session's working tree. It is a new
+	// subdirectory of --scratch (else $TMPDIR), and the only thing the run removes.
+	tmp, err := os.MkdirTemp(r.scratch, tempPattern)
 	if err != nil {
 		return r.die(exitNoChdir, msgNoTemp, err)
 	}

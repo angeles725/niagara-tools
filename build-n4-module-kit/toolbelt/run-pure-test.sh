@@ -8,8 +8,12 @@
 # re-hunted every session (retro 2026-09-04-junit-standalone-cached-jar-locations...).
 # This removes the hunt and the per-session copy-paste.
 #
-# USAGE: run-pure-test.sh <module-rt-dir> <pkg.TestClass>
-#        run-pure-test.sh --all <module-rt-dir>
+# USAGE: run-pure-test.sh [--scratch <dir>] <module-rt-dir> <pkg.TestClass>
+#        run-pure-test.sh [--scratch <dir>] --all <module-rt-dir>
+#   --scratch <dir>  the existing directory the run makes its temporary compile directory in (default $TMPDIR);
+#                    the run removes only that subdirectory and leaves nothing else there. A caller's test runner
+#                    passes its own dir through, never a literal /tmp, which a WSL restart wipes (#1493).
+#                    A dir that does not exist is exit 3.
 #   <module-rt-dir>  e.g. .../CompPan/CompPan-rt   (holds src/ and srcTest/)
 #   <pkg.TestClass>  e.g. com.angeles.CompPan.CompressorControlTest (a class in the default package is
 #                    srcTest[/test]/<Class>.java). The name is the file's own `package` line plus the class, never

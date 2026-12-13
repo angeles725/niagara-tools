@@ -45,7 +45,10 @@ usage: run-niagara-test verdict [<log>|-]
            exit with green results is FAIL), then kill this run's processes and delete the dir unless
            --keep-home. Refused: an install under a user home, without bin/test.exe, or used by a running
            station (a service's unreadable station.exe is attributed through its niagarad service, or
-           refused); a scratch outside %TEMP%. The install is never written; a change to it is FAIL. The
+           refused); a scratch outside %TEMP%. Why: the run deletes its scratch dir and kills processes by that
+           dir's name, which it only allows beside Windows' own throwaway files. To use the caller's dir, make it
+           %TEMP% for the run through WSLENV (TEMP=<dir> WSLENV=TEMP/w:$WSLENV run-niagara-test run ...). The
+           install is never written; a change to it is FAIL. The
            NRE must use the scratch niagara_user_home: a change to a real %USERPROFILE%\Niagara4.*\<brand>
            registry\ or security\, no etc\ and security\ in the scratch home, or no file under it that this
            boot wrote (new or changed since test.exe started, its mtime between test.exe's start and exit

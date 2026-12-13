@@ -1,0 +1,7 @@
+### Added — test runners take the caller's scratch dir: `run-pure-test --scratch`, `build.sh --scratch`, `templates/run-tests-wsl.sh` (#1493)
+
+- `run-pure-test.sh [--scratch <dir>] …`: the compile output goes to a new subdirectory of `<dir>` (an existing directory, else exit 3), and the run removes only that subdirectory. Without the option it is `$TMPDIR` as before.
+- `build.sh --scratch <dir>`: the run's temporaries (the baseline snapshot of the deployed jars, the gradle timestamp file) are made in `<dir>`; default `$TMPDIR`. The source no longer names a literal `/tmp` as the default (the system temporary directory, `os.TempDir`, is the last resort when `$TMPDIR` is unset).
+- New `templates/run-tests-wsl.sh`: a client's WSL test runner that takes `SCRATCH_DIR` (else `TMPDIR`), fails with exit 3 when both are unset or `TMPDIR` is `/tmp`, makes its own `run-tests.XXXXXX` subdirectory, passes it to `run-pure-test.sh --scratch` and removes only that.
+- `run-niagara-test` keeps its rule that `--scratch` lies under `%TEMP%`; its usage text now says why and offers the caller's dir through `TEMP` (`WSLENV=TEMP/w`; the live check of that route is owed).
+- Not done: `build.sh` and the Go tools still use the system temporary directory when `$TMPDIR` is unset (a hard refusal would break callers that never set it). `go/internal/preflight/drift.go` lists `/tmp` as a shared directory to skip, which is no default.
