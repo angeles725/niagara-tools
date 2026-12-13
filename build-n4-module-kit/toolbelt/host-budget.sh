@@ -10,8 +10,8 @@
 # Usage:  host-budget.sh [--cgroup-root DIR] [--proc-root DIR] [--pids-pct N] [--gocache DIR]
 #                        [--gocache-gb N] [--disk-pct N] [--disk-min-free SIZE] [--mount PATH]... [--git DIR] [--strict]
 # --git DIR (opt-in, #1495) adds one row: the zero-byte files under DIR's .git/objects (a work tree, a linked worktree,
-#   followed to its common dir, or a git dir): PASS git-objects 0/0, or FAIL git-objects <n>/0 naming the first five and
-#   the way out (delete them, git fsck, re-add the files). DIR that is no repository is exit 3. No git command runs.
+#   followed to its common dir, or the repository directory): PASS git-objects 0/0, or FAIL git-objects <n>/0 naming the first five and
+#   the way out (delete them, run fsck, re-add the files). A DIR that is no repository is exit 3. No VCS command runs.
 # Disk rows: / and every --mount (default /mnt/c when present), each checked once.
 # --disk-pct N (default 90; scripts/ci-local.sh passes 95) FAILs a mount above N% used;
 # --disk-min-free SIZE (40G, 500M) replaces the percent and FAILs a mount with less free space. Each row names the percent, the free space and the limit:
