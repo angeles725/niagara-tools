@@ -48,6 +48,8 @@ A-rt  SKIP  lint-changed-self-write  no src/
 A-rt  SKIP  lint-status-validity  no src/
 A-rt  SKIP  lint-ord-target-context  no src/
 A-rt  SKIP  lint-dynamic-slot-store  no src/
+A-rt  SKIP  lint-history-null-context  no src/
+A-rt  SKIP  lint-auditor-tamper  no src/
 A-rt  SKIP  lint-service-types  no src/
 A-rt  SKIP  lint-driver-scaffold  no src/
 A-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -105,6 +107,8 @@ B-rt  SKIP  lint-changed-self-write  no src/
 B-rt  SKIP  lint-status-validity  no src/
 B-rt  SKIP  lint-ord-target-context  no src/
 B-rt  SKIP  lint-dynamic-slot-store  no src/
+B-rt  SKIP  lint-history-null-context  no src/
+B-rt  SKIP  lint-auditor-tamper  no src/
 B-rt  SKIP  lint-service-types  no src/
 B-rt  SKIP  lint-driver-scaffold  no src/
 B-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -162,6 +166,8 @@ C-rt  SKIP  lint-changed-self-write  no src/
 C-rt  SKIP  lint-status-validity  no src/
 C-rt  SKIP  lint-ord-target-context  no src/
 C-rt  SKIP  lint-dynamic-slot-store  no src/
+C-rt  SKIP  lint-history-null-context  no src/
+C-rt  SKIP  lint-auditor-tamper  no src/
 C-rt  SKIP  lint-service-types  no src/
 C-rt  SKIP  lint-driver-scaffold  no src/
 C-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -219,6 +225,8 @@ D-rt  SKIP  lint-changed-self-write  no src/
 D-rt  SKIP  lint-status-validity  no src/
 D-rt  SKIP  lint-ord-target-context  no src/
 D-rt  SKIP  lint-dynamic-slot-store  no src/
+D-rt  SKIP  lint-history-null-context  no src/
+D-rt  SKIP  lint-auditor-tamper  no src/
 D-rt  SKIP  lint-service-types  no src/
 D-rt  SKIP  lint-driver-scaffold  no src/
 D-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -245,7 +253,7 @@ D-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 226 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 234 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

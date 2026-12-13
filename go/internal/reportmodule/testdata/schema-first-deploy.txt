@@ -46,6 +46,8 @@ A  SKIP  lint-changed-self-write  no src/
 A  SKIP  lint-status-validity  no src/
 A  SKIP  lint-ord-target-context  no src/
 A  SKIP  lint-dynamic-slot-store  no src/
+A  SKIP  lint-history-null-context  no src/
+A  SKIP  lint-auditor-tamper  no src/
 A  SKIP  lint-service-types  no src/
 A  SKIP  lint-driver-scaffold  no src/
 A  SKIP  lint-subscribe-in-loop  no src/
@@ -99,6 +101,8 @@ B  SKIP  lint-changed-self-write  no src/
 B  SKIP  lint-status-validity  no src/
 B  SKIP  lint-ord-target-context  no src/
 B  SKIP  lint-dynamic-slot-store  no src/
+B  SKIP  lint-history-null-context  no src/
+B  SKIP  lint-auditor-tamper  no src/
 B  SKIP  lint-service-types  no src/
 B  SKIP  lint-driver-scaffold  no src/
 B  SKIP  lint-subscribe-in-loop  no src/
@@ -121,7 +125,7 @@ B  PASS  schema-risk  verdict=SAFE
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 2 artifacts · 11 PASS · 0 FAIL · 0 WARN · 106 SKIP · 0 ADVISORY  ->  INCOMPLETE (module)
+report-module: 2 artifacts · 11 PASS · 0 FAIL · 0 WARN · 110 SKIP · 0 ADVISORY  ->  INCOMPLETE (module)
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

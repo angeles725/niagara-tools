@@ -1,0 +1,22 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-null-context  @DIR@/src/P.java:12  history-edit: Q.doSeed() opens a history connection with a null Context and calls clearAllRecords(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+-- stderr --
+-- src/P.java --
+package com.x;
+public class P {
+  void seed() {
+    var c = db.getDbConnection(null);
+    c.clearAllRecords(h);
+    c.scan(h);
+    svc.ackAlarm(rec);
+  }
+}
+public class Q extends BComponent {
+  public void doSeed() {
+    var c = db.getDbConnection(null);
+    c.clearAllRecords(h);
+  }
+}
