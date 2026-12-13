@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -2062,6 +2062,28 @@ station refuses is `not_checked` with its reason and a count of null, named in `
 here. Live check not done yet on 4.14.0.162: the BQL type names and the slot names (`total`, `timeOfLastReset` or `lastReset`,
 `interval`, `invalidFlags` or `invalidValueFlags`, `eaTimeUpdateInterval`, `elapsedActiveTime`, `changeOfStateCount`), and that a
 history extension keeps its rollover in `valueFacets` with `min` and `max` keys.
+
+
+History import audit: `n4_history_import_audit(base="station:|slot:/", max_age?, limit=100)` (#1225) lists the NiagaraNetwork history
+imports with the age of their last success, read-only (no plan, no token, nothing journaled; `execute` on an import is a write this
+tool does not make). A trigger that fires while the remote station is down is dropped, not retried (`BAbstractDescriptor.java:229-233`);
+the 15-minute retry covers only descriptors already in fault (`BDescriptorDeviceExt.java:28`, `:49-58`). So the descriptor shows no
+fault, the next run is the next trigger, often a day later, and the Supervisor copy of a history can be a day old while everything
+reads healthy (inferred, block 1479 self-verify row 38; the import path is unchanged on 4.15.6.20 by bytecode). When an import does
+run it resumes at the last local timestamp plus 1 ms, so data is delayed, not lost (`BNiagaraHistoryImport.java:104-113`).
+
+Reply: `imports` `{status, count, items, more}`, each item `{ord, enabled, status, state, trigger, last_attempt, last_success,
+last_failure, fault_cause, age_of_last_success, station, station_down, flags}` (`trigger` is the `executionTime` as the station prints
+it; the age is read against the station's own clock, never this machine's, and is null when either is not known). `flags`:
+`never_succeeded` (no success held), `failed_last` (`lastFailure` later than `lastSuccess`), `station_down` (the owning NiagaraStation
+is down now; null with a note when the stations could not be read) and `overdue`, which is judged only when `max_age` is passed (for
+example `26h` for a daily import), only for an enabled import, and has no default: the tool does not parse every trigger form. The
+imports with a flag come first, so the cap keeps them; `flag_counts`, `now` and `notes` follow. One BQL for the imports
+(`niagaraDriver:NiagaraHistoryImport`) and one for the `NiagaraStation` rows; a failed import query is `not_checked` with its reason and
+a count of null, never an empty list. Other drivers' history imports, history export and schedule import are not covered. Live check
+not done yet: not run on a station with history imports on 4.14.0.162, so the type name and the columns (`enabled`, `status`, `state`,
+`lastAttempt`, `lastSuccess`, `lastFailure`, `faultCause`, `executionTime`, taken from `BAbstractDescriptor`) and the printed form of
+`executionTime` are unconfirmed.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
