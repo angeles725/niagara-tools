@@ -1,0 +1,35 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/src/com/x/A.java --
+class A {
+  public static final Property nc = newProperty(Flags.NON_CRITICAL, 0d, null);
+  public static final Property tr = newProperty(Flags.TRANSIENT | Flags.READONLY, 0d, null);
+  public static final Property setpoint = newProperty(0, 20d, null);
+  public static final Property slow = newProperty(0, 0d, null);
+  public static final Property dyn = newProperty(0, 0d, null);
+  public static final Property waived = newProperty(0, 0d, null);
+  public static final Action tick = newAction(0, null);
+  public static final Action slowTick = newAction(0, null);
+  public static final Action dynTick = newAction(0, null);
+  public static final Action opSet = newAction(0, null);
+  public void started() {
+    Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null);
+    Clock.schedulePeriodically(this, BRelTime.makeMinutes(1), slowTick, null);
+    Clock.schedulePeriodically(this, BRelTime.makeSeconds(PERIOD), dynTick, null);
+  }
+  public void doTick() {
+    setNc(getNc() + 1.0);
+    setTr(getTr() + 1.0);
+    // persist-timer-ok: a cumulative counter that must survive, bounded by the licence
+    setWaived(getWaived() + 1.0);
+    note();
+  }
+  void note() { }
+  public void doSlowTick() { setSlow(getSlow() + 1.0); }
+  public void doDynTick() { setDyn(getDyn() + 1.0); }
+  public void doOpSet(BDouble v) { setSetpoint(v.getDouble()); }
+}

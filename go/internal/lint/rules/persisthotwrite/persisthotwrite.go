@@ -50,7 +50,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	acc := hotwrite.Accumulators(files)
 	var out []lint.Finding
 	for _, f := range files {
-		out = append(out, check(f, acc)...)
+		out = append(append(out, check(f, acc)...), timerRows(f, acc)...)
 	}
 	return out, nil
 }
@@ -85,7 +85,8 @@ func check(f *javasrc.File, acc map[string]bool) []lint.Finding {
 				}
 				out = append(out, lint.Finding{Path: f.Path, Line: i + 1, Msg: setter + "...) writes non-transient slot '" +
 					prop.Name + "' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines --" +
-					" integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start"})
+					" integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a" +
+					" rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)"})
 			}
 		}
 	}

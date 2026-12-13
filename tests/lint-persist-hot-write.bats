@@ -85,7 +85,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     '    String u = "http://x"; setXHours(getXHours() + 1.0);' '    /* setXHours(2.0); */' '    log("setXHours(3.0)");' '  }' '}' > "$TMPDIR_T/Mod/src/com/x/T.java"
   run "$PHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/T.java:4  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start" ]
+  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/T.java:4  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
 }
 
 @test "PHW8: a callee mentioned inside another call before its declaration keeps its own body" {
@@ -128,7 +128,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     > "$TMPDIR_T/Mod/src/com/x/A.java"
   run "$PHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/A.java:6  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start" ]
+  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/A.java:6  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
 }
 
 @test "PHW12: a Clock.millis() read in the written value is not a cadence guard; one in a gating comparison is" {
@@ -139,7 +139,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     '    if (Clock.millis() - lastIdle < 60000) return;' '    setIdleHours(getIdleHours() + dt);' '  }' '}' > "$TMPDIR_T/Mod/src/com/x/C.java"
   run "$PHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/C.java:6  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start" ]
+  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/C.java:6  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
 }
 
 @test "PHW-awkfail: an unreadable source file is an env error (exit 3, named on stderr), never a clean pass" {
@@ -180,4 +180,24 @@ teardown() { rm -rf "$TMPDIR_T"; }
   [ "$status" -eq 0 ]
   [[ "$output" == *"A.java:8"* ]]
   [[ "$output" == *"xHours"* ]]
+}
+
+@test "PHW13: a persisted slot written from a timer callback under a minute WARNs; Non-Critical, transient, a minute or more, a named interval and a waiver are clean (#1323)" {
+  # Mutation: PHW13 -- dropping the timer row passes a persisted counter rewritten from a 5-second callback
+  mkdir -p "$TMPDIR_T/Mod/src/com/x"
+  f="$TMPDIR_T/Mod/src/com/x/A.java"
+  printf 'class A {\n  public static final Property xHours = newProperty(0, 0d, null);\n  public static final Action tick = newAction(0, null);\n  void started() {\n    Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null);\n  }\n  public void doTick() {\n    setXHours(getXHours() + 1.0);\n  }\n}\n' > "$f"
+  run "$PHW" "$TMPDIR_T/Mod/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "WARN  lint-persist-hot-write  $f:8  setXHours(...) writes persisted slot 'xHours' (neither Flags.NON_CRITICAL nor Flags.TRANSIENT) in doTick(), a timer callback scheduled every 5 s by Clock.schedulePeriodically: "* ]]
+  run "$PHW" --strict "$TMPDIR_T/Mod/src"
+  [ "$status" -eq 1 ]
+  sed -i 's/newProperty(0, 0d, null)/newProperty(Flags.NON_CRITICAL, 0d, null)/' "$f"
+  run "$PHW" --strict "$TMPDIR_T/Mod/src"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  sed -i 's/newProperty(Flags.NON_CRITICAL, 0d, null)/newProperty(0, 0d, null)/; s/makeSeconds(5)/makeMinutes(1)/' "$f"
+  run "$PHW" --strict "$TMPDIR_T/Mod/src"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
 }

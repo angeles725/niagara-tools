@@ -12,6 +12,15 @@
 # Rule: integrate in memory; checkpoint the non-transient slot on a periodic tick + in
 # stopped(); seed the value once on start (seedHours()-style guard). See
 # types/issues-and-gotchas.md §I2. [ev: retro live-diagnosis-hardening-deltas Δ3]
+# The WARN names the flags (issue #1323): a rebuildable slot is Flags.NON_CRITICAL, a computed one Flags.TRANSIENT, never a
+# setpoint (types/logic.md, the Non-Critical slot rule; the DataRecoveryService records every change of any other slot, a
+# synchronous append to a small non-volatile store). [ev: issue #1323] [ev: corpus B1487 §1487.2.2]
+# Timer row (issue #1323): a persisted slot with neither flag whose setter is called from do<Action> of an action a
+# Clock.schedule* call names, at a LITERAL interval under 60 s (BRelTime.makeSeconds(5), make(5000)), or from a zero-arg
+# method that callback calls (one hop), with the same hot-write judgement as above (not under an on-change if; a simple slot
+# only when the value changes every cycle). A named or computed interval is not judged. `// persist-timer-ok: <reason>` on the
+# line above the setter call waives that row (a bare marker does not); the changed() row has no waiver.
+#   Row:  WARN  lint-persist-hot-write  <file>:<line>  setX(...) writes persisted slot 'x' (neither Flags.NON_CRITICAL nor Flags.TRANSIENT) in doTick(), a timer callback scheduled every <n> s by Clock.schedulePeriodically: ...
 # Real shape: CompPan v2.1.0 BCompressorControl lines 326, 1403, 2019 (in no client checkout now; B1159
 # quotes them). [ev: corpus B1159 §1159.1]
 #
@@ -63,6 +72,7 @@
 # "newProperty(" to the first "," (across lines when the call wraps); the awk read one declaration per line and its
 # flags after the line's last "newProperty(", on that line only.
 # VCS-free by design (kit-links L2).
+# Mutation: PHW13 -- dropping the timer row passes a persisted counter rewritten from a 5-second callback
 # Mutation: PHW12 -- counting any Clock.millis( within 5 lines suppresses setLastRunMs((double) Clock.millis())
 # Mutation: PHW11 -- ignoring Baja's equal-value skip WARNs setXAutoLocked(ctl.autoLocked[0]) every cycle
 # Mutation: PHW10 -- reading the flags on the declaration line only takes a wrapped Flags.TRANSIENT slot as persisted

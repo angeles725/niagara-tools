@@ -110,9 +110,9 @@ func Callees(lines []string, from, to int) []string {
 
 // Prop is one raw slot-o-matic property declaration (`Property <name> = newProperty(<flags>, <default>, ...`).
 type Prop struct {
-	Name      string
-	Transient bool // its flags mention TRANSIENT
-	Simple    bool // its default is a simple value (see simpleValue): Baja skips a write of an equal value
+	Name                   string
+	Transient, NonCritical bool // its flags mention TRANSIENT, NON_CRITICAL (4.10+: not recorded by the DataRecoveryService)
+	Simple                 bool // its default is a simple value (see simpleValue): Baja skips a write of an equal value
 }
 
 // simpleValue is a default whose slot holds a simple value: a number, boolean or string literal (contents
@@ -135,6 +135,7 @@ func Properties(lines []string) []Prop {
 			p := Prop{Name: nm}
 			if len(args) > 0 {
 				p.Transient = strings.Contains(args[0], "TRANSIENT")
+				p.NonCritical = strings.Contains(args[0], "NON_CRITICAL")
 			}
 			if len(args) > 1 {
 				p.Simple = simpleValue.MatchString(args[1])
