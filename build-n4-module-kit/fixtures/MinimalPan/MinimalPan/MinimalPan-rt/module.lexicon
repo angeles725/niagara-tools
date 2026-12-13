@@ -12,6 +12,9 @@ PanOffload.displayName=Pan Offload
 # --- Slots: BARE slot name, never Type.slot (NSlot.java:42, read by name) ---
 setpoint=Setpoint
 interval=Interval
+lastCycleMs=Last Cycle (ms)
+maxCycleMs=Max Cycle (ms)
+cycleCount=Cycle Count
 # offload:begin
 state=State
 lastThread=Last Thread

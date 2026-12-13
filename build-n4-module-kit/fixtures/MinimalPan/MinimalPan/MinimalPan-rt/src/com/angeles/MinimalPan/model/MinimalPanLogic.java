@@ -31,4 +31,20 @@ public final class MinimalPanLogic
   {
     return millis > 0L;
   }
+
+  /**
+   * Returns the new maximum cycle time in milliseconds: {@code cycleMs} when it is larger than
+   * {@code previousMax}, else {@code previousMax}.
+   *
+   * <p>The first cycle after a start sets it, because the transient {@code maxCycleMs} slot starts at 0. The tick
+   * in BMinimalPan.recordCycle() delegates here so the rule is testable without Baja.</p>
+   *
+   * @param previousMax the slot's current value (0 before the first cycle)
+   * @param cycleMs     the duration of the cycle just run
+   * @return the larger of the two
+   */
+  public static long maxCycle(long previousMax, long cycleMs)
+  {
+    return cycleMs > previousMax ? cycleMs : previousMax;
+  }
 }

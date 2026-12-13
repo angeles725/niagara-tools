@@ -30,6 +30,10 @@ import com.angeles.MinimalPan.model.MinimalPanLogic;
  *
  * <p>All control logic is in {@link MinimalPanLogic} (zero-Baja, unit-testable).</p>
  *
+ * <p>The module's own cost is visible on the wire sheet: {@code lastCycleMs}, {@code maxCycleMs} and
+ * {@code cycleCount} are READONLY | TRANSIENT, so an operator or a dashboard reads them without the spy pages (a
+ * super user only) and the station never saves them in config.bog. They reset to 0 at a station start.</p>
+ *
  * [ev: B790 §790.1 / §790.2 — minimal N4 module skeleton]
  */
 @NiagaraType
@@ -46,6 +50,27 @@ import com.angeles.MinimalPan.model.MinimalPanLogic;
   defaultValue = "BRelTime.makeSeconds(30)",
   flags = Flags.SUMMARY | Flags.OPERATOR,
   facets = @Facet("BFacets.make(BFacets.MIN, BRelTime.makeSeconds(1))")
+)
+@NiagaraProperty(
+  name = "lastCycleMs",
+  type = "long",
+  defaultValue = "0L",
+  flags = Flags.READONLY | Flags.TRANSIENT | Flags.SUMMARY,
+  facets = @Facet("BFacets.makeNumeric(0)")
+)
+@NiagaraProperty(
+  name = "maxCycleMs",
+  type = "long",
+  defaultValue = "0L",
+  flags = Flags.READONLY | Flags.TRANSIENT,
+  facets = @Facet("BFacets.makeNumeric(0)")
+)
+@NiagaraProperty(
+  name = "cycleCount",
+  type = "long",
+  defaultValue = "0L",
+  flags = Flags.READONLY | Flags.TRANSIENT,
+  facets = @Facet("BFacets.makeNumeric(0)")
 )
 @NiagaraAction(name = "tickExpired", flags = Flags.HIDDEN)
 public class BMinimalPan
@@ -132,13 +157,32 @@ public class BMinimalPan
 
   /**
    * Timer callback — called every {@code interval} by the Baja engine.
-   * In this skeleton there are no output slots to update; it demonstrates the
-   * periodic callback hook pattern. [ev: B790 §790.2]
+   * It times its own run and records it in the cycle slots; it demonstrates the periodic callback hook pattern.
+   * [ev: B790 §790.2]
    */
   public void doTickExpired()
   {
-    // Minimal skeleton — no output slots to update.
-    // A real module would run its control logic here.
+    long start = System.nanoTime();
+    try
+    {
+      // Minimal skeleton — no output slots to update.
+      // A real module would run its control logic here.
+    }
+    finally
+    {
+      recordCycle((System.nanoTime() - start) / 1_000_000L);
+    }
+  }
+
+  /**
+   * Records one cycle in the transient slots. The writes are on a TRANSIENT slot, so they never mark the station
+   * dirty for a save; the maximum is {@link MinimalPanLogic#maxCycle}. A cycle under 1 ms reads 0.
+   */
+  private void recordCycle(long cycleMs)
+  {
+    setLastCycleMs(cycleMs);
+    setMaxCycleMs(MinimalPanLogic.maxCycle(getMaxCycleMs(), cycleMs));
+    setCycleCount(getCycleCount() + 1L);
   }
 
   ////////////////////////////////////////////////////////////////
