@@ -1,0 +1,5 @@
+### Changed — `verify-module`: the `types` FAIL names a test type that leaked into `module.xml`; the `moduletest` row says to revert (#1491)
+
+- When the first declared type with no class is in a package named `test` (`test.com.acme.BX`, `com.acme.test.BX`), or, with `--src`, is listed in the part's `moduleTest-include.xml`, the `types` row ends ` (a test type: compileModuleTestJava added it to module-include.xml; revert it, types/moduleTest.md)`. A missing type that is no test type keeps the bare row. It no longer needs `--src` to give the cause.
+- The `moduletest` FAIL row no longer says "move the `<type>` line to moduleTest-include.xml" (the plugin appends it again on the next test compile). It now says: revert the line (`git checkout -- <part>/module-include.xml`) after every moduleTest compile.
+- Not changed here: the same advice in `lint-agent-on-include-sync`'s `test-type-in-prod` row (`TestLeak.Msg()` in `go/internal/lint/rules/agentonincludesync/testtypes.go`, its goldens and `tests/lint-agent-on-include-sync.bats:114`), which stays outside this change.

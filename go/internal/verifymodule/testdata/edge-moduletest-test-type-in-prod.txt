@@ -17,7 +17,7 @@ PASS  ord-literal  @DIR@/Foo-rt.jar  no hardcoded ORD literals under @DIR@/mod/F
 SKIP  palette    @DIR@/Foo-rt.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/Foo-rt.jar  not a -wb jar
 SKIP  phantom-dep  @DIR@/Foo-rt.jar  no *.gradle.kts in @DIR@/mod/Foo-rt
-FAIL  moduletest  @DIR@/Foo-rt.jar  com.x.test.BFooTest: test type in the production module-include.xml (source @DIR@/mod/Foo-rt/srcTest/com/x/test/BFooTest.java) -- move the <type> line to moduleTest-include.xml; compileModuleTestJava appends it here (types/moduleTest.md)
+FAIL  moduletest  @DIR@/Foo-rt.jar  com.x.test.BFooTest: test type in the production module-include.xml (source @DIR@/mod/Foo-rt/srcTest/com/x/test/BFooTest.java) -- revert the line (`git checkout -- @DIR@/mod/Foo-rt/module-include.xml`) after every moduleTest compile; moving it to moduleTest-include.xml does not stick, compileModuleTestJava appends it again (types/moduleTest.md)
 PASS  cross-module-type  @DIR@/Foo-rt.jar  no cross-module type references in @DIR@/mod/Foo-rt/src
 PASS  transient-operator  @DIR@/Foo-rt.jar  no TRANSIENT+OPERATOR slot combination under @DIR@/mod/Foo-rt/src
 PASS  compact3-import  @DIR@/Foo-rt.jar  no Compact3 non-safe imports under @DIR@/mod/Foo-rt/src

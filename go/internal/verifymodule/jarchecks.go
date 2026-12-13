@@ -86,7 +86,11 @@ func (r *run) types() bool {
 		r.row("PASS", "types", fmt.Sprintf("%d declared types resolve to classes", len(r.jar.types)))
 		return true
 	}
-	r.row("FAIL", "types", fmt.Sprintf("%d of %d declared types have no class; first: %s", missing, len(r.jar.types), firstMiss))
+	cause := ""
+	if r.isTestType(firstMiss) {
+		cause = testLeakCause
+	}
+	r.row("FAIL", "types", fmt.Sprintf("%d of %d declared types have no class; first: %s%s", missing, len(r.jar.types), firstMiss, cause))
 	return false
 }
 
