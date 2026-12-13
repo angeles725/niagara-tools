@@ -776,3 +776,40 @@ XML
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK24')" -eq 1 ]
   [[ "$output" == *"CHECK24  INFO  Nrio/devDown  saved as down (health.down true)"* ]]
 }
+
+# --- CHECK25-26 status strip (issue #1271) ---
+strip_bog() {
+  local fb conv plain
+  fb="<p n='fallback' t='b:StatusBoolean'><p n=\"value\" v=\"false\"/></p>"
+  conv="<p n='L1' t='b:ConversionLink'><p n=\"sourceOrd\" t=\"b:Ord\" v=\"h:p1\"/><p n=\"sourceSlotName\" v=\"out\"/><p n=\"targetSlotName\" v=\"in10\"/><p n=\"converter\" m=\"conv=converters\" t=\"conv:StatusNumericToBoolean\"/></p>"
+  plain="<p n='L2' t='b:Link'><p n=\"sourceOrd\" v=\"h:p1\"/><p n=\"sourceSlotName\" v=\"out\"/><p n=\"targetSlotName\" v=\"in10\"/></p>"
+  cat > "$T/strip.xml" <<XML
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'><p n="out" t="b:StatusNumeric" v="0"/></p>
+ <p n='Tile' h='t1' t='OWN:Tile'><p n='L3' t='b:ConversionLink'><p n="sourceOrd" v="h:p1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="valueText"/><p n="converter" m="conv=converters" t="conv:StatusNumericToNumber"/></p></p>
+ <p n='ro1' h='r1' m='c=control' t='c:BooleanWritable'>$fb$conv</p>
+ <p n='ro2' h='r2' t='c:BooleanWritable'>$fb$plain</p>
+ <p n='pt1' h='q1' m='nm=niagaraDriver' t='nm:NumericPoint'/>
+ <p n='add1' h='a1' m='kc=kitControl' t='kc:Add'><p n='L4' t='b:Link'><p n="sourceOrd" v="h:q1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="inA"/></p></p>
+ <p n='add2' h='a2' t='kc:Add'><p n="propagateFlags" t="b:Status" v="0"/><p n='L5' t='b:Link'><p n="sourceOrd" v="h:q1"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="inA"/></p></p>
+</bajaObjectGraph>
+XML
+  ( cd "$T" && cp strip.xml file.xml && zip -q strip.bog file.xml && rm -f file.xml )
+}
+
+@test "BA19: CHECK25 — a stripping converter link into a writable's in10 WARNs once; a plain link and a strip link into a display slot are clean" {
+  # Mutation: BA19 -- reading every ConversionLink, or any link into in<N>, as a strip
+  strip_bog
+  run "$BA" "$T/strip.bog" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK25')" -eq 1 ]
+  [[ "$output" == *"CHECK25  WARN  ro1  link Pan_1.out -> in10 through StatusNumericToBoolean: status bits are dropped here: set propagateFlags or keep the status type end to end"* ]]
+}
+
+@test "BA20: CHECK26 — a point linked into a kitControl Add with no saved propagateFlags WARNs; one that saves it is clean" {
+  # Mutation: BA20 -- reading a saved propagateFlags as the default
+  strip_bog
+  run "$BA" "$T/strip.bog" --module MyModule
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK26')" -eq 1 ]
+  [[ "$output" == *"CHECK26  WARN  add1  link pt1.out -> inA into kitControl Add with propagateFlags at its default"* ]]
+}
