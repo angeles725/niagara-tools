@@ -1,0 +1,30 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-literal-name  @DIR@/src/A.java:8  literal-name: setHistoryName(BFormat.make("NoReason")) sets the literal historyName "NoReason"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/A.java:9  literal-name: setHistoryName(BFormat.make("Bare")) sets the literal historyName "Bare"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/pal.palette:5  literal-name: <p name="historyName"> holds the literal "NoReason2"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+WARN  lint-history-literal-name  @DIR@/src/pal.palette:7  literal-name: <p name="historyName"> holds the literal "Bare"; a literal historyName makes every copy collide: the second copy is enabled, faults "Duplicate history id" and records nothing; use %parent.name% or a name built from tokens, or put "history-name-ok: <reason>" in a comment on the line above (types/logic-authoring.md § History identity)
+-- stderr --
+-- src/A.java --
+class A {
+  void f(BHistoryExt ext) {
+    // history-name-ok: the import descriptor of the supervisor keys on this exact id
+    ext.setHistoryName(BFormat.make("Boiler"));
+    // history-name-ok: a fixture that checks the duplicate-id fault
+    ext.setHistoryName(BFormat.make("Dup"));
+    // history-name-ok:
+    ext.setHistoryName(BFormat.make("NoReason"));
+    ext.setHistoryName(BFormat.make("Bare")); // history-name-ok: trails code
+  }
+}
+-- src/pal.palette --
+<bajaObjectGraph version="4.0">
+  <!-- history-name-ok: the id is the contract with the supervisor -->
+  <p name="historyName" v="Boiler"/>
+  <!-- history-name-ok: -->
+  <p name="historyName" v="NoReason2"/>
+  <!-- an ordinary comment -->
+  <p name="historyName" v="Bare"/>
+</bajaObjectGraph>
