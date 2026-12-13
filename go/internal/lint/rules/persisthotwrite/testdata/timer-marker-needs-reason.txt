@@ -1,0 +1,18 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-persist-hot-write  @DIR@/Mod/src/com/x/A.java:9  setWaived(...) writes persisted slot 'waived' (neither Flags.NON_CRITICAL nor Flags.TRANSIENT) in doTick(), a timer callback scheduled every 10 s by Clock.schedulePeriodically: each recorded change is a synchronous append to the DataRecoveryService store, so a slot rewritten on a timer fills it and forces early station saves -- flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint; or put "// persist-timer-ok: <reason>" on the line above (types/logic.md, the Non-Critical slot rule)
+-- stderr --
+-- Mod/src/com/x/A.java --
+class A {
+  public static final Property waived = newProperty(0, 0d, null);
+  public static final Action tick = newAction(0, null);
+  public void started() {
+    Clock.schedulePeriodically(this, BRelTime.makeSeconds(10), tick, null);
+  }
+  public void doTick() {
+    // persist-timer-ok:
+    setWaived(getWaived() + 1.0);
+  }
+}

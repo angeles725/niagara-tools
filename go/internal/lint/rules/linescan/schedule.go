@@ -28,6 +28,23 @@ func Schedules(toks []javasrc.Token) []Schedule {
 	return out
 }
 
+// LastName is the last name at the top level of the argument toks[from:to) of a call ("tick" for `tick` and for
+// `this.tick`; "" when it names nothing, as a lone call or literal).
+func LastName(toks []javasrc.Token, rng [2]int) string {
+	depth, last := 0, ""
+	for j := rng[0]; j < rng[1]; j++ {
+		switch t := toks[j]; {
+		case t.Text == "(" || t.Text == "[" || t.Text == "{":
+			depth++
+		case t.Text == ")" || t.Text == "]" || t.Text == "}":
+			depth--
+		case depth == 0 && t.Kind == javasrc.TokIdent:
+			last = t.Text
+		}
+	}
+	return last
+}
+
 // ScheduledActions maps the name of each action a Clock.schedule* call names (the last name at the top level of its third
 // argument) to the call as a row writes it ("Clock.schedulePeriodically").
 func ScheduledActions(toks []javasrc.Token) map[string]string {
@@ -36,18 +53,7 @@ func ScheduledActions(toks []javasrc.Token) map[string]string {
 		if len(s.Args) < 3 {
 			continue
 		}
-		depth, last := 0, ""
-		for j := s.Args[2][0]; j < s.Args[2][1]; j++ {
-			switch t := toks[j]; {
-			case t.Text == "(" || t.Text == "[" || t.Text == "{":
-				depth++
-			case t.Text == ")" || t.Text == "]" || t.Text == "}":
-				depth--
-			case depth == 0 && t.Kind == javasrc.TokIdent:
-				last = t.Text
-			}
-		}
-		if last != "" {
+		if last := LastName(toks, s.Args[2]); last != "" {
 			out[last] = "Clock." + s.Method
 		}
 	}
