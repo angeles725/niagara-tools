@@ -9,6 +9,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/changedselfwrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/codelinkcheck"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/crosspartclass"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/deprecatedapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/dynamicslotstore"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historynullcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobsubmitcallback"
@@ -22,10 +23,11 @@ import (
 
 // advisory is the registry's second part, run after base by --all: the rules of issues #1205, #1207 and #1208 (a log
 // call in a hot callback, a poll under the floor, subscribe( in an uncapped loop, an ASYNC action with no audit
-// record, NO_AUDIT on a visible slot), #1209 (lint-auditor-tamper, a FAIL: a reference to the auditor setters), then
-// #1253 (a link built in code without checkLink), #1268 (a job submitted from a high-frequency callback), #1265 (an
-// -rt class loading a ux/wb class by name), #1269 (a changed() branch that writes back the property it tests), #1259
-// (a hand-written status validity test that leaves out down and stale, and isOk() used as a filter), #1261 (a
+// record, NO_AUDIT on a visible slot), #1209 (lint-auditor-tamper, a FAIL: a reference to the auditor setters) and #1255
+// (lint-deprecated-api, a FAIL: an API deprecated in the target version; it needs --version, so --all leaves it out),
+// then #1253 (a link built in code without checkLink), #1268 (a job submitted from a high-frequency callback), #1265
+// (an -rt class loading a ux/wb class by name), #1269 (a changed() branch that writes back the property it tests),
+// #1259 (a hand-written status validity test that leaves out down and stale, and isOk() used as a filter), #1261 (a
 // BajaScript Complex.set call form that cannot work, and the deprecated callback forms), #1251 (an ASYNC action that
 // carries its value in the argument on the default engine queue), #1257 (a permission test on an ORD target resolved
 // with no Context), #1254 (dynamic slots used as a data store) and #1209 (request-serving code that edits, reads or
@@ -39,6 +41,7 @@ func advisory() []lint.Spec {
 		asyncaudit.Spec(),
 		noauditvisible.Spec(),
 		auditortamper.Spec(),
+		deprecatedapi.Spec(),
 		codelinkcheck.Spec(),
 		jobsubmitcallback.Spec(),
 		crosspartclass.Spec(),

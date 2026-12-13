@@ -1,0 +1,55 @@
+-- args --
+--data
+@DIR@/data
+--version
+4.14
+@DIR@/src
+-- want --
+exit 1
+ADVISORY  lint-deprecated-api  @DIR@/src  checked against the deprecated list of Niagara 4.14.0.162 (6 entries)
+FAIL  lint-deprecated-api  @DIR@/src/B.java:6  javax.baja.sys.Sys.getLocalHost() is deprecated in Niagara 4.14.0.162: the address may not be reachable in a multihomed environment (types/module-wiring.md § Deprecated API)
+FAIL  lint-deprecated-api  @DIR@/src/B.java:12  javax.baja.ui.toolbar.BIToolBar.add(String, Command) is deprecated in Niagara 4.14.0.162: use BIToolBar.addButton(String, Command) instead. (types/module-wiring.md § Deprecated API)
+FAIL  lint-deprecated-api  @DIR@/src/B.java:13  javax.baja.ui.toolbar.BIToolBar.add(String, Command) is deprecated in Niagara 4.14.0.162: use BIToolBar.addButton(String, Command) instead. (types/module-wiring.md § Deprecated API)
+FAIL  lint-deprecated-api  @DIR@/src/B.java:14  javax.baja.ui.toolbar.BIToolBar.add(String, Command) is deprecated in Niagara 4.14.0.162: use BIToolBar.addButton(String, Command) instead. (types/module-wiring.md § Deprecated API)
+FAIL  lint-deprecated-api  @DIR@/src/B.java:20  javax.baja.ui.toolbar.BIToolBar.add(String, Command) is deprecated in Niagara 4.14.0.162: use BIToolBar.addButton(String, Command) instead. (types/module-wiring.md § Deprecated API)
+-- stderr --
+-- data/4.14.0.162.tsv --
+# test list of Niagara 4.14.0.162
+class	javax.baja.util.StringToIntMap	Use Map<String,Integer>
+method	javax.baja.sys.Sys.getLocalHost()	the address may not be reachable in a multihomed environment
+method	javax.baja.ui.toolbar.BIToolBar.add(String, Command)	use BIToolBar.addButton(String, Command) instead.
+constructor	javax.baja.nre.util.Array(Collection<T>)	use Array(Class, Collection)
+field	javax.baja.bacnet.BacnetConst.BACNET_SF_MASK	
+method	javax.baja.sys.BObject.toString(Context)	use toString(Context) of the subclass
+-- data/4.15.6.20.tsv --
+# test list of Niagara 4.14.0.162
+class	javax.baja.util.StringToIntMap	Use Map<String,Integer>
+method	javax.baja.sys.Sys.getLocalHost()	the address may not be reachable in a multihomed environment
+method	javax.baja.ui.toolbar.BIToolBar.add(String, Command)	use BIToolBar.addButton(String, Command) instead.
+constructor	javax.baja.nre.util.Array(Collection<T>)	use Array(Class, Collection)
+field	javax.baja.bacnet.BacnetConst.BACNET_SF_MASK	
+method	javax.baja.sys.BObject.toString(Context)	use toString(Context) of the subclass
+method	javax.baja.history.BCapacity.makeByStorageSize(long)	- use makeByRecordCount() instead. (removed in Niagara 5)
+class	javax.baja.x.BNew	use BNewer
+-- src/B.java --
+package com.x;
+import javax.baja.sys.*;
+import javax.baja.ui.toolbar.*;
+public class B {
+  void f() {
+    Sys.getLocalHost();
+    Other.getLocalHost();
+  }
+}
+class MyBar extends BIToolBar {
+  void g() {
+    add("x", c);
+    this.add("y", c);
+    super.add("z", c);
+    add("w");
+  }
+}
+class UsesMyBar {
+  MyBar b;
+  void h() { b.add("x", c); b.toString(); }
+}

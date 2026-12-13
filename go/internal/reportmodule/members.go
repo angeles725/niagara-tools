@@ -79,6 +79,8 @@ var perArtifact = []member{
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.
 	{script: "lint-auditor-tamper", f: failOnly},
+	// issue #1255: an import or a resolved call of an API the target version deprecates (the lists are kit data); FAIL rows; it runs only with --target-version, and a version with no list is a SKIP row.
+	{script: "lint-deprecated-api", f: failWarn, target: true, noSource: "no deprecated list for Niagara"},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

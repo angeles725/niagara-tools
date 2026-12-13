@@ -19,7 +19,8 @@ setup() {
 # takes a manual before its ui-dirs (one root argument is its usage error); tests/lint-manual-labels.bats pins it.
 # lint-vendored.sh judges an rc dir's vendor/, and most rc dirs have none, so no vendor files exits 0 (#1123).
 # lint-bajascript-calls.sh: a -ux part with no *.js has nothing to check, and report-module runs it on every -ux part (#1261).
-EXEMPT=" lint-bajascript-calls.sh lint-jasmine-ux.sh lint-lexicon-apostrophe.sh lint-lexicon-ascii.sh lint-manual-labels.sh lint-structure.sh lint-uberjar-api-conflict.sh lint-vendored.sh "
+# lint-deprecated-api.sh: a root with no *.java is clean, and report-module runs it on every artifact (#1255).
+EXEMPT=" lint-bajascript-calls.sh lint-deprecated-api.sh lint-jasmine-ux.sh lint-lexicon-apostrophe.sh lint-lexicon-ascii.sh lint-manual-labels.sh lint-structure.sh lint-uberjar-api-conflict.sh lint-vendored.sh "
 
 # shared_layer_lints: every toolbelt lint-*.sh that is an n4lint wrapper (the Go lint engine prints the ERROR
 # row, go/internal/lint Spec.EmptyError), minus EXEMPT; one basename per line.
@@ -61,7 +62,7 @@ shared_layer_lints() {
 @test "ER5: the documented exit-0 exceptions stay exit 0 with no output on an empty root" {
   # Mutation: ER5 -- dropping EmptyOK from rules/uberjarapi (lint-uberjar-api-conflict) turns every report-module run ERROR.
   local b
-  for b in lint-bajascript-calls.sh lint-jasmine-ux.sh lint-lexicon-apostrophe.sh lint-lexicon-ascii.sh lint-uberjar-api-conflict.sh lint-vendored.sh; do
+  for b in lint-bajascript-calls.sh lint-deprecated-api.sh lint-jasmine-ux.sh lint-lexicon-apostrophe.sh lint-lexicon-ascii.sh lint-uberjar-api-conflict.sh lint-vendored.sh; do
     run bash "$KIT/toolbelt/$b" "$EMPTY"
     [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$b: $status $output"; return 1; }
   done
