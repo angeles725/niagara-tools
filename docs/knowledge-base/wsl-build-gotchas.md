@@ -1,7 +1,7 @@
 # WSL Build Gotchas — Niagara N4 from WSL2
 
 Confirmed anti-patterns when running Niagara N4 gradle builds from WSL2.
-Sourced from production build sessions (chihuahua project, 2026-05+).
+Sourced from production build sessions (a production module project, 2026-05+).
 
 ---
 
@@ -13,16 +13,16 @@ WSL builds MUST override three properties:
 ```bash
 ./gradlew \
   -Pniagara_home=/mnt/c/Niagara/iC-Niagara-4.13.2.18 \
-  "-Pniagara_user_home=/mnt/c/Users/equipo/Niagara4.13/iSMA CONTROLLI" \
+  "-Pniagara_user_home=/mnt/c/Users/<user>/Niagara4.13/<brand>" \
   -Porg.gradle.java.installations.paths=/usr/lib/jvm/java-8-openjdk-amd64 \
-  :chihuahua-rt:clean :chihuahua-rt:jar
+  :<module>-rt:clean :<module>-rt:jar
 ```
 
-**Chihuahua values** (reference — copy-paste-adjust for your module):
+**Example values** (reference — copy-paste-adjust for your module):
 | Property | Value |
 |---|---|
 | `niagara_home` | `/mnt/c/Niagara/iC-Niagara-4.13.2.18` |
-| `niagara_user_home` | `"/mnt/c/Users/equipo/Niagara4.13/iSMA CONTROLLI"` (quoted — has spaces) |
+| `niagara_user_home` | `"/mnt/c/Users/<user>/Niagara4.13/<brand>"` (quoted — a brand directory can have spaces) |
 | `org.gradle.java.installations.paths` | `/usr/lib/jvm/java-8-openjdk-amd64` |
 
 **Generic template**:
@@ -65,19 +65,19 @@ Run this once after cloning. If the repo lives in a WSL-native filesystem
 is in the **module root**, not in a sub-module subdirectory:
 
 ```
-chihuahua/          ← gradlew lives here (module root)
+<module>/          ← gradlew lives here (module root)
 ├── gradlew
-├── chihuahua-rt/   ← NOT here
-└── chihuahua-ux/   ← NOT here
+├── <module>-rt/    ← NOT here
+└── <module>-ux/    ← NOT here
 ```
 
-Doing `cd chihuahua/chihuahua-rt && ./gradlew` fails because `gradlew`
-does not exist inside `chihuahua-rt/`.
+Doing `cd <module>/<module>-rt && ./gradlew` fails because `gradlew`
+does not exist inside `<module>-rt/`.
 
 **Fix**: Always `cd` to the module root (one level up from the subprojects):
 ```bash
-cd /home/cristian/modulos_niagara_n4/Cliente/Honeywell/MX60/chihuahua
-./gradlew :chihuahua-rt:jar
+cd /path/to/<module>
+./gradlew :<module>-rt:jar
 ```
 
 ---
@@ -88,16 +88,16 @@ cd /home/cristian/modulos_niagara_n4/Cliente/Honeywell/MX60/chihuahua
 "cannot run slotomatic from WSL".
 
 **Reality**: Slotomatic runs fine from WSL2 with the same three `-P` overrides
-as any other gradle task. Confirmed in production (chihuahua, 2026-05-13):
+as any other gradle task. Confirmed in production (2026-05-13):
 
 ```bash
-cd /path/to/chihuahua
+cd /path/to/<module>
 NIAGARA_HOME=/mnt/c/Niagara/iC-Niagara-4.13.2.18 \
 ./gradlew \
   -Pniagara_home=/mnt/c/Niagara/iC-Niagara-4.13.2.18 \
-  "-Pniagara_user_home=/mnt/c/Users/equipo/Niagara4.13/iSMA CONTROLLI" \
+  "-Pniagara_user_home=/mnt/c/Users/<user>/Niagara4.13/<brand>" \
   -Porg.gradle.java.installations.paths=/usr/lib/jvm/java-8-openjdk-amd64 \
-  :chihuahua-rt:slotomatic
+  :<module>-rt:slotomatic
 ```
 
 Warnings `srcTest/*.java: Cannot transform a class with no metadata` are benign

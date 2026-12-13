@@ -14,19 +14,19 @@ changes), slotomatic is NOT needed.
 
 **How to run** (from WSL — the Windows-only claim is a myth, see wsl-build-gotchas.md):
 ```bash
-cd /path/to/chihuahua
+cd /path/to/<module>
 NIAGARA_HOME=/mnt/c/Niagara/iC-Niagara-4.13.2.18 \
 ./gradlew \
   -Pniagara_home=/mnt/c/Niagara/iC-Niagara-4.13.2.18 \
-  "-Pniagara_user_home=/mnt/c/Users/equipo/Niagara4.13/iSMA CONTROLLI" \
+  "-Pniagara_user_home=/mnt/c/Users/<user>/Niagara4.13/<brand>" \
   -Porg.gradle.java.installations.paths=/usr/lib/jvm/java-8-openjdk-amd64 \
-  :chihuahua-rt:slotomatic
+  :<module>-rt:slotomatic
 ```
 
 **How to verify** the run succeeded: check that the class hash comment changed.
 Slotomatic embeds a deterministic hash in a comment at the top of each AUTO region:
 ```java
-/*@ $com.angeles.chihuahua.components.BChiUp(1160081383)$ @*/
+/*@ $com.<org>.<module>.components.BExample(1160081383)$ @*/
 ```
 A hash of `0` means slotomatic did NOT finish processing that file (usually due
 to a compilation error or missing dependency). A real number means success.
@@ -81,14 +81,14 @@ deletion if done in two separate commits.
 
 3. **Run a clean build** to confirm GREEN:
    ```bash
-   ./gradlew :chihuahua-rt:clean :chihuahua-rt:jar <same -P overrides>
+   ./gradlew :<module>-rt:clean :<module>-rt:jar <same -P overrides>
    ```
    If RED, the coordinated edit left dangling references — fix before proceeding.
 
 4. **Run slotomatic** to update the class hash (it will regenerate the remaining
    slots and update the file-level hash comment):
    ```bash
-   ./gradlew :chihuahua-rt:slotomatic <same -P overrides>
+   ./gradlew :<module>-rt:slotomatic <same -P overrides>
    ```
    Commit all files together: annotation removal + manual region deletion +
    slotomatic output = one `chore(slotomatic): regen <Class> after <slot> removal` commit.

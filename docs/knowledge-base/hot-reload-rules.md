@@ -20,12 +20,12 @@ when it includes servlet changes.
 
 ---
 
-## Why `chihuahua-ux` is ambiguous
+## Why `<module>-ux` is ambiguous
 
-`chihuahua-ux` packages TWO distinct categories of source in a single jar:
-- `chihuahua-ux/src/com/angeles/chihuahua/ux/*.java` — Java servlets and helpers
+`<module>-ux` packages TWO distinct categories of source in a single jar:
+- `<module>-ux/src/com/<org>/<module>/ux/*.java` — Java servlets and helpers
   (backend; classloader must restart to load new bytecode)
-- `chihuahua-ux/src/rc/js/app/*.js` — ES5 frontend assets
+- `<module>-ux/src/rc/js/app/*.js` — ES5 frontend assets
   (hot-served; no classloader involved)
 
 Saying "I only changed the ux subproject" does NOT tell you whether you need
