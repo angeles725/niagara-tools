@@ -282,7 +282,9 @@ strict happens only on request, in the order of `$KIT/types/structure.md` § Leg
    3 usage; run after reload — see step 6) [ev: retro campaign8-triage-console]. Field commissioning of DIP-addressed
    MS/TP controllers: plan MAC, switches and device IDs with `toolbelt/mstp-plan.sh` (conflict checks; a MAC above
    the one `--max-master` is refused, and `--max-masters` judges it against the masters below it, vendor text and an
-   inference; `types/driver-authoring.md` §11.2) [ev: retro mstp-plan Δ1] [ev: issue #1292].
+   inference; `types/driver-authoring.md` §11.2) [ev: retro mstp-plan Δ1] [ev: issue #1292]. The trunk sheet of §11.2
+   is filled in with `toolbelt/mstp-rotation.sh` for the derived rotation figures (every line "derived, not measured")
+   [ev: issue #1293].
 5a. Deploy with `niagara-tools/scripts/ng-deploy.sh` from the gradle root (`BUILD-LOOP.md` § 6; `--help` lists options,
 env variables and exit codes). `NIAGARA_HOME` must be a mirror, as for `build.sh`: a real installation is exit 10 before
 gradle runs unless `--install-into-home`, because gradle's `:jar` step replaces the jars of its `modules/` before any
