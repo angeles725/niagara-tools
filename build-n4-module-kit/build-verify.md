@@ -84,7 +84,22 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
 
 ## Build target & plugin version
 - **Build against the `niagara_home` of the LOWEST target version you must support:** the manifest stamps its `baja` dependency version, and a 4.14 station REJECTS a jar built against 4.15. Check `unzip -p <jar> META-INF/module.xml | grep baja`. [ev: retro coldroompan-rt-hardening #6]
-- **Install the jars into the installation of the version they were built against:** a floor of 4.14 is satisfied by a 4.15 station on paper, but the code was compiled against the 4.14 API; the kit's deploy checks (`ng-deploy.sh` exit 55, `toolbelt/check-target-version.sh`) compare major and minor and refuse any other installation. To serve two Niagara versions, build twice, once against each installation's mirror. `[ev: retro deploy-target-version Δ1]`
+- **Install the jars into the installation of the version they were built against:** a floor of 4.14 is satisfied by a 4.15 station on paper, but the code was compiled against the 4.14 API; the kit's deploy checks (`ng-deploy.sh` exit 55, `toolbelt/check-target-version.sh`) compare major and minor and refuse any other installation. To serve two Niagara versions, build once per installation (next bullet). `[ev: retro deploy-target-version Δ1]`
+- **A module on several Niagara versions: one build-state file and one env file per version, one loop (#1486).**
+  For each install `<t>` (a name of your own, e.g. `v414`) keep `BUILD-STATE.<t>.md` in the module root (one envelope:
+  `module: <MOD>`, `niagara_target`, `plugin_version`, `expected_signer`) and `.env.<t>` (the env vars of
+  `ng-deploy.sh --help`: that install's `NIAGARA_HOME` and `NIAGARA_USER_HOME`, the station's `STATION_MODULES_DIR`).
+  Build only, or build and deliver (`--target $t` records each deploy in `.deploy-targets`):
+
+  ```bash
+  for t in v414 v415; do toolbelt/build.sh --build-state BUILD-STATE.${t}.md <module-root> <MOD> <mirror of $t> || break; done
+  for t in v414 v415; do scripts/ng-deploy.sh --env-file .env.${t} --build-state BUILD-STATE.${t}.md --target $t --mode A || break; done
+  ```
+
+  No `BUILD-STATE.md` is edited between runs: a file whose `niagara_target` is another major.minor than the home it is
+  given is exit 10 before gradle (`build.sh`), a station of another major.minor exit 55 (`ng-deploy.sh`). The default
+  `BUILD-STATE.md` stays the one-value record of a single-target module. A `.build-targets` file that names all of
+  this once is not built yet. `[ev: issue #1486]`
 - **The gradle plugin version pinned in `settings.gradle.kts` MUST exist in `<niagara_home>/etc/m2` — each install ships exactly ONE (ask the install, below):** Tridium plugins are not on the public portal, so a version the install lacks fails "plugin not found". Make it overridable — `val gradlePluginVersion = providers.gradleProperty("niagaraPluginVersion").getOrElse("7.6.17")` + `-PniagaraPluginVersion=<v>`. This override is MANDATORY, not optional. `build.sh` reads that default from `settings.gradle.kts` in this form too (`providers.gradleProperty("niagaraPluginVersion").getOrElse("X")` and the bare `gradleProperty(...)` form; the value is the `getOrElse` argument, `go/internal/buildmodule` `gradleconf_test.go`) `[ev: retro go-build-module-port Δ1]`. [ev: retro coldroompan-rt-hardening #7]
 - **Every gradle group of a client repo must keep the pin overridable — `lint-structure.sh` L14 FAILs a `settings.gradle.kts` that hardcodes `val gradlePluginVersion: String = "x.y.z"`:** a sibling group with a literal pin ignores `-PniagaraPluginVersion` (and `build.sh --plugin-version`) and silently builds against the plugin its default names. The same retro's second half — a client's own per-group build wrapper naming ONE shared default `niagara_home` for every group — is client-repo doctrine: give such a wrapper a per-group `niagara_home` + plugin table. `[ev: retro panccadia-restart-seq-comp-lockout-hours Δ2]`
 - **`gradle.properties` can LIE about the real target:** the true target = intersection(the `niagara_home` that has the pinned plugin, the station that accepts the stamped `baja`). Check `settings.gradle.kts` and `ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/...` before trusting `gradle.properties`. [ev: retro dashboardpan-5rooms #6]
