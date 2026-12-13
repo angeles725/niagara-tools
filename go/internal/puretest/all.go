@@ -56,7 +56,7 @@ func (r *run) all(rt string) int {
 		}
 	}
 	var out bytes.Buffer
-	tee := &run{cli.Stdio{Out: io.MultiWriter(r.s.Out, &out), Err: r.s.Err, Getenv: r.s.Getenv}}
+	tee := &run{cli.Stdio{Out: io.MultiWriter(r.s.Out, &out), Err: r.s.Err, Getenv: r.s.Getenv}, r.scratch}
 	code = tee.build(t, sourcePath(t.rt, roots, r.s.Env(kitJavaEnv)), sources, classes...)
 	if tests, failures, ok := summarize(out.String()); ok {
 		fmt.Fprintf(r.s.Err, prefix+msgSummary+"\n", len(classes), tests, failures)

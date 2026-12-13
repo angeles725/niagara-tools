@@ -7,8 +7,10 @@
 #                 [--gradle-prop k=v]... [--werror] [--no-preflight] [--no-report] [--no-drift-check]
 #                 [--install-into-home] [--sign-with-user-profile] [--first-deploy | --schema-baseline-ref <deployed-ref> | --target <name>]
 #                 [--build-state <file>]
-#                 [--feature-doc <file>]
+#                 [--feature-doc <file>] [--scratch <dir>]
 #                 <module-root> <MOD> [niagara_home]
+#        (<module-root> and niagara_home may be Windows drive paths, C:\Niagara\... or C:/Niagara/...: read as /mnt/c/Niagara/...,
+#        one "build.sh: INFO — <given> read as <path>" line each, #1498; a UNC path is not read.)
 #        build.sh --compile-only [--profiles rt,ux,wb,doc] <module-root> <MOD> [niagara_home]
 #        build.sh --restore-mirror <mirror>/.mirror-replaced/<MOD>-<profile>.jar.<sha12>
 #   <module-root>   the dir holding ./gradlew and <MOD>/<MOD>-{rt,ux,wb}/ (the GROUP dir). When neither it nor
@@ -55,6 +57,10 @@
 #                   the feature doc lacks (tier line, Behavior decisions, Checks skipped) show in the build's
 #                   punch-list; a file that cannot be read is report-module's one ADVISORY row, not a refusal.
 #                   Without the option nothing is read. [ev: issue #1145]
+#   --scratch <dir>  the existing directory the run makes its temporaries in (the baseline snapshot of the deployed jars,
+#                   the gradle timestamp file), as a subdirectory it removes at the end. Default $TMPDIR, else the
+#                   system temporary directory; a caller's scripts pass their own dir, never a literal /tmp, which a
+#                   WSL restart wipes. A dir that does not exist is exit 1. [ev: issue #1493]
 #   --first-deploy  forwarded to report-module.sh: a never-deployed module has no baseline for schema-risk
 #                   (otherwise a missing <artifact>/.deploy-baseline is INCOMPLETE, exit 53; its schema-risk SKIP row
 #                   names the archive command that creates it from the deployed ref) [ev: audit-2026-10-03 A2]
@@ -160,6 +166,10 @@
 #   plugin ignores the alias and the profile and signs with the throwaway key, so build.sh exits 10 BEFORE gradle
 #   (also under --no-preflight) and prints the command that appends templates/signing-root.gradle.kts to the root.
 #   A root that does not apply the plugin, or that it cannot scan, is not refused.
+# Test types in a production include (#1492): a <type> of a selected part's module-include.xml whose class is under that
+#   part's srcTest/ or in its moduleTest-include.xml (what compileModuleTestJava appends, plugin 7.3.40 and 7.6.22) is exit 10
+#   BEFORE slotomatic and gradle, naming the type and the checkout command that reverts <part>/module-include.xml: no jar is built and modules/
+#   is not touched. scripts/ng-deploy.sh does the same; templates/client-pre-push blocks the push of such a commit.
 # No private key: when gradle ends with "No private key for <alias> found", build.sh prints the signing profile it
 #   used (niagaraSigningProfile: the last --gradle-prop, else $ORG_GRADLE_PROJECT_niagaraSigningProfile, else
 #   gradle.properties), the keystore the profile names and the aliases that keystore holds (keytool -list, the store

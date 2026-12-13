@@ -57,7 +57,7 @@ func (r *run) compileAdapters(rt, out, home string) int {
 		return r.die(exitNoChdir, msgNoTemp, err)
 	}
 	var diagnostics bytes.Buffer
-	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}}
+	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}, r.scratch}
 	siblings := siblingJars(rt)
 	args := append(append([]string{}, compileFlags...), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
 	if tee.exec("", javac, append(args, sources...)...) == ExitOK {

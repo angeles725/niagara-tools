@@ -68,6 +68,7 @@ var steps = []func(*build) int{
 	(*build).acornPreflight,
 	(*build).warnPluginNotInM2,
 	(*build).selectProfiles,
+	(*build).checkTestTypes,
 	(*build).configureGradle,
 	(*build).isolateMirror,
 	(*build).snapshotBaseline,
@@ -86,6 +87,7 @@ func Main(args []string, s cli.Stdio) int {
 	if opt.restore != "" {
 		return b.restoreMirror(opt.restore)
 	}
+	b.readWindowsPaths()
 	defer b.cleanup()
 	stop := b.cleanupOnSignal()
 	defer stop()
@@ -135,12 +137,16 @@ func (b *build) deployedJar(profile string) string {
 	return b.home + "/modules/" + b.jarName(profile) + ".jar"
 }
 
-// makeTemp creates a temporary directory or file under $TMPDIR (else /tmp) that cleanup removes, as `mktemp
+// makeTemp creates a temporary directory or file under --scratch, else $TMPDIR, else the system temporary
+// directory (os.TempDir; a path of this tool's own is never the default, #1493) that cleanup removes, as `mktemp
 // [-d]` did. code is 1 when it cannot: the chain cannot go on, and ends with it as under bash's set -e.
 func (b *build) makeTemp(directory bool) (path string, code int) {
-	dir, kind := b.s.Env("TMPDIR"), "file"
+	dir, kind := b.opt.scratch, "file"
 	if dir == "" {
-		dir = "/tmp"
+		dir = b.s.Env("TMPDIR")
+	}
+	if dir == "" {
+		dir = os.TempDir()
 	}
 	var err error
 	if directory {

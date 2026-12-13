@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const usageText = "usage: run-pure-test.sh <module-rt-dir> <pkg.TestClass> | run-pure-test.sh --all <module-rt-dir>"
+const usageText = "usage: run-pure-test.sh [--scratch <dir>] <module-rt-dir> <pkg.TestClass> | run-pure-test.sh [--scratch <dir>] --all <module-rt-dir>"
 
 // TestWrongPackageClassNameNamesTheCause (#1115): `test.com…` built from the path resolves to the source (the
 // extra test/ root segment), but JUnit cannot load it; the package line of the file is named, exit 3, nothing runs.
