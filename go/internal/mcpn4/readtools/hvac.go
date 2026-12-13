@@ -13,14 +13,17 @@ import (
 // the histories its spec names; the caller names them, the tool finds none by tag or by name.
 
 // hvacRuleNames lists the rules n4_hvac_faults knows, as its refusals name them.
-const hvacRuleNames = "simultaneous_heat_cool, economizer_not_used, mixed_air_out_of_range, hunting, setpoint_never_resets"
+const hvacRuleNames = "simultaneous_heat_cool, economizer_not_used, mixed_air_out_of_range, hunting, setpoint_never_resets, command_feedback_mismatch, output_at_limit, leak_when_closed"
 
 var hvacChecks = map[string]refrigCheck{
-	"simultaneous_heat_cool": checkSimultaneousHeatCool,
-	"economizer_not_used":    checkEconomizerNotUsed,
-	"mixed_air_out_of_range": checkMixedAirOutOfRange,
-	"hunting":                checkHunting,
-	"setpoint_never_resets":  checkSetpointNeverResets,
+	"simultaneous_heat_cool":    checkSimultaneousHeatCool,
+	"economizer_not_used":       checkEconomizerNotUsed,
+	"mixed_air_out_of_range":    checkMixedAirOutOfRange,
+	"hunting":                   checkHunting,
+	"setpoint_never_resets":     checkSetpointNeverResets,
+	"command_feedback_mismatch": checkCommandFeedback,
+	"output_at_limit":           checkOutputAtLimit,
+	"leak_when_closed":          checkLeakWhenClosed,
 }
 
 // HvacFaults is n4_hvac_faults: the rules named in rules, each on its histories.
@@ -42,16 +45,18 @@ func (r *refrigRun) hvacPeriods(spec *pyjson.Object, req, gates []string, gap ti
 	if nc != nil || err != nil {
 		return nil, nil, nc, err
 	}
-	var in, gs []hvac.Input
-	for i, s := range ss {
-		x := hvac.Input{S: s.samples, MaxGap: gap}
-		if i < len(req) {
-			in = append(in, x)
-		} else {
-			gs = append(gs, x)
-		}
-	}
+	inputs := hvacInputs(ss, gap)
+	in, gs := inputs[:len(req)], inputs[len(req):]
 	return hvac.Find(in, gs, hvac.Options{End: r.end}, eval), ss[:len(req)], nil, nil
+}
+
+// hvacInputs are the series as inputs of hvac.Find, each held at most gap (0: until the next sample).
+func hvacInputs(ss []*refrigSeries, gap time.Duration) []hvac.Input {
+	out := make([]hvac.Input, len(ss))
+	for i, s := range ss {
+		out[i] = hvac.Input{S: s.samples, MaxGap: gap}
+	}
+	return out
 }
 
 // periodItems are the periods lasting at least min as findings: fact, the period and the mean of each

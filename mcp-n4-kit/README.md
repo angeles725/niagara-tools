@@ -1791,6 +1791,9 @@ occupied) is on when its value is above 0; a gate with no value yet suppresses t
 | `mixed_air_out_of_range` | `mat_history`, `rat_history`, `oat_history`; optional `fan_history` (boolean) | `tolerance`, `min_minutes`; optional `max_gap_minutes` | each period in which mixed air was below the lower, or above the higher, of return and outdoor air by more than `tolerance` for at least `min_minutes`, with the means and `max_excess` (the largest distance beyond the range, before the tolerance) | open-fdd rule FC2 (tolerance 1.15 °F, start-up delay 600 s, confirm 300 s) is one source; the caller chooses |
 | `hunting` | `output_history` (a loop output, or a valve or damper command) | `window_minutes`, `min_span`, `min_reversals`, `deadband` | each consecutive window (from the first record) in which the output moved over at least `min_span` and reversed direction at least `min_reversals` times, counting only changes larger than `deadband`, with `span`, `reversals` and `samples` | open-fdd rule PID-HUNT-1 (a one-hour window, a span of 20 %, 4 reversals, a 1 % deadband) is one source; the caller chooses |
 | `setpoint_never_resets` | `setpoint_history`, `load_history` (what the setpoint should follow: outdoor temperature, a valve position, a zone demand) | `max_setpoint_span`, `min_load_span` | one finding or none for the period read: the setpoint stayed within `max_setpoint_span` while the load moved over at least `min_load_span`, with the range of each | inferred; a lead, since a fixed setpoint can be the design |
+| `command_feedback_mismatch` | `command_history`, `feedback_history` (both numeric, or both boolean) | `min_minutes`; `max_difference` for a numeric pair | each period in which the feedback differed from the command by more than `max_difference` (a boolean pair: disagreed with it) for at least `min_minutes`, with the means and `compared_as` | the vendor's `Cooling_Valve_Open_100_Percent` and `Prolonged_100_Percent_VAV_Damper` in the Analytics library are the neighbours; open-fdd rule CMD-1 gives no equation |
+| `output_at_limit` | `output_history` | `min_minutes`, and one of `at_least` or `at_most` | each period at or beyond the limit for at least `min_minutes` | inferred |
+| `leak_when_closed` | `command_history` (the valve), `upstream_history`, `downstream_history` (the temperatures before and after the coil); optional `fan_history` (boolean) | `closed_at_most`, `max_delta`, `min_minutes`, `settle_minutes` | each period with the valve at or under `closed_at_most`, past `settle_minutes` after closing, in which the temperature across the coil still differed by more than `max_delta`, with `peak_delta` | inferred; a lead: a wrong sensor or a second coil between the two sensors gives the same finding |
 
 Two histories are aligned by holding the last value of each. `max_gap_minutes` (optional, on the economizer rules,
 applied to every history of the rule) stops a sample holding after that long, so a period breaks at a gap instead
@@ -1804,6 +1807,13 @@ fewer than `min_reversals + 2` samples; windows are consecutive from the first r
 boundary is split between two windows, and an output that records only on change and sat still reads as
 insufficient, not clean. `setpoint_never_resets` is insufficient when a history has no records in the window.
 Neither rule judges whether a reset sequence is right or gives tuning advice.
+
+A numeric `command_feedback_mismatch` pair without `max_difference`, two histories of different kinds, and
+`output_at_limit` with neither or both of `at_least` and `at_most` are refused as a tool error (the first two after the
+histories were read, since the kind comes from the records). `leak_when_closed` takes the first record as the start
+of a closed period when the valve was already closed then, so `settle_minutes` also skips the first minutes of the
+period read. Finding the command and feedback pairs automatically, and any actuator stroke test (it would write),
+are out of scope, and so are outputs without a fallback (the offline `bognav relays` check covers them).
 
 What the rules cannot see: they read signals, not the plant. A sensor or a valve command that reads wrong
 gives the same finding as the fault (a mixed-air sensor that reads wrong looks like a stuck damper); read the finding as a lead. Zone-level reheat against central cooling
