@@ -14,6 +14,16 @@ const (
 	noteTargetKept    = "%s not updated in " + deployTargetsFile + ": mode %s deploys no -rt jar, so the -rt commit it names stays what the station runs"
 )
 
+// --target names a block of .build-targets too (buildtargets.go).
+const (
+	// msgBuildTarget takes the target and the reason, which names the file.
+	msgBuildTarget = "--target %s: %v"
+	// noteBuildTarget takes the target, the file and what the block set.
+	noteBuildTarget = "build target %s (%s): %s"
+	// msgBlockPlugin takes the --plugin-version, the plugin_version, the target and the file.
+	msgBlockPlugin = "--plugin-version %s differs from plugin_version %s recorded for target %s in %s"
+)
+
 // niagara_target of the module's record (niagara_target.go).
 const (
 	// msgRecordedTarget takes the module, the recorded version, the file, the installation, its version and the

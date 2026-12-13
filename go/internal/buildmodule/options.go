@@ -19,7 +19,7 @@ type options struct {
 	// baselineRef is --schema-baseline-ref: the commit whose artifacts are the schema-risk baseline (baselineref.go).
 	baselineRef  string
 	buildState   string // --build-state: the file holding the module's build-state.v1 envelope (signing_expected.go)
-	deployTarget string // --target: the station whose recorded deploy (.deploy-targets) is the baseline (deploytarget.go)
+	deployTarget string // --target: the station whose recorded deploy (.deploy-targets) is the baseline (deploytarget.go), and the block of .build-targets (buildtarget.go)
 	featureDoc   string // --feature-doc <file>: forwarded to report-module, which reads it for its ADVISORY rows
 	scratch      string // --scratch <dir>: where the run makes its temporaries (the baseline snapshot, the gradle stamp); "" is $TMPDIR
 	// gradleProps are the --gradle-prop values as gradle takes them (-Pk=v), in order.
@@ -28,6 +28,7 @@ type options struct {
 	compileOnly                                                                 bool // --compile-only: javac the sources, no gradle (compileonly.go)
 	userProfile                                                                 bool // --sign-with-user-profile: gradle under the real HOME (mirror.go)
 	root, mod, home                                                             string
+	homeGiven                                                                   bool // niagara_home is the argument of the command line, not $niagara_home
 }
 
 // switches are the flags without a value.
@@ -113,13 +114,13 @@ func parseArgs(args []string, s cli.Stdio) (o options, code int) {
 		fmt.Fprintln(s.Err, msgCompileSignExclusive) // one compiles without gradle, the other signs with it
 		return o, ExitUsage
 	}
-	if o.deployTarget != "" && (o.baselineRef != "" || o.firstDeploy) {
+	if o.deployTarget != "" && o.baselineRef != "" { // with --first-deploy it depends on .build-targets (loadBuildTarget)
 		fmt.Fprintln(s.Err, msgTargetExclusive)
 		return o, ExitUsage
 	}
 	o.root, o.mod, o.home = args[0], args[1], s.Env("niagara_home")
 	if len(args) == 3 && args[2] != "" {
-		o.home = args[2]
+		o.home, o.homeGiven = args[2], true
 	}
 	return o, proceed
 }

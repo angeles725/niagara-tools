@@ -13,12 +13,18 @@ import (
 // malformed record of the module is exit 10.
 func (d *deploy) checkRecordedTarget() int {
 	file, text, code := d.stateRecord()
-	if code != proceed || file == "" {
+	if code != proceed {
 		return code
 	}
-	rec, err := buildstatefields.ModuleTarget(text, d.module)
-	if err != nil {
-		return d.fail(ExitEnv, msgSignerInvalid, err.Error(), file)
+	var rec buildstatefields.Target
+	if file != "" {
+		var err error
+		if rec, err = buildstatefields.ModuleTarget(text, d.module); err != nil {
+			return d.fail(ExitEnv, msgSignerInvalid, err.Error(), file)
+		}
+	}
+	if d.block != nil && d.block.Version != "" { // the block of --target replaces the record of BUILD-STATE.md
+		rec.Version, file = d.block.Version, d.blockLabel()
 	}
 	if rec.Version == "" || d.isOn(optNoDeploy) {
 		return proceed

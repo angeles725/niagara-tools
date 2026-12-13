@@ -21,6 +21,8 @@ Options:
                              <module root>/.deploy-targets (see "Deploy targets" below). The name is one word of
                              letters, digits, '.', '_' and '-', starting with a letter or a digit, of your own
                              choosing (one per station): there is no default. Same as DEPLOY_TARGET in the env file.
+                             The same name also selects a block of <module root>/.build-targets, when that file
+                             is there (see "Build targets" below).
   --i-know-what-im-doing   Accepted no-op (kept for backward compatibility; --no-backup no longer gates)
   --with-slotomatic        Run :MODULE-rt:slotomatic (and :MODULE-ux:slotomatic when -ux is annotated) BEFORE build_jars (opt-in; ignored on mode B)
   --strict-slotomatic      Abort with exit 15 if annotation changes detected without --with-slotomatic
@@ -112,6 +114,21 @@ Deploy targets:
   vendorVersion, a file that cannot be replaced) is exit 41 after the copy, with the ERROR line saying which.
   The commit is HEAD, not the working tree: commit before deploying, or the line names a commit that does not
   hold what was deployed. A bad target name is exit 10 before anything runs.
+
+Build targets:
+  With --target <name> and a <module root>/.build-targets file, the block "[<name>]" of that file says which
+  install the deploy is for, so one name names the deploy record above and the build target. One block per
+  target, "key = value" lines, "#" at the start of a line a comment, every key optional:
+    niagara_home       sets NIAGARA_HOME           niagara_user_home  sets NIAGARA_USER_HOME
+    jdk                sets JAVA_HOME              modules_dir        sets STATION_MODULES_DIR
+    niagara_target     the record of BUILD-STATE.md for this target: a station of another major.minor is
+                       exit 55, as for BUILD-STATE.md's own niagara_target, which the block replaces
+    plugin_version     handed to gradle as --plugin-version is; a --plugin-version of another value is exit 10
+  A key of the block replaces the same setting of the env file and of the environment (the name picks the
+  install), and a key the block lacks stays as it is. Values are written out in full: no ~ and no $VARIABLE. One
+  line, "build target <name> (<file>): ...", says what the block set. An unknown target, a block that does not
+  read (a line, a key or a value) or an unreadable file is exit 10 before anything runs. Without the file, or
+  without --target, the env file decides as before. build.sh --target <name> reads the same block.
 
 Test types in a production include:
   compileModuleTestJava (plugin 7.3.40, 7.6.22) appends every @NiagaraType class under srcTest/ to the production

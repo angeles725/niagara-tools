@@ -1009,22 +1009,27 @@ _baja() {
   [ ! -e "$TMPDIR_T/gradlew.env" ]
 }
 
-@test "BS-multi-target: one --build-state file per Niagara version builds each against its own home, no BUILD-STATE.md edit between runs (#1486)" {
+@test "BS-multi-target: one .build-targets file, --target <name> builds each against its own home, no BUILD-STATE.md edit between runs (#1486)" {
   _env_gradlew; cp -a "$TMPDIR_T/nh" "$TMPDIR_T/nh2"; _baja "$TMPDIR_T/nh" 4.14.0.162; _baja "$TMPDIR_T/nh2" 4.15.6.20
-  printf '<!-- build-state.v1 -->\nmodule: Foo\nretro_required: false\nretro_pending: false\nniagara_target: 4.14.0.162\nplugin_version: 7.6.17\n<!-- /build-state.v1 -->\n' > "$ROOT/BUILD-STATE.v414.md"
-  printf '<!-- build-state.v1 -->\nmodule: Foo\nretro_required: false\nretro_pending: false\nniagara_target: 4.15.6.20\nplugin_version: 7.6.22\n<!-- /build-state.v1 -->\n' > "$ROOT/BUILD-STATE.v415.md"
-  run "$B" --build-state "$ROOT/BUILD-STATE.v414.md" "$ROOT" Foo "$TMPDIR_T/nh"
+  printf '# one block per install\n[v414]\nniagara_home = %s\nniagara_target = 4.14.0.162\nplugin_version = 7.6.17\n\n[v415]\nniagara_home = %s\nniagara_target = 4.15.6.20\nplugin_version = 7.6.22\n\n[bad]\nniagara_home = %s\nniagara_target = 4.15.6.20\n' \
+    "$TMPDIR_T/nh" "$TMPDIR_T/nh2" "$TMPDIR_T/nh" > "$ROOT/.build-targets"
+  run "$B" --first-deploy --target v414 "$ROOT" Foo
   [ "$status" -eq 0 ]
-  [[ "$output" == *"build.sh: INFO — $ROOT/BUILD-STATE.v414.md records niagara_target 4.14.0.162, plugin_version 7.6.17 for Foo: building with --target-version 4.14, --plugin-version 7.6.17"* ]]
+  [[ "$output" == *"build.sh: INFO — $ROOT/.build-targets [v414] records niagara_target 4.14.0.162, plugin_version 7.6.17 for Foo: building with --target-version 4.14, --plugin-version 7.6.17"* ]]
   [[ "$(grep '^ARGV=' "$TMPDIR_T/gradlew.env")" == *" -PniagaraPluginVersion=7.6.17"* ]]
-  run "$B" --build-state "$ROOT/BUILD-STATE.v415.md" "$ROOT" Foo "$TMPDIR_T/nh2"
+  [[ "$(grep '^ARGV=' "$TMPDIR_T/gradlew.env")" == *"-Pniagara_home=$TMPDIR_T/nh "* ]]
+  run "$B" --first-deploy --target v415 "$ROOT" Foo
   [ "$status" -eq 0 ]
   [[ "$(grep '^ARGV=' "$TMPDIR_T/gradlew.env")" == *" -PniagaraPluginVersion=7.6.22"* ]]
+  [[ "$(grep '^ARGV=' "$TMPDIR_T/gradlew.env")" == *"-Pniagara_home=$TMPDIR_T/nh2 "* ]]
   [[ "$(cat "$TMPDIR_T/verify.args")" == *"--target-version 4.15"* ]]
-  rm -f "$TMPDIR_T/gradlew.env"   # a target's file with another target's home is exit 10 before gradle
-  run "$B" --build-state "$ROOT/BUILD-STATE.v415.md" "$ROOT" Foo "$TMPDIR_T/nh"
+  rm -f "$TMPDIR_T/gradlew.env"   # a block whose home is another major.minor than its niagara_target is exit 10 before gradle
+  run "$B" --first-deploy --target bad "$ROOT" Foo
   [ "$status" -eq 10 ]
-  [[ "$output" == *"is recorded for Niagara 4.15.6.20 (niagara_target in $ROOT/BUILD-STATE.v415.md) but niagara_home $TMPDIR_T/nh is Niagara 4.14.0.162."* ]]
+  [[ "$output" == *"is recorded for Niagara 4.15.6.20 (niagara_target in $ROOT/.build-targets [bad]) but niagara_home $TMPDIR_T/nh is Niagara 4.14.0.162."* ]]
+  run "$B" --first-deploy --target v413 "$ROOT" Foo   # an unknown target names the targets the file has
+  [ "$status" -eq 10 ]
+  [[ "$output" == *"build.sh: FAIL — --target v413: $ROOT/.build-targets: no target \"v413\" (the file has: v414, v415, bad)"* ]]
   [ ! -e "$TMPDIR_T/gradlew.env" ] && [ ! -e "$ROOT/BUILD-STATE.md" ]
 }
 
