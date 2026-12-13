@@ -41,7 +41,7 @@ func (r *haRun) storageHost() error {
 	if len(s.estimated) == 0 {
 		return nil
 	}
-	nodes, _, err := r.t.timedLoad(systemServiceOrd, 1)
+	nodes, err := r.systemLoad()
 	if err != nil {
 		section, fatal := r.t.sectionError(err)
 		if fatal != nil {

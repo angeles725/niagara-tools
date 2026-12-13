@@ -126,6 +126,7 @@ func (r *haRun) reply(base, span, minSpan string, extRows int) *pyjson.Object {
 	}
 	out.Set("counts", counts)
 	r.storageReply(out)
+	r.clockReply(out, counts)
 	r.orphanReply(out, counts)
 	if len(r.lists["pending_rename"]) > 0 {
 		out.Set("pending_rename_note", haPendingNote)

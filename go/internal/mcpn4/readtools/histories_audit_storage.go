@@ -26,6 +26,8 @@ const (
 	haStorageBlock   = 4096
 	// the toleranceColumn is the position of changeTolerance in HistoriesAuditExtQuery
 	haToleranceColumn = 9
+	// the status and faultCause columns of the clock findings (#1285) follow it
+	haStatusColumn, haFaultColumn = 10, 11
 )
 
 // The JACE-9000 recommended limit: 10 000 histories of 8 640 records each (block 1463 §1463.3).
