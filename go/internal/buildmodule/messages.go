@@ -107,6 +107,8 @@ const (
 	// and the command that installs the jars built this run there (check the version, then copy).
 	msgMirrorSource = "==> mirror: %[1]s was made from %[2]s (Niagara %[3]s); the jars built this run were NOT installed in %[2]s/modules" +
 		" — to install them, stop the station and close Workbench of that installation, then run: %[4]s"
+	// msgInstallInto is the last line of that report: the one folder a jar is delivered to (#1485).
+	msgInstallInto = "==> install into: %s/modules"
 	// msgMirrorSigning takes the mirror, twice (the user home sits in it, and -Pniagara_home points at it).
 	msgMirrorSigning = "build.sh: WARN — mirror build: the jar is signed with the throwaway key of the mirror user home (%[1]s/.mirror-user-home), not your signing profile, so it cannot be installed on a station.\n" +
 		"  This build proves the module compiles. For a deployable jar run the same gradle tasks (clean, slotomatic, jar, Java 8 toolchain) with -Pniagara_home=%[2]s under your real HOME."

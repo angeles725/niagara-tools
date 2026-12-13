@@ -16,7 +16,7 @@ const checkTargetScript = "check-target-version.sh"
 // :jar step wrote them into the mirror only), and the command that installs them: the version check of
 // check-target-version.sh on the first jar, then the copy of every jar built. A mirror whose marker names no
 // source, a home that is not a mirror and a build that did not pass print nothing. A source version that cannot
-// be read is "unknown". Nothing is installed by the build. [ev: retro deploy-target-version Δ2]
+// be read is "unknown". The last line names the folder to install into (#1485). Nothing is installed by the build. [ev: retro deploy-target-version Δ2]
 func (b *build) sayMirrorSource() {
 	if b.home == "" || !modjar.IsMirror(b.home) || len(b.profiles) == 0 {
 		return
@@ -36,4 +36,5 @@ func (b *build) sayMirrorSource() {
 	install := reportmodule.ShellWord(b.here+"/"+checkTargetScript) + " " + jars[0] + " " + reportmodule.ShellWord(source) +
 		" && cp " + strings.Join(jars, " ") + " " + reportmodule.ShellWord(source+"/modules/")
 	b.say(msgMirrorSource, b.home, source, version, install)
+	b.say(msgInstallInto, source)
 }

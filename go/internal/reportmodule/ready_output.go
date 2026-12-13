@@ -34,7 +34,11 @@ type readyJar struct {
 	Verdict  string     `json:"verdict"`
 	Line     string     `json:"line"`
 	Readback string     `json:"readback,omitempty"` // only when ready
-	notBuilt bool       // an artifact with no built jar: its verdict line says so instead of a version
+	// InstallInto is the one folder the jar is delivered to (#1485), only when ready; InstallNote says why it is
+	// not named when no source gave it (never a guess).
+	InstallInto string `json:"install_into,omitempty"`
+	InstallNote string `json:"install_note,omitempty"`
+	notBuilt    bool   // an artifact with no built jar: its verdict line says so instead of a version
 }
 
 // readyJSON is the --json document.
@@ -93,6 +97,7 @@ func writeText(w io.Writer, jars []readyJar) {
 		fmt.Fprintln(w, j.Line)
 		if j.Readback != "" {
 			fmt.Fprintln(w, j.Readback)
+			fmt.Fprintln(w, j.installLine())
 		}
 	}
 }
