@@ -138,9 +138,12 @@
 # kit-links.bats L2 enforces the no-version-control rule on all toolbelt scripts.
 # [ev: retro campaign7-report-module]  [ev: retro campaign8-report-integration]
 #
-# Implementation: go/internal/reportmodule (command go/cmd/report-module; go/README.md). Every member runs through
+# Implementation: go/internal/reportmodule (command go/cmd/report-module; go/README.md). A member runs through
 # its wrapper in the toolbelt this script was invoked from (REPORT_MODULE_TOOLBELT, unresolved, so a stubbed
-# toolbelt copy runs its stubs); the member table is go/internal/reportmodule/members.go, which gen-lint-index.sh
+# toolbelt copy runs its stubs). A plain `exec "$BIN" lint-<x> "$@"` wrapper of the kit's own toolbelt (a sibling
+# of this script once links are followed) runs in-process on the same rule, with no bash and no go/ walk per member
+# (issue #1503); a stubbed member, a wrapper with its own flags and lint-ntpl-manifest-deps still run as scripts. The
+# member table is go/internal/reportmodule/members.go, which gen-lint-index.sh
 # reads for the INDEX.md Auto column. This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds
 # go/bin/report-module when it is missing or older than a Go source, then this script execs it. Needs `go` on PATH
 # to build (exit 3 otherwise). [ev: retro r10-report-module-go]
