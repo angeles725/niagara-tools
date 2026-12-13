@@ -38,6 +38,9 @@ func (t *Tools) addDeviceDetail(drivers *pyjson.Object, devices, points []*pyjso
 		if ports, err = t.detailPorts(base, maxRows, timeout, &notes); err != nil {
 			return err
 		}
+		if err = t.addStationConnections(bad, devices, base, maxRows, timeout, &notes); err != nil { // health_station_connection.go
+			return err
+		}
 	}
 	stale := stalePoints(bad, points)
 	for path, entry := range bad {

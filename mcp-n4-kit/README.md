@@ -793,6 +793,25 @@ section already read, so it sends no request. A network with a `bus` or `single`
 from status only (`intermittent_note` says so): the cause of a point's fault is not read, so the hint says "points
 in fault", not "timeouts". Not run on a station with a flapping device (gap B1480-G1). A value the station did not
 give is `null`, never a guess; `drivers.device_detail_note` names a detail query that failed.
+A down `niagaraDriver:NiagaraStation` in `devices_bad` also gains `client_connection` and `cause_class` (#1224).
+A station-to-station link with a certificate problem fails silently: the device says down and the cause is only
+on the station's client connection (`BFoxClientConnection`: `useFoxs`, `port`, `lastFailureTime`,
+`lastFailureCause`, `retryPeriod`, `nextAttemptTime`; `FX/sys/BFoxClientConnection.java:114-119`, a connect failure
+sets the cause and pings fail, `:760-780`, `:524-526`). `client_connection` is `{use_foxs, port, last_failure_time,
+last_failure_cause, retry_period, next_attempt_time}` as the station wrote them (`null` for any it did not give),
+read by one more query, `select slotPath, useFoxs, port, lastFailureTime, lastFailureCause, retryPeriod,
+nextAttemptTime from fox:FoxClientConnection`, joined to the station by the parent path and sent only when a bad
+NiagaraStation is listed (at most one request, whatever the number of networks). `cause_class` is `certificate`
+(the text names a certificate, a host name, an exemption or TLS; a key change reads "Certificate private key for
+exemption for host ... has changed", `CoreClientTrustManager.java:318-337`, `:346-361`), `authentication`
+("Authentication Failed"), `unreachable` (refused, timeout, no route) or `other`; `null` with no cause text. The
+words live in one table (`causeClasses` in `go/internal/mcpn4/readtools/health_station_connection.go`) taken from the
+4.14.0.162 code, not exhaustive: the raw text is always returned in `last_failure_cause`, and an unknown text is
+`other`, never a guess. A failed query or a station with no row leaves both `null` and `device_detail_note` says
+which. Not run on a station: the query and its column names (the type `fox:FoxClientConnection` and the slot names
+are those of the decompiled class), and the literal texts of an expired, untrusted, mismatched or changed
+certificate were never captured (gap B1479-G1); add them to the test fixtures when someone does. Out of scope:
+approving a host or changing credentials, and the Allowed Hosts rows (no read-only route, gap B1479-G5).
 `poll=true` (needs `drivers=true`, refused otherwise; two more BQL requests, sent only when it is on)
 adds `poll` to each network entry: a list with one entry per poll scheduler below the network, read by
 `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate,
