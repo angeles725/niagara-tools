@@ -42,16 +42,18 @@ a job's changes are audited only where its code passes `cx` on. Write `other.set
 Context (one method body: a helper that writes is not seen, and naming `cx` anywhere clears the row; the literal-null
 case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`
 
-**A write with no Context at all is the same hazard in three more places.** `add(name, value)` and `remove(property)` have no
-Context overload that a handler can skip, a generated one-argument setter passes null, and the body of a thread, an executor
-task or a worker has no caller to take a Context from. `toolbelt/lint-null-context-write.sh` WARNs, on a component other than
-`this`, an `add(` with two or three arguments, a `remove(` with one and a generated setter `setX(v)` inside a `do<Action>` that
-has no Context parameter, a request handler (a `WebOp` or servlet request parameter, `doGet`, `doPost`) and a thread body (a
-`run()`, or a lambda or anonymous class given to `new Thread(` or an executor); in a thread body it also WARNs `set`, `setInt`,
-... and `invoke` with no Context argument. A component seeding itself (`this`, an own child) is no row; a Context captured from
-the caller and passed on is no row; `// null-context-ok: <reason>` on the line above silences one. The platform checks the
-permission and writes the audit record only when the Context has a user. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:159-173,213-215`
-(`set`, `add`, `remove`, `invoke` check permissions with a non-null Context and user; changes are audited only then). `[ev: issue #1263]`
+**A write with no Context at all is the same hazard in three more places.** `add(name, value)` and `remove(property)`
+have no Context overload that a handler can skip, a generated one-argument setter passes null, and the body of a thread,
+an executor task or a worker has no caller to take a Context from. `toolbelt/lint-null-context-write.sh` WARNs, on a
+component other than `this`, an `add(` with two or three arguments, a `remove(` with one and a generated setter
+`setX(v)` inside a `do<Action>` that has no Context parameter, a request handler (a `WebOp` or servlet request
+parameter, `doGet`, `doPost`) and a thread body (a `run()`, or a lambda or anonymous class given to `new Thread(` or an
+executor); in a thread body it also WARNs `set`, `setInt`, ... and `invoke` with no Context argument. A component
+seeding itself (`this`, an own child) is no row; a Context captured from the caller and passed on is no row;
+`// null-context-ok: <reason>` on the line above silences one. The platform checks the permission and writes the audit
+record only when the Context has a user. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:159-173,213-215`
+(`set`, `add`, `remove`, `invoke` check permissions with a non-null Context and user; changes are audited only then).
+`[ev: issue #1263]`
 
 ### 1.2 oBIX PUT attribution gap (known limitation)
 
@@ -90,26 +92,27 @@ comments excluded); advisory for legacy modules, `--strict` promotes it to exit 
 ### 1.4 Code that bypasses or removes the audit from inside the module `[ev: issue #1209]`
 
 **A history edit, clear or delete made for a user passes that user's Context.** A history connection opened with a null
-Context edits and deletes records with no audit record, a clear made through it is recorded with no user, and with no user
-the permission check grants everything (`LocalDbConnection.java:105-128`, `:293-303`, `:359-376`, `:400-417`;
-`BLocalDbHistory.java:82-84`). A Context on the connection does not filter a READ: it is checked only for delete, clear and
-rename (`:243-249`, `:344-349`, `:385-390`); resolve the history and test `history.getPermissions(op).hasOperatorRead()`,
-or read through `getRelation(id, op)`. `ackAlarm` has no Context overload and its handler checks no alarm class: look up
-the record's class and test operator write first (the platform's own consoles do). `toolbelt/lint-history-null-context.sh`
-WARNs, in request-serving code (a servlet, an RPC, a `do<Action>`): `history-edit` (a null-Context connection and an
-`update`, `clearAllRecords`, `clearOldRecords`, `deleteHistory` or `deleteHistories` in the method), `history-read` (a `scan`,
-`timeQuery` or context-less `getRelation` with no `hasOperatorRead()` before it) and `ack-no-class-check`; `// history-ctx-ok:
-<reason>` on the line above silences one row. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215`
-("Component modifications are only audited when the modification method is passed a non-null Context with a non-null BUser").
-The test-seeding recipe `getDbConnection(null)` (`types/moduleTest.md`) is for test sources.
+Context edits and deletes records with no audit record, a clear made through it is recorded with no user, and with no
+user the permission check grants everything (`LocalDbConnection.java:105-128`, `:293-303`, `:359-376`, `:400-417`;
+`BLocalDbHistory.java:82-84`). A Context on the connection does not filter a READ: it is checked only for delete, clear
+and rename (`:243-249`, `:344-349`, `:385-390`); resolve the history and test
+`history.getPermissions(op).hasOperatorRead()`, or read through `getRelation(id, op)`. `ackAlarm` has no Context
+overload and its handler checks no alarm class: look up the record's class and test operator write first (the platform's
+own consoles do). `toolbelt/lint-history-null-context.sh` WARNs, in request-serving code (a servlet, an RPC, a
+`do<Action>`): `history-edit` (a null-Context connection and an `update`, `clearAllRecords`, `clearOldRecords`,
+`deleteHistory` or `deleteHistories` in the method), `history-read` (a `scan`, `timeQuery` or context-less `getRelation`
+with no `hasOperatorRead()` before it) and `ack-no-class-check`; `// history-ctx-ok: <reason>` on the line above
+silences one row. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215` ("Component modifications are
+only audited when the modification method is passed a non-null Context with a non-null BUser"). The test-seeding recipe
+`getDbConnection(null)` (`types/moduleTest.md`) is for test sources.
 
-**Nothing in a module touches the auditor.** `Sys.setAuditor(null)` has no permission check, `Nre.auditor` is a public static
-field and removing the security auditor needs only the permission `SET_SECURITY_AUDITOR` (`Sys.java:463-466`; `Nre.java:137`,
-`:1392-1399`): one call from any code in the station VM switches the audit trail off and leaves no trace (shut off this way in a
-recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs any reference to the three names in main source (a
-string or comment that merely contains one is no reference; test sources are not read). [CERT-doc]
-`niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a user).
-`[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
+**Nothing in a module touches the auditor.** `Sys.setAuditor(null)` has no permission check, `Nre.auditor` is a public
+static field and removing the security auditor needs only the permission `SET_SECURITY_AUDITOR` (`Sys.java:463-466`;
+`Nre.java:137`, `:1392-1399`): one call from any code in the station VM switches the audit trail off and leaves no trace
+(shut off this way in a recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs any reference to the
+three names in main source (a string or comment that merely contains one is no reference; test sources are not read).
+[CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a
+user). `[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
 
 ---
 
@@ -495,14 +498,14 @@ encoded too. `[ev: corpus B1418 §1418.1]` `[ev: retro course-recordings Δ6]`
   closes. Resolve with the caller's Context: a servlet with its `WebOp`, an action with its own `cx`, a worker
   with the Context captured before the hand-off (§ 2.4). Recipe: `types/logic-authoring.md` § ORD resolution.
   `[ev: corpus B1316 §1316.2]`
-  `toolbelt/lint-ord-target-context.sh` WARNs a `canRead()`, `canWrite()` or `canInvoke()` asked of an `OrdTarget` resolved
-  with `resolve(base)`, `resolve(base, null)`, `get()` or `get(base)` (a variable assigned in the method, or the call chain),
-  and `lint-servlet-write-guards` no longer counts such a test as the target check of a write (`no-target-permission`). The same
-  lint WARNs `cx.getUser().x()` or a bare `getUser().x()` in a `do<Action>` or `changed` body with no `cx != null` or
-  `getUser() != null` test before it: a link or a timer reaches that code with a null Context. `// ord-context-ok: <reason>`
-  on the line above turns a row into an ADVISORY row that prints the reason. [CERT-doc]
-  `niagara-help/devguide-clean/security/security.txt:159-173` (the methods check permissions only "if a non-null Context is
-  passed with a non-null BUser"). `[ev: issue #1257]` `[ev: corpus B1470 §1470.4]`
+  `toolbelt/lint-ord-target-context.sh` WARNs a `canRead()`, `canWrite()` or `canInvoke()` asked of an `OrdTarget`
+  resolved with `resolve(base)`, `resolve(base, null)`, `get()` or `get(base)` (a variable assigned in the method, or
+  the call chain), and `lint-servlet-write-guards` no longer counts such a test as the target check of a write
+  (`no-target-permission`). The same lint WARNs `cx.getUser().x()` or a bare `getUser().x()` in a `do<Action>` or
+  `changed` body with no `cx != null` or `getUser() != null` test before it: a link or a timer reaches that code with a
+  null Context. `// ord-context-ok: <reason>` on the line above turns a row into an ADVISORY row that prints the reason.
+  [CERT-doc] `niagara-help/devguide-clean/security/security.txt:159-173` (the methods check permissions only "if a
+  non-null Context is passed with a non-null BUser"). `[ev: issue #1257]` `[ev: corpus B1470 §1470.4]`
 - **A custom `BOrdScheme`** (registered with `ordScheme="id"`, `types/module-wiring.md`) returns its own
   `OrdQuery` from `parse(body)` (default: a `BasicQuery`), implements `resolve(OrdTarget base, OrdQuery query)`
   (docSource 4.14.0.162 `javax/baja/naming/BOrdScheme.java:105-119`), throws `InvalidOrdBaseException` for a base it
@@ -675,8 +678,8 @@ Do not reproduce them.
 
 **Shipped lint checks** (advisory WARN rows in `report-module.sh`; not in `verify-module.sh`):
 - `toolbelt/lint-null-context-write.sh` — flags `set(slot, val, null)` / `invoke(action, val, null)` with a null
-  `Context` (a framework-internal seed write is no row), and `add(` / `remove(` / a generated setter with no Context in a
-  `do<Action>` with no Context parameter, a request handler or a thread body (§ 1.1).
+  `Context` (a framework-internal seed write is no row), and `add(` / `remove(` / a generated setter with no Context in
+  a `do<Action>` with no Context parameter, a request handler or a thread body (§ 1.1).
 - `toolbelt/lint-bql-string-concat.sh` — flags `BqlQuery.make(...)` or a `bql:` ORD built with a `+` operand.
 - `toolbelt/lint-arbitrary-ord.sh` — flags `BOrd.make(x)` where `x` is a variable (FP-prone, so WARN only); waive a
   reviewed call with a reason marker.

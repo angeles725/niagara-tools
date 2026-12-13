@@ -832,10 +832,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     the modules it will fail on their next build, and one ticket per module. The public repository records only the
     counts, never a module name. A FAIL lint that lands without the sweep breaks client builds that nobody was
     told about (two modules failed on their next build). `[ev: issue #914]` (retro R9 ΔB6)
-  - **Registering a new Niagara version:** `lint-deprecated-api` reads one list per version, `data/deprecated-api/<version>.tsv`;
-    `toolbelt/gen-deprecated-api.sh --all <niagara-help-dir>` rebuilds them from the `bajadoc/deprecated-list.html` copies (or
-    `gen-deprecated-api.sh <version> <page>` for one), and `tests/gen-deprecated-api.bats` GDA4 pins the counts of the committed
-    lists. `[ev: issue #1255]`
+  - **Registering a new Niagara version:** `lint-deprecated-api` reads one list per version,
+    `data/deprecated-api/<version>.tsv`; `toolbelt/gen-deprecated-api.sh --all <niagara-help-dir>` rebuilds them from
+    the `bajadoc/deprecated-list.html` copies (or `gen-deprecated-api.sh <version> <page>` for one), and
+    `tests/gen-deprecated-api.bats` GDA4 pins the counts of the committed lists. `[ev: issue #1255]`
   - **What to port.** Port every tool to Go, first the ones that PARSE structured input (Java, XML, jars, ledgers)
     or have had a parsing bug; orchestration glue is ported too (`toolbelt/build.sh` is a launcher over
     `go/cmd/build-module`), and a bash script stays only as a launcher that builds and execs its Go binary.
