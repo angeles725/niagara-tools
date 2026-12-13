@@ -54,6 +54,10 @@ func (t *Tools) UsersAudit(args *pyjson.Object) (*pyjson.Object, error) {
 // n4_commissioning_report runs it inside its own read.
 func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error) {
 	unusedDays, maxUsers := intArg(args, "unused_days", usersDefaultUnusedDays), intArg(args, "max_users", usersDefaultMax)
+	permOrd, err := permissionsOrd(args)
+	if err != nil {
+		return nil, 0, err
+	}
 	start := t.Ctx.Clock()
 	nodes, err := t.Ctx.Session.Client.(Client).LoadTree(userServiceOrd, 2, box.LoadOptions{})
 	if err != nil {
@@ -85,6 +89,10 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 		return nil, 0, err
 	}
 	notes = append(notes, pnotes...)
+	perms, err := t.newPermView(permOrd, nodes)
+	if err != nil {
+		return nil, 0, err
+	}
 	now := bql.Now()
 	users, unused, read := []any{}, []any{}, []userSlots{}
 	counts := map[string]int{}
@@ -96,6 +104,9 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 		read = append(read, slots)
 		entry, isUnused := auditUser(name, slots, roles, logins, now, unusedDays)
 		applyPolicy(entry, policies[name])
+		if perms != nil {
+			perms.apply(entry, name, box.Children(nodes, name), roles)
+		}
 		users = append(users, entry)
 		if isUnused {
 			unused = append(unused, obj("user", name, "last_login", get(entry, "last_login")))
@@ -112,9 +123,13 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 	if !logins.oldest.IsZero() {
 		since = logins.since
 	}
-	return obj("users", users, "unused", unused, "unused_days", unusedDays, "logins_since", since, "counts", countObj,
+	reply := obj("users", users, "unused", unused, "unused_days", unusedDays, "logins_since", since, "counts", countObj,
 		"masked_slots", maskedUnion(read), "notes", notes, "truncated", len(names) > maxUsers,
-		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000))), len(users), nil
+		"elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
+	if perms != nil {
+		perms.addTo(reply, notes)
+	}
+	return reply, len(users), nil
 }
 
 // usersRoles loads the RoleService one level of roles and their slots; a failed load is a note.
@@ -123,7 +138,7 @@ func (t *Tools) usersRoles() (roleView, string) {
 	if err != nil {
 		return roleView{}, fmt.Sprintf(noteNoRoles, roleServiceOrd, err.Error())
 	}
-	view := roleView{read: true, admin: map[string]bool{}}
+	view := roleView{read: true, admin: map[string]bool{}, maps: map[string]roleMap{}}
 	for _, name := range box.Children(nodes, "").Keys() {
 		kind := pyjson.Str(get(box.Node(nodes, name), "t"))
 		if !strings.HasSuffix(kind, "Role") {
@@ -132,55 +147,7 @@ func (t *Tools) usersRoles() (roleView, string) {
 		kids := box.Children(nodes, name)
 		view.admin[name] = kind == "baja:AdminRole" || box.ChildValue(kids, "enabled", "true") != "false" &&
 			box.ChildValue(kids, "permissions", "") == "super"
+		view.maps[name] = readRoleMap(kids)
 	}
 	return view, ""
-}
-
-// usersLogins reads the newest successful login of each user from the SecurityHistory; an
-// unreadable history is a note, except an AuthError, which fails the call.
-func (t *Tools) usersLogins() (loginView, string, error) {
-	id, err := bql.ResolveHistoryId(bql.SecurityHistoryName, t.Ctx.Session.StationName)
-	if err != nil {
-		return loginView{}, fmt.Sprintf(noteNoLogins, bql.SecurityHistoryName, err.Error()), nil
-	}
-	ord, err := bql.ComposeFilteredHistoryOrd(id, "", bql.LoginRecordsQuery, bql.LoginWhere, bql.AuditOrder)
-	if err == nil {
-		var columns []string
-		var rows []*pyjson.Object
-		var truncated bool
-		if columns, rows, truncated, _, err = t.fetchHistory(ord, usersLoginRecords, usersTimeout); err == nil {
-			var keyed []*pyjson.Object
-			if keyed, err = bql.ByPosition(columns, rows, []string{"timestamp", "user"}); err == nil {
-				return loginsOf(id, keyed, truncated)
-			}
-		}
-	}
-	if e := unreadable(id, err); e == err {
-		return loginView{}, "", err
-	}
-	return loginView{}, fmt.Sprintf(noteNoLogins, id, err.Error()), nil
-}
-
-// loginsOf is the login view of rows (newest first) and its note.
-func loginsOf(id string, rows []*pyjson.Object, truncated bool) (loginView, string, error) {
-	view, oldest := loginView{read: true, complete: !truncated, last: map[string]string{}}, ""
-	for _, row := range rows {
-		text, user := cell(row, "timestamp"), cell(row, "user")
-		at, ok := bql.ParseAbsTime(text)
-		if !ok {
-			continue
-		}
-		if _, seen := view.last[user]; !seen {
-			view.last[user] = text
-		}
-		view.oldest, oldest = at, text
-	}
-	view.since = oldest
-	switch {
-	case truncated:
-		return view, fmt.Sprintf(notePartial, len(rows), oldest), nil
-	case len(view.last) == 0:
-		return view, fmt.Sprintf(noteNoRecords, id), nil
-	}
-	return view, "", nil
 }

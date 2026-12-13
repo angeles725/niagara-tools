@@ -29,6 +29,14 @@ const (
 type roleView struct {
 	read  bool
 	admin map[string]bool
+	maps  map[string]roleMap // each role's enabled flag and permissions map, for n4_users_audit permissions_on
+}
+
+// roleMap is one role's permissions map as read for permissions_on: the letters of each category, and bad when
+// the text did not read as index=letters entries (the users holding the role then have null permissions).
+type roleMap struct {
+	enabled, bad bool
+	byCategory   map[int]string
 }
 
 // loginView is the newest login per user name from the SecurityHistory. read is false when the
