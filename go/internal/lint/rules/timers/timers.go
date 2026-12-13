@@ -50,6 +50,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	r.changedSchedPass(srcs)
 	r.steadyStatePass(srcs)
 	r.lifecyclePass(srcs)
+	r.wallTickPass(srcs)
 	return r.out, nil
 }
 

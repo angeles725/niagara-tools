@@ -18,7 +18,7 @@ var pollNames = map[string]bool{"doPing": true, "ping": true, "pingOk": true, "p
 // callbacks maps the index in decls of every callback method to how a row names it: the seeds, then (to any depth) the
 // same-class methods a callback calls by bare name.
 func callbacks(toks []javasrc.Token, decls []javasrc.Decl) map[int]string {
-	ticks := ticketActions(toks)
+	ticks := linescan.ScheduledActions(toks)
 	out := map[int]string{}
 	root := map[int]string{}
 	for i, d := range decls {
@@ -68,34 +68,6 @@ func hasParam(d javasrc.Decl, typ string) bool {
 }
 
 func lowerFirst(s string) string { return strings.ToLower(s[:1]) + s[1:] }
-
-// ticketActions maps the name of each action a Clock.schedule* call names (its third argument, the last name of it) to
-// the call as a row writes it.
-func ticketActions(toks []javasrc.Token) map[string]string {
-	out := map[string]string{}
-	for k := 0; k+3 < len(toks); k++ {
-		if toks[k].Text != "Clock" || toks[k+1].Text != "." || !strings.HasPrefix(toks[k+2].Text, "schedule") || toks[k+3].Text != "(" {
-			continue
-		}
-		end, depth, arg, last := linescan.CloseParen(toks, k+3), 0, 0, ""
-		for j := k + 4; j < end; j++ {
-			switch t := toks[j]; {
-			case t.Text == "(" || t.Text == "[" || t.Text == "{":
-				depth++
-			case t.Text == ")" || t.Text == "]" || t.Text == "}":
-				depth--
-			case t.Text == "," && depth == 0:
-				arg++
-			case arg == 2 && depth == 0 && t.Kind == javasrc.TokIdent:
-				last = t.Text
-			}
-		}
-		if last != "" {
-			out[last] = "Clock." + toks[k+2].Text
-		}
-	}
-	return out
-}
 
 // calls lists the names called with no receiver (`name(`) or on this (`this.name(`) in a method body.
 func calls(body []javasrc.Token) []string {

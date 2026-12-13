@@ -1,0 +1,47 @@
+-- root --
+wc
+-- want --
+exit 0
+PASS  timer-ticket  @DIR@/wc/BGood.java:4  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/wc/BPoll.java:4  timer cancelled in stopped()
+WARN  tick-resolves-ord  @DIR@/wc/BGood.java:15  doTick() runs from Clock.schedulePeriodically (tick) and resolves an ORD every period: use a link or a Subscriber, or resolve once and keep the reference (a judgement call, not a defect: put "// timer-ok: <reason>" on the line above to waive it; types/logic.md § Fixed wall-clock actions)
+WARN  tick-resolves-ord  @DIR@/wc/BPoll.java:12  doTick() runs from Clock.schedulePeriodically (tick) and resolves an ORD every period: use a link or a Subscriber, or resolve once and keep the reference (a judgement call, not a defect: put "// timer-ok: <reason>" on the line above to waive it; types/logic.md § Fixed wall-clock actions)
+WARN  tick-resolves-ord  @DIR@/wc/BPoll.java:13  doTick() runs from Clock.schedulePeriodically (tick) and resolves an ORD every period: use a link or a Subscriber, or resolve once and keep the reference (a judgement call, not a defect: put "// timer-ok: <reason>" on the line above to waive it; types/logic.md § Fixed wall-clock actions)
+-- wc/BPoll.java --
+package demo;
+import javax.baja.sys.*;
+public final class BPoll extends BComponent {
+  private Clock.Ticket t;
+  private BComponent src;
+  public void started() throws Exception {
+    src = (BComponent) BOrd.make("station:|slot:/a/b").get();
+    armed = true;
+  }
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() {
+    BOrd o = BOrd.make("station:|slot:/a/b");
+    Object v = o.resolve(this).get();
+    double d = src.getX();
+  }
+  public void doOther() { BOrd.make("x").get(); }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- wc/BGood.java --
+package demo;
+import javax.baja.sys.*;
+public final class BGood extends BComponent {
+  private Clock.Ticket t;
+  private BComponent src;
+  public void started() throws Exception {
+    src = (BComponent) BOrd.make("station:|slot:/a/b").get();
+    armed = true;
+  }
+  public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() {
+    double d = src.getX();
+    // timer-ok: the target is chosen by the operator and may move, so it is resolved at each tick
+    BOrd o = BOrd.make("station:|slot:/a/b");
+    Object w = o.resolve(this).get();
+  }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}

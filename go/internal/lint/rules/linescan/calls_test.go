@@ -29,3 +29,15 @@ func TestWaivedAbove(t *testing.T) {
 		}
 	}
 }
+
+func TestSchedules(t *testing.T) {
+	toks := javasrc.Tokens([]string{"Clock.schedule(this, f(a, b), doTick, null); x = Clock.schedulePeriodically(this, BRelTime.make(1), refresh);"})
+	got := Schedules(toks)
+	if len(got) != 2 || got[0].Method != "schedule" || len(got[0].Args) != 4 || got[1].Method != "schedulePeriodically" || len(got[1].Args) != 3 {
+		t.Fatalf("Schedules = %+v", got)
+	}
+	acts := ScheduledActions(toks)
+	if len(acts) != 2 || acts["doTick"] != "Clock.schedule" || acts["refresh"] != "Clock.schedulePeriodically" {
+		t.Errorf("ScheduledActions = %v", acts)
+	}
+}
