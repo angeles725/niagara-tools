@@ -91,6 +91,9 @@ This section is the single definition of `ui_profile`; `BUILD-STATE.md` and `das
   anywhere else. Timeout and scheduling rules: `dashboard.md` § Poll loop reliability.
 - [both] No overlapping polls; poll scope follows the visible page; secondary data (alarms) at its
   own slower cadence.
+- [both] `apiFetch` tells an ended session (a redirect to `/login`, or HTML where JSON was expected) from a failure:
+  it stops every poller, shows one message and goes to login once (`dashboard.md` § Poll loop reliability).
+  `[ev: issue #1362]`
 - [both] A poll repaint that rebuilds a scrolling page restores its scroll position: after the render, after an
   async render, and on later frames while the content grows back; operator input (wheel, touch, key) cancels the
   restore. A repaint that clears a scroll container with no restore is a defect. Enforced as an advisory:
