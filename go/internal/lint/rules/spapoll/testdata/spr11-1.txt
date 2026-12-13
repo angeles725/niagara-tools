@@ -3,6 +3,7 @@
 -- want --
 exit 0
 WARN  lint-spa-poll-no-recovery  @DIR@/src/rc/concise.js:2  setInterval/setTimeout poll loop 'poll()' reloads, but the recovery is not keyed on time since the last success (no lastOk* timestamp set from a clock in the poll body and compared) -- a failure-count or reload-on-error watchdog is blind to a hung request; key it on lastOkAt (types/dashboard.md Poll loop reliability)
+WARN  lint-spa-poll-no-recovery  @DIR@/src/rc/concise.js:1  fetch( parses a response with .json() and the file tests neither response.redirected nor a content type -- a lost session answers the login HTML page, so every poll fails on a JSON parse error and keeps retrying; throw a session-ended error for a redirected or HTML response and stop the pollers once (types/dashboard.md Poll loop reliability)
 -- stderr --
 -- src/rc/concise.js --
 const poll = () => fetch('/api/state').then((r) => r.json()).then(render).catch(markStale);

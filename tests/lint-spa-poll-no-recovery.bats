@@ -409,3 +409,22 @@ JEOF
     [[ "$output" == *"a.js:7"*"swallows a failure"* ]]
   done
 }
+
+@test "SPR20: a fetch helper that parses .json() and tests no redirect or content type WARNs; redirected, a content type or text/html is clean (#1362)" {
+  # Mutation: SPR20 -- dropping the session-loss row passes a helper that reads the login HTML page as a JSON parse error
+  d="$TMPDIR_T/Mod/src/rc"
+  printf 'async function api(u) {\n  const r = await fetch(u);\n  return r.json();\n}\n' > "$d/api.js"
+  run "$SPR" "$d"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "WARN  lint-spa-poll-no-recovery  $d/api.js:2  fetch( parses a response with .json() and the file tests neither response.redirected nor a content type -- "* ]]
+  run "$SPR" --strict "$d"
+  [ "$status" -eq 1 ]
+  printf 'async function api(u) {\n  const r = await fetch(u);\n  if (r.redirected) throw new SessionEnded();\n  return r.json();\n}\n' > "$d/api.js"
+  run "$SPR" --strict "$d"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  printf 'async function api(u) {\n  const r = await fetch(u);\n  if (/html/.test(r.headers.get("Content-Type"))) throw new SessionEnded();\n  return r.json();\n}\n' > "$d/api.js"
+  run "$SPR" --strict "$d"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
