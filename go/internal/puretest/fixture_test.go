@@ -25,6 +25,7 @@ type fixture struct {
 	hamcrest string
 	out, err string
 	kitJava  string // the value of RUN_PURE_TEST_KIT_JAVA the run sees ("" = unset)
+	noTmpdir bool   // the run sees no TMPDIR in its environment (the process's own is still set, so nothing leaves the fixture)
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -84,6 +85,9 @@ func (f *fixture) run(args ...string) int {
 		}
 		if k == kitJavaEnv {
 			return f.kitJava
+		}
+		if k == "TMPDIR" && !f.noTmpdir {
+			return os.Getenv("TMPDIR") // the process's own, as the real run sees it
 		}
 		return ""
 	}})

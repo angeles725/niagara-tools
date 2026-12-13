@@ -1264,3 +1264,17 @@ _kit_resolver() { # <exit> <stdout> <stderr>
   [ "$status" -eq 0 ]
   [[ "$output" != *"==> kit:"* ]]
 }
+
+@test "BS-tmp-fallback: with TMPDIR unset and no --scratch the temporaries fall back to /tmp: a WARN with the --scratch hint, the build still passes (#1510)" {
+  run env -u TMPDIR "$B" "$ROOT" Foo "$TMPDIR_T/nh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"build.sh: WARN — TMPDIR is not set and no --scratch"* ]]
+  [[ "$output" == *"pass --scratch <dir> or export TMPDIR"* ]]
+  mkdir -p "$TMPDIR_T/scr"
+  run env -u TMPDIR "$B" --scratch "$TMPDIR_T/scr" "$ROOT" Foo "$TMPDIR_T/nh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"TMPDIR is not set"* ]]
+  TMPDIR="$TMPDIR_T/scr" run "$B" "$ROOT" Foo "$TMPDIR_T/nh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"TMPDIR is not set"* ]]
+}

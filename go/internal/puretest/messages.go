@@ -54,7 +54,11 @@ const (
 	msgNoSource    = "test source not found: %s/srcTest[/test]/%s.java"
 	msgSeveralJars = "NOTICE %s found %d times under ~/.gradle, using %s"
 	msgNoTemp      = "cannot make a temporary directory: %v"
-	msgNoCompile   = "%s does not compile (javac failed above) — fix the test or the pure sources; a compile error is not a RED"
-	msgNoCommand   = "%s: command not found"
-	msgCannotRun   = "%s: %s"
+	// msgTmpFallback warns, and the run goes on, when neither --scratch nor TMPDIR names where the compile output
+	// goes (#1510 item 3): it lands in the system temporary directory (/tmp), wiped by a WSL restart.
+	msgTmpFallback = "WARN — TMPDIR is not set and no --scratch: the compile output goes to the system temporary directory " +
+		"(/tmp, wiped by a WSL restart and shared with other sessions); pass --scratch <dir> or export TMPDIR"
+	msgNoCompile = "%s does not compile (javac failed above) — fix the test or the pure sources; a compile error is not a RED"
+	msgNoCommand = "%s: command not found"
+	msgCannotRun = "%s: %s"
 )

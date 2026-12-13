@@ -106,7 +106,8 @@ func verifyGate(x runner, o options, jar string) (string, string, string) {
 	if o.expectSigner != "" {
 		args = append(args, "--expected-signer", o.expectSigner)
 	}
-	out, code, ok := x.member("verify-module", append(args, "--src", o.root, jar)...)
+	// --require-src (#1510, #1490): a ready jar is never judged on a gate that skipped its source checks
+	out, code, ok := x.member("verify-module", append(args, "--require-src", "--src", o.root, jar)...)
 	switch {
 	case !ok:
 		return errored, check, "output past the bound (rows lost)"

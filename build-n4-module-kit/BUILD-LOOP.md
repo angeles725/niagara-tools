@@ -394,6 +394,8 @@ made absolute. `run-pure-test.sh --all <part dir>` runs every `*Test.java` under
 
 A client's WSL test runner takes `SCRATCH_DIR` (template `templates/run-tests-wsl.sh`), never a literal `/tmp`.
 `run-pure-test --scratch` and `build.sh --scratch` take the caller's dir. `[ev: issue #1492] [ev: issue #1493]`
+With neither `--scratch` nor `TMPDIR`, both tools still fall back to `/tmp` but print `WARN — TMPDIR is not set and no
+--scratch` once, with the hint (a warning, not a refusal, so a caller that never set `TMPDIR` keeps working). `[ev: issue #1510]`
 
 | Task | Touches | When required |
 |------|---------|---------------|

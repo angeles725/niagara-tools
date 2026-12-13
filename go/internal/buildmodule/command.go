@@ -43,6 +43,7 @@ type build struct {
 	signingXML string            // the mirror user home's signing profile; "" outside a mirror
 	temps      []string          // temporary paths of the run, removed when Main returns
 	tempsMu    sync.Mutex        // temps is appended by the chain and read by the signal handler
+	tmpWarned  sync.Once         // the /tmp fallback warning is printed once (tmpfallback.go)
 	// modulesMu serialises what puts modules/ back (restoreBaseline, removeFirstDeploy), what reads it after the run (keepReplaced) and the removal of
 	// the snapshot (cleanup) between the chain and the signal handler, which holds it until the run ends.
 	modulesMu  sync.Mutex
@@ -147,6 +148,7 @@ func (b *build) makeTemp(directory bool) (path string, code int) {
 	}
 	if dir == "" {
 		dir = os.TempDir()
+		b.tmpWarned.Do(func() { b.warn(msgTmpFallback) })
 	}
 	var err error
 	if directory {
