@@ -1718,6 +1718,13 @@ Tool rules:
   (`40005`: send it as `baja:Simple`, which also takes a whole number, because an MCP
   client may turn the string "40005" into a number). Enum tags come from the type's
   range, e.g. Modbus `DataTypeEnum` is `integerType`, `signedInteger`, `floatType`.
+  `baja:Double` and `baja:StatusNumeric` take a finite number only: NaN and the two infinities are
+  refused at the dry run, before any token, with `value must be a finite number for baja:Double`
+  (or `baja:StatusNumeric`). JSON has no literal for them, so a caller can only send a string
+  (also refused) or a number past the float range, and the read-back compares numbers. NaN is
+  the station's own "no value" for a numeric output, so a bench that needs a NaN or infinite
+  source cannot be built through this tool; whether the station accepts such a value in a BOX
+  set was not observed (no live check yet, #1346).
 - A slot that links write (a linked input, a fallback fed by a link) gets the value again at
   the link's next update. `n4_set_slot`'s dry run lists those links as `incoming_links`
   (`source_ord`, `source_slot`, `target_slot`, `enabled`) with a note; the write is still planned,
