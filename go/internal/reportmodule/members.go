@@ -47,6 +47,8 @@ var perArtifact = []member{
 	{script: "lint-log-flood", f: warnOnly},
 	// issue #1208: a visible ASYNC action on the default post() leaves no audit record; NO_AUDIT on a visible slot is a FAIL.
 	{script: "lint-async-audit", f: warnOnly},
+	// issue #1251: an ASYNC action with a parameterType on the default engine queue (the first pending call wins); advisory WARN rows, no verdict row.
+	{script: "lint-async-arg-queue", f: warnOnly},
 	{script: "lint-no-audit-visible", f: failWarn},
 	// issue #1204: an unsized Queue or CoalesceQueue beside a Worker grows in the heap while the worker is blocked; advisory WARN rows.
 	{script: "lint-unbounded-queue", f: warnOnly},

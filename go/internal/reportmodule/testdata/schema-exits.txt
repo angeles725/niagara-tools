@@ -30,6 +30,7 @@ N1  SKIP  lint-no-forced-gc  no src/
 N1  SKIP  lint-async-blocking  no src/
 N1  SKIP  lint-log-flood  no src/
 N1  SKIP  lint-async-audit  no src/
+N1  SKIP  lint-async-arg-queue  no src/
 N1  SKIP  lint-no-audit-visible  no src/
 N1  SKIP  lint-unbounded-queue  no src/
 N1  SKIP  lint-trust-all-tls  no src/
@@ -80,6 +81,7 @@ S0  SKIP  lint-no-forced-gc  no src/
 S0  SKIP  lint-async-blocking  no src/
 S0  SKIP  lint-log-flood  no src/
 S0  SKIP  lint-async-audit  no src/
+S0  SKIP  lint-async-arg-queue  no src/
 S0  SKIP  lint-no-audit-visible  no src/
 S0  SKIP  lint-unbounded-queue  no src/
 S0  SKIP  lint-trust-all-tls  no src/
@@ -130,6 +132,7 @@ S1  SKIP  lint-no-forced-gc  no src/
 S1  SKIP  lint-async-blocking  no src/
 S1  SKIP  lint-log-flood  no src/
 S1  SKIP  lint-async-audit  no src/
+S1  SKIP  lint-async-arg-queue  no src/
 S1  SKIP  lint-no-audit-visible  no src/
 S1  SKIP  lint-unbounded-queue  no src/
 S1  SKIP  lint-trust-all-tls  no src/
@@ -180,6 +183,7 @@ S2  SKIP  lint-no-forced-gc  no src/
 S2  SKIP  lint-async-blocking  no src/
 S2  SKIP  lint-log-flood  no src/
 S2  SKIP  lint-async-audit  no src/
+S2  SKIP  lint-async-arg-queue  no src/
 S2  SKIP  lint-no-audit-visible  no src/
 S2  SKIP  lint-unbounded-queue  no src/
 S2  SKIP  lint-trust-all-tls  no src/
@@ -230,6 +234,7 @@ S3  SKIP  lint-no-forced-gc  no src/
 S3  SKIP  lint-async-blocking  no src/
 S3  SKIP  lint-log-flood  no src/
 S3  SKIP  lint-async-audit  no src/
+S3  SKIP  lint-async-arg-queue  no src/
 S3  SKIP  lint-no-audit-visible  no src/
 S3  SKIP  lint-unbounded-queue  no src/
 S3  SKIP  lint-trust-all-tls  no src/
@@ -280,6 +285,7 @@ S4  SKIP  lint-no-forced-gc  no src/
 S4  SKIP  lint-async-blocking  no src/
 S4  SKIP  lint-log-flood  no src/
 S4  SKIP  lint-async-audit  no src/
+S4  SKIP  lint-async-arg-queue  no src/
 S4  SKIP  lint-no-audit-visible  no src/
 S4  SKIP  lint-unbounded-queue  no src/
 S4  SKIP  lint-trust-all-tls  no src/
@@ -330,6 +336,7 @@ S5  SKIP  lint-no-forced-gc  no src/
 S5  SKIP  lint-async-blocking  no src/
 S5  SKIP  lint-log-flood  no src/
 S5  SKIP  lint-async-audit  no src/
+S5  SKIP  lint-async-arg-queue  no src/
 S5  SKIP  lint-no-audit-visible  no src/
 S5  SKIP  lint-unbounded-queue  no src/
 S5  SKIP  lint-trust-all-tls  no src/
@@ -380,6 +387,7 @@ S6  SKIP  lint-no-forced-gc  no src/
 S6  SKIP  lint-async-blocking  no src/
 S6  SKIP  lint-log-flood  no src/
 S6  SKIP  lint-async-audit  no src/
+S6  SKIP  lint-async-arg-queue  no src/
 S6  SKIP  lint-no-audit-visible  no src/
 S6  SKIP  lint-unbounded-queue  no src/
 S6  SKIP  lint-trust-all-tls  no src/
@@ -414,7 +422,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 394 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
+report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 402 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

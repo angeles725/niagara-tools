@@ -1,0 +1,16 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-async-arg-queue  @DIR@/src/com/acme/BArg.java:4  ASYNC action "setTarget" carries its value in the argument (BDouble) on the default engine queue: of several pending calls only the first runs (21, 22 and 23 before the next engine pass run once, with 21), so an old value is applied under load with no error; read the value from a slot in a no-argument action, or override post() and queue Invocations (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BArg.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "setTarget", parameterType = "BDouble", flags = Flags.ASYNC | Flags.OPERATOR)
+public class BArg extends BComponent
+{
+  public void doSetTarget(BDouble v) { go(v); }
+}

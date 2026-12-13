@@ -178,3 +178,5 @@ Issue #1261 (2026-12-12) added the per-artifact member `lint-bajascript-calls` (
 `lint-spa-poll-rate`, WARN rows relayed, no verdict row; a root with no `*.js` is clean, not an environment fault). The 7 cases
 that have a `-ux` artifact were re-recorded with `-update`; each diff adds `SKIP  lint-bajascript-calls  no src/rc/` rows only
 and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
+
+Issue #1251 (2026-12-12) added the per-artifact member `lint-async-arg-queue` (after `lint-async-audit`, WARN rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-async-arg-queue  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
