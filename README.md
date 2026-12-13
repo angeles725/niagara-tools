@@ -5,7 +5,7 @@ in a WSL + Windows station environment. Not a Niagara module — pure bash and d
 
 ## What this is
 
-A tooling repo that lives next to your consumer modules (e.g. `chihuahua`).
+A tooling repo that lives next to your consumer modules (e.g. `my-module`).
 It provides `scripts/ng-deploy.sh`, a single launcher (over the Go command `go/cmd/ng-deploy`) that automates the
 build → prechecks → verify → gate → backup → copy cycle for any Niagara N4 module jar, and a
 knowledge base of cross-project gotchas discovered across multiple N4 projects.
@@ -19,13 +19,13 @@ knowledge base of cross-project gotchas discovered across multiple N4 projects.
 
 2. Copy the config template into your consumer module root and fill in values:
    ```bash
-   cp /path/to/niagara-tools/.env.local.example /path/to/chihuahua/.env.local
+   cp /path/to/niagara-tools/.env.local.example /path/to/my-module/.env.local
    # edit .env.local — uncomment and adjust all variables
    ```
 
 3. Run a full deploy from your consumer module root:
    ```bash
-   cd /path/to/chihuahua
+   cd /path/to/my-module
    /path/to/niagara-tools/scripts/ng-deploy.sh --mode A
    ```
 
@@ -34,7 +34,7 @@ knowledge base of cross-project gotchas discovered across multiple N4 projects.
 ```
 niagara-tools/
 ├── scripts/ng-deploy.sh        # Deploy wrapper (build → prechecks → verify → gate → backup → copy)
-├── .env.local.example          # Config schema with chihuahua reference values
+├── .env.local.example          # Config schema with example reference values
 ├── tests/
 │   ├── ng-deploy.bats          # bats-core unit tests for ng-deploy.sh
 │   └── smoke-checklist.md      # Manual integration checklist (modes A, B, C)

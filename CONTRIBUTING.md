@@ -175,11 +175,11 @@ Knowledge-base topics live in `docs/knowledge-base/<topic-name>.md`. Rules:
   `docs/GOTCHAS.md` in the appropriate anti-pattern row AND the topic file links back to
   `docs/GOTCHAS.md` in its header.
 - **Cite engram observation IDs**: when a topic captures a discovery from a prior project
-  (e.g. chihuahua), include the observation ID in parentheses (`#1788`, `#1567`, etc.) and
+  (e.g. a client module), include the observation ID in parentheses (`#1788`, `#1567`, etc.) and
   the source project name. Future agents can `mem_get_observation(id: ...)` for full context.
 - **No code dumps**: KB topics explain WHY and WHEN, with minimum reproducible snippets. Full
   implementations live in the relevant repo; the KB links to them.
-- **Cross-project search hints**: if the topic relates to a chihuahua/other-project finding,
+- **Cross-project search hints**: if the topic relates to a consumer-project finding,
   add a `mem_search` hint to `CLAUDE.md` §7 so cold-start agents can find it.
 
 ---
@@ -187,7 +187,7 @@ Knowledge-base topics live in `docs/knowledge-base/<topic-name>.md`. Rules:
 ## 4. Versioning policy
 
 SemVer 2.0.0, currently in `v0.x` "unstable, expect change" phase. Pinning recommendation for
-consumers (e.g. chihuahua): pin to a specific tag (`v0.2.0`), not a range, until `v1.0.0`.
+consumers (e.g. a client module): pin to a specific tag (`v0.2.0`), not a range, until `v1.0.0`.
 
 CalVer is explicitly rejected: the `ng-deploy.sh` flag/exit-code/env-var API surface IS a
 SemVer surface; losing MAJOR/MINOR/PATCH semantics would silently break consumer pinning.
@@ -211,8 +211,8 @@ Bump rules for `scripts/ng-deploy.sh` (the public API surface):
 | Doc-only edit, comment, refactor with no behavioral change | PATCH |
 
 While in `v0.x`: MAJOR is replaced by MINOR with a `### Changed — BREAKING` subsection in the
-CHANGELOG entry, mirroring chihuahua's convention. Graduate to `v1.0.0` when the API surface
-stabilizes (target: when chihuahua adopts `ng-deploy.sh` as a vendored dependency).
+CHANGELOG entry, mirroring the consumer modules' convention. Graduate to `v1.0.0` when the API surface
+stabilizes (target: when a consumer module adopts `ng-deploy.sh` as a vendored dependency).
 
 ---
 
@@ -226,7 +226,7 @@ When a release is warranted (per §1 step 4):
    Then edit `CHANGELOG.md`. Add a new `## [vX.Y.Z] - YYYY-MM-DD` section ABOVE the existing
    newest section and move the folded `[Unreleased]` content into it, leaving `## [Unreleased]` empty. Populate `### Added` / `### Changed` / `### Fixed` / `### Removed` /
    `### Deprecated` / `### Security` subsections that apply (omit the others). Include the
-   `### References` subsection with SDD slug + engram observation IDs (mirrors chihuahua style).
+   `### References` subsection with SDD slug + engram observation IDs (mirrors the consumer-module style).
 3. Run the gate: `bats tests/*.bats && shellcheck scripts/*.sh build-n4-module-kit/toolbelt/*.sh tests/*.bats tests/helpers/*.bash`. Both must exit 0.
 4. Commit the version bump + CHANGELOG entry + any code that motivated the bump together.
    Conventional commit subject: `chore(release): vX.Y.Z` if release-only; otherwise fold into
