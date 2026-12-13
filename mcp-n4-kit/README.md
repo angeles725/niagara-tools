@@ -919,12 +919,22 @@ the station has no such page, the answer is not HTML or not a licence page), nev
 licence; a refused login on it fails the call like on any section. A section that fails is `{"error": "..."}` and the others still answer; only an
 authentication failure fails the call.
 Spy pages (the station's diagnostics tree, the pages of the Workbench Spy view):
-`n4_spy_page(path="", max_rows=500, max_bytes=2097152, allow_costly=False)` sends one `GET /ord?spy:/<path>` with
+`n4_spy_page(path="", component=None, max_rows=500, max_bytes=2097152, allow_costly=False)` sends one `GET /ord?spy:/<path>` with
 the session's credentials and returns the page as data: `title`, `tables` (each with its `title`,
 `header` and `rows` of cells), `links` (the child pages, each `path` ready to pass back, with its `kind`: `costly` or `page`, see "Costly pages" below; a link that changes the station is never returned, see below), `actions`
 (the POST forms the page offers, by clean spy path without the query or fragment of the form's
 action: named, never invoked; the content of a form field, `textarea`, `select`, `button` or an
-`input` value, is never returned, wherever it sits) and `text` (what sits outside the tables). An empty `path` is the index. It only reads:
+`input` value, is never returned, wherever it sits) and `text` (what sits outside the tables). An empty `path` is the index. `component` (exclusive with `path`) is the absolute slot path of one
+component, such as `/Drivers/NetworkA/Device 1`: the tool builds the route to that component's own spy page, `nav/localhost/station`
+plus the slot names, each slot-escaped (a space is `$20`: `nav/localhost/station/Drivers/NetworkA/Device$201`), and reads it
+through the same code as a path (same caps, same path rule, same refusals); `path` in the reply is the route as built, ready to
+pass back, and `component` echoes the argument. The pages are the station's own layout, read as found (a network's poll service
+and tuning policies, a point's `proxyExt`, a Modbus network's message counters). A `component` that does not start with `/`, holds an
+empty segment or a CSRF token marker is refused before any request. When the page is `not_found` the tool reads the component's
+ancestors one name at a time, upwards (read-only, at most the depth of the component), until a page loads, and names
+`missing_segment` (the first name below it; `listed_by_parent` says whether that page links to it), `found_component` and
+`walk_reads`; with no page loading, even the station's, both are `null` and `note` says so. Not reachable this way: a
+handle, a remote, virtual or `history:` component. It only reads:
 a path is plain names separated by `/`, and a scheme or `:` (except one `module:Type` segment directly
 under `sysManagers/registryManager/types/`, the registry's type pages, e.g.
 `sysManagers/registryManager/types/control:NumericWritable`; the `sysManagers/registryManager/types`
@@ -1160,8 +1170,9 @@ Which page answers which question, for `n4_spy_page` (block 1484 section 1484.1,
 page is named by the path below the spy root; `P` stands for `nav/localhost/station`, the route to the station's
 component tree, so a component's own page is `P` plus its slot path (a space in a component name is written `$20`:
 `P/Drivers/Net/Point$201`; a name under a plain spy directory such as `util/JMX Info` keeps its space). Walk down from
-`P` by the `links` of each page, which carry the next name. The tool has no argument that builds this route (proposed
-in #1278); the route is only a path to pass.
+`P` by the `links` of each page, which carry the next name, or pass `component="/Drivers/Net/Point 1"` and the tool builds
+the route (`n4_spy_page`, #1278). Whether a station reads the percent-escaped `$` (`%24`) before the slot unescape was not
+checked live with a name that holds a space: until it is, treat the `$20` spelling as provisional.
 
 Version line: the field lists are read from the 4.14.0.162 platform code (`[CERT]`). The column "Seen live" says what
 was fetched from a station, on which version and when. On 4.14.0.162 (a lab station, 2026-11-30, read-only) these
