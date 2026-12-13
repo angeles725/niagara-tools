@@ -1909,9 +1909,10 @@ only; never a production station.
       `[ev: retro r8-t41-host-safety Δ3]` `[ev: retro r8-t41-host-safety Δ7]`
   - **Empty loose git objects:** after a `git add` in a worktree on a full or interrupted disk, a loose object can be an
     empty file, and git fails later (`error: object file … is empty`, `fatal: loose object … is corrupt`) at commit,
-    push or in the pre-push hook, far from the cause. `host-budget.sh` checks mount usage and free space only, not
-    this. Find them: `find "$(git rev-parse --git-common-dir)/objects" -type f -size 0` (a worktree shares the
-    main checkout's object store, so look there; any line is a damaged object). Way out: free the disk first, delete
+    push or in the pre-push hook, far from the cause. Find them with `host-budget.sh --git <work-tree>` (opt-in; the
+    row `FAIL git-objects <n>/0` names the first five empty files and the way out; a linked worktree is followed to the
+    main checkout's object store), or by hand: `find "$(git rev-parse --git-common-dir)/objects" -type f -size 0`
+    (any line is a damaged object). Way out: free the disk first, delete
     the named empty files, run `git fsck`, then re-add the files from the work tree (a missing blob is rewritten by
     `git add`; a missing commit or tree needs the remote copy). `[ev: issue #1495]`
   - **Push timeout:** the pre-push gate (client-identifier guard, citation gate, `ci-local.sh --changed`, changelog

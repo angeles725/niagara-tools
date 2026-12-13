@@ -1,0 +1,4 @@
+### Added — `host-budget.sh --git <dir>`: a row for empty loose git objects (#1495)
+
+- New opt-in `--git <dir>` (a work tree, a linked worktree or a git directory): one `git-objects` row counts the zero-byte files under its `.git/objects`. `PASS git-objects 0/0` when there is none; `FAIL git-objects <n>/0 (empty: <the first five paths> (+<k> more); way out: …)` otherwise (exit 1), the way out being: delete the named empty objects, run `git fsck`, re-add the files from the work tree. A linked worktree is followed to its common git directory, where the objects live. A directory that is no repository is exit 3. No `git` command runs (the tool stays VCS-free). Without `--git` nothing changes.
+- `BUILD-LOOP.md` § "Empty loose git objects" names the command; the note itself was merged in PR #1511.

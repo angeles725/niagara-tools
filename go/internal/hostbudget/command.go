@@ -30,7 +30,7 @@ const defaultMount = "/mnt/c"
 const defaultMaxEntries = 2_000_000
 
 const usage = `usage: host-budget [--cgroup-root DIR] [--proc-root DIR] [--pids-pct N] [--gocache DIR]
-                   [--gocache-gb N] [--disk-pct N] [--disk-min-free SIZE] [--mount PATH]... [--strict]
+                   [--gocache-gb N] [--disk-pct N] [--disk-min-free SIZE] [--mount PATH]... [--git DIR] [--strict]
 `
 
 // goEnvGOCACHE asks the Go toolchain for its build cache, so GOCACHE set in `go env -w` counts too.
@@ -70,6 +70,8 @@ func Main(args []string, s cli.Stdio) int {
 	var minFree string
 	fl.StringVar(&minFree, "disk-min-free", "", "FAIL a mount with less free space than SIZE (40G, 500M); replaces --disk-pct")
 	fl.Var(&mounts, "mount", "mount to check besides / (repeatable; default /mnt/c when present)")
+	var gitDir string
+	fl.StringVar(&gitDir, "git", "", "git work tree or git dir: FAIL on empty loose objects under its .git/objects (opt-in)")
 	fl.BoolVar(&strict, "strict", false, "exit 1 on WARN too")
 	if err := fl.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -101,6 +103,14 @@ func Main(args []string, s cli.Stdio) int {
 	if c.GocacheGB < 0 {
 		fmt.Fprintf(s.Err, "host-budget: --gocache-gb %d is negative\n", c.GocacheGB)
 		return ExitEnv
+	}
+	if gitDir != "" {
+		objects, err := ResolveGitObjects(gitDir)
+		if err != nil {
+			fmt.Fprintf(s.Err, "host-budget: --git: %v\n", err)
+			return ExitEnv
+		}
+		c.GitObjects = objects
 	}
 	if c.GocacheDir == "" {
 		c.GocacheDir = resolveGocache(s)
