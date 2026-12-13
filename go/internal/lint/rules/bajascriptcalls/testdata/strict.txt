@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-bajascript-calls  @DIR@/src/a.js:1  baja.lex( is deprecated: use the lex module (module:nmodule/js/rc/lex/lex) (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+-- stderr --
+-- src/a.js --
+var s = baja.lex('x');

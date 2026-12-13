@@ -1,0 +1,15 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/ok.js --
+var x = 1;
+-- src/vendor/lib.js --
+baja.lex('x');
+-- src/node_modules/m/i.js --
+baja.lex('x');
+-- src/build/b.js --
+baja.lex('x');
+-- src/a.min.js --
+baja.lex('x');

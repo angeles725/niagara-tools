@@ -1,0 +1,22 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-bajascript-calls  @DIR@/src/a.js:5  set( with one argument that is not an object literal on comp: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:12  get( with an ok: or fail: callback: both are deprecated, use the Promise the call returns (.then / .catch) (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:12  set( with one argument that is not an object literal on c: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+-- stderr --
+-- src/a.js --
+define(['baja!'], function (baja) {
+  var cache = new Map();
+  cache.set(key);
+  var comp = baja.Ord.make('station:|slot:/a').get();
+  comp.set(5);
+  var other = {};
+  other.set(k);
+  function f(item) { item.set(1); }
+  [1].forEach(function (item) { item.set(2); });
+  this.set(3);
+  helper().set(4);
+  baja.Ord.make('station:|slot:/b').get({ok: function (c) { c.set(6); }});
+});

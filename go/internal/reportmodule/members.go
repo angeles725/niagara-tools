@@ -77,6 +77,8 @@ var perArtifact = []member{
 	{script: "lint-spa-poll-no-recovery", suffix: "-ux", in: inRc, f: failWarn},
 	// issue #1207: a browser poll under the floor with no pausing visibilitychange handler; advisory WARN rows, no verdict row.
 	{script: "lint-spa-poll-rate", suffix: "-ux", in: inRc, f: warnOnly},
+	// issue #1261: a BajaScript Complex.set call form that cannot work and the deprecated ok:/fail:, baja.lex and getValueOf forms; advisory WARN rows, no verdict row.
+	{script: "lint-bajascript-calls", suffix: "-ux", in: inRc, f: warnOnly},
 	{script: "lint-subscribe-without-unsubscribe", suffix: "-rt", f: warnOnly},
 	// issue #1207: a subscribe( in a loop with no cap on its iterations (a servlet in a -ux part too); advisory WARN rows, no verdict row.
 	{script: "lint-subscribe-in-loop", f: warnOnly},

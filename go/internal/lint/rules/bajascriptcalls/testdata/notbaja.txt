@@ -1,0 +1,13 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/a.js --
+var store = new Map();
+store.set(key);
+p.set(23.5);
+p.invoke({slot: 'x', ok: f});
+q.getValueOf('x');
+lex('a');
+foo.lex('a');
