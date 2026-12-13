@@ -110,3 +110,23 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   section '### Write path'
   has 'A timed override never becomes permanent by accident'
 }
+
+@test "MK1 #1359: an override slot is masked only by an active level 1..7, never by a schedule on in16" {
+  section '### Write path'
+  for w in 'issue #1359' 'only by an active level 1..7' 'level 8' 'in16' 'level 9..16'; do has "$w"; done
+}
+
+@test "MK2 #1359: one pure helper masksCommand(isOverride, activeLevel) used by every write target, tested on 1, 7, 8, 9, 16" {
+  section '### Write path'
+  for w in 'masksCommand(isOverride, activeLevel)' 'every write target' 'levels 1, 7, 8, 9 and 16' 'both kinds'; do has "$w"; done
+}
+
+@test "MK3 #1359: the operator never sees a priority number or the word masked" {
+  section '### Write path'
+  for w in 'never sees a priority number' 'the word «masked»' 'plain words'; do has "$w"; done
+}
+
+@test "MK4 #1359: a Set write keeps its own blocking rule" {
+  section '### Write path'
+  has 'keeps its own blocking rule'
+}

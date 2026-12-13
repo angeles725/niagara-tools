@@ -352,6 +352,25 @@ final class SaveDelayPolicy {
   accepted, cap + 1 s refused, no cap: the ceiling accepted and ceiling + 1 s refused, and «until removed» refused
   under a cap. `[ev: issue #1358]`
 
+- **An override slot is masked only by an active level 1..7:** the native Override action writes level 8, so a
+  schedule or logic on `in16` (or any level 9..16) never masks it. A view that called every override field «masked»
+  whenever any level below the write level held a value showed a warning on fields that worked. A Set write (the
+  fallback or level-16 style) keeps its own blocking rule: any active level 1..15 masks it. One pure helper decides
+  it, used by every write target, never a copy per form: `[ev: issue #1359]`
+
+  ```js
+  // activeLevel: the lowest-numbered level (1..16) holding a value, or null when none does
+  function masksCommand(isOverride, activeLevel) {
+    if (activeLevel == null) return false;
+    return isOverride ? activeLevel <= 7 : activeLevel < 16;
+  }
+  ```
+
+  Test it on levels 1, 7, 8, 9 and 16 for both kinds: an override is masked at 1 and 7 and free at 8, 9 and 16; a Set
+  is masked at 1, 7, 8 and 9 and free at 16. The operator never sees a priority number or the word «masked»: the
+  message says in plain words which command is in control («a manual command from the panel holds this value»).
+  `[ev: issue #1359]`
+
 ### Reference exemplar (our own module) — DashboardPan-ux `[ev: corpus B796]` [ev: retro campaign7-dashboard-exemplar]
 
 Tridium ships no vendor exemplar for the SPA/servlet split — DashboardPan-ux is the reference (B796 scope; B791's THIN verdict is about the corpus residue, the Tridium web-tier mechanism itself is covered — § Web-tier exemplars). [ev: corpus B796]
