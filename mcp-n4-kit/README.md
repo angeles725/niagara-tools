@@ -1337,6 +1337,7 @@ that ran are clean while others did not run.
 | `links` | `unresolved_source` (a source ORD that is neither a handle nor an absolute slot path, or a slot path that does not exist; `source_outside_scan` counts the sources not judged), `inputs_with_several_links` (a priority input `in1`..`in16` that more than one link targets), `dangling_outputs` (the check of `n4_find_dangling_outputs`) | one link scan of the scope, `link_depth` levels deep |
 | `naming` | `duplicate_display_names` among sibling points, `escaped_names` (`$20` and the like in the slot name), `palette_default_names` (a point of the control palette with or without the number the station appends, `NumericWritable`, `NumericWritable1`, `BooleanPoint1`; or a point called by the name of its own type plus that number, a `kitControl:Tstat` called `Tstat1`: a palette drop names the first instance after its type, so a lone `Tstat` is not flagged, and neither is a bare `Ramp` beside a `Ramp1` sibling, though it is likely the first drop of the two; the fact says which) | the points table |
 | `station` | `services_in_fault`, `licence_expiry` (the warning of the health tool's `license` section), `unsaved_changes`, `last_backup` and `last_user_save` | one slot load of `Services`, the SystemService slots, the licence page and two audit reads (#1233); only when the scope is the whole station |
+| `audit_trail` (only when named in `sections`; the whole station only) | `audit_service_absent_or_disabled` (no `history:AuditHistoryService` below `Services`, or `enabled` false), `security_source_disabled` (the `SecurityAuditHistorySource` absent or `enabled` false; not judged while the service is absent), `trail_at_default_capacity` (a source at the type default, 500 records and roll; when its history is full, the `window` it covers, newest record minus oldest, in the fact and in `windows`), `users_password_never_expires`, `users_auto_logoff_off` (`users` counts the users read, `not_read` those whose slots could not be read), `policy_not_default` (information, not a finding: lock-out switched off, a password strength minimum below its type default) | the reads of `n4_audit_trail_health`, `n4_users_audit` and `n4_security_policy`, run once each; the section adds no query |
 | `spyder` (only when named in `sections` or with `spyder_spec` or `spyder_hardware`) | the download state of each Honeywell BACnet Spyder: `disabled` (`Enabled=false`: a Spyder left disabled after a download is neither polled nor pinged), `device_status` (`deviceStatus` other than 1), `compile_status` (`compileStatusFlag` other than 0), `error_status` (`sErrorStatus` not empty); `spyders` counts the Spyders read; `io_mismatch` (only with `spyder_spec`) lists each IOComp field that differs from the spec, the spec points with no IOComp and the Spyders not found; `model_mismatch` (only with `spyder_hardware`) lists each Spyder whose configured `controllerModel` differs from the hardware id its `analogValue:0` point reads, and `with_hardware_point` and `hardware_unreadable` count the Spyders it could and could not judge | `select slotPath, name, enabled, deviceStatus, compileStatusFlag, sErrorStatus from honeywellBacnetSpyder:BacnetSpyder`; with `spyder_spec`, `select slotPath, SensorType, InputLow, InputHigh, OutputLow, OutputHigh, Terminal1 from honeywellSpyderTool:IOComponent`; with `spyder_hardware`, `select slotPath, name, controllerModel from honeywellBacnetSpyder:BacnetSpyder` and `select slotPath, proxyExt.objectId, out.value from control:NumericPoint` |
 
 `unsaved_changes` is always `not_checked`, with the reason: the station exposes it to neither a slot
@@ -1363,6 +1364,28 @@ backup through the BackupService, read the audit row and compare its target and 
 name or display name; `{}` is every point). Without `expect_histories` the points with no history
 extension are only counted (on most stations that is nearly every point); without `expect_alarms` the absence of an alarm
 extension is not a finding and the check is skipped.
+
+`audit_trail` (#1198) is the hand-over view of the audit trail and the accounts, from the code of
+`n4_audit_trail_health`, `n4_users_audit` and `n4_security_policy` (it adds no query, and the three reads are
+not journaled on their own: the report records its own read). It is read-only and runs only when named in
+`sections` (it costs the reads of three tools, so it is not in the default set) and only when `scope` is
+the whole station: with a smaller scope every check is `skipped` with the reason the `station` section gives.
+The station requests it makes are not counted in `requests`. A check that counts findings is `{count, items,
+more}` like any other; a read that failed makes its checks `not_checked` with the reason, never clean (the
+three reads fail apart: a station that answers the users and not the audit sources still gives the user
+checks), and a source, user or slot the station gave no usable value for is named in `not_read` and not
+judged. `trail_at_default_capacity` says the trail keeps 500 records and rolls, and, when the history holds
+its whole capacity, the span the records cover (`window`): that is how far back an audit can look, not a
+verdict. `policy_not_default` lists as information, not as a finding, the values that differ from the type
+default: `lockOutEnabled` false, and `minimumLength`, `minimumLowerCase`, `minimumUpperCase` or
+`minimumDigits` of an authentication scheme below the type default; it is `note`d and not counted in
+`findings`. The section reports configuration and judges no rule or norm. The type, history and slot names it
+depends on (`history:AuditHistoryService`, `history:SecurityAuditHistorySource`, `AuditHistory`,
+`SecurityHistory`, `authenticator/passwordConfig/expiration`, `autoLogoffSettings`, `lockOutEnabled`, the
+`passwordStrength` minimums and `globalPasswordConfiguration`) come from the 4.14.0.162 classes and no
+live station has read them: the section lists them in `unverified` and says so in `unverified_note`, and a
+station that names one differently shows as absent or at the type default, so the first run on a live
+station should be read with the three tools beside it.
 
 `spyder_spec` is the IO each Spyder should have, by the names Workbench shows:
 `{"2005": {"RA_T": {"sensor_type": 0, "terminal": 1}, "COMP1_A": {"sensor_type": 8, "input_low": 0,
@@ -1403,7 +1426,7 @@ Recipe for closing a job:
    the detail); raise `limit` or narrow `scope` while `more` is above zero.
 3. A `not checked` line is work left for a person, not a pass: read its reason, then check it
    another way (Workbench, `n4_bql_query`, `n4_spy_page`).
-4. Run it once more over the whole station for the `station` section, then `n4_save_station`.
+4. Run it once more over the whole station for the `station` section, and with `sections=["audit_trail"]` for the audit trail, the users' password aging and auto logoff and the policy (a hand-over with the audit service off, the default 500-record trail or accounts that never expire shows there), then `n4_save_station`.
 
 `commissioning-verify` (`go/cmd/commissioning-verify`) is a different tool with a similar name: the
 offline punch-list of a module's sources and a `config.bog` file, run before deployment with an
