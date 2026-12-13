@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1811,6 +1811,41 @@ code's own printing (`BBacnetProxyExt`), not captured, so `last_write_level` and
 confirm on a station that has a BACnet proxy point: fetch one page and check the row names and the form of
 `lastWriteLevel`; the meaning of each word of `state` beyond `{down disabled desiredSub}`, and the base of the ages after a
 station restart, are not known.
+
+### One table of the whole station: `n4_global_discover`
+
+"Which devices do we have" has no single answer on a Niagara station: there is no discover-all class,
+and the Driver Manager has no Discover over all networks. What every driver shares is the station
+database, so `n4_global_discover` (mode `inventory`, the default; `base` `station:|slot:/Drivers`,
+`max_rows`, `max_not_ok` 20, `timeout_s`) puts it in one reply (#1200). It is read-only and
+**generates no field traffic**: no discovery job, no ping, no plan, no token, nothing journaled.
+`mode=discover` is not available yet (#1201) and says so.
+
+- `networks`: path, name, type, `status`, `enabled`, `devices` and `points` totals and `discovery`
+  `{class, reason}`: `available` (BACnet, NiagaraNetwork), `excluded_changes_the_network` (LonWorks,
+  NRIO) or `none` (Modbus, SNMP, oBIX and any other type).
+- `devices`: network, path, name, type, status flags, enabled, `fault_cause`, `last_ok`, `last_fail`,
+  `last_fail_cause`, `point_count` and `address`, an object keyed by what the driver has: BACnet
+  `address` and `instance`; Modbus `deviceAddress` (Modbus TCP also `ipAddress`, `port`); Niagara
+  station `address`, `hostModel`, `version`; LON `neuronId`, `programId`, `nodeState`,
+  `subnetNodeId`; SNMP `ipAddress`, `port`; NRIO `address`, `uid`, `deviceType`, `installedVersion`;
+  oBIX `lobby`. An address that could not be read, or of a type with no known path (KNX, M-Bus, OPC
+  UA and others), is `null` with `address_note`; it is never guessed, and a failed address query
+  leaves every other field intact. The built-in local device is flagged `local_device` and left out
+  of the totals, as `n4_inventory` does.
+- `points`: per device, `total`, `by_flag` and the not-ok points up to `max_not_ok` (`not_ok_count`,
+  `not_ok_truncated`).
+- `coverage`: one line per network type saying what the inventory cannot show. A registered device
+  that is off is shown with its health; an unregistered device is not shown, and a network with no
+  discovery is "not discoverable, inventory only", never "no new devices".
+- A query cut at `max_rows` sets `truncated` and `totals_note`: the totals are then lower bounds.
+
+The rows come from the three queries of `n4_station_health` and its device detail query, plus one
+select per address field and device type, so a column the station cannot resolve fails alone.
+
+Not yet confirmed on a live station: every address column (address path not verified live: the
+slot names are from the 4.14.0.162 sources and the fake station), and whether a select over a type
+returns `null` rather than an error for a column the type lacks. The first live run is the check.
 
 ### Refrigeration fault rules over history
 

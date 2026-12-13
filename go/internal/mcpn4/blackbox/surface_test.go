@@ -80,4 +80,5 @@ var readTools = []string{
 	"n4_hvac_faults",
 	"n4_point_tuning_state",
 	"n4_poll_diagnostics",
+	"n4_global_discover",
 }
