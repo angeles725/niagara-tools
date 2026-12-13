@@ -315,7 +315,8 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
   those bookend steps for inner rebuild loops where the environment is known-good and a full punch-list is not needed
   yet. `toolbelt/preflight.sh`, `toolbelt/verify-module.sh`, and `toolbelt/report-module.sh` remain available as
   standalone tools.
-- **`build.sh` argument order:** the first argument is the GROUP directory (the `<gradle-root>`, the one that holds `gradlew`, e.g.
+- **`build.sh` argument order:** the first argument is the GROUP directory (the `<gradle-root>`, the one that holds
+  `gradlew`, e.g.
   `<out-dir>/<ModuleName>` of a scaffold, or `Cliente/<site>/<client>`), NOT the module sub-directory. `niagara_home`
   (arg 3 or the env var `NIAGARA_HOME`) is REQUIRED — the script exits 10 (env) when it cannot resolve it. A client
   multi-project layout places `./gradlew` at the GROUP ancestor, so always pass the GROUP dir, not a profile dir.
@@ -1347,13 +1348,18 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
  (source: delta B7 of an external session retro, 2026-11-13)
 
 ## 6. Deploy (station) — operator
-- **A jar is delivered only to `<installation>/modules` of its target version.** Do not create a delivery folder (no per-build or per-sha copy, no hand-off or `Downloads` copy); `build/libs` is gradle's scratch output. The installation is the one whose Niagara version the jar was compiled for (`toolbelt/check-target-version.sh <jar> <niagara_home>`). `[ev: issue #1485]`
+- **A jar is delivered only to `<installation>/modules` of its target version.** Do not create a delivery folder (no
+  per-build or per-sha copy, no hand-off or `Downloads` copy); `build/libs` is gradle's scratch output. The installation
+  is the one whose Niagara version the jar was compiled for (`toolbelt/check-target-version.sh <jar> <niagara_home>`).
+  `[ev: issue #1485]`
 - **MANDATORY before a live-station deploy — the §5 schema-risk verdict must be SAFE:** a **LOSSY/OUTAGE** verdict means
   the new jar's slots no longer match the station's saved `.bog` and it will fail to load. Proven LIVE: an OUTAGE-class
   retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed PANCCADIA after a ColdRoomPan reload —
   `SEVERE [sys] Cannot load station`, a full outage, not a warning. NEVER deploy a LOSSY/OUTAGE change to a station
   holding saved data without a bog migration. `[ev: corpus B800 §800.8]` `[ev: corpus B795]`
-- Sign for the target (whether a dev-signed jar loads depends on its `niagara.moduleVerificationMode`: read it, build-verify.md §Signing per deploy target), stop station, replace jars in `<niagara_home>/modules/`, start. Place components at their fixed ORDs;
+- Sign for the target (whether a dev-signed jar loads depends on its `niagara.moduleVerificationMode`: read it,
+  build-verify.md §Signing per deploy target), stop station, replace jars in `<niagara_home>/modules/`, start. Place
+  components at their fixed ORDs;
   link points. Open the URL.
 - **Save the station and stop every running write batch before a module install:** installing or upgrading a module
   restarts the station, and a batch still running (links, copies, slot writes) is cut mid-way with the unsaved part
