@@ -1533,7 +1533,7 @@ escaped: `hs:point` is the slot `hs$3apoint`. A tag group is not a tag slot: it 
 definition in a dictionary; the station then implies the group's tags. Implied tags (the
 dictionaries' rules, tag groups) are never slots: only the station's session handler computes them.
 
-`n4_read_tags(ord | ords, implied=true, relations="direct")` reads up to 50 components, one load
+`n4_read_tags(ord | ords, implied=true, relations="direct", effective=false)` reads up to 50 components, one load
 each: `direct` tags (`id`, `namespace`, `name`, `type`, `value`, `slot`, `flags`), `tag_groups`
 (`group_ord`, `slot`), the direct `relations` (`id`, `endpoint_ord`, `inbound`, `slot`), and
 `implied` (`id`, `type`, `value`; one `impliedTags` session call per component, the call
@@ -1541,6 +1541,16 @@ BajaScript makes). `relations="all"` adds the implied relations (`n:parent`, `n:
 more call each), `"none"` leaves relations out, and `implied=false` makes no session call.
 `implied: null` with `implied_unavailable` means the implied tags were not read, never that there
 are none.
+Precedence (#1312): when a component has a direct tag and a rule also implies the same id, the single-id lookup the queries
+use returns the direct one first (`SmartTagSet.java:108-111`, 4.14.0.162; the enumerate path of
+`BComponentSpaceSessionHandler.java:699-713` does not drop the hidden one, so `direct` and `implied` both still list it;
+the same classes are identical on 4.15.6.20). So a NEQL, a BQL `hasTag` and the Haystack export see the direct tag, and a
+reader of the two sets cannot tell which wins. `effective=true` adds, per component, `effective`: each tag id once as
+`{id, type, effective: {value, source}}` with `source` `direct` or `implied`, and `shadowed_implied` (the implied value) on a
+direct tag that hides an implied one, for example a direct `hs:unit` over the unit the point's `units` facet implies. It is
+built from the two sets with no further request; the other fields of the reply are unchanged, and with `implied=false` (or a
+client that cannot call the session handler) it holds the direct tags only and `effective_note` says so. Tag groups are not in
+it. Not read on a station here: the live check of a direct tag over an implied one.
 
 `n4_list_tag_dictionaries(dictionary?, max_items=200)` lists the dictionaries under
 `/Services/TagDictionaryService` (one BQL query: namespace, enabled, frozen, version, status) and

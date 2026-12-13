@@ -45,6 +45,9 @@ func (t *Tools) ReadTags(args *pyjson.Object) (*pyjson.Object, error) {
 		if err != nil {
 			return nil, err
 		}
+		if boolArg(args, "effective", false) {
+			addEffective(c)
+		}
 		comps = append(comps, c)
 	}
 	return obj("components", comps, "count", len(comps),
