@@ -28,6 +28,11 @@ func Update(root, debtPath string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return updateDebt(files, debtPath)
+}
+
+// updateDebt is Update over the measured files of a scope.
+func updateDebt(files map[string]int, debtPath string) (bool, error) {
 	data, err := os.ReadFile(debtPath)
 	if err != nil {
 		return false, fmt.Errorf("filesize: cannot read debt file: %w", err)

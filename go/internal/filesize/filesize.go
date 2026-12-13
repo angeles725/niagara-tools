@@ -48,21 +48,31 @@ var generatedLine = regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`)
 // Check measures every production Go file under root against the limits and the debt list at debtPath. A missing
 // debt file, an unreadable source file or a tree with no production file is an error, never a pass.
 func Check(root, debtPath string) (Result, error) {
-	var r Result
 	files, generated, err := scanProduction(root)
 	if err != nil {
-		return r, err
+		return Result{}, err
 	}
 	data, err := os.ReadFile(debtPath)
 	if err != nil {
-		return r, fmt.Errorf("filesize: cannot read debt file: %w", err)
+		return Result{}, fmt.Errorf("filesize: cannot read debt file: %w", err)
 	}
-	entries, bad, malformed := parseDebt(string(data))
-	r.Scanned, r.Generated, r.Entries, r.Over = len(files), generated, len(entries), countOver(files)
-	r.Violations = append(bad, judge(files, entries, malformed)...)
-	sort.Strings(r.Violations)
-	return r, nil
+	return judgeScope(goScope, files, generated, data), nil
 }
+
+// judgeScope is Check's result for the measured files of a scope against the text of its debt list.
+func judgeScope(sc scope, files map[string]int, generated int, data []byte) Result {
+	entries, bad, malformed := parseDebt(string(data), sc.debtFile)
+	r := Result{Scanned: len(files), Generated: generated, Entries: len(entries), Over: countOver(files)}
+	r.Violations = append(bad, judge(files, entries, malformed, sc)...)
+	sort.Strings(r.Violations)
+	return r
+}
+
+// scope is one debt list and what it measures: debtFile is the list's path from the repository root as the
+// messages print it, noun what an entry of it names.
+type scope struct{ debtFile, noun string }
+
+var goScope = scope{DebtFile, "production Go file"}
 
 // countOver is the number of files over SoftLimit, listed or not.
 func countOver(files map[string]int) int {
