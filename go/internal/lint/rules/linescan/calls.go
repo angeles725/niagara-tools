@@ -83,3 +83,25 @@ func StmtEnd(toks []javasrc.Token, k int) int {
 	}
 	return len(toks)
 }
+
+// ArgRanges are the token ranges [from, to) of the top-level arguments of the call whose ( is at open (none for an empty
+// list; the ranges of an unclosed call end at the last token).
+func ArgRanges(toks []javasrc.Token, open int) [][2]int {
+	end := CloseParen(toks, open)
+	var out [][2]int
+	depth, from := 0, open+1
+	for j := open + 1; j <= end && j < len(toks); j++ {
+		switch t := toks[j].Text; {
+		case t == "(" || t == "[" || t == "{":
+			depth++
+		case t == ")" && j == end && depth == 0 || t == "," && depth == 0:
+			if j > from {
+				out = append(out, [2]int{from, j})
+			}
+			from = j + 1
+		case t == ")" || t == "]" || t == "}":
+			depth--
+		}
+	}
+	return out
+}

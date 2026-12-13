@@ -22,21 +22,7 @@ func Schedules(toks []javasrc.Token) []Schedule {
 		if toks[k].Text != "Clock" || toks[k+1].Text != "." || !strings.HasPrefix(toks[k+2].Text, "schedule") || toks[k+3].Text != "(" {
 			continue
 		}
-		end, depth, from := CloseParen(toks, k+3), 0, k+4
-		s := Schedule{Method: toks[k+2].Text, At: k, Line: toks[k].Line}
-		for j := k + 4; j <= end && j < len(toks); j++ {
-			switch t := toks[j].Text; {
-			case t == "(" || t == "[" || t == "{":
-				depth++
-			case t == ")" && j == end && depth == 0 || t == "," && depth == 0:
-				if j > from {
-					s.Args = append(s.Args, [2]int{from, j})
-				}
-				from = j + 1
-			case t == ")" || t == "]" || t == "}":
-				depth--
-			}
-		}
+		s := Schedule{Method: toks[k+2].Text, At: k, Line: toks[k].Line, Args: ArgRanges(toks, k+3)}
 		out = append(out, s)
 	}
 	return out
