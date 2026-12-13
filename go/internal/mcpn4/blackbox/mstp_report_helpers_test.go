@@ -56,7 +56,11 @@ func mstpRig(t *testing.T, ports []mstpPort, devs []mstpDev) (*Rig, *boxstation.
 			if p.tokens != nil {
 				tok := st.Component(port, "Tokens", "bacnetUtil:Tokens", "")
 				for _, s := range p.tokens {
-					slot(tok, s[0], "baja:Double", s[1])
+					typ := "baja:Double"
+					if s[0] == "parseAllMetrics" {
+						typ = "baja:Boolean"
+					}
+					slot(tok, s[0], typ, s[1])
 				}
 			}
 		}

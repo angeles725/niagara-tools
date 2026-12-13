@@ -1889,6 +1889,43 @@ Not yet confirmed on a live station: the slot names and defaults of `BBacnetMstp
 slots, how a device address prints (`network:MAC` as hex octets is assumed, as in
 `n4_discover_devices`), and the device-to-trunk rule.
 
+#### Counters: `counters=true`, `window_s`
+
+A bad trunk is never a status in the station: nothing turns a damaged frame, a lost token or a silent
+neighbour into a fault or an alarm. The coprocessor counts about 70 things, and the station shows them
+only through a `Tokens` child of the port (#1283). With `counters=true` (default false; the reply is
+unchanged without it) each port gets `tokens`, read from that child by slot reads only: the tool never
+sets `parseAllMetrics` and never invokes `getStatistics` or `resetCounters`.
+
+- `received_tokens` (a rate, refreshed every Update Interval, default 30 s) and `generated_tokens` are
+  the two real slots. Every other counter is a hidden slot, named by its key in lower case without
+  spaces, that exists only after `parseAllMetrics` is true. With it false the reply carries the two
+  slots and the text "enable Parse All Metrics to see the rest (a write)", and the classification is
+  `not_measured`, never an "ok". With it true, `counters` lists the ones the station answered, by
+  name; a counter it did not answer is absent, never 0.
+- `window_s` above 0 reads the counters twice that many seconds apart: `rates` gives the change and
+  the change per second of each counter that moved. Each reading is one update interval old
+  (`lag_note`).
+- `classification` is a lead, labelled `inferred from the Tokens help page` (Niagara's own page of the
+  component, not code, and no threshold is sourced), with the counters it used in
+  `classification_counters`: `no_traffic_heard` (`solemaster` 1 with `rxbytestotal` flat over the window,
+  or `validframes` 0 without one: nothing is heard on the wire, which does not mean the trunk is
+  healthy), `noisy` (CRC, framing or overflow counters rising), `slow_device` (a `t_usage_85_plus` or
+  `t_usage_35_85ms` bucket growing), `ring_unstable` (`pollstation` or `nextstation` changing together
+  with `retrytokencnt`), `host_queue` (`apptxq_overflow`, `txmsgbufferfull` or `ioerrorgetavail`
+  rising), `nothing_rising` (every group read over a window and none rose: not a verdict of health) or
+  `not_measured` (no window, parseAllMetrics false, or a group with no counter read; the note names
+  it). `also` lists any other class that matched.
+- With `parseAllMetrics` on, `slot_differs_from_coprocessor` compares the slots `maxMaster`,
+  `maxInfoFrames` and `mstpAddress` with the dump values `maxmaster`, `maxinfoframes` and `macaddress`:
+  a difference is listed with a finding of the same name (a refused Max Master is logged once and never
+  retried, so the slot can differ from the running value), equal values report nothing, an absent dump
+  value is `not_measured`.
+- A port with no `Tokens` child gets `tokens_advice` (add one for a baseline) and nothing else.
+
+Not yet confirmed on a live station: no value of these counters has been read on a station (the lab has
+no coprocessor); the slot names are from the 4.14.0.162 sources, and the fixtures are built from them.
+
 ### Refrigeration fault rules over history
 
 `n4_refrigeration_faults(rules, period | start/end, max_rows=5000, limit=50)` runs the rules named

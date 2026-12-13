@@ -15,13 +15,17 @@ import (
 // MstpReport is n4_mstp_report.
 func (t *Tools) MstpReport(args *pyjson.Object) (*pyjson.Object, error) {
 	maxRows, timeout := intArg(args, "max_rows", bql.DefaultMaxRows), intArg(args, "timeout_s", 60)
+	counters, window := boolArg(args, "counters", false), intArg(args, "window_s", 0)
+	if window > 0 && !counters {
+		return nil, toolError("window_s needs counters=true: it is the wait between the two readings of the Tokens counters")
+	}
 	networks, err := t.mstpNetworks(args, maxRows, timeout)
 	if err != nil {
 		return nil, err
 	}
 	entries, ports, notes := []any{}, []*mstpPort{}, []string{}
 	for _, ord := range networks {
-		entry, found, more, err := t.mstpNetwork(ord, maxRows, timeout)
+		entry, found, more, err := t.mstpNetwork(ord, maxRows, timeout, counters, window)
 		if err != nil {
 			return nil, err
 		}
@@ -63,7 +67,7 @@ func (t *Tools) mstpNetworks(args *pyjson.Object, maxRows, timeout int) ([]strin
 
 // mstpNetwork reads the MS/TP ports of one BACnet network and the devices below it. A network with
 // no MS/TP port has an empty list; a read that fails is a note and an empty list, never an error.
-func (t *Tools) mstpNetwork(ord string, maxRows, timeout int) (*pyjson.Object, []*mstpPort, []string, error) {
+func (t *Tools) mstpNetwork(ord string, maxRows, timeout int, counters bool, window int) (*pyjson.Object, []*mstpPort, []string, error) {
 	entry := obj("network", strings.TrimPrefix(ord, "station:|"), "ports", []any{}, "unassigned", []any{}, "devices_not_mstp", 0)
 	ports, notes, err := t.mstpPorts(ord)
 	if err != nil {
@@ -80,6 +84,11 @@ func (t *Tools) mstpNetwork(ord string, maxRows, timeout int) (*pyjson.Object, [
 	list := make([]any, len(ports))
 	for i, p := range ports {
 		p.entry.Set("devices", p.deviceList())
+		if counters {
+			if err := t.addTokens(p, window); err != nil {
+				return nil, nil, nil, err
+			}
+		}
 		list[i] = p.entry
 	}
 	entry.Set("ports", list)
