@@ -1,0 +1,29 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-setter-action  @DIR@/src/com/x/BWaived.java:12  setter-action: action "setB", handler doSetB() is one slot assignment: a set of a value already stored changes nothing (no changed(), no link, no audit row), and a state sent as an action leaves nothing to save, link or show -- make it a property (OPERATOR, with facets), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BWaived.java:13  setter-action: action "setC", handler doSetC() is one slot assignment: a set of a value already stored changes nothing (no changed(), no link, no audit row), and a state sent as an action leaves nothing to save, link or show -- make it a property (OPERATOR, with facets), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BWaived.java:18  pulse-property: changed() sets b back to false with setB(false): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+-- stderr --
+-- src/com/x/BWaived.java --
+package com.x;
+
+@NiagaraType
+@NiagaraAction(name = "setA", parameterType = "BDouble")
+@NiagaraAction(name = "setB", parameterType = "BDouble")
+@NiagaraAction(name = "setC", parameterType = "BDouble")
+public class BWaived extends BComponent
+{
+  // setter-action-ok: an Fox client calls this one and a link must not drive it
+  public void doSetA(BDouble v) { setA(v.getDouble()); }
+  // setter-action-ok:
+  public void doSetB(BDouble v) { setB(v.getDouble()); }
+  public void doSetC(BDouble v) { setC(v.getDouble()); } // setter-action-ok: trails code
+  public void changed(Property p, Context cx)
+  {
+    // setter-action-ok: the property is a pulse read by one link only, kept for the legacy graphics
+    if (p == a) setA(false);
+    if (p == b) setB(false);
+  }
+}

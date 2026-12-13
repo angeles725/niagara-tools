@@ -249,6 +249,29 @@ actions); choose an **action** when a caller issues a direct command. A control 
 wants downstream reaction to "defrost started" should fire a topic, not expose an action callers
 must know to invoke. [ev: devguide `execution.txt`; corpus B538; code report-rt BReportSource newTopic()/fireOut()]
 
+## 5a · Property, action or topic — choose by meaning
+
+Setting a slot and invoking an action are two contracts, and the component model keeps them apart: a property is a
+storage location, an action is behavior invoked by a command or an event, a topic is the source of an event
+[CERT-doc] `niagara-help/devguide-clean/componentModel.txt:14,16,18`. Pick by what the thing means, not by what is quicker
+to draw in the wire sheet:
+
+- a **property** for what the station must remember or show (a setpoint, a mode), with `OPERATOR` and facets;
+- an **action** for a command (reset, start, acknowledge), with `CONFIRM_REQUIRED` where it applies (§ 3);
+- a **topic** for "it happened", fired with `fire(topic, event, cx)` (§ 5).
+
+| Wrong choice | What it costs |
+|---|---|
+| A command sent as a property | Lost when the value is already there: a set of a value equal to the stored one returns before the permission check, `changed()`, link propagation and the audit row (`ComplexSlotMap.java:637`). It is saved in the bog and audited as "Changed" with the old and the new value (`:814`). |
+| A state sent as an action | Nothing for a graphic, a link or a restart to read. Any number of links may invoke it (the one-link-per-slot check covers property targets only). It is audited as "Invoked" with its argument (`ComponentSlotMap.java:1366`). |
+| A boolean "command" property that code sets back to false | Two writes, two change events and two audit rows; it can be saved, or linked, as true. |
+
+`toolbelt/lint-setter-action.sh <src-root>` WARNs both patterns (advisory, `--strict` makes it exit 1): a visible action
+named `set` plus an upper-case letter (`setThreshold`) whose handler is one slot assignment, and, in
+`changed(Property p, ...)`, a branch for `p == X` that sets `X` back to false. `// setter-action-ok: <reason>` on the line
+above the handler, or the call, waives a row. `[ev: issue #1267]` `[ev: corpus B1477 §1477.2]`
+`[ev: code ComplexSlotMap.java:637]` `[ev: code ComponentSlotMap.java:1366]`
+
 ## 6 · Serving an action over the wire — surfaces differ
 
 The same logical "call a server method" maps to **different surfaces** with different RBAC and

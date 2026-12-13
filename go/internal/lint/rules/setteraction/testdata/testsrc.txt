@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/main/A.java --
+class A { void changed(Property p, Context cx) { if (p == go) setGo(true); } }
+-- src/srcTest/T.java --
+class T { void changed(Property p, Context cx) { if (p == go) setGo(false); } }

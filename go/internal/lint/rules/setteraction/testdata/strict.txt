@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-setter-action  @DIR@/src/A.java:1  pulse-property: changed() sets go back to false with setGo(false): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+-- stderr --
+-- src/A.java --
+class A { void changed(Property p, Context cx) { if (p == go) setGo(false); } }

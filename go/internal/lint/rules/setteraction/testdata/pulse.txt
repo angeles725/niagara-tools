@@ -1,0 +1,31 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-setter-action  @DIR@/src/com/x/BPulse.java:11  pulse-property: changed() sets go back to false with setGo(false): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BPulse.java:13  pulse-property: changed() sets clear back to false with set(clear, BBoolean.FALSE): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BPulse.java:14  pulse-property: changed() sets flush back to false with setBoolean(flush, false): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BPulse.java:18  pulse-property: changed() sets fire back to false with setFire(false): a command property treated as a pulse is two writes, two change events and two audit rows, and it can be saved or linked as true -- make it an action (CONFIRM_REQUIRED where it applies), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+-- stderr --
+-- src/com/x/BPulse.java --
+package com.x;
+
+public class BPulse extends BComponent
+{
+  public void changed(Property p, Context cx)
+  {
+    super.changed(p, cx);
+    if (p == go && getGo())
+    {
+      doIt();
+      setGo(false);
+    }
+    if (p.equals(clear)) set(clear, BBoolean.FALSE);
+    if (cx != null && p == flush) { setBoolean(flush, false, cx); }
+    if (p == other) { setDone(false); }
+    if (p == up) { setUp(true); }
+    if (p == dn) { setUp(false); }
+    if (p == fire) setFire(false);
+  }
+  public void other(Property p) { if (p == go) setGo(false); }
+}
