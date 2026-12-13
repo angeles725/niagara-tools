@@ -15,7 +15,6 @@ var notInReport = map[string]string{
 	"lint-subscribe-js":        "a WARN lint over module .js files for a baja.Subscriber never unsubscribed, run by hand on a -ux source root (G76)",
 	"lint-bql-unbounded":       "a WARN lint over bql: query literals in a source root, run by hand (types/queries.md §3, §6)",
 	"lint-action-handler":      "a FAIL gate on any Java source root (G1, B1), run by hand until a report-module member row is wanted",
-	"lint-async-blocking":      "a WARN-only advisory for ASYNC action handlers (G28), run by hand",
 	"lint-ux-version":          "a -ux cache-busting check that needs the group build file, run by hand",
 	"lint-niagara-rpc":         "a source lint run by hand on an RPC source root (types/security.md §2.7)",
 	"lint-confirm-required":    "a FAIL lint over @NiagaraAction names, run by hand until a module adopts it",

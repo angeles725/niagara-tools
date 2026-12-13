@@ -99,7 +99,10 @@ import (
 )
 
 // All returns every registered rule, in the order --all runs them (--all leaves out a RootRule).
-func All() []lint.Spec {
+func All() []lint.Spec { return append(base(), advisory()...) }
+
+// base is the first part of the registry; advisory.go holds the rest.
+func base() []lint.Spec {
 	return []lint.Spec{
 		nullcontext.Spec(),
 		timers.Spec(),

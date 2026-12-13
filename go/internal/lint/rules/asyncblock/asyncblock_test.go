@@ -13,4 +13,4 @@ import (
 // is never flagged (a post override beside a sleeping handler, a non-ASYNC action, an unrelated sleep, comments
 // and strings); overloads the do-method overload the introspector runs; strict, usage and empty-root the
 // argument contract.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 9) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 12) }

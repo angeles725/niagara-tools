@@ -99,6 +99,8 @@ F-ux  SKIP  lint-property-accessors  no src/
 F-ux  SKIP  lint-lifecycle-guard  no src/
 F-ux  SKIP  lint-intrinsic-lock  no src/
 F-ux  SKIP  lint-no-forced-gc  no src/
+F-ux  SKIP  lint-async-blocking  no src/
+F-ux  SKIP  lint-log-flood  no src/
 F-ux  SKIP  lint-unbounded-queue  no src/
 F-ux  SKIP  lint-trust-all-tls  no src/
 F-ux  SKIP  lint-alarm-recipient-swallow  no src/
@@ -130,7 +132,7 @@ F-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 6 artifacts · 52 PASS · 1 FAIL · 1 WARN · 71 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 6 artifacts · 52 PASS · 1 FAIL · 1 WARN · 73 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

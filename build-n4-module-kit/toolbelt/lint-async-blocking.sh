@@ -13,8 +13,18 @@
 #   - a post(Action...) override that runs the handler itself (`this::doX` or `-> doX(`), which skips the action
 #     pipeline: no links, no action event, no audit, no Context.
 # Only `flags = ... Flags.ASYNC` (or a static-imported ASYNC) is read, not a numeric flags value; a non-ASYNC action
-# is never judged. Source is read as the sibling lints read it (go/internal/javasrc, comments stripped, literals
-# one token). [ev: ledger.d/2026-10-23-r8-p1-slots.md G28] [ev: corpus B1238 §1238.3-§1238.5]
+# is never judged AS AN ASYNC ACTION. Source is read as the sibling lints read it (go/internal/javasrc, comments stripped,
+# literals one token). [ev: ledger.d/2026-10-23-r8-p1-slots.md G28] [ev: corpus B1238 §1238.3-§1238.5]
+#
+# The same blocking calls hold the engine thread, a Fox circuit thread or a driver thread when they run in a callback that
+# is not an ASYNC action, and one engine thread serves every timer of the station. WARN rows for the callbacks:
+#   - the body of changed(), started(), stopped(), atSteadyState() or onExecute() (any overload) of a class;
+#   - the do<Name> of an action that a Clock.schedule* call in the same class names (a timer tick), unless the class has a
+#     post(Action...) override or an ASYNC row already judges it.
+# Each row names the callback. A lambda body and an anonymous-class body inside a callback are not read: that is the
+# hand-off to a worker (pool.execute(() -> ...)), and a post() override that queues new Invocation(...) is the sanctioned
+# offload of an action. Calls in helper methods or other classes are not followed. The ASYNC rows are unchanged.
+# [ev: issue #1205] [ev: corpus B1474 §1474.7] [ev: corpus B1470 §1470.4] [ev: corpus B337 §337.3] [ev: corpus B338 §338.2]
 #
 # Implementation: rule package go/internal/lint/rules/asyncblock on the shared engine go/internal/lint
 # (go/README.md). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when
@@ -29,6 +39,8 @@
 # Mutation: AB2 -- ignoring a post override flags the sanctioned Invocation offload
 # Mutation: AB3 -- reading blocking calls from comment or string text flags a quoted sleep
 # Mutation: AB4 -- dropping the `this::doX` check in post() lets the direct run through
+# Mutation: AB6 -- reading only ASYNC handlers leaves a sleep in changed(), started() or a scheduled tick unjudged
+# Mutation: AB7 -- reading a lambda or anonymous-class body in a callback WARNs the hand-off to a worker
 # VCS-free by design.
 set -u
 # -h/--help prints this header (the comment lines above), never a code line.

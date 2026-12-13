@@ -1,0 +1,11 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-log-flood  @DIR@/src/A.java:2  changed() logs at INFO or above on every call (LOG.info) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+-- stderr --
+-- src/A.java --
+class A extends BComponent {
+  void changed(Property p) { LOG.info("x"); }
+}

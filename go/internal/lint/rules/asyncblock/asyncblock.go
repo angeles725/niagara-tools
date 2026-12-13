@@ -73,6 +73,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		for _, p := range posts {
 			out = append(out, directRows(toks, p)...)
 		}
+		out = append(out, callbackRows(toks, c, decls, len(posts) > 0)...)
 		if len(posts) > 0 {
 			continue
 		}

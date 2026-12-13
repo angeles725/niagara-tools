@@ -1,0 +1,51 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BWorker.java --
+package com.acme;
+import javax.baja.sys.*;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN)
+public class BWorker extends BComponent
+{
+  public void changed(Property p, Context cx)
+  {
+    pool.execute(() -> { Thread.sleep(250L); });
+    pool.submit(this::fetch);
+    pool.execute(new Runnable() { public void run() { Thread.sleep(1L); } });
+  }
+
+  public void started()
+  {
+    ticket = Clock.schedulePeriodically(this, BRelTime.make(1000L), tick, null);
+    count++;
+  }
+
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    pool.execute(new Invocation(this, action, arg, cx));
+    return null;
+  }
+
+  public void doTick() { Thread.sleep(5L); }
+
+  void fetch() { Thread.sleep(9L); }
+}
+-- src/com/acme/BPlain.java --
+package com.acme;
+
+public class BPlain extends BComponent
+{
+  void helper() { Thread.sleep(5L); }
+  public void doTock() { Thread.sleep(5L); }
+  public void stopped()
+  {
+    // Thread.sleep(1L);
+    String s = "Thread.sleep(1L); c.openConnection(); bql:select * x.get(1)";
+  }
+  public void changed(Property p) { map.get("x"); }
+}

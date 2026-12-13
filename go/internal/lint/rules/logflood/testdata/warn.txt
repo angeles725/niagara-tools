@@ -1,0 +1,38 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:8  changed() logs at INFO or above on every call (LOG.info) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:15  doTick() (a periodic tick) logs at INFO or above on every call (LOG.warning) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:16  doTick() (a periodic tick) logs at INFO or above on every call (LOG.log(Level.SEVERE)) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:17  doTick() (a periodic tick) logs at INFO or above on every call (getLogger().info) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:23  onMessage() (a per-message handler) logs at INFO or above on every call (log.log(Level.INFO)) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+WARN  lint-log-flood  @DIR@/src/com/acme/BLog.java:24  onMessage() (a per-message handler) logs at INFO or above on every call (log.info) with no state-change guard: log a state change, not every call, e.g. if (state != lastState) { ... } (types/observability.md § 1)
+-- stderr --
+-- src/com/acme/BLog.java --
+package com.acme;
+import java.util.logging.*;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN)
+public class BLog extends BComponent
+{
+  public void changed(Property p, Context cx) { if (p != null) LOG.info("changed " + p); }
+
+  void arm() { ticket = Clock.schedulePeriodically(this, BRelTime.make(1000L), tick, null); }
+
+  public void doTick()
+  {
+    int n = 0;
+    LOG.warning("tick");
+    LOG.log(Level.SEVERE, "bad");
+    getLogger().info("again");
+  }
+
+  void onMessage(Msg m)
+  {
+    n++;
+    log.log(Level.INFO, "rx");
+    log.info("rx " + m);
+  }
+}

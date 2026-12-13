@@ -46,6 +46,13 @@ default. Lowering it to `fine` while the history capacity is Unlimited can fill 
 trace.
 `[ev: corpus B1418 §1418.2 b]` `[ev: code com/tridium/history/log/BLogHistoryService.java:78]`
 
+**Log a state change, not every call.** A message at `INFO` or above in `changed()`, in a periodic tick or in a
+per-message driver handler repeats on every call, and the history keeps it (one message was 214 of 456 system-log
+lines on a station; a controller writes the log history to flash). Remember the last state and log when it
+differs (`if (state != lastState) { LOG.info(...); lastState = state; }`); `FINE` is below the kept level.
+`toolbelt/lint-log-flood.sh` WARNs the unguarded call. `[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K4]`
+`[ev: corpus B1295 §1295.1]`
+
 **Guard expensive strings** at `FINE`/`FINEST`:
 
 ```java
