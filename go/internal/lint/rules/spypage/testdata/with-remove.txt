@@ -1,0 +1,34 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BMyNetwork.java --
+package com.x;
+
+public class BMyNetwork extends BDeviceNetwork
+{
+  public void started() throws Exception
+  {
+    super.started();
+    Spy.ROOT.add("myMod", new MyModuleSpy(this));
+    Spy.ROOT.add(SPY_NAME, new MyModuleSpy(this));
+  }
+
+  public void stopped() throws Exception
+  {
+    Spy.ROOT.remove("myMod");
+    unregister();
+    super.stopped();
+  }
+
+  private void unregister() { Spy.ROOT.remove(SPY_NAME); }
+}
+-- src/com/x/BService.java --
+package com.x;
+
+public class BService extends BAbstractService
+{
+  public void serviceStarted() throws Exception { Spy.ROOT.add("svc", new SvcSpy()); }
+  public void serviceStopped() throws Exception { Spy.ROOT.remove("svc"); }
+}

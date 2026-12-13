@@ -1,0 +1,19 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BOk.java --
+package com.x;
+
+public class BOk extends BDevice
+{
+  public void spy(SpyWriter out) throws Exception
+  {
+    super.spy(out);
+    out.startProps();
+    out.prop("Queue", queue.size());
+    out.endProps();
+  }
+  public void doReset(Context cx) { setCount(0); }
+}

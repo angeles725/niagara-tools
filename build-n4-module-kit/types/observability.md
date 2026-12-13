@@ -190,6 +190,28 @@ An mcp-n4 read of a spy page runs the same `write` on the station, so a slow pag
 `build-n4-module-kit/fixtures` for `spy` finds nothing, 2026-12-12), so there is no template to copy: start from the
 component recipe above and keep to these five.
 
+### A spy page is removed when the component stops, and never changes state
+
+`SpyDir.add(name, child)` is a map put plus a list add, so a second add of the same name leaves a duplicate in the index
+list; `remove(name)` exists, and two platform owners call it `[ev: code baja javax/baja/spy/SpyDir.java:40-56]`
+`[ev: corpus B1484 §1484.2]`. A page registered in `started()` is therefore removed in `stopped()` (or
+`serviceStopped()`) with the same name: `Spy.ROOT.remove("myMod")`. The effect on a module that stops and starts, a
+duplicate index row and a page object that keeps its component alive, is `[INFER]`.
+
+A page shows state and does not change it. It is written on the web-server request thread for a super user, so a change
+made from it has no operator permission check and no audit record of the kind a component action has; that is a design
+reason, not a platform rule `[ev: corpus B1484 §1484.7]`. The platform's own pages that change state are a GET link with
+a token in 4.14.0.162 (`SpyWriter.addCsrfToken`, `verifyNameAndCsrfToken` and `getNameWithoutCsrfToken` are public
+statics, `SpyWriter.java:169`, `:174`, `:200`) and a POST button in 4.15.6.20, where `addCsrfToken` throws
+`UnsupportedOperationException("addCsrfToken deprecated")`; a module that calls the old helper fails when the page is
+written (`[INFER]`) `[ev: corpus B1484 §1484.6]` `[ev: corpus B1484 §1484.8]`. Make the change a component action.
+
+`toolbelt/lint-spy-page.sh <src-root>` WARNs three rows (advisory, `--strict` makes it exit 1): `spy-root-no-remove` (a
+`Spy.ROOT.add(name, ...)` with no `Spy.ROOT.remove(name)` in `stopped()` or `serviceStopped()`), `spy-csrf-helper` (a call
+of the three helpers) and `spy-mutation` (a `set...` call, `.invoke(`, `.post(`, `System.gc()` or a file writer inside
+`write(SpyWriter)` of a `Spy` or inside `spy(SpyWriter)`). `// spy-page-ok: <reason>` on the line above waives a row.
+The rows are judgement. `[ev: issue #1290]`
+
 **HogsPage:** `/spy/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager,
 `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path
 `sysManagers/engineManager/hogs` answered HTTP 200 with the table "Engine Hogs"; the old query-string form was not

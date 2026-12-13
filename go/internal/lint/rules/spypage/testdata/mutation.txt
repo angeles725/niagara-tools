@@ -1,0 +1,56 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:8  spy-mutation: setFoo( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:9  spy-mutation: setBar( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:10  spy-mutation: .invoke( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:11  spy-mutation: .post( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:12  spy-mutation: gc() inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:13  spy-mutation: gc() inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:14  spy-mutation: new FileWriter( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BComp.java:15  spy-mutation: Files.write( inside spy(SpyWriter) of BComp: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/MySpy.java:7  spy-mutation: setCount( inside write(SpyWriter) of MySpy: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/Other.java:6  spy-root-no-remove: Spy.ROOT.add("anon", ...) has no Spy.ROOT.remove("anon") in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/Other.java:6  spy-mutation: setCount( inside write(SpyWriter) of Spy: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+-- stderr --
+-- src/com/x/BComp.java --
+package com.x;
+
+public class BComp extends BComponent
+{
+  public void spy(SpyWriter out) throws Exception
+  {
+    super.spy(out);
+    setFoo(3);
+    other.setBar(4);
+    other.invoke(act, null, null);
+    queue.post(job);
+    System.gc();
+    Runtime.getRuntime().gc();
+    new FileWriter("x.txt");
+    Files.write(path, bytes);
+    out.w(getFoo());
+  }
+
+  public void refresh() { setFoo(1); System.gc(); }
+}
+-- src/com/x/MySpy.java --
+package com.x;
+
+public class MySpy extends Spy
+{
+  public void write(SpyWriter out) throws Exception
+  {
+    net.setCount(0);
+    out.prop("n", net.getCount());
+  }
+}
+-- src/com/x/Other.java --
+package com.x;
+
+public class Other
+{
+  public void write(OtherWriter out) { out.setFoo(1); }
+  void install() { Spy.ROOT.add("anon", new Spy() { public void write(SpyWriter out) { net.setCount(0); } }); }
+}

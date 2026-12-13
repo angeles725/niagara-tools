@@ -1,0 +1,22 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spy-page  @DIR@/src/com/x/MySpy.java:7  spy-csrf-helper: addCsrfToken( builds the 4.14 GET-link gate; in 4.15.6.20 addCsrfToken throws UnsupportedOperationException and the page fails when it is written (SpyWriter.java:169, :174, :200) -- a spy page shows state, and a change is a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/MySpy.java:8  spy-csrf-helper: verifyNameAndCsrfToken( builds the 4.14 GET-link gate; in 4.15.6.20 addCsrfToken throws UnsupportedOperationException and the page fails when it is written (SpyWriter.java:169, :174, :200) -- a spy page shows state, and a change is a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/MySpy.java:8  spy-csrf-helper: getNameWithoutCsrfToken( builds the 4.14 GET-link gate; in 4.15.6.20 addCsrfToken throws UnsupportedOperationException and the page fails when it is written (SpyWriter.java:169, :174, :200) -- a spy page shows state, and a change is a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+-- stderr --
+-- src/com/x/MySpy.java --
+package com.x;
+
+public class MySpy extends Spy
+{
+  public void write(SpyWriter out) throws Exception
+  {
+    String url = SpyWriter.addCsrfToken("gc?x=1");
+    if (verifyNameAndCsrfToken(req)) out.w(getNameWithoutCsrfToken(req));
+    // addCsrfToken in a comment
+    String s = "addCsrfToken(";
+  }
+  static String addCsrfToken(String s) { return s; }
+}

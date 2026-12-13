@@ -25,6 +25,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setteraction"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spypage"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/statusvalidity"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagrulecondition"
@@ -45,7 +46,7 @@ import (
 // #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a
 // history id built from a name) and #1306 (a module file named or placed where the online backup leaves it out) and
 // #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false) and #1249 (an output
-// image that starts at zero and is sent whole).
+// image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -77,5 +78,6 @@ func advisory() []lint.Spec {
 		failedreaddefault.Spec(),
 		setteraction.Spec(),
 		outputimagedefault.Spec(),
+		spypage.Spec(),
 	}
 }

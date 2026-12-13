@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/main/A.java --
+class A extends BComponent { }
+-- src/srcTest/T.java --
+class T extends BComponent { void started() { Spy.ROOT.add("a", p); } }

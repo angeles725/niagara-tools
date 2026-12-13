@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spy-page  @DIR@/src/com/x/BMyNetwork.java:9  spy-root-no-remove: Spy.ROOT.add("myMod", ...) has no Spy.ROOT.remove("myMod") in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BMyNetwork.java:10  spy-root-no-remove: Spy.ROOT.add(SPY_NAME, ...) has no Spy.ROOT.remove(SPY_NAME) in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+-- stderr --
+-- src/com/x/BMyNetwork.java --
+package com.x;
+
+public class BMyNetwork extends BDeviceNetwork
+{
+  @Override
+  public void started() throws Exception
+  {
+    super.started();
+    Spy.ROOT.add("myMod", new MyModuleSpy(this));
+    Spy.ROOT.add(SPY_NAME, new MyModuleSpy(this));
+    Spy.ROOT.add("other", new MyModuleSpy(this));
+  }
+
+  @Override
+  public void stopped() throws Exception
+  {
+    Spy.ROOT.remove("other");
+    super.stopped();
+  }
+}

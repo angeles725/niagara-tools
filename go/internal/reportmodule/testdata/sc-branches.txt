@@ -58,6 +58,7 @@ A-dup  SKIP  lint-tags-hot-path  no src/
 A-dup  SKIP  lint-failed-read-default  no src/
 A-dup  SKIP  lint-setter-action  no src/
 A-dup  SKIP  lint-output-image-default  no src/
+A-dup  SKIP  lint-spy-page  no src/
 A-dup  SKIP  lint-history-null-context  no src/
 A-dup  SKIP  lint-auditor-tamper  no src/
 A-dup  SKIP  lint-service-types  no src/
@@ -124,6 +125,7 @@ A-env  SKIP  lint-tags-hot-path  no src/
 A-env  SKIP  lint-failed-read-default  no src/
 A-env  SKIP  lint-setter-action  no src/
 A-env  SKIP  lint-output-image-default  no src/
+A-env  SKIP  lint-spy-page  no src/
 A-env  SKIP  lint-history-null-context  no src/
 A-env  SKIP  lint-auditor-tamper  no src/
 A-env  SKIP  lint-service-types  no src/
@@ -192,6 +194,7 @@ A-facade  SKIP  lint-tags-hot-path  no src/
 A-facade  SKIP  lint-failed-read-default  no src/
 A-facade  SKIP  lint-setter-action  no src/
 A-facade  SKIP  lint-output-image-default  no src/
+A-facade  SKIP  lint-spy-page  no src/
 A-facade  SKIP  lint-history-null-context  no src/
 A-facade  SKIP  lint-auditor-tamper  no src/
 A-facade  SKIP  lint-service-types  no src/
@@ -259,6 +262,7 @@ A-full  SKIP  lint-tags-hot-path  no src/
 A-full  SKIP  lint-failed-read-default  no src/
 A-full  SKIP  lint-setter-action  no src/
 A-full  SKIP  lint-output-image-default  no src/
+A-full  SKIP  lint-spy-page  no src/
 A-full  SKIP  lint-history-null-context  no src/
 A-full  SKIP  lint-auditor-tamper  no src/
 A-full  SKIP  lint-service-types  no src/
@@ -326,6 +330,7 @@ A-na  SKIP  lint-tags-hot-path  no src/
 A-na  SKIP  lint-failed-read-default  no src/
 A-na  SKIP  lint-setter-action  no src/
 A-na  SKIP  lint-output-image-default  no src/
+A-na  SKIP  lint-spy-page  no src/
 A-na  SKIP  lint-history-null-context  no src/
 A-na  SKIP  lint-auditor-tamper  no src/
 A-na  SKIP  lint-service-types  no src/
@@ -391,6 +396,7 @@ A-onlyxml  SKIP  lint-tags-hot-path  no src/
 A-onlyxml  SKIP  lint-failed-read-default  no src/
 A-onlyxml  SKIP  lint-setter-action  no src/
 A-onlyxml  SKIP  lint-output-image-default  no src/
+A-onlyxml  SKIP  lint-spy-page  no src/
 A-onlyxml  SKIP  lint-history-null-context  no src/
 A-onlyxml  SKIP  lint-auditor-tamper  no src/
 A-onlyxml  SKIP  lint-service-types  no src/
@@ -458,6 +464,7 @@ A-part  SKIP  lint-tags-hot-path  no src/
 A-part  SKIP  lint-failed-read-default  no src/
 A-part  SKIP  lint-setter-action  no src/
 A-part  SKIP  lint-output-image-default  no src/
+A-part  SKIP  lint-spy-page  no src/
 A-part  SKIP  lint-history-null-context  no src/
 A-part  SKIP  lint-auditor-tamper  no src/
 A-part  SKIP  lint-service-types  no src/
@@ -525,6 +532,7 @@ A-partnomiss  SKIP  lint-tags-hot-path  no src/
 A-partnomiss  SKIP  lint-failed-read-default  no src/
 A-partnomiss  SKIP  lint-setter-action  no src/
 A-partnomiss  SKIP  lint-output-image-default  no src/
+A-partnomiss  SKIP  lint-spy-page  no src/
 A-partnomiss  SKIP  lint-history-null-context  no src/
 A-partnomiss  SKIP  lint-auditor-tamper  no src/
 A-partnomiss  SKIP  lint-service-types  no src/
@@ -549,7 +557,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 515 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 523 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
