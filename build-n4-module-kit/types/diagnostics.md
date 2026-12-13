@@ -203,3 +203,27 @@ own guard (Spyder classes at `organized/honeywellSpyderTool/honeywellSpyderTool/
 The Spyder classes were read in 4.14.0.162 only: there is no Spyder module in the 4.15.6.20 install, so the check is
 not verified there (block 1489, gap B1489-G4) `[ev: corpus B1489 §1489.3.1]`. No lint checks rules 1, 3 and 4 yet;
 rule 2 is `lint-no-forced-gc`. `ORCHESTRATION.md` § 3.b item 14 asks the four at design time.
+
+## 7 · Comparing a class between two installs and recording a query `[ev: issue #1329]`
+
+A probe that compares a class or a member between two Niagara installs (a deprecated-API table, an API inventory for an
+upgrade review) and a probe that records a query for later reading both fail the same quiet ways when written by hand.
+Never trust an `IDENTICAL` from a script without the controls below: a table or a lint built on an "identical" that
+nobody can trust inherits the mistake.
+
+- `toolbelt/javap-diff.sh [--show] [--min-lines N] ROOT414 ROOT415 MODULE-JAR-GLOB CLASS [METHOD-REGEX]` prints
+  `IDENTICAL`, `DIFFERENT`, `MISSING-414`, `MISSING-415` or `MISSING-BOTH` on its first line (exit 0, 1, 2) and stops with
+  exit 3, a named cause and no verdict on a root that is not a directory, a glob that matches several jars, a `javap`
+  failure that is not "class not found", output under 10 lines or a method regex that matches nothing on either side.
+  The hand-written loop prints "identical" in each of those cases: it compares the error text of a class missing in both
+  jars, an empty match against an empty match, two copies of one `javap` failure.
+- `IDENTICAL` proves the same members with the same signatures and the same instruction sequence, operands, branch and
+  switch targets and exception ranges (constant-pool indexes are ignored). It does not prove byte-identical class files,
+  annotations, stack maps, line tables or anything outside the compared members, and `DIFFERENT` is no behavioural change
+  until the `--show` diff is read.
+- `toolbelt/q.sh [-C DIR] [-o LOG | -O LOG] [-e] LABEL COMMAND` runs one query under `pipefail`, records stdout and
+  stderr in labelled sections with their line counts, never truncates, and records the real exit code: a `grep ... | head`
+  that found nothing records 1, not the 0 of `head`. It exits 0 once the record exists (`-e` passes the command's exit);
+  `-O` truncates the log first so a re-run does not append a second copy.
+- `tests/probe-helpers.bats` runs each failure mode against the naive loop (which it fools) and against the helper (which
+  it does not). Compiled output only: a source-level comparison needs the decompiled text and is another tool.

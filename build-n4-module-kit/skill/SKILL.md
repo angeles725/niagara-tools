@@ -284,7 +284,10 @@ strict happens only on request, in the order of `$KIT/types/structure.md` § Leg
    the one `--max-master` is refused, and `--max-masters` judges it against the masters below it, vendor text and an
    inference; `types/driver-authoring.md` §11.2) [ev: retro mstp-plan Δ1] [ev: issue #1292]. The trunk sheet of §11.2
    is filled in with `toolbelt/mstp-rotation.sh` for the derived rotation figures (every line "derived, not measured")
-   [ev: issue #1293].
+   [ev: issue #1293]. Probes that compare a class between two installs or record a query: `toolbelt/javap-diff.sh`
+   (`IDENTICAL`, `DIFFERENT`, `MISSING-*`, exit 0, 1, 2; exit 3 and no verdict on any failure) and `toolbelt/q.sh` (one
+   query recorded with its real exit code, nothing truncated); never trust an `IDENTICAL` from a script without those
+   controls (`types/diagnostics.md` § 7) [ev: issue #1329].
 5a. Deploy with `niagara-tools/scripts/ng-deploy.sh` from the gradle root (`BUILD-LOOP.md` § 6; `--help` lists options,
 env variables and exit codes). `NIAGARA_HOME` must be a mirror, as for `build.sh`: a real installation is exit 10 before
 gradle runs unless `--install-into-home`, because gradle's `:jar` step replaces the jars of its `modules/` before any
