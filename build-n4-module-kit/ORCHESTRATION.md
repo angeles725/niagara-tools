@@ -114,6 +114,11 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
     default 0 records every change). The reviewer reads the arithmetic; `bog-audit.sh` CHECK21 lists a numeric COV
     history at tolerance 0 and, with `--controller`, an unlimited capacity in a saved station file. `types/platform.md`
     has the formula and the vendor limit. `[ev: corpus B1463 §1463.3]` `[ev: corpus B1474 §1474.7]` `[ev: issue #1211]`
+18. For a driver: answer the six lines of the poll budget in `types/driver-authoring.md` § 6 (time per poll and items per
+    bucket with the busy fraction, `(retries + 1) x timeout` against the fastest rate, down after N unanswered requests,
+    no longer timeout to hide a slow device, packing, message counters as slots). A poll scheduler that cannot keep up
+    sets no status, fault or alarm, so nothing flags an overloaded driver. No lint checks this yet.
+    `[ev: corpus B1480 §1480.7]` `[ev: issue #1247]`
 `[ev: retro panccadia-commissioning-lessons Δ7]`
 
 ### 3.c Writer prompt template — fixed clauses

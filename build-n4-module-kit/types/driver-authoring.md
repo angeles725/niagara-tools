@@ -443,6 +443,10 @@ Cov Increment). `[ev: corpus B1420 §1420.7]` `[ev: retro course-coverage Δ2]` 
 extensions on the SOURCE point, not on the proxy. `[ev: corpus B1337 §1337.1 rows 5-7]` `[ev: corpus B1418 §1418.4]`
 `[ev: corpus B1419 §1419.4 row e]` [ev: retro devguide415-r2-drivers-protocols Δ8]
 
+**Poll budget.** The 75 % line above is arithmetic to do for your own driver: § 6 "Poll budget" lists the six lines to
+write down (time per poll and items per bucket, `(retries + 1) x timeout`, down after N unanswered requests, no longer
+timeout to hide a slow device, packing, counters). `[ev: issue #1247]`
+
 ---
 
 ## 5 · Health — `doPing` and fault reporting
@@ -664,6 +668,39 @@ cadence starts. [ev: corpus B872 §872.1]
 One poll thread per network, named `"Poll:<networkName>"`. `pollEnabled` is a property of the network's POLL
 SERVICE (`BAbstractPollService.java:62`, default true) and gates the entire loop. [ev: corpus B872 §872.1;
 corpus B810 §810.3] (B810 is cited in `logic-authoring.md §Authoring a driver`) `[ev: corpus B1337 §1337.2 C1]` [ev: retro devguide415-r2-drivers-protocols Δ8]
+
+### Poll budget — six lines to write down before a driver ships `[ev: issue #1247]`
+
+A poll scheduler that cannot keep up sets no status, no fault and no alarm: it only stretches the cycle. There is one
+poll thread per network, a late cycle stretches and nothing is skipped or queued, and the scheduler has no status,
+fault or alarm term, so an overloaded custom driver looks healthy `[ev: code BPollScheduler.java:826-866]` `[ev:
+corpus B1480 §1480.2]`. The arithmetic below is inferred from the certified loop and the defaults and was not run
+(gaps B1480-G1, G5); the numbers to put in it come from the driver's own `averagePoll`, never from a manual.
+
+1. **Time per poll and items per bucket.** State the time per poll and the item count per bucket the driver is
+   designed for, and compute `busy = sum(items x time per poll / rate)` over the three buckets; keep it at or under
+   0.75 with only the permanently subscribed points running (linked points, history and alarm extensions). One bucket
+   alone holds `rate / time per poll` items. `[ev: corpus B1480 §1480.7]`
+2. **`(retries + 1) x timeout`.** Each of `retryCount + 1` tries waits a full timeout `[ev: code basicDriver-rt
+   com/tridium/basicdriver/comm/Comm.java:157-162]`, so one unanswered request costs 2 s on a serial trunk and 4 s on
+   TCP at the Modbus defaults, and the one poll thread waits, so all three buckets of that network stop. Keep the
+   product below the fastest rate the driver ships, or say why not. `[ev: corpus B1480 §1480.5]`
+3. **Down after N unanswered requests of any kind.** Count a poll, a ping and a write alike, mark the device down
+   after N in a row and stop polling it (the stock Modbus network does, default 2, so the third failure; a point of a
+   down device is not read). A device that answers one request in three never goes down and adds to every cycle. `[ev:
+   corpus B1480 §1480.5]`
+4. **Never lengthen a timeout to hide a slow device.** A longer timeout lengthens every cycle the device is in; fix
+   the cause or move the device to a slower bucket. `[ev: corpus B1480 §1480.5]`
+5. **Packing.** If the driver packs several points per request, shrink the packing only on a "too big" answer, never
+   on a timeout, and re-pack when the device is back: the BACnet poll list doubles its size estimate on a failure and
+   returns to the start value only when polling starts, so a device that times out now and then ends with many small
+   requests `[INFER]`. `[ev: corpus B1480 §1480.4]`
+6. **Counters.** Keep the messages sent and timed out as slots a BQL query can read, not on a spy page only (the stock
+   Modbus driver keeps them on a spy page, where no query reads them): the driver scaffold's network type has the
+   read-only transient slots `messagesSent`, `messagesTimedOut` and `lastTimeoutDevice`, plain increments in `send()`.
+   `[ev: code basicDriver-rt com/tridium/basicdriver/BBasicNetwork.java:297-312]` `[ev: corpus B1480 §1480.3]`
+
+The design-shard checklist of a driver points here (`ORCHESTRATION.md` § 3.b item 18).
 
 ---
 

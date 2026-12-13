@@ -15,6 +15,8 @@ import javax.baja.naming.BOrd;
 import javax.baja.nre.annotations.NiagaraType;
 import javax.baja.sys.BDouble;
 import javax.baja.sys.BasicContext;
+import javax.baja.sys.Flags;
+import javax.baja.sys.Property;
 import javax.baja.sys.Subscriber;
 import javax.baja.sys.Sys;
 import javax.baja.sys.Type;
@@ -195,6 +197,8 @@ public class BMinimalDriverLoopbackTest
     TestHelper.assertWillBeTrue(() -> readPoint.getStatus().isOk(), WAIT_MS, "readPoint should start ok");
 
     int mark = mock.receivedCount();
+    int sentBefore = network.getMessagesSent();
+    int timedOutBefore = network.getMessagesTimedOut();
     mock.setAnswering(false);
     TestHelper.assertWillBeTrue(() -> readPoint.getStatus().isFault() || readPoint.getStatus().isDown(), WAIT_MS,
       () -> "a timed-out poll should fault the point: " + readPoint.getStatus());
@@ -203,10 +207,25 @@ public class BMinimalDriverLoopbackTest
     TestHelper.assertWillBeTrue(device::isDown, WAIT_MS,
       () -> "the unanswered re-ping should mark the device down: " + device.getStatus());
 
+    // The counters are slots, so a BQL query reads what a spy page would show (issue #1247).
+    Assert.assertTrue(network.getMessagesSent() > sentBefore, "messagesSent counts the requests sent");
+    Assert.assertTrue(network.getMessagesTimedOut() > timedOutBefore, "messagesTimedOut counts the unanswered request");
+    Assert.assertTrue(network.getLastTimeoutDevice().contains("127.0.0.1"), "lastTimeoutDevice names the peer: " + network.getLastTimeoutDevice());
+
     mock.setAnswering(true);
     device.ping();
     TestHelper.assertWillBeTrue(() -> !device.isDown() && readPoint.getStatus().isOk(), WAIT_MS,
       () -> "device and point should recover: " + device.getStatus() + " / " + readPoint.getStatus());
+  }
+
+  /** The three counters are READONLY and TRANSIENT: nobody writes them over a link and none is saved with the station. */
+  @Test(priority = 4)
+  public void messageCountersAreReadOnlyAndTransient()
+  {
+    int expected = Flags.READONLY | Flags.TRANSIENT;
+    for (Property p : new Property[] { BMinimalDriverNetwork.messagesSent, BMinimalDriverNetwork.messagesTimedOut,
+      BMinimalDriverNetwork.lastTimeoutDevice })
+      Assert.assertEquals(network.getFlags(p) & expected, expected, p.getName() + " must be READONLY | TRANSIENT");
   }
 
   private static boolean pingAfterRead(List<Integer> commands)

@@ -19,6 +19,7 @@ import javax.baja.sys.Type;
 
 import com.tridium.ndriver.BNNetwork;
 import com.tridium.ndriver.comm.NComm;
+import com.tridium.ndriver.comm.NCommTimeoutException;
 import com.tridium.ndriver.comm.NMessage;
 import com.tridium.ndriver.datatypes.BIpAddress;
 import com.tridium.ndriver.discover.BINDiscoveryHost;
@@ -35,7 +36,9 @@ import com.angeles.MinimalDriver.model.MinimalDriverCodec.Frame;
  * device discovery. [ev: kit types/driver-authoring.md § 1.6-§ 1.11]
  *
  * <p>All device I/O goes through {@link #send}, which blocks for the matched response; call it only
- * from the network's worker, the poll thread or a discovery job, never the engine thread (§ 1.7).</p>
+ * from the network's worker, the poll thread or a discovery job, never the engine thread (§ 1.7). It also keeps
+ * the read-only transient counters {@code messagesSent}, {@code messagesTimedOut} and {@code lastTimeoutDevice}
+ * (§ 6, poll budget), so a BQL query reads them.</p>
  */
 @NiagaraType
 @NiagaraProperty(
@@ -53,6 +56,24 @@ import com.angeles.MinimalDriver.model.MinimalDriverCodec.Frame;
   type = "BNDiscoveryPreferences",
   defaultValue = "new BMinimalDriverDeviceDiscoveryPreferences()",
   flags = Flags.HIDDEN
+)
+@NiagaraProperty(
+  name = "messagesSent",
+  type = "int",
+  defaultValue = "0",
+  flags = Flags.READONLY | Flags.TRANSIENT
+)
+@NiagaraProperty(
+  name = "messagesTimedOut",
+  type = "int",
+  defaultValue = "0",
+  flags = Flags.READONLY | Flags.TRANSIENT
+)
+@NiagaraProperty(
+  name = "lastTimeoutDevice",
+  type = "String",
+  defaultValue = "",
+  flags = Flags.READONLY | Flags.TRANSIENT
 )
 @NiagaraAction(
   name = "submitDiscoveryJob",
@@ -118,7 +139,19 @@ public class BMinimalDriverNetwork
     throws Exception
   {
     Frame req = MinimalDriverCodec.request(MinimalDriverCodec.nextSeq(seq.getAndIncrement()), cmd, register, value);
-    NMessage resp = comm().sendRequest(new MinimalDriverRequest(to, req));
+    // Counters for a BQL query (issue #1247): plain increments on the calling thread, no log line and no persisted write (the slots are TRANSIENT).
+    setMessagesSent(getMessagesSent() + 1);
+    NMessage resp;
+    try
+    {
+      resp = comm().sendRequest(new MinimalDriverRequest(to, req));
+    }
+    catch (NCommTimeoutException e)
+    {
+      setMessagesTimedOut(getMessagesTimedOut() + 1);
+      setLastTimeoutDevice(String.valueOf(to));
+      throw e;
+    }
     if (!(resp instanceof MinimalDriverResponse))
       throw new IllegalStateException("comm stopped before " + to + " answered");
     return ((MinimalDriverResponse)resp).getFrame();
