@@ -1084,6 +1084,19 @@ A writable point (`control:...Writable`) whose proxy extension is a real one (no
 `terminal_by_design` with their `reason` instead of `dangling` (the field is present only when
 there is one; the commissioning report skips them too; retro 2026-11-15 row 14).
 
+A slot that two or more of the listed links write (a fan-in slot) marks each of its links in
+`n4_list_links` with three keys: `incoming` (how many), `fan_in_flag` and a `note`; a slot with
+one link has none of them, and a target with two links on two different slots is not marked.
+`fan_in_flag` is read the way `n4_set_flags` reads flags: the slot's own flags when the load lists
+them, else the flags the type declares (one registry call for the whole listing, none when no slot
+is shared or every shared slot lists its flags). `true`: the slot holds the value of the last
+source that changed, and after a station restart the pre-stop value is not restored; on one lab
+bench (4.14.0.162, one restart, `[CERT-live]`) the slot read the source last in tree order, not the
+one that wrote last before the stop. The mechanism (each point's output recomputed in tree order at
+boot) is `[INFER]` and one bench: do not use it to predict which source wins. `false`: the
+station refuses a second link on such a slot through a checked link, so these links were made in
+code. `null`: the flag could not be read, and the note says why.
+
 ### Registering the server per harness
 
 The server entry is the same `mcpServers` object in every harness; only the file and the tool names
