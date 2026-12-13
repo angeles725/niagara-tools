@@ -93,6 +93,8 @@ var perArtifact = []member{
 	{script: "lint-setter-action", f: warnOnly},
 	// issue #1249: an output image initialised to a constant and sent whole from a timer or a thread with no written mark; advisory WARN rows, no verdict row.
 	{script: "lint-output-image-default", f: warnOnly},
+	// issue #1290: a spy page added and never removed, the 4.14 CSRF helpers, a state change inside a spy method; advisory WARN rows, no verdict row.
+	{script: "lint-spy-page", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.

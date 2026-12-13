@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-spy-page  @DIR@/src/A.java:1  spy-root-no-remove: Spy.ROOT.add("a", ...) has no Spy.ROOT.remove("a") in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+-- stderr --
+-- src/A.java --
+class A extends BComponent { void started() { Spy.ROOT.add("a", p); } }

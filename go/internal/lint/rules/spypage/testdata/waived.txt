@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-spy-page  @DIR@/src/com/x/BW.java:10  spy-root-no-remove: Spy.ROOT.add("b", ...) has no Spy.ROOT.remove("b") in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BW.java:11  spy-root-no-remove: Spy.ROOT.add("c", ...) has no Spy.ROOT.remove("c") in stopped() or serviceStopped(): SpyDir.add appends the name to the index list each time, so a component that stops and starts leaves a duplicate row and a page object that outlives it (SpyDir.java:40-56) -- remove the page in stopped(), or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+WARN  lint-spy-page  @DIR@/src/com/x/BW.java:17  spy-mutation: setMisses( inside spy(SpyWriter) of BW: a spy page never changes state; it is written on the Jetty request thread for a super user, with no operator permission check and no audit record of a component action -- show the state here and make the change a component action, or put "// spy-page-ok: <reason>" on the line above (types/observability.md § 2)
+-- stderr --
+-- src/com/x/BW.java --
+package com.x;
+
+public class BW extends BComponent
+{
+  public void started() throws Exception
+  {
+    // spy-page-ok: the page lives for the whole VM and the component is a singleton service
+    Spy.ROOT.add("a", new ASpy());
+    // spy-page-ok:
+    Spy.ROOT.add("b", new BSpy());
+    Spy.ROOT.add("c", new CSpy()); // spy-page-ok: trails code
+  }
+  public void spy(SpyWriter out) throws Exception
+  {
+    // spy-page-ok: the counter is a read-only statistic that the page resets on purpose
+    setHits(0);
+    setMisses(0);
+  }
+}
