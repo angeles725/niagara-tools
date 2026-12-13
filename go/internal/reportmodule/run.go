@@ -32,11 +32,6 @@ func (x runner) bound() int {
 	return maxOutput
 }
 
-// member runs <tb>/<script>.sh with args, like the shell's `out=$("$TOOLBELT/<script>.sh" args 2>&1)`.
-func (x runner) member(script string, args ...string) (string, int, bool) {
-	return x.run("", x.tb+"/"+script+".sh", args...)
-}
-
 // run executes path in dir ("" the cwd) and returns its stdout and stderr interleaved, like "$(cmd 2>&1)" (NUL
 // bytes and trailing newlines dropped), and its exit status: 127 not found, 126 not executable or not an
 // executable format, 128+n killed by signal n. Bash's own "No such file or directory" / "Permission denied"
