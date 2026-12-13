@@ -1,0 +1,54 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Const.java --
+class Const extends BSimpleJob {
+  static final int MAX_RESULTS = 500;
+  public void run(Context cx) { for (Row r : rows) { add(r.name(), r.toComponent()); } }
+}
+-- src/Slot.java --
+class Slot extends BJob {
+  public static final Property maxResults = newProperty(0, 500, null);
+  public void run(Context cx) { while (it.hasNext()) { if (n >= getMaxResults()) break; add(name(), v); } }
+}
+-- src/Count.java --
+class Count extends BSimpleJob {
+  public void run(Context cx) {
+    int n = 0;
+    for (Row r : rows) {
+      if (n >= 200) break;
+      add(r.name(), r.toComponent());
+      n++;
+    }
+  }
+}
+-- src/Fixed.java --
+class Fixed extends BSimpleJob {
+  static final String[] NAMES = { "a", "b" };
+  public void run(Context cx) {
+    for (int i = 0; i < 4; i++) { add("c" + i, v); }
+    for (String s : NAMES) { add(s, v); }
+    add("one", v);
+  }
+}
+-- src/Other.java --
+class Other extends BSimpleJob {
+  public void run(Context cx) {
+    List<String> seen = new ArrayList<>();
+    for (Row r : rows) { seen.add(r.name()); out.add(r.name(), r.value()); other.add(a, b, c); list.add(r); }
+  }
+}
+-- src/NotAJob.java --
+class NotAJob extends BComponent { void f() { for (Row r : rows) { add(r.name(), r.toComponent()); } } }
+-- src/Waived.java --
+class Waived extends BSimpleJob {
+  public void run(Context cx) {
+    for (Row r : rows) {
+      // job-cap-ok: the page size of the query, at most 100 rows
+      add(r.name(), r.toComponent());
+    }
+  }
+}
