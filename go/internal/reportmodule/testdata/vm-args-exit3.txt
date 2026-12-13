@@ -56,6 +56,7 @@ A-rt  SKIP  lint-backup-excluded-names  no src/
 A-rt  SKIP  lint-tag-rule-condition  no src/
 A-rt  SKIP  lint-tags-hot-path  no src/
 A-rt  SKIP  lint-failed-read-default  no src/
+A-rt  SKIP  lint-setter-action  no src/
 A-rt  SKIP  lint-history-null-context  no src/
 A-rt  SKIP  lint-auditor-tamper  no src/
 A-rt  SKIP  lint-deprecated-api  no src/
@@ -124,6 +125,7 @@ B-rt  SKIP  lint-backup-excluded-names  no src/
 B-rt  SKIP  lint-tag-rule-condition  no src/
 B-rt  SKIP  lint-tags-hot-path  no src/
 B-rt  SKIP  lint-failed-read-default  no src/
+B-rt  SKIP  lint-setter-action  no src/
 B-rt  SKIP  lint-history-null-context  no src/
 B-rt  SKIP  lint-auditor-tamper  no src/
 B-rt  SKIP  lint-deprecated-api  no src/
@@ -192,6 +194,7 @@ C-rt  SKIP  lint-backup-excluded-names  no src/
 C-rt  SKIP  lint-tag-rule-condition  no src/
 C-rt  SKIP  lint-tags-hot-path  no src/
 C-rt  SKIP  lint-failed-read-default  no src/
+C-rt  SKIP  lint-setter-action  no src/
 C-rt  SKIP  lint-history-null-context  no src/
 C-rt  SKIP  lint-auditor-tamper  no src/
 C-rt  SKIP  lint-deprecated-api  no src/
@@ -260,6 +263,7 @@ D-rt  SKIP  lint-backup-excluded-names  no src/
 D-rt  SKIP  lint-tag-rule-condition  no src/
 D-rt  SKIP  lint-tags-hot-path  no src/
 D-rt  SKIP  lint-failed-read-default  no src/
+D-rt  SKIP  lint-setter-action  no src/
 D-rt  SKIP  lint-history-null-context  no src/
 D-rt  SKIP  lint-auditor-tamper  no src/
 D-rt  SKIP  lint-deprecated-api  no src/
@@ -289,7 +293,7 @@ D-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 270 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 4 artifacts · 12 PASS · 0 FAIL · 0 WARN · 274 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

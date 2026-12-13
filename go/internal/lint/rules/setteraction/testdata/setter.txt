@@ -1,0 +1,30 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-setter-action  @DIR@/src/com/x/BSetter.java:9  setter-action: action "setThreshold", handler doSetThreshold() is one slot assignment: a set of a value already stored changes nothing (no changed(), no link, no audit row), and a state sent as an action leaves nothing to save, link or show -- make it a property (OPERATOR, with facets), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BSetter.java:13  setter-action: action "setMode", handler doSetMode() is one slot assignment: a set of a value already stored changes nothing (no changed(), no link, no audit row), and a state sent as an action leaves nothing to save, link or show -- make it a property (OPERATOR, with facets), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+WARN  lint-setter-action  @DIR@/src/com/x/BSetter.java:17  setter-action: action "setPoint", handler doSetPoint() is one slot assignment: a set of a value already stored changes nothing (no changed(), no link, no audit row), and a state sent as an action leaves nothing to save, link or show -- make it a property (OPERATOR, with facets), or put "// setter-action-ok: <reason>" on the line above (types/actions.md § Property, action or topic)
+-- stderr --
+-- src/com/x/BSetter.java --
+package com.x;
+
+@NiagaraType
+@NiagaraAction(name = "setThreshold", parameterType = "BDouble", flags = Flags.OPERATOR)
+@NiagaraAction(name = "setMode", parameterType = "BFrozenEnum")
+@NiagaraAction(name = "setPoint")
+public class BSetter extends BComponent
+{
+  public void doSetThreshold(BDouble v, Context cx)
+  {
+    setThresholdValue(v.getDouble());
+  }
+  public void doSetMode(BFrozenEnum v)
+  {
+    this.mode = v;
+  }
+  public void doSetPoint(Context cx)
+  {
+    this.set(point, BDouble.make(3));
+  }
+}

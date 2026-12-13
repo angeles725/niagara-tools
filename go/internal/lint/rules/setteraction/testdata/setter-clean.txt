@@ -1,0 +1,33 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BClean.java --
+package com.x;
+
+@NiagaraType
+@NiagaraAction(name = "reset", flags = Flags.OPERATOR | Flags.CONFIRM_REQUIRED)
+@NiagaraAction(name = "setup")
+@NiagaraAction(name = "setHidden", parameterType = "BDouble", flags = Flags.HIDDEN)
+@NiagaraAction(name = "setBoth", parameterType = "BDouble")
+@NiagaraAction(name = "setAway")
+@NiagaraAction(name = "setInherited")
+public class BClean extends BComponent
+{
+  public void doReset(Context cx)
+  {
+    setTrips(0);
+  }
+  public void doSetup() { setReady(true); }
+  public void doSetHidden(BDouble v) { setHiddenValue(v.getDouble()); }
+  public void doSetBoth(BDouble v)
+  {
+    setLow(v.getDouble());
+    setHigh(v.getDouble());
+  }
+  public void doSetAway(Context cx)
+  {
+    if (cx != null) setAway(true);
+  }
+}
