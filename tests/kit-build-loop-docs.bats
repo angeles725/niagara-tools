@@ -89,3 +89,34 @@ PLUGIN_LS='ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/com.tr
   grep -qF 'knowledge-base/wsl-build-gotchas.md' <(grep -F 'gradle cache lock' "$BATS_TEST_DIRNAME/../docs/GOTCHAS.md")
   grep -qF 'A killed build can leave a gradle cache lock' "$KIT/build-verify.md"
 }
+
+EMPTY_FIND='find "$(git rev-parse --git-common-dir)/objects" -type f -size 0'
+
+@test "#1495: BUILD-LOOP.md names empty loose git objects under Disk at round close, with detection and the way out" {
+  note="$(awk '/\*\*Empty loose git objects:\*\*/{f=1} f&&/^  - \*\*Landing scripts/{exit} f' "$KIT/BUILD-LOOP.md")"
+  [[ "$note" == *'object file'*'is empty'* ]]
+  [[ "$note" == *'loose object'*'is corrupt'* ]]
+  [[ "$note" == *"$EMPTY_FIND"* ]]
+  [[ "$note" == *'git fsck'* ]]
+  [[ "$note" == *'re-add'* ]]
+  # it sits after the disk bullet and before the landing-script bullet
+  l_disk="$(grep -n 'Disk at round close' "$KIT/BUILD-LOOP.md" | head -1 | cut -d: -f1)"
+  l_note="$(grep -n 'Empty loose git objects' "$KIT/BUILD-LOOP.md" | head -1 | cut -d: -f1)"
+  l_land="$(grep -n '\*\*Landing scripts:\*\*' "$KIT/BUILD-LOOP.md" | head -1 | cut -d: -f1)"
+  [ "$l_disk" -lt "$l_note" ]
+  [ "$l_note" -lt "$l_land" ]
+}
+
+@test "#1495: the documented find names the empty loose object of a fixture repository" {
+  d="$(mktemp -d)"
+  git -C "$d" init -q
+  echo x > "$d/f" && git -C "$d" add f
+  obj="$d/.git/objects/ab/cdef0123456789abcdef0123456789abcdef01"
+  mkdir -p "$(dirname "$obj")" && : > "$obj"
+  cd "$d"
+  run bash -c "$EMPTY_FIND"
+  cd /
+  rm -rf "$d"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'/objects/ab/cdef0123456789abcdef0123456789abcdef01' ]]
+}
