@@ -30,6 +30,8 @@
 #         findings of each scope. Findings: MISSING_FILE, MISSING_SECTION, MISSING_DELTA, LINE_OUT_OF_RANGE,
 #         BARE_ID, UNPARSED, AMBIGUOUS (a searched name matches several files: listed, never guessed),
 #         OUTSIDE_REPO (an `[ev: …]` home or absolute path; HISTORICAL_DRIFT on a history card),
+#         STALE_LAUNCHER (a `file:line` cite into a shell launcher, a script that gets its binary from go_tool_bin: the
+#         line says nothing about the logic that moved to Go; cite the Go file; HISTORICAL_DRIFT on a history card),
 #         DRIFT (a guides-clean anchor no longer on its cited lines: names where it sits now, if anywhere),
 #         TOOL_ERROR. Not findings: RESOLVED; HISTORICAL_DRIFT (a missing, out-of-range or drifted
 #         target on a history card: retros/, ledger.d/, BUILD-STATE.md, BUILD-STATE.src.md, CHANGELOG.md;

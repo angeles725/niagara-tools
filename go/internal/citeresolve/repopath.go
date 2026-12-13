@@ -62,5 +62,7 @@ func resolveInRepo(r Resolver, p citeparse.Pointer, c *Card) Result {
 	if path, ok := outsidePath(p); ok {
 		return outside(path)
 	}
-	return r.Resolve(p, c)
+	res := r.Resolve(p, c)
+	stale, _ := staleLauncher(p, res)
+	return stale
 }
