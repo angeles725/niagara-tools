@@ -485,6 +485,31 @@ static handler picks it.
   again within one poll (`pollMs`) and that no field kept the transport-error state. `[ev: issue #986]`
   `[ev: retro client-e-dashboard-live-check Δ8]`
 
+- **A lost session is an ended session, not a parse error; the shared fetch helper tells them apart:** a station
+  whose session is no longer valid answers the login HTML page instead of data, so every JSON fetch fails at once with
+  `SyntaxError: Unexpected token '<', "<!DOCTYPE ..."` while the pollers keep retrying and the console fills up until
+  the app jumps to login. A network outage reads `Failed to fetch`, never HTML. In `fetchT` (the only caller of
+  `fetch`), a response that was `redirected` to a `/login` URL, or has a `text/html` content type where JSON was
+  expected, throws `SessionEnded`, never a parse error. The first one runs `endSession()` once (a latch): stop every
+  poller and timer (the poll loops, the watchdog of the checklist above, the open-view refresher), no retry, show one
+  plain message in the module's language («the session ended; sign in again») and go to login once. `[ev: issue #1362]`
+- **A lazy-loaded chunk that fails with an HTML MIME type is the same state:** `Expected a JavaScript-or-Wasm module
+  script but the server responded with a MIME type of "text/html"` means the station answered the login page for the
+  chunk, so the 3D view shows the session message through `endSession()`, never «could not show the 3D model». Match
+  `text/html` in the import error; any other import failure keeps the broken-3D-model message. The wording of the
+  error differs between browsers `[INFER]`. `[ev: issue #1362]`
+- **Two stations on one host name share one session cookie, so a tunnel can end a session:** Niagara's cookie is
+  `JSESSIONID; Path=/` with no `Domain` (a 4.15 station's `Set-Cookie`, `[CERT-live]`), and a browser scopes cookies
+  by host, not by port. `https://localhost:<portA>` and `https://localhost:<portB>` (SSH tunnels, a local test
+  station) then share one cookie: a sign-in to one replaces the other's session, and the other answers the login page
+  on its next request. `[INFER]`: it matches the pattern, not yet reproduced. For tunnels and local tests never open
+  two stations under the same host name with different ports in one browser profile: use `localhost` for one and
+  `127.0.0.1` for the other, or separate browser profiles. `[ev: issue #1362]`
+- **Test the session loss with a mocked fetch:** a mocked fetch that answers the login HTML stops every poller after
+  one failure and leaves a single message; a second failing call after that adds no message and no request. No lint
+  reads it yet: a candidate for `toolbelt/lint-spa-poll-no-recovery.sh` is a `fetch` helper that parses JSON with no
+  `redirected`, content-type or `text/html` check. `[ev: issue #1362]`
+
 ### Open detail view — what refreshes while it is open `[ev: issue #1356]`
 - **A chart queried once on open goes stale in minutes:** live tiles follow each snapshot, but a history chart fetched
   only when the view opened hid the new 1-minute records behind a fixed 24 h window. The open view re-queries its

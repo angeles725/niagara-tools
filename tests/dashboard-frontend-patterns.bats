@@ -150,3 +150,35 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   section '### Write path'
   for w in 'two consecutive writes' 'external change' 'still refused as stale'; do has "$w"; done
 }
+
+@test "SL1 #1362: login HTML where JSON was expected is an ended session, detected in the shared fetch helper" {
+  section '### Poll loop reliability'
+  for w in 'issue #1362' 'text/html' 'redirected' '/login' 'SessionEnded' 'Failed to fetch'; do has "$w"; done
+}
+
+@test "SL2 #1362: on the first one every poller and timer stops, no retry, one message, one trip to login" {
+  section '### Poll loop reliability'
+  for w in 'stop every poller and timer' 'no retry' 'one plain message' 'login once'; do has "$w"; done
+}
+
+@test "SL3 #1362: a lazy chunk that fails with an HTML MIME type is the same state, not a broken 3D model" {
+  section '### Poll loop reliability'
+  for w in 'lazy-loaded chunk' 'MIME type' 'could not show the 3D model'; do has "$w"; done
+}
+
+@test "SL4 #1362: two stations under one host name with different ports share one session cookie (JSESSIONID, no Domain)" {
+  section '### Poll loop reliability'
+  for w in 'JSESSIONID' 'Path=/' 'not by port' '127.0.0.1' 'separate browser profiles'; do has "$w"; done
+}
+
+@test "SL5 #1362: the test is named (a mocked fetch answering the login HTML) and frontend-standard points at the rule" {
+  section '### Poll loop reliability'
+  has 'a mocked fetch'
+  grep -qF 'ended session' "$FS"
+}
+
+@test "SL6 #1362: the fetch timeout and the kiosk watchdog rules are still stated" {
+  section '### Poll loop reliability'
+  has 'Every network call has a timeout'
+  has 'the watchdog keys on time since the last SUCCESS'
+}
