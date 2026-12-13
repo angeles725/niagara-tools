@@ -72,7 +72,7 @@ func TestOverrideAuditListsTheOverriddenWritablesPermanentFirstWithLevelAndExpir
 		t.Fatalf("overrides = %v, want %v (permanent first, then by level; @ 16, @ def and @ 10 are no override)", order, want)
 	}
 	fan := `{"writable":"station:|slot:/Folder/Fan","type":"control:NumericWritable","level":8,"kind":"manual",` +
-		`"out":"75.0 {ok} @ 8","expires":null,"permanent":true,` +
+		`"out":"75.0 {ok} @ 8","expires":null,"permanent":true,"expiry_state":"none",` +
 		`"in16":{"linked":true,"source_ord":"h:` + occ.Handle + `","source_slot":"out","schedule":"station:|slot:/Folder/Occ"}}`
 	if got := jsonOf(t, oaEntry(t, out, "Fan")); got != canon(t, fan) {
 		t.Errorf("Fan =\n%s\nwant\n%s", got, fan)
@@ -90,7 +90,8 @@ func TestOverrideAuditListsTheOverriddenWritablesPermanentFirstWithLevelAndExpir
 	}
 	counts := jsonOf(t, out["counts"])
 	wantCounts := `{"writables":7,"overridden":4,"permanent":3,"timed":1,"unreadable":0,` +
-		`"by_level":{"1":1,"8":3,"10":1,"16":1,"def":1}}`
+		`"by_level":{"1":1,"8":3,"10":1,"16":1,"def":1},` +
+		`"expiry_states":{"past":0,"beyond_max":0,"ok":0,"none":3,"unread":1}}`
 	if counts != canon(t, wantCounts) {
 		t.Errorf("counts =\n%s\nwant\n%s", counts, wantCounts)
 	}

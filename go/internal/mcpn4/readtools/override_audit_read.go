@@ -100,6 +100,7 @@ func (r *oaRun) feedIn16(over []oaWritable) error {
 			continue
 		}
 		over[i].in16 = linkTo16(nodes, handles)
+		over[i].exp = readExpirySlots(nodes)
 	}
 	return nil
 }
@@ -141,6 +142,7 @@ func oaEntries(over []oaWritable) []any {
 	for i, w := range over {
 		out[i] = obj("writable", "station:|"+w.path, "type", w.typ, "level", w.level, "kind", oaKind(w.level), "out", w.out,
 			"expires", w.expires, "permanent", w.expires == nil, "in16", w.in16.view())
+		w.expiryKeys(out[i].(*pyjson.Object))
 	}
 	return out
 }
