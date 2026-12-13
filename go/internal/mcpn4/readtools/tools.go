@@ -122,6 +122,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_neql_cost_probe"] = t.NeqlCostProbe
 	s.Handlers["n4_relation_explain"] = t.RelationExplain
 	s.Handlers["n4_tag_service_audit"] = t.TagServiceAudit
+	s.Handlers["n4_restart_forensics"] = t.RestartForensics
 }
 
 func toolError(format string, a ...any) error {

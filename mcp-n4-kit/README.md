@@ -327,6 +327,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`, `n4_neql_cost_probe`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1476,6 +1477,38 @@ equal on major and minor, is `ok`. The floors are the manifest's, not proof the 
 look. Without `check_floors` the reply is unchanged and no module page is read. The layout of the module page (a table titled
 "Dependencies" with a Module or Name, a Vendor and a Version column) was not recorded on a station; a page without it is
 `unchecked` with the path to read by hand (live check pending, #1275).
+
+
+### After an unexpected reboot: was the stop clean, what was lost
+
+`n4_restart_forensics(top=10, timeout_s=60)` (#1309) is read-only (no plan, no token, nothing journaled; it restores nothing and
+runs no save). Niagara 4.14.0.162 has no clean-stop marker (a search of the niagarad and nre decompiles for one gives no hit), so the
+answer is built from clues no other tool combines. Reads: the `sysInfo` page (`uptime`; the boot is the station's `systemTime` minus
+that uptime), the `sysManagers/stationManager` page (`lastSuccessfulSaveTime`, `StationManager.java:77-100`), the AuditHistory (the
+last record at or before the boot: the last thing the previous run audited), on 4.15 the `Startup` and `Shutdown` events of
+SecurityHistory (newest 20), and, for the `top` busiest regular histories (enabled, shortest interval), the last record at or before
+the boot (the extension's own last-record time when that is already before the boot, else one history read each).
+
+The version split. 4.15.6.20: `Station.startStation` and `Station.shutdown` each write a security audit event, `Startup` ("Station
+startup has completed.") and `Shutdown` ("Station shutdown has been requested."); the strings are absent from 4.14.0.162. A `Startup`
+with no `Shutdown` before it is an unclean stop (`verdict` `unclean_stop_recorded`, `probable_unclean_stop` true, `evidence` names the
+two events), a `Shutdown` before it a clean one (`clean_stop_recorded`, false); when the events cannot decide (the newest event is
+not a Startup, or none precedes it) the clues below decide. 4.14.0.162, and any version this tool has not seen the events on: a
+`gap` is a history whose last record before the boot is older than its interval plus 30 s (the uncertainty of a boot told from a
+clock and an uptime): `probable_unclean_stop` (true, `evidence` names the history). No gap with at least one history checked is
+`no_evidence_of_unclean_stop` (false), the strongest statement there: it never says `clean`, because a clean stop and a power cut
+between two records look alike (`limit_note`). Nothing checkable is `not_determined` (null).
+
+Reply: `uptime`, `boot`, `last_save`, `last_audit_before_boot`, `loss_window` (`from`, `to`, `seconds`: the audited span after the
+last save and before the stop, so the audited changes inside it were not saved; null with a note when a time is unknown or no
+audited change follows the save; history and alarm records are not counted), `audit_events`, `histories` (`considered`, `checked`,
+`gaps`), `verdict`, `probable_unclean_stop`, `evidence`, `non_critical_note`. A source the station cannot answer is a section with
+`status` `not_checked` (or the typed spy status) and its reason, never an omitted field. Without the recovery service the open
+4096-byte page of each history written in the last 5 minutes is lost, about 340 numeric records; a history flagged Non-Critical, and the
+log history, were not recorded by the recovery service, so they can be empty after a cut even when nothing else shows a gap
+(`non_critical_note`). The alarm database's last record is not read in this version. Not checked on a station: the layout of the
+`stationManager` row and its time text, the `Startup` and `Shutdown` operation names in SecurityHistory on 4.15.6.20 (taken from the
+code reading), and the history-before-boot read on a real history. The clock check is `n4_histories_audit` (#1285).
 
 ### Runbooks: MCP prompts and resources
 
