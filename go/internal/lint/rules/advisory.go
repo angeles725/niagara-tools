@@ -21,6 +21,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/logflood"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/noauditvisible"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/outputimagedefault"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setteraction"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
@@ -43,7 +44,8 @@ import (
 // edits, reads or acks past the user's permission), #1328 (a job that adds one child per result with no cap) and
 // #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a
 // history id built from a name) and #1306 (a module file named or placed where the online backup leaves it out) and
-// #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false).
+// #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false) and #1249 (an output
+// image that starts at zero and is sent whole).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -74,5 +76,6 @@ func advisory() []lint.Spec {
 		tagshotpath.Spec(),
 		failedreaddefault.Spec(),
 		setteraction.Spec(),
+		outputimagedefault.Spec(),
 	}
 }

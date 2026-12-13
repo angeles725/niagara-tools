@@ -91,6 +91,8 @@ var perArtifact = []member{
 	{script: "lint-failed-read-default", f: warnOnly},
 	// issue #1267: an action used as a setter; a boolean command property set back to false in changed(); advisory WARN rows, no verdict row.
 	{script: "lint-setter-action", f: warnOnly},
+	// issue #1249: an output image initialised to a constant and sent whole from a timer or a thread with no written mark; advisory WARN rows, no verdict row.
+	{script: "lint-output-image-default", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.

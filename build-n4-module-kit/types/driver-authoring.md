@@ -408,6 +408,24 @@ desired and a background thread sends it later, so a `true`/`false` pair inside 
 point (a momentary command) takes its own policy with Min Write Time 0 (the table's default).
 `[ev: retro client-e-dashboard-live-check Δ15]`
 
+**When the first write comes after a restart, and an output image that starts at zero** `[ev: issue #1249]`: the proxy
+extension's `write()` is not called at start. A new `Tuning` starts stopped, and "stopped" includes "not at steady
+state" (`Tuning.java:43`, `:516`); up, enabled and start are tested in that order and each schedules the write for now
+plus 5000 ms (`:201-217`, `:725`), so the first write comes 5 s plus one tuning pass after steady state, and the first
+proxy pass stores the value and does not write (`BProxyExt.java:758-770`). With `writeOnStart` false, a value computed
+before steady state is not sent (inferred from `BProxyExt.java:772-774`, not run: gap B1481-G1). A driver that keeps its
+outputs as an image in memory and sends the whole image must not start that image at zero: seed it from the device or
+mark each channel unknown, never zero. The stock NRIO driver starts its image at 0 (`BNrio16Module.java:906-907`), a
+point write only sets its bit or value in the image (`:672-689`), and the whole image is sent when forced or changed
+and is forced at start (`:718-735`, `:915`, `:705-709`), so an output nobody wrote yet goes out as OFF or 0 V after a
+restart (inferred, not run: gap B1481-G2). A custom driver that copies the pattern commands equipment off without any
+command. `toolbelt/lint-output-image-default.sh <src-root>` WARNs a field of that shape: a primitive array or an int bit
+field named like an output image, initialised to a constant, passed whole to a send or write call from a ticket
+handler, a poll callback or `run()`, with no written mark tested before the send and no seeding of the field; it is
+names and shape only, so it is advisory, and `// output-image-ok: <reason>` above the field waives a row. The tuning and
+NRIO write code is unchanged in 4.15.6.20. `[ev: corpus B1481 §1481.2]` `[ev: corpus B1481 §1481.4]`
+`[ev: code Tuning.java:516]` `[ev: code BNrio16Module.java:906-907]`
+
 **Stale time.** The generic framework applies a stale timer only when `staleTime > 0` (`Tuning.java:484`); 0 = no
 timer. The guides add "0 = stale immediately when unsubscribed" (the `BTuningPolicy.staleTime` javadoc says the same),
 but no code in driver-rt, basicDriver or bacnet-rt implements it — keep it out of a design `[ev: corpus B1365 §1365.4]`

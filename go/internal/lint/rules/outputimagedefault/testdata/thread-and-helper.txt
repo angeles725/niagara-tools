@@ -1,0 +1,41 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-output-image-default  @DIR@/src/com/x/BPoll.java:5  output-image-default: field coils is initialised to a constant and sent whole at line 12, from flushCoils(), called from a poll/ping callback (poll()), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+WARN  lint-output-image-default  @DIR@/src/com/x/BThread.java:5  output-image-default: field outputs is initialised to a constant and sent whole at line 17, from sendAll(), called from a thread (run()), with no per-channel written mark tested before the send: after a restart a channel nobody wrote yet goes out as OFF or 0 V, and a device command is made without any command (the stock NRIO driver does it, BNrio16Module.java:906-907, :718-735) -- seed the image from the device or mark each channel unknown, never zero, and test the mark before the send, or put "// output-image-ok: <reason>" on the line above (types/driver-authoring.md § 4)
+-- stderr --
+-- src/com/x/BThread.java --
+package com.x;
+
+public class BThread extends BComponent implements Runnable
+{
+  private byte[] outputs = {0, 0, 0, 0};
+
+  public void run()
+  {
+    while (running)
+    {
+      sendAll();
+    }
+  }
+
+  private void sendAll()
+  {
+    transmit(outputs, 4);
+  }
+}
+-- src/com/x/BPoll.java --
+package com.x;
+
+public class BPoll extends BNetwork
+{
+  private boolean[] coils = new boolean[8];
+
+  public void poll()
+  {
+    flushCoils();
+  }
+
+  void flushCoils() { comm.send(coils); }
+}

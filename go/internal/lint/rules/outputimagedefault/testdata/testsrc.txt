@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/main/A.java --
+class A extends BComponent { }
+-- src/srcTest/T.java --
+class T extends BComponent { int[] image = new int[4]; public void doFlush(Context cx) { link.write(image); } void s() { Clock.schedulePeriodically(this, t, flush, null); } }
