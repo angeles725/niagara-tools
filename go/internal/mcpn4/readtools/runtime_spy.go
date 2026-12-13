@@ -11,8 +11,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/spy"
 )
 
-// loadedPart is one row of the module manager page.
-type loadedPart struct{ name, vendor, version string }
+// loadedPart is one row of the module manager page: its page is the clean spy path the row's
+// link names ("" when the page has no link for it, for example one cut at the links cap).
+type loadedPart struct{ name, vendor, version, page string }
 
 // runtimeSpy reads one spy page for the tool: the section so far (status, and http_status and
 // hint for a refused read) and the page when status is ok.
@@ -87,6 +88,10 @@ func (t *Tools) runtimeLoaded(timeout, maxRows int) (*pyjson.Object, []loadedPar
 	}
 	var parts []loadedPart
 	found := false
+	links := map[string]string{}
+	for _, l := range page.Links {
+		links[l.Name] = l.Path
+	}
 	for _, tb := range page.Tables {
 		cols := make([]int, len(runtimeModuleColumns))
 		for i, name := range runtimeModuleColumns {
@@ -98,7 +103,7 @@ func (t *Tools) runtimeLoaded(timeout, maxRows int) (*pyjson.Object, []loadedPar
 		found = true
 		for _, row := range tb.Rows {
 			if len(row) == len(tb.Header) {
-				parts = append(parts, loadedPart{row[cols[0]], row[cols[1]], row[cols[2]]})
+				parts = append(parts, loadedPart{row[cols[0]], row[cols[1]], row[cols[2]], links[row[cols[0]]]})
 			}
 		}
 	}
