@@ -44,3 +44,18 @@ GUIDE="$ROOT/CLAUDE.md"
   [[ "$flat" == *'go/internal/ngdeploy/verify.go'* ]]
   [ -f "$ROOT/go/internal/ngdeploy/verify.go" ]
 }
+
+@test "CMD5: the agent guide and docs/ carry no Windows or home-directory user path (#1504)" {
+  # lint-machine-default-path.sh scans *.java, rc *.js and *.properties only, so the same path rule runs here over the
+  # markdown: /home/<name>, /Users/<name>, /mnt/<drive>/Users/<name> and <drive>:\Users\<name> with a real name.
+  # A placeholder (<user>) and a bare ellipsis are not rows.
+  run grep -rniE '(/home/(([a-z0-9._-]+)/|[a-z0-9._-]+$)|/Users/[A-Za-z0-9._-]|[A-Za-z]:\\Users\\[A-Za-z0-9._-])' "$GUIDE" "$ROOT/docs"
+  [ "$status" -eq 1 ] || { echo "$output" >&2; false; }
+}
+
+@test "CMD6: the example commands of the knowledge base use the placeholders <module>, <user> and <brand>" {
+  grep -qF '/mnt/c/Users/<user>/Niagara4.13/<brand>' "$ROOT/docs/knowledge-base/wsl-build-gotchas.md"
+  grep -qF ':<module>-rt:slotomatic' "$ROOT/docs/knowledge-base/slotomatic.md"
+  grep -qF '<module>-ux' "$ROOT/docs/knowledge-base/hot-reload-rules.md"
+  grep -qF 'project: "<client-project>"' "$GUIDE"
+}

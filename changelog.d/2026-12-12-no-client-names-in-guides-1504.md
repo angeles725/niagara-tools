@@ -1,0 +1,3 @@
+### Changed
+
+- `CLAUDE.md` and `docs/` (`GOTCHAS.md` and the knowledge-base cards) no longer name a client project, a Windows account or a vendor-branded install directory: the commands use `<module>`, `<gradle-root>`, `<org>`, `<user>` and `<brand>`, the cross-project search hints of `CLAUDE.md` § 7 use `<client-project>` and no observation IDs, and the sibling-module list of the BQL card is gone. `tests/claude-md-ng-deploy.bats` fails on a `/home/<name>`, `/Users/<name>` or `<drive>:\Users\<name>` path in those files. `lint-machine-default-path.sh` still scans Java, rc JavaScript and `.properties` only; making it read markdown is Go code in `go/internal/lint` and remains (issue #1504).

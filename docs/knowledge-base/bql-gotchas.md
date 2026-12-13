@@ -72,7 +72,7 @@ The ack is applied to the snapshot in memory — it is never propagated back to 
 live alarm DB. Confirmed by production smoke test (2026-05-17): 413 records
 "acked" according to server response, all still showing `unacked` on reload.
 
-**Sibling-module risk**: `angeles`, `casino`, `sanluis`, and `casinod` all
+**Sibling-module risk**: other modules of the same code base
 copy-paste the same broken Java pattern without a smoke test. Assume broken
 until proven otherwise with an end-to-end state-transition check.
 
@@ -86,8 +86,8 @@ baja.Ord.make('alarm:').get().then(function(svc) {
 Collect UUIDs server-side (Java BQL cursor is fine for READ-ONLY collection),
 return them to the frontend as JSON, and execute the ack via BajaScript.
 
-**Engram source**: obs #1788 (`niagara/balarmservice-ackalarm-detached-snapshot`),
-project `honeywell-mx60-chihuahua`.
+**Engram source**: topic key `niagara/balarmservice-ackalarm-detached-snapshot`
+(cross-project Niagara knowledge).
 
 ---
 

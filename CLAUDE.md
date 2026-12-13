@@ -16,7 +16,7 @@ Agent-facing companion. Read this before taking any deploy or build action.
 
 Invocation pattern (from consumer module root):
 ```bash
-cd /path/to/chihuahua
+cd /path/to/<gradle-root>
 /path/to/niagara-tools/scripts/ng-deploy.sh --mode A
 ```
 
@@ -105,33 +105,29 @@ Phase values: `explore`, `proposal`, `spec`, `design`, `tasks`, `apply-progress`
 
 ## 7. Cross-project search hints
 
-Knowledge from the chihuahua project is indexed in engram project `honeywell-mx60-chihuahua`.
-Search it before starting any Niagara N4 SDD:
+Knowledge from earlier Niagara N4 module projects is indexed in engram, one project per module. Search the project
+of the module you are working on, and the cross-project `niagara/` topics, before starting any Niagara N4 SDD
+(`<client-project>` is that engram project; the observation IDs differ per project, so search by keyword):
 
 ```bash
 # BQL alarm gotchas
-mem_search(query: "BQL ackState sourceState", project: "honeywell-mx60-chihuahua")
+mem_search(query: "BQL ackState sourceState", project: "<client-project>")
 
 # WSL build overrides
-mem_search(query: "WSL gradle niagara_home overrides", project: "honeywell-mx60-chihuahua")
+mem_search(query: "WSL gradle niagara_home overrides", project: "<client-project>")
 
 # Hot-reload rules
-mem_search(query: "hot-reload Java restart station", project: "honeywell-mx60-chihuahua")
+mem_search(query: "hot-reload Java restart station", project: "<client-project>")
 
 # Slotomatic patterns
-mem_search(query: "slotomatic coordinated edit slot removal", project: "honeywell-mx60-chihuahua")
+mem_search(query: "slotomatic coordinated edit slot removal", project: "<client-project>")
 
 # BAlarmService detached snapshot CRITICAL bug
-mem_search(query: "BAlarmService ackAlarm detached snapshot", project: "honeywell-mx60-chihuahua")
+mem_search(query: "BAlarmService ackAlarm detached snapshot", project: "<client-project>")
 ```
 
-Key observation IDs (honeywell-mx60-chihuahua project):
-- `#1795` — session summary with BQL + hot-reload discoveries
-- `#1788` — CRITICAL: BAlarmService.ackAlarm(rec) from cursor is a silent no-op
-- `#1779` — hot-reload rule (Java = station restart; JS/CSS = browser reload)
-- `#1567` — WSL gradle build invocation with -P overrides
-- `#1403` — slot removal coordinated-edit pattern + slotomatic-in-WSL myth busted
-- `#1204` — full build workflow recipe for chihuahua
+The topics those searches find are written up in `docs/knowledge-base/` (BQL gotchas, WSL build gotchas,
+hot-reload rules, slotomatic) and indexed in `docs/GOTCHAS.md`.
 
 ## 8. Knowledge-base index
 
