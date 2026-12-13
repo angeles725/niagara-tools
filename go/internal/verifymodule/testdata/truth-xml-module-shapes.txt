@@ -28,6 +28,7 @@ SKIP  slot-wall  @DIR@/Foo-ux.jar  no @DIR@/mod/Foo-ux/src
 SKIP  station-save  @DIR@/Foo-ux.jar  no @DIR@/mod/Foo-ux/src
 verify-module: 5 passed, 0 failed, 13 skipped, 1 warned -> ALL PASS
 -- stderr --
+verify-module: --src @DIR@/mod has no @DIR@/mod/Foo-ux/src: expected <src>/<jar basename>/src, where <src> is the dir that holds the profile dirs, not a gradle root
 -- Foo-ux.jar (jar) --
 --- META-INF/MANIFEST.MF (stored) ---
 Manifest-Version: 1.0

@@ -7,22 +7,13 @@ PASS  signed     @DIR@/j.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + si
 PASS  types      @DIR@/j.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/j.jar  no --target-version
 SKIP  stored     @DIR@/j.jar  no --stored
-SKIP  typecount  @DIR@/j.jar  no --src
-SKIP  facets     @DIR@/j.jar  no --src
-SKIP  facets-req  @DIR@/j.jar  no --src
-SKIP  ord-literal  @DIR@/j.jar  no --src
 WARN  palette-root  @DIR@/j.jar  module.palette uses a baja Folder (t="bj:Folder"), root or nested: access-controlled — use the baja UnrestrictedFolder (t="b:UnrestrictedFolder") for ungated palette expansion [ev: corpus B746 §746.1]
 PASS  palette    @DIR@/j.jar  module.palette has 1 component entries
 SKIP  wb-scaffold  @DIR@/j.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/j.jar  no --src
 SKIP  moduletest  @DIR@/j.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/j.jar  no --src
-SKIP  transient-operator  @DIR@/j.jar  no --src
 SKIP  compact3-import  @DIR@/j.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/j.jar  no --src
-SKIP  slot-wall  @DIR@/j.jar  no --src
-SKIP  station-save  @DIR@/j.jar  no --src
-verify-module: 4 passed, 0 failed, 15 skipped, 1 warned -> ALL PASS
+SKIP  src-checks  @DIR@/j.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 4 passed, 0 failed, 6 skipped, 1 warned -> ALL PASS (source checks not run)
 -- stderr --
 -- j.jar (jar) --
 --- META-INF/ (stored) ---

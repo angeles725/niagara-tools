@@ -29,6 +29,9 @@ type run struct {
 	target, src                string
 	expected                   string // --expected-signer: the alias the jar must be signed with, "" for any
 	stored, strict             bool
+	requireSrc                 bool     // --require-src: a run without --src fails
+	noSrc                      []string // the checks the current jar skipped for want of --src (one row, noSrcRow)
+	hinted                     bool     // the --src layout line was printed
 	jar                        *jarFile
 	failed                     bool
 	npass, nfail, nskip, nwarn int
@@ -79,6 +82,7 @@ func gate(args []string, s cli.Stdio) int {
 			return 3
 		}
 		r.jar = jf
+		r.noSrc = nil
 		for _, c := range checks {
 			if !c.run(r) {
 				r.failed = true
@@ -89,11 +93,17 @@ func gate(args []string, s cli.Stdio) int {
 				return 3
 			}
 		}
+		r.noSrcRow()
 		jf.close()
 	}
 	verdict := "ALL PASS"
-	if r.failed {
+	switch {
+	case r.failed:
 		verdict = "FAILED"
+	case r.src == "" && r.requireSrc:
+		verdict, r.failed = "FAILED (--require-src: --src not given)", true
+	case r.src == "":
+		verdict = "ALL PASS (source checks not run)"
 	}
 	if len(r.walkErrs) > 0 {
 		verdict = "INCOMPLETE (a --src walk failed)"

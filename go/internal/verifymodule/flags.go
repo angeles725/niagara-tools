@@ -35,6 +35,8 @@ func (r *run) parseFlags(args []string) (jars []string, code int) {
 			r.stored = true
 		case a == "--strict":
 			r.strict = true
+		case a == "--require-src":
+			r.requireSrc = true
 		case a == "-h" || a == "--help":
 			fmt.Fprint(r.s.Out, usage)
 			return nil, 0

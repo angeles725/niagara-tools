@@ -75,7 +75,7 @@ func TestExpectedSigner(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			code, status, detail, summary, stderr := signedRun(t, tc.sigs, "--expected-signer", tc.alias)
 			verdict := map[int]string{0: "ALL PASS", 1: "FAILED"}[tc.code]
-			if code != tc.code || status != tc.status || detail != tc.want || stderr != "" || !strings.HasSuffix(summary, " -> "+verdict) {
+			if code != tc.code || status != tc.status || detail != tc.want || stderr != "" || !strings.Contains(summary, " -> "+verdict) {
 				t.Errorf("exit %d, %s %q, summary %q, stderr %q\nwant exit %d, %s %q", code, status, detail, summary, stderr, tc.code, tc.status, tc.want)
 			}
 		})
@@ -103,20 +103,15 @@ func TestExpectedSignerUsage(t *testing.T) {
 }
 
 // TestSignedWithoutExpectedSigner: without the option the whole report is what it was before the option
-// existed (recorded from the binary built at the commit before it), whatever signs the jar.
+// existed (recorded from the binary built at the commit before it), whatever signs the jar, except the one
+// src-checks row that replaces the per-check "no --src" rows (#1490, TestNoSrcCollapsesTheSkippedSourceChecks).
 func TestSignedWithoutExpectedSigner(t *testing.T) {
 	const row = "  signed     @DIR@/Foo-rt.jar  "
 	rest := "PASS  types      @DIR@/Foo-rt.jar  1 declared types resolve to classes\n" +
 		"SKIP  baja       @DIR@/Foo-rt.jar  no --target-version\n" +
 		"SKIP  stored     @DIR@/Foo-rt.jar  no --stored\n"
-	for _, c := range []string{"typecount", "facets   ", "facets-req", "ord-literal"} {
-		rest += "SKIP  " + c + "  @DIR@/Foo-rt.jar  no --src\n"
-	}
 	rest += "SKIP  palette    @DIR@/Foo-rt.jar  no module.palette\nSKIP  wb-scaffold  @DIR@/Foo-rt.jar  not a -wb jar\n"
-	for _, c := range []string{"phantom-dep", "moduletest", "cross-module-type", "transient-operator", "compact3-import",
-		"subscription-leak", "slot-wall", "station-save"} {
-		rest += "SKIP  " + c + "  @DIR@/Foo-rt.jar  no --src\n"
-	}
+	rest += "SKIP  src-checks  @DIR@/Foo-rt.jar  --src not given: 12 checks not run (" + nosrcChecks + ")\n"
 	for _, tc := range []struct {
 		name            string
 		sigs            []string
@@ -124,21 +119,21 @@ func TestSignedWithoutExpectedSigner(t *testing.T) {
 		signed, summary string
 	}{
 		{"one signer", []string{"NIAGARA4.SF", "NIAGARA4.RSA"}, 0,
-			"PASS" + row + "signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS"},
+			"PASS" + row + "signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 5 skipped, 0 warned -> ALL PASS (source checks not run)"},
 		{"two signers", []string{"ACMESIGN.SF", "ACMESIGN.RSA", "NIAGARA4.SF", "NIAGARA4.EC"}, 0,
-			"PASS" + row + "signed by alias ACMESIGN, NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS"},
+			"PASS" + row + "signed by alias ACMESIGN, NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 5 skipped, 0 warned -> ALL PASS (source checks not run)"},
 		// Signature files are read in any case of the extension, as the JDK verifier reads them. Declared
 		// difference from the bash tool and from the gate before --expected-signer: these two jars were
 		// "no META-INF/*.SF (jar not signed)", exit 1, and "signed by alias ACMESIGN" (one signer).
 		{"lower-case extensions", []string{"ACMESIGN.sf", "ACMESIGN.rsa"}, 0,
-			"PASS" + row + "signed by alias ACMESIGN (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS"},
+			"PASS" + row + "signed by alias ACMESIGN (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 5 skipped, 0 warned -> ALL PASS (source checks not run)"},
 		{"a second signer with lower-case extensions", []string{"ACMESIGN.SF", "ACMESIGN.RSA", "NIAGARA4.sf", "NIAGARA4.dsa"}, 0,
-			"PASS" + row + "signed by alias ACMESIGN, NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS"},
+			"PASS" + row + "signed by alias ACMESIGN, NIAGARA4 (META-INF/<ALIAS>.SF + signature block)", "3 passed, 0 failed, 5 skipped, 0 warned -> ALL PASS (source checks not run)"},
 		{"a lower-case .sf without its block", []string{"ACMESIGN.sf"}, 1,
-			"FAIL" + row + "META-INF/ACMESIGN.sf without its .RSA/.DSA/.EC signature block (jar not signed)", "2 passed, 1 failed, 16 skipped, 0 warned -> FAILED"},
-		{"unsigned", nil, 1, "FAIL" + row + "no META-INF/*.SF (jar not signed)", "2 passed, 1 failed, 16 skipped, 0 warned -> FAILED"},
+			"FAIL" + row + "META-INF/ACMESIGN.sf without its .RSA/.DSA/.EC signature block (jar not signed)", "2 passed, 1 failed, 5 skipped, 0 warned -> FAILED"},
+		{"unsigned", nil, 1, "FAIL" + row + "no META-INF/*.SF (jar not signed)", "2 passed, 1 failed, 5 skipped, 0 warned -> FAILED"},
 		{"block file missing", []string{"ACMESIGN.SF"}, 1,
-			"FAIL" + row + "META-INF/ACMESIGN.SF without its .RSA/.DSA/.EC signature block (jar not signed)", "2 passed, 1 failed, 16 skipped, 0 warned -> FAILED"},
+			"FAIL" + row + "META-INF/ACMESIGN.SF without its .RSA/.DSA/.EC signature block (jar not signed)", "2 passed, 1 failed, 5 skipped, 0 warned -> FAILED"},
 	} {
 		dir := t.TempDir()
 		write(t, dir, map[string]string{"Foo-rt.jar": signedJar(tc.sigs...)})

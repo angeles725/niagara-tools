@@ -7,21 +7,11 @@ PASS  signed     @DIR@/T-ux.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF +
 PASS  types      @DIR@/T-ux.jar  2 declared types resolve to classes
 SKIP  baja       @DIR@/T-ux.jar  no --target-version
 SKIP  stored     @DIR@/T-ux.jar  no --stored
-SKIP  typecount  @DIR@/T-ux.jar  no --src
-SKIP  facets     @DIR@/T-ux.jar  no --src
-SKIP  facets-req  @DIR@/T-ux.jar  no --src
-SKIP  ord-literal  @DIR@/T-ux.jar  no --src
 WARN  palette    @DIR@/T-ux.jar  empty palette but module declares 2 type(s) — nothing to drag in Workbench (add one <p n=.../> per exposed type)
 SKIP  wb-scaffold  @DIR@/T-ux.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/T-ux.jar  no --src
 SKIP  moduletest  @DIR@/T-ux.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/T-ux.jar  no --src
-SKIP  transient-operator  @DIR@/T-ux.jar  no --src
-SKIP  compact3-import  @DIR@/T-ux.jar  no --src
-SKIP  subscription-leak  @DIR@/T-ux.jar  no --src
-SKIP  slot-wall  @DIR@/T-ux.jar  no --src
-SKIP  station-save  @DIR@/T-ux.jar  no --src
-verify-module: 3 passed, 0 failed, 15 skipped, 1 warned -> ALL PASS
+SKIP  src-checks  @DIR@/T-ux.jar  --src not given: 11 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, compact3-import, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 0 failed, 5 skipped, 1 warned -> ALL PASS (source checks not run)
 -- stderr --
 -- T-ux.jar (jar) --
 --- META-INF/ (stored) ---

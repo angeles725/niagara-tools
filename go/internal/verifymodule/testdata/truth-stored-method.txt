@@ -9,21 +9,12 @@ PASS  signed     @DIR@/Defl:x.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF
 PASS  types      @DIR@/Defl:x.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/Defl:x.jar  no --target-version
 PASS  stored     @DIR@/Defl:x.jar  0 deflated entries (Workbench re-sign safe)
-SKIP  typecount  @DIR@/Defl:x.jar  no --src
-SKIP  facets     @DIR@/Defl:x.jar  no --src
-SKIP  facets-req  @DIR@/Defl:x.jar  no --src
-SKIP  ord-literal  @DIR@/Defl:x.jar  no --src
 SKIP  palette    @DIR@/Defl:x.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/Defl:x.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/Defl:x.jar  no --src
 SKIP  moduletest  @DIR@/Defl:x.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/Defl:x.jar  no --src
-SKIP  transient-operator  @DIR@/Defl:x.jar  no --src
 SKIP  compact3-import  @DIR@/Defl:x.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/Defl:x.jar  no --src
-SKIP  slot-wall  @DIR@/Defl:x.jar  no --src
-SKIP  station-save  @DIR@/Defl:x.jar  no --src
-verify-module: 4 passed, 0 failed, 15 skipped, 0 warned -> ALL PASS
+SKIP  src-checks  @DIR@/Defl:x.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 4 passed, 0 failed, 6 skipped, 0 warned -> ALL PASS (source checks not run)
 -- stderr --
 -- Defl:x.jar (jar) --
 --- META-INF/MANIFEST.MF (stored) ---

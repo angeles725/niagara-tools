@@ -7,21 +7,12 @@ FAIL  signed     @DIR@/orph.jar  META-INF/A1.SF, META-INF/B2.SF without its .RSA
 PASS  types      @DIR@/orph.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/orph.jar  no --target-version
 SKIP  stored     @DIR@/orph.jar  no --stored
-SKIP  typecount  @DIR@/orph.jar  no --src
-SKIP  facets     @DIR@/orph.jar  no --src
-SKIP  facets-req  @DIR@/orph.jar  no --src
-SKIP  ord-literal  @DIR@/orph.jar  no --src
 SKIP  palette    @DIR@/orph.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/orph.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/orph.jar  no --src
 SKIP  moduletest  @DIR@/orph.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/orph.jar  no --src
-SKIP  transient-operator  @DIR@/orph.jar  no --src
 SKIP  compact3-import  @DIR@/orph.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/orph.jar  no --src
-SKIP  slot-wall  @DIR@/orph.jar  no --src
-SKIP  station-save  @DIR@/orph.jar  no --src
-verify-module: 2 passed, 1 failed, 16 skipped, 0 warned -> FAILED
+SKIP  src-checks  @DIR@/orph.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 2 passed, 1 failed, 7 skipped, 0 warned -> FAILED
 -- stderr --
 -- orph.jar (jar) --
 --- META-INF/ (stored) ---

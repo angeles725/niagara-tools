@@ -8,20 +8,11 @@ PASS  signed     @DIR@/a.jar  signed by alias NIAGARA4 (META-INF/<ALIAS>.SF + si
 PASS  types      @DIR@/a.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/a.jar  no --target-version
 SKIP  stored     @DIR@/a.jar  no --stored
-SKIP  typecount  @DIR@/a.jar  no --src
-SKIP  facets     @DIR@/a.jar  no --src
-SKIP  facets-req  @DIR@/a.jar  no --src
-SKIP  ord-literal  @DIR@/a.jar  no --src
 SKIP  palette    @DIR@/a.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/a.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/a.jar  no --src
 SKIP  moduletest  @DIR@/a.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/a.jar  no --src
-SKIP  transient-operator  @DIR@/a.jar  no --src
 SKIP  compact3-import  @DIR@/a.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/a.jar  no --src
-SKIP  slot-wall  @DIR@/a.jar  no --src
-SKIP  station-save  @DIR@/a.jar  no --src
+SKIP  src-checks  @DIR@/a.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
 -- stderr --
 verify-module: not a zip: @DIR@/bad.jar
 -- a.jar (jar) --

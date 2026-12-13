@@ -25,6 +25,7 @@ SKIP  subscription-leak  @DIR@/a.jar  no @DIR@/a/src
 SKIP  slot-wall  @DIR@/a.jar  no @DIR@/a/src
 SKIP  station-save  @DIR@/a.jar  no @DIR@/a/src
 -- stderr --
+verify-module: --src @DIR@ has no @DIR@/a/src: expected <src>/<jar basename>/src, where <src> is the dir that holds the profile dirs, not a gradle root
 verify-module: jar not readable: @DIR@/gone.jar
 -- a.jar (jar) --
 --- META-INF/ (stored) ---

@@ -7,21 +7,12 @@ PASS  signed     @DIR@/sig.jar  signed by alias ECK, NIAGARA4, ZZ (META-INF/<ALI
 PASS  types      @DIR@/sig.jar  1 declared types resolve to classes
 SKIP  baja       @DIR@/sig.jar  no --target-version
 SKIP  stored     @DIR@/sig.jar  no --stored
-SKIP  typecount  @DIR@/sig.jar  no --src
-SKIP  facets     @DIR@/sig.jar  no --src
-SKIP  facets-req  @DIR@/sig.jar  no --src
-SKIP  ord-literal  @DIR@/sig.jar  no --src
 SKIP  palette    @DIR@/sig.jar  no module.palette
 SKIP  wb-scaffold  @DIR@/sig.jar  not a -wb jar
-SKIP  phantom-dep  @DIR@/sig.jar  no --src
 SKIP  moduletest  @DIR@/sig.jar  not an -rt jar
-SKIP  cross-module-type  @DIR@/sig.jar  no --src
-SKIP  transient-operator  @DIR@/sig.jar  no --src
 SKIP  compact3-import  @DIR@/sig.jar  not an -rt or -ux jar
-SKIP  subscription-leak  @DIR@/sig.jar  no --src
-SKIP  slot-wall  @DIR@/sig.jar  no --src
-SKIP  station-save  @DIR@/sig.jar  no --src
-verify-module: 3 passed, 0 failed, 16 skipped, 0 warned -> ALL PASS
+SKIP  src-checks  @DIR@/sig.jar  --src not given: 10 checks not run (typecount, facets, facets-req, ord-literal, phantom-dep, cross-module-type, transient-operator, subscription-leak, slot-wall, station-save)
+verify-module: 3 passed, 0 failed, 7 skipped, 0 warned -> ALL PASS (source checks not run)
 -- stderr --
 -- sig.jar (jar) --
 --- META-INF/ (stored) ---
