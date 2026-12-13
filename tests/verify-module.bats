@@ -864,3 +864,39 @@ signed_jar() {
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep -c 'WARN  transient-operator')" -eq 1 ]
 }
+
+# --- #1209 part 3: the auditor names in bytecode (a jar nobody here wrote is checked too) ---
+# Tamper.class / Clean.class are javac --release 8 output kept in go/internal/jarversion/testdata (a class file
+# cannot be generated in-test): Tamper calls Sys.setAuditor, sets Nre.auditor and calls Nre.setSecurityAuditor;
+# Clean only calls Sys.getAuditor.
+
+@test "VM-auditor: a class that refers to Sys.setAuditor, Nre.auditor and Nre.setSecurityAuditor is a WARN row naming it, exit stays 0" {
+  good_dir "$TMPDIR_T/d"
+  mkdir -p "$TMPDIR_T/d/com/acme"
+  cp "$BATS_TEST_DIRNAME/../go/internal/jarversion/testdata/Tamper.class" "$TMPDIR_T/d/com/acme/Tamper.class"
+  make_jar "$TMPDIR_T/j.jar" "$TMPDIR_T/d"
+  run "$VM" "$TMPDIR_T/j.jar"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  auditor-tamper"*"1 class references the station auditor setters: com.acme.Tamper (Sys.setAuditor, Nre.auditor, Nre.setSecurityAuditor)"* ]]
+}
+
+@test "VM-auditor-strict: --strict makes the auditor-tamper row a FAIL (exit 1)" {
+  good_dir "$TMPDIR_T/d"
+  mkdir -p "$TMPDIR_T/d/com/acme"
+  cp "$BATS_TEST_DIRNAME/../go/internal/jarversion/testdata/Tamper.class" "$TMPDIR_T/d/com/acme/Tamper.class"
+  make_jar "$TMPDIR_T/j.jar" "$TMPDIR_T/d"
+  run "$VM" --strict "$TMPDIR_T/j.jar"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  auditor-tamper"*"com.acme.Tamper"* ]]
+}
+
+@test "VM-auditor-clean: a class that only calls Sys.getAuditor, and the header-only fake classes, give no auditor-tamper row" {
+  good_dir "$TMPDIR_T/d"
+  mkdir -p "$TMPDIR_T/d/com/acme"
+  cp "$BATS_TEST_DIRNAME/../go/internal/jarversion/testdata/Clean.class" "$TMPDIR_T/d/com/acme/Clean.class"
+  make_jar "$TMPDIR_T/j.jar" "$TMPDIR_T/d"
+  run "$VM" "$TMPDIR_T/j.jar"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"auditor-tamper"* ]]
+  [[ "$output" == *"ALL PASS"* ]]
+}
