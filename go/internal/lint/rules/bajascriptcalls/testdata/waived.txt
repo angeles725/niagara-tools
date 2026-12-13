@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-bajascript-calls  @DIR@/src/a.js:6  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:9  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:10  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+-- stderr --
+-- src/a.js --
+define(['baja!'], function (baja) {
+  baja.Ord.make('x').get().then(function (p) {
+    // bajascript-ok: the helper wraps a number for the REST fallback, never a Complex
+    p.set(1);
+    // bajascript-ok:
+    p.set(2);
+    // bajascript-ok: two lines up
+
+    p.set(3);
+    p.set(4); // bajascript-ok: trails code
+  });
+});

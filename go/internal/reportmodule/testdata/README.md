@@ -173,3 +173,8 @@ relayed, no verdict row). The 24 cases that print members were re-recorded with 
 verdict unchanged.
 
 Issue #1259 (2026-12-12) added the per-artifact member `lint-status-validity` (after `lint-changed-self-write`, WARN rows relayed, no verdict row). The cases that print members were re-recorded with `-update`; each diff adds `SKIP  lint-status-validity  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
+
+Issue #1261 (2026-12-12) added the per-artifact member `lint-bajascript-calls` (`-ux` artifacts, input `src/rc`, after
+`lint-spa-poll-rate`, WARN rows relayed, no verdict row; a root with no `*.js` is clean, not an environment fault). The 7 cases
+that have a `-ux` artifact were re-recorded with `-update`; each diff adds `SKIP  lint-bajascript-calls  no src/rc/` rows only
+and moves the summary's SKIP count by exactly those rows, every exit line and verdict unchanged.

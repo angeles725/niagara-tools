@@ -1,0 +1,33 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-bajascript-calls  @DIR@/src/a.js:3  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:5  set( with a slot and a number literal as its value: the value must be a baja value, a JavaScript number is rejected ("Can only set BValue Types as Component Properties"); use baja.Double.make(v), baja.String.make(v) and the like (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:6  set( with a slot and a string literal as its value: the value must be a baja value, a JavaScript string is rejected ("Can only set BValue Types as Component Properties"); use baja.Double.make(v), baja.String.make(v) and the like (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:7  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:8  invoke( with an ok: or fail: callback: both are deprecated, use the Promise the call returns (.then / .catch) (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:10  set( with one argument that is not an object literal on p: baja Complex.set takes one object literal {slot, value} with a baja value; a bare value leaves slot and value undefined ("Cannot read properties of undefined (reading 'getName')"), which is the call form, not the platform version (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:12  baja.lex( is deprecated: use the lex module (module:nmodule/js/rc/lex/lex) (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:13  getValueOf( is deprecated (4.15): use encodeToString() or a typed getter (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:14  get( with an ok: or fail: callback: both are deprecated, use the Promise the call returns (.then / .catch) (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+WARN  lint-bajascript-calls  @DIR@/src/a.js:15  invoke( with a slot and a number literal as its value: the value must be a baja value, a JavaScript number is rejected ("Can only set BValue Types as Component Properties"); use baja.Double.make(v), baja.String.make(v) and the like (or put "// bajascript-ok: <reason>" on the line above; types/frontend-standard.md § BajaScript call forms)
+-- stderr --
+-- src/a.js --
+define(['baja!'], function (baja) {
+  baja.Ord.make('station:|slot:/a').get().then(function (p) {
+    p.set(23.5);
+    p.set({slot: 'value', value: baja.Double.make(v)});
+    p.set({slot: 'value', value: 23.5});
+    p.set({slot: 'label', value: 'x'});
+    p.set(x);
+    comp.invoke({slot: 'x', ok: function () {}});
+    comp.invoke({slot: 'x'}).then(function () {});
+    p.set(baja.Double.make(1));
+    p.setOutsideAirTemp(23.5);
+    var s = baja.lex('bajaui');
+    var v = p.getValueOf('x');
+    comp.get({fail: onFail, ok: onOk});
+    comp.invoke({slot: 'go', value: -1});
+  });
+});

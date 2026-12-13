@@ -1,0 +1,7 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/index.html --
+<html></html>
