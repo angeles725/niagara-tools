@@ -467,7 +467,7 @@ build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked [<retro.md>...|all
 | Repo layout | Primary | — | — |
 | Versioning pointer (1-line link to CHANGELOG) | Primary | — | — |
 | Deploy decision rules (when to use ng-deploy.sh) | — | Primary | — |
-| Agent invariants (backup → build → copy → verify) | — | Primary | — |
+| Agent invariants (build → prechecks → verify → gate → backup → copy) | — | Primary | — |
 | When to bump version (rule) | — | One-liner + pointer | — |
 | How to bump version (recipe) | — | — | Primary (§5) |
 | TDD requirement for `scripts/*.sh` | — | One-liner + pointer | Primary (§2) |

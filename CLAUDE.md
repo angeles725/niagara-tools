@@ -10,6 +10,7 @@ Agent-facing companion. Read this before taking any deploy or build action.
 | Java in `*-ux/src/com/...` (servlets, handlers) | B (or A if also touching rt) | Yes |
 | JS / CSS / HTML in `*-ux/src/rc/...` | B | No — browser hard-reload only |
 | Both rt and ux | A | Yes |
+| Both rt and wb (a module with a workbench part) | D | Yes (the -rt jar) |
 | Slot / Property / Type / Action add or modify | A `--with-slotomatic` (or `:slotomatic` separately first) | Yes |
 | Doc-only / SDD artifacts | n/a — do NOT run ng-deploy.sh | n/a |
 
@@ -19,18 +20,24 @@ cd /path/to/chihuahua
 /path/to/niagara-tools/scripts/ng-deploy.sh --mode A
 ```
 
-The `verify-module` gate runs by default on mode A and mode C; pass `--no-gate` to skip it (see `build-n4-module-kit/build-verify.md`).
+The `verify-module` gate runs by default on modes A, C and D; pass `--no-gate` to skip it (see `build-n4-module-kit/build-verify.md`).
+The options, modes, env variables and exit codes are in `go/internal/ngdeploy/usage.txt` (`ng-deploy.sh --help`); this guide links to it
+instead of restating it.
 
 ## 2. Invariants (non-negotiable)
 
-- **Order is non-negotiable**: backup → build → copy → verify. Never reorder.
-- **Never skip backup**: `--no-backup` requires `--i-know-what-im-doing`. No exceptions.
-  Skipping backup removes the only rollback path on a live station.
+- **Order is non-negotiable**: build → prechecks → verify → gate → backup → copy. Every check runs on `build/libs`
+  before the copy, so a failing one copies nothing, and the backup is written just before the copy
+  (`go/internal/ngdeploy/command.go` phases; `build-n4-module-kit/build-verify.md` § Station deploy). Never reorder.
+- **Never skip backup without being told to**: `--no-backup` is a plain opt-in that prints a one-line rollback WARN
+  (`--i-know-what-im-doing` is an accepted no-op, kept for old command lines). Skipping backup removes the only
+  rollback path on a live station.
 - **Never edit AUTO GENERATED CODE regions manually** — only slotomatic may write those.
   One exception: slot REMOVAL requires manual deletion of the AUTO region block in the
   same commit as the annotation removal (see `docs/knowledge-base/slotomatic.md`).
-- **Never deploy without verify**: the type count check (`unzip -p ... | grep -c "<type"`)
-  is what catches a stale or partially-compiled jar before it reaches the station.
+- **Never deploy without verify**: the type-count check (`go/internal/ngdeploy/verify.go`) and the `verify-module.sh`
+  gate (`gate.go`; modes A, C and D) run on `build/libs` before anything reaches the station, and catch a stale or
+  partially-compiled jar. `--no-gate` skips only the gate: use it only when told to.
 
 ## 3. Onboarding a new module
 
@@ -65,15 +72,14 @@ sudo apt-get install -y bats shellcheck
 brew install bats-core shellcheck
 ```
 
-Run unit tests:
+Run unit tests. The logic of `ng-deploy.sh` is Go (`go/internal/ngdeploy`); `scripts/ng-deploy.sh` is a launcher:
 ```bash
-bats tests/ng-deploy.bats
+cd go && go test ./internal/ngdeploy/...     # the deploy logic
+bats tests/ng-deploy.bats                    # the launcher end to end, with stubs
+scripts/ci-local.sh --changed                # what the pre-push hook runs
 ```
 
-Lint the script:
-```bash
-shellcheck scripts/ng-deploy.sh
-```
+Lint the launcher (`shellcheck scripts/ng-deploy.sh`) and the other scripts as CI does (`shellcheck scripts/*.sh`).
 
 If `apt-get` requires `sudo` and is unavailable in the agent context, install via:
 ```bash
@@ -144,5 +150,5 @@ When a change touches `scripts/ng-deploy.sh`'s flag/exit/env surface (or you've 
 3. Run the gate: `bats tests/*.bats && shellcheck scripts/*.sh tests/*.bats`.
 4. Commit (Conventional Commits) and `git tag vX.Y.Z`.
 
-Full recipe: see [CONTRIBUTING.md §5 Release process](CONTRIBUTING.md). Do NOT edit
-`SCRIPT_VERSION` in the script — it's read from `VERSION` at runtime.
+Full recipe: see [CONTRIBUTING.md §5 Release process](CONTRIBUTING.md). Do NOT add a version string to the
+launcher or to the Go package: `ng-deploy.sh --version` reads `VERSION` at runtime.
