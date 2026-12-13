@@ -31,10 +31,9 @@
 #   Row:  WARN  lint-backup-excluded-names  <file>:<line>  excluded-name: "<literal>" matches the online backup's exclude pattern <pattern>: a file with that name in the station folder is left out of every online backup, ... (types/logic-authoring.md § A module that keeps data must survive a restore)
 #   Row:  WARN  lint-backup-excluded-names  <file>:<line>  excluded-folder: "<literal>" is under the station's <folder> folder and is left out of every online backup, ...
 #   Exit: 0  clean or WARN-only · 1  any WARN under --strict · 3  usage/env, a root with no *.java
-# Mutation: BEN1 -- not reading the station-file anchor WARNs a literal in a class that works on no station file
-# Mutation: BEN2 -- matching the name case-sensitively passes Backup.json, and matching the whole literal passes file:^mod/run-backup.json
-# Mutation: BEN3 -- reading file:^history (the shared folder) as the station's history folder WARNs a clean path
-# Mutation: BEN4 -- accepting a marker with no reason, or one that is not directly above, silences the row
+# Mutation: BEN1 -- dropping the name rule or the folder rule loses a row
+# Mutation: BEN2 -- judging a name built at run time, or reading file:^ as the station folder, WARNs the clean fixture
+# Mutation: BEN3 -- accepting a marker with no reason, or one that is not directly above, silences the row
 # VCS-free by design.
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/helpers/stub-toolbelt.bash) links this script from another dir.
