@@ -815,7 +815,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     read-back of the watched fields; one observer, 4 Hz cap, fixed run length of at most 10 min, credentials only
     from the operator env file; `--expect-release D` compares the measured release with D and refuses D under 3 s,
     because Clock tickets can be ~3 s late, so never rely on sub-3 s accuracy) and `go/bin/n4call` for the MCP
-    server (`go/cmd/mcp-n4/n4call`). Throwaway Python written for a live check counts as a kit gap: write the Go
+    server (`go/cmd/n4call`). Throwaway Python written for a live check counts as a kit gap: write the Go
     tool or file a ticket. `[ev: issue #986]` `[ev: retro client-e-dashboard-live-check Δ27]` `[ev: retro client-e-dashboard-live-check Δ34]`
   - **A BQL predicate a tool ships carries its live-check note.** A BQL where-clause naming a field the station does not
     resolve is an empty answer, never an error, and a fake station accepts any string, so no offline test can tell a
@@ -1714,8 +1714,10 @@ control/status parity, or whether the station actually controls the plant correc
     (fixture points, links, checks, races). By default it prints the fixture plan and touches nothing;
     `--run --station NAME=URL --i-own-this-station NAME --env-file FILE` makes the fixture through mcp-n4
     (`go/bin/n4call`), runs the checks, rolls the fixture back in a trap (on failure and interruption too, newest
-    batch first) and fails unless the end state equals the start state. It has not yet run against a live
-    station. `[ev: issue #986]` `[ev: issue #1366]` `[ev: issue #1368]` `[ev: retro client-e-dashboard-live-check Δ13]`
+    batch first) and fails unless the end state equals the start state. `go/bin/mcp-n4` and `go/bin/n4call` are made
+    current by `go_tool_bin` on every run, the dry run included (a build that fails is only a note there, exit 3 in a
+    real run), unless `--mcp-n4` / `--n4call` name one. It has not yet run against a live station.
+    `[ev: issue #986]` `[ev: issue #1366]` `[ev: issue #1368]` `[ev: retro client-e-dashboard-live-check Δ13]`
 
 **The kit — not the operator — owns the watchdog role.** Run
 `toolbelt/commissioning-verify.sh <module-root> [--bog <config.bog>] [--module <MOD>] [--values-owed <file>] [--wiring-map <file>] [--strict]`

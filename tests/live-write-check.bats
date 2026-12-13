@@ -7,8 +7,17 @@ bats_require_minimum_version 1.5.0 # run ! (LWC30)
 
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
-  T="$KIT/toolbelt/live-write-check.sh"
   FX="$BATS_TEST_DIRNAME/fixtures/live-write-check"
+  # The script runs from a copy in a throwaway repository whose go/go-tool.sh is a stub (#1501): go_tool_bin logs the
+  # tool it is asked for and prints a fake binary, or fails with GOTOOL_FAIL set. No Go build, no go/bin of this checkout.
+  FR="$BATS_TEST_TMPDIR/repo" FAKEBIN="$BATS_TEST_TMPDIR/gobin" GOTOOL_LOG="$BATS_TEST_TMPDIR/gotool.log"
+  mkdir -p "$FR/build-n4-module-kit/toolbelt" "$FR/go" "$FAKEBIN"
+  cp "$KIT/toolbelt/live-write-check.sh" "$FR/build-n4-module-kit/toolbelt/"
+  T="$FR/build-n4-module-kit/toolbelt/live-write-check.sh"
+  ln -s "$FX/fake-n4call.sh" "$FAKEBIN/n4call"; ln -s "$FX/fake-mcp-n4.sh" "$FAKEBIN/mcp-n4"
+  # shellcheck disable=SC2016  # why: the stub's $ names must reach go-tool.sh unexpanded
+  printf '%s\n' 'go_tool_bin() { printf "%s\n" "$2" >>"$GOTOOL_LOG"; [ -z "${GOTOOL_FAIL:-}" ] || return 3; printf "%s/%s\n" "$FAKEBIN" "$2"; }' >"$FR/go/go-tool.sh"
+  export FAKEBIN GOTOOL_LOG
   export FAKE_DIR="$BATS_TEST_TMPDIR/fake" TMPDIR="$BATS_TEST_TMPDIR/tmp"
   mkdir -p "$FAKE_DIR" "$TMPDIR"
   # the fake station: the equipment the links go to, and the folder the fixture goes into
@@ -385,5 +394,46 @@ tree_unchanged() {
   [ "$status" -eq 0 ]
   [[ "$output" != *"timed out"* ]]
   [[ "$output" == *"end state equals start state"* ]]
+  tree_unchanged
+}
+
+# ---- the binaries: made current through go_tool_bin (#1501) ----------------------------------------------------------
+
+@test "LWC33: a dry run with no --n4call or --mcp-n4 makes both binaries current through go_tool_bin" {
+  # Mutation: LWC33 -- reading go/bin/<tool> as it is runs a stale mcp-n4 or n4call against the station.
+  run "$T" --spec "$FX/spec-small.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"DRY RUN: nothing is sent to any station"* ]]
+  [ "$(sort "$GOTOOL_LOG" | tr '\n' ' ')" = "mcp-n4 n4call " ]
+}
+
+@test "LWC34: a binary a flag names is used as given: go_tool_bin is asked only for the other" {
+  run "$T" --spec "$FX/spec-small.json" --n4call /nonexistent/n4call
+  [ "$status" -eq 0 ]
+  [ "$(cat "$GOTOOL_LOG")" = "mcp-n4" ]
+  rm -f "$GOTOOL_LOG"
+  run "$T" --spec "$FX/spec-small.json" --n4call /nonexistent/n4call --mcp-n4 /nonexistent/mcp-n4
+  [ "$status" -eq 0 ]
+  [ ! -e "$GOTOOL_LOG" ]
+}
+
+@test "LWC35: a real run with no binary flags runs the binaries go_tool_bin printed" {
+  run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]:0:7}" --curl "$FX/fake-curl.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"end state equals start state"* ]]
+  [ "$(sort "$GOTOOL_LOG" | tr '\n' ' ')" = "mcp-n4 n4call " ]
+  tree_unchanged
+}
+
+@test "LWC36: binaries that cannot be made current: a dry run still prints the plan, a real run is exit 3 before any station call" {
+  GOTOOL_FAIL=1 run --separate-stderr "$T" --spec "$FX/spec-small.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"DRY RUN: nothing is sent to any station"* ]]
+  # shellcheck disable=SC2154  # bats sets $stderr under --separate-stderr
+  [[ "$stderr" == *"n4call could not be made current"* ]]
+  GOTOOL_FAIL=1 run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]:0:7}" --curl "$FX/fake-curl.sh"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"n4call could not be made current"* ]]
+  [ ! -e "$FAKE_DIR/server.log" ]
   tree_unchanged
 }

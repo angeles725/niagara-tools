@@ -8,4 +8,4 @@ build-n4-module-kit/toolbelt/build.sh 311 legacy recorded when the script ratche
 build-n4-module-kit/toolbelt/hmi-sweep.js 376 legacy recorded when the script ratchet was created (#1502)
 build-n4-module-kit/toolbelt/javap-diff.sh 212 legacy recorded when the script ratchet was created (#1502)
 build-n4-module-kit/toolbelt/lint-timers.sh 219 legacy recorded when the script ratchet was created (#1502)
-build-n4-module-kit/toolbelt/live-write-check.sh 464 legacy recorded when the script ratchet was created (#1502)
+build-n4-module-kit/toolbelt/live-write-check.sh 460 legacy recorded when the script ratchet was created (#1502)
