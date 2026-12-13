@@ -14,14 +14,23 @@ import (
 
 var oaFields = []string{"path", "out", "expires"}
 
+// oaFieldsFor is the fields of an answer: the fourth column, the point's facets, is read when the
+// station sent it.
+func oaFieldsFor(columns []string) []string {
+	if len(columns) > len(oaFields) {
+		return append(append([]string{}, oaFields...), "facets")
+	}
+	return oaFields
+}
+
 // readWritables reads every writable type below scope; a type the station refuses is listed under
 // unreadable and the others are still read (an authentication failure fails the call).
 func (r *oaRun) readWritables(scope string) error {
 	for _, typ := range bql.WritableTypes {
-		columns, raw, cut, _, err := r.t.query(scope, bql.OverrideQuery(typ), r.max, oaTimeout)
+		columns, raw, cut, err := r.queryType(scope, typ)
 		var rows []*pyjson.Object
 		if err == nil {
-			rows, err = bql.ByPosition(columns, raw, oaFields)
+			rows, err = bql.ByPosition(columns, raw, oaFieldsFor(columns))
 		}
 		if err != nil {
 			section, fatal := r.t.sectionError(err)
@@ -41,6 +50,7 @@ func (r *oaRun) readWritables(scope string) error {
 			if text := strings.TrimSpace(cellText(row, "expires")); text != "" && text != "null" {
 				w.expires = text
 			}
+			w.dev = readDevice(cellText(row, "facets"))
 			r.byLevel[w.levelName]++
 			r.writes = append(r.writes, w)
 		}
@@ -143,6 +153,7 @@ func oaEntries(over []oaWritable) []any {
 		out[i] = obj("writable", "station:|"+w.path, "type", w.typ, "level", w.level, "kind", oaKind(w.level), "out", w.out,
 			"expires", w.expires, "permanent", w.expires == nil, "in16", w.in16.view())
 		w.expiryKeys(out[i].(*pyjson.Object))
+		w.deviceKeys(out[i].(*pyjson.Object))
 	}
 	return out
 }

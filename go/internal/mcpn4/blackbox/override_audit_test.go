@@ -91,7 +91,8 @@ func TestOverrideAuditListsTheOverriddenWritablesPermanentFirstWithLevelAndExpir
 	counts := jsonOf(t, out["counts"])
 	wantCounts := `{"writables":7,"overridden":4,"permanent":3,"timed":1,"unreadable":0,` +
 		`"by_level":{"1":1,"8":3,"10":1,"16":1,"def":1},` +
-		`"expiry_states":{"past":0,"beyond_max":0,"ok":0,"none":3,"unread":1}}`
+		`"expiry_states":{"past":0,"beyond_max":0,"ok":0,"none":3,"unread":1},` +
+		`"bacnet_device_levels":0,"device_level_mismatch":0}`
 	if counts != canon(t, wantCounts) {
 		t.Errorf("counts =\n%s\nwant\n%s", counts, wantCounts)
 	}

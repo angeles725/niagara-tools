@@ -2978,6 +2978,28 @@ B1482-G4): a clock step moves the shown time too, so a `past` reading within the
 a stuck override. Proven on fixtures only; the ordinary timed override (60 s, released at expiry) was observed
 live on 4.14.0.162.
 
+The BACnet device's own level beside the station's (#1228). After a restart the station does not remember
+which BACnet priority it wrote (`lastWriteLevel` is a Java field that restarts at 0 and the clear step needs
+a remembered level above 0: `BBacnetProxyExt.java:1935`, `:961`, `:966`; `PointCmd.java:215-216`), so a level
+it no longer drives, for example an operator override at level 8 that expired while the station was down,
+stays in the device: the station shows the point released and the device still obeys the old command. The
+select now reads the point's `facets` as a fourth column; a writable whose facets carry `priorityArray`
+(the device's active level as `bac=N`, from the platform code) gets `device_level` (N, 1 to 16) and
+`level_mismatch`: `true` when the device holds a higher priority (a lower number) than the station commands
+now, that is its active level in `out` or, at `@ def`, none; `false` when not; `null` when either level is
+unknown. A timed override on such a point carries `device_note`: if this expires while the station is down,
+the device keeps it. `device_level_mismatches` lists every writable with a mismatch, overridden or not (a
+point at `@ 16` is no override, yet the device may still obey an old one): `{writable, type, out,
+station_level, device_level, overridden}`; `counts.bacnet_device_levels` counts the facets read and
+`counts.device_level_mismatch` the mismatches. A writable without the facet (not BACnet, or a proxy that
+does not print it) is unchanged. To clear an orphaned level by hand: command that level again from the
+station and then release it (a write to the point with `n4_invoke_action`, never done by this audit). Not
+seen live: how the facet prints on a real station (the parser takes `bac=N` and nothing else; any other text
+is `device_level: null` with a `device_note`, never a guess), that the BQL `facets` column answers on a
+BACnet station, and the restart behaviour itself (gap B1481-G3, needs a BACnet device). A station that
+refuses the `facets` column is asked again without it and a note says no device level was read. The
+commissioning report has no `bacnet_priority_mismatch` check yet.
+
 The audit trail alone cannot show when an override ended. An override that ends by its timer
 leaves no AuditHistory record: at expiry the engine invokes `auto` with a null Context
 (`NClockTicket.java:98`) and `invoke` audits only when a user is present
