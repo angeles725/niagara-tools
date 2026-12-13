@@ -77,6 +77,8 @@ type Config struct {
 	// GocacheMaxEntries bounds the cache walk; a cache with more entries is reported as a WARN.
 	GocacheMaxEntries int
 	Mounts            []string // checked after "/", which is always checked
+	// GitObjects, when set, is a git objects directory: its zero-byte files are counted (gitobjects.go).
+	GitObjects string
 }
 
 // Probe holds the host calls that tests replace.
@@ -93,7 +95,11 @@ func Check(c Config, p Probe) ([]Row, error) {
 	}
 	rows = append(rows, threadsRow(c))
 	rows = append(rows, gocacheRow(c))
-	return append(rows, diskRows(c, p)...), nil
+	rows = append(rows, diskRows(c, p)...)
+	if c.GitObjects != "" {
+		rows = append(rows, gitObjectsRow(c.GitObjects))
+	}
+	return rows, nil
 }
 
 // classify applies `FAIL above failPct, WARN above warnPct` without division: used*100 > limit*pct.
