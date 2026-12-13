@@ -58,6 +58,9 @@ func (t *Tools) ListAlarmClasses(args *pyjson.Object) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	if audit {
+		t.addAccountAudit(routes.recipients, timeout) // alarm_email_account.go
+	}
 	t.recordRead("n4_list_alarm_classes", "", args, len(classes))
 	out := obj("classes", list(classes), "recipients", routes.recipients, "unresolved_links", routes.unresolved,
 		"recipients_truncated", routes.truncated)

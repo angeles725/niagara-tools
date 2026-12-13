@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest"
 )
 
 // auditServer is classesServer plus a class nobody routes (Orphan), a mail recipient whose
@@ -18,6 +19,7 @@ func routingAuditReply(t *testing.T) *pyjson.Object {
 	s := classesServer(t)
 	s.Station.OrdRoutes[0].Body += "slot:/Services/AlarmService/Orphan,Orphan,toOffnormal=1;toFault=1;toNormal=1;toAlert=1;,{},0,0,0,0\n"
 	s.Station.OrdRoutes[1].Body += "slot:/Services/AlarmService/Hook,acme:WebhookRecipient\n"
+	s.Station.OrdRoutes = append(s.Station.OrdRoutes, readtoolstest.OrdRoute{Needle: accountsNeedle, Body: accountsHead + healthyAccount("Outgoing")})
 	mail := s.Station.Trees["station:|slot:"+servicePath+"/Mail"]
 	for _, e := range [][]any{{"cc", "v", "ops@plant.example;not-an-address|Ops"}, {"emailAccount", "v", "Outgoing"},
 		{"accountPassword", "t", "baja:Password", "v", "hunter2"}, {"secretKey", "v", "s3cr3t"}} {
@@ -50,7 +52,10 @@ func TestListAlarmClassesAuditFindsUnroutedClassesAndBrokenRecipients(t *testing
 		"{'path': '/Services/AlarmService/Mail', 'type': 'email:EmailRecipient', 'classes': ['Critical'], " +
 			"'settings': {'cc': 'ops@plant.example;not-an-address|Ops', 'emailAccount': 'Outgoing', 'accountPassword': '<set>', " +
 			"'secretKey': '<set>', 'to': '', 'bcc': ''}, 'at_default': ['to', 'bcc'], 'masked_slots': ['accountPassword', 'secretKey'], " +
-			"'problems': ['cc holds \"not-an-address\", which is not an email address']}",
+			"'problems': ['cc holds \"not-an-address\", which is not an email address'], " +
+			"'account': {'exists': True, 'enabled': True, 'status': '{ok}', 'persistent': True, 'queue_size': 0, " +
+			"'max_queue_size': 100, 'number_sent': 10, 'max_sendable_per_day': 100, 'number_discarded': 0, 'last_discard': None, " +
+			"'last_discard_cause': None, 'pollrate': '60000', 'last_poll_failure_cause': None}}",
 		"{'path': '/Services/AlarmService/Hook', 'type': 'acme:WebhookRecipient', 'classes': [], " +
 			"'settings': {'url': '<set>', 'chatId': '', 'lastFailureCause': '<set>'}, " +
 			"'at_default': [], 'masked_slots': ['url', 'chatId', 'lastFailureCause'], " +

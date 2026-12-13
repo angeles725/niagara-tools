@@ -52,7 +52,7 @@ func station(name, enabled, status, worker, send, fail, cause string) string {
 func TestAuditReadsTheDeliveryStateOfAStationRecipient(t *testing.T) {
 	s := deliveryServer(t, "Supervisor", station("Supervisor", "true", "{ok}", "running", sendOK, epochTime, ""))
 	e := supEntry(t, callOK(t, s, "n4_list_alarm_classes", "audit", true))
-	if got := sent(s); len(got) != 3 || got[2] != stationsOrd { // the two selects, one station select
+	if got := sentWithoutAccounts(s); len(got) != 3 || got[2] != stationsOrd { // the two selects, one station select
 		t.Errorf("ORDs sent %q", got)
 	}
 	want := "{'station_exists': True, 'station': 'Supervisor', 'enabled': True, 'status': '{ok}', " +
@@ -135,12 +135,12 @@ func TestAuditLeavesDeliveryNullAndNotCleanWhenTheStationsCannotBeRead(t *testin
 func TestAuditAsksForTheStationsOnlyWhenAStationRecipientExists(t *testing.T) {
 	plain := classesServer(t)
 	callOK(t, plain, "n4_list_alarm_classes", "audit", true)
-	if got := sent(plain); len(got) != 2 {
+	if got := sentWithoutAccounts(plain); len(got) != 2 {
 		t.Errorf("no Station recipient: %q", got)
 	}
 	s := deliveryServer(t, "Supervisor", station("Supervisor", "true", "{ok}", "running", sendOK, epochTime, ""))
 	e := supEntry(t, callOK(t, s, "n4_list_alarm_classes"))
-	if _, has := e.Get("delivery"); has || len(sent(s)) != 2 {
+	if _, has := e.Get("delivery"); has || len(sentWithoutAccounts(s)) != 2 {
 		t.Errorf("audit off: delivery %v, ORDs %q", field(e, "delivery"), sent(s))
 	}
 	if got := s.Station.Requests; got == 0 {
@@ -157,4 +157,14 @@ func TestAuditNoDeliveryForAStationRecipientWithoutARemoteStation(t *testing.T) 
 	if got := pyjson.Repr(field(e, "problems")); !strings.Contains(got, "remoteStation is empty") || strings.Contains(got, "station_not_found") {
 		t.Errorf("problems %s", got)
 	}
+}
+
+// sentWithoutAccounts is the ORDs sent but for the outgoing account select of the email recipients (#1214).
+func sentWithoutAccounts(s *readtoolstest.Server) (out []string) {
+	for _, ord := range sent(s) {
+		if !strings.Contains(ord, "OutgoingAccount") {
+			out = append(out, ord)
+		}
+	}
+	return out
 }

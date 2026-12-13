@@ -692,7 +692,8 @@ handle is resolved against one load of the folder holding the classes, and each 
 `recipients: [{path, type, link_name}]`; `recipients` lists each recipient with its `classes`,
 `unresolved_links` the `routeAlarm` links whose source is not a listed class.
 `n4_list_alarm_classes(audit=true)` answers "where do my alarms go" from the same reads (no extra
-request, except one BQL select over `niagaraDriver:NiagaraStation` when a Station recipient exists): `unrouted_classes` `[{path, name}]` are the classes no recipient is linked to
+request, except one BQL select over `niagaraDriver:NiagaraStation` when a Station recipient exists and one over
+`email:OutgoingAccount` when an email recipient exists): `unrouted_classes` `[{path, name}]` are the classes no recipient is linked to
 (`unrouted_note` when an unresolved link or an unread recipient may route one of them),
 `audit_counts` counts classes, unrouted classes, recipients read and recipients with problems,
 and each recipient gains `settings`, `at_default`, `masked_slots` and `problems`. `settings` fails
@@ -720,6 +721,28 @@ time, or a failure exists and no send succeeded; the cause is quoted). When the 
 not read, is cut at the row limit without the name, or holds the name twice, `delivery` is `null`
 with `delivery_note` and the problem `delivery_unread`: the recipient is not counted as clean. A
 Station recipient with an empty `remoteStation` has `delivery: null` with a note.
+An email recipient's account (#1214) is not on the recipient either: the audit used to return the account's name and
+check the addresses, but every place an alarm email is dropped is in the outgoing account (`BOutgoingAccount.java:179`,
+`:189-195`, `:451-453`, `:472-477`, `:490`, `:500`; `BEmailRecipient.java:142-144`). Each email recipient with an
+`emailAccount` gains `account: {exists, enabled, status, persistent, queue_size, max_queue_size, number_sent,
+max_sendable_per_day, number_discarded, last_discard, last_discard_cause, pollrate, last_poll_failure_cause}`, joined by
+account name from one `select slotPath, name, enabled, status, persistent, queueSize, maxQueueSize, numberSent,
+maxSendablePerDay, numberDiscarded, lastDiscard.encodeToString, lastDiscardCause, pollrate, lastPollFailureCause from
+email:OutgoingAccount` (read-only, sent only when an email recipient exists; a value the station did not give is `null`).
+It fails closed like `settings`: the select names its columns, and `hostname`, `account`, `password`, the authenticator
+and every other slot are never read. The two cause texts, `last_discard_cause` and `last_poll_failure_cause`, are quoted
+(cut to 200 characters) only because they are allowlisted here. The problems are `account_not_found` (the recipient
+names an account that does not exist: `exists` is `false`), `account_disabled`, `not_persistent` (the queue is in memory,
+so a station restart loses it; the guide says Persistent "prevents lost email in the event the station stops"),
+`discarding` (`number_discarded` above 0, the last time and cause quoted), `near_daily_cap` (`number_sent` at 90 % or
+more of `max_sendable_per_day`, where the account drops new email and clears its queue) and `queue_near_full` (the same
+rule on the queue). An email that was dropped at any of these points is not rebuilt: nothing replays it from the alarm
+database on the email path (inferred, not run). A recipient with an empty `emailAccount` has `account: null` with
+`account_note` and no problem; a select that failed or was cut leaves `account: null` with `account_note` and the
+problem `account_unread`, so the recipient is not counted as clean. Not run on a station with an EmailService: the
+column names and the type spec `email:OutgoingAccount` are those of the decompiled class (gap of block 1476 §1476.6).
+Out of scope: sending a test email, clearing a queue, changing the account, incoming accounts and the Station recipient
+path (#1212).
 Live check (not yet run on a station, #1212): on Niagara 4.14.0.162 run the select above against a
 station with a Station recipient and confirm the four `alarms.*` column names answer (a 400 means a
 name is wrong: the audit then reports `delivery_unread`), the `status` and `enabled` text of a
