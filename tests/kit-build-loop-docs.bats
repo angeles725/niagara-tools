@@ -77,3 +77,15 @@ PLUGIN_LS='ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/com.tr
   [ "$status" -eq 0 ]
   [ "$output" = "7.6.22" ]
 }
+
+@test "#1494: the gradle cache lock left by a killed build is documented with its recovery in the KB card, the index and build-verify.md" {
+  card="$(awk '/^## Card 5: /{f=1;next} /^## Card /{f=0} f' "$BATS_TEST_DIRNAME/../docs/knowledge-base/wsl-build-gotchas.md")"
+  [[ "$card" == *'Timeout waiting to lock'* ]]
+  [[ "$card" == *'Could not read'* ]]
+  [[ "$card" == *'GRADLE_USER_HOME'* ]]
+  [[ "$card" == *'./gradlew --stop'* ]]
+  [[ "$card" == *'never the cache'* ]]
+  grep -qF 'gradle cache lock' "$BATS_TEST_DIRNAME/../docs/GOTCHAS.md"
+  grep -qF 'knowledge-base/wsl-build-gotchas.md' <(grep -F 'gradle cache lock' "$BATS_TEST_DIRNAME/../docs/GOTCHAS.md")
+  grep -qF 'A killed build can leave a gradle cache lock' "$KIT/build-verify.md"
+}

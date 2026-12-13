@@ -10,6 +10,7 @@ the KB topic with full detail and workaround.
 | `cd .../chihuahua/chihuahua/` (extra dir) | `gradlew: command not found` despite file existing | Use top-level module path: `cd .../chihuahua` | [wsl-build-gotchas.md](knowledge-base/wsl-build-gotchas.md) |
 | Build without `clean` after Java edit | `writeModuleXml UP-TO-DATE`, station doesn't see new types | Always `:clean` when changing `.java` files | [wsl-build-gotchas.md](knowledge-base/wsl-build-gotchas.md) |
 | Missing `-Pniagara_home` / `-Pniagara_user_home` / `-Porg.gradle.java.installations.paths` in WSL | `BUILD FAILED — Could not resolve C:\Niagara\...` or `URISyntaxException` | Always pass the 3 mandatory `-P` overrides | [wsl-build-gotchas.md](knowledge-base/wsl-build-gotchas.md) |
+| Build killed mid-run (Ctrl-C, timeout, closed terminal) | Next build fails before compiling: `Timeout waiting to lock … It is currently in use by another Gradle instance` or `Could not read … checksums`; kit reports a generic gradle failure (exit 30) | `./gradlew --stop`, then delete only the single lock or checksum file the message names under `$GRADLE_USER_HOME/caches/` (a gradle cache lock), never the cache | [wsl-build-gotchas.md](knowledge-base/wsl-build-gotchas.md) |
 | `gradlew` no exec bit after NTFS clone | `permission denied: ./gradlew` | `chmod +x gradlew` once post-clone | [wsl-build-gotchas.md](knowledge-base/wsl-build-gotchas.md) |
 | Deploy jar without verifying `<type` count | Jar deployed, station doesn't load module types | `unzip -p jar META-INF/module.xml \| grep -c "<type"` before + after | (this index) |
 | `BAlarmService.ackAlarm(rec)` where rec came from BQL cursor | HTTP 200, `ackedCount > 0` but ack does NOT persist (N4.14) | Server collects UUIDs only; BajaScript `baja.Ord.make('alarm:').get().then(svc => svc.ackAlarms({ids}))` | [bql-gotchas.md](knowledge-base/bql-gotchas.md) |
@@ -39,7 +40,7 @@ Topic files with full detail, examples, and back-links to this index:
 
 - [WSL build gotchas](knowledge-base/wsl-build-gotchas.md) —
   Mandatory `-P` overrides, `gradlew` exec bit post-NTFS-clone,
-  path-depth confusion, slotomatic-in-WSL myth busted.
+  path-depth confusion, slotomatic-in-WSL myth busted, a gradle cache lock left by a killed build.
 
 - [Hot-reload rules](knowledge-base/hot-reload-rules.md) —
   Decision table: Java changes require station restart; JS/CSS/HTML assets
