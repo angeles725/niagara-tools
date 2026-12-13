@@ -1,0 +1,5 @@
+### Added — per-stage seconds in `pre-push`, `scripts/land.sh`, the push-timeout rule in CONTRIBUTING § 8 (#1496)
+
+- `.githooks/pre-push` (`go/internal/prepush`): each stage prints `pre-push: <stage> <seconds>s` on stderr when it ends (`client-guard`, `citation-gate`, `ci-lints`, `changelog-gate`, `retro-gate`), and the run ends with `pre-push: total <seconds>s`, also when the push is refused. Nothing else about the gate changes.
+- New `scripts/land.sh <remote> <branch> [--timeout <seconds>]`: a bounded `git push` (default 300 s, `$PUSH_TIMEOUT`, never piped). A push or gate failure keeps its own exit status; after a timeout it reads `git ls-remote` and exits 0 when the remote has the local sha (do not push again) or 124 when it does not, 3 when the remote cannot be read.
+- `CONTRIBUTING.md` § 8 states the rule (at least 5 minutes, never pipe, read the remote after a timeout) and names the script; `BUILD-LOOP.md` no longer says the hook prints no seconds. The measured number in the docs is still the reporter's "about two minutes": the hook now prints it for any host.

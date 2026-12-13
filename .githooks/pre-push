@@ -37,6 +37,9 @@
 #      Retros and fragments are read from build-n4-module-kit/retros/ and build-n4-module-kit/ledger.d/ only (a
 #      repository-level retros/ does not count); the refusal names both directories and the two ways out.
 #      (retro 2026-11-15 coordination-stretch C6, T13)
+# Timing (#1496): each stage prints `pre-push: <stage> <seconds>s` on stderr when it ends (client-guard, citation-gate,
+# ci-lints, changelog-gate, retro-gate) and the run ends with `pre-push: total <seconds>s`; give `git push` at least 5
+# minutes (scripts/land.sh, CONTRIBUTING.md § 8).
 # A git failure, an unreadable input or a missing tool refuses. So does this launcher: with no Go toolchain,
 # a failed build or a missing go/ the push is refused, never let through unchecked.
 #

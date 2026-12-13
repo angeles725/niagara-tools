@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -143,13 +144,17 @@ type result struct {
 
 const guardSkipped = "pre-push: client-guard not installed and no client denylist; client-identifier check skipped\n"
 
+// timingLine is a `pre-push: <stage> <seconds>s` line (timing.go): err leaves them out, as it leaves out guardSkipped,
+// so the tests that pin the other lines do not depend on a stage's speed; timing_test.go reads guardErr.
+var timingLine = regexp.MustCompile(`(?m)^pre-push: (client-guard|citation-gate|ci-lints|changelog-gate|retro-gate|total) [0-9]+\.[0-9]s\n`)
+
 // push runs the hook as `pre-push origin <url>` with the ref lines on stdin.
 func (r *repo) push(lines ...string) result {
 	r.t.Helper()
 	var out, errb bytes.Buffer
 	stdin := strings.NewReader(strings.Join(lines, "\n") + "\n")
 	code := Run([]string{"origin", "https://example.invalid/repo.git"}, stdin, cli.Stdio{Out: &out, Err: &errb})
-	return result{code, out.String(), strings.TrimPrefix(errb.String(), guardSkipped), errb.String()}
+	return result{code, out.String(), timingLine.ReplaceAllString(strings.TrimPrefix(errb.String(), guardSkipped), ""), errb.String()}
 }
 
 // update is the ref line of a push that moves an existing remote branch from the base commit to sha.

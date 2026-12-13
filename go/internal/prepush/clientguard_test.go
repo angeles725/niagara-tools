@@ -75,8 +75,8 @@ func TestNoClientGuardWithTheDefaultDenylistRefuses(t *testing.T) {
 func TestNoClientGuardAndNoDenylistWarnsAndGoesOn(t *testing.T) {
 	r := newRepo(t)
 	res := r.push("(delete) " + zeroSha + " refs/heads/a aaaa")
-	if res.code != 0 || res.guardErr != guardSkipped {
-		t.Errorf("exit %d, stderr %q; want 0 and %q", res.code, res.guardErr, guardSkipped)
+	if got := timingLine.ReplaceAllString(res.guardErr, ""); res.code != 0 || got != guardSkipped {
+		t.Errorf("exit %d, stderr %q; want 0 and %q (and the stage seconds)", res.code, res.guardErr, guardSkipped)
 	}
 }
 

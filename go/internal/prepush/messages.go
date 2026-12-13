@@ -48,6 +48,9 @@ const (
 	msgCILintsSkipped = "pre-push: CI lints SKIPPED — no %s in the work tree\n"
 	msgCILintsFailed  = "pre-push: the changed files fail the CI lints (%s --changed --range %s, exit %d, above); refusing to push\n"
 
+	msgStageSeconds = "pre-push: %s %.1fs\n" // timing.go
+	msgTotalSeconds = "pre-push: total %.1fs\n"
+
 	msgCannotRun = "pre-push: cannot run %s: %v\n"
 )
 

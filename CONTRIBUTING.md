@@ -513,6 +513,15 @@ build-n4-module-kit/toolbelt/retro-issues.sh --check-unlinked [<retro.md>...|all
   under bash and zsh.
   Open pull requests as ready, not draft: CI runs on drafts too, so a defect only CI's pinned tools catch shows up
   before the merge turn.
+- **Give `git push` at least 5 minutes, never pipe it, and read the remote after a timeout.** The pre-push gate
+  (`.githooks/pre-push`: client guard, citation gate, `ci-local.sh --changed`, changelog gate, retro gate) took about two
+  minutes on the host that reported it, and the first push in a worktree also builds `go/bin/pre-push` and the tools it
+  calls. The hook prints `pre-push: <stage> <seconds>s` after each stage and `pre-push: total <seconds>s` at the end
+  (stderr), so a run sizes the budget of your host. A wrapper that kills the push mid-hook cannot tell whether the ref
+  landed: after a timeout read `git ls-remote origin <branch>` and compare it with the local sha before retrying.
+  `scripts/land.sh <remote> <branch> [--timeout <seconds>]` does both: a bounded push (default 300 s, `$PUSH_TIMEOUT`),
+  its own exit status when the push or the gate fails, and after a timeout the remote read (exit 0 when the remote has the
+  local sha, 124 when it does not). `[ev: issue #1496]`
 - **Gate the whole landing range.** Before it pushes, a landing script checks review coverage of every non-merge
   commit in `origin/main..<branch>`, not only the SHAs passed on this call: each one has an acknowledged review run,
   or is declared unreviewed and named in the PR body. A review-only mode may review without pushing. A commit

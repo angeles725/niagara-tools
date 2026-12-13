@@ -1935,7 +1935,8 @@ only; never a production station.
       return "$rc"
     }
     ```
-    The hook itself prints no per-stage seconds yet. `[ev: issue #1496]`
+    The hook prints `pre-push: <stage> <seconds>s` per stage and a total; `scripts/land.sh <remote> <branch>` is this
+    function as a script (CONTRIBUTING.md § 8). `[ev: issue #1496]`
   - **Landing scripts:** poll `gh pr checks <n>` in a bounded loop instead of `gh pr checks --watch` (it hung
     15 minutes on a PR whose only check had passed). Resolve every path argument to an absolute path before
     any `cd` (a relative `--body-file` failed after `cd` into the worktree). Keep helper scripts in the

@@ -53,7 +53,9 @@ func Run(args []string, stdin io.Reader, s cli.Stdio) int {
 	}
 	pushed := strings.TrimRight(string(data), "\n")
 
-	if rc := h.clientGuard(args, pushed); rc != 0 {
+	started := clock()
+	defer func() { printf(s.Err, msgTotalSeconds, clock().Sub(started).Seconds()) }()
+	if rc := h.timed(stageClientGuard, func() int { return h.clientGuard(args, pushed) }); rc != 0 {
 		return rc
 	}
 	for _, line := range strings.Split(pushed, "\n") {
