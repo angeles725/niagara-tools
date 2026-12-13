@@ -126,6 +126,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_dr_load_report"] = t.DrLoadReport
 	s.Handlers["n4_power_loss_readiness"] = t.PowerLossReadiness
 	s.Handlers["n4_restore_facts"] = t.RestoreFacts
+	s.Handlers["n4_backup_preview"] = t.BackupPreview
 }
 
 func toolError(format string, a ...any) error {

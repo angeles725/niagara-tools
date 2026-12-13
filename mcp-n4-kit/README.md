@@ -331,6 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1484,6 +1485,37 @@ look. Without `check_floors` the reply is unchanged and no module page is read. 
 
 
 
+
+
+### What the next backup would contain
+
+`n4_backup_preview(top=50, expect_files?, timeout_s=60)` (#1300) answers "will the file I care about be in the next backup?"; read-only
+(no backup, no save, no action invoked; no plan, no token, nothing journaled). An online backup leaves out files by name and by folder:
+the default `excludeFiles` is `*.hdb;*.adb;*.lock;*backup*;console.*;config.bog.b*;config_backup*` and `excludeDirectories` is
+`file:^^history`, `file:^^alarm` and `file:^^webFileCache` (plus `dataRecovery` when a DataRecoveryService exists); offline backups keep
+histories and alarms (`offlineExcludeFiles`, `offlineExcludeDirectories`; `BBackupService.java:129-158`, `:241-262`, 4.14.0.162, the slot
+defaults identical on 4.15.6.20 by bytecode). Each station is filtered by the exclude lists found inside its own `config.bog` for an offline
+backup, and for an online backup the running station only (`:717`, `:931-943`). A name test is a whole-name glob where `*` matches any run of
+characters; its case sensitivity was not read. The kit's rule "never name a module file `*backup*`" (`build-types/logic.md`) is the same fact
+seen from the module side.
+
+It makes one load of `Services` (the four exclude slots of the BackupService, found by its type) and one read of the service's spy page
+(`spy:/nav/localhost/station/Services/<name>`, the `component` route of `n4_spy_page`), whose entry "List Station Backup Files [N]" gives the
+ORD of every file after the exclude lists (`BBackupService.java:1351-1362`). The page is read as a page, never by following a link that
+acts (#1276): if the entry is a link the listing is `not_checked` with that reason and the exclude lists are still returned. Reply: `exclude`
+`{files, directories, offline_files, offline_directories}`, each `{slot, value, patterns or list}` as the station returned it, `value` null
+with a `note` when it did not; `listing` `{status, count (the N the page states), names (the first top), truncated, truncated_note,
+complete}`; `expect` and `findings` for each name or station-relative path in `expect_files` (at most 100): `in_backup`, or `not_in_backup`
+with a `flag` and the `why`: `in_excluded_directory`, `history_or_alarm_database_name` (a `.hdb` or `.adb` outside the history folders),
+`backup_in_name` (the name contains `backup` and an `excludeFiles` pattern matches), `excluded_by_pattern`,
+`excluded_by_pattern_if_case_is_ignored`, `not_in_list` (no rule read explains it: the file may not exist or sit outside the station directory)
+or `listing_cut` (`not_decided`: the page text held only part of the names). Only a file you name is explained: no station read lists a
+folder, so "a station folder above a size" and a stray `*.hdb` nobody names are not checked.
+
+It is a preview of the BackupService's lists, not of what a given backup caller (provisioning, BACnet, the browser) does, and module jars,
+the OS and the machine key are never in the file (`note`); the restore-side facts of the host are `n4_restore_facts`. Live check not done yet
+on 4.14.0.162: the BackupService page read once by the route of #1278, recording whether the entry is a row or a link, its count and the time
+it took (cost on a station with many files, #1277); until then the page is unread and the layout is the code's (`<pre>`, one ORD per line).
 
 ### Before a restore: the station-side facts
 
