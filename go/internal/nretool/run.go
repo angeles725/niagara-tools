@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
 // stdin is what a tool that prompts reads (nre prompts on the terminal); tests replace it.
@@ -27,12 +28,16 @@ func findNre(home string) string {
 	return ""
 }
 
-// nativePath is p as the launcher reads a path: a Windows nre.exe gets the Windows form (wslpath -w), as nre.exe
+// nativePath is p as the launcher reads a path: a Windows nre.exe gets the Windows form (winpath.ToWindows for a
+// drive mount, else wslpath -w for the \\wsl$ share of a Linux path), as nre.exe
 // cannot open /home/... paths. For a Linux nre, p is unchanged. ok is false when nre.exe needs the conversion and
 // wslpath is missing, fails or prints nothing; p comes back unchanged then, which a caller may not hand to nre.exe.
 func nativePath(nre, p string) (path string, ok bool) {
 	if !strings.HasSuffix(nre, ".exe") {
 		return p, true
+	}
+	if w, err := winpath.ToWindows(p); err == nil {
+		return w, true // a drive mount needs no wslpath
 	}
 	w, err := exec.Command("wslpath", "-w", p).Output()
 	if err != nil || strings.TrimSpace(string(w)) == "" {

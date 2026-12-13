@@ -10,6 +10,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
+	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
 // Main implements `mirror-niagara-home <source_niagara_home> <mirror_dir> [exclude-jar ...]`.
@@ -45,7 +46,7 @@ func run(args []string, s cli.Stdio, now func() time.Time) int {
 			return ExitUsage
 		}
 	}
-	m := &mirror{s: s, now: now, src: args[0], dir: args[1], exclude: args[2:]}
+	m := &mirror{s: s, now: now, src: readWindows(s, args[0]), dir: readWindows(s, args[1]), exclude: args[2:]}
 	// Every refusal comes before wipe, the first step that removes anything.
 	for _, step := range []func() int{m.checkSource, m.resolve, m.guardSource, m.guardWipe, m.plan, m.wipe, m.build} {
 		if code := step(); code != proceed {
@@ -53,6 +54,17 @@ func run(args []string, s cli.Stdio, now func() time.Time) int {
 		}
 	}
 	return ExitOK
+}
+
+// m0 reads a Windows drive path (C:\Niagara\... or C:/Niagara/...) as its /mnt/c/... mount and says so once on
+// stderr (#1498); any other value, a UNC path included, comes back as given.
+func readWindows(s cli.Stdio, p string) string {
+	out, changed, err := winpath.ToWSL(p)
+	if err != nil || !changed {
+		return p
+	}
+	fmt.Fprintf(s.Err, "mirror-niagara-home: INFO — %s read as %s\n", p, out)
+	return out
 }
 
 // stop prints a message on stderr and returns code.

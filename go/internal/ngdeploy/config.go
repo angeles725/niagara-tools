@@ -3,6 +3,8 @@ package ngdeploy
 import (
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
 // checkSettings refuses a deploy that lacks a required setting or whose station path is not a WSL
@@ -19,7 +21,7 @@ func (d *deploy) checkSettings() int {
 			return d.fail(ExitEnv, msgRequiredForMode, name, mode)
 		}
 	}
-	station := d.env("STATION_MODULES_DIR")
+	station := d.stationPath(d.env("STATION_MODULES_DIR"))
 	if strings.Contains(station, `\`) {
 		return d.fail(ExitEnv, msgBackslashes)
 	}
@@ -37,6 +39,17 @@ func (d *deploy) checkSettings() int {
 	d.module, d.station = d.env("MODULE_NAME"), station
 	d.moduleDir = dirname(d.env("GRADLEW_PATH")) + "/" + d.module
 	return proceed
+}
+
+// stationPath is STATION_MODULES_DIR with a Windows drive path (C:\… or C:/…) read as its WSL mount, said once (#1498).
+// Any other value comes back as it is.
+func (d *deploy) stationPath(value string) string {
+	out, changed, err := winpath.ToWSL(value)
+	if err != nil || !changed {
+		return value
+	}
+	d.say(msgStationRead, value, out)
+	return out
 }
 
 // jarName is "<MODULE>-<profile>.jar".

@@ -8,6 +8,7 @@
 # go/bin/check-target-version on demand, then this script execs it.
 #
 # Usage:  check-target-version.sh <module.jar> <niagara_home | its modules directory>
+#         A Windows drive path (C:\Niagara\... or C:/Niagara/...) is read as /mnt/c/Niagara/..., said once on stderr (#1498).
 # Compile version: the highest Tridium <dependency vendorVersion="X.Y"/> floor in the jar's META-INF/module.xml
 #         (the niagara-module plugin writes it from the installation the build ran against).
 # Install version: vendorVersion of modules/baja.jar's META-INF/module.xml in the installation (never its directory name).

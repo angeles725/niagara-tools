@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
 // drivePath is a Windows drive path, X:\rest.
@@ -14,10 +16,10 @@ var drivePath = regexp.MustCompile(`^([A-Za-z]):\\(.*)$`)
 // PowerShell single quote, and control characters. With them gone no command line needs escaping.
 const unsafeChars = "\"%!&^|<>'`$\r\n\t\x00"
 
-// toWSL maps X:\a\b, or a WSL path already under the drive mount (<mnt>/x/a/b), to the WSL path.
+// toWSL maps X:\a\b (or X:/a/b), or a WSL path already under the drive mount (<mnt>/x/a/b), to the WSL path.
 func (h host) toWSL(p string) (string, bool) {
-	if m := drivePath.FindStringSubmatch(p); m != nil {
-		return filepath.Join(h.mnt, strings.ToLower(m[1]), strings.ReplaceAll(m[2], `\`, "/")), true
+	if w, changed, err := winpath.ToWSLAt(h.mnt, p); err == nil && changed {
+		return filepath.Clean(w), true
 	}
 	if _, ok := h.toWin(p); ok {
 		return filepath.Clean(p), true
@@ -27,15 +29,8 @@ func (h host) toWSL(p string) (string, bool) {
 
 // toWin maps <mnt>/x/a/b to X:\a\b; ok is false for a path off the drive mount.
 func (h host) toWin(p string) (string, bool) {
-	rel, err := filepath.Rel(h.mnt, filepath.Clean(p))
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") {
-		return "", false
-	}
-	drive, rest, _ := strings.Cut(rel, "/")
-	if len(drive) != 1 || !('a' <= drive[0] && drive[0] <= 'z') {
-		return "", false
-	}
-	return strings.ToUpper(drive) + `:\` + strings.ReplaceAll(rest, "/", `\`), true
+	w, err := winpath.ToWindowsAt(h.mnt, p)
+	return w, err == nil
 }
 
 // winDir is a directory on a Windows drive, by its symlink-resolved WSL path and its Windows path.
