@@ -67,10 +67,10 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
   MIN/MAX), `facets-req` (OPERATOR numeric without facets key; setpoint/count-like without UNITS/PRECISION — WARN),
   `ord-literal` (hardcoded station:|slot:/ string — WARN) [ev: retro campaign8-facets-lint]. **Build (WSL) =
   `$KIT/toolbelt/build.sh`** (Java 8 + clean + slotomatic for every profile with sources + jar, then runs the gate).
-  **Deploy = `niagara-tools/scripts/ng-deploy.sh`** (backup → build → prechecks → type-count verify → verify-module gate
-  → copy; a failing check copies nothing). Modes A/C: annotation-change guard + opt-in `--with-slotomatic` (-rt, plus
-  -ux in mode A when -ux is annotated); mode B runs no slotomatic. Prechecks before the copy: version bump against the
-  deployed jar, every mode (exit 51 same version, 52 unverifiable, 54 downgrade), and schema-risk SAFE on
+  **Deploy = `niagara-tools/scripts/ng-deploy.sh`** (build → prechecks → type-count verify → verify-module gate
+  → backup → copy; a failing check copies nothing). Modes A/C: annotation-change guard + opt-in `--with-slotomatic`
+  (-rt, plus -ux in mode A when -ux is annotated); mode B runs no slotomatic. Prechecks before the copy: version bump
+  against the deployed jar, every mode (exit 51 same version, 52 unverifiable, 54 downgrade), and schema-risk SAFE on
   `SCHEMA_BASELINE_DIR`, modes A/C (exit 12 with no baseline unless `--first-deploy`, 53 on OUTAGE or LOSSY without
   `--accept-lossy`). The verify-module gate runs on modes A/C before the copy (exit 50 failed or missing; `--no-gate`
   skips it); mode B has none — run `verify-module.sh` on `build/libs` before a mode-B deploy. Exit 40: the copy failed
