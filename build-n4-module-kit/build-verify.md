@@ -197,7 +197,14 @@ One row per check for each built jar (`<artifact>/build/libs`), `<artifact>  PAS
 Then `READY TO LOAD: <MOD> <version> for Niagara <x> (sha256 <12>)` when no row FAILs or ERRORs (`<x>` is `--expect-niagara`, else the compile home's version), followed by the post-load read-back: after loading, `n4_station_runtime` (mcp-n4) must list the part at that version in `loaded_modules` with no `mismatches`. Otherwise `NOT READY` with the failing rows. The tool never contacts a station. Exit 0 ready · 1 not ready · 2 usage · 3 env (an ERROR row, a module root that cannot be listed — `report-module: --ready: cannot list <root>: <error>` — or no built jar in any artifact). `--json` prints the same as one object (`root`, `verdict`, `jars[]` with `rows`, `line`, `readback`). No lint member runs and `.report-baseline` is not read; every lint-run option (`--lint-only`, `--write-baseline`, `--no-baseline`, `--console-dir`, `--profile`, `--legacy`, `--wiring-map`) is refused with `--ready` (exit 2, a first line naming it), and `--json`/`--expect-*` without `--ready` too.
 
 ## Signing per deploy target
-- **Check the deploy target's signing policy before assuming a Workbench re-sign:** a Honeywell supervisor ACCEPTS gradle's per-machine DEV cert — no re-sign needed (chihuahua's `deploy.sh` only builds + copies and runs on the same supervisor). A JACE field controller enforces the project CA (e.g. `angelessigner`), so a JACE-bound module IS re-signed. [CERT-live 2026-09-01 · retro 5rooms #9]
+- **Whether a dev-signed jar loads depends on `niagara.moduleVerificationMode` of the target host. Read the mode**
+  (`<install>/defaults/system.properties` and the station's override) and pass `--expected-signer` for any station that
+  is not a lab. Never import the development certificate into a production trust store. A JACE field controller enforces
+  the project CA (e.g. `angelessigner`), so a JACE-bound module is re-signed; the mode and the mode × status table are
+  below. One dated observation, not a rule: on 2026-09-01 one OEM supervisor accepted gradle's per-machine dev
+  certificate with no re-sign (the install version and the mode were not recorded; the build there only built and copied
+  on the same supervisor). A station refused such jars in the incident behind #1481.
+  `[CERT-live 2026-09-01 · retro 5rooms #9]`
 - **Run the signing doctor on the exported material BEFORE the build:** `toolbelt/signing-doctor.sh --cert <certificate> [--key <private key export>]`
   (`go/internal/signingdoctor`, one row each: `cert-parse`, `cert-ca`, `cert-usage`, `cert-validity`, `key-format`; exit 0 pass /
   1 a FAIL row / 2 usage). A certificate that is a CA (`CA:TRUE`: the export took the CA that issued the signing key, not the

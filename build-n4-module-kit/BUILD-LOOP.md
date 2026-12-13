@@ -1353,7 +1353,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed PANCCADIA after a ColdRoomPan reload —
   `SEVERE [sys] Cannot load station`, a full outage, not a warning. NEVER deploy a LOSSY/OUTAGE change to a station
   holding saved data without a bog migration. `[ev: corpus B800 §800.8]` `[ev: corpus B795]`
-- Sign (auto), stop station, replace jars in `<niagara_home>/modules/`, start. Place components at their fixed ORDs;
+- Sign for the target (whether a dev-signed jar loads depends on its `niagara.moduleVerificationMode`: read it, build-verify.md §Signing per deploy target), stop station, replace jars in `<niagara_home>/modules/`, start. Place components at their fixed ORDs;
   link points. Open the URL.
 - **Save the station and stop every running write batch before a module install:** installing or upgrading a module
   restarts the station, and a batch still running (links, copies, slot writes) is cut mid-way with the unsaved part
