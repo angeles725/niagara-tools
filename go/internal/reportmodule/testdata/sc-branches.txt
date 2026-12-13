@@ -33,6 +33,7 @@ A-dup  SKIP  lint-no-forced-gc  no src/
 A-dup  SKIP  lint-async-blocking  no src/
 A-dup  SKIP  lint-log-flood  no src/
 A-dup  SKIP  lint-async-audit  no src/
+A-dup  SKIP  lint-async-arg-queue  no src/
 A-dup  SKIP  lint-no-audit-visible  no src/
 A-dup  SKIP  lint-unbounded-queue  no src/
 A-dup  SKIP  lint-trust-all-tls  no src/
@@ -84,6 +85,7 @@ A-env  SKIP  lint-no-forced-gc  no src/
 A-env  SKIP  lint-async-blocking  no src/
 A-env  SKIP  lint-log-flood  no src/
 A-env  SKIP  lint-async-audit  no src/
+A-env  SKIP  lint-async-arg-queue  no src/
 A-env  SKIP  lint-no-audit-visible  no src/
 A-env  SKIP  lint-unbounded-queue  no src/
 A-env  SKIP  lint-trust-all-tls  no src/
@@ -137,6 +139,7 @@ A-facade  SKIP  lint-no-forced-gc  no src/
 A-facade  SKIP  lint-async-blocking  no src/
 A-facade  SKIP  lint-log-flood  no src/
 A-facade  SKIP  lint-async-audit  no src/
+A-facade  SKIP  lint-async-arg-queue  no src/
 A-facade  SKIP  lint-no-audit-visible  no src/
 A-facade  SKIP  lint-unbounded-queue  no src/
 A-facade  SKIP  lint-trust-all-tls  no src/
@@ -189,6 +192,7 @@ A-full  SKIP  lint-no-forced-gc  no src/
 A-full  SKIP  lint-async-blocking  no src/
 A-full  SKIP  lint-log-flood  no src/
 A-full  SKIP  lint-async-audit  no src/
+A-full  SKIP  lint-async-arg-queue  no src/
 A-full  SKIP  lint-no-audit-visible  no src/
 A-full  SKIP  lint-unbounded-queue  no src/
 A-full  SKIP  lint-trust-all-tls  no src/
@@ -241,6 +245,7 @@ A-na  SKIP  lint-no-forced-gc  no src/
 A-na  SKIP  lint-async-blocking  no src/
 A-na  SKIP  lint-log-flood  no src/
 A-na  SKIP  lint-async-audit  no src/
+A-na  SKIP  lint-async-arg-queue  no src/
 A-na  SKIP  lint-no-audit-visible  no src/
 A-na  SKIP  lint-unbounded-queue  no src/
 A-na  SKIP  lint-trust-all-tls  no src/
@@ -291,6 +296,7 @@ A-onlyxml  SKIP  lint-no-forced-gc  no src/
 A-onlyxml  SKIP  lint-async-blocking  no src/
 A-onlyxml  SKIP  lint-log-flood  no src/
 A-onlyxml  SKIP  lint-async-audit  no src/
+A-onlyxml  SKIP  lint-async-arg-queue  no src/
 A-onlyxml  SKIP  lint-no-audit-visible  no src/
 A-onlyxml  SKIP  lint-unbounded-queue  no src/
 A-onlyxml  SKIP  lint-trust-all-tls  no src/
@@ -343,6 +349,7 @@ A-part  SKIP  lint-no-forced-gc  no src/
 A-part  SKIP  lint-async-blocking  no src/
 A-part  SKIP  lint-log-flood  no src/
 A-part  SKIP  lint-async-audit  no src/
+A-part  SKIP  lint-async-arg-queue  no src/
 A-part  SKIP  lint-no-audit-visible  no src/
 A-part  SKIP  lint-unbounded-queue  no src/
 A-part  SKIP  lint-trust-all-tls  no src/
@@ -395,6 +402,7 @@ A-partnomiss  SKIP  lint-no-forced-gc  no src/
 A-partnomiss  SKIP  lint-async-blocking  no src/
 A-partnomiss  SKIP  lint-log-flood  no src/
 A-partnomiss  SKIP  lint-async-audit  no src/
+A-partnomiss  SKIP  lint-async-arg-queue  no src/
 A-partnomiss  SKIP  lint-no-audit-visible  no src/
 A-partnomiss  SKIP  lint-unbounded-queue  no src/
 A-partnomiss  SKIP  lint-trust-all-tls  no src/
@@ -429,7 +437,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 395 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 403 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

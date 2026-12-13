@@ -1,0 +1,29 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-async-arg-queue  @DIR@/src/com/acme/BArg.java:4  ASYNC action "setTarget" carries its value in the argument (BDouble) on the default engine queue: of several pending calls only the first runs (21, 22 and 23 before the next engine pass run once, with 21), so an old value is applied under load with no error; read the value from a slot in a no-argument action, or override post() and queue Invocations (types/actions.md § 2)
+WARN  lint-async-arg-queue  @DIR@/src/com/acme/BTwo.java:5  ASYNC action "apply" carries its value in the argument (BString) on the default engine queue: of several pending calls only the first runs (21, 22 and 23 before the next engine pass run once, with 21), so an old value is applied under load with no error; read the value from a slot in a no-argument action, or override post() and queue Invocations (types/actions.md § 2)
+WARN  lint-async-arg-queue  @DIR@/src/com/acme/BTwo.java:6  ASYNC action "load" carries its value in the argument on the default engine queue: of several pending calls only the first runs (21, 22 and 23 before the next engine pass run once, with 21), so an old value is applied under load with no error; read the value from a slot in a no-argument action, or override post() and queue Invocations (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BArg.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "setTarget", parameterType = "BDouble", flags = Flags.ASYNC | Flags.OPERATOR)
+public class BArg extends BComponent
+{
+  public void doSetTarget(BDouble v) { go(v); }
+}
+-- src/com/acme/BTwo.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "recalc", flags = Flags.ASYNC)
+@NiagaraAction(name = "apply", parameterType = "BString", flags = Flags.HIDDEN | Flags.ASYNC)
+@NiagaraAction(name = "load", parameterType = PARAM_TYPE, flags = Flags.ASYNC)
+@NiagaraAction(name = "sync", parameterType = "BInteger", flags = Flags.OPERATOR)
+public class BTwo extends BComponent
+{
+  public void doRecalc() { go(); }
+}

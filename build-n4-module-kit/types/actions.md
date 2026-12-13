@@ -89,6 +89,12 @@ short periods".
   another argument (`com/tridium/sys/engine/ActionQueue.java:26-28,80-88`: `equals` ignores the argument), so post a
   no-argument "recalculate" and read the current slots inside it; a `CoalesceQueue` of `Invocation`s keeps the LAST
   one (`Invocation.coalesce` returns the newcomer, `javax/baja/util/Invocation.java:49-50`).
+  `toolbelt/lint-async-arg-queue.sh` WARNs an action declared through `@NiagaraAction` with `Flags.ASYNC` and a
+  `parameterType` in a class with no `post(Action, ...)` override: three calls with 21, 22 and 23 before the next engine pass
+  run once, with 21, and a failure is only logged. A class that overrides `post()` has its own queue and is not a row.
+  Not documented by Tridium: the first-wins rule is read from the code, not stated in the help. `[ev: issue #1251]`
+  `[ev: code ActionQueue.java:26-43,76-87; ComponentSlotMap.java:1328-1335; EngineUtil.java:33-41]` `[ev: corpus B1238 §1238.4]`
+  (`EngineManager` is byte-identical in 4.15.6.20, B1468 §1468.6; `ActionQueue` was not compared there.)
 - **A queued ASYNC action runs with a null Context** (`EngineManager.java:306-310`: `doInvoke(…, entry.arg, null)`):
   never read `cx.getUser()` there; check permissions before posting (`types/security.md` § 2.4).
 - **An `ASYNC` action on the default `post()` is not audited, even for a logged-in user.** The queued run has a null

@@ -2,6 +2,7 @@ package rules
 
 import (
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncargqueue"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncaudit"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/bajascriptcalls"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/changedselfwrite"
@@ -19,10 +20,10 @@ import (
 // call in a hot callback, a poll under the floor, subscribe( in an uncapped loop, an ASYNC action with no audit
 // record, NO_AUDIT on a visible slot), then #1253 (a link built in code without checkLink), #1268 (a job submitted
 // from a high-frequency callback), #1265 (an -rt class loading a ux/wb class by name), #1269 (a changed() branch
-// that writes back the property it tests), then #1259 (a hand-written status validity test that leaves out down and stale,
-// and isOk() used as a filter) and #1261 (a BajaScript Complex.set call form that cannot work, and the deprecated
-// callback forms). WARN-only rules go at the end. Adding a rule here keeps rules.go under the
-// 200-line ratchet.
+// that writes back the property it tests), #1259 (a hand-written status validity test that leaves out down and stale,
+// and isOk() used as a filter), #1261 (a BajaScript Complex.set call form that cannot work, and the deprecated callback
+// forms) and #1251 (an ASYNC action that carries its value in the argument on the default engine queue). WARN-only rules
+// go at the end. Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
 	return []lint.Spec{
 		logflood.Spec(),
@@ -36,5 +37,6 @@ func advisory() []lint.Spec {
 		changedselfwrite.Spec(),
 		statusvalidity.Spec(),
 		bajascriptcalls.Spec(),
+		asyncargqueue.Spec(),
 	}
 }

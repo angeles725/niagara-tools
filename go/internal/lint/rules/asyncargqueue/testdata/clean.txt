@@ -1,0 +1,36 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BPost.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "setTarget", parameterType = "BDouble", flags = Flags.ASYNC)
+public class BPost extends BComponent
+{
+  public void doSetTarget(BDouble v) { go(v); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    return queue.add(new Invocation(this, action, arg, cx));
+  }
+}
+-- src/com/acme/BNoArg.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "recalc", flags = Flags.ASYNC | Flags.OPERATOR)
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN | Flags.ASYNC)
+@NiagaraAction(name = "sync", parameterType = "BInteger", flags = Flags.OPERATOR)
+@NiagaraAction(name = "plain", parameterType = "BInteger")
+public class BNoArg extends BComponent
+{
+  public void doRecalc() { go(); }
+  public void doTick() { go(); }
+}
+-- src/com/acme/Mention.java --
+package com.acme;
+// @NiagaraAction(name = "x", parameterType = "BDouble", flags = Flags.ASYNC)
+class Mention { String s = "@NiagaraAction(name = \"y\", parameterType = \"BDouble\", flags = Flags.ASYNC)"; }

@@ -33,6 +33,7 @@ DemoPan-rt  SKIP  lint-no-forced-gc  no src/
 DemoPan-rt  SKIP  lint-async-blocking  no src/
 DemoPan-rt  SKIP  lint-log-flood  no src/
 DemoPan-rt  SKIP  lint-async-audit  no src/
+DemoPan-rt  SKIP  lint-async-arg-queue  no src/
 DemoPan-rt  SKIP  lint-no-audit-visible  no src/
 DemoPan-rt  SKIP  lint-unbounded-queue  no src/
 DemoPan-rt  SKIP  lint-trust-all-tls  no src/
@@ -82,7 +83,7 @@ DemoPan-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create
 (module)  SKIP  lint-dashboard-write-save  no *.java under a -ux part's src/
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 8 PASS · 1 FAIL · 1 WARN · 68 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 1 artifact · 8 PASS · 1 FAIL · 1 WARN · 69 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
