@@ -1900,6 +1900,27 @@ only; never a production station.
     main checkout's object store, so look there; any line is a damaged object). Way out: free the disk first, delete
     the named empty files, run `git fsck`, then re-add the files from the work tree (a missing blob is rewritten by
     `git add`; a missing commit or tree needs the remote copy). `[ev: issue #1495]`
+  - **Push timeout:** the pre-push gate (client-identifier guard, citation gate, `ci-local.sh --changed`, changelog
+    gate, retro gate) took about two minutes on the host that reported it, and the first push in a worktree also
+    builds `go/bin/pre-push` and the tools it calls. A wrapper that gives `git push` a shorter timeout kills the hook
+    mid-run and leaves the outcome unknown. Give `git push` at least 5 minutes, never pipe it (the pipe hides its exit
+    status), and after a timeout read `git ls-remote origin <branch>` before retrying: the ref is pushed only when it
+    shows the local sha. `ci-local.sh` prints the seconds of each step and the total, so a run sizes the budget of your
+    host. A bounded push that does the `ls-remote` read by itself:
+    ```bash
+    # push_bounded <remote> <branch>: bound the push, read the remote after a timeout
+    push_bounded() {
+      local remote="$1" branch="$2" rc=0
+      timeout "${PUSH_TIMEOUT:-300}" git push "$remote" "$branch" || rc=$?
+      if [ "$rc" -eq 124 ]; then
+        echo "push timed out after ${PUSH_TIMEOUT:-300}s; the remote has:" >&2
+        git ls-remote "$remote" "refs/heads/$branch" >&2
+        echo "local $(git rev-parse "$branch")" >&2   # the same sha means the push landed: do not push again
+      fi
+      return "$rc"
+    }
+    ```
+    The hook itself prints no per-stage seconds yet. `[ev: issue #1496]`
   - **Landing scripts:** poll `gh pr checks <n>` in a bounded loop instead of `gh pr checks --watch` (it hung
     15 minutes on a PR whose only check had passed). Resolve every path argument to an absolute path before
     any `cd` (a relative `--body-file` failed after `cd` into the worktree). Keep helper scripts in the
