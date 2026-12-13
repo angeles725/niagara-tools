@@ -1,0 +1,11 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-ord-target-context  @DIR@/src/B.java:3  waived (a context with a user is guaranteed here): B.doA() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+-- stderr --
+-- src/B.java --
+class B {
+// ord-context-ok: a context with a user is guaranteed here
+ void doA(Context cx) { cx.getUser().getName(); } }

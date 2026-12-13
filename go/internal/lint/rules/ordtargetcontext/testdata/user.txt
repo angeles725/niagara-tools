@@ -1,0 +1,38 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-ord-target-context  @DIR@/src/B.java:4  B.doA() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/B.java:16  B.changed() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/B.java:22  B.doD() reads getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+-- stderr --
+-- src/B.java --
+package com.x;
+public class B extends BComponent {
+  public void doA(Context cx) {
+    String n = cx.getUser().getUsername();
+  }
+  public void doB(Context cx) {
+    if (cx != null && cx.getUser() != null) {
+      String n = cx.getUser().getUsername();
+    }
+  }
+  public void doC(Context cx) {
+    if (cx == null) return;
+    log(cx.getUser().getUsername());
+  }
+  public void changed(Property p, Context cx) {
+    String n = cx.getUser().getName();
+  }
+  void helper(Context cx) {
+    cx.getUser().getName();
+  }
+  public void doD(Context cx) {
+    String n = getUser().getUsername();
+  }
+  public void doE(WebOp op) { op.getUser().getName(); }
+  public void doF(Context cx) {
+    User u = cx.getUser();
+    BUser b = BUser.getUser(cx).getName();
+  }
+}

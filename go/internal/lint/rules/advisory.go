@@ -11,6 +11,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobsubmitcallback"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/logflood"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/noauditvisible"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/statusvalidity"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
@@ -22,8 +23,8 @@ import (
 // from a high-frequency callback), #1265 (an -rt class loading a ux/wb class by name), #1269 (a changed() branch
 // that writes back the property it tests), #1259 (a hand-written status validity test that leaves out down and stale,
 // and isOk() used as a filter), #1261 (a BajaScript Complex.set call form that cannot work, and the deprecated callback
-// forms) and #1251 (an ASYNC action that carries its value in the argument on the default engine queue). WARN-only rules
-// go at the end. Adding a rule here keeps rules.go under the 200-line ratchet.
+// forms), #1251 (an ASYNC action that carries its value in the argument on the default engine queue) and #1257 (a permission test
+// on an ORD target resolved with no Context). WARN-only rules go at the end. Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
 	return []lint.Spec{
 		logflood.Spec(),
@@ -38,5 +39,6 @@ func advisory() []lint.Spec {
 		statusvalidity.Spec(),
 		bajascriptcalls.Spec(),
 		asyncargqueue.Spec(),
+		ordtargetcontext.Spec(),
 	}
 }

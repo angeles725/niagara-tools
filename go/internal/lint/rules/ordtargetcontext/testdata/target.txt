@@ -1,0 +1,31 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-ord-target-context  @DIR@/src/A.java:5  OrdTarget t resolved with no Context (resolve(base, null)) is asked canWrite(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/A.java:9  OrdTarget w resolved with no Context (resolve(base)) is asked canRead(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/A.java:10  an ORD target resolved with no Context (resolve(base)) is asked canWrite(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/A.java:11  an ORD target resolved with no Context (get()) is asked canWrite(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/A.java:13  an ORD target resolved with no Context (resolve(base, null)) is asked canInvoke(): the target answers true with no user; resolve with the WebOp or the action's cx (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  public void doGo(Context cx) {
+    OrdTarget t = ord.resolve(base, null);
+    if (t.canWrite()) comp.set(p, v, cx);
+    OrdTarget u = ord.resolve(base, cx);
+    if (u.canWrite()) comp.set(p, v, cx);
+    OrdTarget w = ord.resolve(base);
+    if (w.canRead() && w.canInvoke()) { go(); }
+    if (ord.resolve(base).canWrite()) { go(); }
+    if (ord.get().canWrite()) { go(); }
+    if (ord.get(base, cx).canWrite()) { go(); }
+    if (ord.resolve(base, null).canInvoke()) { go(); }
+    if (other.canWrite()) { go(); }
+  }
+  public void doTwo(WebOp op) {
+    OrdTarget t = ord.resolve(base, op);
+    if (t.canWrite()) comp.set(p, v, op);
+  }
+}

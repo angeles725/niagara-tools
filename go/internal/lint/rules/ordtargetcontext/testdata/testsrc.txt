@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A { }
+-- src/srcTest/T.java --
+class T { void doA(Context cx) { cx.getUser().getName(); } }

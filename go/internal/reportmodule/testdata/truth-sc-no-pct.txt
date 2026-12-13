@@ -45,6 +45,7 @@ A  SKIP  lint-code-link-check  no src/
 A  SKIP  lint-job-submit-in-callback  no src/
 A  SKIP  lint-changed-self-write  no src/
 A  SKIP  lint-status-validity  no src/
+A  SKIP  lint-ord-target-context  no src/
 A  SKIP  lint-service-types  no src/
 A  SKIP  lint-driver-scaffold  no src/
 A  SKIP  lint-subscribe-in-loop  no src/
@@ -97,6 +98,7 @@ B  SKIP  lint-code-link-check  no src/
 B  SKIP  lint-job-submit-in-callback  no src/
 B  SKIP  lint-changed-self-write  no src/
 B  SKIP  lint-status-validity  no src/
+B  SKIP  lint-ord-target-context  no src/
 B  SKIP  lint-service-types  no src/
 B  SKIP  lint-driver-scaffold  no src/
 B  SKIP  lint-subscribe-in-loop  no src/
@@ -119,7 +121,7 @@ B  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 2 artifacts · 12 PASS · 0 FAIL · 0 WARN · 101 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 2 artifacts · 12 PASS · 0 FAIL · 0 WARN · 103 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

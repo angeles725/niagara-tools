@@ -23,7 +23,10 @@
 #                               or the template's requireTargetWrite(target, …). The check must name a variable of the
 #                               written receiver (other.getPermissions(cx) does not guard target.set) and its result must
 #                               be used in a condition or an assignment (a bare `target.getPermissions(cx);` guards nothing);
-#                               a self-permission line is no check. A requireTargetWrite declared in the same file counts
+#                               a self-permission line is no check. A canWrite()/canRead()/canInvoke() asked of an OrdTarget
+#                               resolved with no Context (resolve(base), resolve(base, null), get(), get(base)) is no check
+#                               either: the target answers true with no user (OrdTarget.java:286-289; issue #1257), and
+#                               lint-ord-target-context reports the test itself. A requireTargetWrite declared in the same file counts
 #                               only when its body checks a permission on its first parameter; one declared elsewhere is
 #                               trusted by name (the lint reads one file). A receiver it cannot read (getTarget().set(…))
 #                               matches any check.

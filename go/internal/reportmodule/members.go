@@ -71,6 +71,8 @@ var perArtifact = []member{
 	{script: "lint-changed-self-write", f: warnOnly},
 	// issue #1259: isFault || isNull without down/stale/disabled, and isOk() deciding whether a value counts; advisory WARN rows (-wb, -se and -doc parts are not read).
 	{script: "lint-status-validity", f: warnOnly},
+	// issue #1257: a permission test on an ORD target resolved with no Context, and cx.getUser() read with no null test; WARN rows, and the ADVISORY rows of a waiver.
+	{script: "lint-ord-target-context", f: filter{sel: "WARN|ADVISORY"}},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

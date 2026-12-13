@@ -1,0 +1,33 @@
+truth: a target test on an OrdTarget that was resolved with no Context (resolve(base), resolve(base, null), get()) is no
+target check, since the target answers true with no user (OrdTarget.java:286-289): the write after it WARNs
+no-target-permission; the same test on a target resolved with the WebOp is a check. lint-ord-target-context reports the test itself.
+-- args --
+--strict
+@DIR@/m
+-- want --
+exit 1
+WARN  no-target-permission  @DIR@/m/S.java:5  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/S.java:9  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/S.java:12  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/S.java:13  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+-- stderr --
+-- m/S.java --
+class S extends BWebServlet {
+  void nullCx(WebOp op) {
+    CsrfUtil.verifyCsrfToken(op.getRequest());
+    OrdTarget t = ord.resolve(base, null);
+    if (t.canWrite()) ((BComponent) t.get()).set(p, v, op);
+  }
+  void noCx(WebOp op) {
+    OrdTarget t = ord.resolve(base);
+    if (t.canWrite()) ((BComponent) t.get()).set(p, v, op);
+  }
+  void chain(WebOp op) {
+    if (ord.get().canWrite()) ord.get().set(p, v, op);
+    if (ord.resolve(base).canWrite()) ((BComponent) ord.resolve(base).get()).set(p, v, op);
+  }
+  void withOp(WebOp op) {
+    OrdTarget t = ord.resolve(base, op);
+    if (t.canWrite()) ((BComponent) t.get()).set(p, v, op);
+  }
+}
