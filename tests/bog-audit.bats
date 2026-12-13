@@ -670,3 +670,58 @@ XML
     [ "$(printf '%s\n' "$output" | grep -c "$c  WARN")" -eq 0 ]
   done
 }
+
+# --- CHECK21 history-volume (issue #1211): a numeric COV history at changeTolerance 0, and (with --controller) an unlimited-capacity history ---
+hist_bog() {
+  cat > "$T/hist.xml" <<'XML'
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'/>
+ <p n='covZero' h='h1' m='history=history' t='history:NumericCovHistoryExt'>
+  <p n="changeTolerance" t="b:double" v="0.0"/>
+ </p>
+ <p n='covHalf' h='h2' t='history:NumericCovHistoryExt'>
+  <p n="changeTolerance" t="b:double" v="0.5"/>
+ </p>
+ <p n='unlimited' h='h4' t='history:NumericIntervalHistoryExt'>
+  <p n="historyConfig" t="history:HistoryConfig">
+   <p n="capacity" t="history:Capacity" v="0:0"/>
+  </p>
+ </p>
+</bajaObjectGraph>
+XML
+  ( cd "$T" && cp hist.xml file.xml && zip -q hist.bog file.xml && rm -f file.xml )
+}
+
+@test "BA13: CHECK21 — a numeric COV history at tolerance 0 is listed, the one at 0.5 is not; exit stays 0" {
+  # Mutation: BA13 -- reading every history ext as COV, or a tolerance of 0.5 as zero, lists covHalf
+  hist_bog
+  run "$BA" "$T/hist.bog" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK21')" -eq 1 ]
+  [[ "$output" == *"CHECK21  WARN  covZero  numeric COV history with changeTolerance 0"* ]]
+}
+
+@test "BA14: CHECK21 — an unlimited-capacity history is listed only with --controller" {
+  # Mutation: BA14 -- listing it without --controller names a supervisor's histories
+  hist_bog
+  run "$BA" "$T/hist.bog" --module MyModule --controller
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"CHECK21  WARN  unlimited  history with unlimited capacity (capacity 0:0) on a controller"* ]]
+  run "$BA" "$T/hist.bog" --module MyModule
+  [[ "$output" != *"unlimited capacity"* ]]
+}
+
+@test "BA15: CHECK21 — a clean bog gives no CHECK21 row" {
+  cat > "$T/hclean.xml" <<'XML'
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'/>
+ <p n='covHalf' h='h2' m='history=history' t='history:NumericCovHistoryExt'>
+  <p n="changeTolerance" t="b:double" v="0.5"/>
+ </p>
+</bajaObjectGraph>
+XML
+  ( cd "$T" && cp hclean.xml file.xml && zip -q hclean.bog file.xml && rm -f file.xml )
+  run "$BA" "$T/hclean.bog" --module MyModule --controller
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"CHECK21"* ]]
+}

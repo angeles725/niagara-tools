@@ -2,4 +2,4 @@
 -- want --
 exit 3
 -- stderr --
-usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--strict]
+usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--controller] [--strict]

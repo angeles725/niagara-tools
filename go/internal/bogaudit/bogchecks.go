@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 var hoaSlot = regexp.MustCompile(`^in[1-8]$`)
@@ -97,4 +98,13 @@ func none(s string) string {
 		return "None"
 	}
 	return s
+}
+
+// isOff is Python's `v.lower() in (”, 'false', '0', 'null')`.
+func isOff(v string) bool {
+	switch strings.ToLower(v) {
+	case "", "false", "0", "null":
+		return true
+	}
+	return false
 }

@@ -8,24 +8,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
-// omap is a Python dict of string keys: iteration in first-insertion order, a later set replaces the value.
-type omap[V any] struct {
-	keys []string
-	m    map[string]V
-}
-
-func (o *omap[V]) set(k string, v V) {
-	if o.m == nil {
-		o.m = map[string]V{}
-	}
-	if _, ok := o.m[k]; !ok {
-		o.keys = append(o.keys, k)
-	}
-	o.m[k] = v
-}
-
-func (o *omap[V]) get(k string) (V, bool) { v, ok := o.m[k]; return v, ok }
-
 // slot is a value property written as <p n=... v=... f=.../>; hasV false is Python's None value.
 type slot struct {
 	typ, value, flags string
@@ -36,7 +18,7 @@ type slot struct {
 // an empty-element tag, so a link from it read as an orphan and a defaulted sibling as absent).
 type comp struct {
 	name, handle, typ, module, path string
-	slots                           omap[slot]
+	slots, nested                   omap[slot]   // nested: a value written inside a composite child, keyed "composite/name"
 	actions                         omap[string] // <a n=... f=.../>: action -> bog flags
 	hasFallback, writable           bool
 }
@@ -198,6 +180,8 @@ func (b *builder) start(e xmlsrc.Element) {
 	case e.Empty:
 		if (hasV || f != "") && parent.kind == compFrame && !platformSlots[n] {
 			parent.c.slots.set(n, slot{typ: t, value: v, flags: f, hasV: hasV})
+		} else if c := b.nearest(); hasV && parent.kind == other && c != nil && strings.HasPrefix(parent.path, c.path+"/") {
+			c.nested.set(parent.path[len(c.path)+1:]+"/"+n, slot{typ: t, value: v, flags: f, hasV: true})
 		}
 	default: // a composite property (a StatusNumeric setpoint, in8): a slot of the component, its value nested
 		if parent.kind == compFrame && !platformSlots[n] {
