@@ -371,6 +371,21 @@ final class SaveDelayPolicy {
   message says in plain words which command is in control («a manual command from the panel holds this value»).
   `[ev: issue #1359]`
 
+- **A confirmed write moves the form's baseline to the confirmed value:** the form sends with every write the value
+  the operator saw (`expected`), and the server refuses the write as stale (409) when the point's current value
+  differs; that guard is for two people changing one point. A form that kept the pre-write value as its baseline sent
+  the old value with the next write, so with one single user the writes alternated: one applied, the next refused,
+  the retry (which took the value from the 409) applied. After a write is applied and the read-back confirms it, set
+  the baseline (`expected`) of that slot to the confirmed value. A periodic refresh that brings a new value does the
+  same, but only while the field is not being edited (focused, dirty or pending). `[ev: issue #1364]`
+- **The stale refusal does not blame another user it cannot name:** a refusal text that says «another user changed
+  it» is wrong when the only change was the same operator's previous write. Name a user only when the audit record
+  shows a different one; otherwise use neutral wording that gives the current value: «The value changed since you
+  opened the view: it is now X. Check it and save again.» `[ev: issue #1364]`
+- **Two tests pin the baseline:** two consecutive writes to the same slot from the same form both pass, with no
+  stale refusal between them; and a real external change between the view load and the save is still refused as
+  stale, with the current value in the answer. `[ev: issue #1364]`
+
 ### Reference exemplar (our own module) — DashboardPan-ux `[ev: corpus B796]` [ev: retro campaign7-dashboard-exemplar]
 
 Tridium ships no vendor exemplar for the SPA/servlet split — DashboardPan-ux is the reference (B796 scope; B791's THIN verdict is about the corpus residue, the Tridium web-tier mechanism itself is covered — § Web-tier exemplars). [ev: corpus B796]
