@@ -209,9 +209,11 @@ One row per check for each built jar (`<artifact>/build/libs`), `<artifact>  PAS
 | `sha256` | the jar's full sha256 | the jar cannot be read (ERROR) |
 | `mirror` | whether `<mirror>/modules/<jar>` is the deployed jar again | never; a WARN prints the `build.sh --restore-mirror <kept jar>` line (§ Mirror) |
 
-Then `READY TO LOAD: <MOD> <version> for Niagara <x> (sha256 <12>)` when no row FAILs or ERRORs (`<x>` is `--expect-niagara`, else the compile home's version), followed by the post-load read-back: after loading, `n4_station_runtime` (mcp-n4) must list the part at that version in `loaded_modules` with no `mismatches`. Otherwise `NOT READY` with the failing rows. The tool never contacts a station. Exit 0 ready · 1 not ready · 2 usage · 3 env (an ERROR row, a module root that cannot be listed — `report-module: --ready: cannot list <root>: <error>` — or no built jar in any artifact). A ready jar's report ends with `install into: <installation>/modules` (the marker's `source=` of the mirror compile home,
-else `STATION_MODULES_DIR`, else a real compile home's `modules/`; `install into: unknown (<why>)` when none names it).
-`--json` prints the same as one object (`root`, `verdict`, `jars[]` with `rows`, `line`, `readback`, `install_into`). No lint member runs and `.report-baseline` is not read; every lint-run option (`--lint-only`, `--write-baseline`, `--no-baseline`, `--console-dir`, `--profile`, `--legacy`, `--wiring-map`) is refused with `--ready` (exit 2, a first line naming it), and `--json`/`--expect-*` without `--ready` too.
+Then `READY TO LOAD: <MOD> <version> for Niagara <x> (sha256 <12>)` when no row FAILs or ERRORs (`<x>` is `--expect-niagara`, else the compile home's version), followed by the post-load read-back: after loading, `n4_station_runtime` (mcp-n4) must list the part at that version in `loaded_modules` with no `mismatches`. Otherwise `NOT READY` with the failing rows. The tool never contacts a station. Exit 0 ready · 1 not ready · 2 usage · 3 env (an ERROR row, a module root that cannot be listed — `report-module: --ready: cannot list <root>: <error>` — or no built jar in any artifact). `--json` prints the same as one object (`root`, `verdict`, `jars[]` with `rows`, `line`, `readback`, `install_into`). No lint member runs and `.report-baseline` is not read; every lint-run option (`--lint-only`, `--write-baseline`, `--no-baseline`, `--console-dir`, `--profile`, `--legacy`, `--wiring-map`) is refused with `--ready` (exit 2, a first line naming it), and `--json`/`--expect-*` without `--ready` too.
+
+A ready jar's report ends with `install into: <installation>/modules` (the marker's `source=` of the mirror compile
+home, else `STATION_MODULES_DIR`, else a real compile home's `modules/`; `install into: unknown (<why>)` when none names
+it). `[ev: issue #1485]`
 
 ## Signing per deploy target
 - **Whether a dev-signed jar loads depends on `niagara.moduleVerificationMode` of the target host. Read the mode**
@@ -260,8 +262,9 @@ else `STATION_MODULES_DIR`, else a real compile home's `modules/`; `install into
   snapshot until the chain passed does the same before the temporary directory goes (one `build.sh: interrupted
   (<signal>) before the gate passed; putting modules/ back as it was before the build` line, then the `Restored` /
   `Removed` lines, exit 128 + the signal); under `--no-drift-check` one line says `modules/` is left as the build left
-  it. Before the restore the signal is passed on to the gradle the run started, which is waited for (killed after 30 s; `BUILD_N4_GRADLE_STOP_WAIT=<seconds>` sets it),
-  and no gradle starts after it; a gradle daemon (builds outside a mirror home, which use `--no-daemon`) cancels on its
+  it. Before the restore the signal is passed on to the gradle the run started, which is waited for (killed after 30 s;
+  `BUILD_N4_GRADLE_STOP_WAIT=<seconds>` sets it), and no gradle starts after it; a gradle daemon (builds outside a
+  mirror home, which use `--no-daemon`) cancels on its
   own, so interrupting the process group stays the safe way
   `[ev: code go/internal/buildmodule/signal.go]` `[ev: retro go-build-module-port Δ6]` `[ev: retro p1-build-deploy-safety Δ1]`. What gradle itself started (a single-use daemon forked by the wrapper's client) is read from `/proc` before the signal is passed on and ended with a SIGKILL once gradle has ended, so a job it left running cannot install its jar after the restore (`go/internal/buildmodule/procs.go`, `TestAGrandchildOfGradleIsStoppedBeforeTheRestore`); gradle is not moved into a process group of its own, which would take it out of the terminal's foreground group (a rich console writing terminal modes from a background group is stopped by SIGTTOU) `[ev: retro p1-build-deploy-safety Δ10]`. The development signer is recognised in the
   compared form, so a deployed `niagara4.SF` is never expected either. The check compares the signature FILE NAME,
