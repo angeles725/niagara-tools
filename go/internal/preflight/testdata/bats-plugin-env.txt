@@ -7,6 +7,7 @@
 exit 0
 PASS  jdk8          JDK 8 found: @DIR@/jvm/java-8-openjdk-amd64/
 PASS  plugin-pin    plugin 7.6.22 (from --plugin-version) found in niagara_home/etc/m2
+PASS  plugin-ships  plugin 7.6.22 shipped by @DIR@/nh22
 PASS  jar-lock      no locked jars under @DIR@/nh22/modules/
 -- stderr --
 -- @kind --

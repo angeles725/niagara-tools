@@ -51,3 +51,18 @@ install_of() {
   [ "$status" -eq 2 ]
   [[ "$output" != *"PASS"* && "$output" != *"FAIL"* ]]
 }
+
+@test "CTV-plugin: the plugin the installation ships in etc/m2 is a row after the version row, and the only row of one argument (#1487)" {
+  jar_with "$W/Demo-rt.jar" '<module name="Demo-rt" vendorVersion="2.4.0"><dependencies><dependency name="baja" vendor="Tridium" vendorVersion="4.15"/></dependencies></module>'
+  install_of 4.15.6.20
+  mkdir -p "$W/Niagara-4.15.6.20/etc/m2/repository/com/x/gradle.plugin/7.6.22"
+  run "$CHK" "$W/Demo-rt.jar" "$W/Niagara-4.15.6.20"
+  [ "$status" -eq 0 ]
+  [ "${lines[1]}" = "INFO  plugin-ships  plugin 7.6.22 shipped by $W/Niagara-4.15.6.20" ]
+  run "$CHK" "$W/Niagara-4.15.6.20"
+  [ "$status" -eq 0 ]
+  [ "$output" = "INFO  plugin-ships  plugin 7.6.22 shipped by $W/Niagara-4.15.6.20" ]
+  install_of 4.14.0.162
+  run "$CHK" "$W/Niagara-4.14.0.162"
+  [ "$status" -eq 2 ]
+}

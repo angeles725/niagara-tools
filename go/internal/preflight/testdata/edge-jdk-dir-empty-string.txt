@@ -7,6 +7,7 @@
 exit 1
 FAIL  jdk8          JDK 8 not found under  (or JAVA_HOME); use --jvm-dir to override
 PASS  plugin-pin    plugin 7.6.17 found in niagara_home/etc/m2
+PASS  plugin-ships  plugin 7.6.17 shipped by @DIR@/nh
 PASS  jar-lock      no locked jars under @DIR@/nh/modules/
 -- stderr --
 -- @kind --

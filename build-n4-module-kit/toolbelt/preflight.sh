@@ -27,6 +27,8 @@
 #               -> PASS|FAIL row; detail names the found path or search dir
 #   plugin-pin  plugin version present in <niagara_home>/etc/m2: --plugin-version / $NIAGARA_PLUGIN_VERSION
 #               when given, else the first "x.y.z" quoted string in settings.gradle.kts -> PASS|FAIL
+#   plugin-ships  after a passing plugin-pin: `plugin <v> shipped by <niagara_home>` (plural for several), read from
+#               <niagara_home>/etc/m2 (#1487); no row when etc/m2 holds no plugin directory -> PASS
 #   sibling-home  WARN only when a sibling module root (an immediate dir of <gradle-root>'s parent holding
 #               settings.gradle.kts or settings.gradle) pins a different niagara_home than <niagara_home>: its
 #               gradle.properties `niagara_home=` line, the one place the kit's templates set it (a comment, a
