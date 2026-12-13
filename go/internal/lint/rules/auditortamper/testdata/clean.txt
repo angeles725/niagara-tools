@@ -1,0 +1,21 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/C.java --
+package com.x;
+public class C {
+  // Sys.setAuditor(null) is what a module must never call
+  /** {@code Nre.auditor} and Nre.setSecurityAuditor( in a Javadoc */
+  String s = "Sys.setAuditor(null); Nre.auditor = null; Nre.setSecurityAuditor(x)";
+  void ok() {
+    Sys.getAuditor().audit(e);
+    MySys.setAuditor(x);
+    nre.auditor = 1;
+    this.auditor = 2;
+    Nre.getSecurityAuditor();
+    Sys.setAuditorName("x");
+  }
+}

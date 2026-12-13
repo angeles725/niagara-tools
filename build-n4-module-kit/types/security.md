@@ -87,6 +87,30 @@ and contains no audit-recording call (an identifier containing `audit` invoked, 
 comments excluded); advisory for legacy modules, `--strict` promotes it to exit 1.
 `[ev: retro servlet-write-audit Δ2]`
 
+### 1.4 Code that bypasses or removes the audit from inside the module `[ev: issue #1209]`
+
+**A history edit, clear or delete made for a user passes that user's Context.** A history connection opened with a null
+Context edits and deletes records with no audit record, a clear made through it is recorded with no user, and with no user
+the permission check grants everything (`LocalDbConnection.java:105-128`, `:293-303`, `:359-376`, `:400-417`;
+`BLocalDbHistory.java:82-84`). A Context on the connection does not filter a READ: it is checked only for delete, clear and
+rename (`:243-249`, `:344-349`, `:385-390`); resolve the history and test `history.getPermissions(op).hasOperatorRead()`,
+or read through `getRelation(id, op)`. `ackAlarm` has no Context overload and its handler checks no alarm class: look up
+the record's class and test operator write first (the platform's own consoles do). `toolbelt/lint-history-null-context.sh`
+WARNs, in request-serving code (a servlet, an RPC, a `do<Action>`): `history-edit` (a null-Context connection and an
+`update`, `clearAllRecords`, `clearOldRecords`, `deleteHistory` or `deleteHistories` in the method), `history-read` (a `scan`,
+`timeQuery` or context-less `getRelation` with no `hasOperatorRead()` before it) and `ack-no-class-check`; `// history-ctx-ok:
+<reason>` on the line above silences one row. [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215`
+("Component modifications are only audited when the modification method is passed a non-null Context with a non-null BUser").
+The test-seeding recipe `getDbConnection(null)` (`types/moduleTest.md`) is for test sources.
+
+**Nothing in a module touches the auditor.** `Sys.setAuditor(null)` has no permission check, `Nre.auditor` is a public static
+field and removing the security auditor needs only the permission `SET_SECURITY_AUDITOR` (`Sys.java:463-466`; `Nre.java:137`,
+`:1392-1399`): one call from any code in the station VM switches the audit trail off and leaves no trace (shut off this way in a
+recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs any reference to the three names in main source (a
+string or comment that merely contains one is no reference; test sources are not read). [CERT-doc]
+`niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a user).
+`[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
+
 ---
 
 ## 2 · RBAC — role-based access control

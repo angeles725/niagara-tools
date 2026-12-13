@@ -1,0 +1,13 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A { }
+-- src/srcTest/T.java --
+class T { void f() { Sys.setAuditor(null); Nre.auditor = null; } }
+-- src/M-rt/test/U.java --
+class U { void f() { Sys.setAuditor(null); } }
+-- src/M-rt/build/G.java --
+class G { void f() { Sys.setAuditor(null); } }

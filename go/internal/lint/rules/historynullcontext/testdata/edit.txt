@@ -1,0 +1,34 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-null-context  @DIR@/src/S.java:4  history-edit: S.doPost() opens a history connection with a null Context and calls clearAllRecords(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:14  history-edit: S.seed() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:22  history-edit: S.del() opens a history connection with a null Context and calls deleteHistories(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+-- stderr --
+-- src/S.java --
+package com.x;
+public class S extends BWebServlet {
+  void doPost(WebOp op) throws Exception {
+    try (var c = db.getDbConnection(null)) {
+      c.clearAllRecords(h);
+    }
+  }
+  void ok(WebOp op) throws Exception {
+    try (var c = db.getDbConnection(op)) {
+      c.clearAllRecords(h);
+    }
+  }
+  void seed(Context cx) {
+    HistoryDbConnection c = db.getDbConnection(null);
+    c.update(h, rec);
+  }
+  void ro(WebOp op) {
+    HistoryDbConnection c = db.getConnection(null);
+    BHistoryConfig cfg = c.getConfig(h);
+  }
+  void del(WebOp op) {
+    HistoryDbConnection c = db.getConnection((Context) null);
+    c.deleteHistories(list);
+  }
+}

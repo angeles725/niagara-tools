@@ -1,0 +1,25 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-auditor-tamper  @DIR@/src/A.java:4  Sys.setAuditor( removes or replaces the station auditor: it has no permission check and leaves no trace, so one call from any code in the station VM switches the audit trail off (types/security.md § 1.4)
+FAIL  lint-auditor-tamper  @DIR@/src/A.java:5  Sys.setAuditor( removes or replaces the station auditor: it has no permission check and leaves no trace, so one call from any code in the station VM switches the audit trail off (types/security.md § 1.4)
+FAIL  lint-auditor-tamper  @DIR@/src/B.java:4  Nre.auditor is the station auditor itself, a public static field: assigning it switches the audit trail off with no permission check and no trace (types/security.md § 1.4)
+FAIL  lint-auditor-tamper  @DIR@/src/B.java:5  Nre.auditor is the station auditor itself, a public static field: assigning it switches the audit trail off with no permission check and no trace (types/security.md § 1.4)
+FAIL  lint-auditor-tamper  @DIR@/src/B.java:6  Nre.setSecurityAuditor( replaces the security auditor: it needs the SET_SECURITY_AUDITOR permission but a module has no reason to hold it, and a replaced one leaves no trace (types/security.md § 1.4)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.Sys;
+public class A {
+  void off() { Sys.setAuditor(null); }
+  void off2() { javax.baja.sys.Sys.setAuditor(x); }
+}
+-- src/B.java --
+package com.x;
+import com.tridium.sys.Nre;
+public class B {
+  void off() { Nre.auditor = null; }
+  void read() { Nre.auditor.audit(e); }
+  void sec() { com.tridium.sys.Nre.setSecurityAuditor(null); }
+}

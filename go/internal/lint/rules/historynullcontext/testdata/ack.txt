@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-null-context  @DIR@/src/K.java:4  ack-no-class-check: ackAlarm in request-serving code with no check( or getPermissions( on an alarm class before it: look up the record's class (default class if none) and test operator write before the ack or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/K.java:7  ack-no-class-check: ackAlarm in request-serving code with no check( or getPermissions( on an alarm class before it: look up the record's class (default class if none) and test operator write before the ack or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+-- stderr --
+-- src/K.java --
+package com.x;
+public class K extends BWebServlet {
+  void doPost(WebOp op) {
+    svc.ackAlarm(rec);
+  }
+  void doAck(WebOp op) {
+    svc.invoke(ackAlarm, rec, null);
+  }
+  void doChecked(WebOp op) {
+    BAlarmClass ac = classOf(rec);
+    if (!op.getUser().check(ac, BPermissions.operatorWrite)) return;
+    svc.ackAlarm(rec);
+  }
+  void doPerm(WebOp op) {
+    if (!ac.getPermissions(op).hasOperatorWrite()) return;
+    svc.ackAlarm(rec);
+  }
+}

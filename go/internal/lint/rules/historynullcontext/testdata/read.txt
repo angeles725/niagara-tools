@@ -1,0 +1,29 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-history-null-context  @DIR@/src/R.java:4  history-read: timeQuery() in request-serving code with no hasOperatorRead() test before it: passing the user's Context is not enough to filter a read (a connection checks it only for delete, clear and rename); resolve the history and test history.getPermissions(op).hasOperatorRead(), or read through getRelation(id, op) or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/R.java:12  history-read: getRelation() in request-serving code with no hasOperatorRead() test before it: passing the user's Context is not enough to filter a read (a connection checks it only for delete, clear and rename); resolve the history and test history.getPermissions(op).hasOperatorRead(), or read through getRelation(id, op) or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/R.java:14  history-read: getRelation() in request-serving code with no hasOperatorRead() test before it: passing the user's Context is not enough to filter a read (a connection checks it only for delete, clear and rename); resolve the history and test history.getPermissions(op).hasOperatorRead(), or read through getRelation(id, op) or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/R.java:17  history-read: scan() in request-serving code with no hasOperatorRead() test before it: passing the user's Context is not enough to filter a read (a connection checks it only for delete, clear and rename); resolve the history and test history.getPermissions(op).hasOperatorRead(), or read through getRelation(id, op) or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+-- stderr --
+-- src/R.java --
+package com.x;
+public class R extends BWebServlet {
+  void doGet(WebOp op) throws Exception {
+    try (var c = db.getConnection(null)) { c.timeQuery(h, a, b); }
+  }
+  void checked(WebOp op) throws Exception {
+    BIHistory h = lookup(id);
+    if (!h.getPermissions(op).hasOperatorRead()) return;
+    try (var c = db.getConnection(op)) { c.scan(h); }
+  }
+  void rel(WebOp op) {
+    db.getRelation(id);
+    db.getRelation(id, op);
+    db.getRelation(id, null);
+  }
+  void withCx(WebOp op) throws Exception {
+    try (var c = db.getConnection(op)) { c.scan(h); }
+  }
+}

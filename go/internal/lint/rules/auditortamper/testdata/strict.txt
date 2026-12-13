@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-auditor-tamper  @DIR@/src/A.java:1  Sys.setAuditor( removes or replaces the station auditor: it has no permission check and leaves no trace, so one call from any code in the station VM switches the audit trail off (types/security.md § 1.4)
+-- stderr --
+-- src/A.java --
+class A { void f() { Sys.setAuditor(null); } }
