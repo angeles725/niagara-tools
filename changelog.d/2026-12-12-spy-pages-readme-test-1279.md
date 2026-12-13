@@ -1,0 +1,4 @@
+### Added — mcp-n4 test: the README table "Spy pages by question" cannot drift from what `n4_spy_page` reads (#1279)
+
+- A test parses the table of the README section "Spy pages by question" (29 rows) and checks that every path of its Path column, with `P` as `nav/localhost/station` and each `<placeholder>` as a plain name, passes `spy.CleanPath`; that the README notes name `logSetup/<LEVEL>`, `resetHogs` and `resetPeakScanTime` as state-changing; and that `logSetup/<LEVEL>`, `sysManagers/engineManager/resetHogs` and `resetPeakScanTime` are refused while `logSetup`, `sysManagers/engineManager` and `.../hogs` stay readable.
+- Checked by mutation: putting `resetHogs` in a table row makes the test fail with the refusal. No README text changes; the table, the version line and the skill pointer were already on main.
