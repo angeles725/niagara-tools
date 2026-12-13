@@ -1,6 +1,7 @@
 package platread
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -33,7 +34,12 @@ func (c call) run(s cli.Stdio, cr cred) int {
 		fmt.Fprintln(s.Out, DryCall(c.argv(cr, true)))
 		return 0
 	}
-	out, err := cr.Run(c.exe(), c.argv(cr, false))
+	out, err := cr.RunFor(c.exe(), c.argv(cr, false), c.timeout)
+	var silent *NoAnswer
+	if errors.As(err, &silent) {
+		fmt.Fprintln(s.Err, "plat-read: "+silent.Error())
+		return ExitNoAnswer
+	}
 	text := strings.ReplaceAll(strings.ReplaceAll(string(out), "\r", ""), cr.password, masked)
 	if answer := strings.Trim(Clean(text), "\n"); answer != "" { // no blank line for an empty answer
 		fmt.Fprintln(s.Out, answer)

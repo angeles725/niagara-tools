@@ -20,6 +20,16 @@ type puller struct {
 	dest, local string
 }
 
+// noAnswer ends the run when err is plat's timeout (platread.NoAnswer): exit 4 and the one line plat-read prints.
+func (p puller) noAnswer(err error) (int, bool) {
+	var silent *platread.NoAnswer
+	if !errors.As(err, &silent) {
+		return 0, false
+	}
+	fmt.Fprintln(p.s.Err, "station-pull: "+silent.Error())
+	return platread.ExitNoAnswer, true
+}
+
 func (p puller) fget(shown bool) []string {
 	args := append([]string{"fget", "-recurse", "-overwrite:none"}, p.cr.Conn(shown)...)
 	return append(args, "~stations/"+p.o.station, p.local)
@@ -32,7 +42,11 @@ func (p puller) flist(shown bool) []string {
 // plat runs one plat call and returns its cleaned, masked output. A non-zero exit is not an error:
 // plat's exit code does not say whether the copy worked.
 func (p puller) plat(args []string) (string, error) {
-	out, err := p.cr.Run(p.exe, args)
+	out, err := p.cr.RunFor(p.exe, args, p.o.timeout)
+	var silent *platread.NoAnswer
+	if errors.As(err, &silent) {
+		return "", err
+	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		err = nil
@@ -54,6 +68,9 @@ func (p puller) pull() int {
 	}
 	root := filepath.Join(p.dest, "station")
 	copyOut, err := p.plat(p.fget(false))
+	if code, ok := p.noAnswer(err); ok {
+		return code
+	}
 	if err != nil {
 		return p.fail("cannot run plat: %v", err)
 	}
@@ -66,6 +83,9 @@ func (p puller) pull() int {
 		return p.fail("%s", why)
 	}
 	listOut, err := p.plat(p.flist(false))
+	if code, ok := p.noAnswer(err); ok {
+		return code
+	}
 	if err != nil {
 		return p.fail("cannot run plat: %v", err)
 	}

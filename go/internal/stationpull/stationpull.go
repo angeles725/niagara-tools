@@ -20,7 +20,7 @@ import (
 
 const (
 	exitUsage = 3
-	usage     = "usage: station-pull [--env FILE] [--home DIR] [--dry-run] [--exclude-files 'a;b'] " +
+	usage     = "usage: station-pull [--env FILE] [--home DIR] [--timeout DUR] [--dry-run] [--exclude-files 'a;b'] " +
 		"[--exclude-dirs 'x;y'] (--station NAME | --local STATION_DIR) --dest DIR"
 )
 
@@ -31,7 +31,8 @@ var now = time.Now
 
 type options struct {
 	env, home, station, dest, local string
-	dry, daemon                     bool // daemon: --env, --home or --station was given
+	dry, daemon                     bool          // daemon: --env, --home, --timeout or --station was given
+	timeout                         time.Duration // --timeout: how long one plat call may take; platread.DefaultTimeout when 0
 	ex                              Excludes
 }
 
@@ -96,6 +97,17 @@ func (o *options) parse(args []string) string {
 			target, o.daemon = &o.home, true
 		case "--station":
 			target, o.daemon = &o.station, true
+		case "--timeout":
+			d, ok := time.Duration(0), i+1 < len(args)
+			if ok {
+				d, ok = platread.ParseTimeout(args[i+1])
+			}
+			if !ok {
+				return "--timeout needs a positive duration such as 30s or 5m"
+			}
+			o.timeout, o.daemon = d, true
+			i++
+			continue
 		case "--local":
 			target = &o.local
 		case "--dest":
