@@ -46,3 +46,25 @@ func TestPluginPinNamesTheVersionsTheInstallShips(t *testing.T) {
 		t.Errorf("rows\n%s\nwant %q", out, none)
 	}
 }
+
+// #1487: a passing pin also says what the install ships, read from <niagara_home>/etc/m2: the version a build
+// pins comes from the install, not from a table. An install that ships several lists them all.
+func TestPluginPinPassPrintsWhatTheInstallShips(t *testing.T) {
+	d := t.TempDir()
+	mk(t, d, "nh/etc/m2/repository/com/x/plugin/7.6.22/", "nh2/etc/m2/repository/com/x/plugin/7.6.22/",
+		"nh2/etc/m2/repository/com/x/plugin/7.3.40/", "gr/settings.gradle.kts=val v = \"7.6.22\"\n")
+	for _, c := range []struct{ nh, want string }{
+		{d + "/nh", "PASS  plugin-ships  plugin 7.6.22 shipped by " + d + "/nh\n"},
+		{d + "/nh2", "PASS  plugin-ships  plugins 7.3.40, 7.6.22 shipped by " + d + "/nh2\n"},
+	} {
+		_, out, _ := pf((&fakeHost{}).host(), nil, "--jvm-dir", d, c.nh, d+"/gr")
+		if !strings.Contains(out, "PASS  plugin-pin    plugin 7.6.22 found in niagara_home/etc/m2\n"+c.want) {
+			t.Errorf("rows\n%s\nwant the plugin-pin row followed by %q", out, c.want)
+		}
+	}
+	// A pin that is not found keeps its FAIL advice and prints no ships row.
+	_, out, _ := pf((&fakeHost{}).host(), nil, "--jvm-dir", d, "--plugin-version", "7.6.2", d+"/nh", d+"/gr")
+	if strings.Contains(out, "plugin-ships") || !strings.Contains(out, "FAIL  plugin-pin") {
+		t.Errorf("a missing pin:\n%s", out)
+	}
+}

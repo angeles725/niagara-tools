@@ -7,6 +7,7 @@
 exit 0
 PASS  jdk8          JDK 8 found: @DIR@/jvm/java-8-openjdk-amd64/
 PASS  plugin-pin    plugin 7.6.17 found in niagara_home/etc/m2
+PASS  plugin-ships  plugin 7.6.17 shipped by @DIR@/nh
 PASS  jar-lock      no locked jars under @DIR@/nh/modules/
 WARN  sibling-home  @DIR@/ws/module-w pins niagara_home C:\Niagara\niagara-4.14.0.162, but the target is @DIR@/nh — roots of one client built against different Niagara versions (repin one, or pass -Pniagara_home)
 -- stderr --

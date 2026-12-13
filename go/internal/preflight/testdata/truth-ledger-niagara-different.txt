@@ -7,6 +7,7 @@
 exit 0
 PASS  jdk8          JDK 8 found: @DIR@/jvm/java-8-openjdk-amd64/
 PASS  plugin-pin    plugin 7.6.17 found in niagara_home/etc/m2
+PASS  plugin-ships  plugin 7.6.17 shipped by @DIR@/nh-4.15.6.20
 PASS  jar-lock      no locked jars under @DIR@/nh-4.15.6.20/modules/
 WARN  ledger-niagara  @DIR@/ws/module-a/odd/VERSION-LEDGER.md latest row (Pan 1.2.0) names Niagara 4.13.2.18, but niagara_home is 4.15.6.20 (@DIR@/nh-4.15.6.20) — the module was built against another Niagara version (rebuild against this install, or use the one the ledger names)
 -- stderr --

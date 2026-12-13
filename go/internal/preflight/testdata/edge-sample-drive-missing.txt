@@ -8,6 +8,7 @@
 exit 1
 PASS  jdk8          JDK 8 found: @DIR@/jvm/java-8-openjdk-amd64/
 PASS  plugin-pin    plugin 7.6.17 found in niagara_home/etc/m2
+PASS  plugin-ships  plugin 7.6.17 shipped by @DIR@/niagara-4.15.6.20
 PASS  jar-lock      no locked jars under @DIR@/niagara-4.15.6.20/modules/
 FAIL  sample-home   gradle.properties niagara_home /mnt/d/N4/niagara-4.15.6.20 does not exist — retarget it to @DIR@/niagara-4.15.6.20
 PASS  sample-user   niagara_user_home has no <…> placeholder

@@ -8,13 +8,16 @@
 # go/bin/check-target-version on demand, then this script execs it.
 #
 # Usage:  check-target-version.sh <module.jar> <niagara_home | its modules directory>
+#         check-target-version.sh <niagara_home | its modules directory>   prints only the plugin row below
 #         A Windows drive path (C:\Niagara\... or C:/Niagara/...) is read as /mnt/c/Niagara/..., said once on stderr (#1498).
 # Compile version: the highest Tridium <dependency vendorVersion="X.Y"/> floor in the jar's META-INF/module.xml
 #         (the niagara-module plugin writes it from the installation the build ran against).
 # Install version: vendorVersion of modules/baja.jar's META-INF/module.xml in the installation (never its directory name).
-# Output: one row, PASS or FAIL, naming both versions; the major and the minor must be equal.
+# Output: one row, PASS or FAIL, naming both versions; the major and the minor must be equal. Then, when the installation
+#         ships a Gradle plugin under etc/m2, `INFO  plugin-ships  plugin <v> shipped by <install>` (#1487): the
+#         `build.sh --plugin-version` value is asked of the install, not read from a table; INFO never changes the exit.
 # Exit:   0 pass · 1 FAIL (another Niagara version) · 2 usage, or a version that cannot be read on either side
-#         (not a jar, no Tridium dependency floor, no baja.jar there): nothing is compared, never a pass · 3 no Go toolchain
+#         (not a jar, no Tridium dependency floor, no baja.jar there; with one argument: no plugin under etc/m2): nothing is compared, never a pass · 3 no Go toolchain
 set -u
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 GO_DIR="$(cd "$here/../.." && pwd)/go"
