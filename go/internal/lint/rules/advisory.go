@@ -17,6 +17,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/logflood"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/noauditvisible"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/statusvalidity"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
@@ -32,7 +33,7 @@ import (
 // BajaScript Complex.set call form that cannot work, and the deprecated callback forms), #1251 (an ASYNC action that
 // carries its value in the argument on the default engine queue), #1257 (a permission test on an ORD target resolved
 // with no Context), #1254 (dynamic slots used as a data store) and #1209 (request-serving code that edits, reads or
-// acks past the user's permission), #1328 (a job that adds one child per result with no cap). WARN-only rules go at the end. Adding a rule here keeps rules.go under the
+// acks past the user's permission), #1328 (a job that adds one child per result with no cap) and #1324 (a station file written in place, with no temp file, sync or atomic move). WARN-only rules go at the end. Adding a rule here keeps rules.go under the
 // 200-line ratchet.
 func advisory() []lint.Spec {
 	return []lint.Spec{
@@ -54,5 +55,6 @@ func advisory() []lint.Spec {
 		dynamicslotstore.Spec(),
 		historynullcontext.Spec(),
 		jobresultcap.Spec(),
+		powersafewrite.Spec(),
 	}
 }

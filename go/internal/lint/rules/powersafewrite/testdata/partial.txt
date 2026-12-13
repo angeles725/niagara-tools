@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-power-safe-write  @DIR@/src/P.java:5  in-place-write: new FileOutputStream( writes a station file with no sync in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+WARN  lint-power-safe-write  @DIR@/src/Q.java:4  in-place-write: new FileOutputStream( writes a station file with no temp file and no atomic move in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+WARN  lint-power-safe-write  @DIR@/src/Q.java:5  in-place-write: new FileOutputStream( writes a station file with no temp file and no atomic move in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+-- stderr --
+-- src/P.java --
+class P {
+  void save(byte[] d) throws IOException {
+    Path target = Paths.get(Sys.getStationHome().getPath(), "shared/mod/data.json");
+    Path tmp = target.resolveSibling("data.json.tmp");
+    try (FileOutputStream out = new FileOutputStream(tmp.toFile())) { out.write(d); }
+    Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE);
+  }
+}
+-- src/Q.java --
+class Q {
+  void save(byte[] d, FileOutputStream out) throws IOException {
+    File f = new File(Sys.getStationHome(), "x");
+    out = new FileOutputStream(f);
+    out = new FileOutputStream(f);
+    out.getFD().sync();
+  }
+}

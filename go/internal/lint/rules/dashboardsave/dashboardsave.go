@@ -100,7 +100,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		if len(found) == 0 {
 			continue
 		}
-		declared, err := declaresPersistence(root)
+		declared, err := lint.DeclaresPersistence(root)
 		if err != nil {
 			return out, err
 		}
