@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -2038,6 +2038,30 @@ scope: restarting anything, seeding a state, objects made by a module, totalizer
 check not done yet on 4.14.0.162: every type name above and the slot names `countUp`, `countDown`, `in`, `clock`, `minInactiveTime`,
 `setMinInactiveTimeOnStart`, `out<N>` and `feedback<N>` (from the class names, not from a station), and the printed form of a
 `StatusBoolean` and of a `RelTime` in a BQL cell.
+
+
+Totalizer audit: `n4_totalizer_audit(base="station:|slot:/", limit=100)` (#1223) lists every totalizer with its totals and reset time
+and says whether a history that logs one of its totals has a Min or Max rollover specified, read-only (no plan, no token, nothing
+journaled; nothing is reset or written). From the Tridium source of Niagara 4.14.0.162, block 1478 §1478.4: a numeric totalizer's
+`total` is saved and integrates its input on a 10 s timer, stale is not among its invalid flags, and changing its interval resets the
+total (`BNumericTotalizerExt.java:177`, `:205`, `:362`, `:410-412`, `:425-430`); the discrete totals are saved and the run-time slot is
+written at most every `eaTimeUpdateInterval` (`BDiscreteTotalizerExt.java:278`, `:332`, `:807-812`); the delta of a history uses the
+rollover formula only when a maximum is specified and the value fell (`DeltaCursor.java:105-114`). That a reset, or a fall back to an
+older saved total, then reads as a large positive delta is inferred, not run (gap B1478-G4), and so is the loss of the time since the last
+save on a power cut unless the DataRecoveryService keeps it (gap B1478-G2).
+
+Reply: `totalizers` `{numeric, discrete}`, each `{status, count, type, items, more}`; a numeric item holds `ord`, `total`, `last_reset`
+(null with the slot present is a total never reset), `interval`, `invalid_flags` and `notes`, a discrete one `ea_time_update_interval`,
+`last_reset` and `totals`. A slot the station does not answer is null with a note, never a guess. `histories` lists the history
+extensions of the points a totalizer is linked into (one link scan of `base`, 3 levels deep, one load per fed point), each with
+`rollover` (true when its `valueFacets` hold a `min` or a `max` key). `findings` `{count, items, more}`, each `{finding, severity, ord, fact}`:
+`rollover_set_on_totalizer_history` (a reset or a restore will read as a spike: check it, a field meter that really wraps may need the
+rollover), `stale_is_integrated` (a numeric totalizer whose invalid flags do not include stale) and `never_reset` (information only).
+Two BQL (one per type) and the loads of the first `limit` totalizers of each type; a type that answers no rows is count 0, a read the
+station refuses is `not_checked` with its reason and a count of null, named in `not_checked`. The loss window of an unsaved total is not read
+here. Live check not done yet on 4.14.0.162: the BQL type names and the slot names (`total`, `timeOfLastReset` or `lastReset`,
+`interval`, `invalidFlags` or `invalidValueFlags`, `eaTimeUpdateInterval`, `elapsedActiveTime`, `changeOfStateCount`), and that a
+history extension keeps its rollover in `valueFacets` with `min` and `max` keys.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below

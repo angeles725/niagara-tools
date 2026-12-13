@@ -72,4 +72,5 @@ var readTools = []string{
 	"n4_unaudited_sources",
 	"n4_explain_change",
 	"n4_restart_state_audit",
+	"n4_totalizer_audit",
 }
