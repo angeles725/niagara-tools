@@ -4,14 +4,29 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
 )
 
 // gradleStopWait is how long the signal handler waits for gradle to end after passing the signal on, before
-// it kills it, and again after the kill; a test may shorten it.
-var gradleStopWait = 10 * time.Second
+// it kills it, and again after the kill; a test may shorten it. It is long because a SIGKILL during a
+// dependency write is what leaves a lock or a damaged checksum file in gradle's cache (#1494);
+// $BUILD_N4_GRADLE_STOP_WAIT (whole seconds) sets it for one run.
+var gradleStopWait = 30 * time.Second
+
+// stopWaitEnv is the environment variable that sets the wait of stopGradle, in whole seconds.
+const stopWaitEnv = "BUILD_N4_GRADLE_STOP_WAIT"
+
+// stopWait is the wait of stopGradle: $BUILD_N4_GRADLE_STOP_WAIT when it is a whole number of seconds, else
+// gradleStopWait. 0 kills gradle at once.
+func (b *build) stopWait() time.Duration {
+	if n, err := strconv.Atoi(b.s.Env(stopWaitEnv)); err == nil && n >= 0 {
+		return time.Duration(n) * time.Second
+	}
+	return gradleStopWait
+}
 
 // errInterrupted is runTracked's answer when a signal arrived before gradle could start: it is not started.
 var errInterrupted = errors.New("interrupted before gradle started")
@@ -66,14 +81,15 @@ func (b *build) stopGradle(sig syscall.Signal) {
 	kin := descendants(proc.Pid) // read before gradle ends: its children are children of init after that
 	defer killAll(kin)           // a job gradle left running must not install a jar after the restore (procs.go)
 	_ = proc.Signal(sig)         // a gradle that already ended is not an error here
+	wait := b.stopWait()
 	select {
 	case <-done:
 		return
-	case <-time.After(gradleStopWait):
+	case <-time.After(wait):
 	}
 	_ = proc.Kill()
 	select {
 	case <-done:
-	case <-time.After(gradleStopWait):
+	case <-time.After(wait):
 	}
 }

@@ -61,6 +61,14 @@ var (
 	logCopyLocked = regexp.MustCompile(`FileAlreadyExistsException.*modules[/\\].*\.jar`)
 	// logCleanLocked: :clean could not delete a modules/<jar> a running station holds.
 	logCleanLocked = regexp.MustCompile(`Unable to delete .*modules/.*\.jar`)
+	// logCacheLocked: gradle's own cache is locked or damaged, which a killed build leaves behind (#1494): the
+	// lock wording is "Timeout waiting to lock <cache> (<path>). It is currently in use by another Gradle
+	// instance.", the damage "Could not read ... checksums" or "Could not read workspace metadata from <path>".
+	logCacheLocked = regexp.MustCompile(`Timeout waiting to lock .*currently in use by another Gradle instance|` +
+		`Could not read .*checksums|Could not read workspace metadata`)
+	// logCachePath is the cache path a gradle message names: anything up to a blank, quote or bracket that holds
+	// "/caches/" (the cache's directory under the gradle user home).
+	logCachePath = regexp.MustCompile(`[^\s'"()<>]*/caches/[^\s'"()<>]*`)
 )
 
 // logSlotErrors is what compileJava prints for slots Slot-o-Matic never generated.

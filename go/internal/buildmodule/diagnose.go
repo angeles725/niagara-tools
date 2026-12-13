@@ -86,6 +86,9 @@ func (b *build) afterGradleFailed(log string, started time.Time) int {
 		// A running station LOCKS modules/<mod>.jar so :clean fails: tell the operator how to free it.
 		b.warn(msgCleanLocked)
 		return ExitCleanLocked
+	case logCacheLocked.MatchString(log):
+		b.sayCacheLocked(log)
+		return ExitCacheLocked
 	}
 	if strings.Contains(log, logSlotErrors) {
 		// Slot-o-Matic's own task succeeded after skipping a file, so the failure surfaces later in
