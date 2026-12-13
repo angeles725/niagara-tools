@@ -29,7 +29,6 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/jssrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/props"
 )
@@ -42,7 +41,7 @@ const ID = "lint-machine-default-path"
 // node_modules/ (third-party), and the engine's empty-root ERROR.
 func Spec() lint.Spec {
 	return lint.Spec{Rule: rule{}, Mode: lint.Each, Usage: "usage: lint-machine-default-path.sh [--strict] <module-root>...",
-		Select: lint.Selection{Names: []string{"*.java", "*.js", "*.properties"}, Prune: []string{"srcTest", "build", "node_modules"}},
+		Select: lint.Selection{Names: []string{"*.java", "*.js", "*.properties", "*.md"}, Prune: []string{"srcTest", "build", "node_modules"}},
 		// The engine's default text for these Names, stated so a reader (and rules_test, which assumes the
 		// *.java default for a rule without EmptyError) sees the three file kinds.
 		EmptyError: lint.EmptyRow{Msg: "no *.java or *.js or *.properties sources found (wrong path or empty source tree)"}}
@@ -73,6 +72,8 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	switch {
 	case strings.HasSuffix(f.Path, ".properties"):
 		return properties(f), nil
+	case strings.HasSuffix(f.Path, ".md"):
+		return markdown(f), nil
 	case strings.HasSuffix(f.Path, ".js"):
 		if strings.Contains(f.Path, "/rc/") {
 			return script(f), nil
@@ -114,27 +115,6 @@ func properties(f *javasrc.File) []lint.Finding {
 	for _, e := range props.Read(f.Raw) {
 		if !(gradle && props.BuildLocationKey(e.Key)) {
 			r.add(e.Line, path(e.Value), "a .properties value")
-		}
-	}
-	return r.out
-}
-
-// script is the const/let/var initializers and object-literal property defaults of an rc JavaScript file.
-func script(f *javasrc.File) []lint.Finding {
-	var r perLine
-	toks := jssrc.Tokens(f.Raw)
-	text := func(k int, s string) bool { return k >= 0 && toks[k].Kind == jssrc.Punct && toks[k].Text == s }
-	for k := 3; k < len(toks); k++ {
-		t := toks[k]
-		if t.Kind != jssrc.String && (t.Kind != jssrc.Template || strings.Contains(t.Text, "${")) {
-			continue
-		}
-		switch name, kw := toks[k-2], toks[k-3]; {
-		case text(k-1, "=") && name.Kind == jssrc.Ident && kw.Kind == jssrc.Ident &&
-			(kw.Text == "const" || kw.Text == "let" || kw.Text == "var"):
-			r.add(t.Line, path(unescape(t.Text)), "a const/let/var initializer")
-		case text(k-1, ":") && (name.Kind == jssrc.Ident || name.Kind == jssrc.String) && (text(k-3, "{") || text(k-3, ",")):
-			r.add(t.Line, path(unescape(t.Text)), "an object-literal property default")
 		}
 	}
 	return r.out

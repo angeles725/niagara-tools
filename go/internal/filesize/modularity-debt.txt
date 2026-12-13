@@ -35,7 +35,6 @@ internal/lint/rules/inertcoordination/inertcoordination.go 238 legacy recorded w
 internal/lint/rules/intrinsiclock/intrinsiclock.go 232 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/lifecycleguard/lifecycleguard.go 201 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/linktargetflags/linktargetflags.go 237 legacy recorded when the ratchet was created (#969)
-internal/lint/rules/machinedefaultpath/machinedefaultpath.go 218 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/manuallabels/text.go 236 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/permissionsxml/permissionsxml.go 244 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/servicetypes/servicetypes.go 215 legacy recorded when the ratchet was created (#969)
