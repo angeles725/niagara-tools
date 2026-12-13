@@ -392,6 +392,9 @@ made absolute. `run-pure-test.sh --all <part dir>` runs every `*Test.java` under
 `[ev: code go/internal/puretest/adapters.go]`
 `[ev: retro client-e-dashboard-live-check Δ30]` `[ev: issue #1075]`
 
+A client's WSL test runner takes `SCRATCH_DIR` (template `templates/run-tests-wsl.sh`), never a literal `/tmp`.
+`run-pure-test --scratch` and `build.sh --scratch` take the caller's dir. `[ev: issue #1492] [ev: issue #1493]`
+
 | Task | Touches | When required |
 |------|---------|---------------|
 | `clean` | deletes `build/` outputs | always before a deploy build; exits 31 if station holds `modules/<jar>` lock — see station-lock recipe below `[ev: corpus B807]` |
@@ -476,6 +479,7 @@ password. The script splits a line on spaces, so a password or `--dest` with a s
 the host or a station are refused. `liststations` lists only the stations the daemon manages, not one
 `lab-station.sh` started. plat exits 0 even after a stack trace (a wrong password prints
 `AuthenticationException`), so plat-read exits 1 and names the failure when the answer is a Java exception. (issue #850)
+plat-read and station-pull kill plat after `--timeout` (default 60 s per call) and exit 4. `[ev: issue #1497]`
 
 **Back up a daemon-managed station before a risky write:** `toolbelt/station-pull.sh --station NAME --dest DIR`
 copies `~stations/NAME` with `plat fget -recurse` (same env file and masking as plat-read.sh), checks every CRC
@@ -1354,6 +1358,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   per-build or per-sha copy, no hand-off or `Downloads` copy); `build/libs` is gradle's scratch output. The installation
   is the one whose Niagara version the jar was compiled for (`toolbelt/check-target-version.sh <jar> <niagara_home>`).
   `[ev: issue #1485]`
+- `compileModuleTestJava` appends test types to the production `module-include.xml`. `build.sh`, `ng-deploy.sh` and the
+  client pre-push hook refuse that (exit 10 before gradle, exit 1 on push). Run
+  `git checkout -- <part>/module-include.xml` after each moduleTest compile; moving the line does not stick.
+  `[ev: issue #1491]`
 - **MANDATORY before a live-station deploy — the §5 schema-risk verdict must be SAFE:** a **LOSSY/OUTAGE** verdict means
   the new jar's slots no longer match the station's saved `.bog` and it will fail to load. Proven LIVE: an OUTAGE-class
   retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed PANCCADIA after a ColdRoomPan reload —

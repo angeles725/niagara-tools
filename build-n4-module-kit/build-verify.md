@@ -149,6 +149,10 @@ toolbelt/verify-module.sh [--target-version X.Y] [--stored] [--src <module-dir>]
 ```
 Default checks (conservative): every `.class` at bytecode major **52** (`META-INF/versions/**` multi-release classes skipped and counted — Java 8 never loads them; a jar with ONLY such classes FAILs `no .class entries outside META-INF/versions/` and still reports the count `[ev: retro n4-course-sample-check-precision Δ3]` `[ev: retro n4-course-handson-build-signing-windows Δ3]`), a `META-INF/*.SF` signature block (`<ALIAS>.SF` + `<ALIAS>.RSA|.DSA|.EC`; the row names the alias), every `module.xml` `<type>` resolves to a `.class` (presence is tested with here-strings, never `printf … | grep -q` under pipefail: on an entry list over 64 KiB that pipe returned 141 and reported present classes as missing — `tests/pipefail-grep.bats` gates it, #267 `[ev: retro n4-course-signed-jars-gate-fix Δ2]` `[ev: retro n4-course-handson-build-signing-windows Δ2]`). Opt-in: `--target-version` (baja stamp), `--stored` (0 `Defl:` entries), `--src` (type-count vs `module-include.xml` + no raw-double facet).
 
+Without `--src` verify-module skips its 12 source checks in one `src-checks` row and ends
+`ALL PASS (source checks not run)`. Pass `--src <module-dir>` (the dir holding `<jar basename>/src`), or `--require-src`
+to make the missing `--src` exit 1. `[ev: issue #1490]`
+
 What each check does by hand (the gate automates these — it checks EVERY class, not just the first):
 ```
 # bytecode major 52 = Java 8 (65 = Java 21, wrong)
@@ -572,6 +576,14 @@ is the one whose Niagara version the jar was compiled for (the marker's `source=
 `STATION_MODULES_DIR`); a jar anywhere else is on no station's path. `[ev: issue #1485]`
 
 Check the version (`toolbelt/check-target-version.sh <jar> <niagara_home>`: the installation must be the Niagara version the jar was compiled for) → stop the station AND close Workbench of that installation (on Windows the station is a service or `station.exe`; a copy over a held jar fails with Permission denied) → replace the jars in `<niagara_home>/modules/` → start `[ev: retro deploy-target-version Δ1]` `[ev: retro deploy-target-version Δ3]`. In short: stop station → replace the jars in `<niagara_home>/modules/` → start (the jar is locked while the station runs; to avoid stopping a live supervisor, build against a mirror per §Building against a running station, and put the verified jar into the installation's `modules/` when the station is stopped). Signing per target: §Signing per deploy target. **A jar that has not passed `toolbelt/verify-module.sh` does not go to a station.**
+
+`compileModuleTestJava` appends test types to the production `module-include.xml`. `build.sh`, `ng-deploy.sh` and the
+client pre-push hook refuse that (exit 10 before gradle, exit 1 on push). Run
+`git checkout -- <part>/module-include.xml` after each moduleTest compile; moving the line does not stick.
+`[ev: issue #1491]`
+
+**Windows paths:** `niagara_home`, the module root and `STATION_MODULES_DIR` may be `C:\…` or `C:/…`; the tools read
+them as `/mnt/c/…` and say so once. `[ev: issue #1498]`
 
 See also: `docs/module-dev-workflow.md` (toolchain, codegen round-trip, dev loop, testing).
 

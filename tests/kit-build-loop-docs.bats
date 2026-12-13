@@ -210,3 +210,19 @@ push_snippet() { sed -E 's/^ +//' "$KIT/BUILD-LOOP.md" | awk '/^```bash$/{b=""; 
   [ "$status" -eq 1 ]
   grep -E 'lint-demand-scope\.sh.*MISSING_FILE' <<<"$output" >/dev/null
 }
+
+@test "#1490-#1498: the guides carry the qV sentences (--require-src, test-type refusal, SCRATCH_DIR, plat timeout, C:\\ paths)" {
+  v="$(tr '\n' ' ' < "$KIT/build-verify.md" | tr -s ' ')"
+  b="$(tr '\n' ' ' < "$KIT/BUILD-LOOP.md" | tr -s ' ')"
+  [[ "$v" == *'Without `--src` verify-module skips its 12 source checks in one `src-checks` row and ends `ALL PASS (source checks not run)`'* ]]
+  [[ "$v" == *'or `--require-src` to make the missing `--src` exit 1'* ]]
+  for t in "$v" "$b"; do
+    [[ "$t" == *'`compileModuleTestJava` appends test types to the production `module-include.xml`'* ]]
+    [[ "$t" == *'(exit 10 before gradle, exit 1 on push)'* ]]
+    [[ "$t" == *'moving the line does not stick'* ]]
+  done
+  [[ "$b" == *'takes `SCRATCH_DIR` (template `templates/run-tests-wsl.sh`), never a literal `/tmp`'* ]]
+  [[ "$b" == *'`run-pure-test --scratch` and `build.sh --scratch` take the caller'"'"'s dir'* ]]
+  [[ "$b" == *'kill plat after `--timeout` (default 60 s per call) and exit 4'* ]]
+  [[ "$v" == *'may be `C:\…` or `C:/…`; the tools read them as `/mnt/c/…` and say so once'* ]]
+}
