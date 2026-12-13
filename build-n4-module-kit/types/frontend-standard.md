@@ -126,17 +126,19 @@ This section is the single definition of `ui_profile`; `BUILD-STATE.md` and `das
 **BajaScript call forms.** `Complex.set` takes ONE object literal, `{slot, value}`, and the value must be a baja value:
 `comp.set({ slot: 'outsideAirTemp', value: baja.Double.make(23.5) })`. A call such as `p.set(23.5)` cannot work on any
 version: the argument is not an object literal, so `slot` and `value` are undefined, and on a production station (where
-argument validation is off) the error is "Cannot read properties of undefined (reading 'getName')"; with validation on it is
-"Invalid argument (undefined), expected Slot". A bare JavaScript number is rejected even in the literal form ("Can only set
-BValue Types as Component Properties"). A module that meets that message must not conclude that "set is broken on this platform
-version", mark the call broken for the page and fall back to its own REST route for good: the cause is the call form, and a
-permission denial is not a transport error either. `ok:` and `fail:` callbacks are "(Deprecated: use Promise)", `baja.lex(`
-is deprecated for the lex module and `getValueOf()` for `encodeToString()` or a typed getter. `toolbelt/lint-bajascript-calls.sh
-<src-root>` WARNs a one-argument `.set(` that is not an object literal, a slot-and-literal value, an `ok:`/`fail:` callback,
-`baja.lex(` and `.getValueOf(` in a module `.js` file that names `baja` (`// bajascript-ok: <reason>` on the line above silences
-one row). [CERT-doc] `niagara-help/devguide-clean/jsdoc/bajaScript-ux/baja.Complex.txt:1071-1104` (`set(obj)`: "Type must
-extend baja:Value"); `baja.txt:1108-1124` (`baja.lex` deprecated). `[ev: code Complex.js:663-667,710]` `[ev: corpus B171 §171.2]`
-`[ev: issue #1261]` The `webdev` flag that turns validation on is `[INFER]` off on a production station.
+argument validation is off) the error is "Cannot read properties of undefined (reading 'getName')"; with validation on
+it is "Invalid argument (undefined), expected Slot". A bare JavaScript number is rejected even in the literal form ("Can
+only set BValue Types as Component Properties"). A module that meets that message must not conclude that "set is broken
+on this platform version", mark the call broken for the page and fall back to its own REST route for good: the cause is
+the call form, and a permission denial is not a transport error either. `ok:` and `fail:` callbacks are "(Deprecated:
+use Promise)", `baja.lex(` is deprecated for the lex module and `getValueOf()` for `encodeToString()` or a typed getter.
+`toolbelt/lint-bajascript-calls.sh <src-root>` WARNs a one-argument `.set(` that is not an object literal, a
+slot-and-literal value, an `ok:`/`fail:` callback, `baja.lex(` and `.getValueOf(` in a module `.js` file that names
+`baja` (`// bajascript-ok: <reason>` on the line above silences one row). [CERT-doc]
+`niagara-help/devguide-clean/jsdoc/bajaScript-ux/baja.Complex.txt:1071-1104` (`set(obj)`: "Type must extend
+baja:Value"); `baja.txt:1108-1124` (`baja.lex` deprecated). `[ev: code Complex.js:663-667,710]`
+`[ev: corpus B171 §171.2]` `[ev: issue #1261]` The `webdev` flag that turns validation on is `[INFER]` off on a
+production station.
 
 ### 7. Rendering, memory and 24/7 operation
 - [both] Render only the visible page; hidden pages are marked dirty and rendered on show.

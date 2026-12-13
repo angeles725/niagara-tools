@@ -231,16 +231,16 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
 
 ### 4.6 Deprecated API — the target version's list, and the next one's `[ev: issue #1255]`
 
-- Every version publishes its deprecated list (`bajadoc/deprecated-list.html`): 189 entries in 4.13.2.18, 208 in 4.14.0.162 (1
-  interface, 38 classes, 22 fields, 142 methods, 5 constructors), 1,224 in 4.15.6.20, 923 of the new ones under
-  `javax.baja.bacnet`. `toolbelt/lint-deprecated-api.sh --version <target> [--next <version>] <src-root>` FAILs an import of a
-  deprecated type and a call, field or constructor whose receiver resolves to the class of a deprecated member with the same
-  arity, and prints the page's replacement text; with `--next` it WARNs what the next version adds. The target is the module's
-  `niagara_target` (`report-module.sh --target-version` passes it; a major.minor such as `4.14` names the registered
-  version). A receiver it cannot resolve is not judged, so `toString()` or a list's `add` gives no row. The lists are kit data,
-  `data/deprecated-api/<version>.tsv`, rebuilt by `toolbelt/gen-deprecated-api.sh --all <niagara-help>`.
-  [CERT-doc] `niagara-help/bajadoc/deprecated-list.html` (4.14.0.162; `versions/<v>/bajadoc/` for the others).
-  `[ev: doc module-api-conformance-2026-11-30 §2, §6 K1]`
+- Every version publishes its deprecated list (`bajadoc/deprecated-list.html`): 189 entries in 4.13.2.18, 208 in
+  4.14.0.162 (1 interface, 38 classes, 22 fields, 142 methods, 5 constructors), 1,224 in 4.15.6.20, 923 of the new ones
+  under `javax.baja.bacnet`. `toolbelt/lint-deprecated-api.sh --version <target> [--next <version>] <src-root>` FAILs an
+  import of a deprecated type and a call, field or constructor whose receiver resolves to the class of a deprecated
+  member with the same arity, and prints the page's replacement text; with `--next` it WARNs what the next version adds.
+  The target is the module's `niagara_target` (`report-module.sh --target-version` passes it; a major.minor such as
+  `4.14` names the registered version). A receiver it cannot resolve is not judged, so `toString()` or a list's `add`
+  gives no row. The lists are kit data, `data/deprecated-api/<version>.tsv`, rebuilt by
+  `toolbelt/gen-deprecated-api.sh --all <niagara-help>`. [CERT-doc] `niagara-help/bajadoc/deprecated-list.html`
+  (4.14.0.162; `versions/<v>/bajadoc/` for the others). `[ev: issue #1255]`
 
 ---
 
