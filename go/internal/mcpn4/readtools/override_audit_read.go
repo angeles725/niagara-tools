@@ -127,23 +127,28 @@ func linkTo16(nodes *pyjson.Object, handles map[string]string) *in16 {
 			continue
 		}
 		src := box.ChildValue(kids, "sourceOrd", nil)
-		f := &in16{linked: true, ord: src, out: box.ChildValue(kids, "sourceSlotName", nil)}
-		tail, _ := src.(string)
-		tail = tail[strings.LastIndex(tail, "|")+1:]
-		if h, ok := strings.CutPrefix(tail, handlePrefix); ok {
-			if p, ok := handles[h]; ok {
-				f.schedule = "station:|" + p
-			}
-		} else if p, ok := strings.CutPrefix(tail, slotPrefix); ok {
-			for _, sp := range handles {
-				if sp == p {
-					f.schedule = "station:|" + p
-				}
-			}
-		}
-		return f
+		return &in16{linked: true, ord: src, out: box.ChildValue(kids, "sourceSlotName", nil), schedule: scheduleOf(src, handles)}
 	}
 	return &in16{}
+}
+
+// scheduleOf is the ORD of the schedule a link source ORD names ("h:<handle>" or a slot path), nil
+// when it names none of the schedules in handles (a handle to slot path map).
+func scheduleOf(src any, handles map[string]string) any {
+	tail, _ := src.(string)
+	tail = tail[strings.LastIndex(tail, "|")+1:]
+	if h, ok := strings.CutPrefix(tail, handlePrefix); ok {
+		if p, ok := handles[h]; ok {
+			return "station:|" + p
+		}
+	} else if p, ok := strings.CutPrefix(tail, slotPrefix); ok {
+		for _, sp := range handles {
+			if sp == p {
+				return "station:|" + p
+			}
+		}
+	}
+	return nil
 }
 
 // oaEntries is the overrides as reply entries.
