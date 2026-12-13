@@ -108,6 +108,9 @@ func assess(o options, x runner, a artifact, jar string) readyJar {
 		j.Niagara = ">= " + shownOr(info.bajaFloor, "?")
 	}
 	j.conclude()
+	if j.Verdict == verdictReady {
+		j.InstallInto, j.InstallNote = installFolder(o.niagaraHome, x.env)
+	}
 	return j
 }
 

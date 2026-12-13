@@ -37,7 +37,8 @@ func sourceLine(f *fixture, src, version string) string {
 	check := f.kit + "/check-target-version.sh " + f.built("rt") + " " + src
 	return "==> mirror: " + f.home + " was made from " + src + " (Niagara " + version + "); the jars built this run were NOT installed in " + src +
 		"/modules — to install them, stop the station and close Workbench of that installation, then run: " + check +
-		" && cp " + f.built("rt") + " " + f.built("ux") + " " + src + "/modules/\n"
+		" && cp " + f.built("rt") + " " + f.built("ux") + " " + src + "/modules/\n" +
+		"==> install into: " + src + "/modules\n" // #1485: the last line names the one folder a jar is delivered to
 }
 
 // A passing mirror build ends with one line naming the real installation and that the jars are not in it.
