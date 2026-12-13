@@ -79,7 +79,7 @@ scripts/install-skill.sh --skill mcp-n4
 - `go/internal/mcpn4/blackbox`: the Go black-box harness (the real server over stdio against
   the `boxstation` fake) and the protocol, connect, read-tool, tier and end-to-end stdio tests.
 - `go/cmd/mcp-n4/live-smoke`: the live smoke runner (see Live smoke test).
-- `go/cmd/mcp-n4/n4call`: the bench client (see Bench client).
+- `go/cmd/n4call`: the bench client (see Bench client).
 - `go/internal/mcpn4/readtools/readtoolstest/boxstation`: the fake BOX station on `127.0.0.1`
   (plain HTTP, tests only).
 - `tests/fixtures/`: recorded station answers (BQL CSVs, a Px view), a journal the Python server
@@ -4437,7 +4437,7 @@ the rest and removes the folder it created. Exit 0 only when every required step
 
 ## Bench client
 
-`go/bin/n4call` (built from `go/cmd/mcp-n4/n4call`) calls tools on a server it starts over
+`go/bin/n4call` (built from `go/cmd/n4call`) calls tools on a server it starts over
 stdio, for a live probe on a station that is not registered in the agent's MCP configuration. Never write a
 stdio or socket driver for a live check: `n4call` keeps one server process (one connect session) for the whole
 file, so a dry-run token is still valid at its execute, and the scripted scenario is `go/bin/live-smoke` (see
