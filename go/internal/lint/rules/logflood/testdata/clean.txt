@@ -1,0 +1,55 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BGuard.java --
+package com.acme;
+import java.util.logging.*;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN)
+public class BGuard extends BComponent
+{
+  public void changed(Property p, Context cx)
+  {
+    if (state != lastState)
+    {
+      LOG.info("state " + state);
+      lastState = state;
+    }
+    if (!state.equals(last)) LOG.warning("moved");
+    if (Objects.equals(a, b)) { return; }
+    LOG.info("not the same");
+  }
+
+  void arm() { Clock.schedule(this, BRelTime.make(1000L), tick, null); }
+
+  public void doTick()
+  {
+    if (alarm == lastAlarm) return;
+    LOG.severe("alarm changed");
+    LOG.fine("fine is below the kept level");
+    LOG.log(Level.FINE, "also fine");
+    LOG.finer("x");
+  }
+
+  public void started()
+  {
+    LOG.info("started once");
+  }
+
+  public void stopped() { LOG.warning("stopped once"); }
+
+  public void doReset() { LOG.info("reset by an operator"); }
+
+  void helper() { LOG.info("not a callback"); }
+
+  public void onMessage(Msg m)
+  {
+    // LOG.info("commented");
+    String s = "LOG.info(\"quoted\")";
+    LOG.fine("rx");
+  }
+}

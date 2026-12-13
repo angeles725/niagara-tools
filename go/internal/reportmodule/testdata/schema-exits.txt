@@ -27,6 +27,8 @@ N1  SKIP  lint-property-accessors  no src/
 N1  SKIP  lint-lifecycle-guard  no src/
 N1  SKIP  lint-intrinsic-lock  no src/
 N1  SKIP  lint-no-forced-gc  no src/
+N1  SKIP  lint-async-blocking  no src/
+N1  SKIP  lint-log-flood  no src/
 N1  SKIP  lint-unbounded-queue  no src/
 N1  SKIP  lint-trust-all-tls  no src/
 N1  SKIP  lint-alarm-recipient-swallow  no src/
@@ -68,6 +70,8 @@ S0  SKIP  lint-property-accessors  no src/
 S0  SKIP  lint-lifecycle-guard  no src/
 S0  SKIP  lint-intrinsic-lock  no src/
 S0  SKIP  lint-no-forced-gc  no src/
+S0  SKIP  lint-async-blocking  no src/
+S0  SKIP  lint-log-flood  no src/
 S0  SKIP  lint-unbounded-queue  no src/
 S0  SKIP  lint-trust-all-tls  no src/
 S0  SKIP  lint-alarm-recipient-swallow  no src/
@@ -109,6 +113,8 @@ S1  SKIP  lint-property-accessors  no src/
 S1  SKIP  lint-lifecycle-guard  no src/
 S1  SKIP  lint-intrinsic-lock  no src/
 S1  SKIP  lint-no-forced-gc  no src/
+S1  SKIP  lint-async-blocking  no src/
+S1  SKIP  lint-log-flood  no src/
 S1  SKIP  lint-unbounded-queue  no src/
 S1  SKIP  lint-trust-all-tls  no src/
 S1  SKIP  lint-alarm-recipient-swallow  no src/
@@ -150,6 +156,8 @@ S2  SKIP  lint-property-accessors  no src/
 S2  SKIP  lint-lifecycle-guard  no src/
 S2  SKIP  lint-intrinsic-lock  no src/
 S2  SKIP  lint-no-forced-gc  no src/
+S2  SKIP  lint-async-blocking  no src/
+S2  SKIP  lint-log-flood  no src/
 S2  SKIP  lint-unbounded-queue  no src/
 S2  SKIP  lint-trust-all-tls  no src/
 S2  SKIP  lint-alarm-recipient-swallow  no src/
@@ -191,6 +199,8 @@ S3  SKIP  lint-property-accessors  no src/
 S3  SKIP  lint-lifecycle-guard  no src/
 S3  SKIP  lint-intrinsic-lock  no src/
 S3  SKIP  lint-no-forced-gc  no src/
+S3  SKIP  lint-async-blocking  no src/
+S3  SKIP  lint-log-flood  no src/
 S3  SKIP  lint-unbounded-queue  no src/
 S3  SKIP  lint-trust-all-tls  no src/
 S3  SKIP  lint-alarm-recipient-swallow  no src/
@@ -232,6 +242,8 @@ S4  SKIP  lint-property-accessors  no src/
 S4  SKIP  lint-lifecycle-guard  no src/
 S4  SKIP  lint-intrinsic-lock  no src/
 S4  SKIP  lint-no-forced-gc  no src/
+S4  SKIP  lint-async-blocking  no src/
+S4  SKIP  lint-log-flood  no src/
 S4  SKIP  lint-unbounded-queue  no src/
 S4  SKIP  lint-trust-all-tls  no src/
 S4  SKIP  lint-alarm-recipient-swallow  no src/
@@ -273,6 +285,8 @@ S5  SKIP  lint-property-accessors  no src/
 S5  SKIP  lint-lifecycle-guard  no src/
 S5  SKIP  lint-intrinsic-lock  no src/
 S5  SKIP  lint-no-forced-gc  no src/
+S5  SKIP  lint-async-blocking  no src/
+S5  SKIP  lint-log-flood  no src/
 S5  SKIP  lint-unbounded-queue  no src/
 S5  SKIP  lint-trust-all-tls  no src/
 S5  SKIP  lint-alarm-recipient-swallow  no src/
@@ -314,6 +328,8 @@ S6  SKIP  lint-property-accessors  no src/
 S6  SKIP  lint-lifecycle-guard  no src/
 S6  SKIP  lint-intrinsic-lock  no src/
 S6  SKIP  lint-no-forced-gc  no src/
+S6  SKIP  lint-async-blocking  no src/
+S6  SKIP  lint-log-flood  no src/
 S6  SKIP  lint-unbounded-queue  no src/
 S6  SKIP  lint-trust-all-tls  no src/
 S6  SKIP  lint-alarm-recipient-swallow  no src/
@@ -342,7 +358,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 322 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
+report-module: 8 artifacts · 11 PASS · 1 FAIL · 1 WARN · 338 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

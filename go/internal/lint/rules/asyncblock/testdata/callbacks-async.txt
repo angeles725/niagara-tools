@@ -1,0 +1,16 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-async-blocking  @DIR@/src/com/acme/BAsync.java:8  ASYNC action "tick": doTick blocks the shared engine thread (Thread.sleep() line 8) and the class has no post(Action...) override: keep a plain ASYNC handler for short bounded work only; otherwise override post() and hand new Invocation(this, tick, arg, cx) to your own executor (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BAsync.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.ASYNC)
+public class BAsync extends BComponent
+{
+  void arm() { Clock.schedule(this, BRelTime.make(5L), tick, null); }
+  public void doTick() { Thread.sleep(5L); }
+}

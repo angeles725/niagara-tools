@@ -28,6 +28,8 @@ A-clean  SKIP  lint-property-accessors  no src/
 A-clean  SKIP  lint-lifecycle-guard  no src/
 A-clean  SKIP  lint-intrinsic-lock  no src/
 A-clean  SKIP  lint-no-forced-gc  no src/
+A-clean  SKIP  lint-async-blocking  no src/
+A-clean  SKIP  lint-log-flood  no src/
 A-clean  SKIP  lint-unbounded-queue  no src/
 A-clean  SKIP  lint-trust-all-tls  no src/
 A-clean  SKIP  lint-alarm-recipient-swallow  no src/
@@ -69,6 +71,8 @@ A-deep  SKIP  lint-property-accessors  no src/
 A-deep  SKIP  lint-lifecycle-guard  no src/
 A-deep  SKIP  lint-intrinsic-lock  no src/
 A-deep  SKIP  lint-no-forced-gc  no src/
+A-deep  SKIP  lint-async-blocking  no src/
+A-deep  SKIP  lint-log-flood  no src/
 A-deep  SKIP  lint-unbounded-queue  no src/
 A-deep  SKIP  lint-trust-all-tls  no src/
 A-deep  SKIP  lint-alarm-recipient-swallow  no src/
@@ -110,6 +114,8 @@ A-env  SKIP  lint-property-accessors  no src/
 A-env  SKIP  lint-lifecycle-guard  no src/
 A-env  SKIP  lint-intrinsic-lock  no src/
 A-env  SKIP  lint-no-forced-gc  no src/
+A-env  SKIP  lint-async-blocking  no src/
+A-env  SKIP  lint-log-flood  no src/
 A-env  SKIP  lint-unbounded-queue  no src/
 A-env  SKIP  lint-trust-all-tls  no src/
 A-env  SKIP  lint-alarm-recipient-swallow  no src/
@@ -153,6 +159,8 @@ A-fail  SKIP  lint-property-accessors  no src/
 A-fail  SKIP  lint-lifecycle-guard  no src/
 A-fail  SKIP  lint-intrinsic-lock  no src/
 A-fail  SKIP  lint-no-forced-gc  no src/
+A-fail  SKIP  lint-async-blocking  no src/
+A-fail  SKIP  lint-log-flood  no src/
 A-fail  SKIP  lint-unbounded-queue  no src/
 A-fail  SKIP  lint-trust-all-tls  no src/
 A-fail  SKIP  lint-alarm-recipient-swallow  no src/
@@ -194,6 +202,8 @@ A-none  SKIP  lint-property-accessors  no src/
 A-none  SKIP  lint-lifecycle-guard  no src/
 A-none  SKIP  lint-intrinsic-lock  no src/
 A-none  SKIP  lint-no-forced-gc  no src/
+A-none  SKIP  lint-async-blocking  no src/
+A-none  SKIP  lint-log-flood  no src/
 A-none  SKIP  lint-unbounded-queue  no src/
 A-none  SKIP  lint-trust-all-tls  no src/
 A-none  SKIP  lint-alarm-recipient-swallow  no src/
@@ -235,6 +245,8 @@ A-toodeep  SKIP  lint-property-accessors  no src/
 A-toodeep  SKIP  lint-lifecycle-guard  no src/
 A-toodeep  SKIP  lint-intrinsic-lock  no src/
 A-toodeep  SKIP  lint-no-forced-gc  no src/
+A-toodeep  SKIP  lint-async-blocking  no src/
+A-toodeep  SKIP  lint-log-flood  no src/
 A-toodeep  SKIP  lint-unbounded-queue  no src/
 A-toodeep  SKIP  lint-trust-all-tls  no src/
 A-toodeep  SKIP  lint-alarm-recipient-swallow  no src/
@@ -263,7 +275,7 @@ A-toodeep  SKIP  schema-risk  no .deploy-baseline (floor check not run); create 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 243 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 6 artifacts · 12 PASS · 2 FAIL · 0 WARN · 255 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

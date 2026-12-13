@@ -1,0 +1,8 @@
+-- args --
+@DIR@/src
+-- want --
+exit 3
+ERROR  lint-log-flood  @DIR@/src  no *.java sources found (wrong path or empty source tree)
+-- stderr --
+-- src/README.txt --
+nothing

@@ -1,0 +1,64 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-async-blocking  @DIR@/src/com/acme/BCb.java:8  callback changed() blocks the thread that runs it (Thread.sleep() line 11): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BCb.java:14  callback started() blocks the thread that runs it (HttpClient line 17): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BCb.java:20  callback stopped() blocks the thread that runs it (openConnection() line 22): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BCb.java:26  callback atSteadyState() blocks the thread that runs it (BQL .get() line 30): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BCb.java:33  callback onExecute() blocks the thread that runs it (Thread.sleep() line 35): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BSched.java:10  callback doTick() (the action Clock.schedule names) blocks the thread that runs it (Thread.sleep() line 12): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BCb.java --
+package com.acme;
+import javax.baja.sys.*;
+
+@NiagaraType
+public class BCb extends BComponent
+{
+  // changed runs on the thread that set the slot
+  public void changed(Property p, Context cx)
+  {
+    super.changed(p, cx);
+    Thread.sleep(250L);
+  }
+
+  public void started()
+  {
+    super.started();
+    HttpClient h = HttpClient.newHttpClient();
+  }
+
+  public void stopped()
+  {
+    URLConnection c = new URL(u).openConnection();
+    c.connect();
+  }
+
+  public void atSteadyState()
+  {
+    String q = "station:|slot:/|bql:select name";
+    BOrd o = BOrd.make(q);
+    o.get(this, null);
+  }
+
+  public void onExecute()
+  {
+    Thread.sleep(10L);
+  }
+}
+-- src/com/acme/BSched.java --
+package com.acme;
+import javax.baja.sys.*;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN)
+public class BSched extends BComponent
+{
+  void arm() { ticket = Clock.schedule(this, BRelTime.make(1000L), tick, null); }
+
+  public void doTick()
+  {
+    Thread.sleep(5L);
+  }
+}

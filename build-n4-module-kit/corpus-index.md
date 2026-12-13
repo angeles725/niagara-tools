@@ -187,6 +187,7 @@ Blocks the type cards cite for the running-station and authoring topics added on
 | Block | What it gives the builder | Layer |
 |---|---|---|
 | **B1296** | The station console: the eight documented verbs and five hidden ones (`threads`, `save`, `quit`, `kill`, `syncmodules`, …), how Application Director and `plat tellstation` deliver them through the daemon, station exit codes; code of 4.14.0.162 | diagnostics |
+| **B1295** | A field outage on a JACE read from its system log and network evidence; the system-log census (214 of 456 lines one repeated message) behind the rule to log a state change, not every call | observability |
 | **B1297** | Launcher command lines from code: `nre`, `station`, `wb`, `niagarad`, `test` flags (documented and not), the shared `-name:value` grammar, the command-line property blacklist | diagnostics / build |
 | **B1249** | Course child gaps closed from code; §1249.1 is the launcher's `-@<jvm option>` pass-through and the `developer`-licence gate on Java agents (what a remote debugger needs) | diagnostics |
 | **B1257** | Expected results of the course labs as screenshots show them: §1257.7 the debugger attach (Appendix A), §1257.10 the rules they teach (signing, permissions, logging) | reference / test |

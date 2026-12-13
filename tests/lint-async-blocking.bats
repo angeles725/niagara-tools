@@ -99,6 +99,31 @@ cls() {
   [ -z "$output" ]
 }
 
+@test "AB6: a blocking call in changed(), started(), stopped(), atSteadyState(), onExecute() or a scheduled tick WARNs, naming the callback" {
+  # Mutation: AB6 -- reading only ASYNC handlers leaves a sleep in changed(), started() or a scheduled tick unjudged
+  cls Cb '@NiagaraAction(name = "tick", flags = Flags.HIDDEN)' -- '  public void changed(Property p, Context cx) { Thread.sleep(5L); }' \
+    '  public void started() { HttpClient h = null; }' '  void arm() { Clock.schedule(this, BRelTime.make(5L), tick, null); }' \
+    '  public void doTick() { Thread.sleep(5L); }' '  void helper() { Thread.sleep(5L); }'
+  run "$LINT" "$SRC/Cb"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | wc -l)" -eq 3 ]
+  [[ "$output" == *"WARN  lint-async-blocking  $SRC/Cb/X.java:5  callback changed() blocks the thread that runs it (Thread.sleep() line 5)"* ]]
+  [[ "$output" == *"WARN  lint-async-blocking  $SRC/Cb/X.java:6  callback started() blocks the thread that runs it (HttpClient line 6)"* ]]
+  [[ "$output" == *"WARN  lint-async-blocking  $SRC/Cb/X.java:8  callback doTick() (the action Clock.schedule names) blocks the thread that runs it (Thread.sleep() line 8)"* ]]
+  [[ "$output" != *FAIL* ]]
+  run "$LINT" --strict "$SRC/Cb"
+  [ "$status" -eq 1 ]
+}
+
+@test "AB7: a lambda or anonymous-class body in a callback is the hand-off to a worker and is not read" {
+  # Mutation: AB7 -- reading a lambda or anonymous-class body in a callback WARNs the hand-off to a worker
+  cls Hand '@NiagaraAction(name = "tick", flags = Flags.HIDDEN)' -- '  public void changed(Property p, Context cx)' '  {' \
+    '    pool.execute(() -> { Thread.sleep(5L); });' '    pool.execute(new Runnable() { public void run() { Thread.sleep(5L); } });' '  }'
+  run "$LINT" --strict "$SRC/Hand"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "AB-fixture: the MinimalPan and MinimalDriver -rt sources are clean under --strict" {
   run "$LINT" --strict "$KIT/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/src" "$KIT/fixtures/MinimalDriver/MinimalDriver/MinimalDriver-rt/src"
   [ "$status" -eq 0 ]
