@@ -7,11 +7,12 @@ import "regexp"
 const (
 	ident     = `[A-Za-z_][A-Za-z0-9_]*`
 	sp        = `[[:space:]]*`
-	userExpr  = `(` + ident + `(\.` + ident + `)*\.)?getUser\(\)` // op.getUser(), cx.getUser(), getUser()
-	userVar   = `[A-Za-z0-9_]*[Uu]ser`                            // user, currentUser, u.user
-	notQual   = `(^|[^A-Za-z0-9_$.])`                             // no identifier character or '.' before
-	anArg     = `\(` + sp + `[A-Za-z_]`                           // a call with a first argument
-	stmtStart = `(^|[=(!,&|?:;{}]|(^|[^A-Za-z0-9_$])return)` + sp // where an unqualified call is a call, not a declaration
+	userExpr  = `(` + ident + `(\.` + ident + `)*\.)?getUser\(\)`              // op.getUser(), cx.getUser(), getUser()
+	userVar   = `[A-Za-z0-9_]*[Uu]ser`                                         // user, currentUser, u.user
+	notQual   = `(^|[^A-Za-z0-9_$.])`                                          // no identifier character or '.' before
+	anArg     = `\(` + sp + castPfx + `[A-Za-z_]`                              // a call with a first argument, a cast allowed
+	castPfx   = `(\(` + sp + `[A-Za-z_][A-Za-z0-9_.]*` + sp + `\)` + sp + `)?` // (Context) or (javax.baja.sys.Context)
+	stmtStart = `(^|[=(!,&|?:;{}]|(^|[^A-Za-z0-9_$])return)` + sp              // where an unqualified call is a call, not a declaration
 )
 
 var (

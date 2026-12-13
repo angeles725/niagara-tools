@@ -99,6 +99,11 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   permissions on the user object (`self-permission`, FAIL); `super.getPermissions(op)`, and the same reads through a
   local bound to the user or the servlet (`BUser caller = op.getUser(); caller.getPermissions(op)`,
   `BComponent self = this; self.getPermissions(op)`), FAIL too. `[ev: retro kit-p1-security-guards Δ9]`
+- `user.getPermissions(cx)` is the user's rights on their own account object, not on what is written; ask the target:
+  `target.getPermissions(op)` or `user.check(target, perm)`. The same call is `self-permission` on a user looked up by
+  name (`BUser u = userService.getUser(name); u.getPermissions((Context) u)`, `Context` plain or fully qualified), also in
+  a helper class that names no servlet type, when a servlet of its directory names it (a helper in another directory is
+  not seen). `[ev: code BUser.java:1509-1545]` `[ev: code BIProtected.java:39-52]` `[ev: issue #1256]`
 - A `set(…)` / `setDouble(…)` / `invoke(…)` with no target check earlier in the same method (`no-target-permission`,
   WARN): keep the check in the writing method, or call `requireTargetWrite(…)` there. Only a component write counts: a
   bare `set(v)` with one argument, a numeric first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`),

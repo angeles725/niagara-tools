@@ -1,0 +1,50 @@
+truth: a helper class that names no servlet type is read for self-permission when a web file of its own directory names
+it in code (the servlet hands it a user name): u.getPermissions((Context) u) on a user looked up by name asks the user's
+rights on their own account object, not on the target (BUser.java:1509-1545), with Context plain or fully qualified (FAIL).
+target.getPermissions(op) in the same class is clean, and only that row is read there: a helper no web file of its directory
+names, and one in another directory, stay unread.
+-- args --
+@DIR@/m
+-- want --
+exit 1
+FAIL  self-permission  @DIR@/m/UserRights.java:4  permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target) (types/servlet-write.md)
+FAIL  self-permission  @DIR@/m/UserRights.java:8  permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target) (types/servlet-write.md)
+-- stderr --
+-- m/BRightsServlet.java --
+public class BRightsServlet extends BWebServlet {
+  void doPost(WebOp op) {
+    CsrfUtil.verifyCsrfToken(op.getRequest());
+    if (!UserRights.mayWrite(name)) return;
+  }
+}
+-- m/UserRights.java --
+final class UserRights {
+  static boolean mayWrite(String name) {
+    BUser u = userService.getUser(name);
+    return u.getPermissions((Context) u).has(OPERATOR_WRITE);
+  }
+  static boolean mayWriteQualified(String name) {
+    BUser u = userService.getUser(name);
+    return u.getPermissions((javax.baja.sys.Context) u).has(OPERATOR_WRITE);
+  }
+  static boolean mayWriteTarget(BComponent target, Context op) {
+    return target.getPermissions(op).has(OPERATOR_WRITE);
+  }
+  static void write(BComponent target, Context op) {
+    target.set(p, v, op);
+  }
+}
+-- m/Unnamed.java --
+final class Unnamed {
+  static boolean mayWrite(String name) {
+    BUser u = userService.getUser(name);
+    return u.getPermissions((Context) u).has(OPERATOR_WRITE);
+  }
+}
+-- m/other/Elsewhere.java --
+final class Elsewhere {
+  static boolean mayWrite(String name) {
+    BUser u = userService.getUser(name);
+    return u.getPermissions((Context) u).has(OPERATOR_WRITE);
+  }
+}
