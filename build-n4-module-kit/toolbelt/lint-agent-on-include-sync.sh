@@ -18,7 +18,8 @@
 # Sub-check test-type-in-prod: a production module-include.xml <type> whose class is declared in a *.java under the
 # part's srcTest/ or is listed in its moduleTest-include.xml FAILs. Gradle plugin 7.3.40 (iC-Niagara 4.13)
 # :<part>:compileModuleTestJava appends every srcTest/ @NiagaraType there, and the next jar ships it
-# (types/moduleTest.md). verify-module.sh --src runs the same check in its moduletest row.
+# (types/moduleTest.md). verify-module.sh --src runs the same check in its moduletest row, and its row says the same:
+# revert the file in version control (the row names the command); moving the line to moduleTest-include.xml does not stick. [ev: issue #1491]
 # [ev: retro r10-lint-test-types-in-prod]
 #
 # Implementation: rule package go/internal/lint/rules/agentonincludesync on the shared engine go/internal/lint

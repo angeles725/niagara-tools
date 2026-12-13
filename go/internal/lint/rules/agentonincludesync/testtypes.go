@@ -30,10 +30,13 @@ type TestLeak struct {
 	Why   string
 }
 
-// Msg is the row message of a leak, shared by this lint and verify-module's moduletest row.
-func (l TestLeak) Msg() string {
-	return l.Class + ": test type in the production " + include + " (" + l.Why + ") -- move the <type> line to " +
-		testInclude + "; compileModuleTestJava appends it here (types/moduleTest.md)"
+// Msg is the row message of a leak in the production file at path. Moving the line to moduleTest-include.xml is no fix
+// (compileModuleTestJava appends it to module-include.xml again on the next test compile), so the row says to revert
+// the file, as verify-module's moduletest row does (#1510, #1491).
+func (l TestLeak) Msg(path string) string {
+	return l.Class + ": test type in the production " + include + " (" + l.Why + ") -- revert the line (`git checkout -- " +
+		path + "`) after every moduleTest compile; moving it to " + testInclude +
+		" does not stick, compileModuleTestJava appends it again (types/moduleTest.md)"
 }
 
 // TestLeaks is every <type> of prod (a part's module-include.xml) whose class is a key of sources (srcTest binary

@@ -110,7 +110,7 @@ func testLeakRows(docs, tests map[string]*xmlsrc.Doc, sources map[string]map[str
 			continue
 		}
 		for _, l := range TestLeaks(docs[dir], test, sources[dir]) {
-			out = append(out, lint.Finding{Check: TestCheck, Path: docs[dir].Path, Line: l.Line, Msg: l.Msg()})
+			out = append(out, lint.Finding{Check: TestCheck, Path: docs[dir].Path, Line: l.Line, Msg: l.Msg(docs[dir].Path)})
 		}
 	}
 	return out
