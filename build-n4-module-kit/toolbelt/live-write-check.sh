@@ -8,37 +8,34 @@
 #
 # Why: on a fresh station every facade write slot is unlinked, so no write path can be checked, and a fixture linked
 # by hand is never removed (types/dashboard.md § Facade contract & commissioning links; BUILD-LOOP.md § 6.b item 11).
-# The suite has one shape: (a) record the start state; (b) make the fixture: one writable test point of each kind
-# in a scratch folder, every cross-check partner of a writable too, and the links, all by script; (c) run the
-# checks; (d) in a trap that runs on success, failure and interruption (EXIT INT TERM HUP) roll the fixture back,
-# newest batch first; (e) record the state again: it must equal (a), or the run fails.
+# The suite has one shape: (a) record the start state; (b) make the fixture (one writable test point of each kind in a
+# scratch folder, every cross-check partner of a writable too, and the links) by script; (c) run the checks; (d) in a
+# trap (EXIT INT TERM HUP) roll the fixture back, newest batch first; (e) record the state again: it must equal (a).
 #
 # Default: DRY RUN. It prints the fixture plan (folder, points, slot values, links, write scope), the checks and the
-# suite shape, and contacts nothing (no station, no binary, no credential file). --show-calls adds the JSON-lines
-# calls file the fixture would send. A real run needs ALL of: --run, --station NAME=URL, --env-file FILE and
-# --i-own-this-station NAME with the same NAME.
+# suite shape, and contacts nothing (no station, no credential file; it only makes the two binaries current).
+# --show-calls adds the JSON-lines calls file the fixture would send. A real run needs ALL of: --run,
+# --station NAME=URL, --env-file FILE and --i-own-this-station NAME with the same NAME.
 #
-# Lab-target guard: the kit has no station marker for "lab" or "test" (lab-station.sh only tracks stations it
-# started itself, and a station URL says nothing), so there is nothing to look a station up in. The guard is
-# therefore an explicit statement by the operator, --i-own-this-station NAME, that NAME is a lab or test station
-# whose state may be changed and rolled back; a missing or different NAME is refused (exit 4), and so is a station
-# the flag does not name. Say so in the retro when a kit marker appears and this guard should read it instead.
+# Lab-target guard: the kit has no station marker for "lab" or "test" (a URL says nothing), so the guard is an explicit
+# statement, --i-own-this-station NAME, that NAME is a lab or test station whose state may be changed and rolled back;
+# a missing or different NAME is refused (exit 4). Say so in the retro when a kit marker appears and should be read.
 #
-# Station route (reused, nothing new is spoken to a station): fixture and cleanup go through the mcp-n4 server
-# (go/bin/mcp-n4) driven by its bench client (go/bin/n4call): every write is a dry run, then a confirmation token,
-# then the execution, with n4_rollback for the cleanup (mcp-n4-kit/README.md § Bench client). The server runs with
-# --allow-writes and one --write-scope per scratch folder and per link target, nothing else; tier opt-ins
-# (--allow-tier-b NAME), station homes and the like are the operator's, passed as --server-arg ARG (repeatable),
-# never added here. Build both once: (cd go && go build -o bin/ ./cmd/mcp-n4 ./cmd/mcp-n4/n4call).
-# The checks themselves are HTTP requests to <station URL><api_base><path> by curl (no kit tool sends an arbitrary
-# request yet; n4-probe times a pulse and an API stall only); curl gets the user and password of --env-file
-# (N4_PROBE_USER, N4_PROBE_PASSWORD, mode 0600) on its stdin config, never on a command line. The server reads its
-# own credentials from <PREFIX>_USER and <PREFIX>_PASSWORD in the environment (--credential-env, default MCP_N4).
-# Cleanup bound: every station call of the cleanup (each rollback and the end-state read) is run under timeout(1) with
-# --cleanup-timeout SECONDS (default: $LWC_CLEANUP_TIMEOUT, else 60; a number above 0, decimals allowed), so a hung station
-# cannot block the trap forever. A call that times out counts as a failed rollback: the batch id of what it left behind is
-# printed ("ROLLBACK FAILED ... remove it by hand"), the work dir is kept and the exit code is 1. The fixture and the checks
-# are not bounded by it (the checks have curl's own --max-time 20).
+# Station route (reused, nothing new is spoken to a station): fixture and cleanup go through the mcp-n4 server driven
+# by its bench client n4call: every write is a dry run, then a confirmation token, then the execution, with
+# n4_rollback for the cleanup (mcp-n4-kit/README.md § Bench client). The server runs with --allow-writes and one
+# --write-scope per scratch folder and per link target, nothing else; tier opt-ins (--allow-tier-b NAME), station homes
+# and the like are the operator's, passed as --server-arg ARG (repeatable), never added here. Both binaries come from
+# go/go-tool.sh `go_tool_bin` (go/bin/mcp-n4, go/bin/n4call, rebuilt when a Go source is newer; needs `go` on PATH)
+# unless --n4call / --mcp-n4 names one; a dry run only notes a build that failed.
+# The checks are HTTP requests to <station URL><api_base><path> by curl (no kit tool sends an arbitrary request yet);
+# curl gets the user and password of --env-file (N4_PROBE_USER, N4_PROBE_PASSWORD, mode 0600) on its stdin config, never
+# on a command line. The server reads its own credentials from <PREFIX>_USER and <PREFIX>_PASSWORD in the environment
+# (--credential-env, default MCP_N4).
+# Cleanup bound: every station call of the cleanup (each rollback and the end-state read) runs under timeout(1) with
+# --cleanup-timeout SECONDS (default $LWC_CLEANUP_TIMEOUT, else 60; above 0, decimals allowed), so a hung station cannot
+# block the trap. A call that times out is a failed rollback: the batch id it left behind is printed ("ROLLBACK FAILED
+# ... remove it by hand"), the work dir is kept, exit 1. The fixture and the checks are not bounded by it (curl --max-time 20).
 # Timing claims (a pulse release) are not checked here: measure them with n4-probe pulse, one observer, at most 4 Hz.
 #
 # Spec file (JSON; examples: tests/fixtures/live-write-check/spec-example.json):
@@ -46,27 +43,26 @@
 #   api_base      URL path in front of every check path (optional, default "")
 #   scratch       {parent, name}: the folder the fixture lives in; created by the script, which refuses (via the
 #                 server) a name that already exists
-#   points        [{name, type, set?: [{slot, value, value_type}], requires_partners?: [point names]}]; each point
-#                 is created in the scratch folder and must be the source of at least one link. A point that
-#                 names requires_partners is refused unless every partner is a point with a link too: a write the
-#                 module checks against another slot is refused limits-unknown when that partner is unlinked
+#   points        [{name, type, set?: [{slot, value, value_type}], requires_partners?: [point names]}]; each point is
+#                 created in the scratch folder and must be the source of at least one link. requires_partners is
+#                 refused unless every partner is a point with a link too: a write the module checks against another
+#                 slot is refused limits-unknown when that partner is unlinked
 #   links         [{from: point name, from_slot?: "out", to: slot path of a facade component, to_slot}]; made in
 #                 ONE n4_create_link batch; every `to` joins the write scope
 #   watch         [slot paths] read at the start and the end next to the scratch parent and every link target
 #   ignore_keys   [JSON keys] left out of the start/end comparison besides elapsed_ms
-#   checks        [{name, method, path, expect_status (int or [ints]), body?, headers?, auth? (false: no
-#                 credentials), expect_jq? (a jq filter that must print true on the JSON reply),
-#                 expect_contains?}]
-#   races         [{name, requests: [{method, path, body?, headers?}, ... (2 or more, sent at once)],
-#                 expect_statuses: [one status per request, in any order]}]: two writes on one equipment at
-#                 once get exactly one 423 busy; add a following check that the partner invariant holds
+#   checks        [{name, method, path, expect_status (int or [ints]), body?, headers?, auth? (false: no credentials),
+#                 expect_jq? (a jq filter that must print true on the JSON reply), expect_contains?}]
+#   races         [{name, requests: [{method, path, body?, headers?}, ... (2 or more, sent at once)], expect_statuses:
+#                 [one status per request, in any order]}]: two writes on one equipment at once get exactly one 423
+#                 busy; add a following check that the partner invariant holds
 #   Slot paths are plain (/Folder/Name), never a station ORD.
 #
 # exit:  0 every check passed, the fixture was removed and the end state equals the start state
 #        1 a check failed, the fixture could not be made or removed, or the end state differs
 #        2 usage or spec error · 3 environment (jq, binary, credential file or variable missing or unsafe)
-#        4 refused target (the station is not confirmed with --i-own-this-station) · 130/143/129 interrupted
-#        (the cleanup still ran). A run that leaves anything behind keeps its work dir and prints it.
+#        4 refused target (no --i-own-this-station) · 130/143/129 interrupted (the cleanup still ran). A run that
+#        leaves anything behind keeps its work dir and prints it.
 # This script is VCS-free by design — version control is never invoked (kit-links L2).
 set -u
 
@@ -90,8 +86,10 @@ EOF
 
 SPEC="" RUN=0 SHOW_CALLS=0 STATION_ARG="" OWN="" ENV_FILE="" INSECURE=0 STATE_DIR="" CRED_PREFIX="MCP_N4"
 CLEANUP_TIMEOUT="${LWC_CLEANUP_TIMEOUT:-60}" BOUND=""
-N4CALL="$GO_DIR/bin/n4call" MCP_N4="$GO_DIR/bin/mcp-n4" CURL="curl"
+N4CALL="" MCP_N4="" CURL="curl" # the binaries: empty until a flag or go_tool_bin gives them (resolve_tools)
 SERVER_ARGS=()
+# shellcheck disable=SC1091  # go/ helper, resolved at runtime via GO_DIR
+[ ! -f "$GO_DIR/go-tool.sh" ] || . "$GO_DIR/go-tool.sh"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -178,9 +176,7 @@ SPEC_ERRORS="$(jq -r '
     ((.ignore_keys // [])[]? | select(type != "string") | "ignore_keys are strings")
   ] | .[]' "$SPEC" 2>&1)"
 if [ -n "$SPEC_ERRORS" ]; then
-  err "spec refused ($SPEC):"
-  printf '  %s\n' "$SPEC_ERRORS" >&2
-  exit 2
+  err "spec refused ($SPEC):"; printf '  %s\n' "$SPEC_ERRORS" >&2; exit 2
 fi
 
 # ---- values derived from the spec ----------------------------------------------------------------------------------
@@ -246,7 +242,19 @@ print_plan() {
   fi
 }
 
+# resolve_tools: a binary no flag names is made current by go_tool_bin; a real run that cannot get one is exit 3
+resolve_tools() {
+  local var tool path
+  for var in N4CALL MCP_N4; do
+    [ -z "${!var}" ] || continue; tool="${var,,}"; tool="${tool//_/-}"
+    if declare -F go_tool_bin >/dev/null && path="$(go_tool_bin "$GO_DIR" "$tool")"; then printf -v "$var" '%s' "$path"; continue; fi
+    [ "$RUN" -eq 0 ] || die 3 "$tool could not be made current (go/go-tool.sh go_tool_bin failed; see above)"
+    err "note: $tool could not be made current (the plan below does not need it)"
+  done
+}
+
 if [ "$RUN" -eq 0 ]; then
+  resolve_tools
   print_plan
   exit 0
 fi
@@ -284,9 +292,8 @@ HTTP_PASS="$(env_value "$ENV_FILE" N4_PROBE_PASSWORD)"
 if ! { [ -n "$HTTP_USER" ] && [ -n "$HTTP_PASS" ]; }; then die 3 "env file $ENV_FILE has no N4_PROBE_USER and N4_PROBE_PASSWORD"; fi
 u="${CRED_PREFIX}_USER" p="${CRED_PREFIX}_PASSWORD"
 if ! { [ -n "${!u:-}" ] && [ -n "${!p:-}" ]; }; then die 3 "the server's credentials are not set: export $u and $p (the mcp-n4 server reads them from the environment)"; fi
-for bin in "$N4CALL" "$MCP_N4"; do
-  [ -x "$bin" ] || die 3 "$bin is not an executable; build it: (cd go && go build -o bin/ ./cmd/mcp-n4 ./cmd/mcp-n4/n4call)"
-done
+resolve_tools
+for bin in "$N4CALL" "$MCP_N4"; do [ -x "$bin" ] || die 3 "$bin is not an executable (--n4call, --mcp-n4)"; done
 command -v "$CURL" >/dev/null 2>&1 || die 3 "$CURL is not on PATH"
 
 SERVER=("$MCP_N4" --allow-writes --write-scope "$(ord "$SCR_PATH")")
@@ -327,11 +334,9 @@ snapshot() {
 # shellcheck disable=SC2329  # run by the EXIT trap below
 cleanup() {
   local rc=$? tool id n=0 bad=0 rbrc
-  trap '' INT TERM HUP
-  trap - EXIT
+  trap '' INT TERM HUP; trap - EXIT
   [ "$CLEANED" -eq 0 ] || exit "$rc"
-  CLEANED=1
-  BOUND="$CLEANUP_TIMEOUT"
+  CLEANED=1 BOUND="$CLEANUP_TIMEOUT"
   if [ "${#RACE_PIDS[@]}" -gt 0 ]; then kill "${RACE_PIDS[@]}" 2>/dev/null; wait "${RACE_PIDS[@]}" 2>/dev/null; fi
   if [ "$FIXTURE_STARTED" -eq 1 ]; then
     say "cleanup: rolling the fixture back, newest batch first"
@@ -364,17 +369,11 @@ cleanup() {
     fi
   fi
   [ "$bad" -eq 0 ] || { [ "$rc" -ne 0 ] || rc=1; }
-  if [ "$bad" -eq 0 ] && [ "$rc" -eq 0 ]; then
-    rm -rf "$WORK"
-  else
-    err "work dir kept: $WORK (batches.tsv lists the batch ids; n4call.err the server errors)"
-  fi
+  if [ "$bad" -eq 0 ] && [ "$rc" -eq 0 ]; then rm -rf "$WORK"
+  else err "work dir kept: $WORK (batches.tsv lists the batch ids; n4call.err the server errors)"; fi
   exit "$rc"
 }
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
+trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
 
 # ---- checks ------------------------------------------------------------------------------------------------------------------------
 # cfg_escape: a value inside a curl config file string (backslash and double quote escaped)
@@ -382,12 +381,11 @@ cfg_escape() { local s="$1"; s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; printf '%s' "
 
 # http_call <method> <path> <body> <headers json> <auth 1|0> <outfile> -> prints the status code ("000" on transport failure)
 http_call() {
-  local method="$1" path="$2" body="$3" hdrs="$4" auth="$5" out="$6" h
+  local method="$1" path="$2" body="$3" hdrs="$4" auth="$5" out="$6" h code rc
   local -a args=(-sS --max-time 20 -o "$out" -w '%{http_code}' -X "$method")
   [ "$INSECURE" -eq 0 ] || args+=(-k)
   while IFS= read -r h; do [ -z "$h" ] || args+=(-H "$h"); done < <(printf '%s' "$hdrs" | jq -r 'to_entries[] | "\(.key): \(.value)"')
   [ -z "$body" ] || args+=(-H 'Content-Type: application/json' --data-raw "$body")
-  local code rc
   if [ "$auth" = 1 ]; then
     code="$(printf 'user = "%s:%s"\n' "$(cfg_escape "$HTTP_USER")" "$(cfg_escape "$HTTP_PASS")" | "$CURL" "${args[@]}" -K - "$URL$API_BASE$path" 2>>"$WORK/curl.err")"; rc=$?
   else
@@ -447,12 +445,10 @@ say "start state recorded ($(wc -l <"$WORK/start.state") reads)"
 FIXTURE_STARTED=1
 calls_up "$STATION" >"$WORK/up.calls"
 if ! n4call "$WORK/up.calls" "$UP_OUT" --execute; then
-  err "the fixture could not be made (see $WORK/n4call.err); rolling back what was made"
-  STATUS=1; exit "$STATUS"
+  err "the fixture could not be made (see $WORK/n4call.err); rolling back what was made"; STATUS=1; exit "$STATUS"
 fi
 if ! jq -se '[.[] | select(.phase == "execute")] | length > 0 and all(.result.verdict == "verified")' "$UP_OUT" >/dev/null 2>&1; then
-  err "a fixture write did not read back verified; rolling back"
-  STATUS=1; exit "$STATUS"
+  err "a fixture write did not read back verified; rolling back"; STATUS=1; exit "$STATUS"
 fi
 say "fixture made: $(jq -s '[.[] | select(.phase == "execute")] | length' "$UP_OUT") batches"
 
