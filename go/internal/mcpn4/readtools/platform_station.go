@@ -15,7 +15,7 @@ import (
 // stationCerts are the station's certificates (store "station"): expires is the station's day
 // plus the point's days, "" when that day is unknown. note says why none were read.
 func (t *Tools) stationCerts(clock licenseClock) ([]platformCert, string, error) {
-	nodes, _, err := t.timedLoad(stationCertsOrd, 2)
+	nodes, _, err := t.timedLoad(stationCertsOrd, 3) // 3: the children of each expiry point (its alarm extension)
 	if err != nil {
 		section, fatal := t.sectionError(err)
 		if fatal != nil {
@@ -30,6 +30,9 @@ func (t *Tools) stationCerts(clock licenseClock) ([]platformCert, string, error)
 			continue
 		}
 		c := platformCert{store: stationStore, alias: name}
+		if c.facts, err = t.stationCertFacts(name, nodes); err != nil {
+			return nil, "", err
+		}
 		if node := box.Node(nodes, name+"/"+stationAliasSlot); node != nil {
 			if alias := pointText(node); alias != "" {
 				c.alias = alias
