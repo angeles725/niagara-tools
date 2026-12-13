@@ -1,6 +1,9 @@
 #!/usr/bin/env bats
-# Pins on the wording of the build-loop guides (build-verify.md, BUILD-LOOP.md): delivery rule (#1485),
-# raw-gradle recipe (#1488), development-key sentence (#1489).
+# Pins on the wording of the build-loop guides (build-verify.md, BUILD-LOOP.md, corpus-index.md): delivery rule (#1485),
+# raw-gradle recipe (#1488), development-key sentence (#1489), plugin version from the install (#1487), gradle cache
+# lock (#1494), empty loose git objects (#1495), push timeout (#1496), line cites into launchers (#1500) and the corpus
+# index pointing at stable sources (#1505).
+# shellcheck disable=SC2016,SC2013 # the single-quoted strings are literal markdown (backticks) and the loops read words on purpose
 
 KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
 

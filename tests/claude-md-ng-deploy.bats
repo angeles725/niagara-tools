@@ -2,6 +2,7 @@
 # claude-md-ng-deploy.bats — the agent guide CLAUDE.md states what the shipped ng-deploy does (#1499).
 # usage.txt (go/internal/ngdeploy, what `ng-deploy.sh --help` prints) is the source of the options, the modes and the
 # order; the guide links to it and may not contradict it.
+# shellcheck disable=SC2016,SC2013 # the single-quoted strings are literal markdown (backticks) and the loops read words on purpose
 
 ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 USAGE="$ROOT/go/internal/ngdeploy/usage.txt"
