@@ -166,3 +166,8 @@ The summary verdict `INCOMPLETE` now reads `INCOMPLETE (environment)` (a member 
 -update`; the 19 cases that moved each changed their summary line only (16 `INCOMPLETE` and 3 `ISSUES
 (+INCOMPLETE)`: 11 environment, 4 module, 1 both, and ISSUES 2 module, 1 both), exits unchanged.
 `verdict_cause_test.go` pins each cause and that the exit codes did not move.
+
+Issue #1269 (2026-12-12) added the per-artifact member `lint-changed-self-write` (after `lint-job-submit-in-callback`, WARN rows
+relayed, no verdict row). The 24 cases that print members were re-recorded with `-update`; each diff adds
+`SKIP  lint-changed-self-write  no src/` rows only and moves the summary's SKIP count by exactly those rows, every exit line and
+verdict unchanged.

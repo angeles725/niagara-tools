@@ -1,0 +1,24 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-changed-self-write  @DIR@/src/W.java:8  W.changed() branch for a writes a through setA() with no comparison against getA() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/W.java:11  W.changed() branch for a writes a through setA() with no comparison against getA() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+WARN  lint-changed-self-write  @DIR@/src/W.java:12  W.changed() branch for a writes a through setA() with no comparison against getA() before it: changed() runs on the stack of the set that wrote it, so an unguarded write that reaches this branch again calls changed() until the stack overflows (an Error: catch (Exception) does not stop it); compare with the current value first, or put "// self-write-ok: <reason>" on the line above (types/logic.md § changed() self-write)
+-- stderr --
+-- src/W.java --
+package com.x;
+public class W extends BComponent {
+  public void changed(Property p, Context cx) {
+    if (p == a) {
+      // self-write-ok: the value is clamped to a fixed point, the second set is equal and returns early
+      setA(clamp(getA()));
+      // self-write-ok:
+      setA(1);
+      // self-write-ok: two lines up
+
+      setA(2);
+      setA(3); // self-write-ok: trails code
+    }
+  }
+}
