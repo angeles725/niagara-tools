@@ -426,7 +426,7 @@ Safe combinations: `clean slotomatic jar` — the only correct kit build (`build
   them (the orchestration half is owed to `ORCHESTRATION.md`). `[ev: retro change-tier-time-budgets Δ5]`
 
 **Station-lock recipe (exit 31):** `:clean` fails with "Unable to delete `<niagara_home>/modules/<jar>`" when a running
-station holds the lock (`toolbelt/build.sh:15,:82-88`). Fix:
+station holds the lock (`go/internal/buildmodule/patterns.go`, `logCleanLocked`). Fix:
 `toolbelt/mirror-niagara-home.sh <niagara_home> <mirror_dir>` creates a writable mirror so the plugin can copy freely
 without touching the live install (see §0.b). `[ev: corpus B807]`
 
@@ -743,9 +743,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   inline list was a merge-conflict hotspot that drifted. `[ev: retro kit-meta-hygiene-2026-10-01 Δ3]`
 - **Non-lint pre-gate tools (not in the lint index):** `toolbelt/split-package-check.sh [--strict] <project-root>`
   (PROJECT-level, run on ONE project checkout before a release, never on a folder of several checkouts, which reports
-  every package as split (`split-package-check.sh:16`) `[ev: retro go-split-package-check Δ2]`, not per module: a Java
-  package declared under the `src/` of two or more modules is a WARN row — N4 class loading is first-dependency-wins, so
-  one copy is silently shadowed; `--strict` exit 1 is the client-repository gate, issue #142: install it per client
+  every package as split (stated in the header of `split-package-check.sh`) `[ev: retro go-split-package-check Δ2]`,
+  not per module: a Java package declared under the `src/` of two or more modules is a WARN row — N4 class loading
+  is first-dependency-wins, so one copy is silently shadowed; `--strict` exit 1 is the client-repository gate, issue #142:
+  install it per client
   clone with `scripts/install-client-hooks.sh [--force] <client-repo>` — copies `templates/client-pre-push` to
   `<client-repo>/.githooks/pre-push` (commit it), sets that clone's `core.hooksPath` and its local `n4kit.toolbelt`, and
   refuses (exit 3, nothing changed) when that would silently stop other hooks — an active hook in `.git/hooks`, or a
@@ -780,7 +781,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `toolbelt/lint-guard-pins.sh --strict` as the LAST pre-gate step; every lint declares a
   `# Mutation: <fixture-id> -- <what it flips>` guard-pin resolved against a bats `@test`
   [ev: retro campaign11-lint-guard-pins]. `lint-timers.sh` splits usage (exit 2) from env (exit 3) — the K20 per-lint
-  contract, `lint-timers.sh:49/:72/:77` [ev: retro campaign10-lint-timers-scope]. `lint-timers.sh`,
+  contract, stated in the header of `lint-timers.sh` [ev: retro campaign10-lint-timers-scope]. `lint-timers.sh`,
   `lint-silent-protection.sh` and `lint-ext-writable-shape.sh` share the PEAK-depth parser of `go/internal/javasrc`
   [ev: retro campaign11-shared-method-boundary]. `lint-ext-writable-shape.sh` exempts PER SLOT: a `do<Action>()` body
   must write THAT slot (S22 contract change; a newly reported slot is a fixed false negative, not a regression)
@@ -966,7 +967,8 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   - **Never splice source text into a regexp, never pass a path with `awk -v`.** A dynamic awk regexp built from
     source text (`ln ~ expr "..."`) that is not a valid ERE kills gawk on that file while the lint keeps exit 0/1:
     quote it or use `index()` (none left in the three bash lints, 2026-10-24). `awk -v FILE="$f"` reads the path's
-    backslash escapes and mangles the row: use `ENVIRON` or `FILENAME` (left: `verify-module.sh:336`).
+    backslash escapes and mangles the row: use `ENVIRON` or `FILENAME`
+    (none left in the toolbelt scripts; `verify-module.sh` is a launcher, its checks are Go).
     `[ev: retro go-lint-delays Δ1]` `[ev: retro go-lint-ext-writable-shape Δ1]`
   - **One layered Go lint stack (user requirement).** `internal/javasrc` is the Java scanner only;
     `internal/lint` holds the `Rule` interface, the registry, the shared `Finding` type, the one output formatter

@@ -158,3 +158,24 @@ push_snippet() { sed -E 's/^ +//' "$KIT/BUILD-LOOP.md" | awk '/^```bash$/{b=""; 
   [ "$remote_sha" != "$local_sha" ]
   [[ "$output" == *'local '"$local_sha"* ]]
 }
+
+@test "#1500: no live guide cites a line of a launcher script (build.sh, verify-module.sh and every other go_tool_bin launcher)" {
+  bad=""
+  for card in "$KIT/build-verify.md" "$KIT/BUILD-LOOP.md"; do
+    for cite in $(grep -oE '(toolbelt/)?[A-Za-z0-9_-]+\.sh(:[0-9]+|` line [0-9]+)' "$card" | sed -E 's/(:[0-9]+|` line [0-9]+)$/ &/' | tr -d ' ' | grep -E ':[0-9]+$|line' || true); do
+      name="${cite%%:*}"; name="${name##*/}"
+      f="$(find "$KIT/toolbelt" "$BATS_TEST_DIRNAME/../scripts" -maxdepth 1 -name "$name" | head -1)"
+      [ -n "$f" ] && grep -q 'go_tool_bin' "$f" && bad="$bad $(basename "$card"):$cite"
+    done
+    # the prose form: "`toolbelt/build.sh` line 74"
+    grep -nE '`toolbelt/(build|verify-module)\.sh` line [0-9]+' "$card" && bad="$bad $(basename "$card"):prose"
+  done
+  [ -z "$bad" ] || { echo "cites into a launcher:$bad" >&2; false; }
+}
+
+@test "#1500: the jar-args and station-lock claims point at the Go code that holds them" {
+  grep -qF 'gradleArgs = []string{"-Pniagara_home="' "$BATS_TEST_DIRNAME/../go/internal/buildmodule/gradleconf.go"
+  grep -qF 'logCleanLocked = regexp.MustCompile' "$BATS_TEST_DIRNAME/../go/internal/buildmodule/patterns.go"
+  grep -qF '[ev: code go/internal/buildmodule/gradleconf.go]' "$KIT/build-verify.md"
+  grep -qF '`logCleanLocked`' "$KIT/BUILD-LOOP.md"
+}
