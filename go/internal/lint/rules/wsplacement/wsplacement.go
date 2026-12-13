@@ -67,10 +67,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	text := f.Stripped()
 	mask := javasrc.MaskLiterals(text)
 	w := widgets(mask)
-	var out []lint.Finding
-	if fd, ok := frozenFinding(f, text); ok {
-		out = append(out, fd)
-	}
+	out := fileRows(f, text)
 	for _, m := range f.Methods() {
 		lines, code := text[m.Start-1:m.End], mask[m.Start-1:m.End]
 		if guarded(lines) {

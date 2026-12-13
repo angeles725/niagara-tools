@@ -40,6 +40,14 @@
 #   or struct is not told from a component, so the row is a WARN a reviewer confirms. Doctrine and the placement
 #   at started(): types/logic-authoring.md §Wire-sheet placement (frozen children).
 #
+# WSP3 / WSP4 (issue #1353): a relayout of the nodes a module created. WSP3: a method that sets positions (a code line naming wsAnnotation,
+#   BWsAnnotation or WsGrid, or "layout" in its name) and both calls remove( / removeAll( with an argument and adds a slot (an add( with a
+#   non-numeric first argument and a second one) after it moves a node by remove and add, which drops every link into and out of it: one row at the
+#   remove( line (move with set("wsAnnotation", ...)). WSP4: a method whose name contains "relayout", that names a placement word and none of
+#   WsRelayout, overlap, collid, collision, occupied, occupancy or isFree, places nodes with no collision check: one row at the method.
+#   A collision check made in another method, or a Map's remove in a layout method, is a false WARN a reviewer confirms. types/logic-authoring.md
+#   §Wire-sheet placement ("Relayout of existing nodes"); templates/ws-placement/src/com/angeles/wsplacement/WsRelayout.java. [ev: issue #1353]
+#
 # Usage:  lint-ws-placement.sh [--strict] <src-root>...
 #   Row:  WARN  lint-ws-placement  <file>:<line>  <detail>
 #   Exit: 0  no WARN (or WARN without --strict) · 1  any WARN under --strict · 3  usage/env, an unscannable source
@@ -72,6 +80,8 @@
 # Mutation: WSP-literal -- matching the unmasked Strip view WARNs log("add(x, new BFolder())")
 # Mutation: WSP-widget -- dropping the javax.baja.ui import check WARNs buttons.add(null, new BButton(cmd))
 # Mutation: WSP-array -- reading new BFolder[2] as new BFolder() WARNs add("a", new BFolder[2])
+# Mutation: WSP3 -- dropping the remove( check passes a relayout that removes and re-adds a node
+# Mutation: WSP4 -- dropping the collision-word guard WARNs a relayout that plans with WsRelayout
 # Mutation: WSP-finderr -- ignoring the find exit status skips an unreadable sub-directory and reports clean
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/helpers/stub-toolbelt.bash) links this script from another dir.
