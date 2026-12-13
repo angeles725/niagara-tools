@@ -315,7 +315,7 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
   those bookend steps for inner rebuild loops where the environment is known-good and a full punch-list is not needed
   yet. `toolbelt/preflight.sh`, `toolbelt/verify-module.sh`, and `toolbelt/report-module.sh` remain available as
   standalone tools.
-- **`build.sh` argument order:** the first argument is the GROUP directory (the gradle root, e.g.
+- **`build.sh` argument order:** the first argument is the GROUP directory (the `<gradle-root>`, the one that holds `gradlew`, e.g.
   `<out-dir>/<ModuleName>` of a scaffold, or `Cliente/<site>/<client>`), NOT the module sub-directory. `niagara_home`
   (arg 3 or the env var `NIAGARA_HOME`) is REQUIRED — the script exits 10 (env) when it cannot resolve it. A client
   multi-project layout places `./gradlew` at the GROUP ancestor, so always pass the GROUP dir, not a profile dir.
