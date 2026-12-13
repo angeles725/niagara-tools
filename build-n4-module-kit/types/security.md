@@ -238,7 +238,11 @@ case-insensitively and takes `"unrestricted"` and `""` as no requirement, also i
 (`com/tridium/util/NiagaraRpcUtil.java:138-151`, `:161-166`); a literal `w` or `W` in it is a check the station
 enforces itself (`:138-171`).
 - **No `permissions = "unrestricted"` (or `""`).** The station's own classes use it for public read-only helpers
-  (`BFormatRpc.java:38`, `BUserService.java:411`); a module's RPC is not that: the browser is never the boundary.
+  (`BFormatRpc.java:38`, `BUserService.java:411`), but not only there: the stock schedule RPC declares all nine methods
+  `unrestricted`, one of them the mutating `save`, which checks operator write in a private helper
+  (`getSourceComp(sourceOrd, BPermissions.operatorWrite, cx)`) and has no write call of its own in the body
+  (`BScheduleRpc.java:54-196`, `:242-251`). A module's RPC is not that: the browser is never the boundary, and
+  copying the stock pattern meets the lint's `unrestricted` FAIL. `[ev: code BScheduleRpc.java:54-196]`
 - **Every mutating RPC checks write before its first write:** `BPermissions.has(OPERATOR_WRITE)` (or
   `hasOperatorWrite()`, `checkCanWrite`, `requireTargetWrite`; `types/dashboard.md` RBAC, `types/servlet-write.md`),
   or a literal `permissions` holding `w`/`W`. A write is `.set(`, `.invoke(`, a typed setter with two or more
@@ -247,7 +251,11 @@ enforces itself (`:138-171`).
   (rule `go/internal/lint/rules/niagararpc`). It reads one method body: a write in a helper, a Slot-o-Matic setter
   `c.setFoo(v)` and a `permissions` held in a constant are not seen. A reviewed exception carries
   `// lint-niagara-rpc: reviewed <reason>` on the line above the `@NiagaraRpc` or on a line through the method
-  name; the reason is mandatory.
+  name; the reason is mandatory. The stock schedule RPC's shape is kept as fixtures (`tests/fixtures/lint-niagara-rpc/
+  BStockSchedule*.java`): the lint reports `unrestricted` on every method, and the route is the waiver with a reason
+  such as "operator write is checked in getSourceComp before any write". A copy whose `save` also writes in its own
+  body after that helper (`source.set(...)`) gets `unguarded-write` too: a permission check in a helper is not a guard
+  the lint knows, an accepted false positive (decision #1341: no data flow) that the same waiver covers.
 - **Two wires, one rule:** `baja.rpc` rides BOX `sys/rpc` and `/rpc` is plain HTTP with CSRF; `transports` names each
   wire the method serves (`types/data-access.md` § 8).
 - **The stock schedule RPC is the example:** `ScheduleRpc` is `unrestricted` at the annotation, and its `save` checks
