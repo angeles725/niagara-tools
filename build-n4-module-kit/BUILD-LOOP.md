@@ -1347,6 +1347,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
  (source: delta B7 of an external session retro, 2026-11-13)
 
 ## 6. Deploy (station) — operator
+- **A jar is delivered only to `<installation>/modules` of its target version.** Do not create a delivery folder (no per-build or per-sha copy, no hand-off or `Downloads` copy); `build/libs` is gradle's scratch output. The installation is the one whose Niagara version the jar was compiled for (`toolbelt/check-target-version.sh <jar> <niagara_home>`). `[ev: issue #1485]`
 - **MANDATORY before a live-station deploy — the §5 schema-risk verdict must be SAFE:** a **LOSSY/OUTAGE** verdict means
   the new jar's slots no longer match the station's saved `.bog` and it will fail to load. Proven LIVE: an OUTAGE-class
   retype (`BStatusNumeric`↔`BDouble`, `BRelTime`↔`BComplex`) crashed PANCCADIA after a ColdRoomPan reload —
