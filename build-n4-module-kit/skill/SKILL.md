@@ -280,8 +280,9 @@ strict happens only on request, in the order of `$KIT/types/structure.md` § Leg
    `build.sh` — exit 1 = FAILs block hand-off [ev: retro campaign7-report-module]; `$KIT/toolbelt/triage-console.sh`
    (own-module exception triage over station console logs; three attribution channels C1/C2/C3; exit 0 clean / 1 rows /
    3 usage; run after reload — see step 6) [ev: retro campaign8-triage-console]. Field commissioning of DIP-addressed
-   MS/TP controllers: plan MAC, switches and device IDs with `toolbelt/mstp-plan.sh` (conflict checks;
-   `types/driver-authoring.md` §11.2) [ev: retro mstp-plan Δ1].
+   MS/TP controllers: plan MAC, switches and device IDs with `toolbelt/mstp-plan.sh` (conflict checks; a MAC above
+   the one `--max-master` is refused, and `--max-masters` judges it against the masters below it, vendor text and an
+   inference; `types/driver-authoring.md` §11.2) [ev: retro mstp-plan Δ1] [ev: issue #1292].
 5a. Deploy with `niagara-tools/scripts/ng-deploy.sh` from the gradle root (`BUILD-LOOP.md` § 6; `--help` lists options,
 env variables and exit codes). `NIAGARA_HOME` must be a mirror, as for `build.sh`: a real installation is exit 10 before
 gradle runs unless `--install-into-home`, because gradle's `:jar` step replaces the jars of its `modules/` before any
