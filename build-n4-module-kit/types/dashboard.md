@@ -711,6 +711,35 @@ pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
   records it is `null` (the fault holds), at and after the ok record it is the ok value, and past the last record
   (the chart end) it is still the last value.
 
+- **The bucket width follows the record cadence, never a fixed bucket count:** a server-side bucketer that always cuts
+  the window into 300 buckets makes a 1 h window 12 s wide; over records taken every 60 s each record then sits alone
+  between empty buckets, a client that breaks the line at every empty bucket draws one-point lines, and a one-point
+  line draws nothing: the 1 h chart looked empty while 6 h and 24 h drew. The bucket width is at least 1.5 x the median
+  spacing of the records in the window, computed on the server from the records it read, and only then cap the bucket
+  count. A window with fewer than two records has no spacing: use the window over the cap. `[ev: issue #1357]`
+
+  ```js
+  // times: record times in ms, sorted; returns the bucket width in ms
+  function bucketWidthMs(times, windowMs, maxBuckets) {
+    const floor = Math.ceil(windowMs / maxBuckets);
+    if (times.length < 2) return floor;
+    const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+    const median = gaps[gaps.length >> 1];
+    return Math.max(floor, Math.ceil(1.5 * median));
+  }
+  ```
+
+- **A lone sample draws as a dot:** a run of one point is a filled circle (radius 2-3 px in the series colour), so a
+  sparse series can never render as nothing. `[ev: issue #1357]`
+- **Every line chart has a hover tooltip on the `lan` view:** a vertical guide at the pointer and, for the nearest
+  point of each series, `dd/mm/yyyy HH:MM · <series> <value> <unit>`; a series with no value near that moment (further
+  than one bucket) shows `—`; the guide and the tooltip hide on mouse leave. The `hmi` panel keeps the touch
+  crosshair above. Write in the module's tooltip contract whether the time is the bucket start or the record time
+  (the record time never shows a moment with no record). `[ev: issue #1357]`
+- **Tests of the chart data are pure:** a 1 h window over 60 s records yields non-empty, connected buckets (the
+  series is one line, not a run of lone dots), `bucketWidthMs` and the nearest-point lookup run on arrays, and the
+  label format is a function of a time and a value. `[ev: issue #1357]`
+
 ### History queries
 - **Bound every history read:** `history:/<device>/<history>?period=<id>` or `?start=<time>;end=<time>`, then
   `|bql:select timestamp, value from …` as the projection. Never an unbounded scan of a history the page does not

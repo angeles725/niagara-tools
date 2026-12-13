@@ -63,3 +63,29 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   section '### Open detail view'
   for w in 'goes from unlinked to' 'without reopening'; do has "$w"; done
 }
+
+@test "CH1 #1357: the bucket width is never narrower than the record cadence (1.5x the median spacing, then a cap)" {
+  section '## Charts on an HMI'
+  for w in 'issue #1357' '1.5 x the median' 'computed on the server' 'only then cap' '12 s' '60 s'; do has "$w"; done
+}
+
+@test "CH2 #1357: a lone sample draws as a dot" {
+  section '## Charts on an HMI'
+  for w in 'lone sample' 'dot' 'draws nothing'; do has "$w"; done
+}
+
+@test "CH3 #1357: a hover tooltip on every line chart, with the label format and the no-value dash" {
+  section '## Charts on an HMI'
+  for w in 'vertical guide' 'dd/mm/yyyy HH:MM' '<series> <value> <unit>' 'nearest' 'shows `—`' 'mouse leave' 'bucket start'; do has "$w"; done
+}
+
+@test "CH4 #1357: the tests are named (1 h over 60 s records is non-empty and connected; nearest point and label are pure)" {
+  section '## Charts on an HMI'
+  for w in 'non-empty' 'connected' 'pure'; do has "$w"; done
+}
+
+@test "CH5 #1357: the touch crosshair and valueAt rules of the HMI are still stated" {
+  section '## Charts on an HMI'
+  has 'TOUCH crosshair'
+  has 'function valueAt'
+}
