@@ -10,7 +10,7 @@ type registered struct {
 // checks is every check the gate runs on each jar, in the order it runs them (the bash loop's order). The
 // header of toolbelt/verify-module.sh lists the same names in the same order: TestHeaderListsEveryCheck.
 var checks = []registered{
-	{"bytecode", (*run).bytecode}, {"signed", (*run).signed}, {"types", (*run).types}, {"baja", (*run).baja},
+	{"bytecode", (*run).bytecode}, {"auditor-tamper", (*run).auditorTamper}, {"signed", (*run).signed}, {"types", (*run).types}, {"baja", (*run).baja},
 	{"stored", (*run).storedCheck}, {"typecount", (*run).typeCount}, {"facets", (*run).facets},
 	{"facets-req", (*run).facetPresence}, {"ord-literal", (*run).ordLiteral}, {"rcbackup", (*run).rcBackup},
 	{"palette", (*run).palette}, {"wb-scaffold", (*run).wbScaffold}, {"phantom-dep", (*run).phantomDep},
