@@ -1,0 +1,5 @@
+### Added — `build.sh` exit 35 for a gradle cache lock a killed build left; a 30 s SIGTERM wait (#1494)
+
+- `build.sh`: a gradle log with `Timeout waiting to lock … It is currently in use by another Gradle instance`, `Could not read … checksums` or `Could not read workspace metadata` is exit **35** (`ExitCacheLocked`), not the generic exit 30. It names the cache path the message gives (else `$GRADLE_USER_HOME/caches`) and prints the two commands: `./gradlew --stop`, then delete only the single named lock or checksum file, never the cache. Nothing is deleted by the kit.
+- The signal handler now waits 30 s (was 10 s) for gradle to end after passing SIGINT, SIGTERM or SIGHUP on, before the SIGKILL, since a kill during a dependency write is what leaves the lock. `BUILD_N4_GRADLE_STOP_WAIT=<seconds>` sets the wait for one run (0 kills at once).
+- Docs: the exit is in `build-verify.md`, `build.sh`'s header, `docs/GOTCHAS.md` and Card 5 of `wsl-build-gotchas.md` (its "not done yet" note is gone). The doc part was merged in PR #1511.

@@ -259,8 +259,11 @@
 #   --schema-baseline-ref extraction) · 2 usage (and the --schema-baseline-ref refusals above) · 10 environment (preflight FAIL, no JDK 8, not a niagara_home, a real niagara_home
 #   without --install-into-home, no profile) ·
 #   30 gradle failed (under --compile-only: javac failed) · 31 :clean locked · 32 post-jar modules/ copy locked · 33 mirror path or $HOME has whitespace ·
-#   34 Slot-o-Matic skipped a file in a passing gradle run · 50 gate or report-module FAIL ·
+#   34 Slot-o-Matic skipped a file in a passing gradle run · 35 gradle's cache holds a lock or a damaged checksum file a killed
+#   build left (names the cache path and the recovery) · 50 gate or report-module FAIL ·
 #   51 deployed-baseline drift (Δ2) · 52 drift gate cannot verify · 53 report-module INCOMPLETE (a floor check SKIPped)
+# Signals: SIGINT/SIGTERM/SIGHUP go to the running gradle, which is waited for 30 s before it is killed (a kill during a
+#   dependency write leaves a cache lock, exit 35); $BUILD_N4_GRADLE_STOP_WAIT=<seconds> sets that wait.
 set -u
 
 # Implementation: the Go module at <repo>/go (go/cmd/build-module, go/internal/buildmodule). This script is only

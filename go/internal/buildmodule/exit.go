@@ -11,6 +11,7 @@ const (
 	ExitCopyLocked    = 32 // the plugin's post-jar copy into modules/ was locked
 	ExitWhitespace    = 33 // the mirror path or $HOME holds whitespace
 	ExitSlotomatic    = 34 // Slot-o-Matic skipped a file in a passing gradle run
+	ExitCacheLocked   = 35 // gradle's cache holds a lock or a damaged checksum file a killed build left
 	ExitGate          = 50 // the verify gate or report-module FAILed
 	ExitDrift         = 51 // deployed-baseline drift
 	ExitDriftUnknown  = 52 // the drift gate cannot verify
