@@ -92,3 +92,22 @@ HINT=" -- take it from a slot, a station-relative ORD, an environment variable o
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "MDP8: a markdown file with a real account in a home or user path is a WARN row; a placeholder is not (#1504)" {
+  # Mutation: MDP8 -- dropping the markdown pass passes a copied command that names a real WSL user directory
+  mkdir -p "$BATS_TEST_TMPDIR/Docs"
+  # shellcheck disable=SC2016  # the markdown text is literal, nothing is expanded
+  printf '# Build\n\n```\ngradlew -Pniagara_user_home=/mnt/c/Users/jdoe/N4 build\ngradlew -Pniagara_user_home=/mnt/c/Users/<user>/N4 build\n```\n' > "$BATS_TEST_TMPDIR/Docs/R.md"
+  run "$MDP" "$BATS_TEST_TMPDIR/Docs"
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-machine-default-path  $BATS_TEST_TMPDIR/Docs/R.md:4  machine-specific path \"/mnt/c/Users/jdoe/N4\" in a markdown line -- name the account with a placeholder such as <user>; a real home directory is the developer's machine, not the module's" ]
+  run "$MDP" --strict "$BATS_TEST_TMPDIR/Docs"
+  [ "$status" -eq 1 ]
+}
+
+@test "MDP9: the repository's own docs/knowledge-base carries no machine path (#1504)" {
+  # Mutation: MDP9 -- a real user directory back in docs/knowledge-base exits 1 here
+  run "$MDP" --strict "$BATS_TEST_DIRNAME/../docs/knowledge-base"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
