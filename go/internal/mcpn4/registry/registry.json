@@ -2517,6 +2517,28 @@
     "openWorldHint": false
    },
    "needs_session": true
+  },
+  {
+   "name": "n4_tag_service_audit",
+   "description": "Audit the TagDictionaryService, read-only (#1311): its status and faultCause, the index settings, the counts of its spy page, the dictionary count against the licence limit, and the indexed ids that would answer NEQL and BQL queries wrongly. Implied tags are computed on every call and stored nowhere, except by two caches: a rule index (tagRuleIndexEnabled, on by default) keyed by tag id, which stores which rules can imply an id and never a result, and an implied-tag index (indexedTags, empty by default) keyed by component, which stores which definition matched, a hit or a 'not present'. A stored answer is returned without evaluating a rule. Only the invalidateAllTagIndexes and invalidateSingleTagIndex actions, removing an id from indexedTags and a service stop clear the second one; a change of the tree, an ancestor, a relation, a direct tag or a rule does not, and the entry of a deleted component stays. Reply: service {ord, type, status (the flags, [] for ok), fault_cause}; tag_rule_index_enabled and indexed_tags (null with a _note when the station does not return the slot, never a guess); tag_indexing_disabled {present, message} (the TagIndexingDisabled slot the property niagara.tagdictionary.disableTagIndexing=true adds, which turns the implied-tag index off); index_info {status, counts} from the 'Tag rule index info' block of the service's spy page (not_checked with the reason when the page or the block is not there; the block's layout was not read on a station); dictionaries {count, licence_limit, over_limit} (the dictionary.limit attribute of the tridium:tags licence feature, null with a note when the licence page does not say); findings: an indexed id implied by a rule whose condition is HasAncestor, HasRelation or BooleanFilter (a tree, relation or direct-tag condition) gets {id, rule, condition, finding 'implied through ancestor or tag condition', note 'an index entry for this id is not cleared when the tree changes'}; not_checked: an indexed id whose rule has a condition type this tool does not classify, or that no rule read implies, with the reason, never listed as clean (a rule with only Always, Never or IsType conditions, which are type-derived, is clean and not listed); rules_read; index_notes (what each index stores); notes. Reads: one load of the service, one load of the tagRules of each dictionary (a dictionary with no rules is noted), the service's spy page and the licence manager page. Does not invoke either invalidate action and does not time a query. No plan, no token, nothing journaled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60,
+      "description": "HTTP timeout per request in seconds"
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
   }
  ],
  "write_tools": [

@@ -63,4 +63,5 @@ var readTools = []string{
 	"n4_heap_sample",
 	"n4_neql_cost_probe",
 	"n4_relation_explain",
+	"n4_tag_service_audit",
 }
