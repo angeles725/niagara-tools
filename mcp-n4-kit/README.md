@@ -324,7 +324,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_alarm_text_check`,
 `n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`, `n4_export_audit`,
 `n4_station_runtime`, `n4_read_tags`,
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`, `n4_neql_cost_probe`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1760,6 +1760,28 @@ n4_neql_query(neql="n:point", base_ord="station:|slot:/ImplTAG", bql="select slo
 
 `bql` is a select of columns only (no `from`): the station runs it on the matches. `|` is refused;
 a query the station cannot parse comes back as HTTP 400, reported with the query.
+
+What a NEQL select costs (#1315): `n4_neql_cost_probe(neql, base_ord, repeat=3)` times one select on a bounded subtree. A
+select is a linear scan of components (`BNeqlComponentQueryHandler.java:38-50`) and each tag test builds new tag-set
+objects and re-reads the service status (`GetTagExpression.java:63-71`); a miss runs the direct-tag-group search, which
+walks every property and every inbound relation (`ComponentRelations.java:121-168`), while a repeat miss with the
+implied-tag index on is one hash lookup (`EntityTagIndex.java:89`). The cost therefore depends on the dictionaries, the
+index settings and the relations that point at a component, and nobody has a figure for the station in front of them;
+an `or` of 14 ids or an `h4` subtype rule with up to 30 subtypes multiplies the misses (an inference). The tool runs one
+`select count(*) from baja:Component` below `base_ord`, then the same select as `n4_neql_query` (the query is checked the
+same way: `|` is refused, so it cannot chain a select or a write) `repeat` times, and reads the plain-valued slots of
+`Services/TagDictionaryService`. Reply: `components`, `elapsed_ms` (each run), `mean_ms`, `ms_per_1000` (the mean per 1000
+components of the subtree), `matches` (rows of the last answer, `matches_capped` when cut at 2000 rows or the byte cap)
+and `index_settings` (`null` with `index_settings_note` when unread). **Caps:** a subtree above 10000 components is
+refused with the number found (`<base> holds N components, above the cap of 10000`) and nothing is run, and `repeat` is 1
+to 5; a cap refuses, it never cuts silently. **Every reply says the timing is taken on the tool's side and includes the
+BOX round trip** (`timing_note`), so it is an upper bound of the query's own cost, and `load_note` warns that each run
+scans the whole subtree on the station's own threads: **a run on a controller can load the engine**, so start with a small
+subtree and `repeat=1`. To choose `Indexed Tags` with a figure, run the same query before and after the change and compare
+the two `ms_per_1000`. Read-only: no plan, no token, nothing journaled. Not run on a station: the names of the index
+setting slots (the tool lists what the service returns, it does not name them) and the figures; the live check (the same
+query before and after a change to `Indexed Tags` on the lab station, with its two figures) is pending, the lab station
+being down. Out of scope: changing the index settings.
 
 `n4_set_tags(ords, add=[{id, value?, type?}], remove=[id], allow_ad_hoc=false)` writes direct tags
 on 1 to 50 components (at most 200 ops) under the usual dry run, token, write scope and rollback:
