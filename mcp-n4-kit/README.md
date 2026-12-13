@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1965,6 +1965,29 @@ by type-derived conditions, as `n:point;hs:point` are, gives none of them. Reads
 the `tagRules` of each dictionary (one without rules is noted), the service's spy page and the licence manager page. Live check not
 done yet on 4.14.0.162: the slot names (`tagRuleIndexEnabled`, `indexedTags`, `TagIndexingDisabled`), the layout of the rule list
 (`<dictionary>/tagRules/<rule>/condition` and `tagList`, from the `BTagRule` API) and of the spy block, which this tool assumes.
+
+
+Unaudited sources: `n4_unaudited_sources(base="station:|slot:/", limit=50)` (#1218) lists the configured things that change the
+station with no audit record, read-only (no plan, no token, nothing journaled). A record is written only when a change reaches the
+slot map with a non-null Context holding a user (`niagara-help/devguide-clean/security/security.txt:215`), so a link into a property
+or an action, a schedule output and the removal of expired special events, a Program, a schedule import and a user sync leave none
+(code-read, Niagara 4.14.0.162, `BLink.java:709-772`, `BControlSchedule.java:340-345`, `BProgram.java:75-77`,
+`BScheduleImportExt.java:86-88`, `BNiagaraUserDeviceExt.java:418-485`). On a site that uses the audit trail as evidence, "no record"
+for these does not mean "no change".
+
+Reply: `groups`, each `{status, count, items, more}` (the first `limit` items with the ORD of each and one `fact`; `count` is the
+full count). `user_sync_in` (user extensions with `syncIn` true), `schedule_imports` (`driver:ScheduleImportExt`),
+`schedules_cleanup` (`schedule:ControlSchedule` with `cleanupExpiredEvents` true and a special event, one load each up to 200),
+`links_into_actions` (one link scan of `base`, `link_depth` 3 levels; the target slot is an action when its type declares it so
+in the type registry, a link whose slot no type declares is counted in `unjudged` and never listed), `programs` (`program:Program`),
+`bacnet_exports` (the three BACnet writable descriptor types, labelled "audited as the user `BACnet`", one name for every BACnet
+client; `partial` with `not_checked_types` when one type is refused). `null_context_inbound` (jsonToolkit inbound, Modbus slave and
+MQTT subscriber points) is `not_checked` with "type not confirmed" until their type names are confirmed on a station. A type that
+answers no rows is count 0; a read the station refuses is `not_checked` with its reason and `count` null, never 0. The `note`
+says the list is places where the station changes without a record, not faults: it makes no statement about any norm, and it
+does not make those changes audited. Live check not done yet on 4.14.0.162: every BQL type name and slot name above (taken from
+the class names of the Tridium source, not from a station), the layout of a schedule's `schedule/specialEvents`, and whether a
+type the station does not have answers no rows or an error (this tool reports an error as `not_checked`, never as 0).
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
