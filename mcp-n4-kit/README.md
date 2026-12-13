@@ -1787,10 +1787,17 @@ occupied) is on when its value is above 0; a gate with no value yet suppresses t
 | Rule | Histories | Thresholds | Finding | Sources |
 |---|---|---|---|---|
 | `simultaneous_heat_cool` | `heating_history`, `cooling_history` (valve command or position, percent); optional `fan_history`, `occupied_history` (boolean gates) | `min_open_pct`, `min_minutes` | each period in which both signals were above `min_open_pct` for at least `min_minutes`, with start, end and the mean of each signal | the vendor's Analytics algorithm `Simultaneous_Heat_Cool` (above 0 %, 15 minutes, occupied, fan on) is one source for the thresholds; the caller chooses |
+| `economizer_not_used` | `damper_history` (outdoor-air damper command or position, percent), `oat_history`; optional `cooling_history` (numeric or boolean), `occupied_history` (boolean) | `oat_below`, `damper_at_most_pct`, `min_minutes`; optional `max_gap_minutes` | each period with outdoor air below `oat_below` and the damper at or under `damper_at_most_pct` for at least `min_minutes` (and, when given, cooling above 0 and occupied on), with the mean of each signal | the vendor's Analytics algorithm `EconomizerNotRunning-TempBased` (outdoor air below the economizer setpoint, economizer off, occupied, more than 30 minutes); the caller chooses and states the unit |
+| `mixed_air_out_of_range` | `mat_history`, `rat_history`, `oat_history`; optional `fan_history` (boolean) | `tolerance`, `min_minutes`; optional `max_gap_minutes` | each period in which mixed air was below the lower, or above the higher, of return and outdoor air by more than `tolerance` for at least `min_minutes`, with the means and `max_excess` (the largest distance beyond the range, before the tolerance) | open-fdd rule FC2 (tolerance 1.15 °F, start-up delay 600 s, confirm 300 s) is one source; the caller chooses |
+
+Two histories are aligned by holding the last value of each. `max_gap_minutes` (optional, on the economizer rules,
+applied to every history of the rule) stops a sample holding after that long, so a period breaks at a gap instead
+of bridging it; leave it unset for histories that record only on change, which can be flat for hours. Not-enough-data
+cases are not clean: a history with no value yet at a time gives no finding there.
 
 What the rules cannot see: they read signals, not the plant. A sensor or a valve command that reads wrong
-gives the same finding as the fault; read the finding as a lead. Zone-level reheat against central cooling
-across several units is out of scope, and so is any energy or cost figure.
+gives the same finding as the fault (a mixed-air sensor that reads wrong looks like a stuck damper); read the finding as a lead. Zone-level reheat against central cooling
+across several units is out of scope, and so is any energy or cost figure, enthalpy changeover (it needs humidity histories) and any rule that needs a weather service.
 
 The rules are pure analysis over the history read of `n4_refrigeration_faults`; they are tested on fixture
 histories, and none has been compared with a known fault on a station.
