@@ -326,6 +326,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_station_runtime`, `n4_read_tags`,
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`, `n4_neql_cost_probe`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1773,6 +1774,35 @@ order tested:
 The tool does not add the missing tag or relation. Live check not done yet: that a 4.14.0.162 station answers
 `impliedRelations` for an ancestor as the fake does, and that `hs` implies the relations as the code reading says
 (`tags.csv:77`, `BEquipRelation.java:25-37`, `BHaystack4SiteRelation.java:25-68`); the order of the tests is the tool's, not the station's.
+
+
+Tag service audit: `n4_tag_service_audit(timeout_s=60)` (#1311) reads the `TagDictionaryService` for what makes an implied tag
+answer wrongly, read-only (no plan, no token, nothing journaled). Implied tags are computed on every call and stored nowhere
+except by two caches. The rule index (`tagRuleIndexEnabled`, on by default) is keyed by tag id and stores which rules can imply
+an id, never a result. The implied-tag index (`indexedTags`, a `;` separated list of ids, empty by default) is keyed by component
+and stores which definition matched, a hit or a "not present"; a stored answer is returned without evaluating a rule. Only the
+actions `invalidateAllTagIndexes` and `invalidateSingleTagIndex`, removing an id from `indexedTags` and a service stop clear it:
+a change of the tree, an ancestor, a relation, a direct tag or a rule does not, and the entry of a deleted component stays
+(`BTagDictionaryService.java:126-127`, `:479-485`, `:702-752`, `:329-338`, `EntityTagIndex.java:124-178`, 4.14.0.162; the classes are
+identical on 4.15.6.20 by `javap`). So an id in `indexedTags` that a rule implies through `HasAncestor`, `HasRelation` or a
+direct-tag filter (`BooleanFilter`) goes stale until someone invokes an action, and NEQL and BQL queries answer wrongly with no sign.
+The tool never invokes either action (a write) and does not time a query.
+
+Reply: `service` (`ord`, `type`, `status` as the flags, `[]` for ok, `fault_cause`); `tag_rule_index_enabled` and `indexed_tags`
+(null with a `_note` when the station does not return the slot and the type contract gives no default: never a guess);
+`tag_indexing_disabled` `{present, message}` (the `TagIndexingDisabled` string slot that the property
+`niagara.tagdictionary.disableTagIndexing=true` adds; with it the implied-tag index is off, so `indexedTags` has no effect and a
+note says so); `index_info` (`status` `ok` and `counts` of the "Tag rule index info" block of the service's spy page, or `not_checked`
+with the reason); `dictionaries` `{count, licence_limit, over_limit}` (the `dictionary.limit` attribute of the `tridium:tags`
+licence feature; null with `licence_limit_note` when the licence page does not say; a dictionary above the limit is in fault);
+`findings` `{id, rule, condition, finding, note}` with `finding` "implied through ancestor or tag condition" and `note` "an index
+entry for this id is not cleared when the tree changes"; `not_checked` `{id, rule?, reason}` for an indexed id whose rule has a
+condition type the tool does not classify (only `Always`, `Never` and `IsType` count as type-derived, `And` and `Or` are searched), or
+that no rule read implies: never listed as clean; `rules_read`; `index_notes` (what each index stores) and `notes`. An id implied only
+by type-derived conditions, as `n:point;hs:point` are, gives none of them. Reads: one slot load of the service, one load (depth 5) of
+the `tagRules` of each dictionary (one without rules is noted), the service's spy page and the licence manager page. Live check not
+done yet on 4.14.0.162: the slot names (`tagRuleIndexEnabled`, `indexedTags`, `TagIndexingDisabled`), the layout of the rule list
+(`<dictionary>/tagRules/<rule>/condition` and `tagList`, from the `BTagRule` API) and of the spy block, which this tool assumes.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
