@@ -544,6 +544,38 @@ records are trimmed without notice (block 1189 §1189.2). A load leaves a slot o
 default; the type name and this omission are not yet checked on a station. A capacity that cannot be read (no such
 component, a slot that is not a whole number, a configuration that is not the file database and omits the slot) or a
 count that fails leaves `db` null with `db_note`, never a guess; the other items are still returned.
+`remote=true` (#1217, default false; without it nothing more is sent) adds `remote`, the alarms that still wait to be
+sent to each remote station. A station that loses the link to a Supervisor queues no alarm on disk: on reconnect it
+replays from its own alarm database every record of the classes routed to it whose `lastUpdate` is later than the
+`lastSendTime` mark of its `NiagaraStation` (no limit; `ND/BNiagaraAlarmDeviceExt.java:352-368`, `:411`, `:478-484`;
+the mark is persisted, `:107`, and set to the largest `lastUpdate` of a batch after the receiver confirmed it,
+`ND/BAlarmChannel.java:200-230`, `:249-277`), and the file alarm database evicts the record with the oldest alarm time
+on every append over its capacity, reading no ack, open or delivery state (`AD/AlarmStore.java:680-690`; capacity 500 by
+default, `BFileAlarmDbConfig.java:39-46`), so an alarm can be evicted before the link returns. `remote` is `{stations,
+recipients_truncated, note}`; each station that an `alarm:StationRecipient` names (the recipients, the classes linked to
+them and the station's mark are read as `n4_list_alarm_classes(audit=true)` reads them: the station join of #1212) has
+`{station, recipients, classes, last_send, pending_replay}`:
+
+- `pending_replay` is `{count, oldest_alarm_time, records_before_trim}`: `count` is `select count(*) where
+  (alarmClass = '<class>' or ...) and lastUpdate.millis > <mark>`; when some wait, `oldest_alarm_time` is read by one
+  row ordered by `timestamp` and `records_before_trim` is how many more appends the database can take before the oldest
+  pending record is the oldest of all, `(capacity - records) + the records older than it` (one more count; the capacity
+  and records are the `db` head-room above). Count 0 has no oldest time and no `records_before_trim`.
+- `pending_replay` is the string `never_sent` for a null mark (the station was never sent an alarm: not 0, not counted),
+  the string `not_checked` with `pending_replay_note` where the station join is missing (the recipient names no
+  station or none exists, the NiagaraStation list was not read, no class is routed to the station, the mark is no
+  time), and `null` with `pending_replay_note` when the count failed. `records_before_trim` alone is `not_checked`
+  with `records_before_trim_note` when the capacity or the count it needs is missing; the count stays.
+- `remote.note` is fixed: records below the mark that were never sent (a disabled window, a restart, a failed batch
+  after a newer one succeeded) cannot be found by any query. `remote` is `null` with `remote_note` when the recipient
+  scan could not be read.
+- Requests, all read-only: the recipient scan of `n4_list_alarm_classes(audit=true)`, then per station with a mark the
+  count, and when some wait the oldest (one row) and one count of the older records.
+- Not run on a station: that the alarm database answers the `lastUpdate.millis` predicate over BQL (the lab proof of
+  the issue; if it does not, the field stops at the mark and its age) and the time of a count over the alarm
+  database; the trim itself was never exercised (gaps B1476-G1, B1476-G2). Out of scope: forcing a replay or moving
+  the mark (writes) and the Email, SMS and printer recipients.
+
 Histories audit: `n4_histories_audit(base, exclude_services=true, stale_factor=3, stale_min=10m, cov_max_age=24h, capacity_warn=0.9, max_histories=500, min_interval, future_margin=5m)` answers "what is wrong with the histories" in one read-only call. It reads `select slotPath, type, enabled, historyConfig.id, historyConfig.capacity.encodeToString, historyConfig.fullPolicy.encodeToString, historyConfig.interval.encodeToString, lastRecord.timestamp.encodeToString, historyName.encodeToString, changeTolerance.encodeToString, status, faultCause from history:HistoryExt` and `select slotPath from control:ControlPoint` below `base`, then one `select count(*)` per distinct record-capped history id that has recorded (`count_reads`, at most `max_histories`). It returns `no_history` (control points with no history extension right below them; points under `slot:/Services` are left out unless `exclude_services` is false, `services_excluded` counts them), `disabled` (`enabled` false), `stale` (last record older than the larger of `stale_factor` x the collection interval and `stale_min`, or than `cov_max_age` for a COV history, or never recorded; `stale_min` exists because the history service writes in batches, so a 5 s history's newest record shows up about 20 s late), `near_capacity` (records at least `capacity_warn` of a `1:<records>` capacity; `severity` warning for full policy `stop`, where recording stops when full, info for `roll`, where the oldest records are overwritten) and `colliding_ids` (one history id recorded by several extensions), each capped at 100 items with `counts` holding the totals. A read cut at its cap sets `truncated` and leaves `no_history` unchecked (`counts.no_history` null with `no_history_note`). Capacity `0:0` (unlimited) and `2:<bytes>` histories are not measured (and are left out of the `storage` estimate). The count reads (and the flat reads of `flat=true`) run four at a time (not measured live: the 140 s of
 the retro was one by one); every list keeps the order of the extensions read, and `requests` and `elapsed_ms` report
 the cost.

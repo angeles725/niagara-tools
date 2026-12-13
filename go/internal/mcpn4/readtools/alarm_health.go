@@ -86,6 +86,17 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	var remote, remoteWhy any
+	var ms4 int
+	if boolArg(args, "remote", false) { // alarm_health_remote.go
+		var why string
+		if remote, why, ms4, err = t.alarmRemote(lookup(dbOut, "db"), lookup(dbOut, "db_note"), timeout); err != nil {
+			return nil, err
+		}
+		if why != "" {
+			remoteWhy = why
+		}
+	}
 	t.recordRead("n4_alarm_health", "", args, len(windowRows)+len(openRows))
 	out := obj("window", window, "window_where", windowWhere, "open_where", bql.AlarmOpenClause,
 		"chatter_threshold", chatter, "unacked_days", days, "top", top)
@@ -98,6 +109,12 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		"unacked_older", len(unacked), "unreadable_alarm_times", unreadable))
 	for _, k := range dbOut.Keys() {
 		out.Set(k, lookup(dbOut, k))
+	}
+	if boolArg(args, "remote", false) {
+		out.Set("remote", remote)
+		if remoteWhy != nil {
+			out.Set("remote_note", remoteWhy)
+		}
 	}
 	var notes []any
 	if len(cut) > 0 {
@@ -116,7 +133,7 @@ func (t *Tools) AlarmHealth(args *pyjson.Object) (*pyjson.Object, error) {
 		out.Set("truncated_note", notes)
 	}
 	out.Set("now", now.UTC().Format(windowSent))
-	out.Set("elapsed_ms", ms1+ms2+ms3)
+	out.Set("elapsed_ms", ms1+ms2+ms3+ms4)
 	return out, nil
 }
 

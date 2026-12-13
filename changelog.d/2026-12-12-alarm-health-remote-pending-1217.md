@@ -1,0 +1,7 @@
+### Added — `n4_alarm_health` `remote=true`: the alarms that still wait to be sent to each remote station and the head-room before the trim (#1217)
+
+- New argument `remote` (default false; without it nothing more is sent). For each NiagaraStation an `alarm:StationRecipient` names, `remote.stations[]` gives `pending_replay` `{count, oldest_alarm_time, records_before_trim}`: the records of the classes routed to it whose `lastUpdate` is later than its `lastSendTime` mark, the oldest of them, and how many more appends the file alarm database can take before the trim reaches it, `(capacity - records) + the records older than it`.
+- A null mark is `never_sent`, not 0. Where the station join (the recipient names no station, the station list was not read, no class is routed) is missing the field is `not_checked` with `pending_replay_note`; a failed count is `null` with a note; a missing capacity leaves the count and marks `records_before_trim` `not_checked` with its reason.
+- `remote.note` says records below the mark that were never sent cannot be detected this way.
+- Read-only: the recipient scan of `n4_list_alarm_classes(audit=true)`, then per station with a mark one count and, when some wait, the oldest (one row) and one count of the older records.
+- Not run on a station: that the alarm database answers the `lastUpdate.millis` predicate over BQL (the lab proof of the issue); the trim itself was not exercised.
