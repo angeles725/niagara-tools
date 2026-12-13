@@ -324,7 +324,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_alarm_text_check`,
 `n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`, `n4_export_audit`,
 `n4_station_runtime`, `n4_read_tags`,
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -3341,6 +3341,23 @@ or `timeout` (still stale, with a note on the device and the poll rate). `before
 are `{value, status_flags, proxy_ext, proxy_status_flags}`; `unsubscribed` is true, or false
 with `unsubscribe_error`. It writes no slot; the only effect is the driver's normal poll
 traffic for that point while it is subscribed.
+
+`n4_job_leftovers(children_limit=1000, max_jobs=200)` (#1318) lists what the station's JobService still holds, which no
+health read shows. A finished job stays in the heap as a child of `Services/JobService` until a later job is submitted:
+the sweep runs only on a new submit, and removes the finished jobs of a type only when more than 3 of that type exist and
+the oldest finished at least 10 minutes ago (baja `ServiceManager.java:37-38`, `:383-423`, `BJobService.java:92-94`, read
+from 4.14.0.162; the same constants in 4.15.6.20). A quiet station therefore keeps its leftovers. A discovery job also
+holds one component per device or point it found, with no bound on the result (`BBacnetDiscoverDevicesJob.java:149`), so a
+few large discovery results kept for 10 minutes are heap on a controller. Read-only: one load of the JobService two levels
+deep (the children of every job are part of that reply) and one load of the SystemService for the station's time; no plan,
+no token, nothing journaled; it never deletes or cancels a job. Reply: `jobs` `{count, count_by_type, finished,
+finished_older_than_10min, finished_by_type {type: {finished, older_than_10min}}, largest}`; `largest` lists the jobs that
+have component children, most first (at most 5: `{name, type, state, children, discovery}`; `discovery` is true when the
+type name holds "discover"); `warnings` has one entry per discovery job with more than `children_limit` children;
+`finished_older_than_10min` is `null` with `age_note` when the station time cannot be read, and `truncated` with
+`truncated_note` is set when more than `max_jobs` jobs were found (the counts then cover the first `max_jobs`). The reply
+carries `sweep_note` with the rule above. Not run on a station: the run on the lab station (the type names of the jobs and
+the `jobState` and `endTime` text) is pending.
 
 `n4_set_schedule(ord, weekly, default_output)` (a write tool: `--allow-writes`, a write scope, dry run then
 `confirmation_token`) replaces the days given and only those: `{"monday": [{"start": "08:00",
