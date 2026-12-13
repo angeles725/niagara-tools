@@ -82,7 +82,7 @@ func slotAdds(toks []javasrc.Token, comps map[string]bool) []slotAdd {
 			continue
 		}
 		name := toks[args[0][0]:args[0][1]]
-		a := slotAdd{at: k, line: toks[k].Line, call: recv + "add(" + render(name) + ", ...)"}
+		a := slotAdd{at: k, line: toks[k].Line, call: recv + "add(" + linescan.Render(name) + ", ...)"}
 		a.literal = len(name) == 1 && name[0].Kind == javasrc.TokLiteral
 		a.null = len(name) == 1 && name[0].Text == "null" || constant(name)
 		for i, t := range name {
@@ -96,18 +96,6 @@ func slotAdds(toks []javasrc.Token, comps map[string]bool) []slotAdd {
 		out = append(out, a)
 	}
 	return out
-}
-
-// render writes tokens back as source: a space between two names or literals that touch, and around +.
-func render(ts []javasrc.Token) string {
-	var b strings.Builder
-	for i, t := range ts {
-		if i > 0 && (t.Kind != javasrc.TokPunct && ts[i-1].Kind != javasrc.TokPunct || t.Text == "+" || ts[i-1].Text == "+") {
-			b.WriteByte(' ')
-		}
-		b.WriteString(t.Text)
-	}
-	return b.String()
 }
 
 var pollNames = map[string]bool{"doPing": true, "ping": true, "pingOk": true, "pingFail": true, "poll": true,

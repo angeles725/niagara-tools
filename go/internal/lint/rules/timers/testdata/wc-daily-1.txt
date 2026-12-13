@@ -1,0 +1,47 @@
+-- root --
+wc
+-- want --
+exit 0
+PASS  timer-ticket  @DIR@/wc/BDaily.java:4  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/wc/BLog.java:4  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/wc/BTouch.java:4  timer cancelled in stopped()
+WARN  wall-clock-timer  @DIR@/wc/BDaily.java:8  Clock.schedule is armed to an absolute time and the class has no clockChanged override: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged to cancel and re-arm it (it is not called for a daylight-saving change or a step under 1 s, and a periodic absolute ticket is not recomputed from now) (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
+WARN  wall-clock-timer  @DIR@/wc/BLog.java:6  Clock.schedule is armed to an absolute time and the class has a clockChanged that does not touch ticket t: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged to cancel and re-arm it (it is not called for a daylight-saving change or a step under 1 s, and a periodic absolute ticket is not recomputed from now) (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
+WARN  wall-clock-timer  @DIR@/wc/BTouch.java:7  Clock.schedule is armed to an absolute time and the class has a clockChanged that does not touch ticket u: wall-clock work belongs to a TriggerSchedule; if you keep this timer, override clockChanged to cancel and re-arm it (it is not called for a daylight-saving change or a step under 1 s, and a periodic absolute ticket is not recomputed from now) (or put "// timer-ok: <reason>" on the line above; types/logic.md § Fixed wall-clock actions)
+-- wc/BDaily.java --
+package demo;
+import javax.baja.sys.*;
+public final class BDaily extends BComponent {
+  private Clock.Ticket t;
+  public void started() throws Exception {
+    super.started();
+    if (!isRunning()) return;
+    t = Clock.schedule(this, BAbsTime.now().nextDay(), reset, null);
+  }
+  public void doReset() {
+    t = Clock.schedule(this, BAbsTime.now().nextDay(), reset, null);
+  }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- wc/BLog.java --
+package demo;
+import javax.baja.sys.*;
+public final class BLog extends BComponent {
+  private Clock.Ticket t;
+  private BAbsTime target;
+  public void arm(BAbsTime when) { t = Clock.schedule(this, when, once, null); }
+  public void arm2() { t = Clock.schedule(this, target, once, null); }
+  public void clockChanged(BRelTime shift) { log.info("clock stepped"); }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- wc/BTouch.java --
+package demo;
+import javax.baja.sys.*;
+public final class BTouch extends BComponent {
+  private Clock.Ticket t;
+  private Clock.Ticket u;
+  public void arm(BAbsTime when) { t = Clock.schedule(this, when, once, null); }
+  public void arm2(BAbsTime when) { u = Clock.schedule(this, when, once, null); }
+  public void clockChanged(BRelTime shift) { if (t != null) t.cancel(); arm(BAbsTime.now()); }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); if (u != null) u.cancel(); }
+}

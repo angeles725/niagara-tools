@@ -1,0 +1,46 @@
+-- root --
+wc
+-- want --
+exit 0
+WARN  wall-clock-age-purge  @DIR@/wc/BAge.java:11  an age taken from the wall clock (now - stamp) decides what to remove: it jumps with a clock step (a controller that boots with a wrong date and is then synchronized makes every stamp look old); keep a monotone count, purge on an operator action, or override clockChanged (or put "// timer-ok: <reason>" on the line above; a judgement call, not a defect; types/logic.md § Fixed wall-clock actions)
+WARN  wall-elapsed  @DIR@/wc/BAge.java:18  an elapsed time taken from the wall clock (Clock.millis() - last) jumps with a clock step; use Clock.ticks(), or override clockChanged (or put "// timer-ok: <reason>" on the line above; a judgement call, not a defect; types/logic.md § Fixed wall-clock actions)
+WARN  wall-elapsed  @DIR@/wc/BAge.java:21  an elapsed time taken from the wall clock (System.currentTimeMillis() - created) jumps with a clock step; use Clock.ticks(), or override clockChanged (or put "// timer-ok: <reason>" on the line above; a judgement call, not a defect; types/logic.md § Fixed wall-clock actions)
+-- wc/BAge.java --
+package demo;
+import javax.baja.sys.*;
+public final class BAge extends BComponent {
+  private long stamp;
+  private long last;
+  private long created;
+  private Map<String, Long> latches;
+  public void purge() {
+    long now = System.currentTimeMillis();
+    for (String k : latches.keySet()) {
+      if (now - stamp > maxAgeMs) latches.remove(k);
+    }
+    rec.ts = Clock.millis();
+    long from = now - 86400000;
+    query(from, now);
+  }
+  public void pulse() {
+    long dt = Clock.millis() - last;
+    if (dt > 50000) { slow(); }
+    last = Clock.millis();
+    long age = System.currentTimeMillis() - created;
+    long gap = Clock.ticks() - lastTicks;
+    if (gap > 50000) { slow(); }
+    long since = now() - WINDOW;
+    long other = Clock.millis() - 5000;
+  }
+}
+-- wc/BClockAware.java --
+package demo;
+import javax.baja.sys.*;
+public final class BClockAware extends BComponent {
+  private long last;
+  public void clockChanged(BRelTime shift) { last = Clock.millis(); }
+  public void pulse() {
+    long dt = Clock.millis() - last;
+    if (dt > 50000) { slow(); }
+  }
+}
