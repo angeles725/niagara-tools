@@ -1789,11 +1789,21 @@ occupied) is on when its value is above 0; a gate with no value yet suppresses t
 | `simultaneous_heat_cool` | `heating_history`, `cooling_history` (valve command or position, percent); optional `fan_history`, `occupied_history` (boolean gates) | `min_open_pct`, `min_minutes` | each period in which both signals were above `min_open_pct` for at least `min_minutes`, with start, end and the mean of each signal | the vendor's Analytics algorithm `Simultaneous_Heat_Cool` (above 0 %, 15 minutes, occupied, fan on) is one source for the thresholds; the caller chooses |
 | `economizer_not_used` | `damper_history` (outdoor-air damper command or position, percent), `oat_history`; optional `cooling_history` (numeric or boolean), `occupied_history` (boolean) | `oat_below`, `damper_at_most_pct`, `min_minutes`; optional `max_gap_minutes` | each period with outdoor air below `oat_below` and the damper at or under `damper_at_most_pct` for at least `min_minutes` (and, when given, cooling above 0 and occupied on), with the mean of each signal | the vendor's Analytics algorithm `EconomizerNotRunning-TempBased` (outdoor air below the economizer setpoint, economizer off, occupied, more than 30 minutes); the caller chooses and states the unit |
 | `mixed_air_out_of_range` | `mat_history`, `rat_history`, `oat_history`; optional `fan_history` (boolean) | `tolerance`, `min_minutes`; optional `max_gap_minutes` | each period in which mixed air was below the lower, or above the higher, of return and outdoor air by more than `tolerance` for at least `min_minutes`, with the means and `max_excess` (the largest distance beyond the range, before the tolerance) | open-fdd rule FC2 (tolerance 1.15 °F, start-up delay 600 s, confirm 300 s) is one source; the caller chooses |
+| `hunting` | `output_history` (a loop output, or a valve or damper command) | `window_minutes`, `min_span`, `min_reversals`, `deadband` | each consecutive window (from the first record) in which the output moved over at least `min_span` and reversed direction at least `min_reversals` times, counting only changes larger than `deadband`, with `span`, `reversals` and `samples` | open-fdd rule PID-HUNT-1 (a one-hour window, a span of 20 %, 4 reversals, a 1 % deadband) is one source; the caller chooses |
+| `setpoint_never_resets` | `setpoint_history`, `load_history` (what the setpoint should follow: outdoor temperature, a valve position, a zone demand) | `max_setpoint_span`, `min_load_span` | one finding or none for the period read: the setpoint stayed within `max_setpoint_span` while the load moved over at least `min_load_span`, with the range of each | inferred; a lead, since a fixed setpoint can be the design |
 
 Two histories are aligned by holding the last value of each. `max_gap_minutes` (optional, on the economizer rules,
 applied to every history of the rule) stops a sample holding after that long, so a period breaks at a gap instead
 of bridging it; leave it unset for histories that record only on change, which can be flat for hours. Not-enough-data
 cases are not clean: a history with no value yet at a time gives no finding there.
+
+`insufficient_data` (rules `hunting` and `setpoint_never_resets`) lists what could not be judged, with the reason, and
+the summary line then reads `no findings; N insufficient_data (not a clean result)`. A `hunting` window is
+insufficient when it runs past the end of the period read (`data_share` says how much of it was inside) or has
+fewer than `min_reversals + 2` samples; windows are consecutive from the first record, so a swing across a window
+boundary is split between two windows, and an output that records only on change and sat still reads as
+insufficient, not clean. `setpoint_never_resets` is insufficient when a history has no records in the window.
+Neither rule judges whether a reset sequence is right or gives tuning advice.
 
 What the rules cannot see: they read signals, not the plant. A sensor or a valve command that reads wrong
 gives the same finding as the fault (a mixed-air sensor that reads wrong looks like a stuck damper); read the finding as a lead. Zone-level reheat against central cooling
