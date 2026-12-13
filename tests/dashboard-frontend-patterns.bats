@@ -48,3 +48,18 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   grep -qF 'No overlapping polls — self-schedule, never `setInterval(asyncFn)`' "$CARD"
   grep -qF 'No overlapping polls; poll scope follows the visible page' "$FS"
 }
+
+@test "LK1 #1363: the link and writable structure of an open view refreshes on the same refresher" {
+  section '### Open detail view'
+  for w in 'issue #1363' 'linked/writable structure' 'same 30 s refresher' 'only the fields whose' 'limits'; do has "$w"; done
+}
+
+@test "LK2 #1363: a write answered not-linked or not-writable-source refreshes the structure once" {
+  section '### Open detail view'
+  for w in 'not-linked' 'not-writable-source' 'once'; do has "$w"; done
+}
+
+@test "LK3 #1363: the test is named: a field that goes from unlinked to linked renders linked without reopening" {
+  section '### Open detail view'
+  for w in 'goes from unlinked to' 'without reopening'; do has "$w"; done
+}

@@ -455,6 +455,13 @@ static handler picks it.
   from an unlinked slot. The type's field list (server side) says which keys exist for it; a key outside it draws
   nothing, a key inside it with no link draws the unlinked state (§ Poll loop reliability, fail-visible read path).
   `[ev: issue #1356]`
+- **The linked/writable structure refreshes too, not only the values:** the view loads once, when it opens, which
+  fields are linked to a source point and which are writable, with their limits. A link made in Workbench while the
+  view stayed open then kept saying «not linked» until the operator closed and reopened it. Refresh the structure on
+  the same 30 s refresher as the charts, under the same three rules, and re-render only the fields whose
+  linked/writable state or limits changed (a repaint of the whole form breaks a field being edited). Also refresh it
+  once after any write answered `not-linked` or `not-writable-source`. Test: a field that goes from unlinked to
+  linked between two refreshes renders as linked without reopening the view. `[ev: issue #1363]`
 - No lint reads this yet: a chart fetch that runs on view open with no refresh path is a candidate for a later
   `rc-scan.sh` check (a fetch of a history URL with no timer, `visibilitychange` or `document.hidden` in the file).
   `[ev: issue #1356]`
