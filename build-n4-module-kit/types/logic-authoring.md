@@ -1240,6 +1240,14 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
 
 **Lints (from `verify-module.sh --src` + `bog-audit.sh`):**
 - HARD — null `fallback` on an own-module-driven `BBooleanWritable` / `BNumericWritable` (CHECK11 in `bog-audit.sh`): a null fallback writes nothing, so the output stays where it is while the station runs and goes to the module's own state across a restart or a station stop (NRIO: OFF / 0 V), masking the fault; see the `fallback` item above.
+- WARN — three restart rows of `bog-audit.sh`, beside CHECK11, for an output of the module linked into a writable
+  (a slot absent from the file is read as its code default; none of them fails the run) `[ev: issue #1250]`: CHECK22 a
+  `BooleanWritable` with a Min Inactive Time set and Set Min Inactive Time On Start false (the memory of the last state
+  is a field, false after a restart, so the first start is not delayed; `BBooleanWritable.java:1229`); CHECK23 a
+  writable under an NRIO network whose tuning policy has Write On Start false (the image restarts at 0 and is sent
+  whole, so an unchanged command is never put back; inferred, not run: gap B1481-G2); CHECK24 (INFO) a device saved as
+  down, for which the up write, not the start write, applies after a restart (inferred, not run: gap B1481-G4).
+  `[ev: corpus B1481 §1481.2]` `[ev: corpus B1481 §1481.7]`
 - HARD — no `pingEnabled` on the device network / no `tuningPolicies` slot referencing our policy.
 - WARN — `writeOnUp=false` on any tuning policy we control (defaults true; explicit false is a hazard).
 - REVIEW — synchronous I/O in the write path (a `write()` callback that blocks on device I/O can freeze the engine thread).

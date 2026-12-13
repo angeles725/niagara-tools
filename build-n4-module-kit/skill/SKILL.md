@@ -411,10 +411,11 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   integration; exit 0 CLEAN / 1 FAILs / 3 env; run last in step 5 before hand-off) [ev: retro campaign7-report-module]
   [ev: retro campaign8-report-integration], `$KIT/toolbelt/rc-scan.sh` (browser-resource lint over rc/ assets; exit 0
   clean / 1 any FAIL / 3 usage; run before hand-off on any -ux profile with rc/) [ev: retro campaign8-rc-scan],
-  `$KIT/toolbelt/bog-audit.sh` (station config.bog auditor; CHECK1-CHECK21; exit 0 clean / 1 any FAIL / 3 usage, not a
+  `$KIT/toolbelt/bog-audit.sh` (station config.bog auditor; CHECK1-CHECK24; exit 0 clean / 1 any FAIL / 3 usage, not a
   file, no file.xml in a zip, a malformed bog or no component of the named modules; a Go command since round 10, no
   python3; add --source-dir for source-coupled checks CHECK2-7; proxy-link-safety CHECK11 is FAIL; history-volume
-  CHECK21 is WARN, and `--controller` adds the unlimited-capacity rows) [ev: retro campaign8-bog-audit],
+  CHECK21 is WARN, and `--controller` adds the unlimited-capacity rows; CHECK22-24 are the restart checks, WARN and INFO)
+  [ev: retro campaign8-bog-audit],
   `$KIT/toolbelt/station-snapshot.sh` (audit-surface snapshot: copies config.bog +
   console*.txt, writes manifest.json with sha256; exit 0 ok / 1 copy fail / 3 usage; run before/after deploy; source
   never written) [ev: retro campaign8-station-snapshot], `$KIT/toolbelt/lint-servlet.sh` (BWebServlet security lint:
