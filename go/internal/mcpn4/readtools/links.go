@@ -67,6 +67,7 @@ func sourcePath(byHandle map[string]string, sourceOrd any) (any, bool, error) {
 // link is one link _scan found; targetLevel and resolved are for its callers only.
 type link struct {
 	targetPath, linkName   string
+	targetRel              string // the target's path below the loaded ord ("" is the ord itself)
 	sourceOrd, sourcePath  any
 	sourceSlot, targetSlot any
 	targetLevel            int
@@ -119,7 +120,7 @@ func (t *Tools) scanOrd(ord string, depth int) (*pyjson.Object, []link, error) {
 		if i := strings.LastIndex(p, "/"); i >= 0 {
 			target, name = p[:i], p[i+1:]
 		}
-		links = append(links, link{targetPath: absPath(ord, target), linkName: name, sourceOrd: sourceOrd,
+		links = append(links, link{targetPath: absPath(ord, target), targetRel: target, linkName: name, sourceOrd: sourceOrd,
 			sourcePath: source, sourceSlot: box.ChildValue(kids, "sourceSlotName", nil),
 			targetSlot: box.ChildValue(kids, "targetSlotName", nil), targetLevel: level(target), resolved: resolved})
 	}
@@ -130,17 +131,23 @@ func (t *Tools) scanOrd(ord string, depth int) (*pyjson.Object, []link, error) {
 // level 0 and always scanned, so depth 1 is ord and its direct children (the schema range starts at 1; depth 0,
 // ord alone, is refused by the argument validation, "argument depth must be >= 1").
 func (t *Tools) ListLinks(args *pyjson.Object) (*pyjson.Object, error) {
-	ord, _, links, depth, err := t.scan(args)
+	ord, nodes, links, depth, err := t.scan(args)
 	if err != nil {
 		return nil, err
 	}
-	shown := []any{}
+	entries, kept := []*pyjson.Object{}, []link{}
 	for _, l := range links {
 		if l.targetLevel <= depth {
-			shown = append(shown, obj("target_path", l.targetPath, "link_name", l.linkName,
+			entries = append(entries, obj("target_path", l.targetPath, "link_name", l.linkName,
 				"source_ord", l.sourceOrd, "source_path", l.sourcePath, "source_slot", l.sourceSlot,
 				"target_slot", l.targetSlot))
+			kept = append(kept, l)
 		}
+	}
+	t.markFanIn(nodes, kept, entries)
+	shown := make([]any, len(entries))
+	for i, e := range entries {
+		shown[i] = e
 	}
 	return obj("ord", ord, "links", shown), nil
 }
