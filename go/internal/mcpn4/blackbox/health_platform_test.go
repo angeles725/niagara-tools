@@ -24,6 +24,9 @@ func pfPlatform(t *testing.T, r *Rig, args Args) map[string]any {
 
 func TestStationHealthPlatformReportsCapacityAndExpiries(t *testing.T) {
 	r, _ := pfRig(t, licRecorded(t))
+	for _, alias := range []string{"default", "tlsrenew"} { // an alarm on each expiry: its own warnings are in health_platform_certs_alarm_test.go
+		pfAlarmExt(r.Station, alias, "nss:ExpiryAlarmExt", "Critical", "30")
+	}
 	p := pfPlatform(t, r, Args{"platform": true})
 	// sysinfo.html: totalMemory 1000960kb, freeMemory 611941kb; the G1 Old Gen maximum 2097152 KB
 	wantHeap := map[string]any{"used_kb": 389019.0, "committed_kb": 1000960.0, "max_kb": 2097152.0, "fraction": 0.185,

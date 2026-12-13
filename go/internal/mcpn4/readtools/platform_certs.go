@@ -16,6 +16,7 @@ type platformCert struct {
 	store, alias, issuer, expires, status string
 	days                                  int
 	known                                 bool
+	facts                                 certFacts // a station certificate's alarm and use (platform_cert_facts.go)
 }
 
 // readCerts is the certificates of the Cryptography Info trust store tables; ok is false when
@@ -136,21 +137,6 @@ func (t *Tools) platformCertificates(timeout int, clock licenseClock) (any, stri
 		}
 	}
 	return items, strings.Join(notes, "; "), certs, nil
-}
-
-// certEntry is one certificate as the reply lists it.
-func certEntry(c platformCert) any {
-	entry := obj("alias", c.alias, "store", c.store, "issued_by", c.issuer, "expires", nil, "days_left", nil)
-	if c.store == stationStore {
-		entry = obj("alias", c.alias, "store", c.store, "expires", nil, "days_left", nil, "status", c.status)
-	}
-	if c.expires != "" {
-		entry.Set("expires", c.expires)
-	}
-	if c.known {
-		entry.Set("days_left", c.days)
-	}
-	return entry
 }
 
 // certWarnings are the station and user certificates expired or expiring within days, one by

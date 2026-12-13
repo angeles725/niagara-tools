@@ -974,13 +974,44 @@ station's own key store certificates first, `store: "station"`, read from the
 `CertificateExpiryPoint` of each `Services/SecurityService/certificates` entry: its value is
 `days_left`, `expires` is the station's date plus it, `status` is the point's; then the user and
 system trust store certificates of `spy:/securityInfo/Cryptography Info`, `{alias, store,
-issued_by, expires, days_left}`; each store nearest expiry first, up to 50), `modules` (`count` of
+issued_by, expires, days_left}`; each store nearest expiry first, up to 50; the station entries also carry `alarm`,
+`used_in`, below), `modules` (`count` of
 the loaded parts; the list too with `include_modules: true`) and `warnings` (heap at 90% or more; heap at 75% or more as an
 advisory; free system memory under 7 MB on a controller; CPU at 75% or more averaged over several readings; the
 `lowDiskSpace`-style fault flags that are true; a filesystem under 10% free; a watchdog policy `logOnly`; auto-save off;
 the licence and each station or user certificate expired or within `expiry_warn_days`, default 30;
 the system trust store, the JDK's roots, as one informational summary line). An item that cannot be read is
 `null` with a `*_note` saying why. Without `platform` the reply is unchanged.
+Will a certificate expiry alarm, and does a service serve the certificate it was asked to (#1215). A station
+certificate's expiry point is created with no alarm extension (`BCertificateInfo.java:63`), so by default nothing on the
+station raises anything when the certificate expires: the lab station's `default` certificate had expired 73 days
+earlier, no alarm was raised and the station still served HTTPS, so the only notice was the browser's. The palette
+offers `ExpiryAlarmExt` (off-normal under 30 days, fault under 0, `module.palette:12-36`); adding it is a manual
+Workbench step with the 30 days fixed (guide "Setting up alarming for certificate expiration"), a write this tool does
+not make. With `platform=true` each `store: "station"` entry of `certificates` gains:
+
+- `alarm` `{present, alarm_class, low_limit_days}`: `present` is `true` when the expiry point has a child whose type ends
+  in `AlarmExt`; the extension is then loaded once for its `alarmClass` and the `lowLimit` of its `offnormalAlgorithm`
+  (`30` for the palette's extension). A stock point has `{present: false, alarm_class: null, low_limit_days: null}` and
+  `warnings` gains `certificate <alias> (station store): nothing on this station will alarm when this certificate
+  expires`, added beside the expiry warning of an expired or expiring certificate, never merged into it. A slot the
+  station does not return is `null` and `alarm_note` says which.
+- `used_in`: the `usedIn` slot of the certificate as the station writes it (the services that use it; the lab station
+  listed the WebService and the FoxService), unparsed; `null` with `used_in_note` when the station does not return it.
+
+`served` is a list `[{service, requested, returned, status}]` from the `serverCertificateHealth` slot of the FoxService and
+the WebService (one slot load each; the WebService only if it carries the slot): a service whose alias is missing or
+broken falls back to the `default` certificate and stores what it asked for and what it got there
+(`BFoxService.java:252`, `:965-974`). `warnings` gains `<service> asked for certificate "<requested>" and serves
+"<returned>" instead` when the two differ. A slot the station does not return is `null` with `served_note`; `served` is
+`null` with `served_note` when neither service answered. All reads are slot loads under `Services/SecurityService/
+certificates` and of the two services, sent only with `platform=true`.
+Not run on a station: the slot names below the alarm extension (`alarmClass`, `offnormalAlgorithm/lowLimit`) and below
+`serverCertificateHealth` (`requested`, `returned`, `status`) are the design's, not read from a station, the type
+name of the extension is matched by its `AlarmExt` ending, and the Fox listener and a validating client were not tried
+(the lab proof of the issue runs this on a station with an expired `default` certificate and no alarm extension and
+records the reply). Out of scope: adding the extension (a write), renewing or replacing a certificate, and peer
+certificates and Allowed Hosts rows (no read-only route, gap B1479-G5).
 Threads and pools (#1190, no request of their own): the `spy:/util/JMX Info` page that gives the heap maximum also holds
 `threads` {`current`, `peak`, `total_started`} (its "JMX Thread Info" table: `current thread count`, `peak thread count`,
 `total started thread count`, `UtilSpy.JmxInfo`) and `pools`, a list of {`name`, `used`, `committed`, `max`} in KB (`pools_unit`)

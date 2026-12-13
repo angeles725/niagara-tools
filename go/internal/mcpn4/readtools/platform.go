@@ -60,7 +60,13 @@ func (t *Tools) healthPlatform(a platformArgs, system, license *pyjson.Object) (
 	if certs != nil {
 		out.Set("certificates_count", len(all))
 	}
-	warnings = append(warnings, certWarnings(all, a.warnDays)...)
+	warnings = append(append(warnings, certWarnings(all, a.warnDays)...), certAlarmWarnings(all)...)
+	served, note, servedWarn, err := t.platformServed() // platform_served.go
+	if err != nil {
+		return nil, err
+	}
+	setItem(out, "served", served, note)
+	warnings = append(warnings, servedWarn...)
 	modules, note, err := t.platformModules(a.timeout, a.includeModules)
 	if err != nil {
 		return nil, err
