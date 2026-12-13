@@ -24,6 +24,8 @@ setup() {
   cp "$REPO/go/go.mod" "$REPO/go/go-tool.sh" "$R/go/"
   cp "$REPO"/go/internal/filesize/*.go "$R/go/internal/filesize/"
   printf '# no debt\n' > "$R/go/internal/filesize/modularity-debt.txt"
+  # the same package also gates the toolbelt and scripts (#1502): the fixture holds HEAD's, so it needs the list too
+  cp "$REPO/go/internal/filesize/script-debt.txt" "$R/go/internal/filesize/"
   rm -rf "$R/scripts/lib"
   cp "$REPO/scripts/ci-local.sh" "$R/scripts/"
   cp -R "$REPO/scripts/lib" "$R/scripts/"

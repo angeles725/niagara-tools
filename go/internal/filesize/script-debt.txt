@@ -1,0 +1,11 @@
+# A shell or JavaScript tool (*.sh, *.js) under build-n4-module-kit/toolbelt or scripts over 200 lines needs an entry here: the same rule, limits and format as modularity-debt.txt (a count of 400 or less is a ceiling, a count over 400 is exact and may not grow or be raised, "legacy" entries are the files recorded when this list was created and are never added). A bash tool of that size is a candidate for Go behind a launcher (BUILD-LOOP.md "Go first").
+# node_modules, testdata and dot directories are not measured. tests/*.bats and the guides BUILD-LOOP.md and types/logic-authoring.md have no gate: go test -v -run TestTheScriptTreeKeepsItsFilesSmall ./internal/filesize logs their counts.
+#
+# Format: <path from the repository root> <lines> <legacy|accepted> <reason of at least 10 characters>, one entry per line, sorted by path (LC_ALL=C).
+# Update after shrinking files: cd go && NT_FILESIZE_UPDATE=1 go test -count=1 -run TestTheScriptTreeKeepsItsFilesSmall ./internal/filesize (it lowers counts and deletes the line of a file that is gone or at 200 lines or less).
+# Known limit: this test sees only the tree, so it cannot stop a diff that adds a legacy entry or raises one above 400; reviewers enforce that.
+build-n4-module-kit/toolbelt/build.sh 311 legacy recorded when the script ratchet was created (#1502)
+build-n4-module-kit/toolbelt/hmi-sweep.js 376 legacy recorded when the script ratchet was created (#1502)
+build-n4-module-kit/toolbelt/javap-diff.sh 212 legacy recorded when the script ratchet was created (#1502)
+build-n4-module-kit/toolbelt/lint-timers.sh 219 legacy recorded when the script ratchet was created (#1502)
+build-n4-module-kit/toolbelt/live-write-check.sh 464 legacy recorded when the script ratchet was created (#1502)

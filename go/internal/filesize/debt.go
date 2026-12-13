@@ -66,8 +66,8 @@ func placeProblem(prev, path string, seen map[string]bool) (problem string, keep
 	return fmt.Sprintf("%s is not after %s (unsorted)", path, prev), true
 }
 
-// parseDebt returns the entries it read, a message for every bad line, and the paths that malformed lines name.
-func parseDebt(text string) (entries []debtEntry, bad []string, malformed map[string]bool) {
+// parseDebt returns, for the list named debtFile in its messages, the entries it read, a message for every bad line, and the paths that malformed lines name.
+func parseDebt(text, debtFile string) (entries []debtEntry, bad []string, malformed map[string]bool) {
 	malformed = map[string]bool{}
 	prev, seen := "", map[string]bool{}
 	for i, line := range strings.Split(text, "\n") {
@@ -82,7 +82,7 @@ func parseDebt(text string) (entries []debtEntry, bad []string, malformed map[st
 			problem, keep = placeProblem(prev, e.Path, seen)
 		}
 		if problem != "" {
-			bad = append(bad, fmt.Sprintf(msgMalformed, DebtFile, i+1, problem, minReason))
+			bad = append(bad, fmt.Sprintf(msgMalformed, debtFile, i+1, problem, minReason))
 		}
 		if !keep {
 			continue
