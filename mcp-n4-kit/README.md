@@ -2955,6 +2955,29 @@ schedule:ControlSchedule`), null when the source is something else or the handle
 0 is the proof that no override is left without an expiry. A type the station refuses goes under
 `unreadable` and the others are still read; `truncated` marks a read cut at `max_writables`.
 
+Each entry also carries `expiry_state` (#1286), the expiry read against the station's own clock (the
+SystemService `systemTime`, never this machine's) and the point's `maxOverrideDuration` facet, both from the
+writable's own load (plus one read of `systemTime` when some override has an expiry; no plan, no token):
+
+- `past`: the expiry is behind the station's now by more than `past_margin` (argument, default `5m`, a span
+  such as `30m`, `5h`, `1d`): the timer should have fired.
+- `beyond_max`: the expiry is further ahead than `maxOverrideDuration` when the point sets one above 0, else
+  than 366 days.
+- `ok`: a timed override inside those limits (a `past` reading within the margin is `ok`).
+- `none`: a permanent override; `permanent` stays `true`.
+
+The two figures that are ours only are the 5-minute margin and the 366-day limit: no platform source gives
+either, and each timed entry's `expiry_limit_ms` and `expiry_limit_source` say which limit was used. The state
+is `null`, with `expiry_note`, when the station's clock or the override's `overrideExpiration` could not be
+read; `counts.expiry_states` counts `past`, `beyond_max`, `ok`, `none` and `unread`. What the states can mean:
+a timed override arms a timer of its duration and stores the expiry as wall time, and at a station start the
+timer is re-armed from that stored time (`WritableSupport.java:75-94`, `:225-243`), so after a boot with a
+wrong date an override can show an expiry that has passed (the date moved ahead) or one decades away (a 1970
+boot makes about 56 years) and not release by itself. That is inferred from the code and not run (gap
+B1482-G4): a clock step moves the shown time too, so a `past` reading within the size of the step is not yet
+a stuck override. Proven on fixtures only; the ordinary timed override (60 s, released at expiry) was observed
+live on 4.14.0.162.
+
 The audit trail alone cannot show when an override ended. An override that ends by its timer
 leaves no AuditHistory record: at expiry the engine invokes `auto` with a null Context
 (`NClockTicket.java:98`) and `invoke` audits only when a user is present

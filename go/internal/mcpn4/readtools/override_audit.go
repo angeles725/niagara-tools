@@ -33,6 +33,11 @@ type oaWritable struct {
 	levelName      string
 	expires        any // text, nil when it has no expiry
 	in16           *in16
+	exp            *oaExpiry // the expiry and limit read from the writable's own load
+	state          string    // expiry_state (expiry.go); oaUnread when it could not be told
+	stateNote      string
+	limitMs        any
+	limitSrc       string
 }
 
 // oaRun is one audit.
@@ -58,6 +63,10 @@ func (t *Tools) OverrideAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	margin, marginText, err := oaMargin(args)
+	if err != nil {
+		return nil, err
+	}
 	start := t.Ctx.Clock()
 	r := &oaRun{t: t, levels: levels, max: intArg(args, "max_writables", OaDefaultMaxWritables), notes: []any{},
 		unread: []any{}, byLevel: map[string]int{}}
@@ -68,9 +77,18 @@ func (t *Tools) OverrideAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	if err := r.feedIn16(over); err != nil {
 		return nil, err
 	}
+	if err := r.classify(over, margin); err != nil {
+		return nil, err
+	}
 	t.recordRead("n4_override_audit", "base", args, len(r.writes))
-	out := obj("base", base, "levels", oaLevelList(levels), "overrides", oaEntries(over), "counts", r.counts(over),
-		"unreadable", r.unread, "truncated", r.cut, "notes", r.notes)
+	out := obj("base", base, "levels", oaLevelList(levels), "past_margin", marginText, "overrides", oaEntries(over),
+		"counts", r.counts(over), "unreadable", r.unread, "truncated", r.cut, "notes", r.notes)
+	for _, w := range over {
+		if w.expires != nil {
+			out.Set("expiry_note", oaExpiryNote)
+			break
+		}
+	}
 	out.Set("elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
 	return out, nil
 }
@@ -173,5 +191,5 @@ func (r *oaRun) counts(over []oaWritable) *pyjson.Object {
 		by.Set(n, r.byLevel[n])
 	}
 	return obj("writables", len(r.writes), "overridden", len(over), "permanent", permanent, "timed", len(over)-permanent,
-		"unreadable", len(r.unread), "by_level", by)
+		"unreadable", len(r.unread), "by_level", by, "expiry_states", expiryCounts(over))
 }
