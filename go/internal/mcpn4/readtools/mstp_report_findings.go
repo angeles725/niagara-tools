@@ -23,6 +23,11 @@ func mstpFindings(ports []*mstpPort) []any {
 			}
 		}
 		out = append(out, duplicates(p)...)
+		for _, d := range p.differs {
+			out = append(out, obj("finding", "slot_differs_from_coprocessor", "severity", "warning", "network", p.network,
+				"port", p.name, "slot", lookup(d.(*pyjson.Object), "slot"), "slot_value", lookup(d.(*pyjson.Object), "slot_value"),
+				"coprocessor_value", lookup(d.(*pyjson.Object), "coprocessor_value"), "text", lookup(d.(*pyjson.Object), "text")))
+		}
 	}
 	if len(ports) > mstpMaxPorts {
 		out = append(out, obj("finding", "mstp_ports_over_6", "severity", "warning", "ports", len(ports),

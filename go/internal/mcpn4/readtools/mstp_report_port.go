@@ -14,6 +14,8 @@ import (
 type mstpPort struct {
 	network, name, path     string
 	netNum, addr, maxMaster *int
+	maxInfoFrames           *int
+	differs                 []any // slot_differs_from_coprocessor rows (counters option)
 	devices                 []mstpDevice
 	entry                   *pyjson.Object
 	nodes                   *pyjson.Object // the load below the ports folder, defaults added
@@ -74,7 +76,8 @@ func (p *mstpPort) read() []string {
 	p.addr, addr = number(link, "mstpAddress")
 	p.maxMaster, maxMaster = number(link, "maxMaster")
 	p.netNum, netNum = number(port, "networkNumber")
-	_, frames := number(link, "maxInfoFrames")
+	var frames any
+	p.maxInfoFrames, frames = number(link, "maxInfoFrames")
 	_, trunk := number(link, "mstpTrunk")
 	_, throttle := number(link, "txThrottle")
 	baud := text(link, "baudRate")
