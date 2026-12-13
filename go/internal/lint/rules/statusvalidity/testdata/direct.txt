@@ -1,0 +1,41 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-status-validity  @DIR@/src/A.java:4  condition tests isFault() and isNull() of sn.getStatus() but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/A.java:13  condition tests isFault() and isNull() of s but none of isDown(), isStale() or isDisabled(): a down, stale or disabled value passes as live; use !getStatus().isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/A.java:18  isOk() of tr.getStatus() decides whether a value counts (assigned to ok): isOk() is bits == 0, so an alarm or an overridden value makes it false and a good value is dropped; gate on isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/A.java:22  isOk() of tr.getStatus() decides whether a value counts (an if that skips): isOk() is bits == 0, so an alarm or an overridden value makes it false and a good value is dropped; gate on isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/A.java:23  isOk() of st decides whether a value counts (an if that skips): isOk() is bits == 0, so an alarm or an overridden value makes it false and a good value is dropped; gate on isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+WARN  lint-status-validity  @DIR@/src/A.java:26  isOk() of x.getStatus() decides whether a value counts (assigned to good): isOk() is bits == 0, so an alarm or an overridden value makes it false and a good value is dropped; gate on isValid(), or put "// status-ok: <reason>" on the line above (types/logic.md § status validity)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  boolean bad(BStatusNumeric sn) {
+    return sn.getStatus().isFault() || sn.getStatus().isNull();
+  }
+  boolean good(BStatusNumeric sn) {
+    return !sn.getStatus().isValid();
+  }
+  boolean full(BStatusNumeric sn) {
+    return sn.getStatus().isFault() || sn.getStatus().isNull() || sn.getStatus().isDown() || sn.getStatus().isStale();
+  }
+  void one(BStatus s) {
+    if (s.isFault() || s.isNull()) return;
+    if (s.isFault()) return;
+    if (a.isFault() || b.isNull()) return;
+  }
+  void two(Tr tr) {
+    boolean ok = tr.getStatus().isOk();
+    if (!ok) continue;
+  }
+  void three(Tr tr, BStatus st) {
+    if (!tr.getStatus().isOk()) continue;
+    if (!st.isOk()) { return; }
+    if (!other.isOk()) return;
+    log(tr.getStatus().isOk());
+    boolean good = x.getStatus().isOk() && y;
+    boolean flag = tr.getStatus().isOk();
+  }
+}

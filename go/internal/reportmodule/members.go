@@ -67,6 +67,8 @@ var perArtifact = []member{
 	{script: "lint-job-submit-in-callback", f: warnOnly},
 	// issue #1269: a changed() branch that writes back the property it tests with no comparison against the current value; advisory WARN rows.
 	{script: "lint-changed-self-write", f: warnOnly},
+	// issue #1259: isFault || isNull without down/stale/disabled, and isOk() deciding whether a value counts; advisory WARN rows (-wb, -se and -doc parts are not read).
+	{script: "lint-status-validity", f: warnOnly},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

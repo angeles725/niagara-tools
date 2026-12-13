@@ -82,28 +82,6 @@ func tested(c []javasrc.Token, p string) []string {
 	return keep
 }
 
-// stmtEnd is the end (exclusive) of the statement that starts at k: a block, or up to the first ; outside brackets.
-func stmtEnd(toks []javasrc.Token, k int) int {
-	depth := 0
-	for j := k; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "{", "(", "[":
-			depth++
-		case "}", ")", "]":
-			if depth--; depth == 0 && toks[k].Text == "{" {
-				return j + 1
-			} else if depth < 0 {
-				return j
-			}
-		case ";":
-			if depth == 0 {
-				return j + 1
-			}
-		}
-	}
-	return len(toks)
-}
-
 // branches lists the `if` branches in a body whose condition tests a property against p.
 func branches(toks []javasrc.Token, body [2]int, p string) []branch {
 	var out []branch
@@ -114,7 +92,7 @@ func branches(toks []javasrc.Token, body [2]int, p string) []branch {
 		end := linescan.CloseParen(toks, k+1)
 		for _, x := range tested(toks[k+2:end], p) {
 			if end+1 < len(toks) {
-				out = append(out, branch{prop: x, rng: [2]int{end + 1, stmtEnd(toks, end+1)}})
+				out = append(out, branch{prop: x, rng: [2]int{end + 1, linescan.StmtEnd(toks, end+1)}})
 			}
 		}
 	}

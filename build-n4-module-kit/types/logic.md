@@ -485,6 +485,13 @@ Typed factory family (`BStatus.java:51-140`) — build from bits with `BStatus.m
 - **Set `makeOverridden(s, true)` on an output when it is forced by a HOA HAND or writable override** so the HMI and any subscriber can distinguish a forced value from an auto-computed one. The existing kit documents reading `OVERRIDDEN`; this is the producer side — the component applying the override must set the bit. `[ev: corpus B736 §736.4]`
 - **Use `BStatus.makeNull(s, true)` when a sensor is absent or the computation is indeterminate** — write a NULL-status output, not a `0.0` with ok-status. A `0.0/ok` lie is a valid reading downstream; it can drive a false control decision (e.g. a 0 °C reading from a disconnected probe triggers unnecessary cooling). `[ev: corpus B736 §736.4]`
 - **Gate control math on `isValid()`, not `isOk()`:** `isOk()` returns `false` whenever ANY status bit is set — including OVERRIDDEN and UNACKED_ALARM — so it drops control output even when the sensor value is numerically usable. `isValid()` returns `true` unless DISABLED, FAULT, DOWN, STALE or NULL is set — ALARM, OVERRIDDEN and UNACKED_ALARM pass (`BStatus.java:287-294`): the value is trustworthy for a control decision. Rule: use `isOk()` only for the strictest "no bits at all" check (e.g. a safety-latch gate); use `isValid()` as the control gate for all sensor reads and setpoint checks. Confusing the two silently drops control output on every manual HOA override — the fail-to-danger pattern B730/B650/B655 warns about. `[ev: retro module-hardening-reference-cards-deltas Δ2]`
+- **`toolbelt/lint-status-validity.sh <src-root>` WARNs the two look-alikes of that gate:** a condition that tests `isFault()` and
+  `isNull()` of one status and none of `isDown()`, `isStale()` or `isDisabled()` (a dead sensor keeps feeding its last number into
+  control math; write `!getStatus().isValid()`), and a `getStatus().isOk()` (or `isOk()` on a `BStatus` local) whose result gates a
+  value: assigned to `ok`, `valid` or `good`, or tested in an `if` that skips, continues or returns. `-rt` and `-ux` code only;
+  an assertion is not judged; `// status-ok: <reason>` on the line above silences one row (a history sample judged by `isOk()` is
+  a reason). [CERT-doc] `niagara-help/bajadoc/javax/baja/status/BStatus.html` (`isValid()`: "not disabled, fault, down, stale or
+  null"; `isOk()`: "true if the bits are equal to 0"). [ev: issue #1259] [ev: code BStatus.java:287-294,299]
 
 ## Propagation — `propagateFlags` on custom components `[ev: corpus B738 §738.3]`
 

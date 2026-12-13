@@ -61,3 +61,25 @@ func WaivedAbove(f *javasrc.File, line int, marker *regexp.Regexp, skipAnnotatio
 	above := strings.TrimSpace(f.Raw[i])
 	return strings.HasPrefix(above, "//") && strings.TrimSpace(f.Stripped()[i]) == "" && marker.MatchString(above)
 }
+
+// StmtEnd is the end (exclusive) of the statement that starts at k: a block, or up to the first ; outside brackets.
+func StmtEnd(toks []javasrc.Token, k int) int {
+	depth := 0
+	for j := k; j < len(toks); j++ {
+		switch toks[j].Text {
+		case "{", "(", "[":
+			depth++
+		case "}", ")", "]":
+			if depth--; depth == 0 && toks[k].Text == "{" {
+				return j + 1
+			} else if depth < 0 {
+				return j
+			}
+		case ";":
+			if depth == 0 {
+				return j + 1
+			}
+		}
+	}
+	return len(toks)
+}
