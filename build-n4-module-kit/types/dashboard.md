@@ -438,6 +438,27 @@ static handler picks it.
   again within one poll (`pollMs`) and that no field kept the transport-error state. `[ev: issue #986]`
   `[ev: retro client-e-dashboard-live-check Δ8]`
 
+### Open detail view — what refreshes while it is open `[ev: issue #1356]`
+- **A chart queried once on open goes stale in minutes:** live tiles follow each snapshot, but a history chart fetched
+  only when the view opened hid the new 1-minute records behind a fixed 24 h window. The open view re-queries its
+  history charts on a timer, **30 s** by default, under three rules: it runs only while that view is open and
+  `document.hidden` is false, never two requests in flight (`inFlight` guard, next run scheduled after the last one
+  settles, as in § Poll loop reliability), and no query on another view. Leaving the view or hiding the tab cancels
+  the timer; coming back runs one query at once, then the timer resumes. `[ev: issue #1356]`
+- **Offer a range choice, 1 h / 6 h / 24 h, and validate it on the server:** the servlet holds the allow-list of
+  ranges and answers any other value with a plain 400 message; the SPA never builds a start or end time that the
+  server then trusts. `[ev: issue #1356]`
+- **Alarm `msgText` is formatted before it reaches the browser:** run it through `BFormat` against the
+  `BAlarmRecord`, as the alarm console does, so a list never shows a raw `%alarmData.sourceName%` pattern. Send the
+  raw text only if formatting fails (a bad pattern must not drop the alarm). `[ev: issue #1356]`
+- **A field the equipment type never has is hidden, not shown as «unlinked»:** a key that is null by design differs
+  from an unlinked slot. The type's field list (server side) says which keys exist for it; a key outside it draws
+  nothing, a key inside it with no link draws the unlinked state (§ Poll loop reliability, fail-visible read path).
+  `[ev: issue #1356]`
+- No lint reads this yet: a chart fetch that runs on view open with no refresh path is a candidate for a later
+  `rc-scan.sh` check (a fetch of a history URL with no timer, `visibilitychange` or `document.hidden` in the file).
+  `[ev: issue #1356]`
+
 ## Critical-write step-up auth `[ev: corpus B803]`
 - Niagara ships NO core credential step-up — `Flags.CONFIRM_REQUIRED` is a UX-only confirm; the `electronicSignature` module is the only true sign-before-invoke. Step-up is MODULE-level code. `[ev: corpus B803]`
 - **What step-up does not give: it is not an electronic signature.** It re-verifies the user and records nothing else.
