@@ -160,11 +160,11 @@ stage_js() { cp "$FIX/$1.js.txt" "$SRC/$1.js"; }
 @test "NRPC-tree: the whole fixture tree gives exactly the expected rows, in file order, over several roots" {
   run "$L" "$FIX"
   [ "$status" -eq 1 ]
-  [ "$(printf '%s\n' "$output" | grep -c '^FAIL  lint-niagara-rpc  ')" -eq 20 ]
+  [ "$(printf '%s\n' "$output" | grep -c '^FAIL  lint-niagara-rpc  ')" -eq 27 ]  # 20 + the stock schedule shapes (#1341): 6 unrestricted, 1 unguarded-write
   [ "$(printf '%s\n' "$output" | grep -c 'no-context:')" -eq 6 ]
   [ "$(printf '%s\n' "$output" | grep -c '^WARN  ')" -eq 0 ]
-  [ "$(printf '%s\n' "$output" | grep -c 'unrestricted:')" -eq 5 ]
-  [ "$(printf '%s\n' "$output" | grep -c 'unguarded-write:')" -eq 8 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'unrestricted:')" -eq 11 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'unguarded-write:')" -eq 9 ]
   [ "$(printf '%s\n' "$output" | grep -c 'waiver-no-reason:')" -eq 1 ]
   mkdir -p "$BATS_TEST_TMPDIR/r2"; cp "$FIX/BGuarded.java" "$BATS_TEST_TMPDIR/r2/"; stage BUnrestricted
   run "$L" "$BATS_TEST_TMPDIR/r2" "$SRC"
@@ -253,4 +253,24 @@ stage_js() { cp "$FIX/$1.js.txt" "$SRC/$1.js"; }
   run "$L" "$BATS_TEST_TMPDIR/jsonly"
   [ "$status" -eq 3 ]
   [ "$output" = "ERROR  lint-niagara-rpc  $BATS_TEST_TMPDIR/jsonly  no *.java sources found (wrong path or empty source tree)" ]
+}
+
+@test "NRPC-stock: the stock schedule RPC's shape reports unrestricted on each method, waived it is clean, and a write after the helper is the accepted unguarded-write (#1341)" {
+  # Mutation: NRPC-stock -- judging a method by its annotation alone passes the unrestricted stock shape; recognising a helper that calls BUser.check( as a guard would clear the variant
+  stage BStockSchedule
+  run "$L" "$SRC"
+  [ "$status" -eq 1 ]
+  [ "$output" = "$P/BStockSchedule.java:10  unrestricted: validateSchedule() declares permissions = \"unrestricted\": no framework permission check runs (types/security.md §2.7)
+$P/BStockSchedule.java:16  unrestricted: getHighlightedDates() declares permissions = \"unrestricted\": no framework permission check runs (types/security.md §2.7)
+$P/BStockSchedule.java:23  unrestricted: save() declares permissions = \"unrestricted\": no framework permission check runs (types/security.md §2.7)" ]
+  mkdir -p "$BATS_TEST_TMPDIR/waived" "$BATS_TEST_TMPDIR/writes"
+  cp "$FIX/BStockScheduleWaived.java" "$BATS_TEST_TMPDIR/waived/"
+  run "$L" "$BATS_TEST_TMPDIR/waived"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  cp "$FIX/BStockScheduleWrites.java" "$BATS_TEST_TMPDIR/writes/"
+  run "$L" "$BATS_TEST_TMPDIR/writes"
+  [ "$status" -eq 1 ]
+  [ "${lines[3]}" = "FAIL  lint-niagara-rpc  $BATS_TEST_TMPDIR/writes/BStockScheduleWrites.java:28  unguarded-write: save() calls set() with no OPERATOR_WRITE check before it (types/security.md §2.7)" ]
+  [ "${#lines[@]}" -eq 4 ]
 }
