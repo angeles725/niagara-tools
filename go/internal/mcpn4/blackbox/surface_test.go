@@ -82,4 +82,5 @@ var readTools = []string{
 	"n4_poll_diagnostics",
 	"n4_global_discover",
 	"n4_mstp_report",
+	"n4_clock_check",
 }

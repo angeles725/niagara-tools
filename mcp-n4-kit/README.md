@@ -331,7 +331,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`.
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`, `n4_mstp_report`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`, `n4_mstp_report`, `n4_clock_check`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1488,6 +1488,38 @@ look. Without `check_floors` the reply is unchanged and no module page is read. 
 
 
 
+
+### Was the clock stepped: `n4_clock_check`
+
+A clock step is the one time event that breaks histories, alarms and daily triggers, and the station
+cannot say who made it: the only trace is a WARNING in the station log and the symptoms later (#1284).
+`n4_clock_check(window="30d", max_events=50, timeout_s)` answers in one read-only call (one spy `sysInfo`
+read, one load of the platform services folder, two bounded history reads; no plan, no token, nothing
+written):
+
+- `step`: `step_since_boot_s` = (`current_time` - `boot_time`) - `uptime_s`, the two times as the
+  `sysInfo` page prints them (localized text) and the uptime from its ticks. `stepped` is true when its
+  absolute value is at least 1 s plus the resolution of the two printed times (`tolerance_s`; 60 s each
+  when the text has no seconds). It is the net step: a step forward and a step back cancel. A page that
+  cannot be read, times in another form, or two times with different zone names (a daylight-saving
+  change moves the printed time, not the clock) are `status: not_checked` with `reason` and `stepped:
+  null`, never `stepped: false`.
+- `clock_floor`: true when `current_time` is before 2015-01-01; the note says a licence file is read only
+  at start and tested once, so a boot with such a date needs a restart once the date is right.
+- `time_zone` and `system_time` of the SystemService platform service.
+- `ntp`: `null`, never an error, when the station has no NTP platform service; else `{present, name, type,
+  enabled, sync_at_boot, servers}` as the station holds them (the two NTP help pages disagree on the
+  default of Enabled, so the doc's value is never used).
+- `events`: the Log History lines `System clock modified: <n>ms` of the logger `sys.engine` (`source:
+  log`, `ms` parsed) and the audit records `Time Synch` and `UTC Time Synch` (`source: audit`), newest
+  first. `events_status` is `ok`, `partial` (one read failed: `events_note`) or `not_checked`
+  (`events: null`).
+- `note`: the station cannot say who changed its clock; a step under 1 s is not announced; DST and zone
+  changes are not steps; an absent line is not proof that no step happened.
+
+Not yet confirmed on a live station: the form of the printed times, the SystemService `timeZone` and
+`systemTime` slots, the NTP service slots (`enabled`, `syncAtBoot`, `timeServers`) and the audit record
+layout. The step arithmetic is proven on fixtures only: no lab clock was stepped.
 
 ### What the next backup would contain
 
