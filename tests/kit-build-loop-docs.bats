@@ -179,3 +179,31 @@ push_snippet() { sed -E 's/^ +//' "$KIT/BUILD-LOOP.md" | awk '/^```bash$/{b=""; 
   grep -qF '[ev: code go/internal/buildmodule/gradleconf.go]' "$KIT/build-verify.md"
   grep -qF '`logCleanLocked`' "$KIT/BUILD-LOOP.md"
 }
+
+@test "#1505: corpus-index.md points at no generated or untracked file, and every path its Where column names exists" {
+  run grep -nE 'toolbelt/INDEX\.md|`BUILD-STATE\.md`|retros/INDEX\.md' "$KIT/corpus-index.md"
+  [ "$status" -eq 1 ] || { echo "$output" >&2; false; }
+  missing=""
+  while IFS= read -r p; do
+    [ -e "$KIT/$p" ] || missing="$missing $p"
+  done < <(grep -E '^\| \*\*B[0-9]+\*\* \|' "$KIT/corpus-index.md" | awk -F' [|] ' '{print $NF}' | grep -oE '`[A-Za-z0-9_./-]+\.(md|sh)`' | tr -d '`' | sort -u)
+  [ -z "$missing" ] || { echo "named but absent:$missing" >&2; false; }
+}
+
+@test "#1505: deleting a lint script a corpus-index row names fails kit-cite-resolve --strict" {
+  command -v go >/dev/null || skip "go not installed"
+  tmp="$(mktemp -d)"
+  cp -R "$KIT" "$tmp/kit"
+  mkdir -p "$tmp/tests" && cp "$BATS_TEST_DIRNAME/corpus-index.bats" "$tmp/tests/"   # the repo path the index itself cites
+  [ -f "$tmp/kit/toolbelt/lint-demand-scope.sh" ]
+  grep -qF '`toolbelt/lint-demand-scope.sh`' "$tmp/kit/corpus-index.md"
+  mkdir -p "$tmp/roots/research" "$tmp/roots/modules" "$tmp/roots/clients" "$tmp/roots/memory"   # no research tree on CI
+  roots=(--kit "$tmp/kit" --research "$tmp/roots/research" --modules "$tmp/roots/modules" --clients "$tmp/roots/clients" --memory "$tmp/roots/memory")
+  run "$KIT/toolbelt/kit-cite-resolve.sh" --strict "${roots[@]}" "$tmp/kit/corpus-index.md"
+  ! grep -E 'lint-demand-scope\.sh.*MISSING_FILE' <<<"$output" >/dev/null || { echo "baseline already misses the script: $output" >&2; rm -rf "$tmp"; false; }
+  rm "$tmp/kit/toolbelt/lint-demand-scope.sh"
+  run "$KIT/toolbelt/kit-cite-resolve.sh" --strict "${roots[@]}" "$tmp/kit/corpus-index.md"
+  rm -rf "$tmp"
+  [ "$status" -eq 1 ]
+  grep -E 'lint-demand-scope\.sh.*MISSING_FILE' <<<"$output" >/dev/null
+}
