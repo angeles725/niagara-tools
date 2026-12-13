@@ -325,6 +325,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`, `n4_export_audit`,
 `n4_station_runtime`, `n4_read_tags`,
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`, `n4_neql_cost_probe`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1746,6 +1747,32 @@ says so), `implied_unclassified` (to a component outside the equips read) and `n
 points with no `equipRef` at all. The flavor is told from what the station returned (the type of the dictionary and the
 implied tags), not from a documented list of dictionary types; the `h4` classes were not compared on a station. Bulk tagging (S10) is `n4_set_tags` itself: up to 50 ords, `add` and
 `remove` together, one dry run and one token.
+
+
+Why a relation is missing: `n4_relation_explain(point, relation="equipRef"|"siteRef")` (#1313) answers, for one point, why it
+has no implied `hs:equipRef` or `hs:siteRef`, or where the one it has comes from. `n4_tag_coverage` lists the points that miss
+the relation; this gives the reason, read-only (no plan, no token, nothing journaled). It makes the reads `n4_read_tags
+relations=all` makes for the point (one load, `impliedTags`, `impliedRelations`), one load of the `TagDictionaryService`
+(status, `faultCause`, the installed dictionaries) and one load plus one `impliedTags` call per ancestor, nearest first, at
+most 16 (a `siteRef` explanation also reads each ancestor's `impliedRelations`). Reply: `status` `present` (`source` `direct`,
+`implied_from_device`, `implied_from_tagged_equip` or `implied_unclassified`, `endpoint_ord`, and `endpoint` when the equip is an
+ancestor), `absent` (`cause`, `stopped_at` the path of the component the search stopped at, `explanation`, and `checked`, the
+tests run in order each with its result) or `not_checked` (the client cannot call the session handler). The causes, in the
+order tested:
+
+| `cause` | meaning |
+|---|---|
+| `service_off_or_fault` | the TagDictionaryService is disabled, in fault (`faultCause` is quoted) or cannot be loaded: nothing is implied |
+| `dictionary_has_no_smart_relation` | no `hs` dictionary, so no device is implied equip (an `h4` dictionary has no equip rule, `HS4toN4.json`); for `siteRef` an `h4` dictionary alone does not stop the search, because an `h4` equip or space gives its children a `siteRef` |
+| `direct_relation_by_id` | the point holds a direct inbound relation of the id; a direct relation by id ends the implied search (`stopped_at` is its slot) |
+| `null_proxy_ext` | `equipRef` only: the point's `proxyExt` is `control:NullProxyExt`, so it is bound to no device. A `proxyExt` the load leaves out is read as the declared default of a control point (`BControlPoint`: `new BNullProxyExt()`) |
+| `no_ancestor_with_equip_tag` | no ancestor up to the station root has `hs:equip` (direct or implied); for `siteRef`, `hs:space` counts too |
+| `equip_without_site_ref` | `siteRef` only: the nearest equip or space ancestor holds no `siteRef`, direct or implied (`stopped_at` is that ancestor) |
+| `undetermined` | never a guess: an ancestor is an equip and the station still implies nothing, or the walk was cut at 16 levels; `explanation` says which |
+
+The tool does not add the missing tag or relation. Live check not done yet: that a 4.14.0.162 station answers
+`impliedRelations` for an ancestor as the fake does, and that `hs` implies the relations as the code reading says
+(`tags.csv:77`, `BEquipRelation.java:25-37`, `BHaystack4SiteRelation.java:25-68`); the order of the tests is the tool's, not the station's.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below

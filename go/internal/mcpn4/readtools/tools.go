@@ -120,6 +120,7 @@ func Register(s *jsonrpc.Server, t *Tools) {
 	s.Handlers["n4_job_leftovers"] = t.JobLeftovers
 	s.Handlers["n4_heap_sample"] = t.HeapSample
 	s.Handlers["n4_neql_cost_probe"] = t.NeqlCostProbe
+	s.Handlers["n4_relation_explain"] = t.RelationExplain
 }
 
 func toolError(format string, a ...any) error {
