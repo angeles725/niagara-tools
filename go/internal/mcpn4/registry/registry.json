@@ -2632,6 +2632,42 @@
     "openWorldHint": false
    },
    "needs_session": true
+  },
+  {
+   "name": "n4_backup_preview",
+   "description": "Preview what the next online backup of the station would contain, and say why a file you expect is not in it, read-only (#1300). An online backup leaves out files by name and by folder (histories, alarms, lock files, console output, auto-save copies, the web file cache, and any file whose name contains backup), and nobody sees the result until a restore. The BackupService's own spy page lists the files it would take after its exclude lists ('List Station Backup Files [N]', BBackupService.spy, 4.14.0.162). Reads: one load of Services (the four exclude slots of the BackupService, found by its type) and that service's spy page, read as a page and never by following a link that acts; no backup, no save, no action invoked. Reply: status ok (or not_checked with a reason when the station has no BackupService or the Services folder could not be loaded); exclude {files, directories, offline_files, offline_directories}, each {slot, value, patterns or list} as the station returned it, or value null with a note when it did not (excludeFiles defaults to *.hdb;*.adb;*.lock;*backup*;console.*;config.bog.b*;config_backup*, excludeDirectories to file:^^history, file:^^alarm, file:^^webFileCache; a name test is a whole-name glob where * matches any run of characters, and its case sensitivity was not read); listing {status, count (the N the page states), names (the first top, default 50), truncated, truncated_note, complete} or status not_checked with the reason (for example when the entry is a link, which is never followed; the exclude lists are still returned); expect and findings for each name or station-relative path in expect_files: status in_backup, or not_in_backup with a flag and the reason: in_excluded_directory (the path is under an excluded directory), history_or_alarm_database_name (a .hdb or .adb file outside the history folders), backup_in_name (the name contains backup and a pattern of excludeFiles matches), excluded_by_pattern (another pattern of excludeFiles), excluded_by_pattern_if_case_is_ignored (it matches only if the name filter ignores case), not_in_list (no exclude rule read explains it: the file may not exist or sit outside the station directory), listing_cut (status not_decided: the page text held only part of the names). Only a file you name is explained: no station read lists a folder, so a folder above a size and files nobody names are not checked. note says it is a preview of the BackupService's lists, not of what a given backup caller (provisioning, BACnet, the browser) does, and that module jars, the OS and the machine key are never in the file. The live shape of the page entry (a row or a link), its cost on a station with many files and the case sensitivity of the filter were not read on a station. Takes no backup and restores nothing. No plan, no token, nothing journaled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "top": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 50,
+      "description": "How many of the listed file names are returned (the count of the page is always given)"
+     },
+     "expect_files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "File names or station-relative paths (at most 100) to check against the listing and the exclude rules, e.g. px/Home.px or run-backup.json"
+     },
+     "timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "default": 60,
+      "description": "HTTP timeout per request in seconds"
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   },
+   "needs_session": true
   }
  ],
  "write_tools": [
