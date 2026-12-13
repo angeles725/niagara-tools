@@ -8,8 +8,8 @@ class BDefrostController {
   private final Deque<Integer> waitingQueue = new ArrayDeque<Integer>();
   private List<BEvaporatorUnit> units() {
     Object parent = getParent();
-    if (parent instanceof BColdRoom)
-      return ((BColdRoom)parent).getUnits();
+    if (parent instanceof BZoneRoom)
+      return ((BZoneRoom)parent).getUnits();
     return java.util.Collections.emptyList();
   }
 }

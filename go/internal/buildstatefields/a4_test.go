@@ -67,14 +67,14 @@ func TestMainSourceOfTruthWarn(t *testing.T) {
 	full := writeState("true", "false")
 	cases := []struct{ name, state, errs string }{
 		{"both declared: no WARN", full, ""},
-		{"unknown is an honest value", strings.Replace(full, "Cliente/Demo@main@abc1234", "unknown", 1), ""},
+		{"unknown is an honest value", strings.Replace(full, "<client-path>/Demo@main@abc1234", "unknown", 1), ""},
 		// Mutation: SOT1-warn -- dropping the field WARN lets an envelope lose its source_of_truth silently
-		{"no source_of_truth", strings.Replace(full, "source_of_truth: Cliente/Demo@main@abc1234\n", "", 1),
+		{"no source_of_truth", strings.Replace(full, "source_of_truth: <client-path>/Demo@main@abc1234\n", "", 1),
 			"sweep: WARN envelope (DemoPan) has no source_of_truth (required for every module: <path>@<branch>@<commit> or unknown)\n"},
 		{"an empty module_root", strings.Replace(full, "module_root: Demo/DemoPan", "module_root:   # TODO", 1),
 			"sweep: WARN envelope (DemoPan) has no module_root (required for every module: the module's absolute root)\n"},
 		{"the kit envelope is exempt", strings.Replace(strings.Replace(full, "module: DemoPan", "module: kit", 1),
-			"module_root: Demo/DemoPan\nsource_of_truth: Cliente/Demo@main@abc1234\n", "", 1), ""},
+			"module_root: Demo/DemoPan\nsource_of_truth: <client-path>/Demo@main@abc1234\n", "", 1), ""},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

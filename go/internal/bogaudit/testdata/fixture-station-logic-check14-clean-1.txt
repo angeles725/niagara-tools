@@ -1,10 +1,10 @@
 -- args --
 @DIR@/f1/station-logic-CHECK14-clean.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 0
-CHECK1  PASS  ColdRoomPan  components=2
+CHECK1  PASS  ModuleA  components=2
 CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
@@ -21,7 +21,7 @@ CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
    <p n='InLink' t='b:Link'><p n="sourceOrd" v="h:e5"/><p n="sourceSlotName" v="evapOut"/><p n="targetSlotName" v="in10"/></p>
   </p>
  </p>
- <p n='ColdRoom_5' h='cr5' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_5' h='cr5' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit2' h='e5' t='CRP:EvaporatorUnit'>
    <p n="evapOut" f="o" t="b:StatusBoolean" v="false"/>
   </p>

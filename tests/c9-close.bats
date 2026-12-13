@@ -7,7 +7,7 @@
 #     C9_CLOSE=1 bats tests/c9-close.bats
 # and require ALL green before tagging v0.20.0. Local-smoke criteria (SC1/SC2/SC3/SC16 — real client
 # trees / station consoles / bogs) additionally need their env var (C8_CLIENT_REPO, *_CONSOLE_DIR,
-# C8_PANCCADIA_BOG, C8_MX60_BOG); they SKIP without it, so the gate is honest about what it could not run.
+# C8_CLIENT_A_BOG, C8_CLIENT_B_BOG); they SKIP without it, so the gate is honest about what it could not run.
 #
 # CLOSE-STATE at authoring (C9 open on main after c0447c2 / v0.19.0): VERSION 0.19.0, no v0.20.0 tag, INDEX
 # pending grows as C9 retros land. So CLOSE-version / CLOSE-changelog / CLOSE-tag / CLOSE-index-pending are RED
@@ -128,15 +128,15 @@ _gen_state() {
 
 # ---- Real local smokes (env-guarded; SKIP is honest "could not run", never a silent pass) ----
 
-@test "SC-13 (client vendorVersion, schema-risk-cleared): CompPan-rt 2.2.0, ColdRoomPan-rt 2.1.0, DashboardPan-ux 2.2.0" {
+@test "SC-13 (client vendorVersion, schema-risk-cleared): CompPan-rt 2.2.0, ModuleA-rt 2.1.0, DashboardPanel-ux 2.2.0" {
   _close
   R="$C9_CLIENT_REPO"   # via client-root.bash; env override wins [ev: design.md D3c site 6]
   [ -d "$R" ] || skip "client repo not on this machine (set C9_CLIENT_REPO)"
   # the version lives in each GROUP's build.gradle.kts as defaultModuleVersion("X.Y.Z") (not in the module .kts)
   v() { grep -ohE 'defaultModuleVersion\("[0-9.]+"\)' "$1" 2>/dev/null | head -1 | grep -oE '[0-9.]+'; }
   [ "$(v "$R/Compresores/build.gradle.kts")" = "2.2.0" ]   # CompPan: 2.0.3 -> 2.1.0 (R1) -> 2.2.0 (R9)
-  [ "$(v "$R/Paccadia/build.gradle.kts")"    = "2.1.0" ]   # ColdRoomPan (R8)
-  [ "$(v "$R/Dashboard/build.gradle.kts")"   = "2.2.0" ]   # DashboardPan (R6)
+  [ "$(v "$R/Paccadia/build.gradle.kts")"    = "2.1.0" ]   # ModuleA (R8)
+  [ "$(v "$R/Dashboard/build.gradle.kts")"   = "2.2.0" ]   # DashboardPanel (R6)
 }
 
 # ---- Added 2026-09-06 (terrain item 3): D12 K22 guard, R13.5 CHANGELOG lint entries, harness-run record ----

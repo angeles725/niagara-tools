@@ -1,10 +1,10 @@
 -- args --
 @DIR@/f1/synthetic.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 1
-CHECK1  PASS  ColdRoomPan  components=3
+CHECK1  PASS  ModuleA  components=3
 CHECK11  FAIL  NrioNetwork/io/ro1  own-module h:44b84.resistanceOut -> writable with no explicit fallback (relay holds last state on stop/reload)
 CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
@@ -12,13 +12,13 @@ CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
-CHECK16  FAIL  ColdRoom_3/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ColdRoom_3'
+CHECK16  FAIL  ZoneRoom_3/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ZoneRoom_3'
 # bog-audit: parse time 0.006s
 -- stderr --
 -- f1/synthetic.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_3' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_3' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="differentialUp" t="b:double" v="-1.5"/>
   <p n="ghostSlot" t="b:double" v="0"/>
   <p n='DefrostController' h='44b84' t='CRP:DefrostController'>

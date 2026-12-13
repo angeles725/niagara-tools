@@ -3,7 +3,7 @@
 --bog
 @REPO@/tests/fixtures/bog/station-logic-CHECK18.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 1
 PASS  commissioning  config-sanity:MinimalPan-rt  CS1/CS2/CS3 clean
@@ -11,7 +11,7 @@ PASS  commissioning  status-parity:MinimalPan-rt  N:M config/status parity clean
 PASS  commissioning  recovery-path:MinimalPan-rt  protection-output recovery path clean
 PASS  commissioning  link-target-flags:MinimalPan-rt  LTF1/LTF2 clean (no wiring map)
 PASS  commissioning  wiring-map  run generate-wiring-map.sh <facade-src-dir> to scaffold docs/wiring-map.md before commissioning
-FAIL  commissioning  station-logic:tile-number  ColdRoom_1/EvaporatorUnit_1  link tile numbers 1, 3 disagree across HOA/state/freeze links (tile-number mismatch)
+FAIL  commissioning  station-logic:tile-number  ZoneRoom_1/EvaporatorUnit_1  link tile numbers 1, 3 disagree across HOA/state/freeze links (tile-number mismatch)
 MANUAL  commissioning  values-owed  no docs/values-owed.md — declare the values owed by the field (slot, owed by, unit, safe default, status) or state none (BUILD-LOOP §6.b)
 MANUAL  commissioning  hot-reload-console  after deploy: run triage-console.sh — confirm no own-module load failures before hand-off
 MANUAL  commissioning  plant-control  confirm the station actually controls the plant (runtime only — not statically verifiable)

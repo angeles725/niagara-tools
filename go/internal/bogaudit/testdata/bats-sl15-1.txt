@@ -1,10 +1,10 @@
 -- args --
 @DIR@/f1/c15sl.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 0
-CHECK1  PASS  ColdRoomPan  components=2
+CHECK1  PASS  ModuleA  components=2
 CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
 CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
@@ -16,7 +16,7 @@ CHECK15  WARN  Station/EvaporatorUnit_3  slot 'C1_temperature' (C-room 1) source
 -- stderr --
 -- f1/c15sl.bog (zip) --
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='Station' h='st' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='Station' h='st' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit_3' h='e3' t='CRP:EvaporatorUnit'>
    <p n='L1' t='b:Link'><p n="sourceOrd" v="h:e3"/><p n="sourceSlotName" v="C1_temperature"/><p n="targetSlotName" v="tempOut"/></p>
   </p>

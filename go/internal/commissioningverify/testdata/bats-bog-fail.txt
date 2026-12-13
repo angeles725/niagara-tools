@@ -3,7 +3,7 @@
 --bog
 @REPO@/tests/fixtures/bog/station-logic-CHECK13.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 1
 PASS  commissioning  config-sanity:MinimalPan-rt  CS1/CS2/CS3 clean

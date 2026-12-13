@@ -3,24 +3,24 @@
 --bog
 @DIR@/bog/config.bog
 --matrix
-@DIR@/bog/ColdRoomPan/docs/write-path-matrix.md
+@DIR@/bog/ModuleA/docs/write-path-matrix.md
 -- want --
 exit 0
-STALE  lint-write-path  @DIR@/bog/ColdRoomPan/docs/write-path-matrix.md:2  slot bogSetpoint: no source slot with that name
-STALE  lint-write-path  @DIR@/bog/ColdRoomPan/docs/write-path-matrix.md:3  slot ghost: no source slot with that name
-STALE  lint-write-path  @DIR@/bog/ColdRoomPan/docs/write-path-matrix.md:4  slot innerSlot: no source slot with that name
+STALE  lint-write-path  @DIR@/bog/ModuleA/docs/write-path-matrix.md:2  slot bogSetpoint: no source slot with that name
+STALE  lint-write-path  @DIR@/bog/ModuleA/docs/write-path-matrix.md:3  slot ghost: no source slot with that name
+STALE  lint-write-path  @DIR@/bog/ModuleA/docs/write-path-matrix.md:4  slot innerSlot: no source slot with that name
 -- stderr --
 -- .git/HEAD --
 x
--- bog/ColdRoomPan/ColdRoomPan-rt/src/B.java --
+-- bog/ModuleA/ModuleA-rt/src/B.java --
 package com.x;
 @NiagaraProperty(name="setpoint", flags=Flags.SUMMARY | Flags.OPERATOR)
 public class BThing extends BComponent {}
--- bog/ColdRoomPan/ColdRoomPan-ux/src/U.java --
+-- bog/ModuleA/ModuleA-ux/src/U.java --
 class U {}
--- bog/ColdRoomPan/ColdRoomPan-wb/src/W.java --
+-- bog/ModuleA/ModuleA-wb/src/W.java --
 @NiagaraProperty(name="wbKnob", flags=Flags.OPERATOR)
--- bog/ColdRoomPan/docs/write-path-matrix.md --
+-- bog/ModuleA/docs/write-path-matrix.md --
 | `setpoint` | a |
 | `bogSetpoint` | b |
 | `ghost` | c |
@@ -34,7 +34,7 @@ public class BThing extends BComponent {}
 <bajaObjectGraph version="4.0">
 <p t="b:Station" m="b=baja">
  <p n="Drivers" h="1" t="b:Folder">
-  <p n="Dash" h="10" t="DPCD:DashMain" m="DPCD=DashboardPan">
+  <p n="Dash" h="10" t="DPCD:DashMain" m="DPCD=ModuleB">
    <p n="cfg" v="1"/>
   </p>
   <p n="Panel" h="11" t="RP:Panel" m="RP=myRoomPanelMod">
@@ -44,7 +44,7 @@ public class BThing extends BComponent {}
   <p n="Other" h="13" t="o:Other" m='o=otherMod'>
    <p n="cfg" v="1"/>
   </p>
-  <p n="Room" h="20" t="CRP:Room" m='CRP=ColdRoomPan'>
+  <p n="Room" h="20" t="CRP:Room" m='CRP=ModuleA'>
    <p n="Link" t="b:Link">
     <p n="sourceOrd" v="h:10"/>
     <p n="sourceSlotName" v="out"/>

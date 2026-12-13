@@ -32,8 +32,8 @@ BIN="$(go_tool_bin "$GO_DIR" triage-console)" || exit 3
 
 # The defaults of --package, --tag and --module-prefix (the Go test reads them from these three lines).
 PKG="com.angeles"
-OWN_TAGS="coldRoomPan,dashboardPan,dashboardpan,compPan,chihuahua"
-MOD_PREFIX="ColdRoomPan,DashboardPan,CompPan,chihuahua"
+OWN_TAGS="moduleA,moduleB,moduleb,compPan,my-module"
+MOD_PREFIX="ModuleA,ModuleB,CompPan,my-module"
 
 TRIAGE_CONSOLE_DEFAULT_PACKAGE="$PKG" TRIAGE_CONSOLE_DEFAULT_TAGS="$OWN_TAGS" TRIAGE_CONSOLE_DEFAULT_MODULE_PREFIX="$MOD_PREFIX" \
   exec "$BIN" "$@"

@@ -10,12 +10,12 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// Output of nre.exe devkit:com.tridium.devkit.util.DependencyChecker UmbrellaDashboard on a 4.14 install (CRLF, a
+// Output of nre.exe devkit:com.tridium.devkit.util.DependencyChecker ModuleD on a 4.14 install (CRLF, a
 // localized boot log first), trimmed.
 const depsOut = "INFO [nre] Launching Niagara Runtime Environment\r\n" +
 	"INFORMACI\xd3N [15:41:18 23-nov-26 CST][nre] Booting\r\n" +
 	"INFORMACI\xd3N [15:42:43 23-nov-26 CST][sys] Niagara runtime booted (\"C:\\Niagara\")\r\n" +
-	"\r\nDependencies for UmbrellaDashboard: \r\n\r\n    baja\r\n    bql-rt\r\n    web-rt\r\n"
+	"\r\nDependencies for ModuleD: \r\n\r\n    baja\r\n    bql-rt\r\n    web-rt\r\n"
 
 // fakeHome is a Niagara home whose bin/<exe> is a stub that records its arguments and prints out, exiting code.
 func fakeHome(t *testing.T, exe, out string, code int) (home, argsFile string) {
@@ -45,12 +45,12 @@ func run(args ...string) (int, string, string) {
 func TestDepsPrintsOneModulePartPerLine(t *testing.T) {
 	for _, exe := range []string{"nre.exe", "nre"} {
 		home, argsFile := fakeHome(t, exe, depsOut, 0)
-		code, out, errs := run("deps", home, "UmbrellaDashboard")
+		code, out, errs := run("deps", home, "ModuleD")
 		if code != 0 || out != "baja\nbql-rt\nweb-rt\n" {
 			t.Fatalf("%s: exit %d, out %q, err %q", exe, code, out, errs)
 		}
 		got, _ := os.ReadFile(argsFile)
-		want := filepath.Join(home, "bin") + "\ndevkit:com.tridium.devkit.util.DependencyChecker\nUmbrellaDashboard\n"
+		want := filepath.Join(home, "bin") + "\ndevkit:com.tridium.devkit.util.DependencyChecker\nModuleD\n"
 		if string(got) != want {
 			t.Errorf("%s: nre ran as %q, want %q", exe, got, want)
 		}
@@ -68,7 +68,7 @@ func TestDepsOfAModuleTheInstallDoesNotHold(t *testing.T) {
 
 func TestRawPassesTheWholeOutputThrough(t *testing.T) {
 	home, _ := fakeHome(t, "nre.exe", depsOut, 0)
-	code, out, _ := run("deps", "--raw", home, "UmbrellaDashboard")
+	code, out, _ := run("deps", "--raw", home, "ModuleD")
 	if code != 0 || out != depsOut {
 		t.Errorf("exit %d, out %q", code, out)
 	}

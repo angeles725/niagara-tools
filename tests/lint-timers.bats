@@ -2,7 +2,7 @@
 # RED-FIRST pins for the timer-ticket conformance lint (campaign 6 PR8, from B787 · investigador1
 # conformance audit). A control class that owns a Clock.Ticket (or calls Clock.schedule /
 # schedulePeriodically) but has NO stopped() override that cancels the ticket leaks the timer on
-# station stop — the real defect on ColdRoomPan BEvaporatorUnit (4 delay tickets cancelled on
+# station stop — the real defect on ModuleA BEvaporatorUnit (4 delay tickets cancelled on
 # re-arm, never on stop); its siblings BDefrostController (stopped→cancelAll) and BCompressorControl
 # (stopped→cancel) are conformant.
 #
@@ -113,7 +113,7 @@ JAVA
 
 # ===========================================================================
 # CAMPAIGN 8 EXTENSION — lint-timers.sh gains three lifecycle checks, all from
-# [CERT-live] PANCCADIA/chihuahua production shapes. RED today: lint-timers.sh
+# [CERT-live] client A/my-module production shapes. RED today: lint-timers.sh
 # has only timer-ticket + discarded-ticket, so each FAIL pin sees the current
 # tool return exit 0 (it does not implement these checks) → fails for the right
 # reason (check absent). Each new test writes its fixture into its OWN dir so
@@ -237,7 +237,7 @@ JAVA
 # Creating and starting a JDK thread in a B* class is allowed (Tridium Lab 9 runs a dedicated
 # Thread and an ExecutorService in production shape). The real defect is MODIFYING a thread
 # (shutdown/shutdownNow/interrupt/setPriority/setDaemon, ExecutorUtil.shutdown) without the
-# MANAGE_EXECUTION permission group: chihuahua BChiDashboardService logged "failed to unschedule
+# MANAGE_EXECUTION permission group: my-module BChiDashboardService logged "failed to unschedule
 # controlTick: access denied (modifyThread)" at every stop (corpus B800 §800.3). FAIL = that call
 # with no station/all MANAGE_EXECUTION in the nearest module-permissions.xml; WARN otherwise.
 # Layout: $D/m-rt/module-permissions.xml + $D/m-rt/src/demo/<File>.java, lint run on $D/m-rt/src.
@@ -427,10 +427,10 @@ _jc_job() {  # _jc_job <dir> <run-body-lines...>
 }
 
 # ---- TC-C: changed-sched --------------------------------------------------
-# Real shape: ColdRoomPan BEvaporatorUnit.java — changed() (:849) → applyRunCmd()
+# Real shape: ModuleA BEvaporatorUnit.java — changed() (:849) → applyRunCmd()
 # (:876, one level deep) → Clock.schedule (:900/:913). Pre-fix applyRunCmd had NO
 # steady-state guard → the engine rejected the schedule during changed() before
-# steady state (NotRunningException ×6 in PANCCADIA logs). The fix adds
+# steady state (NotRunningException ×6 in client A logs). The fix adds
 # :885 `if (!Sys.atSteadyState()) return;`. Both fixtures cancel their tickets in
 # stopped() so timer-ticket PASSes — only changed-sched can carry the FAIL.
 @test "TC-C: Clock.schedule reachable from changed() via a private method with no steady-state guard FAILs" {
@@ -569,9 +569,9 @@ JAVA
   [[ "$output" == *"companion-flag"* ]] && [[ "$output" == *"startingUp"* ]]
 }
 
-@test "S21-smoke: real ColdRoomPan-rt (main-ff1b659) is companion-flag CLEAN -> lint-timers exit 0" {
+@test "S21-smoke: real ModuleA-rt (main-ff1b659) is companion-flag CLEAN -> lint-timers exit 0" {
   ROOT="$C9_CLIENT_ROOT"   # via client-root.bash; env override wins [ev: design.md D3c site 4]
-  RT="$ROOT/Paccadia/ColdRoomPan/ColdRoomPan-rt/src"
+  RT="$ROOT/$CLIENT_DIR_A/src"
   [ -d "$RT" ] || skip "client read tree not on this machine (set C9_CLIENT_ROOT)"
   run "$LINT" "$RT"
   [ "$status" -eq 0 ]
@@ -593,7 +593,7 @@ JAVA
 # A class that arms a timer ONLY in atSteadyState() but never overrides started()
 # silently fails to arm the timer on commissioning-time mounts (the component
 # receives started() but NOT atSteadyState() when dragged onto an already-running
-# station).  Live case: BDefrostController, PANCCADIA León.  [ev: corpus B729 §729.4]
+# station).  Live case: BDefrostController, client A León.  [ev: corpus B729 §729.4]
 #
 # Check label: atSteadyState-only-timer
 # Severity: WARN (exit 0 even when emitted — a BTimeTrigger subclass may rely on

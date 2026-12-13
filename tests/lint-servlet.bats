@@ -209,7 +209,7 @@ only() { rm -rf "$ONE"; mkdir -p "$ONE"; cp "$FX/$1" "$ONE/"; }
 }
 
 @test "LSV4b: an X-Requested-With named only in a Javadoc is no guard, so no csrf-xrw-only row (truth audit T8)" {
-  # The chihuahua BChiServlet.java:41 row anchored on a Javadoc line; the guard lives in another file.
+  # The my-module BChiServlet.java:41 row anchored on a Javadoc line; the guard lives in another file.
   rm -rf "$ONE"; mkdir -p "$ONE"
   printf '%s\n' '/**' ' * Security: /api/* requires X-Requested-With: XMLHttpRequest' ' */' \
     'public class Doc extends BWebServlet {' '  void x() { }' '}' > "$ONE/Doc.java"
@@ -237,7 +237,7 @@ only() { rm -rf "$ONE"; mkdir -p "$ONE"; cp "$FX/$1" "$ONE/"; }
 }
 
 @test "LSV2h: a catch that re-reads the parse input (enum ordinal-or-tag) is no catch-no-400 row; a constant return still WARNs" {
-  # Mutation: LSV2h -- dropping the re-read check WARNs the enum tag fallback again (PANCCADIA BDashboardServlet.java:623).
+  # Mutation: LSV2h -- dropping the re-read check WARNs the enum tag fallback again (client A BDashboardServlet.java:623).
   # [ev: issue #459 catch-no-400]
   rm -rf "$ONE"; mkdir -p "$ONE"
   printf '%s\n' 'public class S extends BWebServlet {' '  BValue e(BEnum e, String tag) {' \

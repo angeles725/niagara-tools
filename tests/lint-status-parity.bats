@@ -4,7 +4,7 @@
 # N>1) exceeds the count of status slots (*Status, *Active, *Start, *Since).
 # Default: WARN exit 0. With --strict: FAIL exit 1.
 #
-# Real commissioning gap (PANCCADIA): ColdRoomPan had 3 per-evap defrost config slots but 1 shared
+# Real commissioning gap (client A): ModuleA had 3 per-evap defrost config slots but 1 shared
 # defrostActive status — operators could not tell which evaporator was actively defrosting.
 #
 # RED today: lint-status-parity.sh does not exist -> every pin fails for the right reason (tool absent).

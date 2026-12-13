@@ -121,7 +121,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
 
 @test "NCW-seed: rt code seeding its own child from constants is clean; the same write from a parameter or in a servlet WARNs" {
   # Mutation: NCW-seed -- dropping the station-internal seed check WARNs child.set(p, BString.make(LABELS[n]), null) again.
-  # [ev: issue #459 null-context-write; chihuahua BChiDashboardService.java:274]
+  # [ev: issue #459 null-context-write; my-module BChiDashboardService.java:274]
   printf '%s\n' 'class B extends BComponent {' '  void started() {' '    for (int n = 0; n < 6; n++) {' \
     '      BComponent child = (BComponent) get("P" + n);' '      child.set(child.getProperty("label"), BString.make(LABELS[n]), null);' \
     '    }' '  }' '  void put(String v) {' '    BComponent child = (BComponent) get("a");' \

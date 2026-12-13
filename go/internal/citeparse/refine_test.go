@@ -28,7 +28,7 @@ func TestCardRefinesTemplatesAndUnverifiableKinds(t *testing.T) {
 		{"elided block", "[ev: corpus B…]", kindNote{Template, ""}},
 		{"an ellipsis inside a word is no placeholder", "[ev: niagara-research 928c3a3…0667896]", kindNote{Unparsed, "kind not covered"}},
 		{"engram observation", "[ev: engram obs 11479]", kindNote{Unverifiable, "memory-tool observation"}},
-		{"live observation", "[ev: live oBIX PANCCADIA JACE 2026-09-07]", kindNote{Unverifiable, "live observation"}},
+		{"live observation", "[ev: live oBIX client A JACE 2026-09-07]", kindNote{Unverifiable, "live observation"}},
 		{"CERT-live observation", "[ev: CERT-live local build 2026-10-22]", kindNote{Unverifiable, "live observation"}},
 		{"QA observation", "[ev: QA harness run]", kindNote{Unverifiable, "live observation"}},
 		{"commit word", "[ev: commit 35f84ca]", kindNote{Unverifiable, "VCS or tracker reference"}},

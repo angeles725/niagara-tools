@@ -11,7 +11,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// fakeStation behaves as the 4.14 station console did on a lab unit (research: the UMBRELLA_LAB probe of
+// fakeStation behaves as the 4.14 station console did on a lab unit (research: the LAB_STATION probe of
 // 2026-11-23): a boot line, the Station Started line, the niagara> prompt, a few verbs, and quit's shutdown lines.
 const fakeStation = `#!/usr/bin/env bash
 echo "boot $1"

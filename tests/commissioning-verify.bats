@@ -46,16 +46,16 @@ setup() {
   [[ "$output" != *"FAIL  commissioning"* ]]
 }
 
-@test "CV-bog-clean: station-logic-CHECK13-clean.bog + --module ColdRoomPan -> exit 0, no FAIL row" {
-  run "$CV" "$MINIMAL" --bog "$BOG_DIR/station-logic-CHECK13-clean.bog" --module ColdRoomPan
+@test "CV-bog-clean: station-logic-CHECK13-clean.bog + --module ModuleA -> exit 0, no FAIL row" {
+  run "$CV" "$MINIMAL" --bog "$BOG_DIR/station-logic-CHECK13-clean.bog" --module ModuleA
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL  commissioning"* ]]
   [[ "$output" == *"commissioning-verify:"* ]]
   [[ "$output" == *"CLEAN"* ]]
 }
 
-@test "CV-bog-fail: station-logic-CHECK13.bog (CHECK11+CHECK13 FAIL) + --module ColdRoomPan -> exit 1, FAIL row" {
-  run "$CV" "$MINIMAL" --bog "$BOG_DIR/station-logic-CHECK13.bog" --module ColdRoomPan
+@test "CV-bog-fail: station-logic-CHECK13.bog (CHECK11+CHECK13 FAIL) + --module ModuleA -> exit 1, FAIL row" {
+  run "$CV" "$MINIMAL" --bog "$BOG_DIR/station-logic-CHECK13.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"*"commissioning"* ]]
   [[ "$output" == *"ISSUES"* ]]

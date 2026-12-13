@@ -1,5 +1,5 @@
 declared difference (truth fix, issue #459 silent-protection): a trip was "on condition" when any if( stood within
-10 lines above it in the method, even an if whose statement had already ended: PANCCADIA CompressorControl.java:963
+10 lines above it in the method, even an if whose statement had already ended: client A CompressorControl.java:963
 (17c80d3) `target = Math.min(target, available);` is an unconditional capacity cap below a closed
 `if (c.minStagesOn > 0) { ... }` block (line 10 here). An if( now guards a trip only when the trip's line lies in
 that if statement (its condition, its then or else branch, braced or not). The facade pairing the issue names is

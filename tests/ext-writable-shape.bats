@@ -8,7 +8,7 @@
 #   -> WARN (child-leaf note). Plain double/bool/reltime OPERATOR slots are clean; a complex OPERATOR
 #   slot WITH an @NiagaraAction that sets it is clean; a SUMMARY-only complex slot is exempt.
 #
-# Real trigger: DashboardPan BRoomPanel.setpoint (BStatusNumeric, SUMMARY|OPERATOR, NO action) at
+# Real trigger: ModuleB BRoomPanel.setpoint (BStatusNumeric, SUMMARY|OPERATOR, NO action) at
 # a109249 — the exact 3421b34(double)->3166b8d(StatusNumeric) regression axis. [ev: corpus B825/B826]
 #
 # SURFACE: ext-writable-shape.sh [--strict] <java-src-dir>
@@ -150,21 +150,21 @@ JAVA
 }
 
 # --- EW10: EXACT contract at a109249 (C9_CLIENT_ROOT): the only complex OPERATOR slot without an action is BRoomPanel.setpoint ---
-@test "EW10: real trees exact — DashboardPan-rt exactly 1 WARN (BRoomPanel.setpoint), CompPan-rt 1 (faultReset — per-slot S22: no action writes it), ColdRoomPan-rt 0, DashboardPan-ux 0" {
+@test "EW10: real trees exact — ModuleB-rt exactly 1 WARN (BRoomPanel.setpoint), CompPan-rt 1 (faultReset — per-slot S22: no action writes it), ModuleA-rt 0, ModuleB-ux 0" {
   [ -d "$ROOT/Dashboard" ] && [ -d "$ROOT/Compresores" ] && [ -d "$ROOT/Paccadia" ] || skip "client read tree not on this machine (set C9_CLIENT_ROOT)"
-  run "$EW" "$ROOT/Dashboard/DashboardPan/DashboardPan-rt/src"
+  run "$EW" "$ROOT/$CLIENT_DIR_B_RT/src"
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep -c '^WARN')" -eq 1 ]
   [[ "$output" == *"BRoomPanel"* ]]
   [[ "$output" == *"setpoint"* ]]
   # S22 (C10): per-slot exemption. CompPan-rt is 1 — faultReset (BStatusBoolean SUMMARY|OPERATOR) has NO
   # @NiagaraAction that writes it (the class only has HIDDEN tick/powerOnExpired + ackAlarm, none writing
-  # faultReset). ColdRoomPan-rt/DashboardPan-ux stay 0.
+  # faultReset). ModuleA-rt/ModuleB-ux stay 0.
   run "$EW" "$ROOT/Compresores/CompPan/CompPan-rt/src"
   [ "$status" -eq 0 ]
   [ "$(printf '%s\n' "$output" | grep -c '^WARN')" -eq 1 ]
   [[ "$output" == *"faultReset"* ]]
-  for r in Paccadia/ColdRoomPan/ColdRoomPan-rt Dashboard/DashboardPan/DashboardPan-ux; do
+  for r in $CLIENT_DIR_A $CLIENT_DIR_B_UX; do
     run "$EW" "$ROOT/$r/src"
     [ "$status" -eq 0 ]
     [ "$(printf '%s\n' "$output" | grep -c '^WARN')" -eq 0 ]

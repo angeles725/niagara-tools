@@ -27,7 +27,7 @@ func TestUsageAndNameErrors(t *testing.T) {
 		{"type is checked before the name", []string{"1bad", "OUT", "--type", "zzz"},
 			"scaffold-module: unknown --type: zzz (must be logic, dashboard, driver, library or service)\n" + usageWant},
 		{"digit first", []string{"1bad", "OUT"}, "scaffold-module: ModuleName must start with an uppercase letter: 1bad\n"},
-		{"lowercase first", []string{"coldRoom", "OUT"}, "scaffold-module: ModuleName must start with an uppercase letter: coldRoom\n"},
+		{"lowercase first", []string{"zoneRoom", "OUT"}, "scaffold-module: ModuleName must start with an uppercase letter: zoneRoom\n"},
 		{"empty name", []string{"", "OUT"}, "scaffold-module: ModuleName must start with an uppercase letter: \n"},
 		{"non-ASCII first", []string{"Éclair", "OUT"}, "scaffold-module: ModuleName must start with an uppercase letter: Éclair\n"},
 		{"dash", []string{"Cold-Room", "OUT"}, "scaffold-module: ModuleName must contain only alphanumeric characters: Cold-Room\n"},

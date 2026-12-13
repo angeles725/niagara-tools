@@ -3,7 +3,7 @@
 # against the deployed module source. Row `<CHECK_ID>  PASS|FAIL|WARN  <path>  <detail>`; exit 0 clean /
 # 1 any FAIL / 3 usage, not a file, a malformed bog or prefix not found (Go port: go/internal/bogaudit).
 #
-# Grammar (aligned to the REAL PANCCADIA/MX60 bogs): a COMPONENT is `<p n='Name' h='handle' t='PFX:Type'>`
+# Grammar (aligned to the REAL client A/client B bogs): a COMPONENT is `<p n='Name' h='handle' t='PFX:Type'>`
 # (single-quoted, carries a handle, optional m='pfx=module' on first use of a prefix); a VALUE property is
 # `<p n="slot" t="b:type" v="..."/>` (double-quoted); an ACTION is `<a n="name" f="flags"/>` present only
 # when flags differ from the class default; a LINK is `<p n='Link' t='b:Link'>` nesting
@@ -29,7 +29,7 @@ setup() {
   cat > "$T/synthetic.xml" <<'XML'
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_3' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_3' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="differentialUp" t="b:double" v="-1.5"/>
   <p n="ghostSlot" t="b:double" v="0"/>
   <p n='DefrostController' h='44b84' t='CRP:DefrostController'>
@@ -72,7 +72,7 @@ XML
   cat > "$T/clean.xml" <<'XML'
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_3' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_3' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="differentialUp" t="b:double" v="1.5"/>
   <p n='DefrostController' h='44b84' t='CRP:DefrostController'>
    <p n="interval" t="b:RelTime" v="1800000"/>
@@ -86,66 +86,66 @@ XML
   ( cd "$T" && cp clean.xml file.xml && zip -q clean.bog file.xml && rm -f file.xml )
   # --- source-dir: declares differentialUp (MIN 0), interval, intervalExpired hidden, evapOut/resistanceOut;
   #     NOT ghostSlot, NOT ghostTarget ---
-  mkdir -p "$T/src/com/angeles/ColdRoomPan"
-  cat > "$T/src/com/angeles/ColdRoomPan/BColdRoom.java" <<'JAVA'
-package com.angeles.ColdRoomPan;
+  mkdir -p "$T/src/com/angeles/ModuleA"
+  cat > "$T/src/com/angeles/ModuleA/BZoneRoom.java" <<'JAVA'
+package com.angeles.ModuleA;
 @NiagaraProperty(name="differentialUp", type="double", defaultValue="1.5",
   facets=@Facet("BFacets.make(BFacets.MIN, BDouble.make(0d))"))
-public class BColdRoom {}
+public class BZoneRoom {}
 JAVA
-  cat > "$T/src/com/angeles/ColdRoomPan/BDefrostController.java" <<'JAVA'
-package com.angeles.ColdRoomPan;
+  cat > "$T/src/com/angeles/ModuleA/BDefrostController.java" <<'JAVA'
+package com.angeles.ModuleA;
 @NiagaraProperty(name="interval", type="BRelTime", defaultValue="BRelTime.make(1800000)")
 @NiagaraProperty(name="resistanceOut", type="BStatusBoolean", defaultValue="new BStatusBoolean()")
 @NiagaraAction(name="intervalExpired", flags=Flags.HIDDEN)
 public class BDefrostController {}
 JAVA
-  cat > "$T/src/com/angeles/ColdRoomPan/BEvaporatorUnit.java" <<'JAVA'
-package com.angeles.ColdRoomPan;
+  cat > "$T/src/com/angeles/ModuleA/BEvaporatorUnit.java" <<'JAVA'
+package com.angeles.ModuleA;
 @NiagaraProperty(name="evapOut", type="BStatusBoolean", defaultValue="new BStatusBoolean()")
 @NiagaraProperty(name="hasDefrost", type="boolean", defaultValue="false")
 public class BEvaporatorUnit {}
 JAVA
-  # real bogs (local-only smokes): C8_PANCCADIA_BOG overrides; else the extracted copy in the shard scratchpad
+  # real bogs (local-only smokes): C8_CLIENT_A_BOG overrides; else the extracted copy in the shard scratchpad
   # The default below points at a session-scratch copy that may no longer exist (the real-bog smokes then
   # skip); set the override env var read below to an archived fixture instead.
   BOGX="/tmp/claude-1000/-home-cristian-niagara-research/dd08d593-6527-4dc7-885c-938ea923b73f/scratchpad/bogx"
 }
 
 @test "BA1: CHECK5 — a bog property with no matching source slot (ghostSlot) FAILs, exit 1" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK5"* ]] && [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"ghostSlot"* ]]
 }
 
 @test "BA2: CHECK3 — differentialUp=-1.5 below the source MIN 0 WARNs out-of-facet" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [[ "$output" == *"CHECK3"* ]] && [[ "$output" == *"WARN"* ]] && [[ "$output" == *"differentialUp"* ]]
 }
 
 @test "BA3: CHECK7 — a link targetSlotName absent from source (ghostTarget) FAILs link-dangling" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK7"* ]] && [[ "$output" == *"FAIL"* ]]
 }
 
 @test "BA4: CHECK2 — un-hidden intervalExpired (f='o') WARNs; --strict makes it FAIL" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [[ "$output" == *"CHECK2"* ]]
   [[ "$output" == *"WARN"* ]]
   [[ "$output" == *"intervalExpired"* ]]
-  run "$BA" --strict "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" --strict "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK2"* ]] && [[ "$output" == *"FAIL"* ]]
 }
 
 @test "BA5: a clean bog -> exit 0 (no FAIL)" {
-  run "$BA" "$T/clean.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/clean.bog" --module ModuleA --source-dir "$T/src"
   [ "$status" -eq 0 ]
 }
 
 @test "BA6: without --source-dir, CHECK2/3/4/5/6/7 SKIP; CHECK1/8/9/10/11/12 still run" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan
+  run "$BA" "$T/synthetic.bog" --module ModuleA
   [[ "$output" == *"SKIP"* ]]
   [[ "$output" == *"CHECK5"* ]]
   [[ "$output" == *"CHECK1"* ]]
@@ -154,14 +154,14 @@ JAVA
 @test "BA7: python3 absent from PATH -> the audit still runs (Go port; exit 1 + the CHECK11 row on synthetic.bog)" {
   # The python engine is gone (go/internal/bogaudit). Built once with the full PATH, the wrapper then needs only
   # bash + the go_tool_bin staleness check. Mutation: BA7 -- reintroducing a `command -v python3` guard -> exit 3.
-  run "$BA" "$T/clean.bog" --module ColdRoomPan
+  run "$BA" "$T/clean.bog" --module ModuleA
   [ "$status" -eq 0 ]
   NOPY="$T/nopy"; mkdir -p "$NOPY"
   for t in bash sh env find readlink dirname; do
     p="$(command -v "$t" 2>/dev/null)"; [ -n "$p" ] && ln -sf "$p" "$NOPY/"
   done
   [ -z "$(PATH="$NOPY" command -v python3)" ]
-  PATH="$NOPY" run bash "$BA" "$T/synthetic.bog" --module ColdRoomPan
+  PATH="$NOPY" run bash "$BA" "$T/synthetic.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK11  FAIL  NrioNetwork/io/ro1"* ]]
 }
@@ -169,23 +169,23 @@ JAVA
 @test "BA7b: a .bog that is not a zip is refused by name (exit 3), never read as an empty station" {
   # Mutation: BA7b -- dropping the zip-magic check in readBog -> a positioned XML error instead of the named refusal.
   printf '\000\001binary\377' > "$T/binary.bog"
-  run "$BA" "$T/binary.bog" --module ColdRoomPan
+  run "$BA" "$T/binary.bog" --module ModuleA
   [ "$status" -eq 3 ]
   [ "$output" = "bog-audit: cannot extract file.xml from $T/binary.bog" ]
   ( cd "$T" && printf 'x\n' > other.xml && zip -q nofile.bog other.xml )
-  run "$BA" "$T/nofile.bog" --module ColdRoomPan
+  run "$BA" "$T/nofile.bog" --module ModuleA
   [ "$status" -eq 3 ]
   [ "$output" = "bog-audit: cannot extract file.xml from $T/nofile.bog" ]
 }
 
 @test "BA7c: a zipped bog and its bare file.xml give the same rows; a malformed file.xml is a positioned error (exit 3)" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan
+  run "$BA" "$T/synthetic.bog" --module ModuleA
   local zipped="${output%$'\n'# bog-audit: parse time*}"
-  run "$BA" "$T/synthetic.xml" --module ColdRoomPan
+  run "$BA" "$T/synthetic.xml" --module ModuleA
   [ "${output%$'\n'# bog-audit: parse time*}" = "$zipped" ]
   printf '<bajaObjectGraph>\n <p n="a" h="1" t="x:Y">\n</bajaObjectGraph>\n' > "$T/file.xml"
   ( cd "$T" && zip -q bad.bog file.xml && rm -f file.xml )
-  run "$BA" "$T/bad.bog" --module ColdRoomPan
+  run "$BA" "$T/bad.bog" --module ModuleA
   [ "$status" -eq 3 ]
   [[ "$output" == "bog-audit: $T/bad.bog:3:1: element <p> opened at 2:2 closed by </bajaObjectGraph>" ]]
 }
@@ -202,13 +202,13 @@ JAVA
 # NO fallback) FAILs; r2 (same, WITH a fallback) does not. NAMED MUTATION: stop resolving the writable's
 # fallback slot -> r2 also FAILs (the check no longer distinguishes).
 @test "BA9: CHECK11 — an own output linked to a BooleanWritable with NO fallback FAILs proxy-link-safety" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan
+  run "$BA" "$T/synthetic.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK11"* ]] && [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"ro1"* ]]
 }
 
 @test "BA10: CHECK11 — a writable WITH an explicit fallback does NOT FAIL (ro2 is clean)" {
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan
+  run "$BA" "$T/synthetic.bog" --module ModuleA
   [[ "$output" == *"CHECK11"* ]]            # the check ran (ro1 above) ...
   [[ "$output" != *"CHECK11  FAIL  ro2"* ]] # ... but ro2, which has a fallback, is not a CHECK11 FAIL
 }
@@ -219,14 +219,14 @@ JAVA
 # case is found. Here in10 is a link target AND (marked in the source) a servlet-written slot.
 @test "BA11: CHECK12 — a servlet-written slot that is also a link target WARNs (advisory)" {
   # source-dir gives the servlet-writes annotation; synthetic.bog has in10 as a link target.
-  mkdir -p "$T/src/com/angeles/ColdRoomPan"
-  cat > "$T/src/com/angeles/ColdRoomPan/DashboardServlet.java" <<'JAVA'
-package com.angeles.ColdRoomPan;
+  mkdir -p "$T/src/com/angeles/ModuleA"
+  cat > "$T/src/com/angeles/ModuleA/DashboardServlet.java" <<'JAVA'
+package com.angeles.ModuleA;
 public class DashboardServlet {
   void write(WebOp op) { resolve(op).set("in10", op.getRequest().getParameter("v")); } // dashboard writes in10
 }
 JAVA
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/src"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/src"
   [[ "$output" == *"CHECK12"* ]] && [[ "$output" == *"WARN"* ]] && [[ "$output" == *"in10"* ]]
 }
 
@@ -234,25 +234,25 @@ JAVA
 # to_bog <path>: echo a .bog zip path, wrapping an extracted file.xml when needed.
 to_bog() { case "$1" in *.xml) ( cd "$(dirname "$1")" && cp "$(basename "$1")" "$T/file.xml" ) && ( cd "$T" && zip -q real.bog file.xml && rm -f file.xml ); echo "$T/real.bog" ;; *) echo "$1" ;; esac; }
 
-@test "BA-smoke-check11: PANCCADIA -> exactly 17 CHECK11 FAIL (own-linked writables with no explicit fallback), 0 CHECK9/10 (bog-alone)" {
-  RB="${C8_PANCCADIA_BOG:-$BOGX/panccadia/file.xml}"
-  [ -f "$RB" ] || skip "PANCCADIA bog not on this machine (set C8_PANCCADIA_BOG)"
+@test "BA-smoke-check11: client A -> exactly 17 CHECK11 FAIL (own-linked writables with no explicit fallback), 0 CHECK9/10 (bog-alone)" {
+  RB="${C8_CLIENT_A_BOG:-$BOGX/client-a/file.xml}"
+  [ -f "$RB" ] || skip "client A bog not on this machine (set C8_CLIENT_A_BOG)"
   BF="$(to_bog "$RB")"
   # CHECK11 is bog-alone (no --source-dir). Count fixed by the corrected parser: 22 own-linked targets,
   # 5 with an explicit non-null fallback, 17 without -> 17 FAIL. The class-default fallback is NULL and
   # does NOT count as safe (the relay holds last state on a null command); writeOnUp is a separate path.
-  run "$BA" "$BF" --module ColdRoomPan --module CompPan --module DashboardPan
+  run "$BA" "$BF" --module ModuleA --module CompPan --module DashboardPanel
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK11  FAIL')" -eq 17 ]
   [[ "$output" != *"CHECK9  FAIL"* ]] && [[ "$output" != *"CHECK10  FAIL"* ]]
 }
 
-@test "BA-smoke-check2: PANCCADIA + real source -> exactly one CHECK2 WARN, 0 CHECK5/7 (SKIP without a real source-dir)" {
-  RB="${C8_PANCCADIA_BOG:-$BOGX/panccadia/file.xml}"
-  SRC="${C8_PANCCADIA_SRC:-}"
-  [ -f "$RB" ] || skip "PANCCADIA bog not on this machine"
-  [ -n "$SRC" ] && [ -d "$SRC" ] || skip "no real PANCCADIA source-dir (set C8_PANCCADIA_SRC; synthetic src would false-flag CHECK5)"
+@test "BA-smoke-check2: client A + real source -> exactly one CHECK2 WARN, 0 CHECK5/7 (SKIP without a real source-dir)" {
+  RB="${C8_CLIENT_A_BOG:-$BOGX/client-a/file.xml}"
+  SRC="${C8_CLIENT_A_SRC:-}"
+  [ -f "$RB" ] || skip "client A bog not on this machine"
+  [ -n "$SRC" ] && [ -d "$SRC" ] || skip "no real client A source-dir (set C8_CLIENT_A_SRC; synthetic src would false-flag CHECK5)"
   BF="$(to_bog "$RB")"
-  run "$BA" "$BF" --module ColdRoomPan --module CompPan --module DashboardPan --source-dir "$SRC"
+  run "$BA" "$BF" --module ModuleA --module CompPan --module DashboardPanel --source-dir "$SRC"
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK2  WARN')" -eq 1 ]
   [[ "$output" != *"CHECK5  FAIL"* ]] && [[ "$output" != *"CHECK7  FAIL"* ]]
 }
@@ -312,7 +312,7 @@ XML
   # Truth fix (go/internal/bogaudit/testdata/truth-source-missing-dir.txt): os.walk yielded nothing for a missing
   # directory and every bog slot became a CHECK5 ghost FAIL. Mutation: BA13 -- dropping the os.Stat check in
   # scanSources -> exit 1 with CHECK5 FAIL rows.
-  run "$BA" "$T/synthetic.bog" --module ColdRoomPan --source-dir "$T/no-such-dir"
+  run "$BA" "$T/synthetic.bog" --module ModuleA --source-dir "$T/no-such-dir"
   [ "$status" -eq 3 ]
   [ "$output" = "bog-audit: --source-dir is not a directory: $T/no-such-dir" ]
 }
@@ -322,43 +322,43 @@ XML
   # first space or dot after the first name, so a TRANSIENT after "|" was never seen. Mutation: BA14 -- the old
   # flagsArg pattern -> no CHECK4 row for live2/live4.
   local S="$T/ba14/src"; mkdir -p "$S"
-  cat > "$S/BColdRoom.java" <<'JAVA'
+  cat > "$S/BZoneRoom.java" <<'JAVA'
 @NiagaraProperty(name="live2", type="boolean", defaultValue="false", flags = Flags.SUMMARY | Flags.TRANSIENT)
 @NiagaraProperty(name="live4", type="boolean", defaultValue="false", flags=Flags.SUMMARY|Flags.TRANSIENT)
-public class BColdRoom extends BComponent {}
+public class BZoneRoom extends BComponent {}
 JAVA
   _mkbog ba14 <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="live2" t="b:boolean" v="true"/>
   <p n="live4" t="b:boolean" v="true"/>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/ba14.bog" --module ColdRoomPan --source-dir "$S"
+  run "$BA" "$T/ba14.bog" --module ModuleA --source-dir "$S"
   [ "$status" -eq 0 ]
-  [ "$(grep -c '^CHECK4  WARN  ColdRoom_1/live[24]  TRANSIENT slot has persisted value in bog$' <<< "$output")" -eq 2 ]
+  [ "$(grep -c '^CHECK4  WARN  ZoneRoom_1/live[24]  TRANSIENT slot has persisted value in bog$' <<< "$output")" -eq 2 ]
 }
 
 @test "BA15: an annotation or a .set( inside a comment declares nothing (no CHECK6 / CHECK12 row from it)" {
   # Truth fix (go/internal/bogaudit/testdata/truth-comments.txt): the python scanner read raw lines. Mutation:
   # BA15 -- reading the raw lines instead of javasrc.Strip's -> CHECK6 'commented' and CHECK12 'real' rows.
   local S="$T/ba15/src"; mkdir -p "$S"
-  cat > "$S/BColdRoom.java" <<'JAVA'
+  cat > "$S/BZoneRoom.java" <<'JAVA'
 @NiagaraProperty(name="real", type="int", defaultValue="0")
 // @NiagaraProperty(name="commented", type="int", defaultValue="0")
-public class BColdRoom extends BComponent { void w(C c) { /* c.set("real", 1); */ } }
+public class BZoneRoom extends BComponent { void w(C c) { /* c.set("real", 1); */ } }
 JAVA
   _mkbog ba15 <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='L' t='b:Link'><p n="sourceOrd" v="h:c1"/><p n="sourceSlotName" v="x"/><p n="targetSlotName" v="real"/></p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/ba15.bog" --module ColdRoomPan --source-dir "$S"
+  run "$BA" "$T/ba15.bog" --module ModuleA --source-dir "$S"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"CHECK6  WARN  ColdRoom_1/real "* ]]
+  [[ "$output" == *"CHECK6  WARN  ZoneRoom_1/real "* ]]
   [[ "$output" != *"commented"* ]] && [[ "$output" != *"CHECK12"* ]]
 }
 
@@ -368,14 +368,14 @@ XML
   # Mutation: BA16 -- matching only "b:Link" in isLinkType -> exit 0, no CHECK11 row.
   _mkbog ba16 <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='EvaporatorUnit_1' h='u1' m='CRP=ColdRoomPan' t='CRP:EvaporatorUnit'><p n="fanOut" v="false"/></p>
+ <p n='EvaporatorUnit_1' h='u1' m='CRP=ModuleA' t='CRP:EvaporatorUnit'><p n="fanOut" v="false"/></p>
  <p n='ro1' h='r1' m='c=control' t='c:BooleanWritable'>
   <p n='Link' t='b:ConversionLink'><p n="sourceOrd" t="b:Ord" v="h:u1"/><p n="sourceSlotName" v="fanOut"/><p n="targetSlotName" v="in10"/>
    <p n="converter" m="conv=converters" t="conv:EnumToStatusBoolean"/></p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/ba16.bog" --module ColdRoomPan
+  run "$BA" "$T/ba16.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK11  FAIL  ro1  own-module h:u1.fanOut -> writable with no explicit fallback"* ]]
 }
@@ -386,7 +386,7 @@ XML
   # DefrostController as no sibling (CHECK16). Mutation: BA17 -- registering only non-empty components -> exit 1.
   _mkbog ba17 <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit_1' h='u1' t='CRP:EvaporatorUnit'><p n="hasDefrost" v="true"/></p>
   <p n='DefrostController' h='d1' t='CRP:DefrostController'/>
   <p n='Clock' h='k1' t='CRP:RoomClock'/>
@@ -396,9 +396,9 @@ XML
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/ba17.bog" --module ColdRoomPan
+  run "$BA" "$T/ba17.bog" --module ModuleA
   [ "$status" -eq 0 ]
-  [[ "$output" == *"CHECK1  PASS  ColdRoomPan  components=4"* ]]
+  [[ "$output" == *"CHECK1  PASS  ModuleA  components=4"* ]]
 }
 
 @test "BA18: a composite property (a StatusNumeric setpoint with a nested value) is a slot in the bog (no CHECK6 row)" {
@@ -407,15 +407,15 @@ XML
   # undeclared one was never a CHECK5 ghost. Mutation: BA18 -- dropping the composite slot in builder.start -> a
   # CHECK6 row for setpoint.
   local S="$T/ba18/src"; mkdir -p "$S"
-  printf '@NiagaraProperty(name="setpoint", type="BStatusNumeric", defaultValue="new BStatusNumeric()")\npublic class BColdRoom extends BComponent {}\n' > "$S/BColdRoom.java"
+  printf '@NiagaraProperty(name="setpoint", type="BStatusNumeric", defaultValue="new BStatusNumeric()")\npublic class BZoneRoom extends BComponent {}\n' > "$S/BZoneRoom.java"
   _mkbog ba18 <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='setpoint' t='b:StatusNumeric'><p n="value" v="-18.0"/></p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/ba18.bog" --module ColdRoomPan --source-dir "$S"
+  run "$BA" "$T/ba18.bog" --module ModuleA --source-dir "$S"
   [ "$status" -eq 0 ]
   [[ "$output" != *"CHECK6"* ]] && [[ "$output" != *"CHECK5"* ]]
 }
@@ -443,7 +443,7 @@ _mkbog() { cat > "$T/$1.xml"; ( cd "$T" && cp "$1.xml" file.xml && zip -q "$1.bo
    <p n='L2' t='b:Link'><p n="sourceOrd" v="h:s2"/><p n="sourceSlotName" v="out"/><p n="targetSlotName" v="in10"/></p>
   </p>
  </p>
- <p n='SrcA' h='s1' m='CRP=ColdRoomPan' t='CRP:EvaporatorUnit'>
+ <p n='SrcA' h='s1' m='CRP=ModuleA' t='CRP:EvaporatorUnit'>
   <p n="evapOut" t="b:StatusBoolean" v="false"/>
  </p>
  <p n='SrcB' h='s2' t='CRP:EvaporatorUnit'>
@@ -451,7 +451,7 @@ _mkbog() { cat > "$T/$1.xml"; ( cd "$T" && cp "$1.xml" file.xml && zip -q "$1.bo
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c13sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c13sl.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK13"* ]] && [[ "$output" == *"FAIL"* ]]
 }
@@ -459,42 +459,42 @@ XML
 @test "SL14: CHECK14 — an OPERATOR output slot with no outgoing relay link WARNs (own-output-unlinked)" {
   _mkbog c14sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_5' h='cr5' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_5' h='cr5' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit2' h='e5' t='CRP:EvaporatorUnit'>
    <p n="evapOut" f="o" t="b:StatusBoolean" v="false"/>
   </p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c14sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c14sl.bog" --module ModuleA
   [[ "$output" == *"CHECK14"* ]] && [[ "$output" == *"WARN"* ]] && [[ "$output" == *"evapOut"* ]]
 }
 
 @test "SL15: CHECK15 — C-room-labeled slot sourced from a different unit index WARNs (sensor-crossed-by-name)" {
   _mkbog c15sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='Station' h='st' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='Station' h='st' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit_3' h='e3' t='CRP:EvaporatorUnit'>
    <p n='L1' t='b:Link'><p n="sourceOrd" v="h:e3"/><p n="sourceSlotName" v="C1_temperature"/><p n="targetSlotName" v="tempOut"/></p>
   </p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c15sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c15sl.bog" --module ModuleA
   [[ "$output" == *"CHECK15"* ]] && [[ "$output" == *"WARN"* ]]
 }
 
 @test "SL16: CHECK16 — hasDefrost=true with no DefrostController sibling FAILs (forward)" {
   _mkbog c16sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_2' h='cr2' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_2' h='cr2' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='Evap' h='ev2' t='CRP:EvaporatorUnit'>
    <p n="hasDefrost" t="b:boolean" v="true"/>
   </p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c16sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c16sl.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK16"* ]] && [[ "$output" == *"FAIL"* ]]
 }
@@ -504,7 +504,7 @@ XML
   # RED-proven on mktemp copy of pre-fix script: produced no CHECK16 output.
   _mkbog c16rsl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='cr1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='cr1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='DefrostController' h='dc1' t='CRP:DefrostController'>
    <p n="interval" t="b:RelTime" v="1800000"/>
   </p>
@@ -514,20 +514,20 @@ XML
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c16rsl.bog" --module ColdRoomPan
+  run "$BA" "$T/c16rsl.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK16"* ]] && [[ "$output" == *"FAIL"* ]]
 }
 
-@test "SL17: CHECK17 — ColdRoom_1 whose link names address evap3* (index mismatch) FAILs" {
+@test "SL17: CHECK17 — ZoneRoom_1 whose link names address evap3* (index mismatch) FAILs" {
   _mkbog c17sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='cr1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='cr1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='hoaLink' t='b:Link'><p n="sourceOrd" v="h:cr1"/><p n="sourceSlotName" v="hoa"/><p n="targetSlotName" v="evap3Hoa"/></p>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c17sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c17sl.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK17"* ]] && [[ "$output" == *"FAIL"* ]]
 }
@@ -535,7 +535,7 @@ XML
 @test "SL18: CHECK18 — an evap unit whose HOA tile (evap3) != freeze tile (evap1) FAILs (tile-number)" {
   _mkbog c18sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='ColdRoom_1' h='cr1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_1' h='cr1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n='EvaporatorUnit_1' h='eu1' t='CRP:EvaporatorUnit'>
    <p n='hoaL'    t='b:Link'><p n="sourceOrd" v="h:cr1"/><p n="sourceSlotName" v="hoa"/><p n="targetSlotName" v="evap3Hoa"/></p>
    <p n='freezeL' t='b:Link'><p n="sourceOrd" v="h:cr1"/><p n="sourceSlotName" v="frz"/><p n="targetSlotName" v="evap1Freeze"/></p>
@@ -543,7 +543,7 @@ XML
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c18sl.bog" --module ColdRoomPan
+  run "$BA" "$T/c18sl.bog" --module ModuleA
   [ "$status" -eq 1 ]
   [[ "$output" == *"CHECK18"* ]] && [[ "$output" == *"FAIL"* ]]
 }
@@ -551,15 +551,15 @@ XML
 @test "SL19: CHECK19 — control component writing to a setpoint slot WARNs (reverse link-direction)" {
   _mkbog c19sl <<'XML'
 <?xml version='1.0'?><bajaObjectGraph version='4.0'>
- <p n='DashPanel_1' h='dp1' m='DPan=DashboardPan' t='DPan:DashUnit'>
+ <p n='DashPanel_1' h='dp1' m='DPan=DashboardPanel' t='DPan:DashUnit'>
   <p n='SpLink' t='b:Link'><p n="sourceOrd" v="h:crp1"/><p n="sourceSlotName" v="temperatureOut"/><p n="targetSlotName" v="temperatureSetpoint"/></p>
  </p>
- <p n='Ctrl_1' h='crp1' m='CRP=ColdRoomPan' t='CRP:EvaporatorUnit'>
+ <p n='Ctrl_1' h='crp1' m='CRP=ModuleA' t='CRP:EvaporatorUnit'>
   <p n="temperatureOut" f="o" t="b:StatusNumeric" v="0"/>
  </p>
 </bajaObjectGraph>
 XML
-  run "$BA" "$T/c19sl.bog" --module ColdRoomPan --module DashboardPan
+  run "$BA" "$T/c19sl.bog" --module ModuleA --module DashboardPanel
   [[ "$output" == *"CHECK19"* ]] && [[ "$output" == *"WARN"* ]]
 }
 
@@ -621,21 +621,21 @@ XML
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK20.*FAIL')" -eq 0 ]
 }
 
-@test "SL-smoke-panccadia: EXACT per-check counts + subjects — a presence-only pass cannot recur (SKIP if absent)" {
+@test "SL-smoke-client-a: EXACT per-check counts + subjects — a presence-only pass cannot recur (SKIP if absent)" {
   # Tightened after a presence-only pin let four rule defects through (CHECK14 47 vs 1 — config INPUTS
   # treated as outputs; CHECK19 16 vs 0 — direction inverted; CHECK18 reported at the PANEL not per unit,
-  # the count-2 trap where two WRONG Cuarto rows satisfied a count-only assertion; MX60 CHECK13 3 vs 0).
-  # CHECK14 must be EXACTLY 1 = ColdRoom_5/EvaporatorUnit2 evapOut; CHECK18 EXACTLY 2 per UNIT
-  # (EvaporatorUnit_1 and _3 under ColdRoom_1), never at the panel: the subject checks are load-bearing.
-  RB="${C8_PANCCADIA_BOG:-/nonexistent}"
-  [ -f "$RB" ] || skip "PANCCADIA bog not on this machine (set C8_PANCCADIA_BOG)"
+  # the count-2 trap where two WRONG Cuarto rows satisfied a count-only assertion; client B CHECK13 3 vs 0).
+  # CHECK14 must be EXACTLY 1 = ZoneRoom_5/EvaporatorUnit2 evapOut; CHECK18 EXACTLY 2 per UNIT
+  # (EvaporatorUnit_1 and _3 under ZoneRoom_1), never at the panel: the subject checks are load-bearing.
+  RB="${C8_CLIENT_A_BOG:-/nonexistent}"
+  [ -f "$RB" ] || skip "client A bog not on this machine (set C8_CLIENT_A_BOG)"
   BF="$RB"
   case "$RB" in
     *.xml) ( cd "$(dirname "$RB")" && cp "$(basename "$RB")" "$T/file.xml" ) \
            && ( cd "$T" && zip -q pan_sl.bog file.xml && rm -f file.xml )
            BF="$T/pan_sl.bog" ;;
   esac
-  run "$BA" "$BF" --module ColdRoomPan --module CompPan --module DashboardPan
+  run "$BA" "$BF" --module ModuleA --module CompPan --module DashboardPanel
   [ "$status" -eq 1 ]
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK11  FAIL')" -eq 17 ]
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK13  FAIL')" -eq 0 ]
@@ -651,12 +651,12 @@ XML
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK19  WARN')" -eq 0 ]
 }
 
-@test "SL-smoke-mx60: chihuahua supervisor -> CHECK13-19 all 0 (routeAlarm fan-in is NOT a relay double-source; SKIP if absent)" {
-  # A real supervisor with no CRP/CompPan/DashboardPan must be silent on the station-logic checks.
+@test "SL-smoke-client-b: my-module supervisor -> CHECK13-19 all 0 (routeAlarm fan-in is NOT a relay double-source; SKIP if absent)" {
+  # A real supervisor with no CRP/CompPan/DashboardPanel must be silent on the station-logic checks.
   # Regression pin for the CHECK13 false positive: AlarmService 'routeAlarm' fan-in (7-8 sources) is alarm
   # routing, not a writable proxy point — CHECK13 must target c:BooleanWritable/NumericWritable only.
-  RB="${C8_MX60_BOG:-}"
-  [ -n "$RB" ] && [ -f "$RB" ] || skip "MX60 bog not on this machine (set C8_MX60_BOG)"
+  RB="${C8_CLIENT_B_BOG:-}"
+  [ -n "$RB" ] && [ -f "$RB" ] || skip "client B bog not on this machine (set C8_CLIENT_B_BOG)"
   BF="$RB"
   case "$RB" in
     *.xml) ( cd "$(dirname "$RB")" && cp "$(basename "$RB")" "$T/mx.xml" ) \
@@ -664,7 +664,7 @@ XML
            BF="$T/mx_sl.bog" ;;
     *) cp "$RB" "$T/mx.bog"; BF="$T/mx.bog" ;;
   esac
-  run "$BA" "$BF" --module chihuahua
+  run "$BA" "$BF" --module my-module
   for c in CHECK13 CHECK14 CHECK15 CHECK16 CHECK17 CHECK18 CHECK19; do
     [ "$(printf '%s\n' "$output" | grep -c "$c  FAIL")" -eq 0 ]
     [ "$(printf '%s\n' "$output" | grep -c "$c  WARN")" -eq 0 ]

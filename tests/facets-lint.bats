@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for verify-module.sh --src TWO new WARN sub-checks (campaign 8 PR4). Fixtures are
 # generated in-test via helpers/n4-fixtures.bash (zero committed binaries), same as verify-module.bats.
-# Real shapes: ColdRoomPan BEvaporatorUnit.java:535/561/583 (newProperty *Mode/OPERATOR numeric),
-# BColdRoom.java:47 (BStatusNumeric setpoint), CompPan BCompressorControl.java:108-173/336-347
+# Real shapes: ModuleA BEvaporatorUnit.java:535/561/583 (newProperty *Mode/OPERATOR numeric),
+# BZoneRoom.java:47 (BStatusNumeric setpoint), CompPan BCompressorControl.java:108-173/336-347
 # (OPERATOR double limits, count-like demand/stagesOn), DashboardReader.java:75 (ord literal).
 #
 #   facets-req  WARN  a slot missing the facet its role requires:

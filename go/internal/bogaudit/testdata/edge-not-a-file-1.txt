@@ -1,7 +1,7 @@
 -- args --
 missing.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 3
 -- stderr --

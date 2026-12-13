@@ -53,14 +53,14 @@ _rows() { sed -n '/^|---|/,$p' "$FK/retros/INDEX.md" | sed 1d; }
 @test "GRI-rows: one row per retro, sorted by date then filename, with the date taken from the filename" {
   # Mutation: GRI-order -- sorting by filename only puts APPLY-PLAN (A > 2) after a later-dated retro
   _mkretro 2026-09-02-zeta.md folded kit 0
-  _mkretro 2026-09-01-beta.md pending ColdRoomPan 3
-  _mkretro 2026-09-01-alpha.md folded DashboardPan 2
+  _mkretro 2026-09-01-beta.md pending ModuleA 3
+  _mkretro 2026-09-01-alpha.md folded ModuleB 2
   _mkretro APPLY-PLAN-2026-09-01-plan.md pending kit 0
   run bash "$GEN" "$FK"
   [ "$status" -eq 0 ]
   run _rows
-  [ "${lines[0]}" = "| 2026-09-01-alpha.md | DashboardPan | 2026-09-01 | folded | 2 |" ]
-  [ "${lines[1]}" = "| 2026-09-01-beta.md | ColdRoomPan | 2026-09-01 | pending | 3 |" ]
+  [ "${lines[0]}" = "| 2026-09-01-alpha.md | ModuleB | 2026-09-01 | folded | 2 |" ]
+  [ "${lines[1]}" = "| 2026-09-01-beta.md | ModuleA | 2026-09-01 | pending | 3 |" ]
   [ "${lines[2]}" = "| APPLY-PLAN-2026-09-01-plan.md | kit | 2026-09-01 | pending | 0 |" ]
   [ "${lines[3]}" = "| 2026-09-02-zeta.md | kit | 2026-09-02 | folded | 0 |" ]
   [ "${#lines[@]}" -eq 4 ]

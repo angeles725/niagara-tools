@@ -70,8 +70,8 @@ section() {
 }
 
 @test "TC-DOC6: BUILD-LOOP § 4 names a generic gradle root, not a client path" {
-  # Mutation: TC-DOC6 -- the example root Cliente/<site>/<client> back in the build.sh argument line.
-  run bash -c "awk '/^## 4\\. /{on=1; next} on && /^## /{exit} on' '$KIT/BUILD-LOOP.md' | grep -nE 'Cliente/[A-Z][A-Za-z-]+/'"
+  # Mutation: TC-DOC6 -- the example root <client-path>/<site>/<client> back in the build.sh argument line.
+  run bash -c "awk '/^## 4\\. /{on=1; next} on && /^## /{exit} on' '$KIT/BUILD-LOOP.md' | grep -nE '<client-path>/[A-Z][A-Za-z-]+/'"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
 

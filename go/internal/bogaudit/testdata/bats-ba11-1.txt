@@ -1,26 +1,26 @@
 -- args --
 @DIR@/f1/synthetic.bog
 --module
-ColdRoomPan
+ModuleA
 --source-dir
 @DIR@/s5
 -- want --
 exit 1
-CHECK1  PASS  ColdRoomPan  components=3
+CHECK1  PASS  ModuleA  components=3
 CHECK11  FAIL  NrioNetwork/io/ro1  own-module h:44b84.resistanceOut -> writable with no explicit fallback (relay holds last state on stop/reload)
 CHECK12  WARN  NrioNetwork/io/ro1/in10  servlet-written slot is also a link target (servlet write is ephemeral — link wins)
-CHECK3  WARN  ColdRoom_3/differentialUp  value -1.5 below source MIN 0.0
-CHECK5  FAIL  ColdRoom_3/ghostSlot  slot in bog not in source BColdRoom (ghost/orphan)
-CHECK2  WARN  ColdRoom_3/DefrostController/intervalExpired  flag-drift: bog f='o' source expects f='h'
-CHECK6  WARN  ColdRoom_3/Evap1/hasDefrost  slot in source BEvaporatorUnit not in bog
-CHECK7  FAIL  ColdRoom_3/Evap1  link targetSlotName "ghostTarget" not in source BEvaporatorUnit (dangling)
-CHECK16  FAIL  ColdRoom_3/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ColdRoom_3'
+CHECK3  WARN  ZoneRoom_3/differentialUp  value -1.5 below source MIN 0.0
+CHECK5  FAIL  ZoneRoom_3/ghostSlot  slot in bog not in source BZoneRoom (ghost/orphan)
+CHECK2  WARN  ZoneRoom_3/DefrostController/intervalExpired  flag-drift: bog f='o' source expects f='h'
+CHECK6  WARN  ZoneRoom_3/Evap1/hasDefrost  slot in source BEvaporatorUnit not in bog
+CHECK7  FAIL  ZoneRoom_3/Evap1  link targetSlotName "ghostTarget" not in source BEvaporatorUnit (dangling)
+CHECK16  FAIL  ZoneRoom_3/DefrostController  DefrostController without hasDefrost=true unit sibling under 'ZoneRoom_3'
 # bog-audit: parse time 0.006s
 -- stderr --
 -- f1/synthetic.bog (zip) --
 <?xml version='1.0' encoding='UTF-8'?>
 <bajaObjectGraph version='4.0'>
- <p n='ColdRoom_3' h='c1' m='CRP=ColdRoomPan' t='CRP:ColdRoom'>
+ <p n='ZoneRoom_3' h='c1' m='CRP=ModuleA' t='CRP:ZoneRoom'>
   <p n="differentialUp" t="b:double" v="-1.5"/>
   <p n="ghostSlot" t="b:double" v="0"/>
   <p n='DefrostController' h='44b84' t='CRP:DefrostController'>
@@ -57,24 +57,24 @@ CHECK16  FAIL  ColdRoom_3/DefrostController  DefrostController without hasDefros
   </p>
  </p>
 </bajaObjectGraph>
--- s5/com/angeles/ColdRoomPan/BColdRoom.java --
-package com.angeles.ColdRoomPan;
+-- s5/com/angeles/ModuleA/BZoneRoom.java --
+package com.angeles.ModuleA;
 @NiagaraProperty(name="differentialUp", type="double", defaultValue="1.5",
   facets=@Facet("BFacets.make(BFacets.MIN, BDouble.make(0d))"))
-public class BColdRoom {}
--- s5/com/angeles/ColdRoomPan/BDefrostController.java --
-package com.angeles.ColdRoomPan;
+public class BZoneRoom {}
+-- s5/com/angeles/ModuleA/BDefrostController.java --
+package com.angeles.ModuleA;
 @NiagaraProperty(name="interval", type="BRelTime", defaultValue="BRelTime.make(1800000)")
 @NiagaraProperty(name="resistanceOut", type="BStatusBoolean", defaultValue="new BStatusBoolean()")
 @NiagaraAction(name="intervalExpired", flags=Flags.HIDDEN)
 public class BDefrostController {}
--- s5/com/angeles/ColdRoomPan/BEvaporatorUnit.java --
-package com.angeles.ColdRoomPan;
+-- s5/com/angeles/ModuleA/BEvaporatorUnit.java --
+package com.angeles.ModuleA;
 @NiagaraProperty(name="evapOut", type="BStatusBoolean", defaultValue="new BStatusBoolean()")
 @NiagaraProperty(name="hasDefrost", type="boolean", defaultValue="false")
 public class BEvaporatorUnit {}
--- s5/com/angeles/ColdRoomPan/DashboardServlet.java --
-package com.angeles.ColdRoomPan;
+-- s5/com/angeles/ModuleA/DashboardServlet.java --
+package com.angeles.ModuleA;
 public class DashboardServlet {
   void write(WebOp op) { resolve(op).set("in10", op.getRequest().getParameter("v")); } // dashboard writes in10
 }

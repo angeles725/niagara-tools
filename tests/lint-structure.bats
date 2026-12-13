@@ -19,14 +19,14 @@ setup() {
   FX="$BATS_TEST_DIRNAME/fixtures/lint-structure"
 }
 
-@test "LS4: chihuahua-rt with an empty module.lexicon and >=1 declared type FAILs L4, exit 1" {
-  run "$LS" "$FX/chihuahua-rt"
+@test "LS4: my-module-rt with an empty module.lexicon and >=1 declared type FAILs L4, exit 1" {
+  run "$LS" "$FX/my-module-rt"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"L4"* ]]
 }
 
-@test "LS9: DashboardPan-wb with 0 classes AND an empty palette FAILs L9 (empty skeleton), exit 1" {
-  run "$LS" "$FX/dashboardpan-wb"
+@test "LS9: ModuleB-wb with 0 classes AND an empty palette FAILs L9 (empty skeleton), exit 1" {
+  run "$LS" "$FX/moduleb-wb"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"L9"* ]]
 }
@@ -72,7 +72,7 @@ setup() {
 }
 
 @test "LS11: a mixed BTest+JUnit srcTest without both :test-wb and junit gradle decls FAILs L11" {
-  run "$LS" "$FX/coldroompan-rt"
+  run "$LS" "$FX/modulea-rt"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"L11"* ]]
 }
@@ -84,7 +84,7 @@ setup() {
 }
 
 @test "LS-prune: an L10 violation under .deploy-baseline/ is NOT flagged (D9b), anchored on L11" {
-  run "$LS" "$FX/coldroompan-rt"
+  run "$LS" "$FX/modulea-rt"
   [[ "$output" == *"L11"* ]]                 # anchor: the scan ran and flagged the real L11
   [[ "$output" != *"L10"* ]]                 # the .deploy-baseline gradle.properties is pruned
 }

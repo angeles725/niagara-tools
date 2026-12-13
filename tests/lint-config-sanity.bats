@@ -7,7 +7,7 @@
 #   CS4 WARN: nonzero permanent-minimum floor default (*MinStagesOn*/*MinOn*, not a BRelTime) beside a
 #             disabled (0) *LowLimit*/*Cutout* default in the same class [ev: retro panccadia-commissioning-lessons Δ3]
 #
-# Real commissioning defects (PANCCADIA): interval defaults smaller than duration defaults led to
+# Real commissioning defects (client A): interval defaults smaller than duration defaults led to
 # "interval already elapsed" immediately on first execute; setpoint=0 on a -20C freezer ran warm.
 #
 # RED today: lint-config-sanity.sh does not exist -> every pin fails for the right reason (tool absent).

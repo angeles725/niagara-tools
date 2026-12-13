@@ -68,7 +68,7 @@ write_state() {  # write_state <retro_required> <retro_pending|OMIT>
     echo "<!-- build-state.v1 -->"
     echo "schema: build-state.v1"
     echo "module: DemoPan"
-    echo "module_repo: Cliente/Demo"
+    echo "module_repo: <client-path>/Demo"
     echo "module_root: Demo/DemoPan"
     echo "retro_required: $1"
     [ "$2" != OMIT ] && echo "retro_pending: $2"

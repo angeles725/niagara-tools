@@ -1,15 +1,15 @@
 -- args --
-@DIR@/repo/ColdRoomPan
+@DIR@/repo/ModuleA
 -- want --
 exit 3
-lint-write-path  ERROR  @DIR@/repo/ColdRoomPan  no src found
+lint-write-path  ERROR  @DIR@/repo/ModuleA  no src found
 -- stderr --
 -- .git/HEAD --
 x
 -- repo/.git/.keep --
 -- repo/.git/HEAD --
 x
--- repo/ColdRoomPan/ColdRoomPan-rt/.keep --
+-- repo/ModuleA/ModuleA-rt/.keep --
 -- repo/docs/write-path-matrix.md --
 # Write-Path Matrix
 | Slot | Writer | Timing | Test |

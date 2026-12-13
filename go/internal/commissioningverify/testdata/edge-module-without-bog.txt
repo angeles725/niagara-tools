@@ -1,7 +1,7 @@
 -- args --
 @REPO@/build-n4-module-kit/fixtures/MinimalPan
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 0
 PASS  commissioning  config-sanity:MinimalPan-rt  CS1/CS2/CS3 clean

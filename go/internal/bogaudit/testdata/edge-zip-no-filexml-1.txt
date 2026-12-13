@@ -1,7 +1,7 @@
 -- args --
 @DIR@/f1/nofile.bog
 --module
-ColdRoomPan
+ModuleA
 -- want --
 exit 3
 -- stderr --
