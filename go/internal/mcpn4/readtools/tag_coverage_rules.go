@@ -25,6 +25,9 @@ type tcEntity struct {
 	direct      []string // direct tag ids, in slot order
 	point       bool     // hs:point, direct or implied
 	equipRefs   []string // endpoints of its outbound hs:equipRef relations, direct or implied
+	directRefs  []string // ... the direct ones
+	impliedRefs []string // ... the implied ones
+	impliedIDs  []string // the ids of its implied tags
 }
 
 // tcEntityOf reads one n4_read_tags entry (tagEntry) of the component at ord.
@@ -37,6 +40,8 @@ func tcEntityOf(ord string, entry *pyjson.Object) tcEntity {
 			id, _ := lookup(raw.(*pyjson.Object), "id").(string)
 			if key == "direct" {
 				e.direct = append(e.direct, id)
+			} else {
+				e.impliedIDs = append(e.impliedIDs, id)
 			}
 			e.point = e.point || id == tcPointTag
 		}
@@ -49,6 +54,11 @@ func tcEntityOf(ord string, entry *pyjson.Object) tcEntity {
 			end, _ := lookup(r, "endpoint_ord").(string)
 			if lookup(r, "id") == tcEquipRef && !pyjson.Truthy(lookup(r, "inbound")) && end != "" {
 				e.equipRefs = append(e.equipRefs, end)
+				if key == "direct" {
+					e.directRefs = append(e.directRefs, end)
+				} else {
+					e.impliedRefs = append(e.impliedRefs, end)
+				}
 			}
 		}
 	}

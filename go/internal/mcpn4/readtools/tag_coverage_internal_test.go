@@ -32,7 +32,8 @@ func TestTcEntityOfReadsPointMarkerAndOutboundEquipRefs(t *testing.T) {
 	}
 	e := tcEntityOf("station:|slot:/P", entry.(*pyjson.Object))
 	want := tcEntity{ord: "station:|slot:/P", handle: "9", direct: []string{"tst:label"}, point: true,
-		equipRefs: []string{"h:5", "local:|station:|h:6"}}
+		equipRefs: []string{"h:5", "local:|station:|h:6"}, directRefs: []string{"h:5"}, impliedRefs: []string{"local:|station:|h:6"},
+		impliedIDs: []string{"hs:point"}}
 	if !reflect.DeepEqual(e, want) {
 		t.Errorf("%+v", e)
 	}
