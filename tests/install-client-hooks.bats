@@ -206,3 +206,51 @@ _zero=0000000000000000000000000000000000000000
   [ "$status" -eq 3 ]
   [[ "$output" == *"could not be exported"* ]]
 }
+
+# --- #1492: the hook also refuses a test type registered in a production module-include.xml ---
+
+# _leak <dir> — the part <dir> (one package, no split) whose production include registers a srcTest/ type, as
+# compileModuleTestJava leaves it.
+_leak() {
+  _mod "$1" com.acme.leak A
+  printf '<types><type name="A" class="com.acme.leak.A"/><type name="T" class="com.acme.leak.test.BATest"/></types>\n' > "$CR/$1/module-include.xml"
+  mkdir -p "$CR/$1/srcTest/com/acme/leak/test"
+  printf 'package com.acme.leak.test;\n@NiagaraType\npublic class BATest {}\n' > "$CR/$1/srcTest/com/acme/leak/test/BATest.java"
+}
+
+@test "CPH-TT1: a pushed commit with a test type in a production module-include.xml blocks the push (exit 1), naming the type and the revert" {
+  # Mutation: CPH-TT1 -- dropping the lint-agent-on-include-sync call lets the leak be pushed.
+  _leak A-rt
+  _commit leak
+  bash "$INSTALLER" "$CR"
+  sha=$(git -C "$CR" rev-parse HEAD)
+  run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"com.acme.leak.test.BATest"* ]]
+  [[ "$output" == *"git checkout -- A-rt/module-include.xml"* ]]
+  [[ "$output" == *"push blocked"* ]]
+}
+
+@test "CPH-TT2: a production include with production types only, and a srcTest/ beside it, passes (exit 0)" {
+  _mod A-rt com.acme.a A
+  printf '<types><type name="A" class="com.acme.a.A"/></types>\n' > "$CR/A-rt/module-include.xml"
+  mkdir -p "$CR/A-rt/srcTest/com/acme/a/test"
+  printf 'package com.acme.a.test;\n@NiagaraType\npublic class BATest {}\n' > "$CR/A-rt/srcTest/com/acme/a/test/BATest.java"
+  _commit clean
+  bash "$INSTALLER" "$CR"
+  sha=$(git -C "$CR" rev-parse HEAD)
+  run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  [ "$status" -eq 0 ]
+}
+
+@test "CPH-TT3: a split package and a test-type leak in one push: both are named, exit 1" {
+  _leak A-rt
+  _mod B-rt com.acme.leak B
+  _commit both
+  bash "$INSTALLER" "$CR"
+  sha=$(git -C "$CR" rev-parse HEAD)
+  run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"com.acme.leak.test.BATest"* ]]
+  [[ "$output" == *"split package"* ]]
+}

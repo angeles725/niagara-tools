@@ -58,6 +58,7 @@ type deploy struct {
 var phases = []func(*deploy) int{
 	(*deploy).loadEnvFile,
 	(*deploy).checkSettings,
+	(*deploy).checkTestTypes,
 	(*deploy).applyExpectedSigner,
 	(*deploy).exportOptions,
 	(*deploy).guardHome,

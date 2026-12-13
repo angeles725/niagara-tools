@@ -52,7 +52,8 @@ Options:
 
 Required env vars (from .env.local or --env-file):
   MODULE_NAME, GRADLEW_PATH, NIAGARA_HOME, NIAGARA_USER_HOME,
-  JAVA_HOME, STATION_MODULES_DIR
+  JAVA_HOME, STATION_MODULES_DIR (a WSL path; a Windows drive path, C:\Niagara\...\modules or C:/Niagara/...,
+  is read as /mnt/c/Niagara/... and one INFO line says so; a UNC path is refused)
   EXPECTED_RT_TYPES  (required for mode A or C)
   EXPECTED_UX_TYPES  (required for mode A or B)
   EXPECTED_WB_TYPES  (required for mode D)
@@ -111,6 +112,13 @@ Deploy targets:
   vendorVersion, a file that cannot be replaced) is exit 41 after the copy, with the ERROR line saying which.
   The commit is HEAD, not the working tree: commit before deploying, or the line names a commit that does not
   hold what was deployed. A bad target name is exit 10 before anything runs.
+
+Test types in a production include:
+  compileModuleTestJava (plugin 7.3.40, 7.6.22) appends every @NiagaraType class under srcTest/ to the production
+  module-include.xml, and the next :jar ships them in module.xml. A <type> of the module-include.xml of a part of
+  the mode whose class is under that part's srcTest/ or in its moduleTest-include.xml is exit 10 before the backup,
+  slotomatic and gradlew: the line names the type and `git checkout -- <part>/module-include.xml`, nothing is built
+  and the station is untouched.
 
 NIAGARA_HOME and its modules directory:
   gradle's :jar step installs the built jars into <NIAGARA_HOME>/modules before any check of the deploy has run,

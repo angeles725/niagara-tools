@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# pre-push — client-repository gate: no Java package may be declared in two N4 modules (issue #142).
+# pre-push — client-repository gate: no Java package may be declared in two N4 modules (issue #142), and no test
+# type may sit in a production module-include.xml (issue #1492).
 # Installed by the kit's scripts/install-client-hooks.sh into <client-repo>/.githooks/pre-push; do not edit the
 # copy — re-run the installer with --force to update it from the kit template.
 #
 # For every pushed ref it exports the pushed COMMIT (not the working tree) and runs the kit's
 # split-package-check.sh --strict on it. It blocks the push when:
 #   - a package is split across two modules (checker exit 1), or
+#   - a production module-include.xml registers a test type (the `test-type-in-prod` row of the kit's
+#     lint-agent-on-include-sync.sh: its class is under the part's srcTest/ or in its moduleTest-include.xml; the
+#     gradle plugin's compileModuleTestJava appends it, and the next jar would ship it), or
 #   - the check cannot run: the kit toolbelt is not found, the commit cannot be exported, or the checker exits 3
 #     (no module in the commit, an unreadable file) or any other status.
 # It never passes silently. To bypass for one push on purpose: git push --no-verify (operator decision).
@@ -52,11 +56,27 @@ while read -r _lref lsha _rref _rsha; do
        printf 'pre-push: cannot verify %s: split-package-check.sh exited %s.\n' "$lsha" "$st" >&2
        rc=3 ;;
   esac
+  # A test type in a production include (#1492). Only the test-type-in-prod rows block: the lint's other rows are not
+  # this gate's, and a kit toolbelt that predates the lint script leaves this check out (said on stderr).
+  lint="$toolbelt/lint-agent-on-include-sync.sh"
+  if [ -f "$lint" ]; then
+    lout=$(bash "$lint" "$dir" 2>&1) || true
+    lout=${lout//"$dir/"/}
+    leaks=$(grep '^FAIL  test-type-in-prod ' <<< "$lout") || true
+    if [ -n "$leaks" ]; then
+      printf '%s\n' "$leaks" >&2
+      printf 'pre-push: test type in a production module-include.xml in %s — revert the file after every moduleTest compile:\n' "$lsha" >&2
+      awk '{ sub(/:[0-9]+$/, "", $3); print "pre-push:   git checkout -- " $3 }' <<< "$leaks" | sort -u >&2
+      [ "$rc" -eq 3 ] || rc=1
+    fi
+  else
+    printf 'pre-push: note: lint-agent-on-include-sync.sh not found in %s; the test-type check is skipped.\n' "$toolbelt" >&2
+  fi
 done
 
 case "$rc" in
   0) ;;
-  1) block "fix the split-package rows above (or push with --no-verify as an explicit operator decision)" 1 ;;
+  1) block "fix the rows above (split packages, test types in module-include.xml), or push with --no-verify as an explicit operator decision" 1 ;;
   *) block "a pushed commit could not be verified (reason above); fix the cause and push again (or --no-verify as an explicit operator decision)" "$rc" ;;
 esac
 exit 0
