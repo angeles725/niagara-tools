@@ -9,9 +9,10 @@ setup() {
   FS="$KIT/types/frontend-standard.md"
 }
 
-# section <heading-prefix> -> the text of the "###"/"##" block that starts with it, in $BATS_TEST_TMPDIR/sec.txt
+# section <heading-prefix> -> the text of the "###"/"##" block that starts with it, on one line (so a pin
+# survives a re-wrap), in $BATS_TEST_TMPDIR/sec.txt
 section() {
-  awk -v h="$1" 'index($0, h)==1 {s=1; next} s && /^##+ / {exit} s' "$CARD" > "$BATS_TEST_TMPDIR/sec.txt"
+  awk -v h="$1" 'index($0, h)==1 {s=1; next} s && /^##+ / {exit} s' "$CARD" | tr '\n' ' ' | tr -s ' ' > "$BATS_TEST_TMPDIR/sec.txt"
   [ -s "$BATS_TEST_TMPDIR/sec.txt" ]
 }
 
@@ -88,4 +89,24 @@ has() { grep -qF -- "$1" "$BATS_TEST_TMPDIR/sec.txt" || { echo "missing: $1"; fa
   section '## Charts on an HMI'
   has 'TOUCH crosshair'
   has 'function valueAt'
+}
+
+@test "OD1 #1358: the override durations are the Workbench set" {
+  section '### Write path'
+  for w in 'issue #1358' 'until removed' '1 min, 15 min, 30 min, 1 h, 2 h, 3 h' 'custom' 'Workbench Override dialog'; do has "$w"; done
+}
+
+@test "OD2 #1358: maxOverrideDuration hides longer choices, offers the cap last, refuses until removed, bounds custom" {
+  section '### Write path'
+  for w in 'maxOverrideDuration' 'hide the longer' 'the cap itself as the last' 'refuse' 'bound the custom'; do has "$w"; done
+}
+
+@test "OD3 #1358: the server accepts any duration from 1 s up to the cap, not a fixed list, and its bounds are pinned" {
+  section '### Write path'
+  for w in '1 s' 'documented ceiling' 'not a fixed list' 'plain message' 'cap + 1 s'; do has "$w"; done
+}
+
+@test "OD4 #1358: the existing rule that a timed override never becomes permanent by accident is still stated" {
+  section '### Write path'
+  has 'A timed override never becomes permanent by accident'
 }

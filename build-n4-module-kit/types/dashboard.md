@@ -339,6 +339,19 @@ final class SaveDelayPolicy {
   correctness), asked in BUILD-LOOP §1 before the write path is built.
   `[ev: issue #910]` (retro R9 ΔB2)
 
+- **Override durations are the Workbench set, inside `maxOverrideDuration`:** operators compare the dashboard with
+  the Workbench Override dialog (Permanent, 1 min, 15 min, 30 min, 1 h, 2 h, 3 h, Custom in h m s). A list of only
+  «until removed / 1 h / 4 h / 8 h» read as a missing feature, and with a 4 h cap only «1 h» and «4 h» showed.
+  Offer: until removed, 1 min, 15 min, 30 min, 1 h, 2 h, 3 h and a custom hours/minutes entry. The point's
+  `maxOverrideDuration` facet (`types/logic-authoring.md` § BFacets key reference card) limits the list: hide the
+  longer choices, offer the cap itself as the last choice, refuse «until removed» under a cap (the station caps it
+  anyway) and bound the custom entry to the cap. `[ev: issue #1358]` (related: `[ev: issue #902]`)
+- **The server accepts a duration, not a list entry:** any duration from 1 s up to the cap (or a documented ceiling
+  when the point has no cap), not a fixed list; any other gets a plain message that names the cap. A fixed list on
+  the server refuses the choices the dialog adds. Pin the bounds with tests: 0 s refused, 1 s accepted, the cap
+  accepted, cap + 1 s refused, no cap: the ceiling accepted and ceiling + 1 s refused, and «until removed» refused
+  under a cap. `[ev: issue #1358]`
+
 ### Reference exemplar (our own module) — DashboardPan-ux `[ev: corpus B796]` [ev: retro campaign7-dashboard-exemplar]
 
 Tridium ships no vendor exemplar for the SPA/servlet split — DashboardPan-ux is the reference (B796 scope; B791's THIN verdict is about the corpus residue, the Tridium web-tier mechanism itself is covered — § Web-tier exemplars). [ev: corpus B796]
