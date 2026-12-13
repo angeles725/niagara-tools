@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-power-safe-write  @DIR@/src/A.java:1  in-place-write: new FileOutputStream( writes a station file with no temp file, no sync and no atomic move in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+-- stderr --
+-- src/A.java --
+class A { void f(File f) throws IOException { File h = Sys.getStationHome(); new FileOutputStream(f).close(); } }

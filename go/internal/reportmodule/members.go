@@ -77,6 +77,8 @@ var perArtifact = []member{
 	{script: "lint-dynamic-slot-store", f: warnOnly},
 	// issue #1328: a job that adds one child per result to itself with no cap; advisory WARN rows, no verdict row.
 	{script: "lint-job-result-cap", f: warnOnly},
+	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
+	{script: "lint-power-safe-write", f: warnOnly},
 	// issue #1209: request-serving code that edits, clears or reads a history through a null-Context connection, or acks an alarm with no class check; advisory WARN rows, no verdict row.
 	{script: "lint-history-null-context", f: warnOnly},
 	// issue #1209: any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main source removes the audit trail from inside the VM: FAIL rows relayed, no verdict row.

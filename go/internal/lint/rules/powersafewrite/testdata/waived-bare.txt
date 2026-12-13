@@ -1,0 +1,19 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-power-safe-write  @DIR@/src/W.java:7  in-place-write: new FileOutputStream( writes a station file with no temp file, no sync and no atomic move in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+WARN  lint-power-safe-write  @DIR@/src/W.java:9  in-place-write: new FileOutputStream( writes a station file with no temp file, no sync and no atomic move in the class: a power cut during the write leaves a half-written file and the old copy is gone once the stream is open, and the recovery service records no module file -- write <name>.tmp, sync it (getFD().sync() or FileChannel.force), then move it over the target, put "// power-safe-ok: <reason>" on the line above, or declare persistence: <where> in MODULE-MAP.md (types/logic.md § Atomic file replace)
+-- stderr --
+-- src/W.java --
+class W {
+  void export(File f) throws IOException {
+    File home = Sys.getStationHome();
+    // power-safe-ok: a user-chosen export file
+    new FileOutputStream(f).close();
+    // power-safe-ok:
+    new FileOutputStream(f).close();
+    // an ordinary comment
+    new FileOutputStream(f).close();
+  }
+}

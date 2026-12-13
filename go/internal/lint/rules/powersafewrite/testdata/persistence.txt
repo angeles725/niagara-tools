@@ -1,0 +1,13 @@
+-- args --
+@DIR@/Mod/MinimalPan-rt/src
+-- want --
+exit 0
+-- stderr --
+-- Mod/MODULE-MAP.md --
+# Module map
+
+persistence: operator exports, written whole on demand; the module keeps no state in a file
+-- Mod/MinimalPan-rt/src/A.java --
+class A {
+  void save(File f) throws IOException { File home = Sys.getStationHome(); new FileOutputStream(f).close(); }
+}

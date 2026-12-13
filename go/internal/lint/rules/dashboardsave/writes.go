@@ -1,14 +1,11 @@
 package dashboardsave
 
 import (
-	"errors"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 var (
@@ -118,29 +115,4 @@ func lastArg(code string, open int) string {
 		}
 	}
 	return ""
-}
-
-// declaresPersistence reports a non-empty "persistence:" line outside ``` fences in the module root's
-// MODULE-MAP.md. No map declares nothing; a map that exists but cannot be read fails the scan closed.
-func declaresPersistence(root string) (bool, error) {
-	p := strings.TrimSuffix(root, "/") + "/" + lint.MapFile
-	if !lint.IsFile(p) {
-		return false, nil
-	}
-	b, err := os.ReadFile(p)
-	if err != nil {
-		return false, errors.New("cannot read " + p + ": " + err.Error())
-	}
-	fenced := false
-	for _, raw := range strings.Split(string(b), "\n") {
-		l := strings.TrimSpace(raw)
-		if strings.HasPrefix(l, "```") {
-			fenced = !fenced
-			continue
-		}
-		if v, ok := strings.CutPrefix(l, "persistence:"); ok && !fenced && strings.TrimSpace(v) != "" {
-			return true, nil
-		}
-	}
-	return false, nil
 }

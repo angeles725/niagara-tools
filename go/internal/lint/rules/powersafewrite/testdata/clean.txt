@@ -1,0 +1,43 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Safe.java --
+class Safe {
+  void save(byte[] d) throws IOException {
+    Path target = Paths.get(Sys.getStationHome().getPath(), "shared/mod/data.json");
+    Path tmp = target.resolveSibling("data.json.tmp");
+    try (FileOutputStream out = new FileOutputStream(tmp.toFile())) { out.write(d); out.getFD().sync(); }
+    Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE);
+  }
+}
+-- src/Channel.java --
+class Channel {
+  void save(BFileSpace space) throws IOException {
+    File tmp = File.createTempFile("data", ".tmp");
+    try (FileChannel ch = new FileOutputStream(tmp).getChannel()) { ch.write(buf); ch.force(true); }
+    tmp.renameTo(target);
+  }
+}
+-- src/Platform.java --
+class Platform {
+  void save(BIFile f) { BPlatformService.powerSafeSave(f, bytes); new FileOutputStream(x); }
+}
+-- src/NoStationFile.java --
+class NoStationFile {
+  void dump() throws IOException { new FileOutputStream("/tmp/x.csv").close(); Files.write(p, data); }
+}
+-- src/Servlet.java --
+class Servlet {
+  void doGet(HttpServletResponse resp, BIFile f) throws IOException { OutputStream o = resp.getOutputStream(); o.write(1); }
+}
+-- src/Waived.java --
+class Waived {
+  void export(File f) throws IOException {
+    File home = Sys.getStationHome();
+    // power-safe-ok: a user-chosen export file, rewritten whole by the operator on demand
+    new FileOutputStream(f).close();
+  }
+}
