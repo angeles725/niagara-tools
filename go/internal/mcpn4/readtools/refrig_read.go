@@ -17,6 +17,7 @@ type refrigSeries struct {
 	samples   refrig.Series
 	records   int
 	nulls     int // records with status null (no value): left out of the series
+	bools     int // samples whose value was text true or false (a boolean history)
 	truncated bool
 	loc       *time.Location
 	failed    string
@@ -62,11 +63,17 @@ func (t *Tools) readSeries(id, params string, maxRows, timeout int) (*refrigSeri
 		if i == 0 {
 			s.loc = ts.Location()
 		}
+		if t := strings.ToLower(strings.TrimSpace(cellText(r, "value"))); t == "true" || t == "false" {
+			s.bools++
+		}
 		s.samples = append(s.samples, refrig.Sample{T: ts, V: v})
 	}
 	s.samples = refrig.Sorted(s.samples)
 	return s, nil
 }
+
+// boolean is true when every sample of the history was true or false.
+func (s *refrigSeries) boolean() bool { return s.bools > 0 && s.bools == len(s.samples) }
 
 func sampleValue(text string) (float64, bool) {
 	switch strings.ToLower(strings.TrimSpace(text)) {

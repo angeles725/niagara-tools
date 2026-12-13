@@ -1773,6 +1773,28 @@ Each rule is `{count, items, more}`, `summary` has one line per rule (`ok`, `N f
 value and are left out) and `truncated` (more records existed; the oldest were cut). A history that could not be read makes its rule `not_checked`,
 never clean. An event still open at `end` is cut there.
 
+### HVAC fault rules over history
+
+`n4_hvac_faults(rules, period | start/end, max_rows=5000, limit=50)` is the HVAC sibling of
+`n4_refrigeration_faults`, with the same shape: read-only (no plan, no token, nothing journaled), each history
+read once per call, every threshold a required argument with no default (the sources disagree), findings only. The
+caller names the histories; the tool finds none by tag or by name. The reply has one `{count, items, more}` per
+rule, `summary` (`ok`, `N finding(s)`, `not checked: why`), `histories` (each read with `records`, `null_records`
+and `truncated`) and `requests`. A history that could not be read makes its rule `not_checked`, never clean; a
+period still open at `end` is cut there. A sample holds until the next one. An optional gate history (fan,
+occupied) is on when its value is above 0; a gate with no value yet suppresses the finding.
+
+| Rule | Histories | Thresholds | Finding | Sources |
+|---|---|---|---|---|
+| `simultaneous_heat_cool` | `heating_history`, `cooling_history` (valve command or position, percent); optional `fan_history`, `occupied_history` (boolean gates) | `min_open_pct`, `min_minutes` | each period in which both signals were above `min_open_pct` for at least `min_minutes`, with start, end and the mean of each signal | the vendor's Analytics algorithm `Simultaneous_Heat_Cool` (above 0 %, 15 minutes, occupied, fan on) is one source for the thresholds; the caller chooses |
+
+What the rules cannot see: they read signals, not the plant. A sensor or a valve command that reads wrong
+gives the same finding as the fault; read the finding as a lead. Zone-level reheat against central cooling
+across several units is out of scope, and so is any energy or cost figure.
+
+The rules are pure analysis over the history read of `n4_refrigeration_faults`; they are tested on fixture
+histories, and none has been compared with a known fault on a station.
+
 ### Finishing a job: the commissioning report
 
 `n4_commissioning_report(scope="station:|slot:/", sections=None, limit=20, expect_histories=None,

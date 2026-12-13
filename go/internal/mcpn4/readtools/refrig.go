@@ -31,13 +31,19 @@ type refrigRun struct {
 
 // RefrigerationFaults is n4_refrigeration_faults: the rules named in rules, each on its histories.
 func (t *Tools) RefrigerationFaults(args *pyjson.Object) (*pyjson.Object, error) {
+	return t.faultRules(args, refrigRuleNames, refrigChecks)
+}
+
+// faultRules runs the rules of args over the histories they name with the check of each rule: the
+// shared body of n4_refrigeration_faults and n4_hvac_faults. names lists the rules for the refusal.
+func (t *Tools) faultRules(args *pyjson.Object, names string, checks map[string]refrigCheck) (*pyjson.Object, error) {
 	params, err := bql.HistoryParams(strArg(args, "period", ""), strArg(args, "start", ""), strArg(args, "end", ""))
 	if err != nil {
 		return nil, toolError("%s", err.Error())
 	}
 	rules, _ := lookup(args, "rules").(*pyjson.Object)
 	if rules == nil || rules.Len() == 0 {
-		return nil, toolError("rules must name at least one of %s", refrigRuleNames)
+		return nil, toolError("rules must name at least one of %s", names)
 	}
 	r := &refrigRun{t: t, params: params, maxRows: intArg(args, "max_rows", RefrigDefaultRows),
 		timeout: intArg(args, "timeout_s", 60), limit: intArg(args, "limit", RefrigDefaultLimit),
@@ -49,7 +55,7 @@ func (t *Tools) RefrigerationFaults(args *pyjson.Object) (*pyjson.Object, error)
 	summary := pyjson.NewObject()
 	for _, name := range rules.Keys() {
 		spec, _ := lookup(rules, name).(*pyjson.Object)
-		check := refrigChecks[name]
+		check := checks[name]
 		section, err := check(r, spec)
 		if err != nil {
 			return nil, err
@@ -98,7 +104,18 @@ func refrigSummaryLine(section *pyjson.Object) string {
 	}
 	n, _ := lookup(section, "count").(int)
 	if n == 0 {
+		if gaps, _ := lookup(lookupObj(section, "insufficient_data"), "count").(int); gaps > 0 {
+			return "no findings; " + pyjson.Str(gaps) + " insufficient_data (not a clean result)"
+		}
 		return "ok"
 	}
 	return pyjson.Str(n) + " finding(s)"
+}
+
+func lookupObj(o *pyjson.Object, k string) *pyjson.Object {
+	v, _ := lookup(o, k).(*pyjson.Object)
+	if v == nil {
+		return pyjson.NewObject()
+	}
+	return v
 }
