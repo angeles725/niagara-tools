@@ -23,4 +23,4 @@ Common flags:
   --duration D          run length as a Go duration, default 30s, at most 10m
 
 HTTP basic auth, 10 s per request, redirects are not followed. Exit 2 on a usage error.
-The MCP server's stdio driver is go/bin/n4call (go/cmd/mcp-n4/n4call), not this tool.
+The MCP server's stdio driver is go/bin/n4call (go/cmd/n4call), not this tool.
