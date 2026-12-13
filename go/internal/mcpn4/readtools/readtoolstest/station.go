@@ -39,11 +39,11 @@ type Station struct {
 	OrdRoutes   []OrdRoute
 	OrdCap      int
 	OrdRequests []OrdRequest
-	// Files answer GET /file/<path> (FakeStation.files): a path's body and content type, or
-	// the HTTP status Code to answer instead; a missing path or a .bog is a 404 / 403.
-	// FileRequests is every decoded path read, in order.
+	// Files answer GET /file/<path> (FakeStation.files): a path's body and content type, or the HTTP
+	// status Code to answer instead; a missing path or a .bog is a 404 / 403. FileRequests: every path read.
 	Files        map[string]File
 	FileRequests []string
+	Spy          // SpyPages and SpyRequests: the spy pages served and read (spy.go)
 	next         int
 }
 

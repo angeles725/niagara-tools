@@ -324,7 +324,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_alarm_text_check`,
 `n4_commissioning_report`, `n4_list_schedule_kinds`, `n4_read_schedule`, `n4_schedule_audit`, `n4_override_audit`, `n4_no_audit_slots`, `n4_export_audit`,
 `n4_station_runtime`, `n4_read_tags`,
-`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_job_leftovers`, `n4_heap_sample`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1011,6 +1011,7 @@ Not run on a station: the slot names below the alarm extension (`alarmClass`, `o
 name of the extension is matched by its `AlarmExt` ending, and the Fox listener and a validating client were not tried
 (the lab proof of the issue runs this on a station with an expired `default` certificate and no alarm extension and
 records the reply). Out of scope: adding the extension (a write), renewing or replacing a certificate, and peer
+
 certificates and Allowed Hosts rows (no read-only route, gap B1479-G5).
 Spyder heap guard (#1317): `platform=true` adds `spyder_heap_guard` `{free_to_maintain_pct, free_pct_now, would_refuse_estimate, note, source}`.
 Loading a Spyder program, learning its logic and the engineering-mode command each stop with "Cannot perform action. Heap
@@ -3377,6 +3378,26 @@ type name holds "discover"); `warnings` has one entry per discovery job with mor
 `truncated_note` is set when more than `max_jobs` jobs were found (the counts then cover the first `max_jobs`). The reply
 carries `sweep_note` with the rule above. Not run on a station: the run on the lab station (the type names of the jobs and
 the `jobState` and `endTime` text) is pending.
+
+`n4_heap_sample(samples=12, interval_s=10, budget_s=45, timeout_s=10)` (#1316) gives the low point of the heap from
+read-only samples. The number that says whether a station is short of memory is the heap in use right after a collection,
+and the only way to ask for one is the spy page `util/gc`, which forces a full collection that pauses every thread; on a
+single-core controller that stops the engine, so `n4_spy_page` refuses it. Other things force collections too (the Spyder
+heap check on every call, the IRM check, the system-monitor heap monitor every 15 minutes by default, the controller
+low-heap test, the Spyder load job), and the pause is not measured in our blocks. This tool never requests `util/gc`: it
+reads the `sysInfo` page (`totalMemory` and `freeMemory`, as the `heap` item of `n4_station_health` does) `samples` times
+(12 to 120) `interval_s` seconds apart (5 to 60) on a fixed schedule from the first read, and returns `samples` (readings
+taken), `min_used_kb`, `max_used_kb`, `committed_kb_last`, `failed` (reads with no memory pair, left out of the figures),
+`partial`, `ended`, `run_s` (the total run time of the call) and `budget_s`. **`min_used_kb` is an upper bound of the true
+low point**, not the low point: the heap in use after a collection is at or below any reading taken between collections,
+so the reading only bounds it from above. No verdict, no threshold and no leak call is made: a series that rises steadily is
+returned as it is (a threshold is out of scope, see the vendor's 75 % guidance under #1190). The ranges allow a series of
+hours, so the call holds to `budget_s` (default 45 s, inside an MCP client's 60 s request limit; raise it, and the client's
+own timeout, for a longer series, up to 3600 s) and returns the samples taken so far with `partial` true and `ended: budget`
+instead of passing it; 12 samples 10 s apart need 110 s, so a default call is partial: ask for `budget_s` of 120 or more,
+or sample again. A first read the station refuses (HTTP 403 for a user who is not a super user) ends the call with
+`samples` 0, null figures and `ended: unreadable`. Read-only: no plan, no token, nothing journaled. The spy page read
+is the one `n4_station_health` `platform` reads on 4.15.6.20; the series was not run on a station.
 
 `n4_set_schedule(ord, weekly, default_output)` (a write tool: `--allow-writes`, a write scope, dry run then
 `confirmation_token`) replaces the days given and only those: `{"monday": [{"start": "08:00",
