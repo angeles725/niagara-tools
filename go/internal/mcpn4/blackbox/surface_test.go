@@ -66,4 +66,5 @@ var readTools = []string{
 	"n4_tag_service_audit",
 	"n4_restart_forensics",
 	"n4_dr_load_report",
+	"n4_power_loss_readiness",
 }

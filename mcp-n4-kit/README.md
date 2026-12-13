@@ -329,6 +329,7 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`.
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`.
+`n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
@@ -1480,6 +1481,45 @@ look. Without `check_floors` the reply is unchanged and no module page is read. 
 `unchecked` with the path to read by hand (live check pending, #1275).
 
 
+
+
+### Power loss readiness: the DataRecoveryService of a controller
+
+`n4_power_loss_readiness(storage_cap?)` (#1307) says what a hard power cut would cost a controller, from the settings alone;
+read-only (no plan, no token, nothing journaled). On a JACE-8000 or JACE-9000 the DataRecoveryService is the only thing between a
+configuration, history or alarm change and the next station save, and it is a platform service of its own: `n4_station_health`
+`platform=true` (#1189) reads the SystemService's fault flags, filesystems, watchdog and auto-save, never this service. The service
+lives under Services > PlatformServices; its settings page is the DataRecoverySvc guide. It makes one slot load of
+`Services/PlatformServices` at depth 2: the service is the child whose type ends in `DataRecoveryService`, and the `SystemService`
+beside it tells a controller from a Supervisor (the same slot test as `host_class` of `n4_station_health`).
+
+Reply: `status` `ok`, `no_service` or `not_applicable`; `slots` the eight slots of `BDataRecoveryService.java:210-232` (4.14.0.162):
+`enabled`, `dataRecoveryStatus`, `lastStationSave`, `lastStationSaveSuccessful`, `persistentStorageSize`, `tooManySaves`,
+`stationSaveLimit`, `alertOnReplay`. A slot the load leaves out at its declared default takes the contract's default; one the station
+does not return is `null` with its note in `slot_notes`, never a guess. The five `warnings` `{id, text, source}`, with the source line
+of each rule:
+
+| `id` | when | source |
+|---|---|---|
+| `status_not_ready` | `dataRecoveryStatus` is not `Ready` (a disabled service is named) | `:210-232` |
+| `alert_on_replay_off` | `alertOnReplay` is false: a replay after a power cut passes unseen; the alert "Data Recovery Replay" is raised only if the slot was set before the cut | `:661-670` |
+| `too_many_saves` | `tooManySaves` is true: the saves came faster than `stationSaveLimit` (default 3 saves in 15 minutes) and the service set a station fault | `:228`, `:231`, `:2370-2387` |
+| `storage_near_limit` | `persistentStorageSize` is above 75 % of `storage_cap`: the service forces a station save near 75 % of its store | `:796` |
+| `no_service_on_controller` | `status` `no_service` on a controller: the service needs the licence feature and a host with `/dev/chunkfs` (QNX) or a mount path (NPSDK) | `:633-659` |
+
+A load carries no cap for `persistentStorageSize` (a slot's facets are not in it), so `storage_percent` is `null` with a note unless the
+caller gives `storage_cap`, the store size in the slot's own unit; no storage warning is made without it. A Supervisor (a PC host) has no
+recovery store: the host test is valid only on QNX with `/dev/chunkfs` or NPSDK with a mount path, so a service there would fault, and the
+tool answers `not_applicable` with that reason, never an error. A station whose host class the SystemService does not tell makes no
+`no_service_on_controller` warning.
+
+What the settings do not prove: the loss window depends on what is flagged Non-Critical (such a slot is not recorded) and on files outside
+the three recorded spaces (configuration, history and alarm), which the service never sees; the reply says so in `loss_window_note`, with a
+pointer to this paragraph. The detail view is the spy page `sysManagers/dataRecoveryManager` (`n4_spy_page`, or `n4_dr_load_report` for the
+ranked sources); that page takes the block monitor while it renders, so it is read once and never polled, and this tool does not read it.
+The four-property launcher setup a JACE-9000 needs before the service reaches `Ready` is not checked. Live check not done yet: the slot
+names on a controller (none was available), the form the station writes `dataRecoveryStatus` in (its display text is taken), and the
+`alertOnReplay` default.
 
 ### What feeds the DataRecoveryService most
 
