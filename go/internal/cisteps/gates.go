@@ -42,7 +42,8 @@ const shellHygieneCmd = `[ -f tests/shell-hygiene.bats ] || { echo "shell-hygien
 // or a Go package that reads the tree has no row here.
 var Gates = []Gate{
 	{Name: "go test ./internal/filesize", Pkgs: []string{"internal/filesize"}, Twins: []string{goStep},
-		Triggers: []string{"go/**/*.go", "go/internal/filesize/modularity-debt.txt"}},
+		Triggers: []string{"go/**/*.go", "go/internal/filesize/modularity-debt.txt",
+			toolbelt + "**/*.sh", toolbelt + "**/*.js", "scripts/**/*.sh", "scripts/**/*.js"}}, // the script ratchet, script-debt.txt (#1502)
 	{Name: "go test ./internal/cardwidth", Pkgs: []string{"internal/cardwidth"}, Twins: []string{goStep},
 		Match: prepush.IsLiveDoctrine, Triggers: []string{"go/internal/cardwidth/baseline.txt", "go/internal/prepush/paths.go"}},
 	{Name: "go test (the suites the bats files feed)", Pkgs: []string{"internal/batshome"}, Twins: []string{goStep},
