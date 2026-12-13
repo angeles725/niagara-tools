@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# land.sh — push a branch with a timeout that fits the pre-push gate, and read the remote when it runs out (#1496).
+#
+# Usage: scripts/land.sh <remote> <branch> [--timeout <seconds>]     (default 300, or $PUSH_TIMEOUT)
+#
+# The kit's pre-push gate takes about two minutes on the host that measured it (its stages print their seconds, then a
+# total; a first push in a worktree also builds go/bin/pre-push), so a wrapper gives `git push` at least 5 minutes and
+# never pipes it (a pipe hides its exit status). A push killed by a shorter timeout leaves the outcome unknown: was the ref
+# pushed? This script bounds the push, and after a timeout reads `git ls-remote <remote> refs/heads/<branch>` and says
+# whether the remote has the local sha, before anyone retries (CONTRIBUTING.md § 8).
+# Exit: 0 pushed, or the remote has the local sha after a timeout (do not push again) · the push's own status when it
+#       failed or the gate refused (no remote read) · 124 timed out and the remote does not have the local sha ·
+#       2 usage · 3 no such local branch, or the remote could not be read after a timeout (the outcome is unknown).
+set -u
+
+usage() { echo "usage: land.sh <remote> <branch> [--timeout <seconds>]" >&2; exit 2; }
+
+[ $# -ge 2 ] || usage
+remote="$1" branch="$2"
+shift 2
+limit="${PUSH_TIMEOUT:-300}"
+if [ $# -gt 0 ]; then
+  [ "$1" = --timeout ] && [ $# -eq 2 ] || usage
+  limit="$2"
+fi
+case "$limit" in '' | *[!0-9]*) usage ;; esac
+[ "$limit" -gt 0 ] || usage
+
+local_sha="$(git rev-parse --verify -q "refs/heads/$branch")" || { echo "land: no local branch $branch" >&2; exit 3; }
+
+rc=0
+timeout "$limit" git push "$remote" "$branch" || rc=$?
+[ "$rc" -eq 124 ] || exit "$rc"
+
+echo "push timed out after ${limit}s; reading the remote before any retry:" >&2
+remote_line="$(git ls-remote "$remote" "refs/heads/$branch")" || { echo "land: cannot read $remote; the outcome is unknown" >&2; exit 3; }
+remote_sha="${remote_line%%[[:space:]]*}"
+echo "remote has: ${remote_sha:-nothing}" >&2
+echo "local $local_sha" >&2
+if [ "$remote_sha" = "$local_sha" ]; then
+  echo "the push landed: do not push again" >&2
+  exit 0
+fi
+echo "not pushed: raise --timeout (or PUSH_TIMEOUT) and run it again" >&2
+exit 124

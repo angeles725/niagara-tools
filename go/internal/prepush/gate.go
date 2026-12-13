@@ -23,14 +23,14 @@ func (h hook) gateRef(localSha, remoteSha string) int {
 	}
 	changed := lines(changedOut)
 
-	if rc := h.liveCiteGate(changed, localSha); rc != 0 {
+	if rc := h.timed(stageCitation, func() int { return h.liveCiteGate(changed, localSha) }); rc != 0 {
 		return rc
 	}
-	if rc := h.ciLints(rng); rc != 0 {
+	if rc := h.timed(stageCILints, func() int { return h.ciLints(rng) }); rc != 0 {
 		return rc
 	}
-	if rc := changelog.Main([]string{"--range", rng}, h.s); rc != 0 {
+	if rc := h.timed(stageChangelog, func() int { return changelog.Main([]string{"--range", rng}, h.s) }); rc != 0 {
 		return 1
 	}
-	return h.retroGate(rng, changed, log)
+	return h.timed(stageRetro, func() int { return h.retroGate(rng, changed, log) })
 }
