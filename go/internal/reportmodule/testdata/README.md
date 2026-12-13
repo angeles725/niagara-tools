@@ -112,6 +112,12 @@ Issue #1205 (2026-12-12) added the per-artifact members `lint-async-blocking` an
 adds `SKIP  lint-async-blocking  no src/` and `SKIP  lint-log-flood  no src/` rows only (57 of each) and moves the
 summary's SKIP count by exactly those rows, every exit line and verdict unchanged.
 
+Issue #1207 (2026-12-12) added the per-artifact members `lint-spa-poll-rate` (a `-ux` part with an `rc/`) and
+`lint-subscribe-in-loop` (every artifact), WARN rows relayed, no verdict row. The cases that print per-artifact members
+were re-recorded with `-update`; each diff adds `SKIP  lint-subscribe-in-loop  no src/` (57 rows) and `SKIP
+lint-spa-poll-rate  no src/rc/` (12 rows) only and moves the summary's SKIP count by exactly those rows, every exit
+line and verdict unchanged.
+
 Retro row B6 (2026-11-16) made the `schema-risk` SKIP row of an artifact without `.deploy-baseline` name the exact
 command that creates it from the deployed commit (archive to a temporary tar, then `mkdir <artifact>/.deploy-baseline`
 and extract, so a failed archive leaves no empty baseline). The 100 cases that print that row were re-recorded with

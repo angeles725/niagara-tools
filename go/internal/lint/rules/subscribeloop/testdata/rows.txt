@@ -1,0 +1,49 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-subscribe-in-loop  @DIR@/src/com/acme/BWatch.java:10  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+WARN  lint-subscribe-in-loop  @DIR@/src/com/acme/BWatch.java:16  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+WARN  lint-subscribe-in-loop  @DIR@/src/com/acme/BWatch.java:22  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+WARN  lint-subscribe-in-loop  @DIR@/src/com/acme/BWatch.java:26  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+WARN  lint-subscribe-in-loop  @DIR@/src/com/acme/BWatch.java:34  subscribe( inside a loop with no cap on the number of iterations: each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component; bound the loop by a constant or a checked limit, or state the bound in a // subscribe-bound: <reason> comment (types/logic-authoring.md § Subscribe / unsubscribe symmetry rule)
+-- stderr --
+-- src/com/acme/BWatch.java --
+package com.acme;
+import javax.baja.sys.*;
+
+public class BWatch extends BComponent
+{
+  void forResult(BITable table)
+  {
+    for (BComponent c : result.getChildren())
+    {
+      sub.subscribe(c);
+    }
+  }
+
+  void whileCursor(Cursor cur)
+  {
+    while (cur.next()) sub.subscribe(cur.get());
+  }
+
+  void doLoop()
+  {
+    do {
+      sub.subscribe(next());
+    } while (more());
+  }
+
+  void each() { items.forEach(c -> sub.subscribe(c)); }
+
+  void nested()
+  {
+    for (int i = 0; i < 5; i++)
+    {
+      for (BComponent c : kids(i))
+      {
+        sub.subscribe(c);
+      }
+    }
+  }
+}

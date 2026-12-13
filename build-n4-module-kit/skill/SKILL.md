@@ -342,6 +342,7 @@ forwards it (issue #1145).
 | Console triage after a reload | step 6 | UNCHECKED: `triage-console.sh` exists (`go/internal/triageconsole`) but no gate requires that it ran |
 | Full station backup before a runtime install | `BUILD-LOOP.md` § 6 | UNCHECKED: `ng-deploy.sh` backs up the module's own jars (lightweight); the platform backup is an operator step |
 | Health delta: the engine, heap and thread readings of the lab station before and after N instances | `BUILD-LOOP.md` § 6.d | UNCHECKED: the reviewer reads the feature document's `## Health delta`; `n4_station_health` (`engine=true`, `platform=true`) takes the readings, and no gate reads or compares them |
+| Poll budget line in the feature document: the requests per minute per open tab of each poll | `templates/feature-doc/feature-doc.md` § Poll budget | UNCHECKED: `lint-spa-poll-rate` reads the interval in the code, not the line; the reviewer reads the line and the interval against it |
 
 A step moves out of this table in the change that gives it a check, with its test.
 

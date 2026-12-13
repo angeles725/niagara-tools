@@ -9,6 +9,7 @@ A-ux  PASS  lint-link-target-flags  clean (no wiring map)
 A-ux  PASS  lint-no-system-out  clean
 A-ux  PASS  lint-slotomatic-markers  clean
 A-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+A-ux  SKIP  lint-spa-poll-rate  no src/rc/
 A-ux  PASS  lint-servlet  clean
 A-ux  SKIP  rc-scan  no src/rc/
 A-ux  PASS  lint-no-md5-credential-digest  clean
@@ -23,6 +24,7 @@ B-ux  PASS  lint-link-target-flags  clean (no wiring map)
 B-ux  PASS  lint-no-system-out  clean
 B-ux  PASS  lint-slotomatic-markers  clean
 B-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+B-ux  SKIP  lint-spa-poll-rate  no src/rc/
 B-ux  SKIP  lint-servlet  no BWebServlet
 B-ux  SKIP  rc-scan  no src/rc/
 B-ux  PASS  lint-no-md5-credential-digest  clean
@@ -37,6 +39,7 @@ C-ux  PASS  lint-link-target-flags  clean (no wiring map)
 C-ux  PASS  lint-no-system-out  clean
 C-ux  PASS  lint-slotomatic-markers  clean
 C-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+C-ux  SKIP  lint-spa-poll-rate  no src/rc/
 C-ux  WARN  servlet  B.java:1  advisory
 C-ux  PASS  lint-servlet  clean
 C-ux  SKIP  rc-scan  no src/rc/
@@ -52,6 +55,7 @@ D-ux  PASS  lint-link-target-flags  clean (no wiring map)
 D-ux  PASS  lint-no-system-out  clean
 D-ux  PASS  lint-slotomatic-markers  clean
 D-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+D-ux  SKIP  lint-spa-poll-rate  no src/rc/
 D-ux  FAIL  servlet-auth  BMy.java:9  write without auth
 D-ux  SKIP  rc-scan  no src/rc/
 D-ux  PASS  lint-no-md5-credential-digest  clean
@@ -66,6 +70,7 @@ E-ux  PASS  lint-link-target-flags  clean (no wiring map)
 E-ux  PASS  lint-no-system-out  clean
 E-ux  PASS  lint-slotomatic-markers  clean
 E-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+E-ux  SKIP  lint-spa-poll-rate  no src/rc/
 E-ux  ERROR  lint-servlet  env fault (exit 3)
 E-ux  SKIP  rc-scan  no src/rc/
 E-ux  PASS  lint-no-md5-credential-digest  clean
@@ -111,6 +116,8 @@ F-ux  SKIP  lint-poll-no-ping  no src/
 F-ux  SKIP  lint-service-types  no src/
 F-ux  SKIP  lint-driver-scaffold  no src/
 F-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
+F-ux  SKIP  lint-spa-poll-rate  no src/rc/
+F-ux  SKIP  lint-subscribe-in-loop  no src/
 F-ux  SKIP  lint-servlet  no src/
 F-ux  SKIP  lint-servlet-write-guards  no src/
 F-ux  SKIP  rc-scan  no src/rc/
@@ -132,7 +139,7 @@ F-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 6 artifacts · 52 PASS · 1 FAIL · 1 WARN · 73 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 6 artifacts · 52 PASS · 1 FAIL · 1 WARN · 80 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

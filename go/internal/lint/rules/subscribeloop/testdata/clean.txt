@@ -1,0 +1,71 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BBound.java --
+package com.acme;
+import javax.baja.sys.*;
+
+public class BBound extends BComponent
+{
+  void one() { sub.subscribe(target); }
+
+  void literal()
+  {
+    for (int i = 0; i < 8; i++) sub.subscribe(slot(i));
+  }
+
+  void constant()
+  {
+    for (int i = 0; i < MAX_WATCHED; i++) sub.subscribe(slot(i));
+    for (int i = 0; i <= maxWatched; ++i) sub.subscribe(slot(i));
+  }
+
+  void sliced(List<BComponent> all)
+  {
+    for (BComponent c : all.subList(0, MAX_WATCHED)) sub.subscribe(c);
+    all.stream().limit(MAX_WATCHED).forEach(c -> sub.subscribe(c));
+    for (BComponent c : first(all, Math.min(all.size(), 50))) sub.subscribe(c);
+  }
+
+  void counted(BITable table)
+  {
+    int n = 0;
+    for (BComponent c : table.getChildren())
+    {
+      if (n >= MAX_WATCHED) break;
+      sub.subscribe(c);
+      n++;
+    }
+    while (cur.next())
+    {
+      if (++count > LIMIT) return;
+      sub.subscribe(cur.get());
+    }
+  }
+
+  void stated(BITable table)
+  {
+    // subscribe-bound: the page shows at most 25 rows, so at most 25 subscriptions
+    for (BComponent c : table.getChildren())
+    {
+      sub.subscribe(c);
+    }
+    for (BComponent c : table.getChildren())
+    {
+      // subscribe-bound: a station has at most four of these
+      sub.subscribe(c);
+    }
+  }
+
+  void notCode(BITable table)
+  {
+    for (BComponent c : table.getChildren())
+    {
+      // sub.subscribe(c);
+      String s = "sub.subscribe(c)";
+    }
+  }
+}

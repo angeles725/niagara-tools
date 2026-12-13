@@ -45,6 +45,15 @@ Points an off-module consumer reads whose meaning changes (`METHODOLOGY.md` § D
 | Point path | Old meaning | New meaning | Effective when |
 |------------|-------------|-------------|----------------|
 
+## Poll budget
+For a module whose page polls (`setInterval`, a recurring `setTimeout`): per poll the interval in ms and the requests per
+minute per open tab (60000 / interval), and whether the poll pauses while the tab is hidden. All HTTP on a station shares
+30 Jetty workers, so the load grows with the open tabs, not with the module (`types/frontend-standard.md` § LAN profile;
+`toolbelt/lint-spa-poll-rate.sh` WARNs an interval under 2000 ms). Or `none` (the module does not poll).
+
+| Poll | Interval (ms) | Requests per minute per tab | Pauses when hidden |
+|------|---------------|-----------------------------|--------------------|
+
 ## Checks skipped
 Every check the session skipped under time pressure, and why (`BUILD-LOOP.md` §5). Or `none`.
 
