@@ -1,0 +1,20 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+INFO  lint-failed-read-default  @DIR@/src/W.java:5  failed-read-default waived: 0.0 is the documented unset sentinel of this threshold
+WARN  lint-failed-read-default  @DIR@/src/W.java:7  failed-read-default: return 0.0 in a branch for s.getStatus().isFault(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/W.java:8  failed-read-default: return 0.0 in a branch for s.getStatus().isDown(): a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+-- stderr --
+-- src/W.java --
+package com.x;
+class W {
+  double a(BStatusNumeric s) {
+    // failed-read-ok: 0.0 is the documented unset sentinel of this threshold
+    if (s == null) return 0.0;
+    // failed-read-ok:
+    if (s.getStatus().isFault()) return 0.0;
+    if (s.getStatus().isDown()) return 0.0; // failed-read-ok: trails code
+    return s.getValue();
+  }
+}

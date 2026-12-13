@@ -1,0 +1,19 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-failed-read-default  @DIR@/src/A.java:9  failed-read-default: return 0.0 in the else branch of s != null: a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+-- stderr --
+-- src/A.java --
+class A {
+  double stage(BStatusNumeric s) {
+    if (s != null && s.getValue() > 5) return 1.0; else return 0.0;
+  }
+  double gate(BStatusNumeric s) {
+    if (s != null) {
+      return s.getValue();
+    } else {
+      return 0.0;
+    }
+  }
+}

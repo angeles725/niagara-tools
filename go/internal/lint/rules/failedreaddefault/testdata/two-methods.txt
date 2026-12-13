@@ -1,0 +1,17 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-failed-read-default  @DIR@/src/A.java:4  failed-read-default: return 0.0 in a branch for s == null: a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+WARN  lint-failed-read-default  @DIR@/src/A.java:5  failed-read-default: return 0.0 in a branch for s == null: a control decision never treats a not-ok input as a number, and 0.0 is below every positive limit and above every negative one -- return NaN or Optional.empty() and decide at the caller (hold the last good value, go to the safe state, or skip the step and say why), or put "// failed-read-ok: <reason>" on the line above (types/logic.md § Tridium rt idioms, "Degrade honestly"; BStatus.java:287-294)
+-- stderr --
+-- src/A.java --
+class A {
+  double a(BStatusNumeric s) {
+    if (s == null) {
+      if (s.getStatus().isFault()) return 0.0;
+      return 0.0;
+    }
+    return s.getValue();
+  }
+}

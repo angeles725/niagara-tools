@@ -519,6 +519,19 @@ Typed factory family (`BStatus.java:51-140`) — build from bits with `BStatus.m
   above silences one row (a history sample judged by `isOk()` is a reason). [CERT-doc]
   `niagara-help/bajadoc/javax/baja/status/BStatus.html` (`isValid()`: "not disabled, fault, down, stale or null";
   `isOk()`: "true if the bits are equal to 0"). [ev: issue #1259] [ev: code BStatus.java:287-294,299]
+- **A control decision never treats a not-ok input as a number** `[ev: issue #1260]`: a read helper returns an explicit
+  invalid marker (`Double.NaN`, an `Optional`, or the status itself), and each caller says what invalid means before it
+  compares: hold the last good value, go to the safe state, or skip the step and surface a reason. `0.0` is not a safe
+  default for a failed read: it is below every positive limit and above every negative one, and it carries no status (a
+  failed temperature trips a low limit, a failed current never trips, a failed schedule output is written to every
+  command linked to it). `isValid()` is false for disabled, fault, down, stale and null (`BStatus.java:287-294`); a
+  comparison with NaN is false both ways, so a NaN input holds a staging decision where it is, and the caller must
+  name that case. `toolbelt/lint-failed-read-default.sh <src-root>` WARNs a `return 0`, `0.0` or `0.0f` (or a ternary
+  arm of it) in a branch for `== null`, `isFault()`, `isNull()`, `isDown()`, `isStale()`, `isDisabled()` or
+  `!isValid()`, in a method that returns a number and reads a status value; the callers are not judged.
+  `// failed-read-ok: <reason>` on the line above turns the row into an INFO row that prints the reason (a documented
+  "unset" sentinel is one). Wire-sheet logic has its own null contract (fail-safe checklist LC4).
+  `[ev: code BStatus.java:287-294]` `[ev: corpus B1107]` `[ev: corpus B1141]`
 
 ## Propagation — `propagateFlags` on custom components `[ev: corpus B738 §738.3]`
 

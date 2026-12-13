@@ -12,6 +12,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/crosspartclass"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/deprecatedapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/dynamicslotstore"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/failedreaddefault"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historyidfromname"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historyliteralname"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/historynullcontext"
@@ -41,7 +42,8 @@ import (
 // edits, reads or acks past the user's permission), #1328 (a job that adds one child per result with no cap) and
 // #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a
 // history id built from a name) and #1306 (a module file named or placed where the online backup leaves it out) and
-// #1325 (a tag rule with no or a costly condition; a tag read in a hot callback). WARN-only rules go at the end.
+// #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read).
+// WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
 	return []lint.Spec{
@@ -69,5 +71,6 @@ func advisory() []lint.Spec {
 		backupexcluded.Spec(),
 		tagrulecondition.Spec(),
 		tagshotpath.Spec(),
+		failedreaddefault.Spec(),
 	}
 }

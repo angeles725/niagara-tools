@@ -1,0 +1,9 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/main/A.java --
+class A { double a(BStatusNumeric s) { return s.getValue(); } }
+-- src/srcTest/T.java --
+class T { double a(BStatusNumeric s) { if (s == null) return 0.0; return s.getValue(); } }
