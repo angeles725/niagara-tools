@@ -46,6 +46,8 @@
 # [ev: retro panccadia-commissioning-lessons Δ9] ADVISORY rows (lint-silent-protection console-only)
 # keep their own severity: counted apart, never PASS, never FAIL, never change the verdict.
 # [ev: retro alarm-console-design Δ3]
+# Once per module with --target-version (issue #1266): api-inventory.sh --version <x.y> <module-root>; its SUMMARY row (imports, com.tridium uses, deprecated
+# uses, reflection uses) is one ADVISORY row, never a verdict change; a module with no *.java under a part's src/ gets a SKIP row.
 # Advisory members (deferred-lints-2026-10-03): lint-size.sh, lint-license-isoperational-gate.sh,
 # lint-set-null-ord.sh and lint-ws-placement.sh [ev: retro ws-placement] on <artifact>/src — their WARN rows are relayed with a PASS verdict row; an
 # exit 1 with a FAIL row from the mode-aware member (lint-size, in a `modularity: strict` module; no other advisory

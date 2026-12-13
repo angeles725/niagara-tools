@@ -288,6 +288,10 @@ strict happens only on request, in the order of `$KIT/types/structure.md` § Leg
    (`IDENTICAL`, `DIFFERENT`, `MISSING-*`, exit 0, 1, 2; exit 3 and no verdict on any failure) and `toolbelt/q.sh` (one
    query recorded with its real exit code, nothing truncated); never trust an `IDENTICAL` from a script without those
    controls (`types/diagnostics.md` § 7) [ev: issue #1329].
+   Before an upgrade review, run `toolbelt/api-inventory.sh [--version <target>] [--next <version>] <module-root>`
+   (the imports ranked by package, the `com.tridium` uses and whether the README records them, the deprecated uses, the
+   reflection uses; read-only, exit 0, 3 on usage or a root with no `*.java`; `types/module-wiring.md` § 4.6)
+   [ev: issue #1266].
 5a. Deploy with `niagara-tools/scripts/ng-deploy.sh` from the gradle root (`BUILD-LOOP.md` § 6; `--help` lists options,
 env variables and exit codes). `NIAGARA_HOME` must be a mirror, as for `build.sh`: a real installation is exit 10 before
 gradle runs unless `--install-into-home`, because gradle's `:jar` step replaces the jars of its `modules/` before any

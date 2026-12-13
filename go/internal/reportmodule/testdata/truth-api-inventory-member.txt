@@ -1,0 +1,69 @@
+-- args --
+--lint-only
+--target-version
+4.14
+m
+-- want --
+exit 0
+A-ux  SKIP  verify-module  no built jar under build/libs (floor check not run)
+A-ux  SKIP  lint-lexicon-ascii  no *.lexicon under A-ux
+A-ux  PASS  lint-link-target-flags  clean (no wiring map)
+A-ux  PASS  lint-no-system-out  clean
+A-ux  PASS  lint-slotomatic-markers  clean
+A-ux  SKIP  lint-servlet  no BWebServlet
+A-ux  PASS  rc-scan  clean
+A-ux  SKIP  eslint  no rc js
+A-ux  PASS  vendor-floor  clean
+A-ux  PASS  lint-no-md5-credential-digest  clean
+A-ux  PASS  lint-size  clean
+A-ux  PASS  lint-license-isoperational-gate  clean
+A-ux  PASS  lint-set-null-ord  clean
+A-ux  PASS  lint-ws-placement  clean
+A-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from the deployed commit (put its tag or commit in place of <deployed-ref>): T=$(mktemp -d) && git -C m/A-ux archive -o "$T/b.tar" <deployed-ref> . && mkdir m/A-ux/.deploy-baseline && tar -x -f "$T/b.tar" -C m/A-ux/.deploy-baseline; rm -rf "$T" — or --first-deploy for a never-deployed module (build-verify.md § Schema-risk deploy workflow)
+(module)  PASS  lint-agent-on-shape  clean
+(module)  PASS  lint-agent-on-include-sync  clean
+(module)  PASS  lint-structure  clean
+(module)  PASS  lint-module-map  clean
+(module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
+(module)  PASS  lint-write-path  clean
+(module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-vacuous-tests  clean
+(module)  PASS  lint-permissions-xml  clean
+(module)  PASS  lint-dashboard-write-save  clean
+(module)  PASS  lint-ntpl-manifest-deps  clean
+(module)  ADVISORY  api-inventory  imports=3 deprecated=1 (args --version 4.14 m)
+(run)  SKIP  triage-console  no --console-dir
+report-module: 1 artifact · 20 PASS · 0 FAIL · 0 WARN · 6 SKIP · 1 ADVISORY  ->  CLEAN
+-- stderr --
+report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
+-- @kind --
+truth: api-inventory runs once per module with --version <x.y> when --target-version is given; its SUMMARY row is relayed as one ADVISORY row (issue #1266), its other rows are not
+-- @env --
+KIT_ESLINT=@DIR@/bin/eslint
+-- bin/eslint (mode 755) --
+#!/usr/bin/env bash
+echo SHOULD-NOT-RUN
+-- m/A-ux/src/rc/.dot.js --
+1
+-- m/A-ux/src/rc/.hid/h.js --
+1
+-- m/A-ux/src/rc/ext/e.js --
+1
+-- m/A-ux/src/rc/link.js (symlink) --
+../../x.js
+-- m/A-ux/src/rc/style.css --
+1
+-- m/A-ux/src/rc/sub/vendor --
+file named vendor
+-- m/A-ux/src/rc/vendor/v.js --
+1
+-- m/A-ux/src/rc/x.min.js --
+1
+-- toolbelt/.stub-rest --
+-- toolbelt/lint-vendor-floor.sh (mode 755) --
+#!/usr/bin/env bash
+exit 0
+-- toolbelt/api-inventory.sh (mode 755) --
+#!/usr/bin/env bash
+echo "INFO  api-package  javax.baja.sys  2 imports"
+echo "SUMMARY  api-inventory  imports=3 deprecated=1 (args $*)"

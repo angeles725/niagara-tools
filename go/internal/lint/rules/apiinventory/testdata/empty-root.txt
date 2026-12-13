@@ -1,0 +1,9 @@
+truth: a root with no *.java is an environment error (exit 3), never an empty inventory: the path is wrong.
+-- args --
+@DIR@/m
+-- want --
+exit 3
+ERROR  api-inventory  @DIR@/m  no *.java under a part's src/ (wrong path: pass the module root)
+-- stderr --
+-- m/README.md --
+nothing here
