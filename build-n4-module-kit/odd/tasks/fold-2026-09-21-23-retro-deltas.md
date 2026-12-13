@@ -4,7 +4,7 @@
 
 ## Objective
 Fold ALL remaining pending propose-never-apply deltas (5 retros, dated 2026-09-21 and 2026-09-23)
-from the live-commissioning / Apillm / PANCCADIA sessions into the build-n4-module kit CORE, as a
+from the live-commissioning / Apillm / client A sessions into the build-n4-module kit CORE, as a
 chained-PR campaign — the same fold contract used by the prior 2026-09-20 apply-deltas campaign
 (`odd/tasks/apply-build-n4-module-deltas.md`).
 
@@ -129,11 +129,11 @@ Per retro folded:
   Δ1; PHW2 guard-pin) + §I2 (Δ4). New `toolbelt/lint-session-store-lazy-evict.sh` (Δ5 UXS7: a
   `static` session/token `Map` inserted with no sweep-on-insert and no scheduled purge; SSL2
   guard-pin) + §F2 (Δ6). All 3 named in `BUILD-LOOP.md` (kit-links L5). Validated against the
-  real `Cliente/Leon-Guanjuato-worktrees/main-ff1b659` checkout: `lint-changed-hot-write` and
+  real `<client-path>/site-b-worktrees/main-ff1b659` checkout: `lint-changed-hot-write` and
   `lint-persist-hot-write` both correctly WARN on `CompPan-rt/BCompressorControl.java`
   (pre-debounce checkout — 35 `p ==` branches, 3 non-transient hour-slot writes + 1 `faultReset`
   write with no cadence guard, matching the retro's live evidence exactly);
-  `lint-session-store-lazy-evict` correctly stays clean on `DashboardPan-ux/ConfigSession.java`
+  `lint-session-store-lazy-evict` correctly stays clean on `ModuleB-ux/ConfigSession.java`
   (instance-scope, not `static` — the already-fixed R14 shape). Each guard-pin mutation was
   manually applied, confirmed the pinned bats test flips to RED, then reverted. INDEX row + retro
   marker flipped to folded. BUILD-STATE.md kit envelope updated. Branch
@@ -160,11 +160,11 @@ Per retro folded:
   §"rt point READ path — reference card" (Δ4: `getOutStatusValue()`/typed `getOut()`,
   `BStatus.isValid()` vs `isOk()`, `BOrd.get()`/`UnresolvedException`). Validated
   `lint-wb-external-ord-value.sh` against the real, already-fixed
-  `Cliente/LLM/Apillm/Apillm/Apillm-wb/{BApillmManager,BApillmImporterManager}.java` (both
+  `<client-path>/LLM/Apillm/Apillm/Apillm-wb/{BApillmManager,BApillmImporterManager}.java` (both
   correctly stay CLEAN) and, to prove the check actually fires rather than silently missing the
   shape, against a scratch copy with the `registerForComponentEvents(targetComp,0)` call removed
   from `BApillmImporterManager.rowFor()` (correctly WARNs at the exact resolve line); also ran
-  clean against the real `Cliente/Leon-Guanjuato-worktrees/main-ff1b659` client tree (no
+  clean against the real `<client-path>/site-b-worktrees/main-ff1b659` client tree (no
   external-ORD-value shape present there — a true negative, not a miss). Named in `BUILD-LOOP.md`
   (kit-links L5). INDEX row + retro marker flipped to folded. BUILD-STATE.md kit envelope updated.
   Commits on branch `odd/fold-apillm-wb-subscription`, branched from the T3 commit `443f451`.
@@ -193,15 +193,15 @@ Per retro folded:
   interval-from-end-vs-from-start explicitly). `BUILD-STATE.md` extended with an optional Δ3
   "deployed-baseline" field template (`deployed_jar_sha256`/`deployed_build_millis`/
   `deployed_source_commit`/`deployed_baseline_date`), documented in "How to read this file" and
-  demonstrated as `unknown` (honestly — no real deploy data fabricated) on the ColdRoomPan
+  demonstrated as `unknown` (honestly — no real deploy data fabricated) on the ModuleA
   canonical example. Both new lints named in `BUILD-LOOP.md` (kit-links L5).
   **Real-tree validation (read-only, no client code edited):** `lint-spa-poll-no-recovery`
-  correctly WARNs on `Cliente/Leon-Guanjuato-worktrees/main-ff1b659/Dashboard/DashboardPan/
-  DashboardPan-ux/src/rc/index.html` (pre-fix 2.4.2 `poll()` shape) and stays clean on the
-  deployed `/mnt/c/Users/equipo/Downloads/niagara-panccadia-leon` tree (2.4.3, the watchdog fix
+  correctly WARNs on `<client-path>/site-b-worktrees/main-ff1b659/Dashboard/ModuleB/
+  ModuleB-ux/src/rc/index.html` (pre-fix 2.4.2 `poll()` shape) and stays clean on the
+  deployed `/mnt/c/Users/equipo/Downloads/<client-dir>` tree (2.4.3, the watchdog fix
   is already live there). `lint-inert-coordination` stays CLEAN on `main-ff1b659`'s
-  `ColdRoomPan-rt/BDefrostController.units()` (pre-PR1c: returns
-  `((BColdRoom)parent).getUnits()`, a real multi-unit list — a true negative on the OLDER
+  `ModuleA-rt/BDefrostController.units()` (pre-PR1c: returns
+  `((BRoom)parent).getUnits()`, a real multi-unit list — a true negative on the OLDER
   tree) and correctly WARNs on the DEPLOYED Downloads tree's `BDefrostController.units()`
   (POST-PR1c singleton + `waitingQueue`/`staggerDelay`/`*Token` still declared) — **the
   inverse of the task brief's assumption**: the inert-coordination defect lives in the NEWER
@@ -216,7 +216,7 @@ Per retro folded:
   `Retro: promotion (folds Δ1,Δ3,Δ4,Δ5,Δ6 from panccadia-defrost-sequencing-hmi-reload-deltas)`
   — the partial-promotion exit anchored by this same commit's `BUILD-STATE.md` diff (per
   `.githooks/pre-push`), since no `INDEX.md` row flips. Branch
-  `odd/fold-panccadia-docs-lints`, branched from the T4 branch tip
+  `odd/fold-client-a-docs-lints`, branched from the T4 branch tip
   (`odd/fold-apillm-wb-subscription`).
 - 2026-09-24: T5b FOLDED — the LAST task of this campaign; completes
   panccadia-defrost-sequencing-hmi-reload-deltas (Δ1-Δ8 all landed). `retros/INDEX.md` row and
@@ -270,8 +270,8 @@ Per retro folded:
   target retros (secure-authoring-isoperational-gate, wb-mapping-ord-npe-and-wsl-windows-jdk,
   live-diagnosis-hardening-deltas, apillm-wb-subscription-refresh-and-points-deltas,
   panccadia-defrost-sequencing-hmi-reload-deltas) are now `folded` in `retros/INDEX.md`.**
-  Branch `odd/fold-panccadia-build-gates`, branched from the T5a branch tip
-  (`odd/fold-panccadia-docs-lints`, PR #153 pending merge — this branch stacks on it and is NOT
+  Branch `odd/fold-client-a-build-gates`, branched from the T5a branch tip
+  (`odd/fold-client-a-docs-lints`, PR #153 pending merge — this branch stacks on it and is NOT
   pushed/PR'd by this writer per its bounded scope). Commit trailer:
   `Retro: promotion (folds Δ2, Δ7, Δ8 from panccadia-defrost-sequencing-hmi-reload-deltas;
   completes Δ1-Δ8)`.
@@ -296,4 +296,4 @@ R4-drift-gate-not-retry-safe within the T5b fold)`.
 
 ## Campaign close (2026-09-24)
 
-All 5 retros folded (22 Δ): PRs #148, #149, #150, #152, #153, #154 merged to main; retro-only PRs #145-#147 merged first. RDD: T1/T3/T4/T5a/T5b assessed high and reviewed natively (all approved; T5b after one bounded correction), T2 passive. Kit released as v0.24.0 (CHANGELOG + BUILD-STATE version). Follow-ups: issue #151 (non-blocking review advisories), issue #49 (inert defrost stagger in the deployed ColdRoomPan), deferred optional lints in BUILD-STATE open_issues. CAMPAIGN COMPLETE.
+All 5 retros folded (22 Δ): PRs #148, #149, #150, #152, #153, #154 merged to main; retro-only PRs #145-#147 merged first. RDD: T1/T3/T4/T5a/T5b assessed high and reviewed natively (all approved; T5b after one bounded correction), T2 passive. Kit released as v0.24.0 (CHANGELOG + BUILD-STATE version). Follow-ups: issue #151 (non-blocking review advisories), issue #49 (inert defrost stagger in the deployed ModuleA), deferred optional lints in BUILD-STATE open_issues. CAMPAIGN COMPLETE.

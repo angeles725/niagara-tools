@@ -2,7 +2,7 @@
 # orient-guard.sh — BUILD-LOOP §0.a location guard for Niagara N4 module builds.
 #
 # Asserts that <module-root> is under the sole legal build prefix
-# $HOME/modulos_niagara_n4/Cliente/ before any build or file-editing action.
+# <client-path>/ (the one the guard reports) before any build or file-editing action.
 # Paths are canonicalized (symlinks + relative components resolved) before compare: the longest existing
 # ancestor is resolved and the rest is applied by its text, so a new directory several levels deep inside
 # the prefix passes, and a ".." after a missing directory is judged where it leads: once it climbs back into

@@ -3,7 +3,7 @@ name: build-n4-module
 description: >-
   Trigger: build/create/extend a Niagara N4 module — rt control logic, ux dashboard/servlet, wb widget/view,
   driver/network (BDeviceNetwork/BProxyExt), station service, utility/library module, theme/branding module, or cloud
-  connector (ColdRoomPan/DashboardPan/chihuahua-style and beyond). Enforces the layered checklist, the Java-8 + slotomatic
+  connector (ModuleA/ModuleB/my-module-style and beyond). Enforces the layered checklist, the Java-8 + slotomatic
   build, and a verify gate.
 license: Apache-2.0
 metadata:
@@ -57,7 +57,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
   **`$KIT/corpus-index.md`** (the curated map of the corpus for module builders; P0 blocks before building; its title
   states the block range it reaches and this skill hard-codes none) `[ev: retro doc-coverage-audit Δ7]`; for our-module
   work start from B760's punch-list.
-- **Read the REAL source** (ColdRoomPan/chihuahua), never from memory.
+- **Read the REAL source** (ModuleA/my-module), never from memory.
 - **Preview before compiling** (`~/.local/lib/niagara-go/bin/dashboard-preview`, open `/hmi` at 1280×800).
 - **A dashboard ships its own login** (a `BLoginTemplate` in its `-rt`, set as `WebService.loginTemplate` at
   station start, never over another custom one): `$KIT/types/dashboard.md` § The module ships its own login.
@@ -109,7 +109,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
   - port every tool to Go, first what PARSES structured input (Java, XML, jars, ledgers) or has had parsing bugs;
     orchestration glue is ported too (`build.sh` is a launcher over `go/cmd/build-module`, `preflight.sh` over
     `go/cmd/preflight`) and a bash script stays only as a launcher; a port proves byte-identical stdout/stderr/exit on
-    real `Cliente/` trees (reported as counts only, the repo is public), records before/after timing, keeps its bats.
+    real `<client-path>/` trees (reported as counts only, the repo is public), records before/after timing, keeps its bats.
     `[ev: retro r8-t22-retro-deltas Δ8]` `[ev: retro r10-preflight-go Δ1]`
   - Go is layered: `internal/javasrc` (scanner) → `internal/lint` (Rule, registry, Finding, one formatter, one walker) →
     `internal/lint/rules/<lint>` → thin `cmd/`; a new lint = one rule file + registration, never a copied
@@ -182,7 +182,7 @@ tuning policy); a non-null `fallback` with a linked `in16` on a prioritized BACn
 ## Execution Steps
 
 1. **Orient guard (FIRST):** run `$KIT/toolbelt/orient-guard.sh <module-root>` — asserts that the module root is under
-   the sole legal build prefix `$HOME/modulos_niagara_n4/Cliente/`; exit 1 = unauthorized location, stop; exit 0 =
+   the sole legal build prefix `<client-path>/`; exit 1 = unauthorized location, stop; exit 0 =
    proceed. Set `BUILD_N4_CLIENTE_OVERRIDE=1` only for an explicitly authorized exceptional path.
    `[ev: retro module-worktree-location-retro]` Then check this launcher is current: from the niagara-tools checkout run
    `scripts/check-skill-drift.sh --skill build-n4-module --all` (read-only). A `FAIL  skill-drift` row says it differs

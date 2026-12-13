@@ -4,7 +4,7 @@
 # `Arrays.asList(...)`) while the SAME class still declares queue/token/stagger coordination
 # state -- the machinery cross-unit-serializes over exactly one unit and is dead code.
 #
-# Shape (Δ5, PANCCADIA 2026-09-23): PR1c moved `BDefrostController` under each
+# Shape (Δ5, client A 2026-09-23): PR1c moved `BDefrostController` under each
 # `BEvaporatorUnit`. `units()` now returns a single-element list, so the token/queue/
 # `staggerDelay` machinery never engages -- a room with two electric resistances can defrost
 # both at once, exactly the coordination the class exists to prevent. The class's own comment
@@ -13,7 +13,7 @@
 # types/logic.md "RT control logic" for the fix (coordinate at the parent that actually
 # aggregates multiple units, or drop the dead machinery).
 # [ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ5]
-# [ev: Cliente/panccadia-leon/Paccadia/ColdRoomPan/ColdRoomPan-rt/src/com/angeles/ColdRoomPan/BDefrostController.java:1190-1199,343-364,1261]
+# [ev: <client-path>/site-a/ModuleA/ModuleA-rt/src/com/angeles/ModuleA/BDefrostController.java:1190-1199,343-364,1261]
 # (client source, not a corpus block: the units() singleton and its inert comment, the staggerDelay slot, the waitingQueue)
 #
 # Usage:  lint-inert-coordination.sh [--strict] <src-root>

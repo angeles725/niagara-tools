@@ -1113,7 +1113,7 @@ Modbus drivers. Guide paths are `niagara-help/versions/4.15.6.20/guides-clean/`.
   at station start (`Bacnet/TroubleshootingBACnet-4FF09FBA.txt:27,57-58` "Any BacnetDevice with a Boolean slot named Skip"); a duplicate Device ID faults the
   device (`:17`).
 - **Worst-case wait per request = `apduTimeout` × (`numberOfApduRetries` + 1)** — defaults 3000 ms and 3 on
-  `BLocalBacnetDevice`; ping and poll threads queue behind it (corpus B1190 §1190.2, live on the PANCCADIA TC500:
+  `BLocalBacnetDevice`; ping and poll threads queue behind it (corpus B1190 §1190.2, live on the client A TC500:
   10 s × 4 = 40 s). Raise the timeout only with the retry count in view.
 
 **MS/TP trunk sheet — one table to fill in per trunk** `[ev: issue #1293]`: the numbers a trunk design needs, each row

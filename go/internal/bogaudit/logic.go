@@ -15,16 +15,18 @@ var (
 	outSlot       = regexp.MustCompile(`(?i)(Out$|condenser[0-9]+$)`)
 	cRoom         = regexp.MustCompile(`(?i)C([0-9]+)`)
 	nameIndex     = regexp.MustCompile(`[_-]([0-9]+)$`)
-	coldRoomType  = regexp.MustCompile(`(?i):ColdRoom$`)
+	roomType      = regexp.MustCompile(`(?i):(?:Cold)Room$`)
 	evapIndex     = regexp.MustCompile(`(?i)evap([0-9]+)`)
 	evapUnitType  = regexp.MustCompile(`(?i):EvaporatorUnit\b`)
-	ctrlType      = regexp.MustCompile(`(?i)(ColdRoom|EvaporatorUnit|DefrostController|CompressorControl)`)
+	ctrlType      = regexp.MustCompile(`(?i)((?:Cold)Room|EvaporatorUnit|DefrostController|CompressorControl)`)
 	panelType     = regexp.MustCompile(`(?i)(RoomPanel|DashboardService)`)
 	configSlot    = regexp.MustCompile(`(?i)(setpoint|mode|limit|protect|diff)`)
 	stateSlot     = regexp.MustCompile(`(?i)(State|Out|status)$`)
 	numericSrc    = regexp.MustCompile(`(?i)(Mode|Command|Cmd)`)
 	boolGate      = regexp.MustCompile(`(?i)(BOrLogic|BAndLogic|BNotLogic)`)
 )
+
+var dashboardModule = regexp.MustCompile(`(?i)dashboard(?:pan)`)
 
 func (a *audit) stationLogic() {
 	a.relayDoubleSource()

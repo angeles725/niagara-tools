@@ -13,7 +13,7 @@ import (
 
 // ReorderSlots is n4_reorder_slots: the complete new order of one component's dynamic children,
 // sent as the station's ReorderOp. Wire format (Niagara 4.14 baja, decompiled corpus
-// /home/cristian/niagara-research/organized/baja/baja/decompiled/javax/baja/sync/ReorderOp.java):
+// ~/niagara-research/organized/baja/baja/decompiled/javax/baja/sync/ReorderOp.java):
 // the op id is 111, the char 'o' (ReorderOp.java:30-32, SyncOp.make case 111), and its body is the
 // SyncOp's "h" (the parent's handle) plus one attribute "o", the slot names joined with ';'
 // (ReorderOp.java:55-66; decode splits on ';', :69-78). The station's commit looks every name up

@@ -112,16 +112,16 @@ Row format: `FAIL|WARN  lint-structure  <path>  L<n>: <reason>`. Exit **0** clea
 |---|---|---|---|
 | L1 | every `.java` package is `com.<vendor>.<Module>[.<sub>]`, consistent | FAIL | all four modules PASS |
 | L2 | exactly one public `@NiagaraType` per `.java` file | FAIL | all four PASS |
-| L3 | legacy or no map: a `…/model/` directory holding a `.java` file that imports `javax.baja.*` WARNs once per directory (advisory). Strict (`modularity: strict` in `<module-root>/MODULE-MAP.md`), per file of every `-rt`/`-ux`/`-wb`/`-se` part: a Baja-free class (no `javax.baja`/`com.tridium` import, no `@NiagaraType`) outside a role package FAILs (`-rt`, `-wb`, `-se`: `model/`; `-ux`: `route/`, `service/` or `model/`); a `model/` class importing a `javax.baja` or `com.tridium` type FAILs at the import line; a `model/` class `<C>` with no `<C>Test.java` anywhere under the part's `srcTest/` FAILs | WARN legacy · FAIL strict | chihuahua `wb/model/` isolated ✓; ColdRoomPan/CompPan keep it flat (advisory); client modules A–C have no `model/` in any part, which the legacy row cannot see `[ev: retro modularity-strict-new Δ3]` |
+| L3 | legacy or no map: a `…/model/` directory holding a `.java` file that imports `javax.baja.*` WARNs once per directory (advisory). Strict (`modularity: strict` in `<module-root>/MODULE-MAP.md`), per file of every `-rt`/`-ux`/`-wb`/`-se` part: a Baja-free class (no `javax.baja`/`com.tridium` import, no `@NiagaraType`) outside a role package FAILs (`-rt`, `-wb`, `-se`: `model/`; `-ux`: `route/`, `service/` or `model/`); a `model/` class importing a `javax.baja` or `com.tridium` type FAILs at the import line; a `model/` class `<C>` with no `<C>Test.java` anywhere under the part's `srcTest/` FAILs | WARN legacy · FAIL strict | my-module `wb/model/` isolated ✓; ModuleA/CompPan keep it flat (advisory); client modules A–C have no `model/` in any part, which the legacy row cannot see `[ev: retro modularity-strict-new Δ3]` |
 | L3b | strict only: a `model/` class importing a type of one of the module's own packages that is not a `model` package (any part's `src/`) FAILs at the import line — `model/` depends only on `model/` and libraries | FAIL strict | `[ev: retro modularity-gaps Δ1]` |
-| L4 | `module.lexicon` present AND non-empty (≥1 `key=value`) when ≥1 type is declared | FAIL | chihuahua-rt + -ux lexicons EMPTY → **L4 FAIL** |
+| L4 | `module.lexicon` present AND non-empty (≥1 `key=value`) when ≥1 type is declared | FAIL | my-module-rt + -ux lexicons EMPTY → **L4 FAIL** |
 | L5 | `module.palette` present AND non-empty (≥1 named `<p n=` entry) on every `-rt` part. A module whose map declares `type: library` (§ Module map) may ship no palette; a palette it does ship is still judged; the undeclared row says how to declare it (`types/utility-lib.md` § 6) `[ev: retro doc-coverage-audit Δ22]` | FAIL | empty palette = the B788 footgun |
 | L6 | source ships `module-include.xml`, NOT a hand-authored `META-INF/module.xml` | FAIL | plugin generates the manifest |
 | L7 | every `<dependency>` `vendorVersion` is a 3-part floor (`4.14.0`), not 2-part or the 4-part self-stamp `[INFER — kit rule; B784 §784.2 records a valid 2-part legacy floor]` | FAIL | mutation `:baja:4.14` (2-part) → **L7 FAIL** |
 | L8 | signed jar present (`NIAGARA4`/vendor `.SF`+`.RSA`) | not run by this lint: `verify-module.sh` `signed` | a source lint has no jar |
-| L9 | no empty skeleton part — a `-wb`/`-ux` part with 0 `.java` under `src/` AND no named palette entry. The `-ux` part of a module whose map declares `type: theme` (§ Module map) passes when it holds at least one `.nss` file, and FAILs without one; the kind is never inferred from the missing files, and the undeclared `-ux` row says how to declare it | FAIL | DashboardPan-wb (0 source, empty palette) → **L9 FAIL** |
-| L10 | no absolute HOST path in a `gradle.properties` (every one under the module root, then each parent's up to the `.git` sentinel; tracked or not). `niagara_home`, `niagara_user_home`, `nodeHome`, `org.gradle.java.installations.paths`: WARN in a client tree (migrate to the user-level file), FAIL inside the kit's `fixtures/` or `templates/`. `user_home`: FAIL everywhere (§ L10 doctrine) `[ev: retro doc-coverage-audit Δ6]` | WARN · FAIL | client `ColdRoomPan`/`CompPan` `gradle.properties` hardcode `C:\Honeywell\…` → **L10 FAIL** (`.deploy-baseline/` pruned) |
-| L11 | a `srcTest` mixing pure-JUnit + Baja (`BTest`/`BTestNg`) declares BOTH `moduleTestImplementation(":test-wb")` AND junit declarations (or splits source sets) | FAIL | ColdRoomPan-rt/CompPan-rt declare only `:test-wb` → **L11 FAIL** |
+| L9 | no empty skeleton part — a `-wb`/`-ux` part with 0 `.java` under `src/` AND no named palette entry. The `-ux` part of a module whose map declares `type: theme` (§ Module map) passes when it holds at least one `.nss` file, and FAILs without one; the kind is never inferred from the missing files, and the undeclared `-ux` row says how to declare it | FAIL | ModuleB-wb (0 source, empty palette) → **L9 FAIL** |
+| L10 | no absolute HOST path in a `gradle.properties` (every one under the module root, then each parent's up to the `.git` sentinel; tracked or not). `niagara_home`, `niagara_user_home`, `nodeHome`, `org.gradle.java.installations.paths`: WARN in a client tree (migrate to the user-level file), FAIL inside the kit's `fixtures/` or `templates/`. `user_home`: FAIL everywhere (§ L10 doctrine) `[ev: retro doc-coverage-audit Δ6]` | WARN · FAIL | client `ModuleA`/`CompPan` `gradle.properties` hardcode `C:\Honeywell\…` → **L10 FAIL** (`.deploy-baseline/` pruned) |
+| L11 | a `srcTest` mixing pure-JUnit + Baja (`BTest`/`BTestNg`) declares BOTH `moduleTestImplementation(":test-wb")` AND junit declarations (or splits source sets) | FAIL | ModuleA-rt/CompPan-rt declare only `:test-wb` → **L11 FAIL** |
 | L12 | the module root's `gradle.properties`, when there is one, carries `org.gradle.java.installations.auto-detect=false` uncommented (§ JDK-pinning block) | FAIL | R10-D8 |
 | L13 | the first `niagara_home=` of each `<group>/*/gradle.properties` (the group is the module root's parent) agrees; when two differ, every sibling that sets one gets a row | FAIL | three modules of one station built against three installs (§ L10 doctrine) |
 | L14 | the gradle root's `settings.gradle.kts` (the module root's, else the nearest ancestor's up to the `.git` sentinel) does not pin `gradlePluginVersion` to a string literal (read as Kotlin code: comments and literal contents out) | FAIL | `-PniagaraPluginVersion` must apply |
@@ -434,7 +434,7 @@ disabled) by setting both flags correctly in the palette entry so every drag-dro
 <p m="b=baja" t="b:UnrestrictedFolder">
   <!-- b:UnrestrictedFolder, never b:Folder: it bypasses the isParentLegal() checks a b:Folder applies
        (BUnrestrictedFolder.java). [ev: corpus B746 §746.1] -->
-  <p n="ColdRoom" m="cr=ColdRoomPan" t="cr:ColdRoomPan">
+  <p n="Room" m="cr=ModuleA" t="cr:ModuleA">
     <p n="hasDefrost" v="true"/>
     <p n="airDefrost" v="true"/>
     <!-- a pre-built child component: its own entry, its overrides as children -->
@@ -455,7 +455,7 @@ disabled) by setting both flags correctly in the palette entry so every drag-dro
   `scaffold-module.sh` copies `fixtures/MinimalPan`, whose palette root is `b:UnrestrictedFolder`, so a
   freshly scaffolded module carries no `palette-root` WARN. `[ev: corpus B746 §746.1]`
   `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ4]`
-- **Type spec = `<alias>:<TypeName>` without the `B`** (`cr:ColdRoomPan` for `BColdRoomPan`). A Java class
+- **Type spec = `<alias>:<TypeName>` without the `B`** (`cr:ModuleA` for `BModuleA`). A Java class
   name has no alias and fails as `Invalid typespec`; a `B`-prefixed name under a declared alias fails with "Type not
   found". Declare each alias once, `m="<alias>=<module>"` on the first `<p>` that uses it; later entries reuse the
   alias. `[ev: corpus B1418 §1418.5 e]` `[ev: corpus B1419 §1419.4 d]` `[ev: corpus B780]` `[ev: retro course-recordings Δ2]`
@@ -503,7 +503,7 @@ recipe is the path for any later help investment.
 ```xml
 <toc version="1.0">
   <tocitem text="My Module Guide" target="index.html">
-    <tocitem text="ColdRoomPan" target="mymod-ColdRoomPan.html"/>
+    <tocitem text="ModuleA" target="mymod-ModuleA.html"/>
     <tocitem text="DefrostController" target="mymod-DefrostController.html"/>
   </tocitem>
 </toc>
@@ -519,8 +519,8 @@ so, with no DOCTYPE: course `slides-doc/src/doc/toc.xml` and SDK `envCtrlDriver-
 | Guide-on-Target (type help) | `doc/<mod>-<TypeName>.html` |
 | On-View (view help) | `doc/<mod>-<ViewTypeName>.html` |
 
-Example: help for the type `ColdRoomPan` (class `BColdRoomPan`) in module `coldroomrt` →
-`doc/coldroomrt-ColdRoomPan.html`: the page is named after the registered type name, which has no `B`
+Example: help for the type `ModuleA` (class `BModuleA`) in module `roomrt` →
+`doc/roomrt-ModuleA.html`: the page is named after the registered type name, which has no `B`
 (course `slides-DocumentationExample.html` for type `DocumentationExample`; `deployingHelp.txt:23-25`)
 `[CERT-doc]`.
 
@@ -682,8 +682,8 @@ above for doc-profile modules.
   against the latest packaged release (the package's `SOURCE.txt`). `[INFER — kit design, retro dashboard-deployment-profiles Δ6]`
 
 ## Recommendations for our modules (impact ÷ cost) `[ev: corpus B817]`
-R1 chihuahua — populate rt+ux `module.lexicon` (10 types unlocalized; cheap, operator-visible). R2 DashboardPan-wb
-— delete the empty skeleton OR fill it + add its JUnit dep. R3 DashboardPan — test `DashboardReader` (14-baja, the
-sole data engine, untested) via a `BTestNg` station test (B815 recipe). R4 ColdRoomPan/CompPan — isolate the pure
-model in a `model/` sub-package + add its junit moduleTest dep (L11). R5 ColdRoomPan — add the missing
+R1 my-module — populate rt+ux `module.lexicon` (10 types unlocalized; cheap, operator-visible). R2 ModuleB-wb
+— delete the empty skeleton OR fill it + add its JUnit dep. R3 ModuleB — test `DashboardReader` (14-baja, the
+sole data engine, untested) via a `BTestNg` station test (B815 recipe). R4 ModuleA/CompPan — isolate the pure
+model in a `model/` sub-package + add its junit moduleTest dep (L11). R5 ModuleA — add the missing
 `BFanMode`/`fanRunMode` lexicon keys. `[ev: corpus B817]`

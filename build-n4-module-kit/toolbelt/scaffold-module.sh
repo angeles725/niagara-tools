@@ -4,7 +4,7 @@
 # the fixture type name → <ModuleName> in paths and content (B790/B793 proven tree).
 #
 # Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service>] [--with-doc] [--with-offload]
-#   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ColdRoomPan)
+#   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ModuleA)
 #   out-dir          parent directory; emitted root is <out-dir>/<ModuleName>
 #   --vendor <v>     REQUIRED: the vendor (copyright, vendor) and, lowercased, the Java package segment; no default,
 #                    a run without it is exit 2 naming the option [ev: retro build-kit-bench-session Δ11]

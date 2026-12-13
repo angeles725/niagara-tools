@@ -1,6 +1,6 @@
 # Build & verify — Java 8 + slotomatic (the ONLY valid build)
 
-A `gradle :jar` with the default JDK is NOT a valid N4 build: it can use the wrong Java (major-65 bytecode Niagara's Java-8 runtime rejects) and it skips slotomatic, so annotation bugs never surface. Chihuahua's `deploy.sh` uses `JAVA8=/usr/lib/jvm/java-8-openjdk-amd64`.
+A `gradle :jar` with the default JDK is NOT a valid N4 build: it can use the wrong Java (major-65 bytecode Niagara's Java-8 runtime rejects) and it skips slotomatic, so annotation bugs never surface. my-module's `deploy.sh` uses `JAVA8=/usr/lib/jvm/java-8-openjdk-amd64`.
 
 ## Doctrine — which command does what
 
@@ -155,7 +155,7 @@ there first (`nre.dll` reads it into `-Dniagara.user.home`). On Linux source `<s
 Building on WSL against `niagara_home=C:\...` breaks the m2 repo (see §Build target & plugin version); and when a `-ux` depends on `-rt`, the plugin's auto-copy of the built jar into a station-locked `modules/` fails. That copy failure is irrelevant — free the lock, or use the already-assembled `build/libs` jar (§Building against a running station: free the lock first, mirror only when you can't); the mirror is only for a live production supervisor.
 
 ## Build location — ext4 vs 9p/drvfs `[ev: retro panccadia-defrost-sequencing-hmi-reload-deltas Δ7]`
-- **Work under an ext4 path (e.g. `~/modulos_niagara_n4/Cliente/...`), never directly under `/mnt/<drive>` (a WSL 9p/drvfs mount), for both the source tree AND `niagara_home`.** A live field session ran the source tree at `/mnt/c/Users/.../Downloads` and `niagara_home=/mnt/c/Honeywell/...` (1013 module jars, 9p) — a measured file walk took 0.200s per file there vs 0.020s on ext4 (10x). Gradle's per-file stat/hash work multiplies that gap, turning a normal 3-5s build into minutes.
+- **Work under an ext4 path (e.g. `<client-path>/...`), never directly under `/mnt/<drive>` (a WSL 9p/drvfs mount), for both the source tree AND `niagara_home`.** A live field session ran the source tree at `/mnt/c/Users/.../Downloads` and `niagara_home=/mnt/c/Honeywell/...` (1013 module jars, 9p) — a measured file walk took 0.200s per file there vs 0.020s on ext4 (10x). Gradle's per-file stat/hash work multiplies that gap, turning a normal 3-5s build into minutes.
 - `toolbelt/build.sh` WARNs (non-fatal — the build still runs) when either the gradle root or `niagara_home` resolves to a `9p`/`drvfs` mount. Fix by cloning the source tree to ext4 and pointing `niagara_home` at an ext4 mirror via `toolbelt/mirror-niagara-home.sh` (§Mirror above) instead of the raw `/mnt/c/...` install.
 - The detection is filesystem-type based (`df -T`), not a path-string check — a symlink or bind-mount from ext4 back onto `/mnt/c` would still read as `9p`/`drvfs` and correctly WARN.
 
@@ -211,7 +211,7 @@ sections are in `types/driver-authoring.md` § 12. A non-driver module prints no
 Reviewed false positives in the advisory source lints: `lint-arbitrary-ord.sh` WARNs on every `BOrd.make(<variable>)`; when the value is built from a code-controlled internal string (never client input), put `// lint-arbitrary-ord: reviewed <reason>` on the same line or the line directly above the call. The reason is mandatory — a bare marker still WARNs ("reviewed marker without a reason"). The marker records a review; it is not an allowlist for client-supplied ORDs (types/security.md §4). `[ev: retro panccadia-restart-seq-comp-lockout-hours Δ4]`
 
 ## Pre-release real-jar smoke test
-Before shipping a kit or toolbelt change, run `toolbelt/verify-module.sh` over at least one known-good and one known-bad real module jar — the bats suites use generated fixtures, which only simulate a malformed jar; a real one proves the gate catches a live defect. Worked known-bad: `ColdRoomPan-rt.jar` fails the `types` check because `module-include.xml` still declares `com.angeles.ColdRoomPan.BHoaMode` after that class was deleted — the live "Missing class ColdRoomPan:HoaMode" defect. DashboardPan's jars pass `--src` clean. Usage: see §Verify above.
+Before shipping a kit or toolbelt change, run `toolbelt/verify-module.sh` over at least one known-good and one known-bad real module jar — the bats suites use generated fixtures, which only simulate a malformed jar; a real one proves the gate catches a live defect. Worked known-bad: `ModuleA-rt.jar` fails the `types` check because `module-include.xml` still declares `com.angeles.ModuleA.BHoaMode` after that class was deleted — the live "Missing class ModuleA:HoaMode" defect. ModuleB's jars pass `--src` clean. Usage: see §Verify above.
 
 - **Smoke every new parser on ≥1 real module before merge:** bats fixtures are synthetic and may miss edge cases (field ordering, encoding, missing files) that a real module tree exposes; use at least one known-good and one known-bad real module as the final gate. [ev: retro campaign7-schema-risk]
 

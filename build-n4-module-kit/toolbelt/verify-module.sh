@@ -69,7 +69,7 @@
 #
 # Usage: verify-module.sh [--target-version X.Y] [--stored] [--src <module-dir>] [--require-src] [--strict]
 #                         [--expected-signer ALIAS] <jar>...
-#   <module-dir> = the dir holding the profile dirs (e.g. .../Dashboard/DashboardPan); the profile is
+#   <module-dir> = the dir holding the profile dirs (e.g. .../Dashboard/ModuleB); the profile is
 #   derived from each jar's basename (ModuleA-rt.jar -> ModuleA-rt/, sources in <profile>/src).
 #   Without --src the [--src] checks do not run: ONE row `SKIP src-checks <jar> --src not given: N checks not
 #   run (<names>)` names them and a passing run ends `ALL PASS (source checks not run)`, exit 0;

@@ -65,7 +65,7 @@ Kit covers driver factory/discovery (folded) but has no comm-layer / health / po
 | ID | Concern | Topic | Kit artifact |
 |---|---|---|---|
 | SEC-01 | Audit | Null-Context write bypass: `set(prop,val,null)` skips audit AND grants `BPermissions.all` | NEW lint `null-context-write` + doc |
-| SEC-02 | Audit | oBIX PUT attributes writes to a shared machine user (PANCCADIA gap) | doc §oBIX-attribution |
+| SEC-02 | Audit | oBIX PUT attributes writes to a shared machine user (client A gap) | doc §oBIX-attribution |
 | SEC-03 | Audit | `BasicContext(user)` chain to attribute servlet writes (SessionManager→BUser→BasicContext) | doc |
 | SEC-04 | CSRF | Replace X-Requested-With with `CsrfProtectedFilter` + `x-niagara-csrfToken` + `csrfUtil` | doc (deepens R11) |
 | SEC-05 | RBAC | `BPermissions` 6-bit table + `Flags.isOperator` slot tier; ADMIN_INVOKE for destructive | doc |

@@ -378,7 +378,7 @@ For any client our module runs that polls a watch on another station (oBIX watch
   (`Rdbms/PrereqChecklist-7B2F6B77.txt:17` "A Niagara license for a specific database type").
 - **Export semantics:** a daily or interval trigger appends from the last exported timestamp with no retry; the
   driver creates the tables, by history id (default) or by type (corpus B1340 row 6, B407).
-- **Postgres or Supabase:** a custom `BRdbms` dialect with its own licence feature (corpus B785), or, as PANCCADIA
+- **Postgres or Supabase:** a custom `BRdbms` dialect with its own licence feature (corpus B785), or, as client A
   does, an HTTPS connector (corpus B1273). `[ev: corpus B1340]`
 
 **Adding an export from code** `[ev: retro devguide415-r3-drivers-integration Δ6]`: `BRdbmsHistoryExport` is

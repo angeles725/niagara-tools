@@ -82,7 +82,7 @@ public final class WsGrid
   }
 
   /**
-   * 8 columns, 14 x 10 wixel cells, 3 wixel margins, width 8, 600 x 600 sheet (chihuahua's grid). Fits
+   * 8 columns, 14 x 10 wixel cells, 3 wixel margins, width 8, 600 x 600 sheet (my-module's grid). Fits
    * children of up to 4 SUMMARY slots; a taller facade glyph takes {@link #forSummaryCount(int)}.
    */
   public static WsGrid standard()

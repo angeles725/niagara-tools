@@ -7,7 +7,7 @@ Workbench wire sheet shows a readable grid instead of a pile of overlapping glyp
 ## Problem / why
 - Without `wsAnnotation` the wire sheet hands out an in-memory diagonal stagger (+4, wrap to 2, width 8), so
   every code-created sibling overlaps (corpus B1172; `WsController.java:398-405`).
-- chihuahua already places its children on a grid (`BChiUpMonitor.java:231-236`), but adds the slot without
+- my-module already places its children on a grid (`BChiUpMonitor.java:231-236`), but adds the slot without
   READONLY and without an exists-check (relies on a try/catch).
 - DashboardFord `doSyncInventory` creates 88 nodes with no annotation (`BFordDashboardService.java:199`).
 - The kit has no rule, helper or lint for it.
@@ -21,7 +21,7 @@ Workbench wire sheet shows a readable grid instead of a pile of overlapping glyp
 
 ## Scope
 Kit only (this repo). The DashboardFord fix is tracked in the client repo
-(`Cliente/ford/dashboard/odd/tasks/dashboardford-web-parity.md`, task T5d).
+(`<client-path>/ford/dashboard/odd/tasks/dashboardford-web-parity.md`, task T5d).
 
 ## Tasks
 - [x] W1 Doctrine: METHODOLOGY.md rule + types/dashboard.md (and logic-authoring.md where components are created)
@@ -36,7 +36,7 @@ Kit only (this repo). The DashboardFord fix is tracked in the client repo
 
 ## Checks
 bats for the new lint (and report-module if touched); shellcheck 0.10.0; gen-lint-index.sh --check;
-lint-guard-pins.sh; run the lint on DashboardFord (must WARN at BFordDashboardService.java:199) and chihuahua.
+lint-guard-pins.sh; run the lint on DashboardFord (must WARN at BFordDashboardService.java:199) and my-module.
 
 ## Progress
 - 2026-10-14 worktree `niagara-tools-worktrees/ws-placement`, branch `feat/ws-placement` from origin/main 5179bf2.
@@ -52,7 +52,7 @@ lint-guard-pins.sh; run the lint on DashboardFord (must WARN at BFordDashboardSe
     `lint-guard-pins.sh --strict .`: exit 0 (8 WSP pins MATCH). sweep-build-state exit 0; sweep-fold-audit --strict
     exit 0.
   - Real trees: DashboardFord-rt/src -> one WARN at `BFordDashboardService.java:199` (`add(op.path.substring(slash +
-    1), create(...)) in doSyncInventory()`), exit 0; chihuahua-rt/src -> 0 rows, exit 0 (guard-dropped mutant shows
+    1), create(...)) in doSyncInventory()`), exit 0; my-module-rt/src -> 0 rows, exit 0 (guard-dropped mutant shows
     the three monitors, so the clean result comes from the guard).
 - 2026-10-14 native review of origin/main..2b96ad2 (e268d52, 2a45e1c, 2b96ad2): assessed tier high (`high_risk`),
   consent granted, lineage `review-bd835d2c08a5e4fc`, 4-lens plan (risk, resilience, readability, reliability).

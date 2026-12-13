@@ -45,7 +45,7 @@ type Roots struct {
 	Kit      string // build-n4-module-kit/ (retros/, types/, METHODOLOGY.md)
 	Repo     string // the repository holding the kit (CONTRIBUTING.md, tests/, go/)
 	Research string // niagara-research (blocks, niagara-help/, organized/)
-	Modules  string // the client module trees (Cliente/…)
+	Modules  string // the client module trees (<client-path>/…)
 	Clients  string // the client checkouts searched by base name (Modules/Cliente by default)
 	Memory   string // the memory directory (mem pointers)
 	Version  string // the niagara-help version an unversioned devguide/guide pointer means
