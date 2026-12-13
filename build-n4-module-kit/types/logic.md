@@ -729,6 +729,38 @@ the value that is in alarm) and give the recipe, which mcp-n4 runs as batches, e
   2. is reset only by the operator's acknowledge (the module's ack/reset action), never by the normal transition;
   3. a spike shorter than the alarm `timeDelay` never latches, so it leaves no value: say so in the HMI and the operator docs;
   4. reaches BOTH texts: Pattern B passes it as its own `alarmData` key to `newOffnormalAlarm(alarmData)` and again to `toNormal(newFacets, cx)`, and `toOffnormalText` and `toNormalText` both quote `%alarmData.<key>%`; Pattern A texts cannot read a source slot, so the HMI and a history read the slot, and `toNormalText` is set (never left empty) so the kept record does not end blank. Copying the value into the ext's `metaData` facets (copied into `alarmData` on each transition, `BAlarmSourceExt.java:1612-1617`) is [INFER], not proven live.
+- **LC9a / The alarm carries the peak of the event, not the value at alarm time** `[ev: issue #868]`
+  A module-side max tracker fixes it. An alarm raised on the edge (Pattern B, `newOffnormalAlarm(alarmData)`) carries
+  the sample that confirmed the trip: an over-amps alarm that trips at 12 A and peaks at 30 A reads 12 A, and the
+  operator who asked for "the 30 A spike stays registered" finds nothing. The edge machine and the alarm source cannot
+  know the peak when the alarm is raised, so the module tracks it and publishes it twice, through the same `alarmData`
+  key (an own key such as `peakAmps`, never `presentValue`; units and rounding fixed in the design):
+  1. **Track while offnormal.** The pure control class holds one running max per event. The FIRE edge starts it from
+     the confirming sample (`peak = sample`), every later cycle while the condition is offnormal does `peak =
+     max(peak, sample)`, and the FIRE branch puts the current `peak` in the key of `newOffnormalAlarm(alarmData)`
+     (the peak so far).
+  2. **Update it on return to normal.** The CLEAR edge takes the last sample into the max and passes the final
+     `peak` as the same key in the facets of `toNormal(newFacets, cx)`: the normal facets merge over the SAME record
+     (LC9), so the key takes the new value and the record kept in the alarm database ends with the peak of the
+     event, the 12 A written at alarm time replaced by 30 A. `toNormalText` quotes `%alarmData.peakAmps%` (LC9 item
+     4); `toOffnormalText` shows the peak so far, so word it that way.
+  3. **Reset on normal, after the publish.** Only once `toNormal` has carried the peak is the tracker cleared
+     (unset, not 0, so a sensor reading of 0 is not mistaken for "no event"); the next FIRE starts a new record and
+     a new max. The record keeps the value, so nothing waits for the acknowledge. If the HMI shows a latched value
+     too, that is the persisted slot of LC9, reset by the acknowledge: say in the design which of the two a reader
+     sees.
+  4. **A restart inside an event loses an in-memory tracker.** `started()` re-seeds the edge machine from the
+     CURRENT condition and does not re-fire (Pattern B above), so the CLEAR edge would publish only the max since
+     the restart. To keep the true peak across a restart, hold the tracker in a persisted slot and seed it before
+     the first cycle (LC10).
+  5. **The peak is the max of the samples the cycle sees:** a spike between two cycles, or shorter than the alarm
+     `timeDelay`, is not in it (LC9 item 3); state the sample period in the operator docs.
+
+  Test (Baja-free, on the pure class): feed 12, 30, 18 A and then normal; assert FIRE carries 12, CLEAR carries 30
+  and the tracker is unset afterwards, and that a second event starting at 15 A carries 15, not 30. Replacing `max`
+  by "last sample" must turn the CLEAR assertion red. The key at CLEAR must be spelled as the key at FIRE: another
+  spelling leaves two keys in the record. Pattern A (an alarm extension) cannot do this: its texts read no source
+  slot (LC9), so the recipe is Pattern B's.
 - **LC10 / Seed persisted state before the first control cycle, not only at `atSteadyState()`** `[ev: retro lc10-boot-seed Δ1]`. A component runs, and its links propagate, from the Component Start phase on; `atSteadyState()` comes seconds later, when the steady-state timer expires (`niagara-help/versions/4.15.6.20/devguide-clean/station.txt:26` "all active links continue propagation", `niagara-help/versions/4.15.6.20/devguide-clean/station.txt:30` "waits a few seconds, then invokes the BComponent.atSteadyState() callback"; `niagara-help/versions/4.15.6.20/source/baja/javax/baja/sys/BComponent.java:296-306`: links resolve, then `started()`, then "the execution engine works its magic through link and timer execution"). So `changed()` can run a control cycle in that window with `isRunning()` already true. The slots already hold their `config.bog` values then (the Load phase decodes the bog before any start, `niagara-help/versions/4.15.6.20/devguide-clean/station.txt:20`), but an in-memory model (a pure control class, a plain field) starts at its defaults. A module that keeps persisted state there (latch, lockout, counter, accumulator, run hours, rotation index, a "last" value or revision) and loads it from the slots only in `atSteadyState()` publishes the defaults over the slots in a pre-steady cycle; the seed then reads those defaults back, and the record is lost. Live (client A): a compressor control module wrote `false`/0 over its persisted auto-lockout and over-amperage latches this way, so a locked compressor could come back unlocked after a restart; the fixed build kept all three latch slots through a lab stop-start. Rule:
   1. Every persisted group the cycle writes has an idempotent seed (a `seeded` flag); the cycle method calls it FIRST (`if (!seeded) seed();`), and `atSteadyState()`/`started()` keep calling it. List every non-`TRANSIENT` slot the cycle method writes and check that each one's seed runs before that write, not only the group that bit: in the same module the run hours, the rotation lead and the config revision were still written before their own seeds after the latch fix.
   2. Each publish of persisted state returns without writing while unseeded (`if (!seeded) return false;`), so a later call site cannot skip step 1.
