@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:4  NO_AUDIT on the visible action "reset": no invocation of it by a person is audited; add Flags.HIDDEN (an internal callback), drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:5  NO_AUDIT on the property "limit": no write to it is audited, hidden or not; drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:6  NO_AUDIT on the property "secret": no write to it is audited, hidden or not; drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:7  NO_AUDIT on the visible action "go": no invocation of it by a person is audited; add Flags.HIDDEN (an internal callback), drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:14  NO_AUDIT on an action declared with newAction(): no invocation of it by a person is audited; add Flags.HIDDEN (an internal callback), drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+FAIL  lint-no-audit-visible  @DIR@/src/com/acme/BSlots.java:15  NO_AUDIT on a property declared with newProperty(): no write to it is audited, hidden or not; drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+-- stderr --
+-- src/com/acme/BSlots.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "reset", flags = Flags.OPERATOR | Flags.NO_AUDIT)
+@NiagaraProperty(name = "limit", type = "int", defaultValue = "5", flags = Flags.NO_AUDIT)
+@NiagaraProperty(name = "secret", type = "String", defaultValue = "", flags = Flags.HIDDEN | Flags.NO_AUDIT)
+@NiagaraAction(name = "go", flags = javax.baja.sys.Flags.ASYNC | NO_AUDIT)
+public class BSlots extends BComponent
+{
+  public void doReset() { go(); }
+
+  // hand-declared slots
+  public static final Action hidden = newAction(Flags.HIDDEN | Flags.NO_AUDIT);
+  public static final Action shown = newAction(Flags.NO_AUDIT, BString.make("x"));
+  public static final Property p = newProperty(Flags.HIDDEN | Flags.NO_AUDIT, 1);
+}

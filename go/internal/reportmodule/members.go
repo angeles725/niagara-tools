@@ -94,10 +94,12 @@ var perArtifact = []member{
 	{script: "lint-intrinsic-lock", f: warnOnly},
 	// issue #1326: a forced full collection (System.gc()) pauses the whole JVM; advisory WARN rows, no verdict row.
 	{script: "lint-no-forced-gc", f: warnOnly},
-	// issue #1205: a blocking call in a callback that is no ASYNC action, and a log call at INFO or above that runs on every
-	// call of a hot callback; advisory WARN rows, no verdict row.
+	// issue #1205: a blocking call in a callback that is no ASYNC action; a log call at INFO or above on every call of a hot one.
 	{script: "lint-async-blocking", f: warnOnly},
 	{script: "lint-log-flood", f: warnOnly},
+	// issue #1208: a visible ASYNC action on the default post() leaves no audit record; NO_AUDIT on a visible slot is a FAIL.
+	{script: "lint-async-audit", f: warnOnly},
+	{script: "lint-no-audit-visible", f: failWarn},
 	// issue #1204: an unsized Queue or CoalesceQueue beside a Worker grows in the heap while the worker is blocked; advisory WARN rows.
 	{script: "lint-unbounded-queue", f: warnOnly},
 	// issue #1237: module code that turns TLS checking off or carries its own key store is a FAIL (a waived row is a WARN).

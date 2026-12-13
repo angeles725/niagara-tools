@@ -1,0 +1,77 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/acme/BKeep.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC | Flags.OPERATOR)
+public class BKeep extends BComponent
+{
+  public void doStart() { go(); }
+  public IFuture post(Action action, BValue arg, Context context)
+  {
+    pool.execute(new Invocation(this, action, arg, context));
+    return null;
+  }
+}
+-- src/com/acme/BHidden.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "tick", flags = Flags.HIDDEN | Flags.ASYNC | Flags.NO_AUDIT)
+public class BHidden extends BComponent
+{
+  public void doTick() { go(); }
+}
+-- src/com/acme/BOwn.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC)
+public class BOwn extends BComponent
+{
+  public void doStart(Context cx)
+  {
+    Sys.getAuditor().audit(new AuditEvent("invoke", "start", "start", "", "", cx.getUser().getName()));
+  }
+}
+-- src/com/acme/BSync.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.OPERATOR)
+@NiagaraAction(name = "again")
+public class BSync extends BComponent
+{
+  public void doStart() { go(); }
+  public void doAgain() { go(); }
+}
+-- src/com/acme/BStatic.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = ASYNC | HIDDEN)
+public class BStatic extends BComponent
+{
+  public void doStart() { go(); }
+}
+-- src/com/acme/BInherited.java --
+package com.acme;
+
+@NiagaraType
+@NiagaraAction(name = "start", flags = Flags.ASYNC)
+public class BInherited extends BBase
+{
+}
+-- src/com/acme/BNoAnnotation.java --
+package com.acme;
+
+public class BNoAnnotation extends BComponent
+{
+  // @NiagaraAction(name = "start", flags = Flags.ASYNC)
+  String s = "@NiagaraAction(name = \"x\", flags = Flags.ASYNC)";
+}
