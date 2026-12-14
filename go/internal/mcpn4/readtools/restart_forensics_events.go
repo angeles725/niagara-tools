@@ -45,7 +45,12 @@ func (t *Tools) rfEvents(version string, timeout int) (*rfEvents, error) {
 		records = append(records, obj("timestamp", cellText(row, "timestamp"), "operation", cellText(row, "operation")))
 	}
 	ev.section = obj("status", spyOK, "records", records)
-	if len(rows) == 0 || cellText(rows[0], "operation") != "Startup" {
+	if len(rows) == 0 {
+		ev.section.Set("note", "SecurityHistory holds no Startup or Shutdown event: it keeps 500 records and rolls, so the events of the last boot may "+
+			"have rolled out (every login is a record); the other clues decide")
+		return ev, nil
+	}
+	if cellText(rows[0], "operation") != "Startup" {
 		ev.section.Set("note", "the newest event is not a Startup: the pair cannot be read, so the other clues decide")
 		return ev, nil
 	}

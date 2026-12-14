@@ -38,8 +38,24 @@ func (t *Tools) failed(err error) (*pyjson.Object, error) {
 	return notCheckedSection(pyjson.Str(lookup(section, "error"))), nil
 }
 
-// rfLastSave reads lastSuccessfulSaveTime from the station manager's spy page.
-func (t *Tools) rfLastSave(timeout int) (*rfSource, error) {
+// rfPrinted reads the time the station manager prints, "13 dic 2026 23:11 CST" on a 4.15.6.20 station: localized text
+// with the zone name and no seconds (read as the start of the minute), in the offset of the station's own clock, which
+// is zone when it is known. The ISO form a station may also write is read as it is.
+func rfPrinted(text string, zone *time.Location) (time.Time, bool) {
+	if at, ok := bql.ParseAbsTime(text); ok {
+		return at, true
+	}
+	p, ok := parsePrinted(text)
+	if !ok || zone == nil {
+		return time.Time{}, false
+	}
+	w := p.at
+	return time.Date(w.Year(), w.Month(), w.Day(), w.Hour(), w.Minute(), w.Second(), 0, zone), true
+}
+
+// rfLastSave reads lastSuccessfulSaveTime from the station manager's spy page; zone is the offset of the station's
+// clock (nil when it was not read), in which a localized time is read.
+func (t *Tools) rfLastSave(timeout int, zone *time.Location) (*rfSource, error) {
 	out, page, err := t.runtimeSpy(rfManagerPage, timeout)
 	if err != nil {
 		return nil, err
@@ -55,7 +71,7 @@ func (t *Tools) rfLastSave(timeout int) (*rfSource, error) {
 			}
 			text := strings.TrimSpace(row[1])
 			out.Set("raw", text)
-			if at, ok := bql.ParseAbsTime(text); ok {
+			if at, ok := rfPrinted(text, zone); ok {
 				src.at, src.ok = at, true
 				out.Set("time", rfAt(at))
 			} else {

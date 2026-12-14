@@ -1681,9 +1681,14 @@ audited change follows the save; history and alarm records are not counted), `au
 `status` `not_checked` (or the typed spy status) and its reason, never an omitted field. Without the recovery service the open
 4096-byte page of each history written in the last 5 minutes is lost, about 340 numeric records; a history flagged Non-Critical, and the
 log history, were not recorded by the recovery service, so they can be empty after a cut even when nothing else shows a gap
-(`non_critical_note`). The alarm database's last record is not read in this version. Not checked on a station: the layout of the
-`stationManager` row and its time text, the `Startup` and `Shutdown` operation names in SecurityHistory on 4.15.6.20 (taken from the
-code reading), and the history-before-boot read on a real history. The clock check is `n4_histories_audit` (#1285).
+(`non_critical_note`). The alarm database's last record is not read in this version. Read on 4.15.6.20 (lab,
+2026-12-13): the `stationManager` page has the row `lastSuccessfulSaveTime`, which prints localized text with the zone name and no
+seconds (`13 dic 2026 23:11 CST`), not an ISO time, so `last_save.time` was always null and `loss_window` never computed: the time is
+now read in the offset of the station's own clock (to the minute); and SecurityHistory holds the operations `Startup` and `Shutdown`
+(verdict `clean_stop_recorded` on a Startup that follows a Shutdown). SecurityHistory keeps 500 records and each login
+is one, so on a station that is being read the `Startup` of the last boot can roll out within the hour: the events section then says the history may
+have rolled and the history gaps decide. Not checked on a station: the history-before-boot read on a real
+history after an unclean stop. The clock check is `n4_histories_audit` (#1285).
 
 ### Runbooks: MCP prompts and resources
 
