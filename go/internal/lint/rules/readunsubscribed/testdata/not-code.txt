@@ -1,0 +1,15 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A extends BNProxyExt {
+  public void readUnsubscribed(Context cx) {
+    // send(buildPollRequest());
+    String s = "doPoll()";
+    logger.fine(s);
+  }
+  void other() { send(x); }
+}

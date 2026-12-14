@@ -1,0 +1,23 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+class A extends BNDevice {
+  void a(BNNetwork net) {
+    postAsync(r);
+    net.postAsync(r);
+    getNetwork().postAsync(r);
+    other.postAsync(r);
+    // w.postAsync(r) in a comment
+  }
+}
+-- src/B.java --
+class MyWorker extends BWorker {
+  public IFuture postAsync(Runnable r) { queue.enqueue(r); return null; }
+  void f() { postAsync(r); this.postAsync(r); }
+}
+-- src/srcTest/T.java --
+class T { void t(BWorker w) { w.postAsync(r); BJobs.go(); } }

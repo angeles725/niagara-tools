@@ -47,6 +47,8 @@ A-rt  SKIP  lint-status-validity  no src/
 A-rt  SKIP  lint-ord-target-context  no src/
 A-rt  SKIP  lint-dynamic-slot-store  no src/
 A-rt  SKIP  lint-job-result-cap  no src/
+A-rt  SKIP  lint-nonexistent-api  no src/
+A-rt  SKIP  lint-read-unsubscribed  no src/
 A-rt  SKIP  lint-power-safe-write  no src/
 A-rt  SKIP  lint-history-literal-name  no src/
 A-rt  SKIP  lint-history-id-from-name  no src/
@@ -117,6 +119,8 @@ B-ux  SKIP  lint-status-validity  no src/
 B-ux  SKIP  lint-ord-target-context  no src/
 B-ux  SKIP  lint-dynamic-slot-store  no src/
 B-ux  SKIP  lint-job-result-cap  no src/
+B-ux  SKIP  lint-nonexistent-api  no src/
+B-ux  SKIP  lint-read-unsubscribed  no src/
 B-ux  SKIP  lint-power-safe-write  no src/
 B-ux  SKIP  lint-history-literal-name  no src/
 B-ux  SKIP  lint-history-id-from-name  no src/
@@ -188,6 +192,8 @@ C-wb  SKIP  lint-status-validity  no src/
 C-wb  SKIP  lint-ord-target-context  no src/
 C-wb  SKIP  lint-dynamic-slot-store  no src/
 C-wb  SKIP  lint-job-result-cap  no src/
+C-wb  SKIP  lint-nonexistent-api  no src/
+C-wb  SKIP  lint-read-unsubscribed  no src/
 C-wb  SKIP  lint-power-safe-write  no src/
 C-wb  SKIP  lint-history-literal-name  no src/
 C-wb  SKIP  lint-history-id-from-name  no src/
@@ -257,6 +263,8 @@ D-se  SKIP  lint-status-validity  no src/
 D-se  SKIP  lint-ord-target-context  no src/
 D-se  SKIP  lint-dynamic-slot-store  no src/
 D-se  SKIP  lint-job-result-cap  no src/
+D-se  SKIP  lint-nonexistent-api  no src/
+D-se  SKIP  lint-read-unsubscribed  no src/
 D-se  SKIP  lint-power-safe-write  no src/
 D-se  SKIP  lint-history-literal-name  no src/
 D-se  SKIP  lint-history-id-from-name  no src/
@@ -324,6 +332,8 @@ E  SKIP  lint-status-validity  no src/
 E  SKIP  lint-ord-target-context  no src/
 E  SKIP  lint-dynamic-slot-store  no src/
 E  SKIP  lint-job-result-cap  no src/
+E  SKIP  lint-nonexistent-api  no src/
+E  SKIP  lint-read-unsubscribed  no src/
 E  SKIP  lint-power-safe-write  no src/
 E  SKIP  lint-history-literal-name  no src/
 E  SKIP  lint-history-id-from-name  no src/
@@ -358,7 +368,7 @@ E  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from 
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 344 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 10 PASS · 0 FAIL · 0 WARN · 354 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

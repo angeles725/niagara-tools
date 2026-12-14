@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:1  BJobs. names a class that does not exist: javax.baja.job has no BJobs; submit with `new BRunnableJob(() -> ...).submit(cx)`, or extend BSimpleJob and call `job.submit(cx)` (types/logic-authoring.md § BJob submission rule)
+-- stderr --
+-- src/A.java --
+class A { void f() { BJobs.submit(j, cx); } }

@@ -77,6 +77,10 @@ var perArtifact = []member{
 	{script: "lint-dynamic-slot-store", f: warnOnly},
 	// issue #1328: a job that adds one child per result to itself with no cap; advisory WARN rows, no verdict row.
 	{script: "lint-job-result-cap", f: warnOnly},
+	// issue #1558: BJobs. and postAsync( on a BWorker name an API Tridium does not have: FAIL rows relayed, no verdict row.
+	{script: "lint-nonexistent-api", f: failOnly},
+	// issue #1558: a readUnsubscribed that polls or sends and never unregisters; advisory WARN rows, no verdict row.
+	{script: "lint-read-unsubscribed", f: warnOnly},
 	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
 	{script: "lint-power-safe-write", f: warnOnly},
 	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.
