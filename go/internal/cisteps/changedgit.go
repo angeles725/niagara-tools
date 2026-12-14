@@ -17,6 +17,7 @@ import (
 // files included: what a developer is about to commit).
 type changeSet struct {
 	end     string // the range's end commit; "" reads the work tree
+	base    string // what the change is measured from: the range's start, or where HEAD left origin/main
 	paths   []string
 	deleted []string // paths the change removed: nothing to check or format, but a gate reads the tree without them
 	errTo   io.Writer
@@ -35,7 +36,7 @@ func listChanges(rng string, errTo io.Writer) (changeSet, error) {
 		if !res.OK() || !gone.OK() {
 			return changeSet{}, fmt.Errorf("git diff %s failed", rng)
 		}
-		return changeSet{end: to, paths: split0(res.Stdout), deleted: split0(gone.Stdout), errTo: errTo}, nil
+		return changeSet{end: to, base: from, paths: split0(res.Stdout), deleted: split0(gone.Stdout), errTo: errTo}, nil
 	}
 	base := g.Run("merge-base", "origin/main", "HEAD")
 	if !base.OK() {
@@ -56,7 +57,7 @@ func listChanges(rng string, errTo io.Writer) (changeSet, error) {
 		}
 	}
 	sort.Strings(paths)
-	return changeSet{paths: paths, deleted: split0(gone.Stdout), errTo: errTo}, nil
+	return changeSet{base: strings.TrimSpace(base.Stdout), paths: paths, deleted: split0(gone.Stdout), errTo: errTo}, nil
 }
 
 func split0(out string) []string {
@@ -124,4 +125,10 @@ func (c changeSet) read(p string) ([]byte, error) {
 		return nil, fmt.Errorf("git show %s:%s failed", c.end, p)
 	}
 	return []byte(res.Stdout), nil
+}
+
+// readBase returns a file's bytes where the change started; ok is false when it did not exist there.
+func (c changeSet) readBase(p string) (data string, ok bool) {
+	res := gitcmd.Command{}.Run("show", c.base+":"+p)
+	return res.Stdout, res.OK()
 }

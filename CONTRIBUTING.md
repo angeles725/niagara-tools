@@ -270,7 +270,10 @@ Before `git commit`:
       `<file>:<line>`, only when a `.`/`source` path cannot be resolved), the kit's bats lints
       (lint-bats-errexit, the BEX-kit case, and `ci-steps lint-bats-heredoc`) and `gofmt -l` over the files changed
       against origin/main, work tree and untracked files included; `--range <from>..<to>` reads a commit range
-      instead. The pre-push gate runs it on every pushed range (§ 6.1). A fixture written through a here-document
+      instead. A changed `tests/*.bats` also has the `skip "..."` reasons it adds matched against
+      `tests/bats-skip-allowlist.txt` with the matcher of CI's `check-bats-skips` (`ci-steps bats-skips`; the whole
+      tree's reasons when the allowlist changes; a reason built from a variable is named as unchecked, never a
+      failure). The pre-push gate runs it on every pushed range (§ 6.1). A fixture written through a here-document
       spells its cases with a placeholder: `sed 's/^%test /@test /' > f <<'SH'`.
 - [ ] `tests/preflight.bats` puts a stub `lsof` first on PATH in `setup()`: the host `lsof -Fn` takes about 25 s per
       call on WSL and put the file over 600 s serially (now about 15 s). Only the jar-lock cases script an `lsof`,
