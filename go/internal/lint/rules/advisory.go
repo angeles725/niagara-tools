@@ -21,9 +21,11 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobsubmitcallback"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/logflood"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/noauditvisible"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/nonexistentapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/outputimagedefault"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/readunsubscribed"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setteraction"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spypage"
@@ -49,6 +51,7 @@ import (
 // #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false) and #1249 (an output
 // image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state) and #1266 (api-inventory: the API surface of a module, rows that
 // never change the exit; it is no lint, runs by name and is left out of --all).
+// Issue #1558 adds lint-nonexistent-api (a FAIL: BJobs. and postAsync on a BWorker) and lint-read-unsubscribed.
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -81,6 +84,8 @@ func advisory() []lint.Spec {
 		setteraction.Spec(),
 		outputimagedefault.Spec(),
 		spypage.Spec(),
+		nonexistentapi.Spec(),
+		readunsubscribed.Spec(),
 		apiinventory.Spec(),
 	}
 }

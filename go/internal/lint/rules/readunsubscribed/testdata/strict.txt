@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-read-unsubscribed  @DIR@/src/A.java:1  poll() call in readUnsubscribed and no unregister: the point left the subscribed state, so the driver must unregister for changes or cease polling, not read it once more -- unregister the point (poll scheduler unsubscribe, COV unregister), or put "// read-unsubscribed-ok: <reason>" on the line above (types/driver-authoring.md § 2)
+-- stderr --
+-- src/A.java --
+class A { void readUnsubscribed(Context cx) { poll(); } }

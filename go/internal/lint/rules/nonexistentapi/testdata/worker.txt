@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:3  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:4  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:5  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:6  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/B.java:3  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/B.java:4  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+-- stderr --
+-- src/A.java --
+class A {
+  void a(BWorker w, MyWorker m) {
+    w.postAsync(r);
+    m.postAsync(r);
+    getWorker().postAsync(r);
+    BWorker.postAsync(r);
+  }
+}
+class MyWorker extends BWorker { }
+-- src/B.java --
+class MyWorker extends BWorker {
+  void f() {
+    postAsync(r);
+    this.postAsync(r);
+  }
+}

@@ -185,8 +185,12 @@ Paths are `ndriver-rt/com/tridium/ndriver/…` (docSource) unless named; wizard 
   one is cut to the buffer `[INFER]` (Java `DatagramPacket`).
 - **UDP: check the sender.** A response is matched by tag alone (`comm/NComm.java:355`), so any host that
   sends a matching tag completes the transaction; in `validateResponse` check
-  `getAddress().sameDevice(resp.getAddress())` (it compares the host, not the port,
-  `ndriver/datatypes/BIpAddress.java:196-204`) and return `FAILED_RESPONSE` on a mismatch (`comm/NMessage.java:94-103`).
+  `getAddress().sameDevice(resp.getAddress())` and return `FAILED_RESPONSE` on a mismatch (`comm/NMessage.java:94-103`).
+  **`sameDevice` is implemented only by `BIpAddress`**: the base `BAddress.sameDevice` throws
+  `BajaRuntimeException("sameDevice not implemented")`, so a network with its own `BAddress` subclass (serial, a custom
+  address) must override it or the call throws on the first response. `BIpAddress` compares the host, not the port, and
+  returns false for any other address type. `[CERT]` `ndriver/datatypes/BAddress.java:55-57`;
+  `ndriver/datatypes/BIpAddress.java:208-216`.
 - **DNS per send.** `BIpAddress.getInetAddress()` calls `InetAddress.getByName` on every call and returns `null`
   on failure (`ndriver/datatypes/BIpAddress.java:178-188`); prefer IP literals for devices, and see § 5 for a cached
   resolve.
@@ -194,10 +198,15 @@ Paths are `ndriver-rt/com/tridium/ndriver/…` (docSource) unless named; wizard 
 ### 1.10 · NDriver message framing — the skeleton [ev: retro r10-dr1-driver-doctrine Δ4]
 
 One request class and one response class per message type, one `LinkMessage` subclass for the wire frame, one
-factory. Shape (write the codec yourself; course Lab 11 is example code only and ships the defects of § 1.7):
+factory. Shape (write the codec yourself; course Lab 11 is example code only and ships the defects of § 1.7).
+**`XCodec`, `XReadReq`, `XResp`, `seq` and `reg` are placeholders for your own protocol, not Tridium classes**: no
+`XCodec` exists in the 4.15.6.20 docSource or in the decompiled modules, so `XCodec.encodeRead` and `XCodec.decode`
+stand for the Baja-free codec you write (§ 12). The Tridium names here are `NMessage` (`toOutputStream`, `getTag`,
+`validateResponse`, `isResponse`, `fromInputStream`), `LinkMessage` and `BAddress`. `[CERT]`
+`ndriver/comm/NMessage.java:37,49,63,75,94`:
 
 ```java
-// Request: encode, tag, timeout. Keep the byte layout in a Baja-free codec class (§ 12).
+// PSEUDO-CODE for the module's own codec (XCodec is not a Tridium class). Request: encode, tag, timeout. Keep the byte layout in a Baja-free codec class (§ 12).
 public class XReadReq extends NMessage {
     public XReadReq(BIpAddress to, int seq, int reg) { super(to); this.seq = seq; this.reg = reg;
         setResponseTimeOut(2000); setRetryCount(1); }               // real device latency, § 1.7
@@ -306,7 +315,15 @@ public void readSubscribed(Context cx) throws Exception {
 public void readUnsubscribed(Context cx) throws Exception {
     getNetwork().getPollScheduler().unsubscribe(this);   // or COV unregister
 }
+```
 
+`readUnsubscribed` stops the work, it does not do it: the contract is "cease polling or unregister for changes"
+(`BProxyExt.java:889-897`), so a body that calls `send`, `poll` or `buildPollRequest` keeps loading the device for a
+point nobody reads. `toolbelt/lint-read-unsubscribed.sh` WARNs a `readUnsubscribed` that polls or sends with no
+unregister. `[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/driverPoint.txt:40` `[ev: corpus B1306 §1306.1]`
+`[ev: issue #1558]`
+
+```java
 // Called when our control logic BLinks a value into a proxy writable point.
 // NEVER block here — post to an async worker instead (§3 CoalesceQueue).
 @Override
@@ -735,7 +752,9 @@ A point inside resolves as the gateway's ORD followed by `|virtual:/A/B/point` �
 `slot:` (devguide 4.15.6.20 `virtualComponents.txt:68-79`). Each virtual slot is named `SlotPath.escape(virtualPath)`; a load
 can add a slot under a parent that is already subscribed, so register the new point with the poll scheduler too. The
 space forbids links and structure edits, not property writes; it is not persisted and is GC-cached, tuned by
-`niagara.virtual.cache.{maxLifeDefault,minLifeDefault,threshold,thresholdScanRate}` (45 s / 25 s / 1000 / 1000 ms).
+`niagara.virtual.cache.{maxLifeDefault,minLifeDefault,threshold,thresholdScanRate,threadPoolSize,spacesPerThread}`
+(45 s / 25 s / 1000 / 1000 ms / 10 / 5, `VirtualCacheCallbacks.java:941-972`). `[CERT-doc]`
+`niagara-help/versions/4.15.6.20/devguide-clean/virtualComponents.txt:68-79`
 Use it for on-demand browsing of large address spaces (e.g. a BACnet router with thousands of objects) where creating
 a full proxy tree would be prohibitive. [ev: corpus B28 §28.9-28.12] `[ev: corpus B1306 §1306.1 rows 7-8]`
 [ev: retro devguide415-nav-subscriptions-tags-ords Δ3]
@@ -1003,15 +1022,20 @@ OPC and similar protocol-adapter drivers expose three recurring WB patterns that
 **Action-slot bridge:** OPC items are proxy points (`OpcPointModel.newInstance()` auto-attaches a `BOpcProxyExt`); the WB→rt→COM bridge is action-slot invocation (`submitDeviceDiscoveryJob`, `discover()`, `invoke(BOpcDaClient.setSecurity)`). Keep the COM/native error handling inside the driver layer: the JNI bridge throws `HresultException` (an `OpcException`) whose `toString()` decodes the HRESULT with `OpcEnv.getDescription` (opc-rt vineflower `jni/HresultException.java:6-24`), and the point device ext turns a failure into `writeFail(msg)` on the points (`client/point/BOpcPointDeviceExt.java:668-681`).
 
 ```java
-// Inside the driver comm layer: a failed COM call through the JNI bridge
+// Inside the driver comm layer: a failed COM call through the JNI bridge (peer is an OpcGroup, opc-rt)
 try {
-    syncIo = peer.getSyncIo();
+    syncIo = peer.getSyncIo();               // OpcGroup.getSyncIo() throws OpcException
 } catch (Exception e) {                                   // HresultException: "[hex - description] msg"
     for (BOpcProxyExt ext : points) ext.writeFail(e.getMessage());
     return;
 }
 // The WB view never sees the exception; it reads the point's fault cause
 ```
+
+`getSyncIo()` is an `OpcGroup` method of the OPC driver, not a general driver API, and the opc module is not in the
+4.15.6.20 docSource: the cites are the decompiled opc-rt `jni/client/da/OpcGroup.java:40` (`public OpcSyncIo
+getSyncIo() throws OpcException`) and `client/point/BOpcPointDeviceExt.java:666-668` (`this.peer` is the `OpcGroup`).
+`[ev: code OpcGroup.java:40]` `[ev: code BOpcPointDeviceExt.java:666-668]`
 
 **Lazy hierarchical browse:** OPC address spaces can contain millions of nodes; do NOT eagerly expand the full tree on manager open. `OpcPointLearn.getChildren()` checks a lazy flag (`getKidCheck()`) and only then calls `r.discover()` (COM `IOPCBrowse.Browse()`) under a 10 s lease; the manager clears the learn table on focus because COM browse sessions expire.
 
