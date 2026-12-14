@@ -123,7 +123,10 @@ over shared `go/internal/` packages (`internal/cli` holds the injectable stdio).
   never from its own copy of the rebuild logic; `tests/go-tool.bats` pins the rebuild paths. The first call after
   a source change pays one `go build`; staleness is the content of the sources (`go/bin/.<tool>.srchash` holds their
   sha256), not their mtime, so a rebase or checkout that rewrites files with the same content never rebuilds
-  `[ev: issue #1541]`. `go/go-tool.sh` sits in `go/` so a fixture that symlinks `go/` next to a
+  `[ev: issue #1541]`; the binary itself is built once per source hash into
+  `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/bin/<hash>/` and `go/bin/<tool>` is a link to it, so worktrees on the same
+  sources share it (`tests/go-tool-cache.bats`; `scripts/gocache-trim.sh` ages the cache out, README § Build cache and
+  disk) `[ev: issue #1542]`. `go/go-tool.sh` sits in `go/` so a fixture that symlinks `go/` next to a
   copied wrapper still finds it. Second port: scripts/lib/ci_steps.py → `go/cmd/ci-steps`, used by
   `scripts/ci-local.sh`. `[ev: retro go-ci-steps Δ1]`
 - Third tool, `toolbelt/gen-build-state.sh` → `go/internal/buildstate`: generates `BUILD-STATE.md` from

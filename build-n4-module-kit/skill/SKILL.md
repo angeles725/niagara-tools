@@ -328,8 +328,8 @@ by hand after `ps -p <pid>` (`BUILD-LOOP.md` § 6). `[ev: retro build-kit-bench-
    also the cap on a host other sessions share; it refuses to start, exit 4, while a cgroup is above 50% of `pids.max`).
    On a shared host: `$KIT/toolbelt/host-budget.sh` reads pids, threads, GOCACHE and disk in one run (exit 1 on a FAIL
    row) `[ev: retro r8-t47-host-budget Δ1]`; wait while `/sys/fs/cgroup/init.scope/pids.current` is above 20,000 before
-   any heavy suite, at most two writers per session run suites at once, `go clean -cache` + `df -h` at round close, poll
-   `gh pr checks` instead of `--watch`, absolute paths before `cd`, no helpers in `/tmp` (BUILD-LOOP §7).
+   any heavy suite, at most two writers per session run suites at once, `scripts/gocache-trim.sh` + `df -h` at round
+   close, poll `gh pr checks` instead of `--watch`, absolute paths before `cd`, no helpers in `/tmp` (BUILD-LOOP §7).
    `[ev: retro r8-t22-retro-deltas Δ4]` `[ev: retro r8-t22-retro-deltas Δ5]` `[ev: retro r8-t22-retro-deltas Δ7]`
    `[ev: retro r8-t41-host-safety Δ1]` `[ev: retro r8-t41-host-safety Δ2]` `[ev: retro r8-t41-host-safety Δ3]`
    `[ev: retro r8-t41-host-safety Δ4]` `[ev: retro r8-t41-host-safety Δ5]` `[ev: retro r8-t41-host-safety Δ6]`

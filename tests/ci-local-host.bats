@@ -89,3 +89,35 @@ fake_cgroup() { # fake_cgroup <name> <current> <max>
   [[ "$output" == *"disk:$TMPDIR_T "*"% used, "*"GB free = "*" bytes, fail above 95%)"* ]]
   [[ "$output" != *"fail below"* ]]   # no free-space floor by default
 }
+
+# #1542: the daily trim (scripts/gocache-trim.sh --if-due) leaves two notes in <cache>/niagara-tools; the gate prints them.
+_notes() {
+  mkdir -p "$TMPDIR_T/xdg/niagara-tools"
+  printf '%s\n' "$1" > "$TMPDIR_T/xdg/niagara-tools/gocache-trim.last"
+  printf '%s\n  1.2 GB  done  /w/done\n' "$2" > "$TMPDIR_T/xdg/niagara-tools/worktrees-merged.txt"
+}
+_run_notes() {
+  fake_cgroup init.scope 16 48129
+  GOCACHE="$(go env GOCACHE)" XDG_CACHE_HOME="$TMPDIR_T/xdg" CI_LOCAL_CGROUP_ROOT="$TMPDIR_T/cg" CI_LOCAL_HOST_BUDGET_ARGS="$HB_NEUTRAL" \
+    run "$CL" --ci-file "$FX/semantics.yml" --cache-dir "$TMPDIR_T/cache" --only 'runs after'
+}
+
+@test "CL16: the run prints what the last trim freed and the merged worktrees, one line each, and still runs" {
+  # Mutation: CL16 -- dropping report_cache_housekeeping leaves the freed space and the merged worktrees unseen.
+  _notes '2026-12-14 freed 3.2 GB (10 go-build files, 1 binary entries); go-build cache now 11.0 GB' \
+    'worktree-merged: 3 worktrees already merged into origin/main hold 1.2 GB (report only; remove with: git worktree remove <path>)'
+  _run_notes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ci-local: gocache-trim: 2026-12-14 freed 3.2 GB (10 go-build files, 1 binary entries); go-build cache now 11.0 GB"* ]]
+  [[ "$output" == *"ci-local: worktree-merged: 3 worktrees already merged into origin/main hold 1.2 GB"*"the list: scripts/worktree-merged-report.sh"* ]]
+  [[ "$output" != *"/w/done"* ]]
+  [[ "$output" == *"PASS runs after a failure"* ]]
+}
+
+@test "CL17: no note, or none merged, prints nothing extra" {
+  _notes '' 'worktree-merged: no worktree is merged into origin/main'
+  _run_notes
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"gocache-trim"* ]]
+  [[ "$output" != *"worktree-merged"* ]]
+}

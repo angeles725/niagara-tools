@@ -27,6 +27,7 @@ setup() {
   O="$BATS_TEST_TMPDIR/origin"; C="$BATS_TEST_TMPDIR/clone"
   export HOME="$BATS_TEST_TMPDIR/home" GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig" GIT_CONFIG_NOSYSTEM=1
   unset PI_CODING_AGENT_DIR BUILD_N4_KIT INSTALL_HOOKS_ENSURE SKILL_DRIFT_WARN
+  export GOCACHE_TRIM=0   # a pull here must never start the daily trim of the host's real Go cache (#1542)
   mkdir -p "$HOME" "$O"
   cp -R "$REPO/.githooks" "$O/"
   ln -s "$REPO/go" "$O/go"

@@ -54,11 +54,11 @@ hb() {
   [[ "$output" == *"PASS threads 900/320861"* ]]
 }
 
-@test "HB4: a 21 GB (sparse) GOCACHE is a WARN with the go clean -cache hint, exit 0" {
+@test "HB4: a 21 GB (sparse) GOCACHE is a WARN with the gocache-trim hint, exit 0" {
   truncate -s 21G "$CACHE/00-sparse-d"
   hb cg-calm
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN gocache "*"hint: go clean -cache"* ]]
+  [[ "$output" == *"WARN gocache "*"hint: scripts/gocache-trim.sh (keeps the hot entries; go clean -cache wipes all)"* ]]
 }
 
 @test "HB5: a mount above --disk-pct is a FAIL row, and / is always checked" {

@@ -160,6 +160,9 @@ _rows() { sed -n '/^|---|/,$p' "$FK/retros/INDEX.md" | sed 1d; }
 # rebuild never touches the shared go/bin of the checkout.
 _copy_top() {
   TOP="$TMPDIR_T/top"
+  # the copy's binary goes to a shared cache of its own (#1542): GRI-build edits the cache entry's mtime; Go's build
+  # cache lives under XDG_CACHE_HOME too, so the host's stays
+  export GOCACHE="${GOCACHE:-$(go env GOCACHE)}" XDG_CACHE_HOME="$TMPDIR_T/xdg"
   mkdir -p "$TOP/build-n4-module-kit/toolbelt"
   cp "$GEN" "$TOP/build-n4-module-kit/toolbelt/"
   cp -R "$KIT/../go" "$TOP/go"
@@ -180,7 +183,8 @@ _copy_top() {
   run bash "$TOP/build-n4-module-kit/toolbelt/gen-retro-index.sh" --check "$FK"
   [ "$status" -eq 0 ]
   [ "$(date -r "$bin" +%Y)" = 2000 ] # every source is older: reused, not rebuilt
-  touch "$TOP/go/internal/retroindex/retroindex.go"
+  # a touch is no edit (#1541: the content decides): a changed source is
+  printf '\n// edited\n' >> "$TOP/go/internal/retroindex/retroindex.go"
   run bash "$TOP/build-n4-module-kit/toolbelt/gen-retro-index.sh" --check "$FK"
   [ "$status" -eq 0 ]
   [ "$(date -r "$bin" +%Y)" != 2000 ]
@@ -192,6 +196,7 @@ _copy_top() {
   run bash "$TOP/build-n4-module-kit/toolbelt/gen-retro-index.sh" "$FK"
   [ "$status" -eq 0 ]
   touch -d '2000-01-01' "$bin"
+  printf '\n// edited\n' >> "$TOP/go/internal/retroindex/retroindex.go"   # the content changed: the binary is stale
   mkdir -p "$TMPDIR_T/bin"
   local t
   for t in bash dirname find head readlink; do ln -s "$(command -v "$t")" "$TMPDIR_T/bin/$t"; done

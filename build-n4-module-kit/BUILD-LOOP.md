@@ -1910,11 +1910,26 @@ only; never a production station.
       read or wait. The integrator runs the full `ci-local.sh -j 3` once, at the end.
       `[ev: retro r8-t41-host-safety Δ2]`
     - **Disk at round close:** Go never caps `~/.cache/go-build` (84 GB after five days of multi-worktree
-      builds). At round close run `go clean -cache` and `df -h / /mnt/c`; stop heavy work while C: is above
-      90%, because WSL then fails to start (`Wsl/Service/E_UNEXPECTED`). Operator hygiene, outside the
-      agent's reach: delete orphan `swap.vhdx` files and crash dumps, and compact `ext4.vhdx` (`fstrim -av` in
-      WSL, then `wsl --shutdown` and diskpart `compact vdisk`); the vhdx never shrinks on its own.
-      `[ev: retro r8-t41-host-safety Δ3]` `[ev: retro r8-t41-host-safety Δ7]`
+      builds; 91 and 108 GB later, which filled the disk until the pre-push host budget refused pushes, exit 4).
+      `scripts/gocache-trim.sh` bounds it: files unused for 7 days go, then the oldest until it is under 15 GB, and
+      the shared kit binaries unused for 7 days; a pull runs it at most once a day (`.githooks/post-merge`,
+      detached; `GOCACHE_TRIM=0` turns that off) and `scripts/ci-local.sh` prints what it freed. `--dry-run` shows
+      the plan, `--days N` and `--max-gb N` change the limits. Prefer it to `go clean -cache`, which wipes the hot
+      entries and forces a full rebuild. At round close run it and `df -h / /mnt/c`; stop heavy work while C: is
+      above 90%, because WSL then fails to start (`Wsl/Service/E_UNEXPECTED`).
+      `[ev: retro r8-t41-host-safety Δ3]` `[ev: issue #1542]`
+    - **WSL disk maintenance (operator hygiene, outside the agent's reach):** the `ext4.vhdx` of a WSL2 distro does
+      not give freed space back to Windows, so every GB the cache grew stays used on C: until it is compacted.
+      Delete orphan `swap.vhdx` files and crash dumps, then: (1) in WSL `sudo fstrim -av`; (2) in Windows
+      `wsl --shutdown`; (3) `diskpart`: `select vdisk file="<path to ext4.vhdx>"`, `attach vdisk readonly`,
+      `compact vdisk`, `detach vdisk` (or `Optimize-VHD -Path <ext4.vhdx> -Mode Full` where Hyper-V is installed);
+      (4) once, so the disk shrinks by itself afterwards: `wsl --manage <distro> --set-sparse true` (Windows 11
+      WSL 2.0+; it needs the distro stopped, and Microsoft marks it experimental). Run it after a large trim.
+      `[ev: retro r8-t41-host-safety Δ7]` `[ev: issue #1542]`
+    - **Binaries and worktrees:** `go/bin/<tool>` is a link into the shared cache `~/.cache/niagara-tools/bin/<hash>/`
+      (worktrees on the same Go sources share one binary instead of ~75 MB each); `scripts/worktree-merged-report.sh`
+      lists the worktrees already merged into origin/main with their size (report only: it never removes one), and
+      `ci-local.sh` prints the count. `[ev: issue #1542]`
   - **Empty loose git objects:** after a `git add` in a worktree on a full or interrupted disk, a loose object can be an
     empty file, and git fails later (`error: object file … is empty`, `fatal: loose object … is corrupt`) at commit,
     push or in the pre-push hook, far from the cause. Find them with `host-budget.sh --git <work-tree>` (opt-in; the

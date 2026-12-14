@@ -15,6 +15,7 @@
 # (a merge driver) repairs it in a clone whose hooks are already active; silent when nothing is missing, it never opts
 # a clone in and never overrides a custom core.hooksPath, and it does not run this hook back. A failure prints ONE
 # `install-hooks: WARN` line. Only a merge runs it: post-checkout / post-rewrite / post-commit set INSTALL_HOOKS_ENSURE=0.
+# The same merge-only step starts scripts/gocache-trim.sh --if-due (Go build cache and shared binaries, once a day).
 # QUIET WHILE A SEQUENCE REPLAYS (#1541): a rebase, or a cherry-pick of a range, fires post-commit once per replayed
 # commit (measured: a 5-commit rebase fires post-checkout once, post-commit five times, post-rewrite once; a 4-commit
 # cherry-pick fires post-commit four times and nothing else), and each of those used to run kit-state and the skill
@@ -61,6 +62,18 @@ stage_done skill-drift
 # so the announcement goes to the hook's stderr through fd 3.
 export GOTOOLCHAIN=local GO_TOOL_ANNOUNCE_FD=3
 exec 3>&2
+
+# A pull (not a commit, rewrite or checkout: INSTALL_HOOKS_ENSURE=0) also keeps the Go build cache bounded (#1542):
+# scripts/gocache-trim.sh --if-due trims by age and size at most once a day (its stamp), detached with every fd closed,
+# so a trim of a very large cache never holds git up and prints nothing here. GOCACHE_TRIM_SYNC=1 runs it in the
+# foreground (the tests); GOCACHE_TRIM=0 turns it off (a test that pulls in a fixture must never trim the host's cache).
+if [ "${INSTALL_HOOKS_ENSURE:-1}" != 0 ] && [ "${GOCACHE_TRIM:-1}" != 0 ] && [ -f "$toplevel/scripts/gocache-trim.sh" ]; then
+  if [ "${GOCACHE_TRIM_SYNC:-0}" = 1 ]; then
+    bash "$toplevel/scripts/gocache-trim.sh" --if-due --quiet </dev/null >/dev/null 2>&1 || true
+  else
+    (bash "$toplevel/scripts/gocache-trim.sh" --if-due --quiet </dev/null >/dev/null 2>&1 &)
+  fi
+fi
 
 # The git config the kit ships (merge drivers) follows a pull: --ensure writes only what is missing, never runs this hook.
 if [ "${INSTALL_HOOKS_ENSURE:-1}" != 0 ] && [ -f "$toplevel/scripts/install-hooks.sh" ]; then
