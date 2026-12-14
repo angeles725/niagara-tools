@@ -6,7 +6,10 @@
 # post-checkout / post-rewrite / post-commit, which regenerate the kit's generated state (BUILD-STATE.md, retros/INDEX.md,
 # toolbelt/INDEX.md — not committed, R10-D1) with toolbelt/kit-state.sh after every pull, checkout,
 # rebase/amend and commit. The install runs post-merge once
-# so the state is materialized right away. The hooks ship INERT; this is what makes them live in a
+# so the state is materialized right away. It also sets the git merge driver `merge.registry-json.driver`
+# (scripts/registry-merge.sh) that .gitattributes names for go/internal/mcpn4/registry/registry.json, so two
+# branches that each append a tool merge by tool name; --uninstall unsets it again when it is still the
+# kit's value. The hooks ship INERT; this is what makes them live in a
 # clone. Per-clone and reversible. [ev: retro ledger-generated-not-committed]
 #
 # Usage:

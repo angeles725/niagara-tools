@@ -1,0 +1,2 @@
+# The mcp-n4 registry merges by tool name (scripts/registry-merge.sh; enable once per clone: scripts/install-hooks.sh).
+go/internal/mcpn4/registry/registry.json merge=registry-json

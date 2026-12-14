@@ -13,6 +13,12 @@ const (
 	hooksPathRead = "core.hookspath" // as `git config --list` spells it
 	postMerge     = "./" + hooksDir + "/post-merge"
 
+	// install-hooks also enables the merge driver .gitattributes names for registry.json.
+	driverKey   = "merge.registry-json.driver"
+	driverName  = "merge.registry-json.name"
+	driverValue = "scripts/registry-merge.sh %O %A %B %P"
+	driverLabel = "mcp-n4 registry merge by tool name"
+
 	// install-client-hooks: paths under the kit checkout holding the launcher, and in the client clone.
 	kitToolbelt   = "build-n4-module-kit/toolbelt"  // relative to the launcher's repository
 	templateRel   = "/../templates/client-pre-push" // appended to the toolbelt path, as the script spelled it
