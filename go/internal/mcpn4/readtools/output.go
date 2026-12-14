@@ -84,13 +84,15 @@ func writePrivate(path string, write func(f *os.File) error) error {
 }
 
 // csvLine is one csv.writer row of the excel dialect: a cell holding , " \r or \n is quoted with
-// its quotes doubled, a row of one empty cell is "", and the line ends in \r\n.
+// its quotes doubled, a row of one empty cell is "", and the line ends in \r\n. A cell that
+// starts with a formula character is prefixed (textCell).
 func csvLine(cells []string) string {
 	if len(cells) == 1 && cells[0] == "" {
 		return "\"\"\r\n"
 	}
 	out := make([]string, len(cells))
 	for i, c := range cells {
+		c = textCell(c)
 		out[i] = c
 		if strings.ContainsAny(c, ",\"\r\n") {
 			out[i] = `"` + strings.ReplaceAll(c, `"`, `""`) + `"`
