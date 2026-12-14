@@ -12,7 +12,8 @@
 # A failed gate counts in run_changed's summary; a soft gate (pr-size: the size:exception label decides in CI) prints
 # WARN and counts nothing, whatever its exit (1: over the limit; any other: the size was not measured). A hard gate
 # that never ran its rule (command missing: exit 127; go test `[build failed]`/`[setup failed]`) prints
-# `FAIL <gate> (environment: ...)` and still counts as failed.
+# `FAIL <gate> (environment: ...)` and still counts as failed. A gate command sees CI_BASE, CI_HEAD, CI_RANGE (the --range
+# argument, "" for the work tree) and CI_STEPS (the ci-steps binary): check-bats-skips runs `ci-steps bats-skips` (#1533).
 
 # gate_run <name> <soft|hard> <command> — run one gate from the repo root and print PASS, WARN or FAIL like a step.
 # Every gate runs without git's local environment (GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE...): the pre-push hook
@@ -36,10 +37,11 @@ gate_run() {
     done
     [ "$hit" -eq 1 ] || { printf 'SKIP %s (this workflow has no step %s)\n' "$name" "${cmd#step:}"; return 0; }
   else
-    (cd "$ROOT" && env "${gitenv[@]}" CI_BASE="$base" CI_HEAD="$head" bash -c "$cmd") > "$out" 2>&1 < /dev/null || rc=$?
+    (cd "$ROOT" && env "${gitenv[@]}" CI_BASE="$base" CI_HEAD="$head" CI_RANGE="$RANGE" CI_STEPS="${CI_STEPS:-}" bash -c "$cmd") > "$out" 2>&1 < /dev/null || rc=$?
   fi
   if [ "$rc" -eq 0 ]; then
     [ "$mode" != soft ] || grep -m 1 '^pr-size: total' "$out" || true
+    grep '^unchecked skip: ' "$out" || true # check-bats-skips: a reason built from variables is named, never a failure
     printf 'PASS %s\n' "$name"
     return 0
   fi
