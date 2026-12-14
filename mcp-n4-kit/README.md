@@ -1529,9 +1529,12 @@ written):
 - `note`: the station cannot say who changed its clock; a step under 1 s is not announced; DST and zone
   changes are not steps; an absent line is not proof that no step happened.
 
-Not yet confirmed on a live station: the form of the printed times, the SystemService `timeZone` and
-`systemTime` slots, the NTP service slots (`enabled`, `syncAtBoot`, `timeServers`) and the audit record
-layout. The step arithmetic is proven on fixtures only: no lab clock was stepped.
+Read on 4.15.6.20 (lab, 2026-12-13): the `sysInfo` time prints `13 dic 2026 23:11 CST` (a Spanish month name, no seconds, so
+`tolerance_s` is 121) and the net step since boot read -2.5 s (`stepped` false); the SystemService has the `timeZone` slot
+(`America/Mexico_City;-21600000;0;null;null`, the encoded zone as the station writes it) and the `systemTime` slot. Not yet confirmed
+on a live station: the NTP service slots (`enabled`, `syncAtBoot`, `timeServers`: the lab has no NTP platform service, so `ntp` is
+null) and the audit record layout (no Time Synch record exists). The step arithmetic is proven on fixtures only: no lab clock was
+stepped.
 
 ### What the next backup would contain
 
