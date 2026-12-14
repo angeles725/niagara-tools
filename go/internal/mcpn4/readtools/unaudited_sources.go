@@ -18,8 +18,10 @@ const (
 	unsNote         = "These are places where the station changes without an audit record, not faults: for them 'no record' " +
 		"does not mean 'no change'. The list says what is configured, not whether it acted."
 	unsTypesUnconfirmed = "type not confirmed"
-	unsLiveCheck        = "The type names and slot names are read from the class names of the Tridium source, not confirmed on a " +
-		"station: a type the station refuses is not_checked, never 0."
+	unsLiveCheck        = "Read on a 4.15.6.20 station (#1218): the types exist (a type the station refuses is not_checked, never 0), the " +
+		"user extension's slot is syncInEnabled (there is no syncIn), cleanupExpiredEvents is a slot of the schedules and their " +
+		"events are the children of schedule/specialEvents, and a link into an action is told by the type registry. Not seen: a " +
+		"ScheduleImportExt, a Program that ran, a BACnet writable export."
 	unsBacnetFact = "an inbound BACnet write is audited as the user `BACnet`, one name for every BACnet client"
 )
 
@@ -38,8 +40,8 @@ func isTrue(row *pyjson.Object, key string) bool {
 }
 
 var unsGroups = []unsGroup{
-	{"user_sync_in", []string{"niagaraDriver:NiagaraUserDeviceExt"}, []string{"syncIn"},
-		func(r *pyjson.Object) bool { return isTrue(r, "syncIn") },
+	{"user_sync_in", []string{"niagaraDriver:NiagaraUserDeviceExt"}, []string{"syncInEnabled"},
+		func(r *pyjson.Object) bool { return isTrue(r, "syncInEnabled") },
 		"Sync In is enabled: users received from the remote station are written with no user in the context"},
 	{"schedule_imports", []string{"driver:ScheduleImportExt"}, nil, nil,
 		"a schedule import writes the imported schedule with no user in the context"},
