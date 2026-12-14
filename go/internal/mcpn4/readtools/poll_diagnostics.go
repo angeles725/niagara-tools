@@ -22,7 +22,7 @@ const (
 		"with window_s above 0 the network pages are read twice and counters_delta is the difference. A cell the page does not print is " +
 		"null, NaN and Infinity are null, and a disabled network prints no counters: they are null, never 0. A 403 needs a super user."
 	pdBacnetNote = "the BACnet poll service and device pages (poll lists per bucket, splitCount, pollTimeouts) are not read in this version: " +
-		"the poll service page is under a port slot of bacnetComm/network that was not seen on a station"
+		"the poll service page is bacnetComm/network/<port>/pollService (the port is ipPort on 4.15.6.20)"
 )
 
 // pdNetwork is a driver network the station listed: its escaped slot path and type.
