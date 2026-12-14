@@ -37,16 +37,6 @@ type totRun struct {
 	findings []*pyjson.Object
 }
 
-// firstSlot is the value of the first of names the load of an extension holds, and the name found.
-func firstSlot(kids *pyjson.Object, names []string) (string, bool) {
-	for _, name := range names {
-		if box.Node(kids, name) != nil {
-			return valueText(box.ChildValue(kids, name, nil)), true
-		}
-	}
-	return "", false
-}
-
 // read is the view of one kind: its count and the first limit totalizers with their slots, or not_checked.
 func (r *totRun) read(scope string, k totKind) (*pyjson.Object, error) {
 	u, err := r.t.typedUnion(scope, []string{k.typ})
@@ -89,17 +79,22 @@ func (r *totRun) load(it *totItem, k totKind) (*pyjson.Object, error) {
 		view.Set("error", lookup(section, "error"))
 		return view, nil
 	}
-	kids := box.Children(nodes, "")
+	slots, err := r.t.totSlots(nodes)
+	if err != nil {
+		return nil, err
+	}
 	for _, f := range k.fields {
 		key, names := f[0].(string), f[1].([]string)
-		text, ok := firstSlot(kids, names)
+		text, ok := totText(slots, names)
 		switch {
 		case !ok:
 			view.Set(key, nil)
 			notes = append(notes, fmt.Sprintf("%s: the station returned none of %s", key, strings.Join(names, ", ")))
-		case key == "last_reset":
+		case strings.HasSuffix(key, "reset"):
 			view.Set(key, bql.IsoOrNull(text))
-			it.reset = &text
+			if key == "last_reset" {
+				it.reset = &text
+			}
 		default:
 			view.Set(key, text)
 			if key == "invalid_flags" {
@@ -110,8 +105,8 @@ func (r *totRun) load(it *totItem, k totKind) (*pyjson.Object, error) {
 	if len(k.totals) > 0 {
 		totals := pyjson.NewObject()
 		for _, name := range k.totals {
-			if box.Node(kids, name) != nil {
-				totals.Set(name, valueText(box.ChildValue(kids, name, nil)))
+			if text, ok := totText(slots, []string{name}); ok {
+				totals.Set(name, text)
 			}
 		}
 		if totals.Len() == 0 {
