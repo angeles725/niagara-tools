@@ -1,6 +1,6 @@
 // Package changelog holds the CHANGELOG.md rules of niagara-tools: the changelog.d/ fragment contract,
 // the `## [Unreleased]` section bounds and the changelog gate that .githooks/pre-push and CI run over a
-// pushed range (scripts/changelog-gate.sh).
+// pushed branch (scripts/changelog-gate.sh).
 package changelog
 
 import (

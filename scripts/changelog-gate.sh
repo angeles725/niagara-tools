@@ -15,7 +15,8 @@
 # A malformed fragment or `Changelog:` line fails the range even when it changes no behaviour (fail closed).
 # git IS used (by the Go binary): this is a scripts/ helper, not a toolbelt/ script (kit-links L2).
 # Run by ci.yml over origin/main..HEAD; the Go pre-push gate (.githooks/pre-push) runs the same check in process
-# over the pushed range.
+# over the whole branch (its merge base with origin/main to the pushed commit), not the remote→local delta of a
+# force-push: a fixup that touches only a script, folded into a commit carrying a fragment, passes.
 #
 # Implementation: go/internal/changelog, built on demand by go/go-tool.sh `go_tool_bin`.
 # Usage:  changelog-gate.sh --range <base>..<head>     (run inside the repository)

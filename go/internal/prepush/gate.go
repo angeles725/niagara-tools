@@ -29,7 +29,8 @@ func (h hook) gateRef(localSha, remoteSha string) int {
 	if rc := h.timed(stageCILints, func() int { return h.ciLints(rng) }); rc != 0 {
 		return rc
 	}
-	if rc := h.timed(stageChangelog, func() int { return changelog.Main([]string{"--range", rng}, h.s) }); rc != 0 {
+	// the changelog gate judges the whole branch, not the remote→local delta of a force-push (branchRange)
+	if rc := h.timed(stageChangelog, func() int { return changelog.Main([]string{"--range", branchRange(rng, localSha)}, h.s) }); rc != 0 {
 		return 1
 	}
 	return h.timed(stageRetro, func() int { return h.retroGate(rng, changed, log) })

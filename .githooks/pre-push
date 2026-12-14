@@ -26,7 +26,8 @@
 #      pinned shellcheck, bats lints and gofmt over the files the range changes (output on stderr); a failure
 #      refuses. A push with no scripts/ci-local.sh in the work tree skips it, with a named stderr line.
 #      (retro 2026-11-15 coordination-stretch C3)
-#   5. Changelog gate (go/internal/changelog, the gate of scripts/changelog-gate.sh; CONTRIBUTING.md § 6.2).
+#   5. Changelog gate (go/internal/changelog, the gate of scripts/changelog-gate.sh; CONTRIBUTING.md § 6.2), over the
+#      whole branch (merge base with origin/main to the pushed commit), not the remote→local delta of a force-push.
 #   6. Retro gate: a range that changes build-relevant kit files is BLOCKED unless it also carries a ledger
 #      update (a ledger.d/ fragment or a BUILD-STATE.src.md edit) + a pending retro, OR a
 #      `Retro: none (trivial: <reason>)` trailer, OR a `Retro: promotion (folds …)` trailer with a retro

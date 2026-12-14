@@ -370,8 +370,11 @@ JSON.
 ### 6.2 The changelog gate
 
 The same `.githooks/pre-push` (and the `changelog` job of `ci.yml`, over `origin/main..HEAD`, so a clone without
-the hook cannot skip it, through `scripts/changelog-gate.sh`) runs the changelog gate over the pushed range
-(`go/internal/changelog`; the hook calls it in process). A range
+the hook cannot skip it, through `scripts/changelog-gate.sh`) runs the changelog gate over the whole branch, its merge
+base with `origin/main` up to the pushed commit (`go/internal/changelog`; the hook calls it in process), not the
+remote→local delta of a force-push: a fixup that touches only a script, folded into a commit that already carries a
+fragment, passes, and a branch with a behaviour commit that lacks all three entries below fails even when the commits
+pushed now are docs only. A range
 that changes kit behaviour, meaning any path under `go/`, `build-n4-module-kit/`, `tools/` or `scripts/` except the retro gate's
 own exclusions (`go/bin/`, `BUILD-STATE(.src).md`, `ledger.d/`, `retros/`), FAILS unless it carries one of these.
 Tests and docs under those trees count as behaviour.
