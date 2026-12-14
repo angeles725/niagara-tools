@@ -34,8 +34,10 @@ needed for audit and per-user checks). If both `doX()` and `doX(Context)` exist,
 first and the Context one never runs. `toolbelt/lint-action-handler.sh` WARNs that pair (G1) and FAILs an action
 with no public `do<X>` of the action's return type, which the type refuses at load.
 [ev: corpus B1231 §1231.4]
-Not documented by Tridium: the `do<X>` lookup and its load errors; the developer guide's `@NiagaraAction` section
-(`slot-o-matic.txt:352-360`) names the annotation attributes only. The rule rests on the sources above.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:105-113`: a frozen action needs "a
+public implementation method, which is named do CapitalizedName" with the same return type and parameter list as the
+invocation method (`lint-action-handler`). Not documented by Tridium: the load error texts and the `doX()` before
+`doX(Context)` order; the `@NiagaraAction` section (`slot-o-matic.txt:352-360`) names the annotation attributes only.
 
 **The caller is `cx.getUser()` of the handler's Context, not the current thread.** Null-check it: a link, a timer or a
 queued `ASYNC` action passes no Context (§ 2, § 3). A module can also cast `Thread.currentThread()` to
@@ -106,6 +108,9 @@ short periods".
   must be traceable is synchronous, keeps the Context in `post()`, or its handler writes its own record.
   `toolbelt/lint-async-audit.sh` WARNs a visible (not `HIDDEN`) `ASYNC` action in a class with no such `post()`
   override. `[ev: issue #1208]` `[ev: corpus B1471 §1471.3.4]` `[ev: corpus B1477 §1477.2]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159,215`: the permission check and
+  the audit record both need a non-null Context with a user. Not documented by Tridium (`lint-async-audit`): that an
+  `ASYNC` action runs through `post()` without one.
 - **The sanctioned offload** for slow work is an `ASYNC` action whose `post()` override hands
   `new Invocation(this, action, arg, cx)` to the module's own executor or worker, which calls `invoke()` on it.
   **Never run a handler through `this::doX`, `new Thread(() -> doX(…))` or a pool task that calls `doX`:** that skips
@@ -189,6 +194,9 @@ modifications are only audited when the modification method is passed a non-null
    `// lint-no-audit-visible: waived <reason>` comment on the slot's line or the comment line above turns the row into
    a WARN that prints the reason. Only the named flag is read, not a numeric flags value. `[ev: issue #1208]`
    `[ev: corpus B1471 §1471.3.4]`
+   [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:201-215`: every action invocation
+   and property change is audited when the call carries a user Context; `NO_AUDIT` removes that record
+   (`lint-no-audit-visible`). Not documented by Tridium: the flag's name and effect (`Flags.java`, above).
 
 Tridium's own code consistently sets `HIDDEN|NO_AUDIT|ASYNC` on internal callbacks (escalateAlarms, expire,
 retrieveResults). [ev: code `Flags.java` NO_AUDIT=0x800]
@@ -271,6 +279,8 @@ named `set` plus an upper-case letter (`setThreshold`) whose handler is one slot
 `changed(Property p, ...)`, a branch for `p == X` that sets `X` back to false. `// setter-action-ok: <reason>` on the line
 above the handler, or the call, waives a row. `[ev: issue #1267]` `[ev: corpus B1477 §1477.2]`
 `[ev: code ComplexSlotMap.java:637]` `[ev: code ComponentSlotMap.java:1366]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:201-215`: "Action invoked" and
+"Property changed" are each audited (the two rows of the table, `lint-setter-action`).
 
 ## 6 · Serving an action over the wire — surfaces differ
 

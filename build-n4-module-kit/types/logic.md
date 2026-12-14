@@ -958,6 +958,11 @@ instants `now`, `current_date`, `current_time`, `current_timestamp`, `startofday
 
 `toolbelt/lint-bformat-call.sh` WARNs `%time(<arg>)%` and `%user%` in Java, lexicon, bog and palette files.
 
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/util/BFormat.txt:11-17`: the special calls are
+`time()` (the current time as an AbsTime) and `user()` (the current user's name), written with empty parentheses, and
+a script that cannot be processed prints an error. Not documented by Tridium (`lint-bformat-call`): that the error
+text is `%err:...%`.
+
 **`FormatDenylist`:** N4 maintains a station-version-specific denylist that blocks known-dangerous reflection targets. The list limits the attack surface but does not eliminate it.
 
 **SECURITY rule:** a `BFormat` pattern is reflective code execution. **NEVER construct a `BFormat` pattern from untrusted input** (user-supplied strings, BACnet device names, oBIX payloads). An attacker who controls the pattern string can traverse the component tree and read sensitive slots. Always author `BFormat` patterns at design time; treat them as code. `[ev: retro module-hardening-reference-cards-deltas Δ7]`

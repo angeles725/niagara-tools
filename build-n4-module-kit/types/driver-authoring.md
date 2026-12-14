@@ -341,6 +341,9 @@ OVERRIDDEN from the flags; the cost is one extra Status_Flags read per poll, or 
 notification omits the flags (corpus B1348 §1348.2 rows 4-7). A dashboard health read is only as good as this facet
 (`types/dashboard.md` § Facade contract). Check a station with `lint-bacnet-status-flags.sh <station-dir>` (G36): one
 WARN per device counting its Present_Value proxies without the facet `[ev: retro r10-dr3-driver-lints Δ4]`.
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Bacnet/TroubleshootingBACnet-4FF09FBA.txt:47-49`: without the
+`statusFlags` key in the point's facets "the driver returns only the default Framework status", so an object in alarm
+"may be" reported as `{ok}` (`lint-bacnet-status-flags`).
 
 **Gotcha:** a write to a DOWN, DISABLED or fatally faulted device is **silently dropped** — `Tuning.write()`
 calls `isOperational()` first and returns without queuing if false. The write is NOT retried unless
@@ -512,6 +515,11 @@ path (ping, `pollTimeouts`, `readFail`) and the bodies of `BProxyExt` and `BPoll
 subclass (or a `BIPollable` class) that calls `readFail(` in the catch of a timeout or I/O exception, or in a branch on
 a null response, when no class of the module calls `pingFail(` or `ping()` outside `doPing`; the rule is per module, so
 a `pingFail` anywhere else clears it. `[ev: issue #1246]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Drivers/driver-PingMonitor.txt:9,13`: a device that fails the
+monitor ping is marked down and normal communication to it is suspended, and "in most drivers" a poll with no response
+makes the monitor note a ping failure at once. Contradiction recorded: the framework's `BProxyExt.readFail` does not
+do that (B1480 §1480.8), so the sentence holds for the drivers that call `pingFail`, and a custom driver must call it
+(`lint-poll-no-ping`).
 
 **Ping monitor rules** `[ev: retro devguide415-r2-drivers-protocols Δ7]` `[ev: corpus B1337 rows 1-3]` (vineflower driver-rt
 4.14.0.162 `javax/baja/driver/ping/BPingMonitor.java`):
@@ -810,6 +818,10 @@ recipient answers the seven items in its design shard. `[ev: corpus B1476 §1476
    `--target-version` below 4.15.6, a recoverable recipient with no queue of its own and no comment that an alarm gets
    one retry (the 4.14.0.162 disk retry reading is from the source, not run: gap B1476-G3). Both read `extends` in the
    same file: a recipient that inherits through a base class in another file is not seen. `[ev: issue #1238]`
+   [CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/alarm/BRecoverableRecipient.txt:8-9`: the
+   recipient "allows alarms that could not be sent to be queued and resent at a later time". Not documented by Tridium
+   (`lint-recoverable-recipient`, `lint-alarm-recipient-swallow`): the `sendAlarm` return contract, which is read from
+   the source above.
 3. **Show queue size, last send and last failure as slots on the recipient itself.** Without them the state of the
    delivery is somewhere else: the stock Station recipient declares only `transitions`, `routeAcks` and
    `remoteStation` (`AL/com/tridium/alarm/BStationRecipient.java:43-48`), and its state sits on the station's
