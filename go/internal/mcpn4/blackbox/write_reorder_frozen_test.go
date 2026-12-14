@@ -66,9 +66,14 @@ func TestReorderSlotsKeepsAFrozenSlotInFrontAtExecute(t *testing.T) {
 // load lists properties, and a ReorderOp looks every name up as a property).
 func TestReorderSlotsSaysOnlyPropertiesMove(t *testing.T) {
 	d := reorderRig(t)
-	desc, _ := listedTools(d.Srv)["n4_reorder_slots"]["description"].(string)
+	// The full text is n4_help's; the listing only says it moves properties.
+	desc, _ := d.Srv.OK("n4_help", Args{"tool": "n4_reorder_slots"})["description"].(string)
 	if !strings.Contains(desc, "dynamic properties") || !strings.Contains(desc, "dynamic actions and topics") {
 		t.Errorf("description = %q", desc)
+	}
+	listed, _ := listedTools(d.Srv)["n4_reorder_slots"]["description"].(string)
+	if !strings.Contains(listed, "dynamic properties") {
+		t.Errorf("listed description = %q", listed)
 	}
 	notes, _ := planOf(d.Srv.Dry("n4_reorder_slots", reorderArgs("C", "A", "B")))["notes"].([]any)
 	if !strings.Contains(fmt.Sprint(notes), "dynamic actions and topics") {

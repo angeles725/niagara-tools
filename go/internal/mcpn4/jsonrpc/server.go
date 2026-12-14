@@ -145,7 +145,7 @@ func (s *Server) Dispatch(msg any) *pyjson.Object {
 	case name == "tools/list":
 		list := make([]any, len(s.tools))
 		for i, t := range s.tools {
-			list[i] = t.Descriptor
+			list[i] = t.Listing
 		}
 		result = obj("tools", list)
 	case name == "tools/call":

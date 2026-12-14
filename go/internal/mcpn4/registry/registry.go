@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"fmt"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -24,7 +25,10 @@ type Tool struct {
 	Name         string
 	NeedsSession bool
 	Schema       *pyjson.Object
-	Descriptor   *pyjson.Object
+	// Descriptor is the full entry (the whole description and schema, what n4_help returns);
+	// Listing is the short entry tools/list sends (listing.go).
+	Descriptor *pyjson.Object
+	Listing    *pyjson.Object
 }
 
 // Registry is the decoded registry.json.
@@ -134,6 +138,11 @@ func (p *path) tools(v any, what string) []Tool {
 		for _, k := range []string{"name", "description", "inputSchema", "annotations"} {
 			t.Descriptor.Set(k, p.get(o, k))
 		}
+		short := p.str(p.get(o, "short_description"), t.Name+".short_description")
+		if n := utf8.RuneCountInString(short); n == 0 || n > MaxListingDescription {
+			p.fail("%s.short_description: %d characters, want 1 to %d", t.Name, n, MaxListingDescription)
+		}
+		t.Listing = listing(t.Name, short, t.Schema, p.get(o, "annotations"))
 		out = append(out, t)
 	}
 	return out
