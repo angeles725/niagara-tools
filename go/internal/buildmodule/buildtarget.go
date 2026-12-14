@@ -106,3 +106,12 @@ func (b *build) recordLines(rec buildstatefields.Target, from recordSource, vers
 		b.say(msgNiagaraRecord, source, b.opt.mod, strings.Join(g.fields, ", "), strings.Join(g.set, ", "))
 	}
 }
+
+// sayInstallPath ends a passing build of a target whose block names modules_dir with the install's modules path,
+// the folder its jars are delivered to, so a loop over targets shows where each build goes (#1486). Nothing is
+// delivered by the build; no block, or one with no modules_dir, prints nothing.
+func (b *build) sayInstallPath() {
+	if b.block != nil && b.block.ModulesDir != "" {
+		b.say(msgInstallPath, b.block.ModulesDir)
+	}
+}

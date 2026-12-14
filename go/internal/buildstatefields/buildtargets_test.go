@@ -50,7 +50,7 @@ func TestParseBuildTargetsRefusesAMalformedFile(t *testing.T) {
 		{"a block name that is not a name", "[v 4]\n", `line 1: "[v 4]" is not a target name (letters, digits, '.', '_' and '-', starting with a letter or a digit)`},
 		{"an empty block name", "[]\n", `line 1: "[]" is not a target name`},
 		{"the block twice", "[a]\n[b]\n[a]\n", `line 3: target "a" is given twice (first at line 1)`},
-		{"an unknown key", "[a]\nniagara_hom = /x\n", `line 2: unknown key "niagara_hom" (want niagara_home, niagara_user_home, jdk, modules_dir, niagara_target, plugin_version)`},
+		{"an unknown key", "[a]\nniagara_hom = /x\n", `line 2: unknown key "niagara_hom" (want niagara_home, niagara_user_home, jdk, modules_dir, niagara_target, plugin_version, expected_signer)`},
 		{"a key twice", "[a]\njdk = /x\njdk = /y\n", `line 3: jdk is given twice in target "a"`},
 		{"no =", "[a]\nniagara_home /x\n", `line 2: "niagara_home /x" is not "key = value"`},
 		{"an empty value", "[a]\nniagara_home =\n", `line 2: niagara_home has no value`},

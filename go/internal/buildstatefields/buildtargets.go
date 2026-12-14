@@ -23,15 +23,17 @@ import (
 //	modules_dir       = /mnt/c/N4/modules    the station's modules folder (STATION_MODULES_DIR)
 //	niagara_target    = 4.14.0.162           the niagara_target of BUILD-STATE.md, for this target
 //	plugin_version    = 7.6.17               the plugin_version of BUILD-STATE.md, for this target
+//	expected_signer   = acme-sign            the expected_signer of BUILD-STATE.md, for this target (`unknown` is none)
 const BuildTargetsFile = ".build-targets"
 
 // The keys of a block, in the order the messages list them.
-var buildTargetKeys = []string{"niagara_home", "niagara_user_home", "jdk", "modules_dir", TargetField, PluginField}
+var buildTargetKeys = []string{"niagara_home", "niagara_user_home", "jdk", "modules_dir", TargetField, PluginField, SignerKey}
 
 // BuildTarget is one block; a key the block lacks is "". The version fields are "" for `unknown` too.
 type BuildTarget struct {
 	Name, Home, UserHome, JDK, ModulesDir string
 	Version, Plugin                       string // niagara_target, plugin_version
+	Signer                                string // expected_signer: the signing alias of this install's jars, "" for none
 }
 
 var targetBlockName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -87,7 +89,7 @@ func ParseBuildTargets(text string) ([]BuildTarget, error) {
 // setBlockKey stores one key of the open block, and says what is wrong ("" when nothing is).
 func setBlockKey(t *BuildTarget, key, value string, seen map[string]bool) string {
 	fields := map[string]*string{"niagara_home": &t.Home, "niagara_user_home": &t.UserHome, "jdk": &t.JDK,
-		"modules_dir": &t.ModulesDir, TargetField: &t.Version, PluginField: &t.Plugin}
+		"modules_dir": &t.ModulesDir, TargetField: &t.Version, PluginField: &t.Plugin, SignerKey: &t.Signer}
 	switch dst := fields[key]; {
 	case dst == nil:
 		return fmt.Sprintf("unknown key %q (want %s)", key, strings.Join(buildTargetKeys, ", "))
@@ -101,11 +103,13 @@ func setBlockKey(t *BuildTarget, key, value string, seen map[string]bool) string
 			pattern = PluginPattern
 		}
 		return fmt.Sprintf("%s %q is not %s", key, value, pattern)
-	case key != TargetField && key != PluginField && (strings.HasPrefix(value, "~") || strings.Contains(value, "$")):
+	case key == SignerKey && value != SignerUnknown && !ValidSigner(value):
+		return fmt.Sprintf("%s %q is not %s", key, value, SignerPattern)
+	case key != TargetField && key != PluginField && key != SignerKey && (strings.HasPrefix(value, "~") || strings.Contains(value, "$")):
 		return fmt.Sprintf("%s %q must be written out in full (no ~ and no $VARIABLE: the file is read as it is)", key, value)
 	default:
 		seen[key] = true
-		if value != SignerUnknown || (key != TargetField && key != PluginField) {
+		if value != SignerUnknown || (key != TargetField && key != PluginField && key != SignerKey) {
 			*dst = value
 		}
 		return ""

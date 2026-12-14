@@ -112,6 +112,7 @@ func Main(args []string, s cli.Stdio) int {
 	b.keepReplaced() // whatever the exit: it looks at what modules/ holds now, before cleanup drops the snapshot
 	if code == ExitOK {
 		b.sayMirrorSource() // the last line of a passing mirror build
+		b.sayInstallPath()
 	}
 	return code
 }

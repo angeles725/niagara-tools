@@ -86,11 +86,11 @@
 #                   skipped. The record names a version, not bytes: the bytes compared are still the mirror's jar.
 #                   scripts/ng-deploy.sh --target <name> writes the line after a deploy that went through.
 #                   <module-root>/.build-targets is the build target of the same name (#1486; with it --first-deploy is allowed, for a
-#                   target never deployed): its block "[<name>]" (niagara_home, jdk, niagara_target, plugin_version; "key = value" lines,
+#                   target never deployed): its block "[<name>]" (niagara_home, jdk, niagara_target, plugin_version, expected_signer; "key = value" lines,
 #                   "#" a whole-line comment, paths written out in full; niagara_user_home and modules_dir are ng-deploy.sh's) sets what
 #                   the niagara_home argument, $niagara_home, $JAVA8 and BUILD-STATE.md's record set otherwise: the command line wins,
 #                   it wins over the rest, and the checks below hold the build to it. An unknown target or a file that does not read
-#                   is exit 10 before gradle; no file changes nothing. ng-deploy.sh --target <name> reads the same block.
+#                   is exit 10 before gradle; no file changes nothing. A passing build ends "==> install into: <modules_dir>". ng-deploy.sh reads it too.
 #                   Without it, --schema-baseline-ref WARNs when the mirror holds another version, worded "the mirror
 #                   holds <MOD>-rt X (a build, not necessarily what a station runs); deployed version unknown".
 #   --build-state <file>  the file holding the module's build-state.v1 envelope (the expected-signer paragraph below);

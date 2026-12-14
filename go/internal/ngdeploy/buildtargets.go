@@ -48,6 +48,9 @@ func (d *deploy) applyBuildTarget() int {
 	if block.Version != "" {
 		set = append(set, "niagara_target="+block.Version)
 	}
+	if block.Signer != "" {
+		set = append(set, "expected_signer="+block.Signer)
+	}
 	if len(set) == 0 {
 		set = []string{"no setting"}
 	}
