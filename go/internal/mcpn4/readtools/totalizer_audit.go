@@ -24,9 +24,10 @@ const (
 		"is wrong. Histories are found through the links from a totalizer into a point (%d level(s) below the base) and " +
 		"that point's history extensions; the loss window of an unsaved total is not read here. Totals and findings cover the " +
 		"first limit totalizers of each type."
-	totLiveCheck = "The slot names (total, timeOfLastReset or lastReset, interval, invalidFlags or invalidValueFlags, " +
-		"eaTimeUpdateInterval, elapsedActiveTime, changeOfStateCount, a history extension's valueFacets with min and max keys) " +
-		"come from the Tridium class names and are not confirmed on a station."
+	totLiveCheck = "Read on a 4.15.6.20 station (#1223): the slots are total, timeOfTotalReset, totalizationInterval and " +
+		"invalidValueFlags (numeric); changeOfStateCount, elapsedActiveTime, eaTimeUpdateInterval, timeOfStateCountReset and " +
+		"timeOfActiveTimeReset (discrete); a slot at its default is read from the type contract. Not seen: a history " +
+		"extension's valueFacets with min and max keys, and a total that was reset."
 )
 
 // totKind is one totalizer type and the slots read from each of its extensions: reply key to the slot names
@@ -39,10 +40,11 @@ type totKind struct {
 
 var totKinds = []totKind{
 	{"numeric", "control:NumericTotalizerExt", [][2]any{{"total", []string{"total"}},
-		{"last_reset", []string{"timeOfLastReset", "lastReset"}}, {"interval", []string{"interval"}},
-		{"invalid_flags", []string{"invalidFlags", "invalidValueFlags"}}}, nil},
+		{"last_reset", []string{"timeOfTotalReset"}}, {"interval", []string{"totalizationInterval"}},
+		{"invalid_flags", []string{"invalidValueFlags"}}}, nil},
 	{"discrete", "control:DiscreteTotalizerExt", [][2]any{{"ea_time_update_interval", []string{"eaTimeUpdateInterval"}},
-		{"last_reset", []string{"timeOfLastReset", "lastReset"}}}, []string{"elapsedActiveTime", "changeOfStateCount"}},
+		{"state_count_reset", []string{"timeOfStateCountReset"}}, {"active_time_reset", []string{"timeOfActiveTimeReset"}}},
+		[]string{"elapsedActiveTime", "changeOfStateCount"}},
 }
 
 // TotalizerAudit is n4_totalizer_audit.

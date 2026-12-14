@@ -18,7 +18,7 @@ const (
 )
 
 // totRig is a servlet rig: MeterA/Tot (numeric, invalid flags without stale, reset time set) feeds LogA, whose history
-// extension has the facets given; MeterB/Tot (numeric, stale among the flags, never reset) feeds LogB, whose history
+// extension has the facets given (the slot names are those of a 4.15.6.20 station, #1223); MeterB/Tot (numeric, stale among the flags, never reset) feeds LogB, whose history
 // has no rollover; Run/DiscTot is discrete and has no eaTimeUpdateInterval. rows answers each type's query.
 func totRig(t *testing.T, facetsA string, rows map[string]string) (*Rig, *boxstation.Servlets) {
 	t.Helper()
@@ -27,14 +27,14 @@ func totRig(t *testing.T, facetsA string, rows map[string]string) (*Rig, *boxsta
 	for _, meter := range []string{"MeterA", "MeterB"} {
 		tot := r.Add(r.Add("3", meter, "control:NumericPoint").Handle, "Tot", totNumeric)
 		tots = append(tots, tot)
-		flags, reset := "disabled,fault", "2026-12-01T00:00:00.000-06:00"
+		flags, reset := "3", "2026-12-01T00:00:00.000-06:00" // baja:Status bits in hex: disabled, fault
 		if meter == "MeterB" {
-			flags, reset = "disabled,fault,stale", "null"
+			flags, reset = "13", "null" // disabled, fault, stale
 		}
 		tsSlot(r, tot, "total", "baja:Double", "1250.5")
-		tsSlot(r, tot, "timeOfLastReset", "baja:AbsTime", reset)
-		tsSlot(r, tot, "interval", "baja:String", "Hourly")
-		tsSlot(r, tot, "invalidFlags", "baja:String", flags)
+		tsSlot(r, tot, "timeOfTotalReset", "baja:AbsTime", reset)
+		tsSlot(r, tot, "totalizationInterval", "baja:String", "Hourly")
+		tsSlot(r, tot, "invalidValueFlags", "baja:Status", flags)
 	}
 	for i, facets := range []string{facetsA, "precision=i:1"} {
 		logged := r.Add("3", "Log"+string(rune('A'+i)), "control:NumericWritable")

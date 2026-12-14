@@ -2362,16 +2362,20 @@ save on a power cut unless the DataRecoveryService keeps it (gap B1478-G2).
 
 Reply: `totalizers` `{numeric, discrete}`, each `{status, count, type, items, more}`; a numeric item holds `ord`, `total`, `last_reset`
 (null with the slot present is a total never reset), `interval`, `invalid_flags` and `notes`, a discrete one `ea_time_update_interval`,
-`last_reset` and `totals`. A slot the station does not answer is null with a note, never a guess. `histories` lists the history
+`state_count_reset`, `active_time_reset` (a discrete totalizer has two reset times) and `totals`. A slot the station does not answer is null with a note, never a guess. `histories` lists the history
 extensions of the points a totalizer is linked into (one link scan of `base`, 3 levels deep, one load per fed point), each with
 `rollover` (true when its `valueFacets` hold a `min` or a `max` key). `findings` `{count, items, more}`, each `{finding, severity, ord, fact}`:
 `rollover_set_on_totalizer_history` (a reset or a restore will read as a spike: check it, a field meter that really wraps may need the
 rollover), `stale_is_integrated` (a numeric totalizer whose invalid flags do not include stale) and `never_reset` (information only).
 Two BQL (one per type) and the loads of the first `limit` totalizers of each type; a type that answers no rows is count 0, a read the
 station refuses is `not_checked` with its reason and a count of null, named in `not_checked`. The loss window of an unsaved total is not read
-here. Live check not done yet on 4.14.0.162: the BQL type names and the slot names (`total`, `timeOfLastReset` or `lastReset`,
-`interval`, `invalidFlags` or `invalidValueFlags`, `eaTimeUpdateInterval`, `elapsedActiveTime`, `changeOfStateCount`), and that a
-history extension keeps its rollover in `valueFacets` with `min` and `max` keys.
+here. Live check on 4.15.6.20 (lab, 2026-12-13, totalizers made under a folder and rolled back): the BQL type names exist, and the
+slots are `total`, `timeOfTotalReset`, `totalizationInterval` and `invalidValueFlags` (numeric; `{disabled,fault,down}` by
+default, so `stale_is_integrated` fires for a totalizer nobody changed) and `changeOfStateCount`, `elapsedActiveTime`,
+`eaTimeUpdateInterval`, `timeOfStateCountReset` and `timeOfActiveTimeReset` (discrete). The research block's guesses
+`timeOfLastReset`, `lastReset`, `interval` and `invalidFlags` do not exist. The station sends only the slots that were set, so
+a slot at its default is read from the type contract. Not seen: a history extension that keeps its rollover in `valueFacets`
+with `min` and `max` keys, and a total that was reset; 4.14.0.162 was not read.
 
 
 History import audit: `n4_history_import_audit(base="station:|slot:/", max_age?, limit=100)` (#1225) lists the NiagaraNetwork history
