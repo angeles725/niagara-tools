@@ -60,7 +60,8 @@ func Check(cfg Config) error {
 	for _, f := range []struct {
 		flag  string
 		names []string
-	}{{"--insecure-tls", cfg.InsecureTLS}, {"--allow-tier-b", cfg.AllowTierB}, {"--allow-tier-c", cfg.AllowTierC}} {
+	}{{"--insecure-tls", cfg.InsecureTLS}, {"--allow-insecure-tls-credentials", cfg.AllowInsecureTLSCredentials},
+		{"--allow-tier-b", cfg.AllowTierB}, {"--allow-tier-c", cfg.AllowTierC}} {
 		unknown := map[string]bool{}
 		for _, n := range f.names {
 			if _, ok := urls[n]; !ok {

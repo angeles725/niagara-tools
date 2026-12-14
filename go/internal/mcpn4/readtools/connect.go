@@ -33,6 +33,12 @@ func (t *Tools) Connect(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, toolError("unknown station %s: configured stations are %s (set with --station NAME=URL)",
 			pyjson.StrRepr(name), strings.Join(ctx.StationNames(), ", "))
 	}
+	insecure := contains(ctx.InsecureTLS, name)
+	if insecure && !contains(ctx.AllowInsecureTLSCredentials, name) {
+		return nil, toolError("n4_connect refuses to send credentials to station %s: it is on --insecure-tls, so its "+
+			"certificate is not verified and the credentials could go to an impostor; start the server with "+
+			"--allow-insecure-tls-credentials %s to allow it", name, name)
+	}
 	prefix := ctx.CredentialEnv
 	user, secret := ctx.Getenv(prefix+"_USER"), ctx.Getenv(prefix+"_PASSWORD")
 	if user == "" || secret == "" {
@@ -49,10 +55,6 @@ func (t *Tools) Connect(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, toolError("%s", block)
 	}
 	ctx.UseCredentials(credentials)
-	insecure := false
-	for _, n := range ctx.InsecureTLS {
-		insecure = insecure || n == name
-	}
 	client, err := t.NewClient(box.Config{BaseURL: url, Username: user, Password: secret,
 		Timeout: ctx.HTTPTimeout, InsecureTLS: insecure, AllowHTTP: ctx.AllowHTTP, LoadWait: ctx.LoadWait},
 		func(e *box.Error) { ctx.NoteAuthFailure(e) })

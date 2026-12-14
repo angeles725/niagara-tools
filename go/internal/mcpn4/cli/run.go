@@ -124,7 +124,7 @@ func NewContext(cfg Config) *session.Context {
 	urls, _, _ := stations(cfg)
 	return session.New(session.Config{AllowWrites: cfg.AllowWrites, AllowHTTP: cfg.AllowHTTP,
 		Stations: urls, CredentialEnv: cfg.CredentialEnv, InsecureTLS: cfg.InsecureTLS,
-		AllowTierB: cfg.AllowTierB, AllowTierC: cfg.AllowTierC, AuthCooldown: float64(cfg.AuthCooldown),
+		AllowInsecureTLSCredentials: cfg.AllowInsecureTLSCredentials, AllowTierB: cfg.AllowTierB, AllowTierC: cfg.AllowTierC, AuthCooldown: float64(cfg.AuthCooldown),
 		HTTPTimeout: float64(cfg.HTTPTimeout), LoadWait: cfg.LoadWait, StateDir: stateDir(cfg.StateDir),
 		ProgressPath: progressPath(cfg.ProgressFile)})
 }

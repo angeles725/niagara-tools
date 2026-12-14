@@ -45,3 +45,26 @@ func TestTheCooldownIsConfigurableButNeverBelow30Seconds(t *testing.T) {
 		t.Errorf("29: err = %v", err)
 	}
 }
+
+func TestAllowInsecureTLSCredentialsIsPerStationAndRepeatable(t *testing.T) {
+	cfg, _, err := Parse([]string{"--allow-insecure-tls-credentials", "a", "--allow-insecure-tls-credentials", "b"})
+	if err != nil || strings.Join(cfg.AllowInsecureTLSCredentials, " ") != "a b" {
+		t.Errorf("Parse = %+v, %v", cfg, err)
+	}
+	if def, _, _ := Parse(nil); len(def.AllowInsecureTLSCredentials) != 0 {
+		t.Error("the default allows a station")
+	}
+	if _, _, err := Parse([]string{"--allow-insecure-tls-credentials"}); err == nil ||
+		err.Error() != "argument --allow-insecure-tls-credentials: expected one argument" {
+		t.Errorf("without a name: %v", err)
+	}
+	bad := Defaults()
+	bad.AllowHTTP, bad.Stations, bad.AllowInsecureTLSCredentials = true, []string{"a=http://h"}, []string{"ghost"}
+	if err := Check(bad); err == nil || err.Error() !=
+		"--allow-insecure-tls-credentials names unconfigured station(s): ghost" {
+		t.Errorf("Check = %v", err)
+	}
+	if code, out, _ := run([]string{"--help"}, ""); code != 0 || !strings.Contains(out, "--allow-insecure-tls-credentials NAME") {
+		t.Errorf("--help (exit %d) does not name the flag", code)
+	}
+}

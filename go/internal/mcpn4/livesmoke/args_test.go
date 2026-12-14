@@ -21,7 +21,8 @@ func TestParseArgsRefusalsAndSpellings(t *testing.T) {
 		{[]string{"--apply=yes"}, "argument --apply: ignored explicit argument 'yes'"},
 		{[]string{"--help=x"}, "argument -h/--help: ignored explicit argument 'x'"},
 		{[]string{"--settle", "soon"}, "argument --settle: invalid float value: 'soon'"},
-		{[]string{"--allow", "Lab"}, "ambiguous option: --allow could match --allow-tier-b, --allow-tier-c, --allow-http-for-tests"},
+		{[]string{"--allow", "Lab"}, "ambiguous option: --allow could match --allow-insecure-tls-credentials, " +
+			"--allow-tier-b, --allow-tier-c, --allow-http-for-tests"},
 		{[]string{"--s=1"}, "ambiguous option: --s=1 could match --station, --station-home, --state-dir, --settle"},
 	}
 	for _, row := range refused {

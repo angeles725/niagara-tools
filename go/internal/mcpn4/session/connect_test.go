@@ -140,7 +140,7 @@ func TestTlsIsVerifiedUnlessTheOperatorMarksTheStationInsecure(t *testing.T) {
 		want     bool
 	}{{nil, false}, {[]string{"FakeStation"}, true}} {
 		s := readtoolstest.NewServer(readtoolstest.NewStation(), session.Config{InsecureTLS: tc.insecure,
-			HTTPTimeout: 90, LoadWait: 12.5})
+			AllowInsecureTLSCredentials: tc.insecure, HTTPTimeout: 90, LoadWait: 12.5})
 		s.Connect(t)
 		cfg := s.Station.Configs[0]
 		if cfg.InsecureTLS != tc.want || cfg.Timeout != 90 || cfg.LoadWait != 12.5 || !cfg.AllowHTTP ||
@@ -171,6 +171,41 @@ func TestANonUTF8CredentialIsRefusedWithoutItsPosition(t *testing.T) {
 		}
 		if s.Station.Requests != 0 {
 			t.Errorf("requests %d", s.Station.Requests)
+		}
+	}
+}
+
+// Connect refuses to send the credentials to a station whose certificate is not verified, unless
+// the operator allowed it for that station.
+func TestConnectRefusesCredentialsOnAnInsecureTlsStationUnlessTheOperatorAllowedIt(t *testing.T) {
+	const want = "n4_connect refuses to send credentials to station FakeStation: it is on --insecure-tls, so its " +
+		"certificate is not verified and the credentials could go to an impostor; start the server with " +
+		"--allow-insecure-tls-credentials FakeStation to allow it"
+	for _, tc := range []struct {
+		name            string
+		insecure, allow []string
+		refused         bool
+	}{
+		{"verified TLS", nil, nil, false},
+		{"verified TLS, opt-in given", nil, []string{"FakeStation"}, false},
+		{"insecure, no opt-in", []string{"FakeStation"}, nil, true},
+		{"insecure, opt-in for another station", []string{"FakeStation"}, []string{"Other"}, true},
+		{"insecure, opt-in given", []string{"FakeStation"}, []string{"FakeStation"}, false},
+	} {
+		s := readtoolstest.NewServer(readtoolstest.NewStation(), session.Config{InsecureTLS: tc.insecure,
+			AllowInsecureTLSCredentials: tc.allow})
+		if !tc.refused {
+			s.Connect(t)
+			if s.Ctx.Session == nil || len(s.Station.Configs) != 1 || s.Station.Configs[0].InsecureTLS != (len(tc.insecure) > 0) {
+				t.Errorf("%s: session %v, configs %+v", tc.name, s.Ctx.Session, s.Station.Configs)
+			}
+			continue
+		}
+		if text := mustErr(t, s, "n4_connect", "station", "FakeStation"); text != want {
+			t.Errorf("%s: refusal %q, want %q", tc.name, text, want)
+		}
+		if s.Ctx.Session != nil || len(s.Station.Configs) != 0 {
+			t.Errorf("%s: a client was made (%+v) or a session opened", tc.name, s.Station.Configs)
 		}
 	}
 }
