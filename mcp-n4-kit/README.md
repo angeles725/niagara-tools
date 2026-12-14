@@ -2336,15 +2336,18 @@ Reply: `summary` ("N object(s) to review before a restart": nothing is called a 
 for a value the tool cannot read), `findings` `{count, items, more}` with each item `{check, path, type, fact}` and the fact one
 sentence on what the restart does with the block section: (a) a one-shot, a counter or a latch clock whose input is true now and whose
 `out` links to an action, a writable input or another counter; (b) a latch whose `out` feeds an alarm extension or a command; (c) a
-BooleanWritable with `minInactiveTime` above 0 and `setMinInactiveTimeOnStart` false; (d) a lead-lag with an `out<N>` in use and no
-link into `feedback<N>`. One BQL per type (the latch has two, `kitControl:BooleanLatch` and `kitControl:Latch`, merged by path) and
+BooleanWritable with `minInactiveTime` above 0 and `setMinInactiveTimeOnStart` false; (d) a lead-lag with an output (`outA` to `outJ` on 4.15.6.20; `out<N>`
+where a layout has numbers) in use and no link into its feedback input (the one `feedback` slot; `feedback<N>` for `out<N>`). One BQL per type (the latch has two, `kitControl:BooleanLatch` and `kitControl:Latch`, merged by path) and
 one link scan of `base`, 3 levels deep; a link whose source the scan did not load is counted in `link_scan.unresolved_source` and
 not followed. A type that answers no rows is count 0; a read the station refuses is `not_checked` with its reason and a count of
 null, named in `not_checked` (the other classes are still answered); a failed link scan leaves checks a, b and d unmade. Not in
 scope: restarting anything, seeding a state, objects made by a module, totalizers (`n4_totalizer_audit`) and field outputs. Live
-check not done yet on 4.14.0.162: every type name above and the slot names `countUp`, `countDown`, `in`, `clock`, `minInactiveTime`,
-`setMinInactiveTimeOnStart`, `out<N>` and `feedback<N>` (from the class names, not from a station), and the printed form of a
-`StatusBoolean` and of a `RelTime` in a BQL cell.
+check on 4.15.6.20 (lab, 2026-12-13, objects made under a folder and rolled back): the types exist (`kitControl:Sequence` is the
+abstract parent of `SequenceBinary`, which a BQL on it returns; `kitControl:Latch` and the others have no instance here) and `countUp`,
+`countDown`, `clock`, `minInactiveTime` and `setMinInactiveTimeOnStart` answer. `in` is a word of BQL: `select slotPath, in from
+kitControl:OneShot` is answered HTTP 400, so the select sends it quoted (`"in"`) and the one-shot class is read. A lead-lag has the
+outputs `outA` to `outJ` and one `feedback` input, not `out<N>` and `feedback<N>`. Not done: 4.14.0.162, and an edge object whose
+input is true.
 
 
 Totalizer audit: `n4_totalizer_audit(base="station:|slot:/", limit=100)` (#1223) lists every totalizer with its totals and reset time
