@@ -14,7 +14,7 @@ setup() {
   _src v1
   # A PATH with the helper's tools but no go.
   local t
-  for t in bash find head mkdir mv rm; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/nogo/$t"; done
+  for t in bash find head mkdir mv rm sha256sum sort tr xargs; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/nogo/$t"; done
 }
 
 _src() { printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("%s") }\n' "$1" > "$MOD/cmd/hello/main.go"; }
@@ -184,4 +184,61 @@ _bin() { run env PATH="${1:-$PATH}" bash -c '. "$1" && go_tool_bin "$2" hello' _
   done < <(grep -rlE --include='*.go' '^[[:space:]]*//go:embed[[:space:]]' "$ROOT/go" | grep -v '_test\.go$')
   [ "$n" -gt 0 ]
   [ "$hits" -eq 0 ]
+}
+
+# --- Staleness is the content of the sources, not their mtime (#1541): a rebase or a checkout rewrites files with new
+# mtimes and the same content, and every one of those used to cost a rebuild. The stamp bin/.<tool>.srchash holds
+# the hash of the sources the binary was built from; mtime only decides whether it is worth hashing.
+
+@test "GT15: a touch with no content change does not rebuild, and needs no toolchain" {
+  # Mutation: GT15 -- an mtime-only check (find -newer bin) rebuilds here, and with no go on PATH exits 3.
+  _bin
+  [ "$status" -eq 0 ]
+  local before; before="$(stat -c '%i %Y' "$MOD/bin/hello")"
+  touch -d 'now + 1 minute' "$MOD/cmd/hello/main.go" "$MOD/go.mod"
+  # shellcheck disable=SC2016  # $1/$2 expand in the inner bash
+  run env PATH="$BATS_TEST_TMPDIR/nogo" GO_TOOL_ANNOUNCE_FD=2 bash -c '. "$1" && go_tool_bin "$2" hello' _ "$H" "$MOD"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]                       # no `rebuilding` announcement on fd 2, nothing else printed
+  [ "$(stat -c '%i %Y' "$MOD/bin/hello")" = "$before" ]   # the binary itself was not replaced
+  [ "$("$MOD/bin/hello")" = v1 ]
+}
+
+@test "GT16: the stamp next to the binary holds the sha256 of the sources, and a changed source changes it" {
+  _bin
+  [ "$status" -eq 0 ]
+  local one; one="$(cat "$MOD/bin/.hello.srchash")"
+  [[ "$one" =~ ^[0-9a-f]{64}$ ]]
+  _src v2
+  _bin
+  [ "$status" -eq 0 ]
+  [ "$("$MOD/bin/hello")" = v2 ]
+  [ "$(cat "$MOD/bin/.hello.srchash")" != "$one" ]
+}
+
+@test "GT17: an edit that is reverted before the next call is not a rebuild either" {
+  _bin
+  [ "$status" -eq 0 ]
+  _src v2
+  _src v1
+  touch -d 'now + 1 minute' "$MOD/cmd/hello/main.go"
+  # shellcheck disable=SC2016  # $1/$2 expand in the inner bash
+  run env PATH="$BATS_TEST_TMPDIR/nogo" GO_TOOL_ANNOUNCE_FD=2 bash -c '. "$1" && go_tool_bin "$2" hello' _ "$H" "$MOD"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+}
+
+@test "GT18: a binary built before the stamp existed is reused while no source is newer, and rebuilt (stamped) after an edit" {
+  _bin
+  [ "$status" -eq 0 ]
+  rm "$MOD/bin/.hello.srchash"
+  _bin "$BATS_TEST_TMPDIR/nogo"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  touch -d '2000-01-01' "$MOD/bin/hello"
+  _src v2
+  _bin
+  [ "$status" -eq 0 ]
+  [ "$("$MOD/bin/hello")" = v2 ]
+  [ -f "$MOD/bin/.hello.srchash" ]
 }

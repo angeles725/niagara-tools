@@ -809,7 +809,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     (`tests/go-tool.bats` GT10-GT14). `[ev: retro r10-go-tool-walk-scope Δ1]` Before a cache or stamp replaces such a
     walk, count its stat calls: a check that is fail-safe against later edits stats the same files (a prebuilt stamp
     measured 12.5-16 ms against a 16-25 ms walk), so narrow the walked set instead.
-    `[ev: retro r10-go-tool-walk-scope Δ2]`
+    `[ev: retro r10-go-tool-walk-scope Δ2]` The walk stays the cheap check, but it asks "is a source newer than the
+    stamp `bin/.<tool>.srchash`", not "than the binary": when one is, the sha256 of the same files decides, so a
+    rebase or checkout that rewrites files with the same content is not a rebuild (GT15-GT18; 5 rebuilds before and 0
+    after on a 5-commit rebase, `tests/kit-hooks-rebase.bats`). `[ev: issue #1541]`
   - **A live probe is a Go tool, never scratch Python.** Timing a pulse, probing an API stall or driving the MCP
     server against a live station uses `go/bin/n4-probe` (`stall`: latency histogram; `pulse`: press, then time each
     read-back of the watched fields; one observer, 4 Hz cap, fixed run length of at most 10 min, credentials only

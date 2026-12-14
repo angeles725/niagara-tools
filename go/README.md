@@ -1,7 +1,8 @@
 # niagara-tools Go module
 
 Stdlib-only Go behind the kit's thin shell wrappers. A wrapper sources `go-tool.sh`, whose `go_tool_bin`
-rebuilds `bin/<tool>` when a Go source is newer, then execs it. CI runs gofmt, vet, test and
+rebuilds `bin/<tool>` when the content of a Go source changed (the sha256 stamp `bin/.<tool>.srchash`; a `touch`, a
+rebase or a checkout that leaves the content alone costs nothing), then execs it. CI runs gofmt, vet, test and
 `go build -o bin/ ./cmd/...`.
 
 ## Layout

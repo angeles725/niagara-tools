@@ -116,12 +116,14 @@ over shared `go/internal/` packages (`internal/cli` holds the injectable stdio).
 - Check: `cd go && test -z "$(gofmt -l .)" && go vet ./... && go test ./...` (CI fails on any file `gofmt -l`
   lists, then builds into `go/bin/`).
 - A ported toolbelt script keeps its `.sh` name as the stable entry point: a thin wrapper that builds
-  `go/bin/<tool>` when it is missing or older than a Go source, then execs it (exit 3 when `go` is missing).
+  `go/bin/<tool>` when it is missing or its Go sources changed in content, then execs it (exit 3 when `go` is missing).
   `go/bin/` is gitignored. First port: `toolbelt/gen-retro-index.sh` → `go/internal/retroindex`, output byte
   for byte the same as the bash version. `[ev: retro go-module-gen-retro-index Δ1]`
 - Every wrapper gets the binary from `go/go-tool.sh` (`. go/go-tool.sh; bin="$(go_tool_bin <go-dir> <tool>)" || exit 3`),
   never from its own copy of the rebuild logic; `tests/go-tool.bats` pins the rebuild paths. The first call after
-  a source change pays one `go build`. `go/go-tool.sh` sits in `go/` so a fixture that symlinks `go/` next to a
+  a source change pays one `go build`; staleness is the content of the sources (`go/bin/.<tool>.srchash` holds their
+  sha256), not their mtime, so a rebase or checkout that rewrites files with the same content never rebuilds
+  `[ev: issue #1541]`. `go/go-tool.sh` sits in `go/` so a fixture that symlinks `go/` next to a
   copied wrapper still finds it. Second port: scripts/lib/ci_steps.py → `go/cmd/ci-steps`, used by
   `scripts/ci-local.sh`. `[ev: retro go-ci-steps Δ1]`
 - Third tool, `toolbelt/gen-build-state.sh` → `go/internal/buildstate`: generates `BUILD-STATE.md` from
@@ -317,6 +319,10 @@ post-checkout) also runs `.githooks/skill-drift-warn`, which prints one line per
 differs from the tracked copy, with the fix
 `scripts/install-skill.sh --skill <skill> --harness all --force`
 (warn only, never blocks, local files only; `SKILL_DRIFT_WARN=0` turns it off) `[ev: issue #1176]`.
+While a rebase or a cherry-pick of a range replays commits (`.git/rebase-merge`, `.git/rebase-apply`, or a
+cherry-pick/revert sequence with commits left) those hooks do nothing; post-rewrite (the end of a rebase) and the
+commit that ends a cherry-pick run them once. A stage that took a second or more prints `kit-hooks: <stage> <s>s`
+(`KIT_HOOKS_TIMING=1`: every stage) `[ev: issue #1541]`.
 The sources are committed: the retro's header comments (`review-status`, `module`,
 `deltas`, optional `index-comment`); one `build-n4-module-kit/ledger.d/<YYYY-MM-DD>-<slug>.md` fragment per
 change for the kit block's `last_change:` line, `open_issues:` items and session log (format in

@@ -15,13 +15,46 @@
 # (a merge driver) repairs it in a clone whose hooks are already active; silent when nothing is missing, it never opts
 # a clone in and never overrides a custom core.hooksPath, and it does not run this hook back. A failure prints ONE
 # `install-hooks: WARN` line. Only a merge runs it: post-checkout / post-rewrite / post-commit set INSTALL_HOOKS_ENSURE=0.
+# QUIET WHILE A SEQUENCE REPLAYS (#1541): a rebase, or a cherry-pick of a range, fires post-commit once per replayed
+# commit (measured: a 5-commit rebase fires post-checkout once, post-commit five times, post-rewrite once; a 4-commit
+# cherry-pick fires post-commit four times and nothing else), and each of those used to run kit-state and the skill
+# check for a tree nobody looks at. While .git/rebase-merge or .git/rebase-apply exists, or a cherry-pick/revert
+# sequence has commits left to replay, this hook exits at once and prints nothing; post-rewrite (the end of a rebase;
+# it sets KIT_HOOKS_FINAL=1) and the commit that ends a cherry-pick run it once. CHERRY_PICK_HEAD alone does not make
+# it quiet: git keeps it while the post-commit of the LAST pick runs, and a lone `git cherry-pick <commit>` has no
+# other hook that would regenerate afterwards.
+# TIMING: a stage that took a second or more prints `kit-hooks: <stage> <s>s` (KIT_HOOKS_TIMING=1: every stage), so
+# the next slow ship shows where the time went; ci-local.sh prints its steps the same way.
 # Activated with scripts/install-hooks.sh (core.hooksPath .githooks). [ev: retro ledger-generated-not-committed]
 set -u
 
 toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 kit="$toplevel/build-n4-module-kit"
+
+if [ "${KIT_HOOKS_FINAL:-0}" != 1 ] && gitdir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
+  if [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ]; then exit 0; fi
+  if [ -f "$gitdir/CHERRY_PICK_HEAD" ] || [ -f "$gitdir/REVERT_HEAD" ] || [ -d "$gitdir/sequencer" ]; then
+    # commits still to replay: the todo lists the one being committed too while its post-commit runs (CHERRY_PICK_HEAD)
+    left=$(grep -c -E '^(pick|revert|p|r) ' "$gitdir/sequencer/todo" 2>/dev/null || true)
+    current=0; [ ! -f "$gitdir/CHERRY_PICK_HEAD" ] && [ ! -f "$gitdir/REVERT_HEAD" ] || current=1
+    [ "${left:-0}" -le "$current" ] || exit 0
+  fi
+fi
+
+# now_ms — milliseconds since the epoch in $now (bash 5: EPOCHREALTIME, no process; older bash: whole seconds).
+now_ms() { if [ -n "${EPOCHREALTIME:-}" ]; then now=$((${EPOCHREALTIME/./} / 1000)); else now=$((SECONDS * 1000)); fi; }
+now_ms; t_stage=$now
+# stage_done <name> — print how long the stage since the last call took, when it is worth a line (a second or more).
+stage_done() {
+  now_ms
+  local d=$((now - t_stage))
+  t_stage=$now
+  if [ "$d" -ge 1000 ] || [ "${KIT_HOOKS_TIMING:-0}" = 1 ]; then printf 'kit-hooks: %s %ds\n' "$1" "$((d / 1000))" >&2; fi
+  return 0
+}
 # A skill that changed in the merge leaves the installed copy stale (post-commit / post-rewrite set SKILL_DRIFT_WARN=0).
 [ ! -f "$toplevel/.githooks/skill-drift-warn" ] || bash "$toplevel/.githooks/skill-drift-warn" </dev/null || true
+stage_done skill-drift
 
 # A pull or checkout that changed go/*.go rebuilds kit-state (and install-hooks) on demand (go/go-tool.sh). Never let
 # that build fetch a Go toolchain (GOTOOLCHAIN=local), and say it is building: its own stderr is captured below,
@@ -37,6 +70,7 @@ if [ "${INSTALL_HOOKS_ENSURE:-1}" != 0 ] && [ -f "$toplevel/scripts/install-hook
     printf 'install-hooks: WARN could not ensure the kit git config (%s) — check with: scripts/install-hooks.sh --check\n' \
       "$(grep -m1 . <<<"$ensured" || echo "scripts/install-hooks.sh --ensure failed")" >&2
   fi
+  stage_done git-config
 fi
 
 [ -f "$kit/toolbelt/kit-state.sh" ] || exit 0   # a checkout from before kit-state: nothing to generate
@@ -47,4 +81,5 @@ if ! err=$(bash "$kit/toolbelt/kit-state.sh" --write "$kit" 2>&1 >/dev/null); th
   printf 'kit-state: could not regenerate BUILD-STATE.md/retros/INDEX.md/toolbelt/INDEX.md (%s) — generated files removed\n' \
     "${reason:-kit-state --write failed}" >&2
 fi
+stage_done kit-state
 exit 0
