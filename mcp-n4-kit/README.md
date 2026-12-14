@@ -315,6 +315,23 @@ The `write` profile selects the write tools; they are listed and served only whe
 (`profiles`: name, description, `enabled`, `count`, `tools`) and `selected`, so an agent can find the profile of a
 tool it needs and the operator can add it to `--tools`.
 
+Size of the `tools/list` reply (bytes, measured by `go/internal/mcpn4/registry/size_test.go`, which fails above the
+budget it keeps per selection, so the list cannot silently grow back). The full text before #1543 was 268,785 bytes
+read-only and 391,744 with every tool:
+
+| Selection | Bytes | Selection | Bytes |
+|---|---|---|---|
+| `all` (default, read-only) | 77,150 | `history` | 22,026 |
+| `all` with `--allow-writes` | 123,805 | `security` | 7,096 |
+| `core` | 14,804 | `schedules` | 3,497 |
+| `health` | 18,472 | `drivers` | 4,920 |
+| `alarms` | 7,149 | `tags` | 7,642 |
+| `write` (with `--allow-writes`) | 47,863 | | |
+
+Each profile's figure includes `n4_connect` and `n4_help`. A new tool or a longer description that passes a budget
+fails the test: shorten its `short_description` first, and raise the budget only with the new size and the reason
+in the commit message.
+
 Example, one launcher per use of a station: `mcp-n4 --station LAB=https://10.0.0.5 --tools core,health,alarms`.
 
 ### Upgrading to v0.5.0
