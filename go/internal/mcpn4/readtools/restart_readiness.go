@@ -20,8 +20,10 @@ const (
 	rdyNote         = "Every verdict is from configuration and code reading, not measured: no station or device was restarted. A saved " +
 		"input of 'null' does not prove a null output: a link or a schedule can give an input a value after the start. LON, OPC and " +
 		"nCloud points are reported as driver not covered."
-	rdyLiveCheck = "The queries are not run on a station: the columns (proxyExt.tuningPolicyName, fallback, in1, in8, overrideExpiration, " +
-		"health.down, enableCommLossDefaults) and the type nrio:NrioModule come from the class names and are unconfirmed on 4.14.0.162."
+	rdyLiveCheck = "Read on a 4.15.6.20 station (#1227): the columns proxyExt.tuningPolicyName, fallback, in1, in8, overrideExpiration and " +
+		"health.down answer, a null StatusNumeric prints \" - {null}\", and the abstract control:ControlPoint select answers the " +
+		"writable-only columns NULL for a point that is not writable. Not seen: enableCommLossDefaults, and the type nrio:NrioModule " +
+		"(the lab has no NRIO module: the station answers HTTP 404 to it)."
 )
 
 // RestartReadiness is n4_restart_readiness.

@@ -2446,9 +2446,11 @@ point whose policy, device or networks were not read has no verdict and says why
 `n4_station_health` `tuning=true` reads, shared as it is), the proxy points, and the NRIO modules only when an NRIO network or point exists
 (otherwise that list is count 0 with a note); a table the station refuses is named in `not_checked` with its reason in `notes`, never a
 verdict. Not in scope: changing a policy or a Fallback, and the BooleanWritable minimum off time at start (`n4_restart_state_audit`
-check c). Live check not done yet on 4.14.0.162, where the lab station has Modbus, BACnet and NRIO networks (disabled): every query above and
-the slot names `proxyExt.tuningPolicyName`, `fallback`, `in1`, `in8`, `overrideExpiration`, `health.down`, `enableCommLossDefaults` and the
-type `nrio:NrioModule`, and the printed form of a null `StatusNumeric` (read here as "- {null}", "null" or empty).
+check c). Live check on 4.15.6.20 (lab, 2026-12-13): the queries and the slot names `proxyExt.tuningPolicyName`, `fallback`, `in1`, `in8`,
+`overrideExpiration` and `health.down` answer; a null `StatusNumeric` or `StatusBoolean` prints ` - {null}` and a set Fallback `On {ok}`;
+the abstract `control:ControlPoint` select answers the writable-only columns `NULL` for a point that is not writable (30 proxy points,
+3 of them writable). Not seen: `enableCommLossDefaults` and the type `nrio:NrioModule` (the lab has no NRIO module, and the station
+answers a select of it HTTP 404); 4.14.0.162 was not read.
 
 Recipe, find components by tag: `n4_neql_query(neql, base_ord="station:|slot:/", bql?, max_rows=200)`
 is one GET of `<base_ord>|neql:<neql>|view:file:ITableToCsv`. It matches the components below
