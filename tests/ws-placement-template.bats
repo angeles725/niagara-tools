@@ -40,3 +40,23 @@ setup() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "WR4: WsRelayoutRunTest passes on the template: set-only moves keep the links, a second run moves 0, a failed move is a warning" {
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$KIT/templates/ws-placement" com.angeles.wsplacement.WsRelayoutRunTest
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"OK (5 tests)"* ]]
+}
+
+@test "WR5: the Baja adapter and the station test of the template compile against an installation (skipped without WS_TEMPLATE_N4_HOME)" {
+  home="${WS_TEMPLATE_N4_HOME:-}"
+  [ -n "$home" ] && [ -f "$home/modules/baja.jar" ] || skip "WS_TEMPLATE_N4_HOME is not set to an installation"
+  nre="$(find "$home" -maxdepth 3 -name nre.jar | head -n 1)"
+  testng="$(find "$HOME/.gradle" -name 'testng-*.jar' 2>/dev/null | head -n 1)"
+  [ -n "$nre" ] && [ -n "$testng" ] || skip "nre.jar or a testng jar was not found"
+  T="$KIT/templates/ws-placement"
+  run javac -proc:none -d "$BATS_TEST_TMPDIR/out" \
+    -cp "$home/modules/baja.jar:$home/modules/test-wb.jar:$nre:$testng" \
+    "$T"/src/com/angeles/wsplacement/*.java "$T/station-test/BWsRelayoutLinkTest.java" \
+    "$KIT/templates/station-test/srcTest/test/com/example/ModuleA/BModuleAStationTestBase.java"
+  [ "$status" -eq 0 ]
+}
