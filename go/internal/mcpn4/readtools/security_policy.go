@@ -1,7 +1,6 @@
 package readtools
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -32,7 +31,7 @@ func (t *Tools) securityPolicyRead() (*pyjson.Object, int, error) {
 	notes := []any{}
 	var service any
 	if nodes, err := t.loadPolicy(userServiceOrd, 1); err != nil {
-		if isAuthErr(err) {
+		if failsCall(err) {
 			return nil, 0, err
 		}
 		notes = append(notes, fmt.Sprintf(policyBasisNoRead, userServiceOrd, err.Error()))
@@ -54,7 +53,7 @@ func (t *Tools) policySchemes() ([]any, []any, error) {
 	schemes, notes := []any{}, []any{}
 	nodes, err := t.loadPolicy(authSchemesOrd, 2)
 	if err != nil {
-		if isAuthErr(err) {
+		if failsCall(err) {
 			return nil, nil, err
 		}
 		return schemes, append(notes, fmt.Sprintf(policyBasisNoRead, authSchemesOrd, err.Error())), nil
@@ -74,7 +73,7 @@ func (t *Tools) policySchemes() ([]any, []any, error) {
 			settings, n := policySettings(conf, passwordConfigSlots, name)
 			entry.Set("password_configuration", obj("ord", configOrd, "settings", settings))
 			notes = append(notes, n...)
-		case isAuthErr(err):
+		case failsCall(err):
 			return nil, nil, err
 		default:
 			entry.Set("note", fmt.Sprintf(policyBasisNoRead, configOrd, err.Error()))
@@ -150,11 +149,4 @@ func orNilBool(value, def any) any {
 		return nil
 	}
 	return value == def
-}
-
-// isAuthErr reports whether err is the station refusing the session's credentials: it fails the
-// call (the session latches on it), unlike any other station answer.
-func isAuthErr(err error) bool {
-	var be *box.Error
-	return errors.As(err, &be) && be.IsAuth()
 }

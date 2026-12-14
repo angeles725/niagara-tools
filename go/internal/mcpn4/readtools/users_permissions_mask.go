@@ -89,7 +89,7 @@ func (w *maskWalker) ownMask(path string) (maskRead, error) {
 	nodes, err := w.t.Ctx.Session.Client.(Client).LoadTree(bql.StationSlot+path, 1, box.LoadOptions{})
 	m := maskRead{}
 	switch {
-	case err != nil && isAuth(err):
+	case err != nil && failsCall(err):
 		return maskRead{}, err
 	case err != nil:
 		m.why = "could not be read: " + err.Error()

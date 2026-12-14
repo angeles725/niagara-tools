@@ -53,6 +53,11 @@ func (s *Server) run(name string, args *pyjson.Object, h Handler) (*pyjson.Objec
 	return out, err
 }
 
+// SessionLost reports whether err is the station's lost-session reply (see sessionLost). A tool that folds
+// load errors into a section of its reply must fail the call on it instead, so that the reconnect and
+// the one retry of run apply to it too (#1536).
+func SessionLost(err error) bool { return sessionLost(err) }
+
 // sessionLost is true for the station's lost-session reply, also when a tool passed it on as its
 // own error text.
 func sessionLost(err error) bool {

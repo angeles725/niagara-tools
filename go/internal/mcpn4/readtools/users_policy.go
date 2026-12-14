@@ -1,7 +1,6 @@
 package readtools
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -114,23 +113,7 @@ func firstText(first, next string) string {
 // client can batch, else one LoadTree each. An ord's own failure is its Err; a failed call (a
 // transport or auth failure) fails the audit.
 func (t *Tools) loadOrds(ords []string, depth int) ([]box.LoadResult, error) {
-	client := t.Ctx.Session.Client
-	if l, ok := client.(treeLoader); ok {
-		res, err := l.LoadMany(ords, depth, box.LoadOptions{})
-		if err != nil {
-			return nil, err
-		}
-		return res, nil
-	}
-	out := make([]box.LoadResult, len(ords))
-	for i, o := range ords {
-		out[i].Nodes, out[i].Err = client.(Client).LoadTree(o, depth, box.LoadOptions{})
-		var be *box.Error
-		if errors.As(out[i].Err, &be) && be.IsAuth() {
-			return nil, out[i].Err
-		}
-	}
-	return out, nil
+	return t.loadOrdsAt(t.Ctx.Session.Client, ords, depth)
 }
 
 // applyPolicy adds the two reads of one user to its reply entry.

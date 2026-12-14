@@ -43,7 +43,10 @@ func (t *Tools) Poll(args *pyjson.Object) (*pyjson.Object, error) {
 	case float64(n-1)*interval > pollMaxSpan:
 		return nil, toolError(pollSpanRefused, float64(n-1)*interval, pollMaxSpan)
 	}
-	clock := t.stationClock()
+	clock, err := t.stationClock()
+	if err != nil {
+		return nil, err
+	}
 	start, series := t.Ctx.Clock(), newPollSeries()
 	samples, ended := []any{}, "complete"
 	for i := 0; i < n; i++ {

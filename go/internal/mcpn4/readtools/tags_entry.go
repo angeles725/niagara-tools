@@ -24,14 +24,37 @@ type treeLoader interface {
 // the client can batch, else one LoadTree each. An ord's own failure is its Err.
 func (t *Tools) loadTags(ords []string) ([]box.LoadResult, error) {
 	client := t.Ctx.Session.Client
+	return t.loadOrdsAt(client, ords, 1)
+}
+
+// loadOrdsAt is LoadMany of ords at depth, or one LoadTree each. A failure that fails the call (failsCall:
+// a lost session in one ord's result too, which would reach the reply as that ord's text) is returned.
+func (t *Tools) loadOrdsAt(client any, ords []string, depth int) ([]box.LoadResult, error) {
 	if l, ok := client.(treeLoader); ok {
-		return l.LoadMany(ords, 1, box.LoadOptions{})
+		res, err := l.LoadMany(ords, depth, box.LoadOptions{})
+		if err != nil {
+			return nil, err
+		}
+		return res, failingResult(res)
 	}
 	out := make([]box.LoadResult, len(ords))
 	for i, o := range ords {
-		out[i].Nodes, out[i].Err = client.(Client).LoadTree(o, 1, box.LoadOptions{})
+		out[i].Nodes, out[i].Err = client.(Client).LoadTree(o, depth, box.LoadOptions{})
+		if out[i].Err != nil && failsCall(out[i].Err) { // more rejected logins count toward the lockout
+			return nil, out[i].Err
+		}
 	}
 	return out, nil
+}
+
+// failingResult is the first result error that failsCall, nil when there is none.
+func failingResult(res []box.LoadResult) error {
+	for _, r := range res {
+		if r.Err != nil && failsCall(r.Err) {
+			return r.Err
+		}
+	}
+	return nil
 }
 
 // tagEntryOf is tagEntry on the load of ord already done.

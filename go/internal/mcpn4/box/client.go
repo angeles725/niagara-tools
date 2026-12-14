@@ -5,7 +5,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -58,6 +60,9 @@ type Client struct {
 	// New sets it from MCP_N4_BOX_TRACE (see frameTrace). Frames counts them either way.
 	OnFrame func(seq, messages int, key string)
 
+	mu               sync.Mutex // guards jar and clients (http_client.go): GetOrd runs from several goroutines
+	jar              http.CookieJar
+	clients          map[time.Duration]*http.Client
 	interrupt        context.Context
 	seq              int
 	frames           int // BOX frames POSTed: Call is one, CallMany one per FrameCap messages

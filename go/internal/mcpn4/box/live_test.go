@@ -282,6 +282,9 @@ func compareRequests(t *testing.T, got, want []liveRequest) {
 		t.Fatalf("Go sent %d requests, Python %d", len(got), len(want))
 	}
 	for i := range got {
+		// Python sent "Connection: close" on every request; Go keeps its connections alive (#1536).
+		delete(want[i].Headers, "Connection")
+		delete(got[i].Headers, "Connection")
 		if !reflect.DeepEqual(got[i], want[i]) {
 			g, _ := json.Marshal(got[i])
 			w, _ := json.Marshal(want[i])
