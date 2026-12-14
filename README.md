@@ -74,6 +74,23 @@ added later appears without a rerun; silent when nothing is missing, one `WARN` 
 reinstalls an installed skill whose copy is an unmodified earlier version (a copy with a local edit only warns, with
 the `--force` fix). `scripts/ci-local.sh --changed` prints a `WARN` when `--check` fails (skipped when `CI` is set).
 
+## Build cache and disk
+
+The Go tools the scripts call are built once per source hash into `~/.cache/niagara-tools/bin/<hash>/` (or under
+`$XDG_CACHE_HOME`), and `go/bin/<tool>` in each worktree is a link to it, so worktrees on the same sources share one
+binary. Two scripts keep the caches bounded; neither deletes a worktree:
+
+```sh
+scripts/gocache-trim.sh --dry-run    # what would go: Go build cache files unused for 7 days, then the oldest above 15 GB,
+                                     # and shared binaries unused for 7 days (--days N, --max-gb N change the limits)
+scripts/gocache-trim.sh              # do it; a pull runs it at most once a day (GOCACHE_TRIM=0 turns that off)
+scripts/worktree-merged-report.sh    # worktrees whose branch is already merged into origin/main, with their size
+```
+
+`scripts/ci-local.sh` prints what the last trim freed and how many merged worktrees there are. On WSL2 the disk image
+does not shrink by itself: `build-n4-module-kit/BUILD-LOOP.md` (§ 7, "WSL disk maintenance") has the `fstrim`,
+`wsl --shutdown`, compact and `--set-sparse true` steps.
+
 ## Smoke checklist
 
 Before and after each real station deploy, run through:

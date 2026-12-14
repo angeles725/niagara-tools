@@ -24,6 +24,7 @@ setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   O="$BATS_TEST_TMPDIR/origin"; C="$BATS_TEST_TMPDIR/clone"
   export HOME="$BATS_TEST_TMPDIR/home"
+  export GOCACHE_TRIM=0   # a pull here must never start the daily trim of the host's real Go cache (#1542)
   unset PI_CODING_AGENT_DIR BUILD_N4_KIT   # a harness dir from the environment would point the check at a real install
   export INSTALL_HOOKS_ENSURE=0   # post-merge's --ensure (#1535) has its own tests; here a pull is about skills only
   mkdir -p "$HOME" "$O/build-n4-module-kit" "$O/mcp-n4-kit"

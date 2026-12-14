@@ -10,8 +10,17 @@
 
 WARN='kit-state: could not regenerate BUILD-STATE.md/retros/INDEX.md/toolbelt/INDEX.md ('
 
+setup_file() {
+  # Go's own build cache lives under XDG_CACHE_HOME too: keep the host's, setup() points XDG_CACHE_HOME elsewhere.
+  GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
+  export GOCACHE GOMODCACHE
+}
+
 setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  # HK7 counts the rebuild of a go/ of its own: a shared binary cache (#1542) that already held this source from an
+  # earlier run would make it no rebuild at all, so the cache is the test's own.
+  export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/xdg"
   KIT="$REPO/build-n4-module-kit"
   O="$BATS_TEST_TMPDIR/origin"; C="$BATS_TEST_TMPDIR/clone"
   mkdir -p "$O/build-n4-module-kit/toolbelt" "$O/build-n4-module-kit/retros"

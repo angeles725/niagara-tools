@@ -5,9 +5,16 @@
 # that is silently reused, or a missing toolchain that falls through, runs old logic.
 # [ev: retro go-ci-steps]
 
+setup_file() {
+  # Go's own build cache lives under XDG_CACHE_HOME too: keep the host's, setup() points XDG_CACHE_HOME elsewhere.
+  GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
+  export GOCACHE GOMODCACHE
+}
+
 setup() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   H="$ROOT/go/go-tool.sh"
+  export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/xdg"   # the shared binary cache (#1542) is the test's own, never ~/.cache
   MOD="$BATS_TEST_TMPDIR/mod"
   mkdir -p "$MOD/cmd/hello" "$BATS_TEST_TMPDIR/nogo"
   printf 'module example.com/t\n\ngo 1.21\n' > "$MOD/go.mod"

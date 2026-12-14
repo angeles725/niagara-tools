@@ -9,7 +9,8 @@ import (
 
 func gbString(b uint64) string { return fmt.Sprintf("%.1fGB", float64(b)/bytesPerGB) }
 
-const cleanHint = "hint: go clean -cache"
+// cleanHint names the trim first: it keeps the hot entries, where `go clean -cache` forces a full rebuild (#1542).
+const cleanHint = "hint: scripts/gocache-trim.sh (keeps the hot entries; go clean -cache wipes all)"
 
 // gocacheRow sums the apparent size of every regular file under the cache, walking at most
 // GocacheMaxEntries entries. Apparent size, not allocated blocks: it is what the cache holds and

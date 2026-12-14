@@ -2,8 +2,9 @@
 
 Stdlib-only Go behind the kit's thin shell wrappers. A wrapper sources `go-tool.sh`, whose `go_tool_bin`
 rebuilds `bin/<tool>` when the content of a Go source changed (the sha256 stamp `bin/.<tool>.srchash`; a `touch`, a
-rebase or a checkout that leaves the content alone costs nothing), then execs it. CI runs gofmt, vet, test and
-`go build -o bin/ ./cmd/...`.
+rebase or a checkout that leaves the content alone costs nothing), then execs it. The binary lives once per source
+hash in `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/bin/<hash>/`; `bin/<tool>` is a link to it. CI runs gofmt, vet,
+test and `go build -o bin/ ./cmd/...`.
 
 ## Layout
 

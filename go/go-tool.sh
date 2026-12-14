@@ -19,6 +19,14 @@
 #   the hash was taken, so a source edited during the build is newer than it and rebuilds on the next call.
 #   A binary with no stamp (built before stamps, or copied into a fixture) is current while no source is newer than the
 #   binary itself, the old rule; the next rebuild stamps it. Without a sha256 tool the old mtime rule is all there is.
+#   SHARED BINARY CACHE (#1542). The binary is built once per source hash, into
+#   ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/bin/<srchash>/<tool> (go_tool_cache_root), and <go-dir>/bin/<tool> is a
+#   symlink to it: worktrees on the same source share one binary instead of holding ~75 MB each (55 worktrees held 4
+#   GB). A cache hit needs no toolchain and no build, and marks the entry used now (the mtime of its directory), which
+#   scripts/gocache-trim.sh ages by. An entry the trim removed leaves a dangling link: the next call rebuilds. No cache
+#   root (no XDG_CACHE_HOME and no HOME), a directory that cannot be created or no sha256 tool: the binary is built into
+#   <go-dir>/bin itself, as before. A source edited while the build ran is exit 3 (the entry is not kept: it would hold
+#   a binary no hash describes); run again.
 #   Returns 3 with a `<tool>: ...` message when <go-dir> has no go.mod, `go` is not on PATH, the
 #   staleness check cannot read <go-dir> or the build fails; the old binary is then left in place and
 #   no temporary file remains.
@@ -43,8 +51,51 @@ go_tool_srchash() {
   printf '%s\n' "${out%% *}"
 }
 
+# go_tool_cache_root — print the directory that holds the shared binaries (nothing when there is no cache root).
+go_tool_cache_root() {
+  local base="${XDG_CACHE_HOME:-}"
+  [ -n "$base" ] || { [ -n "${HOME:-}" ] && base="$HOME/.cache"; }
+  [ -z "$base" ] || printf '%s\n' "$base/niagara-tools/bin"
+}
+
+# _go_tool_build <go-dir> <tool> <out> — go build ./cmd/<tool> into <out> through a private name, then rename: concurrent
+# callers never exec a half-written binary. -buildvcs=false: no VCS stamping, so a test's fake `git` on PATH cannot fail it.
+_go_tool_build() {
+  local tmp="$3.tmp.$$"
+  if ! (mkdir -p "${3%/*}" && cd "$1" && go build -buildvcs=false -o "$tmp" "./cmd/$2") >&2; then
+    rm -f "$tmp"; printf '%s: go build failed in %s\n' "$2" "$1" >&2; return 3
+  fi
+  mv -f "$tmp" "$3"
+}
+
+# _go_tool_publish <go-dir> <tool> <hash> — make <go-dir>/bin/<tool> the binary of the current sources: a link to the
+# shared entry (built first when no worktree has), or, with no cache, a binary built in place. Exit 3 on failure.
+_go_tool_publish() {
+  local go_dir="$1" tool="$2" hash="$3" bin="$1/bin/$2" croot="" target
+  [ -z "$hash" ] || croot="$(go_tool_cache_root)"
+  if [ -n "$croot" ] && mkdir -p "$croot/$hash" 2>/dev/null; then
+    target="$croot/$hash/$tool"
+    if [ ! -x "$target" ]; then
+      command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
+      [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
+      _go_tool_build "$go_dir" "$tool" "$target" || return 3
+      # Mutation: GC10 -- keeping the entry of a build that raced a source edit shares a binary no hash describes.
+      [ "$(go_tool_srchash "$go_dir")" = "$hash" ] \
+        || { rm -f "$target"; printf '%s: a source of %s changed during the build; run it again\n' "$tool" "$go_dir" >&2; return 3; }
+    fi
+    touch "$croot/$hash" 2>/dev/null
+    if ! { mkdir -p "$go_dir/bin" && ln -s "$target" "$bin.tmp.$$" && mv -f "$bin.tmp.$$" "$bin"; }; then
+      rm -f "$bin.tmp.$$"; printf '%s: cannot link %s to %s\n' "$tool" "$bin" "$target" >&2; return 3
+    fi
+    return 0
+  fi
+  command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
+  [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
+  _go_tool_build "$go_dir" "$tool" "$bin"
+}
+
 go_tool_bin() {
-  local go_dir="$1" tool="$2" bin="$1/bin/$2" stamp="$1/bin/.$2.srchash" tmp ref newer="" hash="" stored="" rc
+  local go_dir="$1" tool="$2" bin="$1/bin/$2" stamp="$1/bin/.$2.srchash" ref newer="" hash="" stored="" stampnew="" rc
   if [ -x "$bin" ]; then
     ref="$stamp"; [ -f "$stamp" ] || ref="$bin"
     # Fail closed: a find error (an unreadable source dir) must never pass as "nothing newer".
@@ -62,17 +113,10 @@ go_tool_bin() {
     IFS= read -r stored < "$stamp" 2>/dev/null || stored=""
     if [ "$stored" = "$hash" ]; then printf '%s\n' "$hash" > "$stamp" 2>/dev/null; printf '%s\n' "$bin"; return 0; fi
   fi
-  command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
-  [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
-  # Build to a private name, then rename: concurrent callers never exec a half-written binary. The new stamp is
-  # written BEFORE the build (its mtime is the moment of the hash) and renamed after it.
-  # -buildvcs=false: no VCS stamping, so a test's fake `git` on PATH cannot fail the rebuild.
-  tmp="$bin.tmp.$$"
-  if ! (mkdir -p "$go_dir/bin" && { [ -z "$hash" ] || printf '%s\n' "$hash" > "$stamp.tmp.$$"; } \
-      && cd "$go_dir" && go build -buildvcs=false -o "$tmp" "./cmd/$tool") >&2; then
-    rm -f "$tmp" "$stamp.tmp.$$"; printf '%s: go build failed in %s\n' "$tool" "$go_dir" >&2; return 3
-  fi
-  mv -f "$tmp" "$bin"
-  if [ -n "$hash" ]; then mv -f "$stamp.tmp.$$" "$stamp"; else rm -f "$stamp"; fi
+  # The new stamp is written BEFORE the work (its mtime is the moment of the hash) and renamed after it, so a source
+  # edited during a build is newer than the stamp and the next call looks again.
+  if [ -n "$hash" ] && mkdir -p "$go_dir/bin" 2>/dev/null && printf '%s\n' "$hash" > "$stamp.tmp.$$" 2>/dev/null; then stampnew="$stamp.tmp.$$"; fi
+  _go_tool_publish "$go_dir" "$tool" "$hash" || { rc=$?; [ -z "$stampnew" ] || rm -f "$stampnew"; return "$rc"; }
+  if [ -n "$stampnew" ]; then mv -f "$stampnew" "$stamp"; else rm -f "$stamp"; fi
   printf '%s\n' "$bin"
 }

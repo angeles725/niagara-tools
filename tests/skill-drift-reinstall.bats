@@ -24,6 +24,7 @@ setup() {
   O="$BATS_TEST_TMPDIR/origin"; C="$BATS_TEST_TMPDIR/clone"
   export HOME="$BATS_TEST_TMPDIR/home" GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig" GIT_CONFIG_NOSYSTEM=1
   unset PI_CODING_AGENT_DIR BUILD_N4_KIT SKILL_DRIFT_REINSTALL
+  export GOCACHE_TRIM=0   # a pull here must never start the daily trim of the host's real Go cache (#1542)
   export INSTALL_HOOKS_ENSURE=0   # post-merge's --ensure has its own tests (install-hooks-ensure.bats)
   CLAUDE="$HOME/.claude/skills/mcp-n4/SKILL.md"; PI="$HOME/.pi/agent/skills/mcp-n4/SKILL.md"; PIPROMPT="$HOME/.pi/agent/prompts/mcp-n4.md"
   mkdir -p "$HOME/.pi/agent" "$O/build-n4-module-kit" "$O/mcp-n4-kit"
