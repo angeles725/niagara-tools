@@ -24,7 +24,7 @@ type mstpPort struct {
 var baudRate = regexp.MustCompile(`^baud_(\d+)$`)
 
 // mstpPorts reads every MS/TP port of the network: the components below bacnetComm/network whose
-// link layer is an MS/TP one. A load that fails (no bacnetComm, a refusal) is a note and no ports.
+// link layer is an MS/TP one. A child with no link (the router table, the routing slots) is not a port. A load that fails (no bacnetComm, a refusal) is a note and no ports.
 func (t *Tools) mstpPorts(netOrd string) ([]*mstpPort, []string, error) {
 	nodes, _, err := t.timedLoad(netOrd+mstpPortsRoot, 3)
 	if err != nil {
@@ -37,7 +37,11 @@ func (t *Tools) mstpPorts(netOrd string) ([]*mstpPort, []string, error) {
 	var paths []string
 	var found []*mstpPort
 	for _, name := range box.Children(nodes, "").Keys() {
-		if typ, _ := lookup(box.Node(nodes, name+"/link"), "t").(string); strings.Contains(typ, "Mstp") {
+		link := box.Node(nodes, name+"/link") // nil for a child that is no port: routerTable, routingEnabled...
+		if link == nil {
+			continue
+		}
+		if typ, _ := lookup(link, "t").(string); strings.Contains(typ, "Mstp") {
 			found = append(found, &mstpPort{network: netOrd, name: name, path: name})
 			paths = append(paths, name, name+"/link")
 		}

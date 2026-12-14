@@ -1927,11 +1927,16 @@ the other addresses (BACnet/IP and the like).
 The reply says `note`: this reads configuration, not the wire. A port that loads can still carry a
 wrong value, and the values the coprocessor is running are not read here.
 
-Not yet confirmed on a live station: the slot names and defaults of `BBacnetMstpLinkLayer`
-(`portName`, `mstpTrunk`, `baudRate`, `mstpAddress`, `maxMaster`, `maxInfoFrames`, hidden
-`usageTimeout` and `txThrottle`) and of the port (`networkNumber`), whether a load carries the hidden
-slots, how a device address prints (`network:MAC` as hex octets is assumed, as in
-`n4_discover_devices`), and the device-to-trunk rule.
+Read on a 4.15.6.20 station (lab, 2026-12-13), which has only an IP port: `bacnetComm/network` holds `ipPort` (a
+`bacnet:NetworkPort` whose `link` is a `BacnetIpLinkLayer`, with `networkNumber`, `status` and `faultCause` on the port, so those
+three slot names are confirmed), `routerTable` and plain slots (`routingEnabled`, `minimumRouterUpdateTime`...). A child with no `link`
+is not a port: the reader used to fail on it and answered "internal error" on any such station (fixed, #1282). A BACnet/IP device
+address prints `1:<ip>:<port>` (network number, then the IP and port), not hex octets, and counts in `devices_not_mstp`.
+
+Not yet confirmed on a live station (it has no MS/TP port, and a link layer cannot be made apart from its port): the slot names and
+defaults of `BBacnetMstpLinkLayer` (`portName`, `mstpTrunk`, `baudRate`, `mstpAddress`, `maxMaster`, `maxInfoFrames`, hidden
+`usageTimeout` and `txThrottle`), whether a load carries the hidden slots, how an MS/TP device address prints (`network:MAC` as
+hex octets is assumed, as in `n4_discover_devices`), and the device-to-trunk rule.
 
 #### Counters: `counters=true`, `window_s`
 
