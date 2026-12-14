@@ -47,6 +47,23 @@ niagara-tools/
         └── slotomatic.md       # When to run slotomatic, slot removal pattern, AUTO rules
 ```
 
+## Git hooks (opt-in, per clone)
+
+`scripts/install-hooks.sh` points a clone at the kit's `.githooks` (`core.hooksPath`) and sets the kit's git merge
+driver (`merge.registry-json.*`). Git runs nothing at clone time, so a fresh clone is told, not configured:
+
+```sh
+scripts/install-hooks.sh             # opt in (refuses a custom core.hooksPath; --force overrides)
+scripts/install-hooks.sh --check     # read-only: exit 1, one line per missing item, naming the fix
+scripts/install-hooks.sh --ensure    # write only what is missing; a clone that did not opt in is left alone
+scripts/install-hooks.sh --uninstall # opt out
+```
+
+Once hooks are active, a pull keeps the clone current: `.githooks/post-merge` runs `--ensure` (a driver the kit
+added later appears without a rerun; silent when nothing is missing, one `WARN` line on failure, never blocks) and
+reinstalls an installed skill whose copy is an unmodified earlier version (a copy with a local edit only warns, with
+the `--force` fix). `scripts/ci-local.sh --changed` prints a `WARN` when `--check` fails (skipped when `CI` is set).
+
 ## Smoke checklist
 
 Before and after each real station deploy, run through:

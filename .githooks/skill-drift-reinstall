@@ -1,0 +1,67 @@
+# shellcheck shell=bash
+# skill-drift-reinstall — sourced by .githooks/skill-drift-warn (issue #1535); never run on its own.
+#
+# skill_reinstall <toplevel> <skill> <rel> <harness> <rows> reinstalls ONE harness's copy of a skill, with
+# `scripts/install-skill.sh --skill <skill> --harness <harness> --force`, but only after PROVING that every file
+# that run would overwrite is an unmodified version the kit shipped:
+#   - the installed SKILL.md has the sha256 of the tracked launcher (<rel>) at a commit of HEAD's history
+#     (`git log -n 200 HEAD -- <rel>`), and
+#   - an installed prompt file that differs equals the kit's prompt.md (beside <rel>) of such a commit, rendered
+#     as install-skill renders it (@SKILL_FILE@ = the installed SKILL.md path, @SKILL@ = the skill).
+# A copy with a local edit has a sha the kit never shipped, so it is never proven and never overwritten (the caller
+# keeps today's WARN naming `--force`). No git history (shallow clone, no git), no sha256 tool, a failed install or
+# SKILL_DRIFT_REINSTALL=0: not reinstalled, the WARN stays. <rows> is the FAIL rows of check-skill-drift --all.
+# On success it prints ONE line naming the harness and why it was safe, and returns 0.
+
+_sdr_sha() { # sha256 of stdin
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -d' ' -f1
+  else return 1; fi
+}
+
+# _sdr_shipped <toplevel> <rel> <sha> [<skill> <skillfile>]: print the short commit whose <rel> has <sha> (the file as
+# is, or, with a skill and its installed file, rendered as the prompt); return 1 when no commit of the last 200 does.
+_sdr_shipped() {
+  local top="$1" rel="$2" want="$3" skill="${4:-}" file="${5:-}" rev text got
+  for rev in $(git -C "$top" log --format=%H -n 200 HEAD -- "$rel" 2>/dev/null); do
+    if [ -z "$skill" ]; then
+      got=$(git -C "$top" show "$rev:$rel" 2>/dev/null | _sdr_sha) || continue
+    else
+      git -C "$top" cat-file -e "$rev:$rel" 2>/dev/null || continue
+      text=$(git -C "$top" cat-file blob "$rev:$rel" 2>/dev/null; printf x)
+      text=${text%x}; text=${text//@SKILL_FILE@/"$file"}; text=${text//@SKILL@/"$skill"}
+      got=$(printf '%s' "$text" | _sdr_sha) || continue
+    fi
+    if [ "$got" = "$want" ]; then printf '%s\n' "${rev:0:9}"; return 0; fi
+  done
+  return 1
+}
+
+skill_reinstall() {
+  local top="$1" skill="$2" rel="$3" harness="$4" rows="$5" mine launcher prompt tpl proof sum skillfile=""
+  [ "${SKILL_DRIFT_REINSTALL:-1}" != 0 ] || return 1
+  mine=$(grep -F "  skill-drift  ${skill}[${harness}]  " <<<"$rows" || true)
+  [ -n "$mine" ] || return 1
+  launcher=$(sed -n 's/^FAIL  skill-drift  [^ ]*  installed copy \(.*\) differs from .*$/\1/p' <<<"$mine" | head -n 1)
+  prompt=$(sed -n 's/^FAIL  skill-drift  [^ ]*  prompt \(.*\) differs from its template.*$/\1/p' <<<"$mine" | head -n 1)
+  [ -n "$launcher" ] || [ -n "$prompt" ] || return 1
+  if [ -n "$launcher" ]; then
+    skillfile=$launcher
+  else
+    skillfile="${prompt%/prompts/*}/skills/$skill/SKILL.md"   # the prompt is <root>/prompts/<skill>.md
+  fi
+  proof=""
+  if [ -n "$launcher" ]; then
+    sum=$(_sdr_sha < "$launcher") || return 1
+    proof=$(_sdr_shipped "$top" "$rel" "$sum") || return 1
+  fi
+  if [ -n "$prompt" ]; then
+    tpl="$(dirname "$rel")/prompt.md"
+    sum=$(_sdr_sha < "$prompt") || return 1
+    _sdr_shipped "$top" "$tpl" "$sum" "$skill" "$skillfile" >/dev/null || return 1
+    [ -n "$proof" ] || proof=$(_sdr_shipped "$top" "$tpl" "$sum" "$skill" "$skillfile")
+  fi
+  "$top/scripts/install-skill.sh" --skill "$skill" --harness "$harness" --force >/dev/null 2>&1 </dev/null || return 1
+  printf 'skill-drift: reinstalled %s for %s — the installed copy was an unmodified earlier version (sha256 matches %s); a locally edited copy is never overwritten\n' \
+    "$skill" "$harness" "$proof" >&2
+}

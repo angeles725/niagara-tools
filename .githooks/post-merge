@@ -11,6 +11,10 @@
 # and deletes all three generated files, so no reader is left with stale data.
 # Before that it runs .githooks/skill-drift-warn (issue #1176): a WARN line, naming the fix, for each installed skill
 # launcher that now differs from the tracked copy; quiet when they match; never blocks.
+# After that it runs `scripts/install-hooks.sh --ensure` (issue #1535): a pull that brings a new piece of git config
+# (a merge driver) repairs it in a clone whose hooks are already active; silent when nothing is missing, it never opts
+# a clone in and never overrides a custom core.hooksPath, and it does not run this hook back. A failure prints ONE
+# `install-hooks: WARN` line. Only a merge runs it: post-checkout / post-rewrite / post-commit set INSTALL_HOOKS_ENSURE=0.
 # Activated with scripts/install-hooks.sh (core.hooksPath .githooks). [ev: retro ledger-generated-not-committed]
 set -u
 
@@ -19,13 +23,23 @@ kit="$toplevel/build-n4-module-kit"
 # A skill that changed in the merge leaves the installed copy stale (post-commit / post-rewrite set SKILL_DRIFT_WARN=0).
 [ ! -f "$toplevel/.githooks/skill-drift-warn" ] || bash "$toplevel/.githooks/skill-drift-warn" </dev/null || true
 
-[ -f "$kit/toolbelt/kit-state.sh" ] || exit 0   # a checkout from before kit-state: nothing to generate
-
-# A pull or checkout that changed go/*.go rebuilds kit-state on demand (go/go-tool.sh). Never let that
-# build fetch a Go toolchain (GOTOOLCHAIN=local), and say it is building: its own stderr is captured below,
+# A pull or checkout that changed go/*.go rebuilds kit-state (and install-hooks) on demand (go/go-tool.sh). Never let
+# that build fetch a Go toolchain (GOTOOLCHAIN=local), and say it is building: its own stderr is captured below,
 # so the announcement goes to the hook's stderr through fd 3.
 export GOTOOLCHAIN=local GO_TOOL_ANNOUNCE_FD=3
 exec 3>&2
+
+# The git config the kit ships (merge drivers) follows a pull: --ensure writes only what is missing, never runs this hook.
+if [ "${INSTALL_HOOKS_ENSURE:-1}" != 0 ] && [ -f "$toplevel/scripts/install-hooks.sh" ]; then
+  if ensured=$(cd "$toplevel" && bash scripts/install-hooks.sh --ensure 2>&1 </dev/null); then
+    [ -z "$ensured" ] || printf '%s\n' "$ensured" >&2
+  else
+    printf 'install-hooks: WARN could not ensure the kit git config (%s) — check with: scripts/install-hooks.sh --check\n' \
+      "$(grep -m1 . <<<"$ensured" || echo "scripts/install-hooks.sh --ensure failed")" >&2
+  fi
+fi
+
+[ -f "$kit/toolbelt/kit-state.sh" ] || exit 0   # a checkout from before kit-state: nothing to generate
 
 if ! err=$(bash "$kit/toolbelt/kit-state.sh" --write "$kit" 2>&1 >/dev/null); then
   rm -f "$kit/BUILD-STATE.md" "$kit/retros/INDEX.md" "$kit/toolbelt/INDEX.md"

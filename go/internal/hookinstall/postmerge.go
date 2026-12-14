@@ -21,6 +21,8 @@ func runPostMerge(top string, s cli.Stdio) int {
 	run := func(name string, args ...string) error {
 		cmd := exec.Command(name, args...)
 		cmd.Dir = top
+		// the install just wrote the config post-merge's --ensure checks: skip that call
+		cmd.Env = append(os.Environ(), "INSTALL_HOOKS_ENSURE=0")
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, s.Out, s.Err
 		return cmd.Run()
 	}

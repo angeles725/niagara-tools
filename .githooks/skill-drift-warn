@@ -6,7 +6,14 @@
 # post-checkout, for a branch checkout) it runs scripts/check-skill-drift.sh --all for each skill of install-skill.sh's
 # SKILLS table and prints ONE line per skill whose installed copy DIFFERS, naming the fix:
 #   skill-drift: installed <skill> differs from the tracked copy (<harness>, ...) — fix: scripts/install-skill.sh --skill <skill> --harness all --force
-# WARN only: it NEVER blocks git (exit 0 always). Quiet when every installed copy matches, and for a skill or harness
+#
+# REINSTALL (issue #1535): a harness whose installed copy is an UNMODIFIED earlier version of the skill (the sha256 of
+# the installed SKILL.md, and of a differing prompt file, equals the kit's file at a commit of HEAD's last 200 for it;
+# .githooks/skill-drift-reinstall) is reinstalled with install-skill.sh for THAT harness, and ONE line says so:
+#   skill-drift: reinstalled <skill> for <harness> — the installed copy was an unmodified earlier version (sha256 matches <rev>); ...
+# --force is passed only after that proof, to that harness alone, so a locally edited copy (a sha the kit never shipped)
+# keeps the WARN above, with its --force fix for the human to run. SKILL_DRIFT_REINSTALL=0 turns the reinstall off.
+# It NEVER blocks git (exit 0 always). Quiet when every installed copy matches, and for a skill or harness
 # that is not installed at all (nothing stale to fix). No network: the check reads local files only, and a Go rebuild
 # of the check command runs with GOTOOLCHAIN=local (no toolchain fetch). The home is $HOME; SKILL_DRIFT_WARN=0 turns
 # the check off (post-commit / post-rewrite / a file checkout, where a drift line is noise).
@@ -26,12 +33,26 @@ table=$(sed -n 's/^SKILLS="\(.*\)"$/\1/p' "$toplevel/scripts/install-skill.sh" 2
 export GOTOOLCHAIN=local GO_TOOL_ANNOUNCE_FD=3
 exec 3>&2
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 0
+# shellcheck disable=SC1091  # sibling file, resolved at runtime via here
+[ ! -f "$here/skill-drift-reinstall" ] || . "$here/skill-drift-reinstall"
+
 for entry in $table; do
   skill=${entry%%:*}
+  rel=${entry#*:}
   rows=$("$check" --skill "$skill" --all 2>/dev/null </dev/null | grep -E '^FAIL  skill-drift  .* differs from ' || true)
   [ -n "$rows" ] || continue
   # the harnesses of the differing rows: the `[harness]` of the skill column, once each
-  harnesses=$(sed -n 's/^FAIL  skill-drift  [^ ]*\[\([a-z-]*\)\].*/\1/p' <<<"$rows" | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g')
+  harnesses=$(sed -n 's/^FAIL  skill-drift  [^ ]*\[\([a-z-]*\)\].*/\1/p' <<<"$rows" | awk '!seen[$0]++')
+  if declare -F skill_reinstall >/dev/null; then   # a harness proven unmodified is reinstalled; the rest keep the WARN
+    left=""
+    for h in $harnesses; do
+      skill_reinstall "$toplevel" "$skill" "$rel" "$h" "$rows" || left="$left $h"
+    done
+    harnesses=${left# }
+    [ -n "$harnesses" ] || continue
+  fi
+  harnesses=$(paste -sd, - <<<"${harnesses// /$'\n'}" | sed 's/,/, /g')
   printf 'skill-drift: installed %s differs from the tracked copy (%s) — fix: scripts/install-skill.sh --skill %s --harness all --force\n' \
     "$skill" "${harnesses:-claude}" "$skill" >&2
 done
