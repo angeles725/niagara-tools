@@ -6,6 +6,8 @@ var MinimalDashConfig = {
   apiBase: '/minimaldash/api',
   pollMs: 5000,
   timeoutMs: 4000,
-  reloadAfterMs: 60000
+  reloadAfterMs: 60000,
+  loginUrl: '/login',
+  sessionEndedText: 'The session ended; sign in again.'
 };
 if (typeof module !== 'undefined') { module.exports = MinimalDashConfig; }
