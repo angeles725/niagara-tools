@@ -10,13 +10,13 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
-// n4_users_audit permissions_on (#1273), the category masks. A component's applied category mask is its own
-// categoryMask slot, or the nearest ancestor's when it has none (ComponentSlotMap.getAppliedCategoryMask). A slot the
-// load omits is at its type default, no category. The slot name and the text of a mask (digits in braces or not,
-// separated by commas) come from the class names and are unconfirmed on a live station: a text that does not read
-// as a list of category numbers is an unreadable mask, never a guess.
+// n4_users_audit permissions_on (#1273), the category masks. A component's applied category mask is its own mask, or
+// the nearest ancestor's when it has none (ComponentSlotMap.getAppliedCategoryMask). On a 4.15.6.20 station the mask is
+// not a slot: the load node of a component carries it in its "c" field as the category numbers ("2"; the root has "1",
+// a component with no mask has no "c"), the same text a BQL categoryMask column prints. A mask is a comma list of
+// category numbers; a text that does not read as one is an unreadable mask, never a guess.
 
-const slotCategoryMask = "categoryMask"
+const fieldCategoryMask = "c"
 
 // maskRead is what one component's own categoryMask slot says: cats when set, why when it could not be read.
 type maskRead struct {
@@ -42,13 +42,12 @@ func newMaskWalker(t *Tools) *maskWalker {
 	return &maskWalker{t: t, own: map[string]maskRead{}, applied: map[string]appliedMask{}}
 }
 
-// maskOfNode reads the categoryMask slot of the loaded node whose slots are kids.
-func maskOfNode(kids *pyjson.Object) maskRead {
-	node := box.Node(kids, slotCategoryMask)
+// maskOfNode reads the category mask a component's load node carries in its "c" field.
+func maskOfNode(node *pyjson.Object) maskRead {
 	if node == nil {
 		return maskRead{}
 	}
-	v, ok := node.Get("v")
+	v, ok := node.Get(fieldCategoryMask)
 	if !ok {
 		return maskRead{}
 	}
@@ -95,7 +94,7 @@ func (w *maskWalker) ownMask(path string) (maskRead, error) {
 	case err != nil:
 		m.why = "could not be read: " + err.Error()
 	default:
-		m = maskOfNode(nodes)
+		m = maskOfNode(box.Node(nodes, ""))
 	}
 	w.own[path] = m
 	return m, nil

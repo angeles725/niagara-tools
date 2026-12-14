@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -58,7 +59,7 @@ func (t *Tools) newPermView(text string, nodes *pyjson.Object) (*permView, error
 func (t *Tools) buildPermView(text string, nodes *pyjson.Object) (*permView, error) {
 	path, _ := bql.BaseSlot(text)
 	p := &permView{w: newMaskWalker(t), target: text, badRoles: map[string]bool{}}
-	p.w.own[userServiceAt] = maskOfNode(nodes) // the UserService load already holds its slots and its users' slots
+	p.w.own[userServiceAt] = maskOfNode(box.Node(nodes, "")) // the UserService load already holds its slots and its users' slots
 	var err error
 	if p.targetMask, err = p.w.appliedAt(path); err != nil {
 		return nil, err
@@ -74,9 +75,9 @@ func (t *Tools) buildPermView(text string, nodes *pyjson.Object) (*permView, err
 	return p, nil
 }
 
-// apply adds the three permission fields to a user's entry; kids are the user's loaded slots.
-func (p *permView) apply(entry *pyjson.Object, name string, kids *pyjson.Object, roles roleView) {
-	own, user := maskOfNode(kids), p.userMask
+// apply adds the three permission fields to a user's entry; node is the user's load node.
+func (p *permView) apply(entry *pyjson.Object, name string, node *pyjson.Object, roles roleView) {
+	own, user := maskOfNode(node), p.userMask
 	if own.why != "" {
 		user = appliedMask{why: fmt.Sprintf("the category mask of %s/%s %s", userServiceAt, name, own.why)}
 		p.notes = append(p.notes, "permissions on the user object of "+name+" are null: "+user.why)

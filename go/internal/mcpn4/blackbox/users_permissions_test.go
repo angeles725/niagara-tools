@@ -25,9 +25,6 @@ func pmRig(t *testing.T) *Rig {
 		str := func(name, v string) *boxstation.Node {
 			return &boxstation.Node{Name: name, Type: "baja:String", Value: v}
 		}
-		mask := func(v string) *boxstation.Node {
-			return &boxstation.Node{Name: "categoryMask", Type: "baja:CategoryMask", Value: v}
-		}
 		perms := func(v string) *boxstation.Node {
 			return &boxstation.Node{Name: "permissions", Type: "baja:PermissionsMap", Value: v}
 		}
@@ -36,14 +33,14 @@ func pmRig(t *testing.T) *Rig {
 			role.Children = append(role.Children, perms(p))
 		}
 		users := services.Child("UserService")
-		users.Children = append(users.Children, mask("{2}"))
+		users.CategoryMask = "2" // the "c" field of a load node, as a 4.15.6.20 station sends it
 		for name, roles := range map[string]string{"ops": "writer", "tech1": "tech", "mixed": "viewer,writer"} {
 			u := st.Component(users, name, "baja:User", "")
 			u.Children = append(u.Children, str("roles", roles))
 		}
 		drivers := st.Component(st.Root(), "Drivers", "baja:Folder", "")
 		plant := st.Component(drivers, "Plant", "baja:Folder", "")
-		plant.Children = append(plant.Children, mask("3,5"))
+		plant.CategoryMask = "3,5"
 		st.Component(st.Component(plant, "AHU", "baja:Folder", ""), "Fan", "baja:Folder", "")
 	})
 	return r
@@ -120,7 +117,7 @@ func TestUsersAuditPermissionsOnIsNullNeverGuessedWhenNoMaskOrAnUnreadableOne(t 
 	}
 	r.Station.Do(func(st *boxstation.Station) {
 		plant := st.Root().Child("Drivers").Child("Plant")
-		plant.Child("categoryMask").Value = "plant!"
+		plant.CategoryMask = "plant!"
 	})
 	out = r.Srv.OK("n4_users_audit", Args{"permissions_on": pmTarget})
 	if u := pmBits(t, out, "tech1"); u["target"] != nil || u["differs"] != nil || u["own"] != "r" {
@@ -149,5 +146,22 @@ func TestUsersAuditPermissionsOnAMissingTargetIsNullWithANote(t *testing.T) {
 	}
 	if notes := jsonOf(t, out["notes"]); !strings.Contains(notes, "/Drivers/Nowhere") {
 		t.Errorf("notes = %s", notes)
+	}
+}
+
+// On a 4.15.6.20 station a category mask is not a slot: the load node of a component carries it in its "c" field (the
+// UserService "2", the station root "1", a component with none no field), the text a BQL categoryMask column prints.
+// A user object with a mask of its own is judged by that mask, not by the UserService's (#1273).
+func TestUsersAuditPermissionsOnTakesTheMaskOfAUserObjectFromItsOwnNode(t *testing.T) {
+	r := pmRig(t)
+	r.Station.Do(func(st *boxstation.Station) {
+		st.Root().Child("Services").Child("UserService").Child("tech1").CategoryMask = "3"
+	})
+	out := r.Srv.OK("n4_users_audit", Args{"permissions_on": pmTarget})
+	if got := jsonOf(t, pmBits(t, out, "tech1")); got != `{"differs":false,"own":"rwi","target":"rwi"}` {
+		t.Errorf("tech1 = %s", got)
+	}
+	if got := jsonOf(t, pmBits(t, out, "ops")); got != `{"differs":true,"own":"rw","target":""}` {
+		t.Errorf("ops (no mask of its own) = %s", got)
 	}
 }

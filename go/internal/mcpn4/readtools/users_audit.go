@@ -105,7 +105,7 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 		entry, isUnused := auditUser(name, slots, roles, logins, now, unusedDays)
 		applyPolicy(entry, policies[name])
 		if perms != nil {
-			perms.apply(entry, name, box.Children(nodes, name), roles)
+			perms.apply(entry, name, box.Node(nodes, name), roles)
 		}
 		users = append(users, entry)
 		if isUnused {
