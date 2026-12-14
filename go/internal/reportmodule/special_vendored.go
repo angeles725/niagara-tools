@@ -8,7 +8,7 @@ package reportmodule
 func (r *report) vendored(a artifact) {
 	const check = "lint-vendored"
 	rc := a.dir + "/src/rc"
-	if !toJudge(rc + "/vendor") {
+	if !judgeRc(rc) {
 		return
 	}
 	out, code, ok := r.x.member(check, rc)

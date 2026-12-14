@@ -15,7 +15,9 @@ const (
 
 	noVendorNote = tool + ": no vendor/ under %s — nothing to check\n"
 	noFilesNote  = tool + ": no *.js under %s/vendor — nothing to check\n"
-	envFaultLine = tool + ": env fault: %s\n"
+	// noRootFilesNote is noFilesNote when the rc dir also has third-party roots: they were listed too.
+	noRootFilesNote = tool + ": no *.js under %s/vendor or its third-party roots — nothing to check\n"
+	envFaultLine    = tool + ": env fault: %s\n"
 
 	// env faults of the walk (the %s of envFaultLine)
 	danglingVendor = "%s is a symlink that leads nowhere"

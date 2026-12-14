@@ -77,3 +77,24 @@ func vendorDir(rc, vendor string) (present bool, fault string) {
 	}
 	return st.IsDir(), ""
 }
+
+// listAll lists the libraries the lint reads under rc: rc/vendor (when it is there) and every third-party root
+// (thirdparty.Roots: a directory with a licence file, or one rc/vendor/THIRD-PARTY.md declares), in one
+// path-sorted list. Each directory that cannot be read comes back as a ready env-fault text naming the tree it
+// was found in; the list is then incomplete and the caller fails closed.
+func listAll(rc string, vendorPresent bool, roots []string) (files, faults []string) {
+	trees := roots
+	if vendorPresent {
+		trees = append([]string{"vendor"}, roots...)
+	}
+	for _, tree := range trees {
+		dir := rc + "/" + tree
+		found, errs := listVendored(dir)
+		files = append(files, found...)
+		for _, e := range errs {
+			faults = append(faults, fmt.Sprintf(incompleteWalk, dir, e))
+		}
+	}
+	sort.Strings(files)
+	return files, faults
+}

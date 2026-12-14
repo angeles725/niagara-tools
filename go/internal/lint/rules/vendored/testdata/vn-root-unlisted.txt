@@ -1,0 +1,26 @@
+-- args --
+--defects
+@DIR@/defects.md
+@DIR@/rc
+-- want --
+exit 0
+WARN  lint-vendored  @DIR@/rc/app/lib/three/o.js  not listed in rc/vendor/VENDORED.md; add a row: | app/lib/three/o.js | <library> | <version> | <source URL> |
+-- stderr --
+-- defects.md --
+# known defects
+| Library | File | Affected | Defect | Fix |
+|---|---|---|---|---|
+| three.js | OrbitControls*.js | < r161 | zoom scale is wrong at devicePixelRatio < 1 | upgrade to >= r161 |
+| examplelib | *.js | >= 1.0.0, < 1.4.2 | legend leaks listeners | upgrade to >= 1.4.2 |
+-- rc/vendor/VENDORED.md --
+| File | Library | Version | Source URL |
+|---|---|---|---|
+| listed.js | other-lib | 2.0.0 | https://example.org/other |
+-- rc/vendor/listed.js --
+// vendored
+-- rc/app/lib/three/LICENSE.md --
+The MIT License
+-- rc/app/lib/three/o.js --
+// third-party
+-- rc/app/lib/three/NOTICE --
+notes are not vendored code

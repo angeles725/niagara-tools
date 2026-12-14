@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# lint-vendor-floor.sh — parses every vendored browser library under <rc-dir>/vendor/**/*.js at the
+# lint-vendor-floor.sh — parses every vendored browser library under <rc-dir>/vendor/**/*.js (and under each
+# third-party root of the rc dir: a directory with a LICENSE/LICENCE/COPYING/NOTICE file, or one that
+# rc/vendor/THIRD-PARTY.md names with a `vendored-root: <path>` line; issue #1354) at the
 # Chromium 83 panel floor (acorn, ecmaVersion 2020, classic script) and scans its tokens for APIs
 # above that floor. A library that does not parse at the floor breaks the whole page on the HMI
 # panel; an API above the floor throws only where it runs (it may be feature-guarded, so WARN).
@@ -23,7 +25,7 @@
 # Tools: node + acorn. Resolution: KIT_NODE (node binary) else `node` on PATH; KIT_ACORN (acorn
 # package dir) else toolbelt/eslint/node_modules/acorn (`npm install --prefix toolbelt/eslint`)
 # else node's own require resolution (NODE_PATH). A missing tool is never a pass: one SKIP row
-# names it and the exit is 4. An rc dir with no vendor/ needs no tool and exits 0.
+# names it and the exit is 4. An rc dir with no vendor/ and no third-party root needs no tool and exits 0.
 #
 # Walk: a vendor/ that is a symlink is followed (as `find -H` follows a root); a symlink below it is neither
 # followed nor listed. The list fails closed, before any tool is asked: an unreadable sub-directory, a

@@ -168,7 +168,7 @@ func (r *report) rcScan(a artifact) {
 // 0/1 relays, exit 4 (a tool unavailable) is a SKIP naming it, any other exit is an env fault.
 func (r *report) vendorFloor(a artifact) {
 	rc := a.dir + "/src/rc"
-	if !toJudge(rc + "/vendor") {
+	if !judgeRc(rc) {
 		return
 	}
 	out, code, ok := r.x.member("lint-vendor-floor", rc)

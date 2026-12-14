@@ -1,0 +1,54 @@
+-- args --
+--lint-only
+m
+-- want --
+exit 1
+A-ux  SKIP  verify-module  no built jar under build/libs (floor check not run)
+A-ux  SKIP  lint-lexicon-ascii  no *.lexicon under A-ux
+A-ux  PASS  lint-link-target-flags  clean (no wiring map)
+A-ux  PASS  lint-no-system-out  clean
+A-ux  PASS  lint-slotomatic-markers  clean
+A-ux  SKIP  lint-servlet  no BWebServlet
+A-ux  PASS  rc-scan  clean
+A-ux  SKIP  eslint  no rc js
+A-ux  WARN  eslint  vendored code outside vendor/: app/lib/three (third-party code: ESLint skips it; the ES floor and known-defects checks read it where it is)
+A-ux  FAIL  vendor-floor  o.js:1  syntax: stub row for m/A-ux/src/rc
+A-ux  WARN  lint-vendored  o.js  stub row
+A-ux  PASS  lint-no-md5-credential-digest  clean
+A-ux  PASS  lint-size  clean
+A-ux  PASS  lint-license-isoperational-gate  clean
+A-ux  PASS  lint-set-null-ord  clean
+A-ux  PASS  lint-ws-placement  clean
+A-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from the deployed commit (put its tag or commit in place of <deployed-ref>): T=$(mktemp -d) && git -C m/A-ux archive -o "$T/b.tar" <deployed-ref> . && mkdir m/A-ux/.deploy-baseline && tar -x -f "$T/b.tar" -C m/A-ux/.deploy-baseline; rm -rf "$T" — or --first-deploy for a never-deployed module (build-verify.md § Schema-risk deploy workflow)
+(module)  PASS  lint-agent-on-shape  clean
+(module)  PASS  lint-agent-on-include-sync  clean
+(module)  PASS  lint-structure  clean
+(module)  PASS  lint-module-map  clean
+(module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
+(module)  PASS  lint-write-path  clean
+(module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-vacuous-tests  clean
+(module)  PASS  lint-permissions-xml  clean
+(module)  PASS  lint-dashboard-write-save  clean
+(module)  PASS  lint-ntpl-manifest-deps  clean
+(run)  SKIP  triage-console  no --console-dir
+report-module: 1 artifact · 19 PASS · 1 FAIL · 2 WARN · 6 SKIP · 0 ADVISORY  ->  ISSUES
+-- stderr --
+report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
+-- @kind --
+truth: a third-party root below src/rc (a LICENSE beside the library, here with no vendor/ at all) reaches lint-vendor-floor and lint-vendored, so the ES floor and the known-defects table read it where it is (issue #1354)
+-- @env --
+KIT_ESLINT=/nonexistent
+-- m/A-ux/src/rc/app/lib/three/LICENSE --
+The MIT License
+-- m/A-ux/src/rc/app/lib/three/o.js --
+x ??= 1;
+-- toolbelt/.stub-rest --
+-- toolbelt/lint-vendor-floor.sh (mode 755) --
+#!/usr/bin/env bash
+printf 'FAIL  vendor-floor  app/lib/three/o.js:1  syntax: stub row for %s\n' "$1"
+exit 1
+-- toolbelt/lint-vendored.sh (mode 755) --
+#!/usr/bin/env bash
+printf 'WARN  lint-vendored  %s/app/lib/three/o.js  stub row\n' "$1"
+exit 0
