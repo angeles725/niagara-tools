@@ -17,7 +17,7 @@ func TestStationHealthEngineReportsScanInterscanAndQueues(t *testing.T) {
 	r, _ := engRig(t)
 	e := engSection(t, r, Args{})
 	want := map[string]any{
-		"at_steady_state": true, "scan_count": 123456.0, "average_ms": 0.0525, "last10_average_ms": 0.1,
+		"at_steady_state": true, "suspended": false, "scan_count": 123456.0, "average_ms": 0.0525, "last10_average_ms": 0.1,
 		"peak":           map[string]any{"ms": 42.0, "at": "15-Nov-26 3:04:05.678 PM CST"},
 		"peak_interscan": map[string]any{"ms": 95.0, "at": "15-Nov-26 3:10:00.000 PM CST"},
 		"queues": map[string]any{

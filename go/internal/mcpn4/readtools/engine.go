@@ -42,7 +42,7 @@ func (t *Tools) healthEngine(top, timeout int) (any, string, error) {
 	if found == 0 {
 		return nil, fmt.Sprintf(engNoRows, engineSource), nil
 	}
-	out := obj("scan", scan, "queues", queues)
+	out := obj("scan", scan, "queues", queues, "current", engineCurrent(rows))
 	hogs, hogsNote, err := t.engineHogs(top, timeout)
 	if err != nil {
 		return nil, "", err
@@ -62,6 +62,7 @@ func engineScan(rows []engineRow) *pyjson.Object {
 	} else {
 		out.Set("at_steady_state", v == "true")
 	}
+	engineSuspended(rows, out)
 	if v, ok := engineValue(rows, "", engCountRow); !ok || !isInt(v) {
 		setItem(out, "scan_count", nil, rowNote(engCountRow, v, ok, engNotInt))
 	} else {
