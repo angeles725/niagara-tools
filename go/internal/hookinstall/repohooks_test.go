@@ -109,7 +109,7 @@ func TestHooksUsage(t *testing.T) {
 	outside := t.TempDir()
 	for _, flag := range []string{"-h", "--help"} {
 		code, out, errText := f.hooks(outside, "--force", flag, "--bogus")
-		expect(t, flag, code, out, errText, 0, "Usage: install-hooks.sh [--force] [--uninstall]\n", "")
+		expect(t, flag, code, out, errText, 0, "Usage: install-hooks.sh [--force] [--uninstall | --check | --ensure]\n", "")
 	}
 	code, out, errText := f.hooks(f.repo, "--bogus", "--help")
 	expect(t, "unknown", code, out, errText, 2, "", "install-hooks: unknown arg: --bogus\n")

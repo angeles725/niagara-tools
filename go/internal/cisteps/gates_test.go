@@ -2,6 +2,7 @@ package cisteps
 
 import (
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -83,8 +84,40 @@ func TestSelectGatesMatchesTheChangedPathsToTheirTriggers(t *testing.T) {
 	if got := names("go/internal/batshome/batshome.go"); !strings.Contains(got, "suites the bats files feed") {
 		t.Errorf("a gate package's own source: %q", got)
 	}
-	if got := names("scripts/notes.txt"); got != "pr-size (WARN only: the size:exception label decides in CI)" {
-		t.Errorf("an unrelated file: %q, want only pr-size", got)
+	if got := names("scripts/notes.txt"); got != hooksCheckName+"|pr-size (WARN only: the size:exception label decides in CI)" {
+		t.Errorf("an unrelated file: %q, want only the two advisories (install-hooks --check, pr-size)", got)
+	}
+}
+
+// TestHooksCheckGateIsAdvisoryAndSkipsInCI: the install-hooks gate is soft (a WARN, never a failed push), runs for any
+// change, and its command skips when CI is set or the tree has no installer (issue #1535).
+func TestHooksCheckGateIsAdvisoryAndSkipsInCI(t *testing.T) {
+	var found *Gate
+	for _, g := range SelectGates([]string{"scripts/notes.txt"}) {
+		if g.Name == hooksCheckName {
+			found = &g
+		}
+	}
+	if found == nil || !found.Soft || !strings.Contains(found.Cmd, "scripts/install-hooks.sh --check") || !strings.Contains(found.Cmd, `${CI:-}`) {
+		t.Fatalf("the install-hooks gate is missing, hard, or does not skip in CI: %+v", found)
+	}
+	dir := t.TempDir()
+	run := func(env ...string) (string, error) {
+		cmd := exec.Command("bash", "-c", found.Cmd)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), env...)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	if out, err := run("CI=true"); err != nil || out != "install-hooks: CI run, nothing to check\n" {
+		t.Errorf("CI set: %q, %v", out, err)
+	}
+	if out, err := run("CI="); err != nil || out != "install-hooks: no scripts/install-hooks.sh in this tree\n" {
+		t.Errorf("no installer: %q, %v", out, err)
+	}
+	write(t, dir, "scripts/install-hooks.sh", "echo 'install-hooks: core.hooksPath is unset'; exit 1\n")
+	if out, err := run("CI="); err == nil || !strings.Contains(out, "core.hooksPath is unset") {
+		t.Errorf("a failing check: %q, %v, want its lines and a non-zero exit", out, err)
 	}
 }
 
@@ -97,6 +130,7 @@ func TestChangedPlansGateRowsOnlyWithTheGatesFlag(t *testing.T) {
 		t.Fatalf("exit %d\n%s", code, errs)
 	}
 	want := "gate\tgo test ./internal/cardwidth\thard\tcd go && go test -count=1 ./internal/cardwidth\n" +
+		"gate\t" + hooksCheckName + "\tsoft\t" + hooksCheckCmd + "\n" +
 		"gate\tpr-size (WARN only: the size:exception label decides in CI)\tsoft\t" + prSizeCmd + "\n"
 	if out != want {
 		t.Errorf("rows\n%q\nwant\n%q", out, want)

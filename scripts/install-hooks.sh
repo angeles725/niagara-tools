@@ -16,11 +16,23 @@
 #   scripts/install-hooks.sh              # activate (set core.hooksPath = .githooks)
 #   scripts/install-hooks.sh --force      # activate even over a pre-existing CUSTOM hooksPath
 #   scripts/install-hooks.sh --uninstall  # deactivate (unset the core.hooksPath we set)
+#   scripts/install-hooks.sh --check      # read-only: exit 0 when core.hooksPath and every git config key the installer
+#                                         # writes (the merge driver) match; else exit 1, one line per missing or different
+#                                         # item, each naming the fix. The keys are the table the installer writes (#1535)
+#   scripts/install-hooks.sh --ensure     # repair: when core.hooksPath already is .githooks, write only the missing or
+#                                         # different kit keys, one line each; silent when nothing is to do. An unset or
+#                                         # custom core.hooksPath is left alone (exit 0): --ensure never opts a clone in and
+#                                         # never overrides a custom hooksPath. It does not run post-merge: post-merge runs it
+# --check and --ensure take no other option. .githooks/post-merge runs --ensure after every pull (not after a commit,
+# rewrite or checkout: those set INSTALL_HOOKS_ENSURE=0), so a clone that ran the installer once keeps the kit's git config
+# current; a failure there is one `install-hooks: WARN` line and never blocks git. scripts/ci-local.sh --changed prints a WARN
+# when --check fails (a local run only; skipped when CI is set).
 #
 # git IS used here on purpose: this is NOT a toolbelt/ check script, so the kit-links L2 rule
 # ("no toolbelt script invokes git") does not apply — the installer lives under scripts/.
 #
-# Exit: 0 done · 2 unknown argument or not a git repository · 3 refused (a custom core.hooksPath without --force,
+# Exit: 0 done (--check: everything matches) · 1 only with --check: something is missing or different ·
+#       2 unknown argument, --check/--ensure with another option, or not a git repository · 3 refused (a custom core.hooksPath without --force,
 #       or one that cannot be read) or no Go toolchain · else the exit status of the git command or of the
 #       .githooks/post-merge that failed
 #

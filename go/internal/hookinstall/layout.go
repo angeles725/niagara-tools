@@ -2,8 +2,8 @@
 // .githooks) and scripts/install-client-hooks.sh (install the kit's pre-push gate into a client
 // repository). The two script headers are the contracts.
 //
-// One file per concern: layout.go (names and paths, data), repohooks.go (install-hooks), postmerge.go
-// (the one hook it runs), clienthooks.go (install-client-hooks), activehooks.go (the default hooks
+// One file per concern: layout.go (names and paths, data), repohooks.go (install-hooks), hookcheck.go (its
+// --check and --ensure modes), postmerge.go (the one hook it runs), clienthooks.go (install-client-hooks), activehooks.go (the default hooks
 // directory scan). The git config read, the copy and the file tests come from internal/installtools.
 package hookinstall
 
@@ -28,3 +28,10 @@ const (
 	clientIndent  = "                      "        // continuation lines of install-client-hooks
 	installIndent = "              "                // continuation lines of install-hooks
 )
+
+// configItem is a git config key install-hooks writes besides core.hooksPath, with the value it writes.
+type configItem struct{ key, value string }
+
+// kitConfig is the one table of those keys: the installer writes it, --check compares against it and
+// --ensure repairs from it, so a key added here is covered by all three.
+var kitConfig = []configItem{{driverKey, driverValue}, {driverName, driverLabel}}

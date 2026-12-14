@@ -42,6 +42,13 @@ const shellHygieneCmd = `[ -f tests/shell-hygiene.bats ] || { echo "shell-hygien
 // (scripts/check-bats-skips.sh); gate_run exports CI_STEPS (this binary) and CI_RANGE ("" for the work tree).
 const batsSkipsCmd = `"$CI_STEPS" bats-skips ${CI_RANGE:+--range "$CI_RANGE"}`
 
+// hooksCheckCmd warns a local run whose clone lacks hooks or git config the kit ships (#1535): `install-hooks.sh --check`
+// exits 1 with one line per missing item, naming the fix. CI sets CI and has no clone to configure; like prSizeCmd it
+// skips with a line in a tree without the script. Any exit of the check but 0 is one WARN, never a failure.
+const hooksCheckCmd = `[ -z "${CI:-}" ] || { echo "install-hooks: CI run, nothing to check"; exit 0; }; [ -f scripts/install-hooks.sh ] || { echo "install-hooks: no scripts/install-hooks.sh in this tree"; exit 0; }; bash scripts/install-hooks.sh --check || exit 1`
+
+const hooksCheckName = "install-hooks --check (WARN only: a local clone's hooks and git config; fix: scripts/install-hooks.sh --ensure)"
+
 // Gates is the one table: change -> check. TestEveryCIStepAndTreeGateHasALocalTwin fails when a ci.yml run step
 // or a Go package that reads the tree has no row here.
 var Gates = []Gate{
@@ -88,6 +95,9 @@ var Gates = []Gate{
 	{Name: "schema-risk fixtures", Step: "schema-risk fixtures*", Triggers: []string{"tests/fixtures/schema-risk/**", toolbelt + "schema-risk.sh"}},
 	{Name: "plano-ok fixture", Step: "plano-ok fixture*", Triggers: []string{"tests/fixtures/plano/**", toolbelt + "verify-module.sh"}},
 	{Name: "triage-console smoke", Step: "triage-console basic smoke*", Triggers: []string{"tests/fixtures/triage-console/**", toolbelt + "triage-console.sh"}},
+	// A clone whose hooks or merge driver are missing or stale: a local-only advisory (WARN, skipped when CI is set).
+	{Name: hooksCheckName, Soft: true, Triggers: []string{"**"},
+		Cmd: hooksCheckCmd},
 	// pr-size.yml, not ci.yml: the 400-line rule; locally a WARN, as the size:exception label decides in CI.
 	{Name: "pr-size (WARN only: the size:exception label decides in CI)", Soft: true, Triggers: []string{"**"},
 		Cmd: prSizeCmd},

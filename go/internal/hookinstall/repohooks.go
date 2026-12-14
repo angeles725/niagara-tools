@@ -11,27 +11,35 @@ import (
 
 const hooksTool = "install-hooks"
 
-// Main implements `install-hooks [--force] [--uninstall]` in the repository of the working directory:
-// exit 0 done, 2 usage or not a repository, 3 refused (a custom core.hooksPath, or one that cannot be
-// read), else the exit status of the git command or of the .githooks/post-merge that failed.
+// Main implements `install-hooks [--force] [--uninstall | --check | --ensure]` in the repository of the
+// working directory: exit 0 done, 2 usage or not a repository, 3 refused (a custom core.hooksPath, or one
+// that cannot be read), else the exit status of the git command or of the .githooks/post-merge that failed.
+// --check (exit 1: something differs) and --ensure are in hookcheck.go.
 func Main(args []string, s cli.Stdio) int {
 	fail := func(code int, format string, a ...any) int {
 		fmt.Fprintf(s.Err, hooksTool+": "+format+"\n", a...)
 		return code
 	}
-	uninstall, force := false, false
+	uninstall, force, check, ensure := false, false, false, false
 	for _, arg := range args {
 		switch arg {
 		case "--uninstall":
 			uninstall = true
 		case "--force":
 			force = true
+		case "--check":
+			check = true
+		case "--ensure":
+			ensure = true
 		case "-h", "--help":
-			fmt.Fprint(s.Out, "Usage: install-hooks.sh [--force] [--uninstall]\n")
+			fmt.Fprint(s.Out, usageText)
 			return 0
 		default:
 			return fail(2, "unknown arg: %s", arg)
 		}
+	}
+	if mode, other := exclusiveMode(args); other != "" {
+		return fail(2, "%s takes no other option (%s)", mode, other)
 	}
 	const here = "."
 	if _, ok := gitcmd.Run(here, nil, "rev-parse", "--git-dir"); !ok {
@@ -41,7 +49,12 @@ func Main(args []string, s cli.Stdio) int {
 	if err != nil {
 		return fail(3, "cannot read %s (%v); nothing changed", hooksPathKey, err)
 	}
-	if uninstall {
+	switch {
+	case check:
+		return runCheck(current, s)
+	case ensure:
+		return runEnsure(current, s)
+	case uninstall:
 		if current != hooksDir {
 			fmt.Fprintf(s.Out, "%s: %s is not %s (it is \"%s\"); left untouched.\n", hooksTool, hooksPathKey, hooksDir, current)
 			return 0
@@ -82,8 +95,8 @@ func Main(args []string, s cli.Stdio) int {
 // setMergeDriver writes the registry.json merge driver .gitattributes names; it is the kit's own key, so a
 // different value is replaced.
 func setMergeDriver(s cli.Stdio) int {
-	for _, kv := range [][2]string{{driverKey, driverValue}, {driverName, driverLabel}} {
-		if _, status := installtools.GitStatus(".", s.Err, "config", "--local", kv[0], kv[1]); status != 0 {
+	for _, item := range kitConfig {
+		if _, status := installtools.GitStatus(".", s.Err, "config", "--local", item.key, item.value); status != 0 {
 			return status
 		}
 	}

@@ -25,6 +25,7 @@ setup() {
   O="$BATS_TEST_TMPDIR/origin"; C="$BATS_TEST_TMPDIR/clone"
   export HOME="$BATS_TEST_TMPDIR/home"
   unset PI_CODING_AGENT_DIR BUILD_N4_KIT   # a harness dir from the environment would point the check at a real install
+  export INSTALL_HOOKS_ENSURE=0   # post-merge's --ensure (#1535) has its own tests; here a pull is about skills only
   mkdir -p "$HOME" "$O/build-n4-module-kit" "$O/mcp-n4-kit"
   cp -R "$REPO/.githooks" "$O/"
   cp -R "$REPO/build-n4-module-kit/skill" "$O/build-n4-module-kit/skill"
@@ -42,7 +43,9 @@ install_all() { "$REPO/scripts/install-skill.sh" --home "$HOME" --skill "$1" --h
 
 @test "SDH1: a pull that changes an installed skill prints the drift and the exact fix, exit 0" {
   # Mutation: SDH1 -- no helper call in post-merge leaves a pull silent about the stale install.
+  # The installed copy carries a local edit (a sha the kit never shipped), so it is only warned about, never reinstalled (#1535).
   install_all mcp-n4
+  printf '\nlocal edit of the installed copy\n' >> "$HOME/.claude/skills/mcp-n4/SKILL.md"
   printf '\nnew tool note\n' >> "$O/mcp-n4-kit/skill/SKILL.md"
   g "$O" add -A; g "$O" commit -qm "docs: skill change"
   run g "$C" pull -q --no-rebase origin main
@@ -88,6 +91,7 @@ install_all() { "$REPO/scripts/install-skill.sh" --home "$HOME" --skill "$1" --h
 
 @test "SDH6: a branch checkout warns on drift (post-checkout), a file checkout does not" {
   install_all mcp-n4
+  printf '\nlocal edit of the installed copy\n' >> "$HOME/.claude/skills/mcp-n4/SKILL.md"
   printf '\nlocal edit\n' >> "$C/mcp-n4-kit/skill/SKILL.md"
   g "$C" add -A; g "$C" commit -qm "docs: local skill change"
   g "$C" checkout -q -b side
