@@ -17,13 +17,14 @@ import (
 // written. Rows are read by name, never by position (the printed names differ between versions); an unknown row is ignored.
 
 const (
-	ptsTable    = "proxyext"
-	ptsTail     = "proxyExt"
-	ptsNote     = "The ages are ages at the moment of the read (the page prints the time since each event, not the event); they do not replace the point's status and faultCause slots, which stay the first read. observed_at is this server's clock: the page carries no time and the station's was not read."
-	ptsForbid   = "the station user may not read spy pages: spy pages need a super user"
-	ptsNoPage   = "no proxyExt page at %s: the point has no proxy extension, or the path does not name a point"
-	ptsNoTable  = "the page at %s has no ProxyExt table (a layout this reader does not know): nothing is guessed"
-	ptsNotStats = "the station answered %s for %s"
+	ptsTable       = "proxyext"
+	ptsBacnetTable = "bacnetproxyext"
+	ptsTail        = "proxyExt"
+	ptsNote        = "The ages are ages at the moment of the read (the page prints the time since each event, not the event); they do not replace the point's status and faultCause slots, which stay the first read. observed_at is this server's clock: the page carries no time and the station's was not read."
+	ptsForbid      = "the station user may not read spy pages: spy pages need a super user"
+	ptsNoPage      = "no proxyExt page at %s: the point has no proxy extension, or the path does not name a point"
+	ptsNoTable     = "the page at %s has no ProxyExt table (a layout this reader does not know): nothing is guessed"
+	ptsNotStats    = "the station answered %s for %s"
 )
 
 // PointTuningState is n4_point_tuning_state.

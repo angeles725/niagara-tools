@@ -1849,12 +1849,14 @@ ignored, since the printed names differ between versions; the row the platform s
 never required (the correct spelling is read too). It gives no verdict ("will write on start"): that is
 `n4_restart_readiness`, which reads the policy slots.
 
-**Live check not done:** the Modbus page is the lab capture of 2026-11-30 (4.14.0.162) as the research notes record it,
-laid out here as name/value rows of a "ProxyExt" table; no spy page was fetched for this tool. The BACnet rows are written from the
-code's own printing (`BBacnetProxyExt`), not captured, so `last_write_level` and the others are text as printed. To
-confirm on a station that has a BACnet proxy point: fetch one page and check the row names and the form of
-`lastWriteLevel`; the meaning of each word of `state` beyond `{down disabled desiredSub}`, and the base of the ages after a
-station restart, are not known.
+**Live check on 4.15.6.20 (lab, 2026-12-13):** a BACnet proxy page (a boolean output of a device that is down) and a Modbus one were
+read with `n4_spy_page`. The tuning rows are in the table "ProxyExt" with the names the reader uses (including the spelling
+`tuning.wrieDesiredTicks`); `lastWorking` prints `true {ok} @ def` on the BACnet page, not null, `<n>ms` or `<n>sec`, so
+`last_working_age_s` is null with a note. The rows only a BACnet proxy prints are in a second table, "BacnetProxyExt" (`asnType`,
+`dataSize`, `lastReadError`, `ticket`, `prioritizedPV`, `lastWriteLevel`, `subState`, `pollService`), which the reader did not
+read, so `bacnet` was always null: it reads that table now, and the level and the sub-state print as plain numbers (`0`) and the
+prioritized value as `true`. Not known: the meaning of each word of `state` beyond `{down}` and `{down disabled desiredSub}`, the
+form of the level after a write, and the base of the ages after a station restart.
 
 ### One table of the whole station: `n4_global_discover`
 
