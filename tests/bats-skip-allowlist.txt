@@ -35,6 +35,8 @@
 ^no Chrome \(set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH\)$
 ^no Niagara modules \(baja.jar, driver-rt.jar, alarm-rt.jar\) for the spy recipe compile \(local-only\)$
 ^launcher not installed on this machine$
+^WS_TEMPLATE_N4_HOME is not set to an installation$
+^nre\.jar or a testng jar was not found$
 
 # The complement of the npm install: with the pinned eslint under toolbelt/eslint the PATH fallback is unreachable.
 ^the pinned eslint is installed under toolbelt/eslint; the PATH fallback is not reached$
