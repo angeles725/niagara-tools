@@ -2335,8 +2335,10 @@ link is listed in `links_in` as context. A failed audit read gives `audit_rows` 
 `expiration_at`, read now), `rules`, `caveat` and `notes`. The caveat says the present configuration is read now, not at the time
 `at`: a link added since then is listed with that caveat and one removed since is missing. A point that is not a writable below its
 parent has no active level, so no link is judged. The BACnet export descriptor of a point is not looked up, and the time of the
-change is the caller's (no point history is read). Live check not done yet on 4.14.0.162: the audit `target` form of a point,
-that the `Invoked` rows of an override carry the duration text the station prints, and the `proxyExt` slot of a proxy point.
+change is the caller's (no point history is read). Live check on 4.15.6.20 (lab, 2026-12-13, a writable made under a folder and rolled back): the audit `target`
+form of a point is `/Folder/Pt`; a changed slot is a `Changed` row with its old and new value; the `Invoked` row of an override reads
+`7,0 : 2 minutes` (the duration is read from that text) and the old value `- {null} (Out = 5,0 {ok} @ def)`; a proxy point (Modbus and BACnet)
+has a `proxyExt` slot and gets the verdict `driver`. 4.14.0.162 was not read.
 
 
 Restart state audit: `n4_restart_state_audit(base="station:|slot:/", limit=50)` (#1222) lists the stock kitControl and control objects
