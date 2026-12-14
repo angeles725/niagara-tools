@@ -14,11 +14,13 @@ import (
 
 const (
 	pollHeader = "Slot Path,Busy Time,Average Poll,Total Polls,Fast Cycle Time,Normal Cycle Time,Slow Cycle Time," +
-		"Fast Rate,Normal Rate,Slow Rate,Statistics Start\n"
+		"Fast Rate,Normal Rate,Slow Rate,Statistics Start,Fast Count,Normal Count,Slow Count\n"
 	pollModbusOK = "slot:/Drivers/ModbusNetwork/pollScheduler,40% (4000ms/10000ms),12ms,350 over 4000ms," +
-		"average = 900ms,average = 4000ms,average = 20000ms,1s,5s,30s,12-Nov-26 3:04 PM CST\n"
+		"average = 900ms,average = 4000ms,average = 20000ms,1s,5s,30s,12-Nov-26 3:04 PM CST," +
+		"current=12 average=12,current=30 average=30,current=8 average=8\n"
 	pollBacnetOK = "slot:/Drivers/BacnetNetwork/poll,10% (1000ms/10000ms),8ms,90 over 1000ms," +
-		"average = 1000ms,average = 5000ms,-,1s,5s,30s,12-Nov-26 3:05 PM CST\n"
+		"average = 1000ms,average = 5000ms,-,1s,5s,30s,12-Nov-26 3:05 PM CST," +
+		"current=4 average=4,current=9 average=9,-\n"
 	guideBusy  = "you may need to adjust the poll rates such that a steady-state busy time is below 75%"
 	guideCycle = "longer than the configured time, the objects in the poll list are being polled as quickly as the driver can"
 )
@@ -57,9 +59,9 @@ func TestStationHealthPollReportsBusyCyclesAndRates(t *testing.T) {
 		"measured": true, "busy_percent": 40.0, "busy": "40% (4000ms/10000ms)", "average_poll": "12ms",
 		"total_polls": "350 over 4000ms",
 		"cycles": map[string]any{
-			"fast":   map[string]any{"cycle_ms": 900.0, "rate_ms": 1000.0, "cycle": "average = 900ms", "rate": "1s"},
-			"normal": map[string]any{"cycle_ms": 4000.0, "rate_ms": 5000.0, "cycle": "average = 4000ms", "rate": "5s"},
-			"slow":   map[string]any{"cycle_ms": 20000.0, "rate_ms": 30000.0, "cycle": "average = 20000ms", "rate": "30s"}},
+			"fast":   map[string]any{"cycle_ms": 900.0, "rate_ms": 1000.0, "cycle": "average = 900ms", "rate": "1s", "current_count": 12.0},
+			"normal": map[string]any{"cycle_ms": 4000.0, "rate_ms": 5000.0, "cycle": "average = 4000ms", "rate": "5s", "current_count": 30.0},
+			"slow":   map[string]any{"cycle_ms": 20000.0, "rate_ms": 30000.0, "cycle": "average = 20000ms", "rate": "30s", "current_count": 8.0}},
 		"statistics_start": "12-Nov-26 3:04 PM CST", "warnings": []any{}}
 	if len(polls) != 1 || !reflect.DeepEqual(polls[0], want) {
 		t.Errorf("poll =\n%v\nwant\n%v", polls, want)
@@ -94,7 +96,7 @@ func TestStationHealthPollWarnsWhenACycleTimeExceedsItsRate(t *testing.T) {
 }
 
 func TestStationHealthPollReadsDashStatisticsAsNotMeasured(t *testing.T) {
-	dash := "slot:/Drivers/ModbusNetwork/pollScheduler,-,-,-,-,-,-,1s,5s,30s,null\n"
+	dash := "slot:/Drivers/ModbusNetwork/pollScheduler,-,-,-,-,-,-,1s,5s,30s,null,-,-,-\n"
 	r, _ := pollRig(t, pollHeader+dash, pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
 	p := polls[0]
@@ -113,7 +115,7 @@ func TestStationHealthPollFeedsABacnetNetworkFromBacnetPoll(t *testing.T) {
 		t.Errorf("network %v poll %v", net["network"], polls)
 	}
 	sel := "select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, " +
-		"fastRate, normalRate, slowRate, statisticsStart from "
+		"fastRate, normalRate, slowRate, statisticsStart, fastCount, normalCount, slowCount from "
 	for _, from := range []string{"driver:PollScheduler", "bacnet:BacnetPoll"} {
 		n := 0
 		for _, req := range ordRequests(sv) {

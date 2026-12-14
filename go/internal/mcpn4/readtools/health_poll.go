@@ -90,7 +90,11 @@ func pollEntry(source string, row *pyjson.Object) *pyjson.Object {
 		cycle, cycleOK := cycleMs(cellText(row, g.cycle))
 		rate, rateOK := durationMs(cellText(row, g.rate))
 		entry := obj("cycle_ms", nil, "rate_ms", nil, "cycle", dashOrNull(cellText(row, g.cycle)),
-			"rate", textOrNull(cellText(row, g.rate)))
+			"rate", textOrNull(cellText(row, g.rate)), "current_count", nil)
+		held, countOK := currentCount(cellText(row, g.count))
+		if countOK {
+			entry.Set("current_count", held)
+		}
 		if cycleOK {
 			measured = true
 			entry.Set("cycle_ms", numOut(cycle))
@@ -98,7 +102,7 @@ func pollEntry(source string, row *pyjson.Object) *pyjson.Object {
 		if rateOK {
 			entry.Set("rate_ms", numOut(rate))
 		}
-		if cycleOK && rateOK && cycle > rate {
+		if cycleOK && rateOK && countOK && held > 0 && cycle > rate {
 			warnings = append(warnings, fmt.Sprintf(pollCycleWarning, g.name, msText(cycle), msText(rate)))
 		}
 		cycles.Set(g.name, entry)

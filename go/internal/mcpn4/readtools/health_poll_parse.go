@@ -41,6 +41,18 @@ func cycleMs(text string) (float64, bool) {
 	return durationMs(text)
 }
 
+var currentCountRE = regexp.MustCompile(`^\s*current=(\d+)\b`)
+
+// currentCount is the number of points in a bucket now, from its count text ("current=3 average=3"); "-" is none.
+func currentCount(text string) (int, bool) {
+	m := currentCountRE.FindStringSubmatch(text)
+	if m == nil {
+		return 0, false
+	}
+	n, err := strconv.Atoi(m[1])
+	return n, err == nil
+}
+
 // numOut is a millisecond figure as an integer when whole, else as is.
 func numOut(v float64) any {
 	if v == math.Trunc(v) && math.Abs(v) < 1e15 {

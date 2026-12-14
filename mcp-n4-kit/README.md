@@ -910,16 +910,19 @@ device, `select slotPath, apduTimeout, numberOfApduRetries from bacnet:LocalBacn
 `poll=true` (needs `drivers=true`, refused otherwise; two more BQL requests, sent only when it is on)
 adds `poll` to each network entry: a list with one entry per poll scheduler below the network, read by
 `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate,
-normalRate, slowRate, statisticsStart from driver:PollScheduler` and the same select `from bacnet:BacnetPoll`
+normalRate, slowRate, statisticsStart, fastCount, normalCount, slowCount from driver:PollScheduler` and the same select `from bacnet:BacnetPoll`
 (a BACnet network has its own scheduler, which is not a `driver:PollScheduler`). An entry is `scheduler` (its
 slot path), `source`, `measured`, `busy_percent` and `busy` (the station's text, `80% (8000ms/10000ms)`),
 `average_poll`, `total_polls`, `cycles` (`fast`, `normal`, `slow`, each `cycle_ms` and `rate_ms` with the
-station's own `cycle` and `rate` text) and `statistics_start`. The statistics are strings that read `-` until
+station's own `cycle` and `rate` text, and `current_count`, the points in that bucket now) and `statistics_start`. The statistics are strings that read `-` until
 the scheduler has polled: such a figure is `null`, and `measured` is `false` when no busy or cycle figure could
 be read, never a guess. `warnings` quotes the Drivers guide ("How busy is too busy?") when `busy_percent` is 75
 or more (the guide's 75 % is a steady-state target for a network polling only its permanently subscribed
 points, not a hard limit: "a busy time near 100% does not necessarily indicate a problem") and for each cycle
-time longer than its rate ("the objects in the poll list are being polled as quickly as the driver can").
+time longer than its rate ("the objects in the poll list are being polled as quickly as the driver can"), but only for
+a bucket that holds points: an empty bucket reads about 1000 ms whatever its rate (read on 4.15.6.20, where a
+scheduler that has not polled answers `average = 1009ms` in all three), so a bucket whose `current_count` is 0 or not
+read gives no warning.
 `poll` is `null` with `poll_note` when its select failed or the network has no scheduler row; the rest of the
 reply is unchanged. `tuning=true` (needs `drivers=true`; one more BQL request) adds `tuning` to each network
 entry from `select slotPath, staleTime, minWriteTime, maxWriteTime, writeOnStart, writeOnUp, writeOnEnabled from
@@ -963,10 +966,10 @@ Live-check notes of the `poll` and `tuning` selects (every BQL predicate literal
 
 | Predicate | Live check |
 |---|---|
-| `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate, normalRate, slowRate, statisticsStart from driver:PollScheduler` | not yet read on a station: column names are the research block's proposal, tested against a fake station only; lab proof on 4.14.0.162 pending (#1188) |
-| the same select `from bacnet:BacnetPoll` | not yet read on a station, as above |
-| `select slotPath, staleTime, minWriteTime, maxWriteTime, writeOnStart, writeOnUp, writeOnEnabled from driver:TuningPolicy` | not yet read on a station, as above |
-| `proxyExt.tuningPolicyName` column of the control point select | not yet read on a station, as above |
+| `select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, slowCycleTime, fastRate, normalRate, slowRate, statisticsStart, fastCount, normalCount, slowCount from driver:PollScheduler` | read on 4.15.6.20 (lab, 2026-12-13): the columns answer; `busyTime` reads ` -` and every cycle time `average = 1009ms` before a first poll, each count `current=0 average=0`; 4.14.0.162 pending (#1188) |
+| the same select `from bacnet:BacnetPoll` | read on 4.15.6.20: one row, `bacnetComm/network/ipPort/pollService` (a `bacnet:BacnetMultiPoll`); every statistic reads ` -` and the rates `1 second`, `5 seconds`, `30 seconds` (a BACnet network with no polled point) |
+| `select slotPath, staleTime, minWriteTime, maxWriteTime, writeOnStart, writeOnUp, writeOnEnabled from driver:TuningPolicy` | read on 4.15.6.20: the columns answer (`0 ms`, `true`/`false`); 5 networks, one `defaultPolicy` each |
+| `proxyExt.tuningPolicyName` column of the control point select | read on 4.15.6.20: a proxy point answers its policy name, any other point `NULL`; 30 proxy points, none unmatched |
 `platform=true` adds `platform`, platform capacity and what is about to expire, from five more
 spy page reads (a station user allowed to read spy pages) and one BOX load: `heap` (`used_kb` and `committed_kb`
 from `spy:/sysInfo`, `max_kb` the sum of the defined maxima of the heap pools on

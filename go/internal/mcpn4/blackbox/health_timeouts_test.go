@@ -156,7 +156,7 @@ func TestStationHealthTimeoutsWarnsAboveTheDefaultRatesAndSaysSo(t *testing.T) {
 func TestStationHealthTimeoutsComparesWithTheRatesOfPollWhenItIsOn(t *testing.T) {
 	r, sv := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "driver:PollScheduler", Body: []byte(pollHeader +
-		"slot:/Drivers/Rs485/pollScheduler,-,-,-,-,-,-,3s,20s,30s,null\n")},
+		"slot:/Drivers/Rs485/pollScheduler,-,-,-,-,-,-,3s,20s,30s,null,-,-,-\n")},
 		boxstation.OrdRoute{Needle: "from modbusAsync:ModbusAsyncNetwork", Body: []byte(toSerialRows)},
 		boxstation.OrdRoute{Needle: "from modbusTcp:ModbusTcpNetwork", Body: []byte(toTcpRows)},
 		boxstation.OrdRoute{Needle: "from bacnet:LocalBacnetDevice", Body: []byte(toBacnetRows)},
