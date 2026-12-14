@@ -98,12 +98,14 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
   modules_dir       = /mnt/c/Niagara/Niagara-4.14.0.162/modules
   niagara_target    = 4.14.0.162
   plugin_version    = 7.6.17
+  expected_signer   = acme-sign
   ```
 
-  Every key is optional. `niagara_home`, `jdk`, `niagara_target` and `plugin_version` are what `build.sh` reads;
-  `ng-deploy.sh` reads `niagara_home` (`NIAGARA_HOME`), `niagara_user_home`, `jdk` (`JAVA_HOME`), `modules_dir`
-  (`STATION_MODULES_DIR`), `niagara_target` and `plugin_version`. `niagara_home` is the home the build runs against: a
-  mirror, as without the file. The block wins over `$niagara_home`, `$JAVA8`, the env file and the `niagara_target` /
+  Every key is optional. `niagara_home`, `jdk`, `niagara_target`, `plugin_version` and `expected_signer` are
+  what `build.sh` reads; `ng-deploy.sh` reads `niagara_home` (`NIAGARA_HOME`), `niagara_user_home`, `jdk`
+  (`JAVA_HOME`), `modules_dir` (`STATION_MODULES_DIR`), `niagara_target`, `plugin_version` and `expected_signer`.
+  `niagara_home` is the home the build runs against: a mirror, as without the file. The block wins over
+  `$niagara_home`, `$JAVA8`, the env file and the `niagara_target` /
   `plugin_version` of `BUILD-STATE.md` (a key it lacks stays as it was); an argument of the command line (`build.sh`'s
   `niagara_home`, `--target-version`, `--plugin-version`) wins over the block. Build only, or build and deliver:
 
@@ -119,8 +121,12 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
   before gradle (`build.sh`), a `modules_dir` of another major.minor than `niagara_target` exit 55 (`ng-deploy.sh`).
   An unknown target, or a file that does not read, is exit 10 naming the file and the line; a module with no
   `.build-targets` builds as before, with `BUILD-STATE.md` (the one-value `niagara_target` of a single-target module)
-  and the env file. The expected signer stays in `BUILD-STATE.md` (`expected_signer`), and the loop does not yet end
-  with the install's modules path (the delivery-rule issue). `[ev: issue #1486]`
+  and the env file. `expected_signer` of a block replaces the one of `BUILD-STATE.md` (the signer of that
+  install's jars, as a station of each version may trust another alias; a configured alias that differs is
+  exit 10 naming the block).
+  Each run ends with the install's modules path, so the loop shows where each jar goes: a passing `build.sh` prints
+  `==> install into: <modules_dir>` and a deploy that went through `target <name>: the install's modules path is <dir>`
+  (only for a block with `modules_dir`; the build delivers nothing, `ng-deploy.sh` copies). `[ev: issue #1486]`
 - **The gradle plugin version pinned in `settings.gradle.kts` MUST exist in `<niagara_home>/etc/m2` — each install ships exactly ONE (ask the install, below):** Tridium plugins are not on the public portal, so a version the install lacks fails "plugin not found". Make it overridable — `val gradlePluginVersion = providers.gradleProperty("niagaraPluginVersion").getOrElse("7.6.17")` + `-PniagaraPluginVersion=<v>`. This override is MANDATORY, not optional. `build.sh` reads that default from `settings.gradle.kts` in this form too (`providers.gradleProperty("niagaraPluginVersion").getOrElse("X")` and the bare `gradleProperty(...)` form; the value is the `getOrElse` argument, `go/internal/buildmodule` `gradleconf_test.go`) `[ev: retro go-build-module-port Δ1]`. [ev: retro coldroompan-rt-hardening #7]
 - **Every gradle group of a client repo must keep the pin overridable — `lint-structure.sh` L14 FAILs a `settings.gradle.kts` that hardcodes `val gradlePluginVersion: String = "x.y.z"`:** a sibling group with a literal pin ignores `-PniagaraPluginVersion` (and `build.sh --plugin-version`) and silently builds against the plugin its default names. The same retro's second half — a client's own per-group build wrapper naming ONE shared default `niagara_home` for every group — is client-repo doctrine: give such a wrapper a per-group `niagara_home` + plugin table. `[ev: retro panccadia-restart-seq-comp-lockout-hours Δ2]`
 - **`gradle.properties` can LIE about the real target:** the true target = intersection(the `niagara_home` that has the pinned plugin, the station that accepts the stamped `baja`). Check `settings.gradle.kts` and `ls <niagara_home>/etc/m2/repository/com/tridium/niagara-module/...` before trusting `gradle.properties`. [ev: retro dashboardpan-5rooms #6]

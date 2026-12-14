@@ -34,15 +34,22 @@ func (d *deploy) buildStateFile(rest []string) int {
 // configured the record becomes the configured alias, handed to gradle as -PniagaraSigningAlias, so the build
 // signs with it and expectedSigner (signers.go) returns it, never the signer of a deployed jar. A field that
 // is absent or `unknown`, a module with no envelope, or a default file that is missing change nothing; a
-// malformed record of the module, and a --build-state file that cannot be read, are exit 10.
+// malformed record of the module, and a --build-state file that cannot be read, are exit 10. The
+// expected_signer of the block --target names in .build-targets replaces the record of the file (#1486).
 func (d *deploy) applyExpectedSigner() int {
 	file, text, code := d.stateRecord()
-	if code != proceed || file == "" {
+	if code != proceed {
 		return code
 	}
-	recorded, err := buildstatefields.ExpectedSigner(text, d.module)
-	if err != nil {
-		return d.fail(ExitEnv, msgSignerInvalid, err.Error(), file)
+	recorded := ""
+	if file != "" {
+		var err error
+		if recorded, err = buildstatefields.ExpectedSigner(text, d.module); err != nil {
+			return d.fail(ExitEnv, msgSignerInvalid, err.Error(), file)
+		}
+	}
+	if d.block != nil && d.block.Signer != "" { // the block of --target replaces BUILD-STATE.md's record (#1486)
+		recorded, file = d.block.Signer, d.blockLabel()
 	}
 	if recorded == "" {
 		return proceed

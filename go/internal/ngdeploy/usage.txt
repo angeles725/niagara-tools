@@ -124,11 +124,14 @@ Build targets:
     niagara_target     the record of BUILD-STATE.md for this target: a station of another major.minor is
                        exit 55, as for BUILD-STATE.md's own niagara_target, which the block replaces
     plugin_version     handed to gradle as --plugin-version is; a --plugin-version of another value is exit 10
+    expected_signer    the signing alias of this install's jars; replaces the expected_signer of BUILD-STATE.md,
+                       and a configured alias that differs is exit 10
   A key of the block replaces the same setting of the env file and of the environment (the name picks the
   install), and a key the block lacks stays as it is. Values are written out in full: no ~ and no $VARIABLE. One
   line, "build target <name> (<file>): ...", says what the block set. An unknown target, a block that does not
-  read (a line, a key or a value) or an unreadable file is exit 10 before anything runs. Without the file, or
-  without --target, the env file decides as before. build.sh --target <name> reads the same block.
+  read (a line, a key or a value) or an unreadable file is exit 10 before anything runs. A deploy that went
+  through, of a block with modules_dir, ends with "target <name>: the install's modules path is <dir>". Without
+  the file, or without --target, the env file decides as before. build.sh --target <name> reads the same block.
 
 Test types in a production include:
   compileModuleTestJava (plugin 7.3.40, 7.6.22) appends every @NiagaraType class under srcTest/ to the production

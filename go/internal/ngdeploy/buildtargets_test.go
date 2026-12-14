@@ -119,3 +119,41 @@ func TestWithoutBuildTargetsTheEnvFileDecides(t *testing.T) {
 		t.Errorf("a run with no --target read the file:\n%s%s", g.out, g.calls())
 	}
 }
+
+// Rule (#1486): the block's expected_signer is the record of the run when BUILD-STATE.md has none, replaces its
+// record when it has one, and holds a configured alias: a different one is exit 10 naming the block.
+func TestTheBlockExpectedSignerIsTheSignerOfTheDeploy(t *testing.T) {
+	f := newFixture(t)
+	f.remove(f.src + "/gradle.properties")
+	path := f.blocks("[st2]\nexpected_signer = blocksigner\n")
+	f.kitState(envelope("demo", "expected_signer: staterecord"))
+	f.want(f.deployTo("st2"), ExitOK, "expected signer: blocksigner (expected_signer of demo in "+path+" [st2])\n")
+	if f.gateSigner() != "blocksigner" {
+		t.Errorf("the gate expects %q, want blocksigner", f.gateSigner())
+	}
+	g := newFixture(t) // gradle.properties configures acmesigner
+	gpath := g.blocks("[st2]\nexpected_signer = blocksigner\n")
+	g.want(g.deployTo("st2"), ExitEnv, "err:[ng-deploy] ERROR niagaraSigningAlias=acmesigner is configured",
+		"err:records expected_signer: blocksigner ("+gpath+" [st2])")
+	if g.calls() != "" {
+		t.Errorf("something ran after the refusal:\n%s", g.calls())
+	}
+}
+
+// Rule (#1486): a deploy of a target with a block ends with the modules path of its install; one with no block, or
+// no target, ends as before.
+func TestATargetDeployEndsWithTheModulesPathOfItsInstall(t *testing.T) {
+	f := newFixture(t)
+	_, modules := f.station2("4.15.6.20")
+	f.blocks("[st2]\nmodules_dir = " + modules + "\n")
+	compiledFor(f, "4.15")
+	f.want(f.deployTo("st2"), ExitOK)
+	if want := "[ng-deploy] target st2: the install's modules path is " + modules + "\n"; !strings.HasSuffix(f.out, want) {
+		t.Errorf("the last line is not %q:\n%s", want, f.out)
+	}
+	g := newFixture(t)
+	g.want(g.deployTo("st1"), ExitOK)
+	if strings.Contains(g.out, "modules path") {
+		t.Errorf("a deploy with no block printed an install path:\n%s", g.out)
+	}
+}

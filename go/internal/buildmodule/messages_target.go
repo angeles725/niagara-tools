@@ -12,3 +12,6 @@ const (
 	// msgRecordedElsewhere takes the file, the module, its recorded version, the target, the shipped version and the jar.
 	msgRecordedElsewhere = "build.sh: INFO — %[1]s records %[2]s@%[3]s for %[4]s, not %[5]s: %[6]s.jar is not what that station runs, drift check skipped"
 )
+
+// msgInstallPath ends a passing build of a target whose block names modules_dir: the install's modules path (#1486).
+const msgInstallPath = "==> install into: %s"
