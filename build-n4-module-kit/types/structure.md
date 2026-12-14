@@ -69,6 +69,10 @@ fails when this table and the lint's rule texts differ. `[ev: retro doc-coverage
 - **Check it with `toolbelt/lint-permissions-xml.sh <module-root>`**: FAIL a root other than `<permissions>` or a
   group `type` other than `station`/`workbench`/`all`; WARN a request without `<name>` or `<purposeKey>` and a
   `new File("/…")`/`Paths.get("/…")` in `-rt` code (outside `Sys.getStationHome()`). `[ev: retro n4-course-authoring-files-and-libraries Δ2]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/requestingPermissions.txt:63-79`: the root is
+  `<permissions>`; a group `type` is `station`, `workbench` or `all`; `<name>` and `<purposeKey>` are both required.
+  Not documented by Tridium (`lint-permissions-xml`): the silent drop of a request under another root, and the
+  absolute-path WARN (a local rule).
 - **When a privileged call fails** with `AccessControlException`: read the `java.*` permission it names, find the
   group that grants it in devguide `security/requestingPermissions.txt`, add the request, rebuild. For a feature
   that can run without it, request it as `<opt-permission>` and catch `AccessControlException` where it is used
@@ -107,6 +111,9 @@ regular `jar` task does not. `[ev: corpus B958 §958.4, B960 §960.4]`
 ## The good-module checklist — L1–L18 (`lint-structure.sh <module-root>`) `[ev: corpus B817]`
 Row format: `FAIL|WARN  lint-structure  <path>  L<n>: <reason>`. Exit **0** clean · **1** any FAIL · **3** usage.
 `.deploy-baseline/` subtrees are PRUNED (a deploy snapshot is not source). `[ev: corpus B817]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:44-49`: the runtime profiles `rt`, `ux`, `wb`
+and `se` and what each part may hold. Not documented by Tridium (`lint-structure`): the L1 to L18 rows are the kit's
+own conformance checklist (B817), not a platform rule.
 
 | L | Checks | Verdict | Real shape that proved it |
 |---|---|---|---|
@@ -206,6 +213,10 @@ mismatch (`type = "int"` with `"false"`, `"boolean"` with `"0"`, `"float"` with 
 runtime (baja `ComplexIntrospector`; the course demo, corpus B1417 §1417.3 row l). Write the literal of the slot's
 type (`0d`, `1.5f`, `0L`, `"\"text\""`) or its `B` value (`BDouble.make(0)`). Check:
 `toolbelt/lint-slot-default-type.sh <src-root>` (FAIL). `[ev: corpus B1417 §1417.3 l]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:54,66`: the property's type is the
+one its getter and setter declare, and its default value is "the instance passed to newProperty()". Not documented by
+Tridium (`lint-slot-default-type`): the `@NiagaraProperty` `defaultValue` literal-type check and its "wrong type"
+error; that part is measured.
 
 ## Property accessors — a hand-declared slot needs a public getter and setter `[ev: issue #1159]`
 A `B*` class that declares a slot by hand (`public static final Property x = newProperty(...)`, no `@NiagaraProperty`)
@@ -216,6 +227,10 @@ then `NoClassDefFoundError` on every use (measured on Niagara 4.14.0.162: a `BPo
 slots and getters only was unloadable; adding public setters fixed it). Slot-o-Matic always generates both, so
 prefer `@NiagaraProperty`. Check: `toolbelt/lint-property-accessors.sh <src-root>` (FAIL, one row per missing or
 non-public accessor; a nested class's accessors do not count). `[ev: issue #1159]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:42-52`: a frozen property needs "a
+public getter method with JavaBean conventions" and a public setter, each calling only `get(Property)` /
+`set(Property, ...)`. Not documented by Tridium (`lint-property-accessors`): that a missing accessor still builds and
+signs and only the station refuses the type (measured).
 
 ## Shell scripts: errexit inside $(...) `[ev: issue #1330]`
 Under `set -e` bash still clears errexit inside a command substitution unless `shopt -s inherit_errexit` is set

@@ -465,6 +465,10 @@ There is no `BJobs` class. `job.submit(cx)` invokes the JobService's HIDDEN `sub
   and hand them to one worker. `// job-submit-ok: <reason>` on the line above silences one submit; the `submit(null)`
   case stays with `lint-driver-scaffold`. The admin invoke a user Context needs is `[INFER]`, not run.
   [ev: issue #1268] [ev: corpus B1238 §1238.8] [ev: code BJobService.java:164-167] [ev: code BSimpleJob.java:87-102]
+  [CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/job/BJob.txt:8-17`: a job is for background
+  tasks that "require user visibility", is mounted under the JobService on `submit()`, and does its work on another
+  thread. Not documented by Tridium (`lint-job-submit-in-callback`): the thread-per-event cost of a submit from a hot
+  callback.
 
 ### Job results
 
@@ -478,6 +482,10 @@ constant or a `maxResults` slot, a break on a count, or a page of the query. `to
 like `max`, `limit` or `cap`) and no break on a count in the class and a loop not bounded by a number or a constant.
 `// job-cap-ok: <the bound>` on the line above names why a set is bounded. One class, no data flow.
 `[ev: issue #1328]` `[ev: corpus B1489 §1489.4]` `[ev: code ServiceManager.java:383-423]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/job/BJob.txt:12-13,26-28`: the job is mounted as
+a dynamic slot under the JobService and removed only at `doDispose()`. Not documented by Tridium
+(`lint-job-result-cap`): the sweep rule (more than three, oldest finished 10 minutes ago) and the heap cost of one
+component per result.
 
 ### Job contract — `BSimpleJob.run(Context)`
 
@@ -996,6 +1004,10 @@ Check the card after a Niagara upgrade: `toolbelt/check-facets-card.sh types/log
   `history-name-ok: <reason>` or `// history-id-name-ok: <reason>` comment on the line above waives a row (an id derived
   from a name by design, a fixture of the duplicate-id fault). One class, no data flow; a template (`.ntpl`) is not
   opened. `[ev: issue #1302]` `[ev: corpus B1485 §1485.4]` `[ev: corpus B1485 §1485.6]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/history.txt:20`: a history is identified by its source
+  device name plus its history name (`BHistoryId`), so a literal name repeats the id (`lint-history-literal-name`) and
+  an id built from a component name moves with it (`lint-history-id-from-name`). Not documented by Tridium: the
+  `Duplicate history id` fault on enabling.
 - **Size it:** `capacity` defaults to 500 records (`javax/baja/history/BHistoryConfig.java:93`, same copy) — at a
   15 min interval that is about five days; set it for defrost and compressor trends.
 - **On the history of a station totalizer leave Min and Max Rollover unspecified.** The delta view treats a lower

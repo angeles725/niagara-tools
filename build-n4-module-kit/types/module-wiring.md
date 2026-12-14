@@ -83,6 +83,10 @@ generates `META-INF/module.xml` from it. **Never hand-author `META-INF/module.xm
   (`test.com.<vendor>…B*Test`) belong only in `moduleTest-include.xml`: the processor picks that file for classes
   under a configured test root. `[ev: corpus B1233 §1233.4]` `[ev: corpus B1128]`
   `[ev: retro n4-course-authoring-files-and-libraries Δ5]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/registry.txt:64-70`: an agent is registered on its target
+  type in `module-include.xml` as `<agent><on type="bajaui:Widget"/></agent>`, the `module:Type` form
+  (`lint-agent-on-shape`). Not documented by Tridium (`lint-agent-on-include-sync`): that the processor leaves a line
+  whose agents already match as it is.
 
 ```xml
 <!-- module-include.xml (authored) -->

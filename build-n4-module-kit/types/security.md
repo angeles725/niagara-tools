@@ -88,6 +88,9 @@ Enforced: `toolbelt/lint-write-path.sh` WARNs a src file that declares a servlet
 and contains no audit-recording call (an identifier containing `audit` invoked, getters and
 comments excluded); advisory for legacy modules, `--strict` promotes it to exit 1.
 `[ev: retro servlet-write-audit Δ2]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:201-215`: the framework audits
+property changes and action invocations, but only when the modification method is passed a non-null Context with a
+non-null user (`lint-write-path`).
 
 ### 1.4 Code that bypasses or removes the audit from inside the module `[ev: issue #1209]`
 
@@ -195,6 +198,10 @@ Never rely on the framework to enforce RBAC across the `post()` boundary. This c
 handler with no `checkInvoke`/`checkWrite`/`getPermissionsFor`/`canInvoke`/`hasOperatorInvoke`/`hasAdminInvoke`
 before it (`BComponent.java:590-593` drops `cx`; `EngineManager.java:310` invokes with `null`). Waive one post
 with `// post-permission: ok <reason>` on its line or the line above.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159-175`: `set()`, `add()`,
+`remove()` and `invoke()` check permissions only when a non-null Context carries a non-null user; with none, nothing
+is checked. Not documented by Tridium (`lint-post-permission`): that `post()` drops the Context
+(`BComponent.java:590-593`); that part is read from the code.
 
 **Worker threads keep the caller's Context.** When an action hands work to its own thread or executor, capture
 the action's `Context` before the hand-off and pass it to every `BOrd.get/resolve`, BQL query and `toString(cx)`
@@ -593,6 +600,10 @@ with no `isOperational()`/`isFault()`/`isFatalFault()` call in its own body. A g
 calls is not followed, so such a row is cleared by moving the gate into the callback. No overlap with
 `lint-status-parity` (config/status slot ratio) or `lint-silent-protection` (an unsurfaced protection trip): neither
 reads the license feature or the operational gate. [ev: retro secure-authoring-isoperational-gate Δ1]
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/licensing.txt:73-85` and
+`niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/license/BILicensed.txt:15`: a licensed object returns its
+`Feature` from `getLicenseFeature()`, and a feature is checked with `check()` / `checkFeature()`. Not documented by
+Tridium (`lint-license-isoperational-gate`): that callbacks test `isOperational()`; that gate is a local rule.
 
 ### 5.2 · How a feature name reaches a licence, and what validates it `[ev: retro doc-coverage-audit Δ18]`
 
@@ -886,6 +897,10 @@ with no `nss:SecurityService`; the types are resolved through the bog's module d
 run by hand, not by `report-module`; it does not read certificate dates, which a bog does not hold.
 `[ev: corpus B1479 §1479.5]` `[ev: issue #1244]`
 `[ev: code BCertificateInfo.java:63; guide StationSecurity/SettingUpAlarmingForCertificateExpi-E093E100.txt:21-23]`
+[CERT-doc]
+`niagara-help/versions/4.15.6.20/guides-clean/StationSecurity/SettingUpAlarmingForCertificateExpi-E093E100.txt:7,21`:
+the alarm is added by dragging `ExpiryAlarmExt` onto the `Expiry` slot of each certificate; nothing adds it by itself
+(`lint-cert-expiry-alarm`).
 
 **See also:** `types/actions.md` §3 (action flags; OPERATOR vs admin invoke), `types/actions.md` §6
 (`@NiagaraRpc` CSRF surface), `types/observability.md` (audit vs log decision table).
