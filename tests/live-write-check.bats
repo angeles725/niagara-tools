@@ -5,18 +5,31 @@
 
 bats_require_minimum_version 1.5.0 # run ! (LWC30)
 
+setup_file() {
+  ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  # shellcheck disable=SC1091  # go/ helper, resolved at runtime via ROOT
+  . "$ROOT/go/go-tool.sh"
+  LWC_BIN="$(go_tool_bin "$ROOT/go" live-write-check)"
+  export LWC_BIN
+}
+
+# the tools go_tool_bin was asked for besides the launcher's own: n4call and mcp-n4, sorted, on one line
+asked() { grep -vx 'live-write-check' "$GOTOOL_LOG" 2>/dev/null | sort | tr '\n' ' '; }
+
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   FX="$BATS_TEST_DIRNAME/fixtures/live-write-check"
   # The script runs from a copy in a throwaway repository whose go/go-tool.sh is a stub (#1501): go_tool_bin logs the
-  # tool it is asked for and prints a fake binary, or fails with GOTOOL_FAIL set. No Go build, no go/bin of this checkout.
+  # tool it is asked for and prints a fake binary, or fails with GOTOOL_FAIL set. live-write-check itself is the real
+  # binary (setup_file); n4call and mcp-n4 are the fakes. The launcher asks for itself first, so GOTOOL_FAIL never fails
+  # the launcher: the stub lets that one request through.
   FR="$BATS_TEST_TMPDIR/repo" FAKEBIN="$BATS_TEST_TMPDIR/gobin" GOTOOL_LOG="$BATS_TEST_TMPDIR/gotool.log"
   mkdir -p "$FR/build-n4-module-kit/toolbelt" "$FR/go" "$FAKEBIN"
   cp "$KIT/toolbelt/live-write-check.sh" "$FR/build-n4-module-kit/toolbelt/"
   T="$FR/build-n4-module-kit/toolbelt/live-write-check.sh"
-  ln -s "$FX/fake-n4call.sh" "$FAKEBIN/n4call"; ln -s "$FX/fake-mcp-n4.sh" "$FAKEBIN/mcp-n4"
+  ln -s "$FX/fake-n4call.sh" "$FAKEBIN/n4call"; ln -s "$FX/fake-mcp-n4.sh" "$FAKEBIN/mcp-n4"; ln -s "$LWC_BIN" "$FAKEBIN/live-write-check"
   # shellcheck disable=SC2016  # why: the stub's $ names must reach go-tool.sh unexpanded
-  printf '%s\n' 'go_tool_bin() { printf "%s\n" "$2" >>"$GOTOOL_LOG"; [ -z "${GOTOOL_FAIL:-}" ] || return 3; printf "%s/%s\n" "$FAKEBIN" "$2"; }' >"$FR/go/go-tool.sh"
+  printf '%s\n' 'go_tool_bin() { printf "%s\n" "$2" >>"$GOTOOL_LOG"; [ -z "${GOTOOL_FAIL:-}" ] || [ "$2" = live-write-check ] || return 3; printf "%s/%s\n" "$FAKEBIN" "$2"; }' >"$FR/go/go-tool.sh"
   export FAKEBIN GOTOOL_LOG
   export FAKE_DIR="$BATS_TEST_TMPDIR/fake" TMPDIR="$BATS_TEST_TMPDIR/tmp"
   mkdir -p "$FAKE_DIR" "$TMPDIR"
@@ -404,24 +417,24 @@ tree_unchanged() {
   run "$T" --spec "$FX/spec-small.json"
   [ "$status" -eq 0 ]
   [[ "$output" == *"DRY RUN: nothing is sent to any station"* ]]
-  [ "$(sort "$GOTOOL_LOG" | tr '\n' ' ')" = "mcp-n4 n4call " ]
+  [ "$(asked)" = "mcp-n4 n4call " ]
 }
 
 @test "LWC34: a binary a flag names is used as given: go_tool_bin is asked only for the other" {
   run "$T" --spec "$FX/spec-small.json" --n4call /nonexistent/n4call
   [ "$status" -eq 0 ]
-  [ "$(cat "$GOTOOL_LOG")" = "mcp-n4" ]
+  [ "$(asked)" = "mcp-n4 " ]
   rm -f "$GOTOOL_LOG"
   run "$T" --spec "$FX/spec-small.json" --n4call /nonexistent/n4call --mcp-n4 /nonexistent/mcp-n4
   [ "$status" -eq 0 ]
-  [ ! -e "$GOTOOL_LOG" ]
+  [ "$(asked)" = "" ]
 }
 
 @test "LWC35: a real run with no binary flags runs the binaries go_tool_bin printed" {
   run "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]:0:7}" --curl "$FX/fake-curl.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"end state equals start state"* ]]
-  [ "$(sort "$GOTOOL_LOG" | tr '\n' ' ')" = "mcp-n4 n4call " ]
+  [ "$(asked)" = "mcp-n4 n4call " ]
   tree_unchanged
 }
 
