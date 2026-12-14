@@ -1895,9 +1895,12 @@ write tool `n4_global_discover_run` (see Writing safely).
 The rows come from the three queries of `n4_station_health` and its device detail query, plus one
 select per address field and device type, so a column the station cannot resolve fails alone.
 
-Not yet confirmed on a live station: every address column (address path not verified live: the
-slot names are from the 4.14.0.162 sources and the fake station), and whether a select over a type
-returns `null` rather than an error for a column the type lacks. The first live run is the check.
+Read on 4.15.6.20 (lab, 2026-12-13): inventory of six networks (NiagaraNetwork, oBIX, a file network, a custom driver, BACnet and Modbus
+TCP), five devices and 37 device points. The BACnet address columns answer (`address` `1:<ip>:<port>` and `config.deviceObject.objectId`
+`device:<n>`), and so do the Modbus TCP `deviceAddress`, `ipAddress` and `port`; a device of a driver with no address path has `address`
+null and `address_note`. A select over a type for a column the type lacks answers NULL on every row, not an error (the query tool
+warns), so a wrong column name shows as null, never as a failure. Not seen: the LON `deviceData.*` columns and the NiagaraNetwork station
+`address`, `hostModel` and `version` (no such device on the station); 4.14.0.162 was not read.
 
 ### MS/TP trunks: `n4_mstp_report`
 

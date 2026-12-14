@@ -50,8 +50,8 @@ var addressFields = map[string][]addrField{
 
 const (
 	gdNotesText = "reads the station database only: no discovery job, no ping and no traffic on any field network; " +
-		"the address slots and BQL columns come from the 4.14.0.162 sources and the fake station and are not confirmed " +
-		"on a live station (address path not verified live): a column the station does not give is null with a note"
+		"the BACnet and Modbus TCP address columns were read on a 4.15.6.20 station; the other drivers' address slots come from " +
+		"the 4.14.0.162 sources and the fake station: a column the station does not give is null with a note"
 	gdDiscoverRefusal = "mode discover puts traffic on the field network and follows the write protocol: it is the write tool " +
 		"n4_global_discover_run (needs --allow-writes; a dry run lists every network with its traffic, then a token per list " +
 		"of networks); for the station database alone use mode inventory"
