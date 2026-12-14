@@ -1798,10 +1798,10 @@ to settle, `n4_health_snapshot(name="after_<module>_<date>")`, then
 `n4_health_diff(before=..., after=...)`. Read `station_restarted` first: after a restart every
 cumulative number is smaller or small again, and only the others compare.
 
-Not yet confirmed on a live station: the SystemService slot names, the spy page layouts (`sysInfo`
-ticks, `util/JMX Info`, the engine manager and metrics pages) and the printed numbers are read from
-the 4.14.0.162 sources and fixtures; the fake station is all that ran. Not in the snapshot yet: the
-poll statistics and the filesystem figures.
+Read on 4.15.6.20 (lab, 2026-12-13): a snapshot took 51 values in four sections (`system` 6, `capacity` 6, `platform` 26 with the
+filesystems, `engine` 13), none `not_read`, the `uptime_s` came from the `sysInfo` ticks, and two snapshots a second apart diffed to the
+11 values that moved (heap, threads, one action queue, the CPU reading). A restart between two snapshots was not made, so the restart
+detection is proven on fixtures only, and 4.14.0.162 was not read. Not in the snapshot yet: the poll statistics.
 ### Poll counters per driver network
 
 `n4_poll_diagnostics(network=None, window_s=0, limit=50, timeout_s=60)` (#1280) reads, per driver network, the numbers
