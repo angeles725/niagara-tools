@@ -66,7 +66,11 @@ func (t *Tools) RestartForensics(args *pyjson.Object) (*pyjson.Object, error) {
 		boot = now.Add(-time.Duration(secs * float64(time.Second)))
 		out.Set("boot", obj("time", rfAt(boot), "basis", "the station's systemTime minus the uptime from the sysInfo ticks"))
 	}
-	save, err := t.rfLastSave(timeout)
+	var zone *time.Location
+	if !now.IsZero() {
+		zone = now.Location()
+	}
+	save, err := t.rfLastSave(timeout, zone)
 	if err != nil {
 		return nil, err
 	}
