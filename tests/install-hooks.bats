@@ -17,10 +17,13 @@
 
 setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
-  INSTALLER="$REPO/scripts/install-hooks.sh"
-  # a throwaway git repo with a .githooks/ dir for the installer to point at
+  # a throwaway git repo with a .githooks/ dir for the installer to point at. The installer acts on the clone it
+  # lives in (#1538), so the repo holds its own copy of scripts/ and the Go module, never this checkout's.
   GR="$BATS_TEST_TMPDIR/repo"
+  INSTALLER="$GR/scripts/install-hooks.sh"
   mkdir -p "$GR/.githooks"
+  cp -R "$REPO/scripts" "$GR/scripts"
+  ln -s "$REPO/go" "$GR/go"
   printf '#!/usr/bin/env bash\nexit 0\n' > "$GR/.githooks/pre-push"
   chmod +x "$GR/.githooks/pre-push"
   git -C "$GR" init -q
@@ -79,4 +82,57 @@ hookspath() { git -C "$GR" config --local --get core.hooksPath 2>/dev/null || tr
   [ "$status" -eq 0 ]
   [ -f "$GR/regenerated" ]
   [[ "$output" == *"post-merge, post-checkout, post-rewrite, post-commit"* ]]
+}
+
+# #1538: the installer acts on the clone it lives in, whatever the current directory. Run from another repository
+# (a Claude SessionStart hook does) it used to read, and with --ensure/--force/the default write, THAT repository's
+# config, and its fix line pointed that repository's hooks at a .githooks it does not have.
+# Mutation: IF1 -- dropping the `cd` to the script's own clone makes every case below act on the foreign repo.
+_foreign() {
+  FR="$BATS_TEST_TMPDIR/foreign"
+  git init -q "$FR"
+  git -C "$FR" config core.hooksPath .mine
+  git -C "$FR" config user.name test
+  FR_BEFORE="$(git -C "$FR" config --local --list)"
+}
+foreign_unchanged() { [ "$(git -C "$FR" config --local --list)" = "$FR_BEFORE" ]; }
+
+@test "IF1: --check from a foreign repo reads the script's own clone, never the foreign config" {
+  _foreign
+  git -C "$GR" config --local core.hooksPath .githooks
+  run bash -c "cd '$FR' && bash '$INSTALLER' --check"
+  [ "$status" -eq 1 ]                                  # the clone has no merge driver yet
+  [[ "$output" == *"merge.registry-json.driver is unset"* ]]
+  [[ "$output" != *".mine"* ]]
+  foreign_unchanged
+}
+
+@test "IF2: --ensure from a foreign repo repairs the script's own clone and leaves the foreign repo alone" {
+  _foreign
+  git -C "$GR" config --local core.hooksPath .githooks
+  run bash -c "cd '$FR' && bash '$INSTALLER' --ensure"
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$GR" config --local --get merge.registry-json.driver)" = "scripts/registry-merge.sh %O %A %B %P" ]
+  foreign_unchanged
+}
+
+@test "IF3: the default install and --force from a foreign repo configure the script's own clone only" {
+  _foreign
+  run bash -c "cd '$FR' && bash '$INSTALLER'"
+  [ "$status" -eq 0 ]
+  [ "$(hookspath)" = ".githooks" ]
+  foreign_unchanged
+  git -C "$GR" config --local core.hooksPath .customhooks
+  run bash -c "cd '$FR' && bash '$INSTALLER' --force"
+  [ "$status" -eq 0 ]
+  [ "$(hookspath)" = ".githooks" ]
+  foreign_unchanged
+}
+
+@test "IF4: a script copy outside any git clone is exit 2, naming the directory" {
+  mkdir -p "$BATS_TEST_TMPDIR/loose/scripts"
+  cp "$INSTALLER" "$BATS_TEST_TMPDIR/loose/scripts/"
+  run bash -c "cd '$GR' && bash '$BATS_TEST_TMPDIR/loose/scripts/install-hooks.sh' --check"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"install-hooks: $BATS_TEST_TMPDIR/loose/scripts is not inside a git clone"* ]]
 }

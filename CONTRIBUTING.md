@@ -355,7 +355,8 @@ scripts/install-hooks.sh              # activate: git config core.hooksPath .git
 scripts/install-hooks.sh --uninstall  # deactivate: restore the default hooks
 ```
 
-It is `--local` (this clone only) and idempotent. It REFUSES to overwrite a pre-existing custom
+It is `--local` (this clone only: the one the script lives in, whatever the current directory) and idempotent. It
+REFUSES to overwrite a pre-existing custom
 `core.hooksPath` (your own hooks are never silently clobbered) — pass `--force` to override. See
 `build-n4-module-kit/BUILD-LOOP.md` §7 for the close-gate contract the hook enforces.
 

@@ -86,9 +86,13 @@ _names() { grep -o '"name": "[^"]*"' "$R/$REG" | cut -d'"' -f4 | tr '\n' ' '; }
 
 @test "RM5: install-hooks sets the driver the .gitattributes names" {
   grep -q "^$REG merge=registry-json\$" "$REPO/.gitattributes"
-  git -C "$R" config --unset merge.registry-json.driver
-  mkdir -p "$R/.githooks"
-  run bash -c "cd '$R' && bash '$REPO/scripts/install-hooks.sh'"
+  # the installer acts on the clone it lives in (#1538): a clone of its own, holding a copy of scripts/
+  K="$BATS_TEST_TMPDIR/kit"
+  mkdir -p "$K/.githooks"
+  cp -R "$REPO/scripts" "$K/scripts"
+  ln -s "$REPO/go" "$K/go"
+  git init -q -b main "$K"
+  run bash -c "cd '$K' && bash '$K/scripts/install-hooks.sh'"
   [ "$status" -eq 0 ]
-  [ "$(git -C "$R" config --local merge.registry-json.driver)" = "scripts/registry-merge.sh %O %A %B %P" ]
+  [ "$(git -C "$K" config --local merge.registry-json.driver)" = "scripts/registry-merge.sh %O %A %B %P" ]
 }
