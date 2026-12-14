@@ -140,7 +140,7 @@ func (r *pdRun) failing(n pdNetwork, notChecked *pyjson.Object, notes *[]any) (a
 		}
 	}
 	if !found {
-		*notes = append(*notes, "the monitor page printed no failing-pingables table: none failing at the read (as the code prints it; not seen with a failing device on a station)")
+		*notes = append(*notes, "the monitor page printed no failing-pingables table: none failing at the read (a pingable is listed once a ping has failed: every pingFrequency, 5 minutes by default, so a device saved down can be missing for the first minutes after a start)")
 	}
 	return items[:min(len(items), r.limit)], nil
 }

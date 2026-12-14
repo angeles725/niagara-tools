@@ -1826,11 +1826,16 @@ networks asked (`network`, an ORD or slot path; omit it for all). Each network h
 With `window_s` above 0 (at most 45) the network pages are read twice, `window_s` seconds apart, and `counters_delta` and
 `devices_delta` are the difference. **Not in this version:** the BACnet poll service page (poll lists per bucket, `splitCount`,
 the repack interval, the entries per list) and the BACnet device pages (`pollTimeouts`, `isPolling`): they sit under a port
-slot of `bacnetComm/network` whose name was not seen on a station, so a BACnet network gets `scan` and `failing_pingables` and
-`not_checked.bacnet_poll_lists` says so. **Live check not done:** only the scan numbers, the empty Device Transaction Info
-table and the monitor page were captured (lab, 4.14.0.162, 2026-11-30); the counter row names and the table headers are written
-from the code's printing and must be confirmed on a station with a running Modbus network, and a BACnet poll service page and
-device page fetched once on a station that has one.
+slot of `bacnetComm/network` (`ipPort` on 4.15.6.20: the page is `bacnetComm/network/ipPort/pollService`, a `bacnet:BacnetMultiPoll`),
+so a BACnet network gets `scan` and `failing_pingables` and `not_checked.bacnet_poll_lists` says so. **Live check on 4.15.6.20
+(lab, 2026-12-13):** the nine counters of the Modbus TCP network page (`Total Sent Messages` to `Total Partial Rx Msgs`), the six
+headers of its Device Transaction Info table (`Address`, `Mode`, `Request`, `NoResponse`, `CRC/LRC`, `TransactionId`) and the monitor
+page's table "Pingables currently failing" (`Pingable`, `Consecutive Ping Fails`, `Current Status`) read as the code names them, with a
+device down; the monitor lists a pingable only after a ping failed (`pingFrequency`, 5 minutes by default), so a device saved down was
+missing for the first minutes after the start and listed after. The BACnet poll service page prints `BacnetPoll` (`isAlive`, `ticks`,
+`dibs size`, `statsCount`, `splitCount`, `lastRepackTime`, `repackInterval`) and `BacnetMultiPoll` (`dibsPolls`, `stats`, `sleep`,
+`nextBucket`) tables, the statistics as ` -` before a first poll: no BACnet point was polling, so the per-bucket lists were not seen.
+Not in this version: reading that page and the device pages.
 
 ### One proxy point's tuning state
 
