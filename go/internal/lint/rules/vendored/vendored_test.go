@@ -12,4 +12,4 @@ import (
 // are never vendored code), vn-no-ledger (no VENDORED.md: one WARN saying how to create it), vn-no-vendor and
 // vn-only-licence (nothing to check), vn-strict, vn-incomparable (an r-number against a semver), vn-bad-row,
 // vn-no-table, and the exit-3 env faults vn-no-option, vn-defects-missing and vn-defects-bad.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 14) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 18) }

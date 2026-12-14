@@ -12,6 +12,9 @@
 #   | File | Library | Version | Source URL |
 #   |---|---|---|---|
 #   | OrbitControls.js | three.js | r160 | https://example.org/three/r160/examples/OrbitControls.js |
+# A file under a third-party root of the rc dir (a directory with a LICENSE file, or one that rc/vendor/THIRD-PARTY.md names
+# with a `vendored-root: <path>` line; issue #1354) is judged the same way and listed by its path below rc/
+# (| app/lib/three/OrbitControls.js | three.js | r160 | ... |); the ledger stays rc/vendor/VENDORED.md.
 # Version is an r-number (r161) or a semver (1.4.2). THIRD-PARTY.md, LICENSE*, LICENCE*, COPYING* and NOTICE*
 # files are notes, not vendored code. Fix a WARN by upgrading the library or by adding the missing row.
 #

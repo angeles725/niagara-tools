@@ -294,13 +294,16 @@ rc/
   at `devicePixelRatio` < 1 (the issue's evidence). It also WARNs a file under `rc/vendor/` that no row lists, and
   vendor files with no `rc/vendor/VENDORED.md`. Fix: upgrade to the fixed version, or add the row. Add a table row
   when a library defect reaches a station. `[ev: issue #1123]`
-- [both] Vendored code lives under a path segment named `vendor` (`rc/vendor/...`): ESLint skips only `vendor/`, `ext/` and
-  `*.min.js`, and `lint-vendor-floor.sh` and `lint-vendored.sh` read only `rc/vendor/`. A library kept under another
-  name (`rc/app/lib/three/` with its `LICENSE`) is met by `report-module.sh` as a third-party root: a directory below
-  `rc/` outside `vendor/` and `ext/` that holds a `LICENSE`, `LICENCE`, `COPYING` or `NOTICE` file. ESLint ignores it and
-  one WARN row `vendored code outside vendor/: <root>` names it, instead of one FAIL per upstream style rule; the ES
-  floor and the known-defects table do not read it, so move it under `rc/vendor/`. Not read yet: entries of `rc/vendor/THIRD-PARTY.md`
-  and a `vendored_roots:` list in the BUILD-STATE envelope. `[ev: issue #1354]`
+- [both] Vendored code belongs under a path segment named `vendor` (`rc/vendor/...`): ESLint skips `vendor/`, `ext/` and
+  `*.min.js`. A library kept under another name (`rc/app/lib/three/` with its `LICENSE`) is a **third-party root**: a
+  directory below `rc/`, outside `vendor/` and `ext/`, that holds a `LICENSE`, `LICENCE`, `COPYING` or `NOTICE` file, or
+  that `rc/vendor/THIRD-PARTY.md` names with a line `vendored-root: <path below rc>` (for a library that ships no
+  licence file; the path is a plain directory name, no glob character, never under `vendor/`, `ext/` or a dot entry).
+  `report-module.sh` has ESLint ignore the root and names it with one WARN row `vendored code outside vendor/: <root>`
+  instead of one FAIL per upstream style rule; `lint-vendor-floor.sh` parses its `*.js`, `*.mjs` and `*.cjs` files at
+  the ES floor, and `lint-vendored.sh` checks them against `rc/vendor/VENDORED.md` and the known-defects table, where
+  the ledger row names the file by its path below `rc/` (`| app/lib/three/OrbitControls.js | three.js | r160 | <url> |`).
+  Not read yet: a `vendored_roots:` list in the BUILD-STATE envelope. `[ev: issue #1354]`
 
 ## Vendor catalog `[ev: retro dashboard-frontend-standard Δ15]`
 

@@ -1,5 +1,5 @@
 // Package vendorfloor implements lint-vendor-floor: every vendored browser library under
-// <rc-dir>/vendor is parsed at the Chromium 83 panel floor and its tokens are scanned for APIs above
+// <rc-dir>/vendor and under each third-party root of the rc dir (package thirdparty) is parsed at the Chromium 83 panel floor and its tokens are scanned for APIs above
 // that floor. node + acorn are external tools (driver.js); everything else is decided here.
 //
 // One responsibility per file: apis.go the API table, messages.go every printed text, walk.go the
@@ -13,6 +13,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
 // Exit codes of lint-vendor-floor (unchanged from the bash tool).
@@ -37,24 +38,30 @@ func run(args []string, s cli.Stdio, apis APIs) int {
 	}
 	rc := a.Roots[0]
 	vendor := rc + "/vendor"
-	switch present, fault := vendorDir(rc, vendor); {
-	case fault != "":
+	present, fault := vendorDir(rc, vendor)
+	if fault != "" {
 		fmt.Fprintf(s.Err, envFaultLine, fault)
 		return ExitEnv
-	case !present:
+	}
+	roots := thirdparty.Roots(rc)
+	if !present && len(roots) == 0 {
 		fmt.Fprintf(s.Err, noVendorNote, rc)
 		return ExitOK
 	}
-	files, walkErrs := listVendored(vendor)
-	for _, e := range walkErrs {
-		fmt.Fprintf(s.Err, envFaultLine, fmt.Sprintf(incompleteWalk, vendor, e))
+	files, faults := listAll(rc, present, roots)
+	for _, f := range faults {
+		fmt.Fprintf(s.Err, envFaultLine, f)
 	}
-	if len(walkErrs) > 0 {
+	if len(faults) > 0 {
 		// Mutation: VF-unreadable -- scanning on over the files that were listed passes libraries nobody parsed
 		return ExitEnv
 	}
 	if len(files) == 0 {
-		fmt.Fprintf(s.Err, noFilesNote, rc)
+		note := noFilesNote
+		if len(roots) > 0 {
+			note = noRootFilesNote
+		}
+		fmt.Fprintf(s.Err, note, rc)
 		return ExitOK
 	}
 	node, ok := nodeBinary(s)

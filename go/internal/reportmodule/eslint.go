@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
 const eslintHint = "(npm install --prefix toolbelt/eslint, or set KIT_ESLINT)"
@@ -17,7 +19,7 @@ func (r *report) eslint(a artifact) {
 	if !isDir(rc) {
 		return
 	}
-	roots := thirdPartyRoots(rc)
+	roots := thirdparty.Roots(rc)
 	defer r.vendoredRows(a, roots)
 	ownJS := hasOwnJS(rc, roots...)
 	bin := r.getenv("KIT_ESLINT")

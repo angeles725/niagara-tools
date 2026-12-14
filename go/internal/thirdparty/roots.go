@@ -1,0 +1,103 @@
+// Package thirdparty finds the third-party roots of a dashboard's rc directory (src/rc): the directories that
+// hold another project's code outside rc/vendor (issue #1354). A 3D app that keeps three.js under
+// rc/app/lib/three/ with its LICENSE would otherwise fail ESLint once per upstream style rule and escape the ES
+// floor and the known-defects checks, which read rc/vendor only. report-module, lint-vendor-floor and
+// lint-vendored share this one definition.
+//
+// A root is a directory below rc, outside vendor/, ext/ and dot entries, that either holds a licence file of its
+// own (LICENSE, LICENCE, COPYING or NOTICE, any extension) or is named by a `vendored-root: <path>` line of
+// rc/vendor/THIRD-PARTY.md (declared.go). The rc root itself is the module's own and never a root; the
+// outermost root wins and is not entered; a path with a glob character is left out because ESLint would read
+// it as a pattern.
+package thirdparty
+
+import (
+	"os"
+	"sort"
+	"strings"
+)
+
+// LicenceFile reports whether a file name is a licence file of another project: LICENSE, LICENCE, COPYING or
+// NOTICE, with any extension or suffix after it (LICENSE.md, LICENSE-MIT, COPYING.txt), in any letter case.
+func LicenceFile(name string) bool {
+	up := strings.ToUpper(name)
+	for _, p := range []string{"LICENSE", "LICENCE", "COPYING", "NOTICE"} {
+		if strings.HasPrefix(up, p) && (len(up) == len(p) || strings.ContainsRune(".-_", rune(up[len(p)]))) {
+			return true
+		}
+	}
+	return false
+}
+
+// globMeta are the bytes of a path that an --ignore-pattern would read as a glob; such a root is not listed.
+const globMeta = `*?[]{}()!\`
+
+// Roots are the third-party roots below rc: slash paths relative to rc, sorted, none inside another.
+func Roots(rc string) []string {
+	roots := append(licenceRoots(rc), declaredRoots(rc)...)
+	sort.Strings(roots)
+	var out []string
+	for _, r := range roots {
+		if len(out) == 0 || !Below(out[len(out)-1:], r) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// Below reports whether path (relative to the same top as the roots) is one of the roots or lies under one.
+func Below(roots []string, path string) bool {
+	for _, r := range roots {
+		if path == r || strings.HasPrefix(path, r+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// skipped reports whether a directory name is never searched for a root: vendor/ and ext/ are read by their own
+// checks and ESLint skips them, a dot entry is not shipped code.
+func skipped(name string) bool {
+	return name == "vendor" || name == "ext" || strings.HasPrefix(name, ".")
+}
+
+// licenceRoots are the directories below rc that hold a regular licence file, in walk order; the outermost
+// wins and is not entered.
+func licenceRoots(rc string) []string {
+	var out []string
+	var walk func(rel string)
+	walk = func(rel string) {
+		entries, _ := os.ReadDir(rc + "/" + rel)
+		for _, e := range entries {
+			n := e.Name()
+			if !e.IsDir() || skipped(n) {
+				continue
+			}
+			sub := n
+			if rel != "." {
+				sub = rel + "/" + n
+			}
+			if strings.ContainsAny(sub, globMeta) {
+				continue
+			}
+			if hasLicence(rc + "/" + sub) {
+				out = append(out, sub)
+				continue
+			}
+			walk(sub)
+		}
+	}
+	walk(".")
+	return out
+}
+
+// hasLicence reports whether directory dir holds a regular licence file of its own.
+func hasLicence(dir string) bool {
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if e.Type().IsRegular() && LicenceFile(e.Name()) {
+			return true
+		}
+	}
+	return false
+}

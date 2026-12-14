@@ -7,7 +7,8 @@
 //	rc/vendor holds vendored files and there is no VENDORED.md                WARN once, says how to create it
 //	a ledger row with an empty cell or a version that is no r-number or semver  WARN
 //
-// An rc dir with no vendor/, or one whose vendor/ holds only the ledger, THIRD-PARTY.md and licence files, has
+// The files of a third-party root (package thirdparty, roots.go) are checked the same way, listed by their path below rc/.
+// An rc dir with no vendor/ and no root, or one whose vendor/ holds only the ledger, THIRD-PARTY.md and licence files, has
 // nothing to check (clean). The known-defects table is a data file of the kit, handed over with --defects (the
 // wrapper toolbelt/lint-vendored.sh passes build-n4-module-kit/data/vendored-defects.md); one that cannot be read
 // whole is an env fault (exit 3). The sibling lint-vendor-floor parses the files with node; this rule reads text.
@@ -15,7 +16,6 @@ package vendored
 
 import (
 	"errors"
-	"os"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/lint"
@@ -46,22 +46,11 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) { return rule{defect
 func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	root = strings.TrimRight(root, "/")
 	dir := root + "/vendor"
-	if st, err := os.Stat(dir); err != nil && !os.IsNotExist(err) {
-		return nil, errors.New("cannot read " + dir + ": " + err.Error())
-	} else if err != nil || !st.IsDir() {
-		return nil, nil
-	}
-	files, err := lint.Walk(dir, lint.Selection{Names: []string{"*"}})
+	files, err := vendoredFiles(root)
 	if err != nil {
-		return nil, errors.New("cannot list every file under " + dir + ": " + err.Error())
+		return nil, err
 	}
-	var vendored []string // paths relative to rc/vendor
-	for _, f := range files {
-		if rel := strings.TrimPrefix(f, dir+"/"); !isNote(rel) {
-			vendored = append(vendored, rel)
-		}
-	}
-	if len(vendored) == 0 {
+	if len(files) == 0 {
 		return nil, nil
 	}
 	defects, err := loadDefects(r.defects)
@@ -71,7 +60,8 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	ledger := dir + "/" + LedgerName
 	if !lint.IsFile(ledger) {
 		return []lint.Finding{{Path: dir, Msg: "has vendored files but no " + LedgerName + "; create it with the table | " +
-			strings.Join(ledgerHeader, " | ") + " | and one row per vendored file (types/frontend-standard.md, Vendored libraries)"}}, nil
+			strings.Join(ledgerHeader, " | ") + " | and one row per vendored file (types/frontend-standard.md, Vendored libraries)" +
+			rootsHint(files)}}, nil
 	}
 	entries, out, found, err := readLedger(ledger)
 	if err != nil {
@@ -80,14 +70,14 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	if !found {
 		return []lint.Finding{{Path: ledger, Msg: "has no table with the header | " + strings.Join(ledgerHeader, " | ") + " |"}}, nil
 	}
-	for _, rel := range vendored {
-		e, listed := entries[rel]
+	for _, f := range files {
+		e, listed := entries[f.row]
 		if !listed {
-			out = append(out, lint.Finding{Path: dir + "/" + rel, Msg: "not listed in rc/vendor/" + LedgerName +
-				"; add a row: | " + rel + " | <library> | <version> | <source URL> |"})
+			out = append(out, lint.Finding{Path: f.path, Msg: "not listed in rc/vendor/" + LedgerName +
+				"; add a row: | " + f.row + " | <library> | <version> | <source URL> |"})
 			continue
 		}
-		out = append(out, defectRows(dir+"/"+rel, e, defects)...)
+		out = append(out, defectRows(f.path, e, defects)...)
 	}
 	return out, nil
 }

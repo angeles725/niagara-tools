@@ -68,3 +68,19 @@ ledger() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "VN-root: a file under a third-party root outside vendor/ is judged like a vendor file, listed by its path below rc/ (#1354)" {
+  mkdir -p "$RC/app/lib/three"
+  : > "$RC/app/lib/three/LICENSE"; : > "$RC/app/lib/three/OrbitControls.js"; : > "$RC/app/main.js"
+  rm -rf "$V"; mkdir -p "$V"
+  ledger '| app/lib/three/OrbitControls.js | three.js | r160 | https://example.org/three/r160/OrbitControls.js |'
+  run "$LINT" "$RC"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | wc -l)" -eq 1 ]
+  [[ "$output" == "WARN  lint-vendored  $RC/app/lib/three/OrbitControls.js  three.js r160 (VENDORED.md:3) has a known defect: "* ]]
+  # the same file listed by its bare name is not a listing
+  ledger '| OrbitControls.js | three.js | r160 | https://example.org/three/r160/OrbitControls.js |'
+  run "$LINT" "$RC"
+  [[ "$output" == *"WARN  lint-vendored  $RC/app/lib/three/OrbitControls.js  not listed in rc/vendor/VENDORED.md; add a row: | app/lib/three/OrbitControls.js |"* ]]
+}
+

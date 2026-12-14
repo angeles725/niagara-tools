@@ -1,0 +1,24 @@
+-- args --
+--defects
+@DIR@/defects.md
+@DIR@/rc
+-- want --
+exit 0
+WARN  lint-vendored  @DIR@/rc/lib/x/b.js  not listed in rc/vendor/VENDORED.md; add a row: | lib/x/b.js | <library> | <version> | <source URL> |
+-- stderr --
+-- defects.md --
+# known defects
+| Library | File | Affected | Defect | Fix |
+|---|---|---|---|---|
+| three.js | OrbitControls*.js | < r161 | zoom scale is wrong at devicePixelRatio < 1 | upgrade to >= r161 |
+| examplelib | *.js | >= 1.0.0, < 1.4.2 | legend leaks listeners | upgrade to >= 1.4.2 |
+-- rc/vendor/THIRD-PARTY.md --
+vendored-root: lib/x
+-- rc/vendor/VENDORED.md --
+| File | Library | Version | Source URL |
+|---|---|---|---|
+| lib/x/a.js | other-lib | 2.0.0 | https://example.org/other |
+-- rc/lib/x/a.js --
+// third-party, named in THIRD-PARTY.md, no licence file of its own
+-- rc/lib/x/b.js --
+// third-party, not in the ledger

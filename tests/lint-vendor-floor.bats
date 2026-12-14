@@ -140,3 +140,29 @@ _need_acorn() {
   [[ "$output" == *"lint-vendor-floor: env fault: cannot look for vendor/ under $BATS_TEST_TMPDIR/rc: Permission denied"* ]]
   [[ "$output" != *"nothing to check"* ]]
 }
+
+@test "VF13: a third-party root below rc (a LICENSE beside the library, no vendor/) reaches the tools (#1354)" {
+  mkdir -p "$BATS_TEST_TMPDIR/rc3/app/lib/three"
+  : > "$BATS_TEST_TMPDIR/rc3/app/lib/three/LICENSE"
+  printf 'x ??= 1;\n' > "$BATS_TEST_TMPDIR/rc3/app/lib/three/o.js"
+  KIT_NODE=/nonexistent/node run "$LVF" "$BATS_TEST_TMPDIR/rc3"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"SKIP  vendor-floor"* ]]
+}
+
+@test "VF14: without a LICENSE or a THIRD-PARTY.md line, a library outside vendor/ is own code: exit 0, nothing to check (#1354)" {
+  mkdir -p "$BATS_TEST_TMPDIR/rc4/app/lib/three"
+  printf 'x ??= 1;\n' > "$BATS_TEST_TMPDIR/rc4/app/lib/three/o.js"
+  KIT_NODE=/nonexistent/node run "$LVF" "$BATS_TEST_TMPDIR/rc4"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"SKIP"* ]]
+}
+
+@test "VF15: a root declared by a vendored-root: line of vendor/THIRD-PARTY.md reaches the tools (#1354)" {
+  mkdir -p "$BATS_TEST_TMPDIR/rc5/vendor" "$BATS_TEST_TMPDIR/rc5/lib/own"
+  printf 'vendored-root: lib/own\n' > "$BATS_TEST_TMPDIR/rc5/vendor/THIRD-PARTY.md"
+  printf 'x ??= 1;\n' > "$BATS_TEST_TMPDIR/rc5/lib/own/o.js"
+  KIT_NODE=/nonexistent/node run "$LVF" "$BATS_TEST_TMPDIR/rc5"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"SKIP  vendor-floor"* ]]
+}
