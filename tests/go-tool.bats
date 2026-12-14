@@ -249,3 +249,15 @@ _bin() { run env PATH="${1:-$PATH}" bash -c '. "$1" && go_tool_bin "$2" hello' _
   [ "$("$MOD/bin/hello")" = v2 ]
   [ -f "$MOD/bin/.hello.srchash" ]
 }
+
+@test "GT19: a missing stamp with a touched source prints no read error" {
+  _bin
+  [ "$status" -eq 0 ]
+  rm "$MOD/bin/.hello.srchash"
+  touch -d '2000-01-01' "$MOD/bin/hello"
+  touch "$MOD/cmd/hello/main.go"
+  _bin
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"No such file"* ]]
+  [ -f "$MOD/bin/.hello.srchash" ]
+}

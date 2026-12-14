@@ -115,7 +115,7 @@ go_tool_bin() {
   [ "$rc" -eq 0 ] || hash=""
   if [ -n "$hash" ] && [ -x "$bin" ]; then
     # Mutation: GT15 -- skipping this comparison rebuilds after every touch, as the mtime-only check did.
-    IFS= read -r stored < "$stamp" 2>/dev/null || stored=""
+    IFS= read -r stored 2>/dev/null < "$stamp" || stored=""
     if [ "$stored" = "$hash" ]; then printf '%s\n' "$hash" > "$stamp" 2>/dev/null; printf '%s\n' "$bin"; return 0; fi
   fi
   # The new stamp is written BEFORE the work (its mtime is the moment of the hash) and renamed after it, so a source
