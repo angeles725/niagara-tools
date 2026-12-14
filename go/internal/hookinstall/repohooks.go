@@ -50,7 +50,7 @@ func Main(args []string, s cli.Stdio) int {
 			return status // git said why; the `set -e` script ended with git's status too
 		}
 		fmt.Fprintf(s.Out, "%s: deactivated — %s unset (default hooks restored).\n", hooksTool, hooksPathKey)
-		return 0
+		return unsetMergeDriver(s)
 	}
 	// install — never silently clobber a user's own hooks configuration
 	if current != "" && current != hooksDir && !force {
@@ -64,6 +64,9 @@ func Main(args []string, s cli.Stdio) int {
 	fmt.Fprintf(s.Out, "%s: activated — %s = %s; live: the retro-enforcement pre-push gate, the\n", hooksTool, hooksPathKey, hooksDir)
 	fmt.Fprintf(s.Out, "%sclient-identifier guard at commit time (pre-commit, commit-msg) and the\n", installIndent)
 	fmt.Fprintf(s.Out, "%skit-state regenerate hooks (post-merge, post-checkout, post-rewrite, post-commit).\n", installIndent)
+	if code := setMergeDriver(s); code != 0 {
+		return code
+	}
 	// materialize the generated kit state now (the hook never fails; it warns and removes stale files)
 	top, status := installtools.GitStatus(here, s.Err, "rev-parse", "--show-toplevel")
 	if status != 0 {
@@ -73,5 +76,32 @@ func Main(args []string, s cli.Stdio) int {
 		return code
 	}
 	fmt.Fprintf(s.Out, "%sUndo with: scripts/install-hooks.sh --uninstall\n", installIndent)
+	return 0
+}
+
+// setMergeDriver writes the registry.json merge driver .gitattributes names; it is the kit's own key, so a
+// different value is replaced.
+func setMergeDriver(s cli.Stdio) int {
+	for _, kv := range [][2]string{{driverKey, driverValue}, {driverName, driverLabel}} {
+		if _, status := installtools.GitStatus(".", s.Err, "config", "--local", kv[0], kv[1]); status != 0 {
+			return status
+		}
+	}
+	fmt.Fprintf(s.Out, "%s%s merges go/internal/mcpn4/registry/registry.json by tool name.\n", installIndent, driverKey)
+	return 0
+}
+
+// unsetMergeDriver undoes setMergeDriver, but only for the value this installer set: a driver the user
+// pointed elsewhere stays.
+func unsetMergeDriver(s cli.Stdio) int {
+	current, err := installtools.GitConfig(".", s.Err, installtools.Local, driverKey)
+	if err != nil || current != driverValue {
+		return 0
+	}
+	for _, key := range []string{driverKey, driverName} {
+		if _, status := installtools.GitStatus(".", s.Err, "config", "--local", "--unset", key); status != 0 {
+			return status
+		}
+	}
 	return 0
 }

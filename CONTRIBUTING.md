@@ -356,6 +356,17 @@ It is `--local` (this clone only) and idempotent. It REFUSES to overwrite a pre-
 `core.hooksPath` (your own hooks are never silently clobbered) — pass `--force` to override. See
 `build-n4-module-kit/BUILD-LOOP.md` §7 for the close-gate contract the hook enforces.
 
+The same install sets the **registry merge driver**: `.gitattributes` marks `go/internal/mcpn4/registry/registry.json`
+`merge=registry-json`, and the install runs
+`git config --local merge.registry-json.driver 'scripts/registry-merge.sh %O %A %B %P'`
+(plus `merge.registry-json.name`). Without the install, run those two `git config` lines once by hand; a clone without
+the driver falls back to git's line merge, which conflicts when two branches each append a tool. The driver
+(`go/internal/registrymerge`) merges by tool name: each tool entry keeps its text, theirs wins for a tool theirs
+changed from the base, ours otherwise, and tools new in theirs go after ours' own additions, so `tools/list` order
+stays the registry order. It refuses, leaving the conflict, when either side changed `server` or `cli`, when a tool was
+removed by theirs (or by ours while theirs edited it) or added differently on both sides, or when a document is not
+JSON.
+
 ### 6.2 The changelog gate
 
 The same `.githooks/pre-push` (and the `changelog` job of `ci.yml`, over `origin/main..HEAD`, so a clone without
