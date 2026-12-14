@@ -111,3 +111,25 @@ HINT=" -- take it from a slot, a station-relative ORD, an environment variable o
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "MDP10: all of docs/ and the root guides carry no machine path (#1504)" {
+  # Mutation: MDP10 -- a real user directory in docs/GOTCHAS.md, CLAUDE.md, README.md or CONTRIBUTING.md exits 1 here
+  root="$BATS_TEST_DIRNAME/.."
+  mkdir -p "$BATS_TEST_TMPDIR/guides"
+  cp "$root/CLAUDE.md" "$root/README.md" "$root/CONTRIBUTING.md" "$BATS_TEST_TMPDIR/guides/"
+  for dir in "$root/docs" "$BATS_TEST_TMPDIR/guides"; do
+    run "$MDP" --strict "$dir"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+  done
+}
+
+@test "MDP10b: the same sweep fails on a real account planted in a copy of the root guides" {
+  root="$BATS_TEST_DIRNAME/.."
+  mkdir -p "$BATS_TEST_TMPDIR/guides"
+  cp "$root/CLAUDE.md" "$BATS_TEST_TMPDIR/guides/"
+  printf '\n    gradlew -Pniagara_user_home=/mnt/c/Users/jdoe/N4 build\n' >> "$BATS_TEST_TMPDIR/guides/CLAUDE.md"
+  run "$MDP" --strict "$BATS_TEST_TMPDIR/guides"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"CLAUDE.md:"*"/mnt/c/Users/jdoe/N4"* ]]
+}
