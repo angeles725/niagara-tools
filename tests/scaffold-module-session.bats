@@ -12,7 +12,7 @@ session_scaffold() {
   UX="$OUT/dash/ColdBox/ColdBox/ColdBox-ux"
   RC="$UX/src/rc"
   SPEC="$UX/srcTest/rc/spec/ColdBoxSessionSpec.js"
-  command -v node >/dev/null 2>&1 || skip "no node on PATH"
+  command -v node >/dev/null 2>&1 || { echo "no node on PATH (the CI bats job installs node)"; false; }
 }
 
 @test "TC-SES1: a fresh dashboard ships a session spec that passes: a login HTML answer stops the poller after one failure, with one message and one go-to-login" {
