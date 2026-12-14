@@ -1,0 +1,17 @@
+truth: --state-line adds one last row, the api_inventory field of the module's BUILD-STATE envelope (the summary, as `key: value`), and changes no other row; the run stays read-only, exit 0.
+-- args --
+--state-line
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  com.tridium.util  1 import
+INFO  api-package  javax.baja.sys  1 import
+ADVISORY  api-tridium  @DIR@/m/m-rt/src/A.java:2  com.tridium.util.ContextThread is private API; the module README does not record it (no README at the module root)
+INFO  api-deprecated  not checked: no --version
+SUMMARY  api-inventory  imports=2 packages=2 tridium=1 (not in README: 1) deprecated=not checked reflection=0
+INFO  api-state  api_inventory: imports=2 packages=2 tridium=1 (not in README: 1) deprecated=not checked reflection=0
+-- stderr --
+-- m/m-rt/src/A.java --
+import javax.baja.sys.Sys;
+import com.tridium.util.ContextThread;
+class A { }
