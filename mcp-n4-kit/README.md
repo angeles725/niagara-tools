@@ -104,8 +104,9 @@ is kept in memory for the life of the process: it grows with the executed passwo
 risk: scrubbing replaces a substring, so a station that echoes a guessed value back makes the replacement (`***`)
 appear exactly when the guess is right, which confirms the guess to a caller who can read the reply; the dry-run
 refusals never echo a password, but a tool argument that is a guess (a role id, say) can be shown this way. A
-station on `--insecure-tls` gets no password unless the operator also started the server with
-`--allow-insecure-tls-passwords`.
+station on `--insecure-tls` gets no credentials from `n4_connect` unless the operator started the server with
+`--allow-insecure-tls-credentials NAME` for it, and no password from `n4_create_user` unless the operator also started
+the server with `--allow-insecure-tls-passwords`.
 
 ## Running the server
 
@@ -208,6 +209,11 @@ Flags:
   (default `MCP_N4`).
 - `--insecure-tls NAME` (repeatable): skip certificate verification for that
   configured station (self-signed certificates). Without it TLS is always verified.
+- `--allow-insecure-tls-credentials NAME` (repeatable): let `n4_connect` send the credentials
+  (`<PREFIX>_USER` / `<PREFIX>_PASSWORD`) to configured station `NAME`, which is also on `--insecure-tls`. The
+  certificate of such a station is not verified, so credentials sent to it could reach whoever answers. Without this
+  flag `n4_connect` refuses that station before any request, with an error that names the flag. Stations with
+  verified TLS are not affected, and NAME must be a configured station (a start error otherwise).
 
 - `--allow-writes`: registers the write tools; the default is read-only.
 - `--write-scope ORD_PREFIX` (repeatable): ORD prefixes writes may touch; each must be a plain
@@ -378,7 +384,8 @@ Example MCP client entry (Claude Code `.mcp.json`):
   "mcpServers": {
     "n4": {
       "command": "/path/to/niagara-tools/go/bin/mcp-n4",
-      "args": ["--station", "MyStation=https://10.0.0.5", "--insecure-tls", "MyStation"],
+      "args": ["--station", "MyStation=https://10.0.0.5", "--insecure-tls", "MyStation",
+               "--allow-insecure-tls-credentials", "MyStation"],
       "env": {"MCP_N4_USER": "<user>", "MCP_N4_PASSWORD": "<secret>"}
     }
   }
@@ -1431,7 +1438,8 @@ differ. Install the skill into the harness first (`scripts/install-skill.sh --sk
   "mcpServers": {
     "mcp-n4-mystation": {
       "command": "/path/to/niagara-tools/go/bin/mcp-n4",
-      "args": ["--station", "MyStation=https://10.0.0.5", "--insecure-tls", "MyStation"],
+      "args": ["--station", "MyStation=https://10.0.0.5", "--insecure-tls", "MyStation",
+               "--allow-insecure-tls-credentials", "MyStation"],
       "exposure": "direct"
     }
   }

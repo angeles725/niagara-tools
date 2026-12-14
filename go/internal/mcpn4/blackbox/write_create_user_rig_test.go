@@ -74,7 +74,7 @@ func newUserRig(t *testing.T, edit ...func(u *userOptions)) *userRig {
 			rig.Station.StartTLS(t) // the tool refuses an http:// station, so this one serves https
 			o.AllowHTTP = false
 			o.Stations = map[string]string{StationName: rig.Station.URL}
-			o.Extra = []string{"--insecure-tls", StationName}
+			o.Extra = []string{"--insecure-tls", StationName, "--allow-insecure-tls-credentials", StationName}
 			if !u.noTLSOptIn {
 				o.Extra = append(o.Extra, "--allow-insecure-tls-passwords")
 			}
@@ -82,7 +82,7 @@ func newUserRig(t *testing.T, edit ...func(u *userOptions)) *userRig {
 				other := boxstation.New(User, Password, otherName).StartTLS(t)
 				arrangeUserStation(other, &userRig{}, u)
 				o.Stations[otherName] = other.URL
-				o.Extra = append(o.Extra, "--insecure-tls", otherName)
+				o.Extra = append(o.Extra, "--insecure-tls", otherName, "--allow-insecure-tls-credentials", otherName)
 			}
 		}
 		if !u.noSources {

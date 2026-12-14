@@ -16,7 +16,9 @@ import (
 type Config struct {
 	AllowWrites, AllowHTTP bool
 	// AllowInsecureTLSPasswords lets n4_create_user send a password to a station on --insecure-tls.
-	AllowInsecureTLSPasswords             bool
+	AllowInsecureTLSPasswords bool
+	// AllowInsecureTLSCredentials lets n4_connect send credentials to the named stations on --insecure-tls.
+	AllowInsecureTLSCredentials           []string
 	WriteScopes, Stations, StationHomes   []string
 	NiagaraHomes                          []string
 	InsecureTLS, AllowTierB, AllowTierC   []string
@@ -78,6 +80,8 @@ var options = []option{
 		c.AllowInsecureTLSPasswords = true
 		return nil
 	}},
+	{names: []string{"--allow-insecure-tls-credentials"},
+		set: appendTo(func(c *Config) *[]string { return &c.AllowInsecureTLSCredentials })},
 	{names: []string{"--allow-http-for-tests"}, flag: true, set: func(c *Config, _ string) error { c.AllowHTTP = true; return nil }},
 	{names: []string{"--tools"}, set: toolsFlag},
 }

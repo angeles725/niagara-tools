@@ -77,3 +77,26 @@ func TestPlanOnlyDoesNotCheckTheReportDirectory(t *testing.T) {
 		t.Errorf("plan only: exit %d\n%s", code, errOut)
 	}
 }
+
+// The credentials opt-in for a station on --insecure-tls is the operator's alone: it is passed to the
+// server only when given, never added because --insecure-tls is.
+func TestTheCredentialsOptInOfAnInsecureTlsStationIsPassedOnlyWhenGiven(t *testing.T) {
+	a, err := ParseArgs([]string{"--apply", "--insecure-tls", "Lab", "--allow-insecure-tls-credentials", "Lab"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "--insecure-tls Lab --allow-insecure-tls-credentials Lab"
+	if argv := strings.Join(ServerArgv(a), " "); !strings.Contains(argv, want) {
+		t.Errorf("server argv lacks the opt-in: %s", argv)
+	}
+	if !strings.Contains(helpText, "--allow-insecure-tls-credentials NAME") {
+		t.Error("--help does not name the opt-in")
+	}
+	a, err = ParseArgs([]string{"--apply", "--insecure-tls", "Lab"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if argv := strings.Join(ServerArgv(a), " "); strings.Contains(argv, "--allow-insecure-tls-credentials") {
+		t.Errorf("an opt-in the operator did not give: %s", argv)
+	}
+}

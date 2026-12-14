@@ -7,10 +7,12 @@ import "strings"
 const rawHelp = `
 usage: live-smoke [-h] [--apply] [--station NAME=URL]
                   [--station-home NAME=PATH] [--credential-env PREFIX]
-                  [--insecure-tls NAME] [--allow-tier-b NAME]
-                  [--allow-tier-c NAME] [--state-dir STATE_DIR]
-                  [--report PATH] [--settle SECONDS] [--call-timeout SECONDS]
-                  [--allow-http-for-tests] [--go-bin PATH]
+                  [--insecure-tls NAME]
+                  [--allow-insecure-tls-credentials NAME]
+                  [--allow-tier-b NAME] [--allow-tier-c NAME]
+                  [--state-dir STATE_DIR] [--report PATH] [--settle SECONDS]
+                  [--call-timeout SECONDS] [--allow-http-for-tests]
+                  [--go-bin PATH]
 
 Live smoke runner for mcp-n4-kit: drives the REAL MCP server over stdio.
 
@@ -22,6 +24,10 @@ options:
   --credential-env PREFIX
                         env var prefix holding <PREFIX>_USER/<PREFIX>_PASSWORD
   --insecure-tls NAME
+  --allow-insecure-tls-credentials NAME
+                        passed to the server: the operator's opt-in to send
+                        credentials to station NAME, which must also be on
+                        --insecure-tls
   --allow-tier-b NAME   passed to the server: the operator's opt-in for a tier B
                         station (METHODOLOGY section 5)
   --allow-tier-c NAME   passed to the server: the operator's opt-in for a tier C

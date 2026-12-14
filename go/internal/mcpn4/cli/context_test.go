@@ -23,7 +23,7 @@ func TestLoadWaitAndHttpTimeoutFlagsReachTheClient(t *testing.T) {
 	t.Parallel()
 	cfg, _, uerr := Parse([]string{"--load-wait", "12.5", "--http-timeout", "90", "--allow-http-for-tests",
 		"--station", "FakeStation=http://a/", "--station", "FakeStation=http://b/", "--credential-env", "LAB",
-		"--insecure-tls", "FakeStation", "--allow-tier-c", "FakeStation", "--auth-cooldown", "45"})
+		"--insecure-tls", "FakeStation", "--allow-insecure-tls-credentials", "FakeStation", "--allow-tier-c", "FakeStation", "--auth-cooldown", "45"})
 	if uerr != nil || Check(cfg) != nil {
 		t.Fatalf("start refused: %v", uerr)
 	}
