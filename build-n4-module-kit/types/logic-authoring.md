@@ -1612,9 +1612,11 @@ on the same diagonal and overlaps. Place it yourself:
 
 The add-if-absent rule above never re-places a node, so a node an older sync created (before placement existed, or on
 an older grid) stays on Workbench's diagonal for good, and a relayout action that places by index puts two blocks in
-one cell. A relayout of the nodes the module created follows these rules;
-`templates/ws-placement/src/com/angeles/wsplacement/WsRelayout.java` is the Baja-free planner and `WsRelayoutTest.java`
-its pure test.
+one cell. A relayout of the nodes the module created follows these rules. Under `templates/ws-placement/`:
+`WsRelayout.java` is the Baja-free planner (pure test `WsRelayoutTest`), `WsRelayoutRun.java` the Baja-free runner (plan,
+`setAnnotation` per move, log; pure test `WsRelayoutRunTest`), `BajaWsSheet.java` the Baja adapter (reads every child's
+`wsAnnotation` and SUMMARY slots, sets or adds the annotation), and `station-test/BWsRelayoutLinkTest.java` the station test
+that a real node keeps its links.
 
 1. **Real size per block:** height = 2 + SUMMARY slots + 1 wixels (`WsRelayout.mine(name, p, q, w, summaryCount)`;
    `[ev: corpus B1194]`), width from the annotation; the grid's row spacing is `WsGrid.forSummaryCount(n)` for the
@@ -1630,14 +1632,21 @@ its pure test.
 5. **Move only by `set("wsAnnotation", BWsAnnotation.make(p, q, w))`** (the READONLY flag stays): the component, its
    handle and every link into and out of it survive. Never remove, re-add or rename a node to move it; the links
    that target it go with it. `lint-ws-placement` row WSP3 flags a method that sets positions and both removes and adds.
-6. **Run it automatically**, from the type's `stationStarted()` and after every sync, and keep the manual action:
-   `WsRelayout.plan(...)` of its own result has no move, so a second run moves 0.
-7. **Log** every move (`Move.toString()`: node, old cell, new cell), one summary line, and each unplaced block as a
-   warning; a read-only slot with the last run time and the moved count is optional.
-8. **Pure tests** (the template's `WsRelayoutTest`): no two rectangles overlap after a relayout (small and tall glyphs,
-   mixed old and new grids, foreign nodes, random sheets), a hand-placed block stays, a second run moves 0, and the plan
-   names only the nodes it was given. That a real node keeps its links is the live check below: a pure test holds no
-   link.
+6. **Run it automatically**, once the station is steady (`atSteadyState()` of the type that owns the sheet, not
+   `stationStarted()`, where siblings may not exist yet) and after every sync, and keep the manual action:
+   `BajaWsSheet.relayout(this, c -> c instanceof BMyBlock, WsGrid.forSummaryCount(n))`. The plan of its own result has
+   no move, so a second run moves 0. A child with no `wsAnnotation` yet is read at Workbench's stagger cell and gets the
+   annotation added READONLY, as the add-if-absent rule does.
+7. **Log** (logger `ws-relayout`): `ws-relayout: moved <node> <oldP>,<oldQ> -> <newP>,<newQ>` per move, last the summary
+   `ws-relayout: <n> moved, <u> unplaced, <f> failed`, a WARNING for each unplaced block and each move that threw (the
+   others still run). A read-only slot with the last run time and the moved count is optional and not in the template.
+8. **Tests:** the pure `WsRelayoutTest` (no two rectangles overlap after a relayout: small and tall glyphs, mixed old and
+   new grids, foreign nodes, random sheets; a hand-placed block stays; a second run moves 0; the plan names only the
+   nodes it was given) and `WsRelayoutRunTest` (the run reaches the sheet only through `setAnnotation`, so the links and
+   the order of the nodes are as they were; a second run moves 0; a failed move is a warning and the rest still run; an
+   unplaceable block is a warning). A pure test holds no real link, so `station-test/BWsRelayoutLinkTest.java` (copy it
+   to `srcTest/test/<package>/`, register it in `moduleTest-include.xml`) runs one relayout in a test station: the same
+   component, handle and link, a link that still carries a source change, no overlap, a second run that moves 0.
 9. **Live check** on a lab station: run the relayout twice (the second moves 0), read every sibling's `wsAnnotation` and
    assert that no two rectangles overlap, and read the links of one moved node before and after (same count, same ends).
 10. **Lint:** `lint-ws-placement` WSP4 flags a method named `*relayout*` that sets positions and mentions no collision
