@@ -14,8 +14,13 @@ func (s *Server) call(params any) (any, error) {
 		return nil, &InvalidParams{"tools/call needs a string 'name'"}
 	}
 	tool := s.byName[name]
-	if tool == nil && s.writeNames[name] {
+	if tool == nil && s.writeNames[name] && !s.writes {
 		return nil, &methodNotFound{"write tools are disabled: start the server with --allow-writes"}
+	}
+	if tool == nil {
+		if msg := s.notEnabled(name); msg != "" {
+			return nil, &InvalidParams{msg}
+		}
 	}
 	if tool == nil {
 		return nil, &InvalidParams{"unknown tool: " + name}

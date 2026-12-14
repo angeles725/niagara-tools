@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/registry"
 )
 
 // Config is the parsed command line (server.parse_args). Repeatable flags keep their order;
@@ -20,6 +21,8 @@ type Config struct {
 	NiagaraHomes                          []string
 	InsecureTLS, AllowTierB, AllowTierC   []string
 	StateDir, CredentialEnv, ProgressFile string
+	// Tools are the --tools profiles, in order and repeats kept; none lists every tool.
+	Tools []string
 	// PasswordEnvPrefixes and SecretDir are where n4_create_user may read a password from.
 	PasswordEnvPrefixes               []string
 	SecretDir                         string
@@ -76,6 +79,17 @@ var options = []option{
 		return nil
 	}},
 	{names: []string{"--allow-http-for-tests"}, flag: true, set: func(c *Config, _ string) error { c.AllowHTTP = true; return nil }},
+	{names: []string{"--tools"}, set: toolsFlag},
+}
+
+// toolsFlag is --tools PROFILE[,PROFILE...]: every name must be all or a registry profile.
+func toolsFlag(c *Config, v string) error {
+	names := strings.Split(v, ",")
+	if err := registry.CheckProfiles(names); err != nil {
+		return err
+	}
+	c.Tools = append(c.Tools, names...)
+	return nil
 }
 
 func appendTo(field func(*Config) *[]string) func(*Config, string) error {

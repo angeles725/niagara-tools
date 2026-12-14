@@ -29,7 +29,32 @@ func TestNHelpUnknownToolListsCloseNames(t *testing.T) {
 	if !strings.Contains(got, "unknown tool: station_health") || !strings.Contains(got, "n4_station_health") {
 		t.Errorf("error = %q", got)
 	}
-	if srv.CallError("n4_help", Args{}) == 0 {
-		t.Errorf("n4_help without a tool was accepted")
+}
+
+func TestToolsFlagOverTheRealBinary(t *testing.T) {
+	srv := Start(t, Options{Extra: []string{"--tools", "alarms"}})
+	listed := listedTools(srv)
+	for _, want := range []string{"n4_connect", "n4_help", "n4_read_alarms"} {
+		if listed[want] == nil {
+			t.Errorf("--tools alarms does not list %s", want)
+		}
+	}
+	if listed["n4_station_health"] != nil || len(listed) > 12 {
+		t.Errorf("--tools alarms lists %d tools including n4_station_health", len(listed))
+	}
+	if got := srv.CallError("n4_station_health", Args{}); got == 0 {
+		t.Errorf("a tool outside the profiles was callable")
+	}
+	help := srv.OK("n4_help", Args{})
+	if profiles, _ := help["profiles"].([]any); len(profiles) != 9 {
+		t.Errorf("n4_help without a tool lists %d profiles: %v", len(profiles), help["profiles"])
+	}
+}
+
+func TestUnknownProfileIsAStartupErrorWithExit2(t *testing.T) {
+	_, err := StartErr(t, Options{Extra: []string{"--tools", "core,bogus"}})
+	se, ok := err.(*StartupError)
+	if !ok || se.Code != 2 || !strings.Contains(se.Stderr, "unknown profile 'bogus'") || !strings.Contains(se.Stderr, "known: all, core") {
+		t.Errorf("err = %#v", err)
 	}
 }

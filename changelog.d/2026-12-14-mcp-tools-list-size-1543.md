@@ -13,5 +13,11 @@
   the listing form; `go test ./internal/mcpn4/registry -run TestListingMatchesTheToolsListGoldens -update`
   rewrites them after a deliberate edit.
 - `n4_reorder_slots` now says in its listing that it moves dynamic properties, not actions or topics.
-- Tests: `registry/listing_test.go`, `registry/golden_test.go`, `jsonrpc/help_test.go`, `blackbox/help_test.go`.
-- Not done here: `--tools` profiles and the size gate (same issue), the multi-station design.
+- Tests: `registry/listing_test.go`, `registry/golden_test.go`, `jsonrpc/help_test.go`.
+- `--tools PROFILE[,PROFILE...]` (repeatable) lists and serves only the tools of those profiles, plus `n4_connect`
+  and `n4_help`: `core`, `health`, `alarms`, `history`, `security`, `schedules`, `drivers`, `tags`, `write`. The
+  default `all` is today's list. `write` still needs `--allow-writes`. An unknown profile is a start error, exit 2,
+  that lists the known names. A tool outside the selection is refused with its profile. Each tool carries
+  `profile` in `registry.json` (required). `n4_help` with no argument lists the profiles and their tools.
+- Tests: `registry/profiles_test.go`, `jsonrpc/profiles_test.go`, `cli/tools_test.go`, `blackbox/help_test.go`;
+  the `--help` replies of `cli/testdata/argv.golden.jsonl` name the new flag.

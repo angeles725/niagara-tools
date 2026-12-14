@@ -9,6 +9,7 @@ package registry
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 	"sync"
 	"unicode/utf8"
 
@@ -23,6 +24,7 @@ var registryJSON []byte
 // Server._describe builds it).
 type Tool struct {
 	Name         string
+	Profile      string // the --tools group the tool is listed with (profiles.go)
 	NeedsSession bool
 	Schema       *pyjson.Object
 	// Descriptor is the full entry (the whole description and schema, what n4_help returns);
@@ -141,6 +143,10 @@ func (p *path) tools(v any, what string) []Tool {
 		short := p.str(p.get(o, "short_description"), t.Name+".short_description")
 		if n := utf8.RuneCountInString(short); n == 0 || n > MaxListingDescription {
 			p.fail("%s.short_description: %d characters, want 1 to %d", t.Name, n, MaxListingDescription)
+		}
+		t.Profile = p.str(p.get(o, "profile"), t.Name+".profile")
+		if _, ok := ProfileDescription(t.Profile); !ok {
+			p.fail("%s.profile: unknown profile %q (known: %s)", t.Name, t.Profile, strings.Join(ProfileNames()[1:], ", "))
 		}
 		t.Listing = listing(t.Name, short, t.Schema, p.get(o, "annotations"))
 		out = append(out, t)

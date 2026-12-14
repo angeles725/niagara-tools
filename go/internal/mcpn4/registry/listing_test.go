@@ -131,7 +131,7 @@ func tool(t *testing.T, name string) registry.Tool {
 func TestParseRefusesAToolWithoutAShortDescription(t *testing.T) {
 	t.Parallel()
 	doc := `{"server": {"name": "x", "version": "1", "protocol_versions": ["v"]}, "cli": {"usage": "u", "help": "h"},
-	 "read_tools": [{"name": "a", "description": "d", "inputSchema": {}, "annotations": {}, "needs_session": true%s}],
+	 "read_tools": [{"name": "a", "description": "d", "inputSchema": {}, "annotations": {}, "needs_session": true, "profile": "core"%s}],
 	 "write_tools": []}`
 	if _, err := registry.Parse([]byte(strings.Replace(doc, "%s", "", 1))); err == nil ||
 		!strings.Contains(err.Error(), "short_description") {
