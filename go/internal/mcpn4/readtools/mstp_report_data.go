@@ -2,7 +2,11 @@ package readtools
 
 // What n4_mstp_report says (data only). Slot names are from BBacnetMstpLinkLayer (portName,
 // mstpTrunk, baudRate, mstpAddress, maxMaster, maxInfoFrames, usageTimeout, txThrottle) and
-// BNetworkPort (networkNumber, status, faultCause), 4.14.0.162; none is confirmed on a live station.
+// BNetworkPort (networkNumber, status, faultCause), 4.14.0.162. Read on a 4.15.6.20 station (#1282), which has only
+// an IP port: bacnetComm/network holds ipPort (a bacnet:NetworkPort whose link is a BacnetIpLinkLayer, with
+// networkNumber, status and faultCause on the port), routerTable and plain slots, so a child with no link is no port.
+// The MS/TP link slot names are still not confirmed on a live station (no MS/TP port; a link layer cannot be made
+// apart from its port).
 
 const (
 	mstpPortsRoot   = "/bacnetComm/network"
