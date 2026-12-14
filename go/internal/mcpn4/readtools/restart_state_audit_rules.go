@@ -16,11 +16,11 @@ const (
 	rsaFactEdge   = "its input is true now and its edge memory restarts at false, so after a restart it counts or fires again and writes to %s (%s, %s)"
 	rsaFactLatch  = "its out is transient and restarts at its starting value, and it feeds %s (%s, K/util/BBooleanLatch.java:70)"
 	rsaFactMinOff = "minInactiveTime is %s and setMinInactiveTimeOnStart is false, so a restart does not apply the minimum off time (%s, C/BBooleanWritable.java:837, :1016-1036)"
-	rsaFactLead   = "out%s is in use while feedback%s has no link, and the outputs and feedback inputs are transient, so a restart starts it without them (%s, K/hvac/BLeadLagRuntime.java:388, :618, :912-916)"
+	rsaFactLead   = "out%s is in use while %s has no link, and the outputs and feedback inputs are transient, so a restart starts it without them (%s, K/hvac/BLeadLagRuntime.java:388, :618, :912-916)"
 )
 
 var (
-	rsaOutRe    = regexp.MustCompile(`^out(\d+)$`)
+	rsaOutRe    = regexp.MustCompile(`^out(\d+|[A-J])$`)
 	rsaEdgeCode = map[string]string{"counter": "K/util/BCounter.java:294-297", "one_shot": "K/timer/BOneShot.java:266-285", "latch": "K/util/BLatch.java:191-192"}
 )
 
@@ -122,6 +122,15 @@ func (r *rsaRun) edgeAndLatch(c rsaClass, row *pyjson.Object) {
 	}
 }
 
+// rsaFeedbackOf is the feedback input that goes with the output out<id>: a 4.15.6.20 station has the outputs outA to
+// outJ and one input, feedback, for all of them; a number names the output of a layout with feedback<N> (#1222).
+func rsaFeedbackOf(id string) string {
+	if id[0] >= 'A' && id[0] <= 'J' {
+		return "feedback"
+	}
+	return "feedback" + id
+}
+
 // leadLag is check d of one lead-lag: an output with a link out and no link into the feedback input of its number.
 func (r *rsaRun) leadLag(row *pyjson.Object) {
 	path := strings.TrimPrefix(cellText(row, "slotPath"), "slot:")
@@ -134,13 +143,13 @@ func (r *rsaRun) leadLag(row *pyjson.Object) {
 	var nums []string
 	for _, l := range r.links {
 		if p, _ := l.sourcePath.(string); p == path {
-			if m := rsaOutRe.FindStringSubmatch(fmt.Sprint(l.sourceSlot)); m != nil && !fed["feedback"+m[1]] {
+			if m := rsaOutRe.FindStringSubmatch(fmt.Sprint(l.sourceSlot)); m != nil && !fed[rsaFeedbackOf(m[1])] {
 				nums = append(nums, m[1])
 			}
 		}
 	}
 	if len(nums) > 0 {
 		sort.Strings(nums)
-		r.add("d", path, cellText(row, "type"), fmt.Sprintf(rsaFactLead, nums[0], nums[0], rsaBlock))
+		r.add("d", path, cellText(row, "type"), fmt.Sprintf(rsaFactLead, nums[0], rsaFeedbackOf(nums[0]), rsaBlock))
 	}
 }

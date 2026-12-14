@@ -14,13 +14,29 @@ import (
 // each row keyed by the slot names in the order they were selected, and whether the row cap cut the
 // list. A type the station answers with no rows is no rows; one it refuses is the error.
 func (t *Tools) typedRows(scope, typ string, slots ...string) ([]*pyjson.Object, bool, error) {
-	query := "select " + strings.Join(slots, ", ") + " from " + typ
-	columns, raw, cut, _, err := t.query(scope, query, bql.MaxRowsLimit, 60)
+	columns := make([]string, len(slots))
+	for i, slot := range slots {
+		columns[i] = bqlColumn(slot)
+	}
+	query := "select " + strings.Join(columns, ", ") + " from " + typ
+	header, raw, cut, _, err := t.query(scope, query, bql.MaxRowsLimit, 60)
 	if err != nil {
 		return nil, false, err
 	}
-	rows, err := bql.ByPosition(columns, raw, slots)
+	rows, err := bql.ByPosition(header, raw, slots)
 	return rows, cut, err
+}
+
+// bqlReserved are the slot names that are words of BQL and so must be quoted in a select list: a 4.15.6.20 station
+// answers `select in from kitControl:OneShot` with HTTP 400 and `select "in" ...` with its rows (#1222).
+var bqlReserved = map[string]bool{"in": true}
+
+// bqlColumn is a slot name as the select list takes it.
+func bqlColumn(slot string) string {
+	if bqlReserved[strings.ToLower(slot)] {
+		return `"` + slot + `"`
+	}
+	return slot
 }
 
 // itemGroup is the reply of a list read in full: its count, the first limit items and whether more

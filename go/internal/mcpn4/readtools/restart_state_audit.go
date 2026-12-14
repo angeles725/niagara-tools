@@ -21,8 +21,10 @@ const (
 	rsaBlock        = "block 1478 §1478.1"
 	rsaNote         = "Nothing here is a fault: these are objects whose state a restart does not keep. Links are read %d level(s) below " +
 		"the base, and a link whose source the scan did not load is not followed, so a finding can be missing (%d such link(s))."
-	rsaLiveCheck = "The type names and slot names (countUp, countDown, in, clock, minInactiveTime, setMinInactiveTimeOnStart, " +
-		"out<N>, feedback<N>) come from the Tridium class names and are not confirmed on a station."
+	rsaLiveCheck = "Read on a 4.15.6.20 station (#1222): the types exist (kitControl:Sequence is the abstract parent of SequenceBinary and " +
+		"the like, which a BQL on it returns), and countUp, countDown, clock, in, minInactiveTime and setMinInactiveTimeOnStart are " +
+		"slots; `in` is a word of BQL and is sent quoted; a lead-lag has outA to outJ and one feedback input. Not seen: a one-shot, " +
+		"counter or latch whose input was true (check a on a real object)."
 )
 
 // rsaClass is one kind of stateful object: its types (one BQL each), the edge inputs it remembers, the other
