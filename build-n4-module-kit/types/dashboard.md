@@ -509,6 +509,11 @@ static handler picks it.
   one failure and leaves a single message; a second failing call after that adds no message and no request.
   `toolbelt/lint-spa-poll-no-recovery.sh` WARNs a file that calls `fetch(` and `.json(` and tests neither
   `redirected` nor a content type nor `text/html`. `[ev: issue #1362]`
+  The scaffold's dashboard carries the pattern: `services/api.js` throws an error with `sessionEnded` set,
+  `store.js` runs `endSession()` once (clears the poll timer, publishes one message, goes to `cfg.loginUrl`), and
+  `srcTest/rc/spec/<Module>SessionSpec.js` (node, mocked fetch) pins it, with a network failure and an HTTP error
+  staying ordinary errors. `api.isSessionImportError(e)` is the `text/html` match for a lazy chunk's import error;
+  its catch calls `store.endSession()`. `[ev: issue #1362]`
 
 ### Open detail view — what refreshes while it is open `[ev: issue #1356]`
 - **A chart queried once on open goes stale in minutes:** live tiles follow each snapshot, but a history chart fetched
