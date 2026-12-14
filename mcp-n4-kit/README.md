@@ -2210,7 +2210,9 @@ reader of the two sets cannot tell which wins. `effective=true` adds, per compon
 direct tag that hides an implied one, for example a direct `hs:unit` over the unit the point's `units` facet implies. It is
 built from the two sets with no further request; the other fields of the reply are unchanged, and with `implied=false` (or a
 client that cannot call the session handler) it holds the direct tags only and `effective_note` says so. Tag groups are not in
-it. Not read on a station here: the live check of a direct tag over an implied one.
+it. Read on 4.15.6.20 (lab, 2026-12-13, a writable made under a folder and rolled back): a direct Marker `n:point` over the implied
+`n:point` reads `{value: "M", source: "direct"}` with `shadowed_implied` present and `null` (an implied Marker has no value, so the key
+being there is what says the direct tag hides one; a tag nothing hides has no key); the other implied ids stay `source: "implied"`.
 
 `n4_list_tag_dictionaries(dictionary?, max_items=200)` lists the dictionaries under
 `/Services/TagDictionaryService` (one BQL query: namespace, enabled, frozen, version, status) and
