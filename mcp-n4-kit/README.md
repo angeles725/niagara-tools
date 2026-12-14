@@ -3072,9 +3072,13 @@ Tool rules:
     which this version does not implement, and no action is invoked on them under any argument.
   - A network that is disabled or in fault is skipped with that reason; when nothing runs the reply
     has `nothing_to_run` and no token.
-  Not yet confirmed on a live station: that `submitStationDiscoveryJob` can be invoked over BOX with an
-  admin user and its rows read (B1472-G3), the `BLearnStation` and `NiagaraStation.address` slot
-  names, and the load of a Send Global on a busy MS/TP trunk.
+  Read on 4.15.6.20 (lab, 2026-12-13): the dry run over the three networks that have an action lists all six networks with
+  their traffic and a token, and the spy pages of the network components show the actions it would invoke:
+  `submitStationDiscoveryJob()` (no argument) on the NiagaraNetwork, `submitDeviceManagerJob(baja:Value)` on the BACnet network and
+  `ping()` on the Modbus TCP network. Nothing was executed (it puts traffic on the field networks). Not yet confirmed on a live
+  station: that `submitStationDiscoveryJob` can be invoked over BOX with an admin user and its rows read (B1472-G3), the
+  `BLearnStation` and `NiagaraStation.address` slot names, the settle wait after a Modbus ping, and the load of a Send Global on a
+  busy MS/TP trunk.
 - `n4_discover_points(device_ord, wait_seconds?)` runs the BACnet point discovery Workbench's
   Point Manager runs on one device (give the device or its `points` extension, a vendor
   subclass such as the Spyder's included), through the hidden `submitPointDiscoveryJob`.
