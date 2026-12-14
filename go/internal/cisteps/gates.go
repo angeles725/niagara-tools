@@ -96,7 +96,7 @@ var FullOnly = []struct{ Step, Why string }{
 	{"bats (all unit tests)*", "the whole suite takes minutes; --changed runs the bats lints and kit-links over the change"},
 	{"run-pure-test.bats*", "needs the pre-fetched JUnit jars; part of the full replay"},
 	{"sweep-retro-debt*", "an aging report, non-strict: it cannot fail"},
-	{"changelog-gate over*", ".githooks/pre-push runs it on the pushed range, which --changed does not know"},
+	{"changelog-gate over*", ".githooks/pre-push runs it on the whole branch against origin/main, which --changed does not know"},
 }
 
 // NotTreeGates lists packages the scan reads as tree readers that need no --changed gate, each with why.
