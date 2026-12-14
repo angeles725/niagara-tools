@@ -3,11 +3,10 @@ package readtools
 // What n4_station_health engine=true reads and says (data only). Two spy pages of the engine
 // manager (4.14.0.162 sources, niagara-research block 1474 §1474.2 rows 11 to 15; EngineManager
 // .java: SummaryPage :658-716, HogsPage :580-625, ResetHogsPage and ResetPeakScanTime, which are
-// never requested). UNVERIFIED on a station: the layout of the summary page is read from the
-// decompiled source (the README's question table has it as not read on a station). The hogs page
-// at sysManagers/engineManager/hogs was fetched on 4.14.0.162 (README, row 5 of the spy pages by
-// question), but its table layout here is the source's too; gap B1474-G8 closes with a lab read of
-// both pages through n4_spy_page, and the fixtures should then become captures.
+// never requested). Both pages were read on a 4.15.6.20 station (#1194): the summary page's rows and
+// titles are those of the source ("Short Timers (2100ms or less)", the "Queue" rows, the link "Async
+// ActionQueue"), the hogs page's table is Rank, Component, Type, Total Time, Total Count, Avg time with
+// ranks starting at 0 and component paths with $20 for a space. 4.14.0.162 was not read again.
 
 const (
 	engineArg     = "engine"
@@ -52,5 +51,5 @@ const (
 	engHogsCut      = "the hogs page was cut (%s): rows may be missing"
 	engUnreadCells  = "unreadable cell(s), left null: %s"
 	engHogsNoteText = "cumulative since the last reset or station start, not a rate: a component with a large total may have run for a long time rather than slowly (the engine has no per-call limit); the page lists at most 100 rows. The reset links of the pages are never followed."
-	engineNoteText  = "no source gives a threshold for scan time, interscan time or queue size, so no warning is raised from these figures. Peaks are recorded only at steady state and since the last start or reset; read a trend by calling again later. The pages need a user allowed to read spy pages (a super user); the summary page's layout is read from the 4.14 source and not yet checked on a station."
+	engineNoteText  = "no source gives a threshold for scan time, interscan time or queue size, so no warning is raised from these figures. Peaks are recorded only at steady state and since the last start or reset; read a trend by calling again later. The pages need a user allowed to read spy pages (a super user); the summary page and the hogs page were read on 4.15.6.20 and match."
 )
