@@ -12,8 +12,8 @@ load lib/scaffold-setup
   [ -f "$R" ] || { echo "missing HistoryRange.java"; false; }
   [ -f "$UX/srcTest/test/com/acme/ColdBox/ux/route/HistoryRangeTest.java" ]
   grep -q 'badRequestText' "$R"
-  command -v javac >/dev/null 2>&1 || skip "no javac on PATH"
-  [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || skip "junit-4.13.2.jar not in ~/.gradle"
+  command -v javac >/dev/null 2>&1 || { echo "no javac on PATH (the CI bats job installs Java 8)"; false; }
+  [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || { echo "junit-4.13.2.jar not in ~/.gradle (the CI bats job fetches it)"; false; }
   run "$KIT/toolbelt/run-pure-test.sh" "$UX" com.acme.ColdBox.ux.route.HistoryRangeTest
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   # named mutation: an allowed range removed -> the test fails
