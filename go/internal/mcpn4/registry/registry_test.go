@@ -58,7 +58,7 @@ func TestParseRefusesAMalformedDocument(t *testing.T) {
 		"tool not an object":    `[1]`,
 		"needs_session missing": `[{"name": "a", "description": "d", "inputSchema": {}, "annotations": {}}]`,
 		"needs_session string":  `[{"name": "a", "description": "d", "inputSchema": {}, "annotations": {}, "needs_session": "y"}]`,
-		"schema not an object":  `[{"name": "a", "description": "d", "inputSchema": [], "annotations": {}, "needs_session": true}]`,
+		"schema not an object":  `[{"name": "a", "description": "d", "inputSchema": [], "annotations": {}, "needs_session": true, "short_description": "s"}]`,
 	} {
 		if _, err := registry.Parse([]byte(strings.Replace(base, "%s", tools, 1))); err == nil {
 			t.Errorf("%s: Parse accepted it", name)

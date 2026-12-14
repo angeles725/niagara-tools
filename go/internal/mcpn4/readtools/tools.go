@@ -70,6 +70,7 @@ type Tools struct {
 func Register(s *jsonrpc.Server, t *Tools) {
 	s.Ctx = t.Ctx
 	s.Handlers["n4_connect"] = t.Connect
+	s.Handlers["n4_help"] = s.Help
 	s.Handlers["n4_describe_session"] = t.DescribeSession
 	s.Handlers["n4_navigate"] = t.Navigate
 	s.Handlers["n4_read_slots"] = t.ReadSlots

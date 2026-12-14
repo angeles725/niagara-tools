@@ -264,6 +264,28 @@ Flags:
 - `--allow-http-for-tests`: permits `http://` base URLs; for the fake station only. `n4_create_user` refuses an
   `http://` station even with it.
 
+### Short tool list and `n4_help`
+
+An agent harness sends `tools/list` with every model request, so its size is a running cost. Before this
+change the 106 tools weighed about 393 KB (about 98k tokens), 68 % of it descriptions. `tools/list` now sends
+**one short description per tool (at most 200 characters)** and **short property descriptions** (the first
+sentence, at most 90 characters) in each `inputSchema`. The names, types, enums, defaults and `required`
+lists of the schemas are unchanged, so a client validates and fills arguments exactly as before.
+
+The full text is not lost: `n4_help {tool}` returns the tool's complete description and complete input schema,
+unchanged, with `listed` (false for a write tool on a server started without `--allow-writes`),
+`needs_session` and `annotations`. An unknown name is a tool error that lists the close names
+(`unknown tool: station_health; close names: n4_station_health`). `n4_help` is a read tool, always listed; it
+needs no session and makes no station request. Call it before the first use of a tool whose arguments or
+refusals you do not know.
+
+For a contributor: `go/internal/mcpn4/registry/registry.json` keeps the full text in `description` and the
+full `inputSchema` (the source of truth) and holds an authored `short_description` per tool, which the server
+refuses to start without and which may not pass 200 characters. The listed property descriptions are derived
+from the full ones. A change to either is also a change to the golden `go/internal/mcpn4/testdata/tools/<tool>.json`
+(the bytes `tools/list` sends for a read tool); after a deliberate edit regenerate the goldens with
+`cd go && go test ./internal/mcpn4/registry -run TestListingMatchesTheToolsListGoldens -update` and review the diff.
+
 ### Upgrading to v0.5.0
 
 Before v0.5.0 the version-tier gate was manual, so a server started with `--allow-writes`
