@@ -238,7 +238,11 @@ func (s *scan) signing(build string) {
 	}
 	code := ktssrc.Code(toks)
 	if miss := signblock.Missing(code); len(miss) > 0 {
-		s.row(lint.Warn, build, "L15: applies com.tridium.niagara-signing without (uncommented) "+strings.Join(miss, ", ")+
+		sev := lint.Warn
+		if s.recordsSigner() {
+			sev = lint.Unset // a module that records its signer must not sign with the development key (#1481)
+		}
+		s.row(sev, build, "L15: applies com.tridium.niagara-signing without (uncommented) "+strings.Join(miss, ", ")+
 			" — add signingServices { signingProfileFactory { allowDefaultProfile.set(false) } } + niagaraSigning { aliases; signingProfileFile } (templates/signing-root.gradle.kts)")
 	}
 }

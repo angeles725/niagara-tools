@@ -310,6 +310,49 @@ niagaraSigning {
   [[ "$output" == *"allowDefaultProfile"* ]] && [[ "$output" == *"signingProfileFile"* ]]
 }
 
+_ls15_state() {  # <root> <expected_signer line>: the module's BUILD-STATE.md envelope
+  printf '<!-- build-state.v1 -->\nmodule: Mod\n%s\n<!-- /build-state.v1 -->\n' "$2" > "$1/Group/Mod/BUILD-STATE.md"
+}
+
+@test "LS15-signer: a root without the block is a FAIL (exit 1) once the module's BUILD-STATE.md records an expected_signer (#1481)" {
+  # Mutation: LS15-signer -- keeping L15 a WARN for a recorded signer lets a direct gradlew build ship development-key jars.
+  ROOT=$(mktemp -d)
+  _ls15_tree "$ROOT" "$_LS15_SIGN"
+  _ls15_state "$ROOT" 'expected_signer: CodeSigning'
+  run "$LS" "$ROOT/Group/Mod"
+  rm -rf "$ROOT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  lint-structure  $ROOT/Group/build.gradle.kts  L15: "*"templates/signing-root.gradle.kts"* ]]
+  [[ "$output" != *"WARN  lint-structure"*"L15"* ]]
+}
+
+@test "LS15-signer-clean: the same recorded signer with the full block has no L15 row (exit 0)" {
+  ROOT=$(mktemp -d)
+  _ls15_tree "$ROOT" "$_LS15_SIGN
+$_LS15_BLOCK"
+  _ls15_state "$ROOT" 'expected_signer: CodeSigning'
+  run "$LS" "$ROOT/Group/Mod"
+  rm -rf "$ROOT"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"L15"* ]]
+}
+
+@test "LS15-signer-unknown: expected_signer unknown, an invalid value or no BUILD-STATE.md keeps the WARN (exit 0)" {
+  ROOT=$(mktemp -d)
+  _ls15_tree "$ROOT" "$_LS15_SIGN"
+  for state in 'expected_signer: unknown' 'expected_signer: bad alias!' 'target_version: 4.13'; do
+    _ls15_state "$ROOT" "$state"
+    run "$LS" "$ROOT/Group/Mod"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  lint-structure  $ROOT/Group/build.gradle.kts  L15: "* ]]
+  done
+  rm -f "$ROOT/Group/Mod/BUILD-STATE.md"
+  run "$LS" "$ROOT/Group/Mod"
+  rm -rf "$ROOT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  lint-structure"*"L15: "* ]]
+}
+
 @test "LS15-clean: the full block (allowDefaultProfile.set(false) + niagaraSigning aliases/signingProfileFile) -> no L15" {
   ROOT=$(mktemp -d)
   _ls15_tree "$ROOT" "$_LS15_SIGN

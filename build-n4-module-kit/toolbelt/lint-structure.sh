@@ -39,7 +39,8 @@
 #             gradlePluginVersion as a string literal instead of
 #             providers.gradleProperty("niagaraPluginVersion").getOrElse(...) — -PniagaraPluginVersion
 #             (build.sh --plugin-version) is then silently ignored [ev: retro panccadia-restart-seq-comp-lockout-hours Δ2]
-#   L15 WARN  the ROOT build.gradle.kts beside that settings.gradle.kts applies com.tridium.niagara-signing
+#   L15 WARN  (FAIL when the module's BUILD-STATE.md records an expected_signer other than unknown, #1481)
+#             the ROOT build.gradle.kts beside that settings.gradle.kts applies com.tridium.niagara-signing
 #             without the signing block (uncommented allowDefaultProfile.set(false) or = false, niagaraSigning {,
 #             aliases, signingProfileFile) — a missing profile then signs with the self-signed default key (#266)
 #   L16 FAIL  the gradle.properties beside that settings.gradle.kts names (niagaraSigningProfile) a
