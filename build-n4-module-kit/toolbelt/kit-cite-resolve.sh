@@ -32,6 +32,9 @@
 #         OUTSIDE_REPO (an `[ev: …]` home or absolute path; HISTORICAL_DRIFT on a history card),
 #         STALE_LAUNCHER (a `file:line` cite into a shell launcher, a script that gets its binary from go_tool_bin: the
 #         line says nothing about the logic that moved to Go; cite the Go file; HISTORICAL_DRIFT on a history card),
+#         TOKEN_ABSENT (a `file:line` cite whose own sentence, up to the next `. ` or `; `, says it sets `NAME=…` in a
+#         backticked span, with NAME an ALL-CAPS identifier of 3+ characters, and NAME is on none of the cited lines
+#         give or take 2: the line exists but does not say what the prose claims; HISTORICAL_DRIFT on a history card),
 #         DRIFT (a guides-clean anchor no longer on its cited lines: names where it sits now, if anywhere),
 #         TOOL_ERROR. Not findings: RESOLVED; HISTORICAL_DRIFT (a missing, out-of-range or drifted
 #         target on a history card: retros/, ledger.d/, BUILD-STATE.md, BUILD-STATE.src.md, CHANGELOG.md;
