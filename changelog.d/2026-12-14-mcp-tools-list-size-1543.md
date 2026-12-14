@@ -19,6 +19,8 @@
 - Size gate: `registry/size_test.go` measures the reply for the default, with writes and for each profile, and
   fails above a per-selection budget: `core` 14,804 bytes, `health` 18,472, `alarms` 7,149, `history` 22,026,
   `security` 7,096, `schedules` 3,497, `drivers` 4,920, `tags` 7,642, `write` 47,863 (budgets 5 % above).
+- One server for several stations: design only, `mcp-n4-kit/docs/multi-station.md` (options, credentials per station,
+  recommendation: per-station credentials for `n4_connect`, no `station` argument on every tool). No code.
 - `n4_reorder_slots` now says in its listing that it moves dynamic properties, not actions or topics.
 - Tests: `registry/{listing,golden,profiles,size}_test.go`, `jsonrpc/{help,profiles}_test.go`, `cli/tools_test.go`,
   `blackbox/help_test.go`; the `--help` replies of `cli/testdata/argv.golden.jsonl` name the new flag.
