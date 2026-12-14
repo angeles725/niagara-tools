@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # post-rewrite — regenerate the kit's generated state (BUILD-STATE.md, retros/INDEX.md, toolbelt/INDEX.md) after a
 # rebase or amend. The logic lives in .githooks/post-merge; like it, this never blocks git
-# (exit 0 always). [ev: retro ledger-generated-not-committed]
+# (exit 0 always). It fires once, at the end of a rebase, after the commit-by-commit hooks stayed quiet, so it tells
+# post-merge to run even though the rebase state may still be on disk (KIT_HOOKS_FINAL=1, #1541).
+# [ev: retro ledger-generated-not-committed]
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 0
 [ -f "$here/post-merge" ] || exit 0
-SKILL_DRIFT_WARN=0 INSTALL_HOOKS_ENSURE=0 bash "$here/post-merge" </dev/null
+KIT_HOOKS_FINAL=1 SKILL_DRIFT_WARN=0 INSTALL_HOOKS_ENSURE=0 bash "$here/post-merge" </dev/null
 exit 0
