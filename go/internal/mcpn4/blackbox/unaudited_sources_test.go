@@ -34,7 +34,7 @@ func unsRoutes(sv *boxstation.Servlets, rows map[string]string) {
 // unsFull has one item of each queried group and one that must not be listed beside it.
 func unsFull() map[string]string {
 	return map[string]string{
-		unsUserSync: "Slot Path,Sync In\nslot:/Drivers/Net/Remote/Users,true\nslot:/Drivers/Net/Other/Users,false\n",
+		unsUserSync: "Slot Path,Sync In Enabled\nslot:/Drivers/Net/Remote/Users,true\nslot:/Drivers/Net/Other/Users,false\n",
 		unsImport:   "Slot Path\nslot:/Drivers/Net/Remote/Schedules\n",
 		unsSched:    "Slot Path,Cleanup\nslot:/Folder/Sched,true\nslot:/Folder/Bare,true\nslot:/Folder/Keep,false\n",
 		unsProgram:  "Slot Path\nslot:/Folder/Prog\n",

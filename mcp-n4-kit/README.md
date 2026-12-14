@@ -2283,7 +2283,7 @@ or an action, a schedule output and the removal of expired special events, a Pro
 for these does not mean "no change".
 
 Reply: `groups`, each `{status, count, items, more}` (the first `limit` items with the ORD of each and one `fact`; `count` is the
-full count). `user_sync_in` (user extensions with `syncIn` true), `schedule_imports` (`driver:ScheduleImportExt`),
+full count). `user_sync_in` (user extensions with `syncInEnabled` true), `schedule_imports` (`driver:ScheduleImportExt`),
 `schedules_cleanup` (`schedule:ControlSchedule` with `cleanupExpiredEvents` true and a special event, one load each up to 200),
 `links_into_actions` (one link scan of `base`, `link_depth` 3 levels; the target slot is an action when its type declares it so
 in the type registry, a link whose slot no type declares is counted in `unjudged` and never listed), `programs` (`program:Program`),
@@ -2292,9 +2292,13 @@ client; `partial` with `not_checked_types` when one type is refused). `null_cont
 MQTT subscriber points) is `not_checked` with "type not confirmed" until their type names are confirmed on a station. A type that
 answers no rows is count 0; a read the station refuses is `not_checked` with its reason and `count` null, never 0. The `note`
 says the list is places where the station changes without a record, not faults: it makes no statement about any norm, and it
-does not make those changes audited. Live check not done yet on 4.14.0.162: every BQL type name and slot name above (taken from
-the class names of the Tridium source, not from a station), the layout of a schedule's `schedule/specialEvents`, and whether a
-type the station does not have answers no rows or an error (this tool reports an error as `not_checked`, never as 0).
+does not make those changes audited. Live check on 4.15.6.20 (lab, 2026-12-13, objects made under a folder and
+rolled back): every BQL type name exists; a type the station does not have answers HTTP 404, which this tool reports as `not_checked`,
+never as 0. The user extension's slot is `syncInEnabled` (also `syncOutEnabled`); there is no `syncIn`, which a select answers NULL on
+every row, so the group could never list anything before. `cleanupExpiredEvents` is a slot of the schedules (default true), the events of
+a schedule are the children of `schedule/specialEvents`, and the links into actions of the station (`escalateAlarms`,
+`updateProperties`, `handleUserEvent`) are told by the type registry. Not seen: a `ScheduleImportExt`, a Program that ran, a BACnet writable
+export; 4.14.0.162 was not read.
 
 
 Explain a change: `n4_explain_change(point, at, window="1h")` (#1221) names the likely mechanism behind a value change of one point
