@@ -72,6 +72,10 @@ type Server struct {
 	// lastConnect is the arguments of the last n4_connect that succeeded: a lost BOX session is
 	// reopened with them (session_loss.go).
 	lastConnect *pyjson.Object
+	// writes is --allow-writes; profiles is --tools (none: every tool). Both decide which of the
+	// registry's tools are listed and served (profiles.go).
+	writes   bool
+	profiles []string
 }
 
 // New returns the read-only server over reg: the read tools are listed and callable, and a
@@ -85,19 +89,15 @@ func New(reg *registry.Registry) *Server {
 	for _, t := range reg.Write {
 		s.writeNames[t.Name] = true
 	}
+	s.rebuild()
 	return s
 }
 
 // EnableWrites lists and serves the write tools after the read tools (--allow-writes), as
 // tools_read.TOOLS + tools_write.TOOLS; a write tool without a handler is not ported yet.
 func (s *Server) EnableWrites() {
-	if len(s.tools) > len(s.reg.Read) {
-		return
-	}
-	s.tools = append(append([]registry.Tool{}, s.reg.Read...), s.reg.Write...)
-	for i := range s.tools {
-		s.byName[s.tools[i].Name] = &s.tools[i]
-	}
+	s.writes = true
+	s.rebuild()
 }
 
 func encode(v any) []byte {

@@ -100,6 +100,7 @@ func newServer(interrupt context.Context, cfg Config) (*jsonrpc.Server, error) {
 			ReplyBudget: plan.DefaultReplyBudget, Background: srv.Background})
 	}
 	readtools.Register(srv, tools)
+	srv.SetProfiles(cfg.Tools)
 	return srv, nil
 }
 

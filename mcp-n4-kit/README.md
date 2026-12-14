@@ -263,6 +263,9 @@ Flags:
   too, because the password would travel to whoever answers.
 - `--allow-http-for-tests`: permits `http://` base URLs; for the fake station only. `n4_create_user` refuses an
   `http://` station even with it.
+- `--tools PROFILE[,PROFILE...]` (repeatable): list and serve only the tools of those profiles, plus `n4_connect` and
+  `n4_help`, which are always listed (see "Tool profiles" below). The default is `all`. An unknown profile is a start
+  error (exit 2) that names the known ones.
 
 ### Short tool list and `n4_help`
 
@@ -285,6 +288,34 @@ refuses to start without and which may not pass 200 characters. The listed prope
 from the full ones. A change to either is also a change to the golden `go/internal/mcpn4/testdata/tools/<tool>.json`
 (the bytes `tools/list` sends for a read tool); after a deliberate edit regenerate the goldens with
 `cd go && go test ./internal/mcpn4/registry -run TestListingMatchesTheToolsListGoldens -update` and review the diff.
+
+### Tool profiles: `--tools`
+
+`--tools core,alarms` lists (and serves) only the tools of those profiles. `n4_connect` and `n4_help` are listed
+whatever the selection. The default, `all` (also what `--tools all` means, alone or among others), is every tool,
+as before. A tool outside the selection is not served: calling it is refused with the profile it belongs to and
+the `--tools` the server was started with. Each tool belongs to exactly one profile
+(`profile` in `registry.json`).
+
+| Profile | Tools | What it holds |
+|---|---|---|
+| `core` | 21 | connect, help, describe_session; navigate, read_slots, list_links, find_dangling_outputs; bql_query, inventory, inventory_snapshot and diff; read_file, spy_page, Px views and audit, list_templates; poll, subscribe_point; list_batches, session_retro_draft |
+| `health` | 19 | station_health, station_runtime, license_info, commissioning_report, log_summary, job_leftovers, heap_sample, clock_check; restart and recovery facts (restart_forensics, restart_readiness, restart_state_audit, dr_load_report, power_loss_readiness, restore_facts, backup_preview); behavior and health snapshots and diffs |
+| `alarms` | 5 | read_alarms, list_alarm_classes, event_report, alarm_health, alarm_text_check |
+| `history` | 8 | read_history, export_history, histories_audit, history_import_audit, totalizer_audit, explain_change, refrigeration_faults, hvac_faults |
+| `security` | 7 | read_audit, export_audit, audit_trail_health, no_audit_slots, unaudited_sources, users_audit, security_policy |
+| `schedules` | 4 | list_schedule_kinds, read_schedule, schedule_audit, override_audit |
+| `drivers` | 4 | global_discover, mstp_report, poll_diagnostics, point_tuning_state |
+| `tags` | 8 | read_tags, neql_query, semantic_export, list_tag_dictionaries, tag_coverage, tag_service_audit, relation_explain, neql_cost_probe |
+| `write` | 31 | every write tool |
+
+The `write` profile selects the write tools; they are listed and served only when the server also has
+`--allow-writes` (and, as always, a write scope). `--allow-writes --tools core` lists no write tool, and
+`--tools write` without `--allow-writes` lists none either. `n4_help` with no argument returns the same table
+(`profiles`: name, description, `enabled`, `count`, `tools`) and `selected`, so an agent can find the profile of a
+tool it needs and the operator can add it to `--tools`.
+
+Example, one launcher per use of a station: `mcp-n4 --station LAB=https://10.0.0.5 --tools core,health,alarms`.
 
 ### Upgrading to v0.5.0
 
