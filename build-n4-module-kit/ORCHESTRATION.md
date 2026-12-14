@@ -142,7 +142,9 @@ artifact in the feature doc — or an explicit waiver `Design shard: waived (<re
   `[ev: retro kit-gzip-bundle-writer-briefs Δ3]`
 - **Registry-backed tools: the brief carries two facts a writer otherwise learns from a failure.** A writer that
   changes a read tool's description also owns its golden file `go/internal/mcpn4/testdata/tools/<tool>.json` (the
-  `toolsgolden` tests join one file per read tool into the `tools/list` replies). Every non-test Go file stays at
+  `toolsgolden` tests join one file per read tool into the `tools/list` replies). A new tool also needs a
+  `short_description` (200 characters at most) and a `profile` in `registry.json`, or the server refuses to start
+  `[ev: issue #1543]`. Every non-test Go file stays at
   200 lines or fewer (`go/internal/filesize`, enforced by CI only, so a local run does not show it). Both go in the
   brief: a file one line over failed CI, and three writers stopped to ask where the golden file lives.
   `[ev: issue #915]` (retro R9 ΔB7)
