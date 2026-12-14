@@ -524,7 +524,9 @@ static handler picks it.
   the timer; coming back runs one query at once, then the timer resumes. `[ev: issue #1356]`
 - **Offer a range choice, 1 h / 6 h / 24 h, and validate it on the server:** the servlet holds the allow-list of
   ranges and answers any other value with a plain 400 message; the SPA never builds a start or end time that the
-  server then trusts. `[ev: issue #1356]`
+  server then trusts. The scaffold's `ux/route/HistoryRange.java` is that allow-list (an exact match on `1h`, `6h`,
+  `24h`, no trimming; `millis(key)` is the length or `REJECTED`, `badRequestText()` the 400 text) and
+  `HistoryRangeTest` pins it; a route that reads a history copies its use. `[ev: issue #1356]`
 - **Alarm `msgText` is formatted before it reaches the browser:** run it through `BFormat` against the
   `BAlarmRecord`, as the alarm console does, so a list never shows a raw `%alarmData.sourceName%` pattern. Send the
   raw text only if formatting fails (a bad pattern must not drop the alarm). `[ev: issue #1356]`
