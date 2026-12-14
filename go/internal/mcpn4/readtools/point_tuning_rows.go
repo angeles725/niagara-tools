@@ -9,21 +9,24 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/spy"
 )
 
-// ptsRows are the name/value rows of the ProxyExt table of page; found is false when the page has none.
+// ptsRows are the name/value rows of the ProxyExt table of page, and of the table a BACnet proxy extension prints
+// after the Properties table ("BacnetProxyExt": lastWriteLevel, lastReadError, subState, prioritizedPV; read on a
+// 4.15.6.20 station, #1281); found is false when the page has no ProxyExt table.
 func ptsRows(page *spy.Page) (map[string]string, bool) {
+	rows, found := map[string]string{}, false
 	for _, tb := range page.Tables {
-		if !strings.EqualFold(strings.TrimSpace(tb.Title), ptsTable) {
+		title := strings.TrimSpace(tb.Title)
+		if !strings.EqualFold(title, ptsTable) && !strings.EqualFold(title, ptsBacnetTable) {
 			continue
 		}
-		rows := map[string]string{}
+		found = found || strings.EqualFold(title, ptsTable)
 		for _, r := range tb.Rows {
 			if len(r) >= 2 {
 				rows[strings.TrimSpace(r[0])] = strings.TrimSpace(strings.Join(r[1:], " "))
 			}
 		}
-		return rows, true
 	}
-	return nil, false
+	return rows, found
 }
 
 var ageRe = regexp.MustCompile(`^(-?\d+(?:\.\d+)?)\s*(ms|sec|s)$`)
