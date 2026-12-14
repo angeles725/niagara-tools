@@ -93,3 +93,11 @@ JAVA
   [ "$status" -eq 3 ]
   [[ "$output" == "ERROR  api-inventory  $BATS_TEST_TMPDIR/empty  no *.java under a part's src/"* ]]
 }
+
+@test "AI-state: --state-line ends the report with the api_inventory field of the BUILD-STATE envelope; without it there is no such row (#1266)" {
+  run "$AI" --version 4.14 "$M"
+  [ "$status" -eq 0 ]; [[ "$output" != *"api-state"* ]]
+  run "$AI" --version 4.14 --state-line "$M"
+  [ "$status" -eq 0 ]
+  [ "$(tail -n 1 <<<"$output")" = "INFO  api-state  api_inventory: imports=2 packages=2 tridium=1 (not in README: 1) deprecated=1 reflection=1" ]
+}

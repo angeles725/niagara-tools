@@ -92,7 +92,11 @@ func report(root string, r rule, scans []fileScan, dep depRows) []lint.Finding {
 		sum += " deprecated=" + strconv.Itoa(len(dep.target))
 	}
 	sum += " reflection=" + strconv.Itoa(len(reflected))
-	return append(out, lint.Finding{Check: ID, Severity: lint.Summary, Msg: sum})
+	out = append(out, lint.Finding{Check: ID, Severity: lint.Summary, Msg: sum})
+	if r.stateLine {
+		out = append(out, lint.Finding{Check: "api-state", Severity: lint.Info, Msg: "api_inventory: " + sum})
+	}
+	return out
 }
 
 func plural(n int) string {

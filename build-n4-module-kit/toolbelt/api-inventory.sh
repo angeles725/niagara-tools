@@ -15,14 +15,15 @@
 #                             .getMethod( .getField( .getConstructor( with an argument
 #   INFO      api-no-page-in-next  with --next: the imported classes with no bajadoc page in that version are NOT checked (the kit holds no class list per version)
 #   SUMMARY   api-inventory   imports=N packages=N tridium=N (not in README: N) deprecated=N [next=N] reflection=N   the line report-module relays (ADVISORY) with --target-version
-# Every row is INFO, ADVISORY or SUMMARY: it reads, it fixes nothing, and the verdict of a run never depends on it. Not done: the summary in the module's BUILD-STATE
-# (build-state fields are written by gen-build-state), the imported classes with no page in the next version.
+#   INFO      api-state       with --state-line: `api_inventory: <the summary>`, the optional DECLARED field of the module's BUILD-STATE envelope (BUILD-STATE.src.md
+#                             § How to read); the run prints it, the author pastes it: nothing writes a module's BUILD-STATE.md. [ev: issue #1266]
+# Every row is INFO, ADVISORY or SUMMARY: it reads, it fixes nothing, and the verdict of a run never depends on it. Not done: the imported classes with no page in the next version.
 #
 # Implementation: rule package go/internal/lint/rules/apiinventory on the shared engine go/internal/lint (go/README.md); the deprecated rows are lint-deprecated-api's own.
 # This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when it is missing or older than a Go source, then this script execs
 # `n4lint api-inventory --data <kit>/data/deprecated-api <args>`. Needs `go` on PATH to build (exit 3 otherwise). Read-only, no network.
 #
-# Usage:  api-inventory.sh [--version <v>] [--next <w>] [--data <dir>] <module-root>
+# Usage:  api-inventory.sh [--version <v>] [--next <w>] [--data <dir>] [--state-line] <module-root>
 #         <v> a registered version (4.14.0.162) or its major.minor (4.14), the module's `niagara_target`; --next needs --version.
 # Exit:   0 printed · 3 usage or environment: no root, an unknown option, --next without --version, a version with no deprecated list, an unreadable source file, and a root
 #         with no *.java under a part's src/ (`ERROR  api-inventory  <root>  no *.java under a part's src/ (wrong path: pass the module root)`: a wrong path is no empty inventory)

@@ -241,13 +241,15 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   gives no row. The lists are kit data, `data/deprecated-api/<version>.tsv`, rebuilt by
   `toolbelt/gen-deprecated-api.sh --all <niagara-help>`. [CERT-doc] `niagara-help/bajadoc/deprecated-list.html`
   (4.14.0.162; `versions/<v>/bajadoc/` for the others). `[ev: issue #1255]`
-- `toolbelt/api-inventory.sh [--version <target>] [--next <version>] <module-root>` is the first run of an upgrade
-  review: the imports ranked by package, every `com.tridium` import or qualified use with whether the module README
-  records it, the uses of an API the target (and, with `--next`, the next version) deprecates, every reflection use
-  (`Class.forName(`, `loadClass(`, `getDeclaredMethod(`, `setAccessible(`), and one SUMMARY line that `report-module.sh`
-  relays as an ADVISORY row when it has a `--target-version`. It reads and fixes nothing and exits 0; a root with no
-  `*.java` is exit 3. Not yet: the imported classes with no bajadoc page in the next version (the kit holds no class
-  list per version) and the summary in the module's BUILD-STATE. `[ev: issue #1266]`
+- `toolbelt/api-inventory.sh [--version <target>] [--next <version>] [--state-line] <module-root>` is the first run of
+  an upgrade review: the imports ranked by package, every `com.tridium` import or qualified use with whether the
+  module README records it, the uses of an API the target (and, with `--next`, the next version) deprecates, every
+  reflection use (`Class.forName(`, `loadClass(`, `getDeclaredMethod(`, `setAccessible(`), and one SUMMARY line that
+  `report-module.sh` relays as an ADVISORY row when it has a `--target-version`. It reads and fixes nothing and exits
+  0; a root with no `*.java` is exit 3. `--state-line` adds one last row, `INFO  api-state  api_inventory: <the
+  summary>`: the optional `api_inventory` field of the module's `BUILD-STATE.md` envelope, printed for you to paste
+  (nothing writes that file). Not yet: the imported classes with no bajadoc page in the next version (the kit holds no
+  class list per version). `[ev: issue #1266]`
 
 ---
 
