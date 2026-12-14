@@ -172,3 +172,19 @@ func TestExportAuditReadsTheStationOnlyWithFixedQueries(t *testing.T) {
 		t.Errorf("ORDs sent\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+func TestExportAuditPrefixesAFormulaCellAndTheHashIsOfTheFileAsWritten(t *testing.T) {
+	s, _ := expServer(t)
+	s.Station.OrdRoutes = []readtoolstest.OrdRoute{
+		{Needle: "SecurityHistory", Body: secRecords},
+		{Needle: "AuditHistory", Body: "Encode To String,Operación,Destino,Nombre de ranura,Valor anterior,Valor,Usuario\n" +
+			"2026-11-16T10:05:00.000-06:00,Changed,/Plant/Comp1,setpoint,-3.5,=1+1,@admin\n"}}
+	out := callOK(t, s, "n4_export_audit")
+	f, _, data := fileOf(t, out, "/FakeStation/AuditHistory")
+	want := "timestamp,operation,target,slot,old_value,value,user\r\n" +
+		"2026-11-16T10:05:00.000-06:00,Changed,/Plant/Comp1,setpoint,-3.5,'=1+1,'@admin\r\n"
+	sum := sha256.Sum256(data)
+	if string(data) != want || field(f, "sha256") != hex.EncodeToString(sum[:]) || field(f, "bytes") != len(data) {
+		t.Errorf("file %q, want %q\nentry %s", data, want, pyjson.Repr(f))
+	}
+}
