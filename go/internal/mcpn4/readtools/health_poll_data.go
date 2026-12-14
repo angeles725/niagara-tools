@@ -9,23 +9,26 @@ package readtools
 //     "<n>% (<polling time>/<uptime>)" and a cycle time as "average = <n>ms".
 //   - BBacnetPoll (bacnet-rt com/tridium/bacnet/stack/BBacnetPoll.java:170-187) has the same
 //     slots, but is not a BPollScheduler: a driver:PollScheduler select does not return it.
-// The column names are those of the research block; no station was read for them (see the README
-// live-check note).
+// Read on a 4.15.6.20 station (#1188): the column names are the slot names, a scheduler that has not
+// polled answers busyTime " -" and every cycle time "average = 1009ms" whatever its rate, because an empty
+// bucket counts one cycle per second (updateStats :1040-1071, toCycle). The count of a bucket is the text
+// "current=<n> average=<m>" (toCount): a cycle time means something only when current is above 0.
 
 // pollSources are the two types the poll selects read from, each with the columns below.
 var pollSources = []string{"driver:PollScheduler", "bacnet:BacnetPoll"}
 
 // pollSelect is the select of one poll source.
 const pollSelect = "select slotPath, busyTime, averagePoll, totalPolls, fastCycleTime, normalCycleTime, " +
-	"slowCycleTime, fastRate, normalRate, slowRate, statisticsStart from "
+	"slowCycleTime, fastRate, normalRate, slowRate, statisticsStart, fastCount, normalCount, slowCount from "
 
 // pollColumns are the columns of a poll select by position.
 var pollColumns = []string{"Slot Path", "Busy", "Average", "Total", "FastCycle", "NormalCycle", "SlowCycle",
-	"FastRate", "NormalRate", "SlowRate", "Start"}
+	"FastRate", "NormalRate", "SlowRate", "Start", "FastCount", "NormalCount", "SlowCount"}
 
-// pollGroups are the three rate groups, with their cycle and rate column.
-var pollGroups = []struct{ name, cycle, rate string }{
-	{"fast", "FastCycle", "FastRate"}, {"normal", "NormalCycle", "NormalRate"}, {"slow", "SlowCycle", "SlowRate"}}
+// pollGroups are the three rate groups, with their cycle, rate and count column.
+var pollGroups = []struct{ name, cycle, rate, count string }{
+	{"fast", "FastCycle", "FastRate", "FastCount"}, {"normal", "NormalCycle", "NormalRate", "NormalCount"},
+	{"slow", "SlowCycle", "SlowRate", "SlowCount"}}
 
 // pollBusyLimit is the busy percent from which poll warns: the Drivers guide's 75 %.
 const pollBusyLimit = 75
