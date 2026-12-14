@@ -36,16 +36,29 @@
 #       or one that cannot be read) or no Go toolchain · else the exit status of the git command or of the
 #       .githooks/post-merge that failed
 #
+# WHICH CLONE (#1538): every mode acts on the clone this script lives in, whatever the working directory. Run from
+# another repository (a SessionStart hook does: `bash <kit>/scripts/install-hooks.sh --check`) it never reads or writes
+# that repository's config; it is exit 2 when the script's own directory is not inside a git clone. The clone is found
+# from the path the script was started by (a `scripts` directory that is itself a symlink counts as part of the clone
+# that holds it), not from the Go module it builds with.
+#
 # Implementation: the Go module at <repo>/go (go/internal/hookinstall). This wrapper is the stable entry point:
 # go/go-tool.sh `go_tool_bin` builds go/bin/install-hooks when the binary is missing or older than a Go source,
-# then this script execs it in the caller's working directory (the repository being configured).
+# then this script execs it from the root of the clone it lives in (the repository being configured).
 # Needs `go` on PATH to build; no Go toolchain or a failed build is exit 3.
 set -u
 
+# The clone to configure: the parent of the directory this script was started from. ${var%/*} (not `cd ..`) keeps a
+# symlinked scripts/ inside the clone that tracks it; a script that is itself a symlink is followed to its target.
+src="${BASH_SOURCE[0]}"; [ ! -L "$src" ] || src="$(readlink -f "$src")"
+sdir="$(cd "$(dirname "$src")" && pwd)"
+clone="$(git -C "${sdir%/*}" rev-parse --show-toplevel 2>/dev/null)" \
+  || { printf 'install-hooks: %s is not inside a git clone\n' "$sdir" >&2; exit 2; }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 GO_DIR="$(cd "$here/.." && pwd)/go"
 [ -f "$GO_DIR/go-tool.sh" ] || { printf 'install-hooks: no Go module at %s (go-tool.sh missing)\n' "$GO_DIR" >&2; exit 3; }
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime via GO_DIR
 . "$GO_DIR/go-tool.sh"
 BIN="$(go_tool_bin "$GO_DIR" install-hooks)" || exit 3
+cd "$clone" || exit 2
 exec "$BIN" "$@"

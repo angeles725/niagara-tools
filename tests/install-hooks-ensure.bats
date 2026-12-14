@@ -54,7 +54,7 @@ pull_change() {
 }
 
 @test "IE2: a pull in a current clone prints nothing about hooks and changes nothing" {
-  ( cd "$C" && bash "$REPO/scripts/install-hooks.sh" >/dev/null )
+  ( cd "$C" && bash "$C/scripts/install-hooks.sh" >/dev/null )
   [ "$(cfg $DRIVER)" = "scripts/registry-merge.sh %O %A %B %P" ]
   run pull_change
   [ "$status" -eq 0 ]
@@ -106,15 +106,15 @@ pull_change() {
 
 @test "IE8: --check exit codes through the wrapper: 1 with the fix line for a missing driver, 0 once ensured, 2 on a bad mix" {
   cd "$C"
-  run bash "$REPO/scripts/install-hooks.sh" --check
+  run bash "$C/scripts/install-hooks.sh" --check
   [ "$status" -eq 1 ]
   [[ "$output" == *"$DRIVER is unset"*"fix: scripts/install-hooks.sh --ensure"* ]]
   [ -z "$(cfg $DRIVER)" ]
-  run bash "$REPO/scripts/install-hooks.sh" --ensure
+  run bash "$C/scripts/install-hooks.sh" --ensure
   [ "$status" -eq 0 ]
-  run bash "$REPO/scripts/install-hooks.sh" --check
+  run bash "$C/scripts/install-hooks.sh" --check
   [ "$status" -eq 0 ]
   [ -z "$output" ]
-  run bash "$REPO/scripts/install-hooks.sh" --check --force
+  run bash "$C/scripts/install-hooks.sh" --check --force
   [ "$status" -eq 2 ]
 }

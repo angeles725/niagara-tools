@@ -59,6 +59,9 @@ scripts/install-hooks.sh --ensure    # write only what is missing; a clone that 
 scripts/install-hooks.sh --uninstall # opt out
 ```
 
+Every mode acts on the clone the script lives in, whatever the working directory: run from another repository
+(`bash <kit>/scripts/install-hooks.sh --check` in a session hook) it never reads or writes that repository's config.
+
 Once hooks are active, a pull keeps the clone current: `.githooks/post-merge` runs `--ensure` (a driver the kit
 added later appears without a rerun; silent when nothing is missing, one `WARN` line on failure, never blocks) and
 reinstalls an installed skill whose copy is an unmodified earlier version (a copy with a local edit only warns, with
