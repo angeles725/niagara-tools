@@ -80,8 +80,21 @@ func (t *Tools) countHistory(id, params string, timeout int) (any, string, int) 
 	return t.countHistoryWhere(id, params, "", timeout)
 }
 
-// countHistoryWhere is the number of records of the range that match where ("" for all).
+// countHistoryWhere is the number of records of the range that match where ("" for all). A count
+// the station answers with a header and no row is 0 only when no where is asked: a where that names
+// no field answers the same (retro R8 ΔN2), so it stays unknown.
 func (t *Tools) countHistoryWhere(id, params, where string, timeout int) (any, string, int) {
+	return t.countHistoryRows(id, params, where, where == "", timeout)
+}
+
+// countFixedWhere is countHistoryWhere for a where made of fields the caller knows the history has
+// (the fixed security operations, #1536): the station answers a count that matches no record with
+// a header and no row, which is 0.
+func (t *Tools) countFixedWhere(id, params, where string, timeout int) (any, string, int) {
+	return t.countHistoryRows(id, params, where, true, timeout)
+}
+
+func (t *Tools) countHistoryRows(id, params, where string, emptyIsZero bool, timeout int) (any, string, int) {
 	ord, err := bql.ComposeFilteredHistoryOrd(id, params, bql.HistoryCountQuery, where, "")
 	if err != nil {
 		return nil, err.Error(), 0
@@ -89,6 +102,9 @@ func (t *Tools) countHistoryWhere(id, params, where string, timeout int) (any, s
 	_, rows, _, elapsed, err := t.fetchHistory(ord, 1, timeout)
 	if err != nil {
 		return nil, fmt.Sprintf(msgCountFailed, err.Error()), elapsed
+	}
+	if len(rows) == 0 && emptyIsZero {
+		return 0, "", elapsed
 	}
 	if len(rows) == 1 && len(rows[0].Keys()) == 1 {
 		v, _ := rows[0].Get(rows[0].Keys()[0])

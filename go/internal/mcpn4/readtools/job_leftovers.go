@@ -64,7 +64,10 @@ func (t *Tools) JobLeftovers(args *pyjson.Object) (*pyjson.Object, error) {
 			rows = append(rows, readJob(nodes, name))
 		}
 	}
-	now, clockErr := t.jobsStationTime()
+	now, clockErr, err := t.jobsStationTime()
+	if err != nil {
+		return nil, err
+	}
 	out := obj("jobs", jobsSummary(rows, now), "children_limit", limit)
 	warnings, notes := jobWarnings(rows, limit), []string{jobsLoadNote}
 	if clockErr != "" {
@@ -100,17 +103,17 @@ func readJob(nodes *pyjson.Object, name string) jobRow {
 	return job
 }
 
-// jobsStationTime is the station's time from the SystemService, or why it is unknown.
-func (t *Tools) jobsStationTime() (time.Time, string) {
+// jobsStationTime is the station's time from the SystemService, or why it is unknown (or failsCall's error).
+func (t *Tools) jobsStationTime() (time.Time, string, error) {
 	nodes, _, err := t.timedLoad(systemServiceOrd, 1)
 	if err != nil {
-		return time.Time{}, err.Error()
+		return time.Time{}, err.Error(), callFailure(err)
 	}
 	at, perr := time.Parse(time.RFC3339Nano, nodeText(nodes, systemTimeSlot))
 	if perr != nil {
-		return time.Time{}, "the SystemService gave no whole systemTime"
+		return time.Time{}, "the SystemService gave no whole systemTime", nil
 	}
-	return at, ""
+	return at, "", nil
 }
 
 // jobsSummary is the jobs item: counts by type, the finished ones and how many are older than the

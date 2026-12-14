@@ -36,7 +36,7 @@ func TestOpenSendsPythonFramesAndHeaders(t *testing.T) {
 		}
 		if r.Method != "POST" || r.Path != "/box/" || r.Header.Get("Authorization") != auth ||
 			r.Header.Get("Content-Type") != "application/json" ||
-			r.Header.Get("Accept-Encoding") != "identity" || r.Header.Get("Connection") != "close" {
+			r.Header.Get("Accept-Encoding") != "identity" || r.Header.Get("Connection") == "close" {
 			t.Errorf("request %d: %s %s %v", i, r.Method, r.Path, r.Header)
 		}
 	}

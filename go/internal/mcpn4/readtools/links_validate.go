@@ -132,7 +132,7 @@ func (t *Tools) askChecks(args []any, asked []int, verdicts []linkVerdict) error
 	}
 	replies, err := c.SSCMany("checkLinks", args)
 	if err != nil {
-		if isAuth(err) {
+		if failsCall(err) {
 			return err
 		}
 		for _, i := range asked {

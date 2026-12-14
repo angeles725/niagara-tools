@@ -18,11 +18,26 @@ import (
 // section answers or carries its own error; only an authentication failure fails the call, so
 // the server latches on it like on any other read.
 
-// sectionError is err as a section's {error}, or err itself when it must fail the whole call
-// (an AuthError). The text is what a failed tool would show, scrubbed of the secret.
-func (t *Tools) sectionError(err error) (*pyjson.Object, error) {
+// failsCall reports whether err must fail the whole call instead of being folded into a section or a note:
+// the station refusing the session's credentials (the session latches on it) and a lost station session
+// (the server reconnects once and runs the call again, which a folded text would hide, #1536).
+func failsCall(err error) bool {
 	var be *box.Error
-	if errors.As(err, &be) && be.IsAuth() {
+	return errors.As(err, &be) && be.IsAuth() || jsonrpc.SessionLost(err)
+}
+
+// callFailure is err when failsCall, else nil: for a read that keeps any other failure as a note.
+func callFailure(err error) error {
+	if failsCall(err) {
+		return err
+	}
+	return nil
+}
+
+// sectionError is err as a section's {error}, or err itself when failsCall says it must fail the whole
+// call. The text is what a failed tool would show, scrubbed of the secret.
+func (t *Tools) sectionError(err error) (*pyjson.Object, error) {
+	if failsCall(err) {
 		return nil, err
 	}
 	return obj("error", t.Ctx.Scrub(jsonrpc.ErrorText(err))), nil

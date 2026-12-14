@@ -73,7 +73,10 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 	if len(names) > maxUsers {
 		notes = append(notes, fmt.Sprintf(noteTruncated, maxUsers, len(names)))
 	}
-	roles, note := t.usersRoles()
+	roles, note, err := t.usersRoles()
+	if err != nil {
+		return nil, 0, err
+	}
 	if note != "" {
 		notes = append(notes, note)
 	}
@@ -133,10 +136,13 @@ func (t *Tools) usersAuditRead(args *pyjson.Object) (*pyjson.Object, int, error)
 }
 
 // usersRoles loads the RoleService one level of roles and their slots; a failed load is a note.
-func (t *Tools) usersRoles() (roleView, string) {
+func (t *Tools) usersRoles() (roleView, string, error) {
 	nodes, err := t.Ctx.Session.Client.(Client).LoadTree(roleServiceOrd, 2, box.LoadOptions{})
 	if err != nil {
-		return roleView{}, fmt.Sprintf(noteNoRoles, roleServiceOrd, err.Error())
+		if failsCall(err) {
+			return roleView{}, "", err
+		}
+		return roleView{}, fmt.Sprintf(noteNoRoles, roleServiceOrd, err.Error()), nil
 	}
 	view := roleView{read: true, admin: map[string]bool{}, maps: map[string]roleMap{}}
 	for _, name := range box.Children(nodes, "").Keys() {
@@ -149,5 +155,5 @@ func (t *Tools) usersRoles() (roleView, string) {
 			box.ChildValue(kids, "permissions", "") == "super"
 		view.maps[name] = readRoleMap(kids)
 	}
-	return view, ""
+	return view, "", nil
 }

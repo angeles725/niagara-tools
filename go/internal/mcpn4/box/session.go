@@ -80,6 +80,7 @@ func (c *Client) Open() (any, error) {
 // deadline of the client timeout (--http-timeout, 20 s by default): a dead or dripping station
 // cannot hang the shutdown.
 func (c *Client) Close() {
+	defer c.closeConnections()
 	if !pyjson.Truthy(c.sid) {
 		return
 	}

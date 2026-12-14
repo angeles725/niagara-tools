@@ -56,7 +56,7 @@ func (t *Tools) securityCounts(out *pyjson.Object, id, params, user string, skip
 	if err != nil {
 		return 0, err
 	}
-	timeouts, note, countMs := t.countHistoryWhere(id, params, joinWhere(bql.SecurityTimeoutWhere, userCond), timeout)
+	timeouts, note, countMs := t.countFixedWhere(id, params, joinWhere(bql.SecurityTimeoutWhere, userCond), timeout)
 	out.Set("timeouts", timeouts)
 	if note != "" {
 		out.Set("timeouts_note", note)
@@ -79,7 +79,7 @@ func (t *Tools) securityFailures(out *pyjson.Object, id, params, where string, t
 		}
 	}
 	if err != nil {
-		if isAuth(err) {
+		if failsCall(err) {
 			return 0, err
 		}
 		out.Set("failures_by_user", nil)

@@ -1,7 +1,6 @@
 package readtools
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -82,7 +81,7 @@ func (t *Tools) auditOverrides(rows []*pyjson.Object) error {
 func (t *Tools) pointLimit(target string, station **limitRead) (*limitRead, error) {
 	nodes, err := t.Ctx.Session.Client.(Client).LoadTree(bql.StationSlot+target, 1, box.LoadOptions{})
 	if err != nil {
-		if isAuth(err) {
+		if failsCall(err) {
 			return nil, err
 		}
 		return &limitRead{failed: err.Error()}, nil
@@ -94,7 +93,7 @@ func (t *Tools) pointLimit(target string, station **limitRead) (*limitRead, erro
 		*station = &limitRead{source: srcStation}
 		root, err := t.Ctx.Session.Client.(Client).LoadTree(RootOrd, 1, box.LoadOptions{})
 		switch {
-		case err != nil && isAuth(err):
+		case err != nil && failsCall(err):
 			return nil, err
 		case err != nil:
 			(*station).unread = err.Error()
@@ -116,11 +115,6 @@ func unreadIf(cond bool, why string) string {
 		return why
 	}
 	return ""
-}
-
-func isAuth(err error) bool {
-	var be *box.Error
-	return errors.As(err, &be) && be.IsAuth()
 }
 
 // setOverride puts override (and override_note when the limit is unknown) on row.

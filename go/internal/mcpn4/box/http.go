@@ -21,10 +21,10 @@ import (
 )
 
 // This file is the one HTTP path of the client: urllib's opener as BoxClient builds it
-// (HTTPSHandler plus _NoRedirect). Every request is one connection with "Connection: close",
-// no compression and no HTTP/2, the timeout bounds each socket operation (Python's socket
-// timeout, not a total), a redirect is refused before any byte reaches its target, and a
-// failure becomes the text urllib's exception would print.
+// (HTTPSHandler plus _NoRedirect): no compression and no HTTP/2, the timeout bounds each socket
+// operation (Python's socket timeout, not a total), a redirect is refused before any byte reaches its
+// target, and a failure becomes the text urllib's exception would print. The connections are kept alive
+// and the station's session cookie is kept, so one session is one login (http_client.go, #1536).
 
 // response is a 2xx answer: its body read up to the cap and its headers.
 type response struct {
@@ -65,24 +65,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, heade
 		timeout = c.timeout
 	}
 	d := time.Duration(timeout * float64(time.Second))
-	tr := &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			conn, err := (&net.Dialer{Timeout: d}).DialContext(ctx, network, addr)
-			if err != nil {
-				return nil, err
-			}
-			return &deadlineConn{conn, d}, nil
-		},
-		TLSClientConfig:    &tls.Config{InsecureSkipVerify: c.insecureTLS},
-		TLSNextProto:       map[string]func(string, *tls.Conn) http.RoundTripper{},
-		DisableKeepAlives:  true,
-		DisableCompression: true,
-	}
-	defer tr.CloseIdleConnections()
-	client := &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}}
+	client := c.httpClient(d)
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader(body)
@@ -105,6 +88,9 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, heade
 		return nil, failure(err, !wrote)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		c.forgetSession() // a refused login: the next request starts a session of its own
+	}
 	switch code := resp.StatusCode; {
 	case code >= 200 && code < 300:
 	case code == 301 || code == 302 || code == 303 || code == 307 || code == 308:

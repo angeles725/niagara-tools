@@ -87,23 +87,26 @@ func (p *pollSeries) summary() []any {
 // stationClock reads the SystemService systemTime once: the station's time, this machine's time
 // at the middle of the read, offset_s (station minus local) and uncertainty_s (half the round
 // trip). A read that fails or a time that does not parse is a note, never a guessed offset.
-func (t *Tools) stationClock() *pyjson.Object {
+func (t *Tools) stationClock() (*pyjson.Object, error) {
 	before := t.now()
 	nodes, _, err := t.timedLoad(systemServiceOrd, 2)
 	after := t.now()
 	if err != nil {
-		return obj("note", "the station time could not be read: "+err.Error())
+		if failsCall(err) {
+			return nil, err
+		}
+		return obj("note", "the station time could not be read: "+err.Error()), nil
 	}
 	slots := pyjson.NewObject()
 	if systemSlotsFrom(nodes, slots, []string{"systemTime"}) != nil {
-		return obj("note", "the station time could not be read")
+		return obj("note", "the station time could not be read"), nil
 	}
 	text, _ := slots.Get("systemTime")
 	at, perr := time.Parse(time.RFC3339Nano, pyjson.Str(text))
 	if box.Node(box.Children(nodes, ""), "systemTime") == nil || perr != nil {
-		return obj("note", "the SystemService answered no whole systemTime", "station_time", text)
+		return obj("note", "the SystemService answered no whole systemTime", "station_time", text), nil
 	}
 	mid := before.Add(after.Sub(before) / 2)
 	return obj("station_time", pyjson.Str(text), "local_time", mid.Format(time.RFC3339Nano),
-		"offset_s", round3(at.Sub(mid).Seconds()), "uncertainty_s", round3(after.Sub(before).Seconds()/2))
+		"offset_s", round3(at.Sub(mid).Seconds()), "uncertainty_s", round3(after.Sub(before).Seconds()/2)), nil
 }
