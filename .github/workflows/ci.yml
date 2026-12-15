@@ -378,7 +378,15 @@ jobs:
           R=MinimalDash-rt
           mkdir -p "$OUT"
           bash build-n4-module-kit/toolbelt/scaffold-module.sh MinimalDash "$OUT" --type dashboard --vendor Angeles
-          diff -r --exclude=build --exclude=.gradle --exclude=$R --exclude=MODULE-MAP.md "$OUT/MinimalDash" "$F"
+          diff -r --exclude=build --exclude=.gradle --exclude=$R --exclude=MODULE-MAP.md --exclude=kitCommon "$OUT/MinimalDash" "$F"
+          # The kitCommon module the scaffold emits beside the module root (templates/kit-common, #1572) is compared with
+          # its source after the scaffold's own substitution (com.example and com/example -> com.angeles and com/angeles, Example -> Angeles).
+          K="$RUNNER_TEMP/scaffold-ci-kit"
+          mkdir -p "$K"
+          (cd build-n4-module-kit/templates/kit-common && find kitCommon -type f -exec cp --parents {} "$K/" \;)
+          find "$K" -type d -path '*/com/example' | while read -r d; do mv "$d" "$(dirname "$d")/angeles"; done
+          grep -rlE 'Example|com[./]example' "$K" | xargs -r sed -i 's/com\.example\./com.angeles./g; s#com/example/#com/angeles/#g; s/Example/Angeles/g'
+          diff -r "$K/kitCommon" "$OUT/MinimalDash/kitCommon"
           diff -r --exclude=build --exclude=.gradle --exclude=login --exclude=setup --exclude=rc --exclude=BMinimalDashService.java \
             --exclude=module-include.xml --exclude=module.palette --exclude=module.lexicon --exclude=$R.gradle.kts \
             "$OUT/MinimalDash/MinimalDash/$R" "$F/MinimalDash/$R"

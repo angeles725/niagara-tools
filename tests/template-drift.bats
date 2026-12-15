@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
 # toolbelt/template-drift.sh (issue #1572): the kit fixes a module's own copy of the dashboard-login or the service-job
 # template lacks. The fixtures under tests/fixtures/template-drift are copies of the templates as they were (old), as
 # they are before kit-common (current) and as they are now (shared); no test reads git. Nothing here skips: a missing
