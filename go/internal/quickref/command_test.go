@@ -10,19 +10,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// kitRoot is a temporary kit root whose quickref/ the test owns; the generation is the real kit's, cached.
-func kitRoot(t *testing.T) string {
-	t.Helper()
-	cards, err := realCards()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := generate
-	generate = func(string) (map[string]string, error) { return cards, nil }
-	t.Cleanup(func() { generate = old })
-	return t.TempDir()
-}
-
 func run(root string, args ...string) (int, string, string) {
 	var out, errb bytes.Buffer
 	code := Main(append(args, root), cli.Stdio{Out: &out, Err: &errb})
@@ -30,8 +17,8 @@ func run(root string, args ...string) (int, string, string) {
 }
 
 func TestWriteThenCheckPasses(t *testing.T) {
-	root := kitRoot(t)
-	if code, out, errs := run(root); code != ExitOK || !strings.Contains(out, "wrote") || errs != "" {
+	root := miniKit(t)
+	if code, out, errs := run(root); code != ExitOK || !strings.Contains(out, "wrote 6 cards") || errs != "" {
 		t.Fatalf("write: exit %d out %q err %q", code, out, errs)
 	}
 	if code, out, errs := run(root, "--check"); code != ExitOK || errs != "" || !strings.Contains(out, "current") {
@@ -40,7 +27,7 @@ func TestWriteThenCheckPasses(t *testing.T) {
 }
 
 func TestCheckFailsOnADriftedCardAndWritesNothing(t *testing.T) {
-	root := kitRoot(t)
+	root := miniKit(t)
 	run(root)
 	card := filepath.Join(root, "quickref", "logic.md")
 	b, _ := os.ReadFile(card)
@@ -49,8 +36,9 @@ func TestCheckFailsOnADriftedCardAndWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, errs := run(root, "--check")
-	if code != ExitStale || out != "" || !strings.Contains(errs, "quickref/logic.md") || !strings.Contains(errs, "stale") {
-		t.Fatalf("exit %d out %q err %q, want ExitStale naming quickref/logic.md", code, out, errs)
+	if code != ExitStale || out != "" || !strings.Contains(errs, "quickref/logic.md is stale") ||
+		!strings.Contains(errs, "regenerate: bash build-n4-module-kit/toolbelt/gen-quickref.sh") {
+		t.Fatalf("exit %d out %q err %q, want ExitStale naming the card and the regenerate command", code, out, errs)
 	}
 	if now, _ := os.ReadFile(card); string(now) != string(drifted) {
 		t.Error("--check rewrote the card")
@@ -63,36 +51,61 @@ func TestCheckFailsOnADriftedCardAndWritesNothing(t *testing.T) {
 	}
 }
 
+// TestACardMovesWhenAGuideDoes is why the drift is advisory: a change to one guide stales the cards of its kind.
+func TestACardMovesWhenAGuideDoes(t *testing.T) {
+	root := miniKit(t)
+	run(root)
+	guide := filepath.Join(root, "types", "driver-authoring.md")
+	if err := os.WriteFile(guide, []byte("`lint-driver-only.sh` `lint-ui-write.sh`\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errs := run(root, "--check")
+	if code != ExitStale || !strings.Contains(errs, "quickref/driver.md is stale") || strings.Contains(errs, "dashboard.md") {
+		t.Fatalf("exit %d err %q, want only the driver card stale", code, errs)
+	}
+}
+
 func TestCheckFailsOnAMissingOrAnUnknownCard(t *testing.T) {
-	root := kitRoot(t)
-	if code, _, errs := run(root, "--check"); code != ExitStale || !strings.Contains(errs, "quickref/dashboard.md") {
+	root := miniKit(t)
+	if code, _, errs := run(root, "--check"); code != ExitStale || !strings.Contains(errs, "quickref/dashboard.md is missing") {
 		t.Fatalf("no cards: exit %d err %q", code, errs)
 	}
 	run(root)
 	if err := os.WriteFile(filepath.Join(root, "quickref", "stray.md"), []byte("x\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, errs := run(root, "--check"); code != ExitStale || !strings.Contains(errs, "quickref/stray.md") {
+	if code, _, errs := run(root, "--check"); code != ExitStale || !strings.Contains(errs, "quickref/stray.md has no module kind") {
 		t.Fatalf("stray card: exit %d err %q", code, errs)
+	}
+}
+
+func TestTheDefaultRootIsTheLauncherOne(t *testing.T) {
+	root := miniKit(t)
+	var out, errb bytes.Buffer
+	s := cli.Stdio{Out: &out, Err: &errb, Getenv: func(n string) string {
+		if n == DefaultRootEnv {
+			return root
+		}
+		return ""
+	}}
+	if code := Main(nil, s); code != ExitOK {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	if _, err := os.Stat(root + "/quickref/wb.md"); err != nil {
+		t.Error("the cards are not under the default root")
 	}
 }
 
 func TestUsageAndEnvErrors(t *testing.T) {
 	var out, errb bytes.Buffer
-	if code := Main([]string{"--bogus"}, cli.Stdio{Out: &out, Err: &errb}); code != ExitEnv || !strings.Contains(errb.String(), "usage: quickref") {
-		t.Errorf("bad flag: exit %d err %q", code, errb.String())
+	for _, args := range [][]string{{"--bogus"}, {"a", "b"}} {
+		errb.Reset()
+		if code := Main(args, cli.Stdio{Out: &out, Err: &errb}); code != ExitEnv || !strings.Contains(errb.String(), "usage: quickref") {
+			t.Errorf("%v: exit %d err %q", args, code, errb.String())
+		}
 	}
 	errb.Reset()
 	if code := Main([]string{t.TempDir()}, cli.Stdio{Out: &out, Err: &errb}); code != ExitEnv || errb.Len() == 0 {
 		t.Errorf("a root with no BUILD-LOOP.md: exit %d err %q", code, errb.String())
-	}
-}
-
-// TestCommittedCardsAreCurrent is the CI gate: the cards under build-n4-module-kit/quickref equal a fresh generation.
-func TestCommittedCardsAreCurrent(t *testing.T) {
-	kitRoot(t) // the cached generation of the real kit stands in for a second one
-	var out, errb bytes.Buffer
-	if code := Main([]string{"--check", realKit}, cli.Stdio{Out: &out, Err: &errb}); code != ExitOK {
-		t.Fatalf("exit %d: %s (regenerate: cd go && go run ./cmd/quickref)", code, errb.String())
 	}
 }

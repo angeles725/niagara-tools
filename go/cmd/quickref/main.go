@@ -1,6 +1,6 @@
 // Command quickref generates build-n4-module-kit/quickref/<kind>.md, the one-page card of each module kind, and
-// with --check fails when a committed card differs from a fresh generation. Run from go/:
-// `go run ./cmd/quickref [--check] ../build-n4-module-kit`.
+// with --check fails when a committed card differs from a fresh generation. Run it through
+// toolbelt/gen-quickref.sh, which builds this binary on demand and passes the default kit root.
 package main
 
 import (
