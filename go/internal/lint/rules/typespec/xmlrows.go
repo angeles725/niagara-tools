@@ -24,11 +24,9 @@ func (r rule) xml(f *javasrc.File) ([]lint.Finding, error) {
 				continue
 			}
 			if mod, typ, ok := sc.Spec(i, v, named || e.Name == "on"); ok {
-				if fd, bad := r.judge(mod, typ, true, e.Line); bad {
-					out = append(out, fd)
-				}
+				out = append(out, r.judgeAll(f.Path, mod, typ, true, e.Line)...)
 			}
 		}
 	}
-	return out, nil
+	return append(out, r.lexXML(sc.Doc)...), nil
 }

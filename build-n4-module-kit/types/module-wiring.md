@@ -274,8 +274,7 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   is a WARN only when its module is in the registry (a string such as `"Mode:Auto"` is no type). A spec of the module's
   own name is checked against the `<type name>` lines of its `module-include.xml` files. `// type-spec-ok: <reason>` on
   the line above a Java or script line waives it. `report-module.sh` runs it with `--target-version` and prints a SKIP
-  row when there is no index. A dependency floor is not checked yet (the index holds each module's dependencies).
-  `[ev: issue #1557]`
+  row when there is no index. Lexicon keys and dependency floors are § 4.9. `[ev: issue #1557]`
 
 ### 4.8 Slot names and defaults — a slot the type does not have `[ev: issue #1557]`
 
@@ -304,6 +303,36 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   `--target-version` and prints a SKIP row when there is no index. Not documented by Tridium: that the saved form of a
   frozen property has no `t=` in every case (the example above shows it for a simple value; the lint reads only the bare
   `<p>`). `[ev: issue #1557]`
+
+### 4.9 Lexicon keys and dependency floors `[ev: issue #1557]`
+
+- A lexicon key that does not exist is not an error at run time: `Lexicon.getText` returns the KEY, so the operator
+  sees `fan.mode.titel` where a title belongs (`types/lexicon.md` § 1). The index keeps each module's lexicon key
+  names (the root lexicon of its jars, `<module.xml name>.lexicon`; names only, never a value), so a key written in
+  code can be compared before the module runs. `toolbelt/lint-type-spec.sh` reads these forms, each with the module
+  named beside the key: `%lexicon(module:key)%` in a facet, a format, a `.px` or a script string
+  (`types/structure.md` § Lexicon key catalogue); `Lexicon.make("m"[, cx]).getText("k")` and `getHtmlSafeText`;
+  the same through a variable bound by `Lexicon.make("m")` or `LexiconModule.make("m")`;
+  `new LocalizableRuntimeException("m", "k", args)` and `toLocalizable("m", "k", args)` (`types/lexicon.md` § 3).
+  A key of the registry's lexicon of that module, or of the module's own `module.lexicon` / `<module>.lexicon`
+  files, is present. A key that neither has is a FAIL with the nearest keys; through `Lexicon.get` (null is its
+  answer for an absent key), or in the module's own lexicon, a WARN. `Lexicon.make(Type.class)`, a key or a module
+  built at run time (`"prefix." + x`) and a call over several lines are not read. An index built before lexicons were
+  recorded gives one SKIP row with the `type-index.sh --niagara-home <install>` command that rebuilds it; nothing is
+  judged then. 4.15.6.20 holds 20943 key names in 199 modules.
+- **Dependency floor.** The part build script is the only source-side floor (`module-include.xml` holds only
+  `<types>`, § 2): `api(":baja:4.14.0")`, the legacy `"Tridium:alarm-rt:4.12"`; a plain `api(":baja")` takes the
+  plugin's. The lint compares a written floor with the vendorVersion the target install has of that module
+  (`module.xml`): above it is a FAIL (the module cannot load there), below its major.minor a WARN (the API added since
+  is unchecked; pin the floor you built against, § 1). The 3-part form itself stays L7 of `lint-structure`
+  (`types/structure.md`); this check compares the number with the install and does not repeat L7.
+- **Undeclared module.** A registry type in a type context (`Sys.getType`, `@AgentOn`, a BQL `from`, a `t=`) of a part
+  whose build script (the nearest directory above the file with a `moduleManifest`) declares no dependency on the
+  type's module is a WARN: javac sees a type only through a declared dependency, since the flat-file repositories of
+  `niagara_home` carry no transitive ones (§ 1.1; `[INFER]` from the supertype rule there), and the generated
+  `module.xml` lists only the declared ones. `baja`,
+  `nre`, the module's own types and a file with no build script above it are not judged.
+  `lint-vendor-floor` is unrelated: it is the browser-API floor of vendored JavaScript. `[ev: issue #1557]`
 
 ---
 

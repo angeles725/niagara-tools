@@ -18,9 +18,18 @@
 // no module-include.xml is found nothing is judged about the own module. A `// type-spec-ok: <reason>` comment line
 // directly above a Java or script line waives it.
 //
-// Limits: a spec built at run time is not read; a dependency floor is not checked (the index holds the dependencies
-// of each module); a .px element named by its type (<Label>) is not resolved. No index is exit 4: the lint never
-// passes without one.
+// Lexicon keys (lexicon.go, lexrefs.go): %lexicon(module:key)%, Lexicon.make("m").getText("k"), the same through a
+// variable bound by Lexicon.make("m"), and the exception forms with the module and key as two literals, read against
+// the key names the index holds per module (never a value). A key the registry or the module's own module.lexicon
+// has is present; one neither has is a FAIL, a WARN for Lexicon.get (null is its answer) and for a key of the module's
+// own lexicon. An index with no lexicon prints one SKIP row with the command to rebuild it.
+//
+// Dependencies (gradle.go): a part build script (*.gradle.kts with a moduleManifest) that writes a floor
+// (":baja:4.14.0", "Tridium:alarm-rt:4.12") above the install's version of that module is a FAIL, one below its
+// major.minor a WARN; a registry type in a type context of a part whose script does not declare its module is a WARN.
+//
+// Limits: a spec, lexicon key or module built at run time, Lexicon.make(Type.class) and a call spread over lines are
+// not read; a .px element named by its type (<Label>) is not resolved. No index is exit 4: never a pass.
 package typespec
 
 import (
@@ -44,7 +53,7 @@ const usage = "usage: lint-type-spec.sh [--strict] --version <version> [--index-
 
 // selection is what the rule reads under a root.
 var selection = lint.Selection{
-	Names:      []string{"*.java", "*.js", "*.bog", "*.px", "*.palette", "module-include.xml"},
+	Names:      []string{"*.java", "*.js", "*.bog", "*.px", "*.palette", "module-include.xml", "*.gradle.kts"},
 	Except:     []string{"*.min.js"},
 	Prune:      []string{"srcTest", "node_modules", "build", "vendor", "dist"},
 	PrunePaths: lint.PartOutputs(),
@@ -63,6 +72,14 @@ func Spec() lint.Spec {
 type rule struct {
 	x   *typeindex.Index
 	own indexed.Own
+	lex map[string]map[string]bool // the module's own lexicon keys, by module
+	st  *state
+}
+
+// state is what one run remembers: the build scripts read, and whether the no-lexicon SKIP row was printed.
+type state struct {
+	scripts map[string]*script
+	skipped bool
 }
 
 func (rule) ID() string              { return ID }
@@ -79,7 +96,8 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	if err != nil {
 		return nil, err
 	}
-	return rule{x: x, own: indexed.ReadOwn(a.Roots[0])}, nil
+	root := a.Roots[0]
+	return rule{x: x, own: indexed.ReadOwn(root), lex: ownLexicons(root), st: &state{scripts: map[string]*script{}}}, nil
 }
 
 // CheckRoot reads every selected file under root. A file that cannot be read or parsed fails the scan closed (exit 3)
@@ -105,9 +123,11 @@ var (
 func (r rule) check(f *javasrc.File) ([]lint.Finding, error) {
 	switch filepath.Ext(f.Path) {
 	case ".java":
-		return r.java(f), nil
+		return append(r.java(f), r.lexJava(f)...), nil
 	case ".js":
-		return r.script(f), nil
+		return append(r.script(f), r.lexScript(f)...), nil
+	case ".kts":
+		return r.gradle(f), nil
 	}
 	return r.xml(f)
 }
@@ -135,6 +155,20 @@ func (r rule) judge(module, typ string, strong bool, line int) (lint.Finding, bo
 	}
 	fd.Msg += guide
 	return fd, true
+}
+
+// judgeAll is judge, and for a type of the registry in a type context also the dependency check: the module of the
+// type must be one the part's build script declares.
+func (r rule) judgeAll(path, module, typ string, strong bool, line int) []lint.Finding {
+	if fd, bad := r.judge(module, typ, strong, line); bad {
+		return []lint.Finding{fd}
+	}
+	if _, ok := r.x.Class(module + ":" + typ); ok && strong {
+		if fd, bad := r.undeclared(path, module, typ, line); bad {
+			return []lint.Finding{fd}
+		}
+	}
+	return nil
 }
 
 func severity(strong bool) lint.Severity {

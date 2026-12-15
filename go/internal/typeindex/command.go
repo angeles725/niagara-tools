@@ -97,9 +97,9 @@ func runBuild(o flags, dir string, s cli.Stdio) int {
 		fmt.Fprintf(s.Err, "type-index: %d bajadoc files could not be parsed and were left out\n", st.Skipped)
 	}
 	fmt.Fprintf(s.Out, "type-index: %s: %d types in %d modules, %d classes, %d slots "+
-		"(%d properties, %d actions, %d topics), %d defaults -> %s\n",
+		"(%d properties, %d actions, %d topics), %d defaults, %d lexicon keys -> %s\n",
 		x.Version, st.Types, st.Modules, st.Classes, st.Properties+st.Actions+st.Topics,
-		st.Properties, st.Actions, st.Topics, st.Defaults, path)
+		st.Properties, st.Actions, st.Topics, st.Defaults, st.Keys, path)
 	return 0
 }
 

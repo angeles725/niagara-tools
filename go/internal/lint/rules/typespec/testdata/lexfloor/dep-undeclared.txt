@@ -1,0 +1,32 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 0
+WARN  lint-type-spec  @DIR@/mod/mod-rt/module.palette:2  alpha:Base is a type of module alpha, which the build script of this part does not declare (api(":alpha-rt")) (types/module-wiring.md § 4.9)
+WARN  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:4  alpha:Point is a type of module alpha, which the build script of this part does not declare (api(":alpha-rt")) (types/module-wiring.md § 4.9)
+-- stderr --
+-- mod/mod-rt/mod-rt.gradle.kts --
+moduleManifest {
+  moduleName.set("mod")
+}
+dependencies {
+  api(":baja")
+  api(":core-rt")
+}
+-- mod/mod-rt/src/A.java --
+package com.x;
+class A {
+  Object a = Sys.getType("core:Obj");
+  Object b = Sys.getType("alpha:Point");
+  String note = "alpha:Base";
+}
+-- mod/mod-rt/module.palette --
+<bajaObjectGraph version="4.0">
+<p m="a=alpha c=core" t="a:Base">
+  <p n="x" t="c:Obj"/>
+</p>
+</bajaObjectGraph>

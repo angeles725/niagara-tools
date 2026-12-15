@@ -1,0 +1,11 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 0
+-- stderr --
+-- mod/src/A.java --
+class A { Object a = Sys.getType("alpha:Point"); }

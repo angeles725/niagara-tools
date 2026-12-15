@@ -1,0 +1,23 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/src/B.java:1  alpha:hell is not a lexicon key of module alpha in the 9.9.9.1 registry; did you mean alpha:hello? (types/module-wiring.md § 4.9)
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/view.px:5  alpha:enabeld is not a lexicon key of module alpha in the 9.9.9.1 registry; did you mean alpha:enabled? (types/module-wiring.md § 4.9)
+WARN  lint-type-spec  @DIR@/mod/mod-rt/view.px:6  nomod:key: module nomod is not in the 9.9.9.1 registry (not installed, or a misspelled module name) (types/module-wiring.md § 4.9)
+-- stderr --
+-- mod/mod-rt/view.px --
+<?xml version="1.0"?>
+<px version="1.0">
+  <content>
+    <Label name="a" text="%lexicon(alpha:enabled)%"/>
+    <Label name="b" text="%lexicon(alpha:enabeld)%"/>
+    <Label name="c" text="%lexicon(nomod:key)%"/>
+  </content>
+</px>
+-- mod/mod-rt/src/B.java --
+class B { String t = "%lexicon(alpha:hello)% and %lexicon(alpha:hell)%"; }

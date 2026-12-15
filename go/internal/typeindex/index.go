@@ -4,7 +4,7 @@
 // enters it, and the file lives in a cache directory outside any repository (store.go). cmd/type-index builds it from
 // an install (build.go), and the lints lint-type-spec and lint-slot-name read it. The unit of slot truth is the
 // bajadoc (<property>, <action>, <topic> of a class); the docSource annotations add the default literals and the
-// slots of a class that has no bajadoc.
+// slots of a class that has no bajadoc. The lexicon key names of every module sit beside them (lexicon.go).
 package typeindex
 
 import "sort"
@@ -46,6 +46,8 @@ type Index struct {
 	Modules map[string]Module `json:"modules"`
 	Types   map[string]string `json:"types"`
 	Classes map[string]Class  `json:"classes"`
+	// Lexicon is each module's lexicon key names, sorted (the root lexicon of its jars; never a value).
+	Lexicon map[string][]string `json:"lexicon,omitempty"`
 }
 
 // Class is the class a module:Type spec registers.

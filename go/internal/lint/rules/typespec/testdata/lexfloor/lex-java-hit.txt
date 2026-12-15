@@ -1,0 +1,30 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:5  alpha:hellp is not a lexicon key of module alpha in the 9.9.9.1 registry; did you mean alpha:hello? (types/module-wiring.md § 4.9)
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:8  alpha:alpha.titel is not a lexicon key of module alpha in the 9.9.9.1 registry; did you mean alpha:alpha.title? (types/module-wiring.md § 4.9)
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:9  alpha:nope is not a lexicon key of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.9)
+WARN  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:13  alpha:optional.key is not a lexicon key of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.9)
+-- stderr --
+-- mod/mod-rt/src/A.java --
+package com.x;
+class A {
+  void f(Context cx) {
+    String a = Lexicon.make("alpha", cx).getText("hello");
+    String b = Lexicon.make("alpha", cx).getText("hellp");
+    LexiconModule lex = LexiconModule.make("alpha");
+    String c = lex.getText("alpha.title");
+    String d = lex.getText("alpha.titel", cx, 1);
+    throw new LocalizableRuntimeException("alpha", "nope", new Object[0]);
+    // type-spec-ok: the key ships in a lexicon module
+    String e = Lexicon.make("alpha").get("elsewhere");
+    String g = Lexicon.make("baja").get("true");
+    String h = Lexicon.make("alpha", cx).get("optional.key");
+    String i = Lexicon.make("alpha", cx).getText("prefix." + g);
+  }
+}

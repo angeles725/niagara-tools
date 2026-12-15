@@ -90,6 +90,7 @@ func load(path string) (*Index, error) {
 	if err := json.Unmarshal(data, &x); err != nil {
 		return nil, fmt.Errorf("%s: %v", path, err)
 	}
+	sortKeys(x.Lexicon) // HasKey searches sorted names; a hand-written index need not be sorted
 	return &x, nil
 }
 

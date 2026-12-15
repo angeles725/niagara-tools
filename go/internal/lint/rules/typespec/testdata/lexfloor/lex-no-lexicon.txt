@@ -1,0 +1,17 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 0
+SKIP  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:2  lexicon keys not checked: the 9.9.9.1 index has no lexicon; rebuild it with toolbelt/type-index.sh --niagara-home <install> (types/module-wiring.md § 4.9)
+-- stderr --
+-- nolex --
+the index of this case has no lexicon
+-- mod/mod-rt/src/A.java --
+class A {
+  String a = Lexicon.make("alpha").getText("hello");
+  String b = Lexicon.make("alpha").getText("other");
+}

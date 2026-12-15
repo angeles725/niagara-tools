@@ -74,6 +74,13 @@ func readModules(home string, x *Index) error {
 			mod.Depends[d.Name] = d.Version
 		}
 		x.Modules[name] = mod
+		keys, err := jarLexicon(jar, m)
+		if err != nil {
+			return fmt.Errorf("%s: %v", jar, err)
+		}
+		if len(keys) > 0 {
+			x.Lexicon[name] = append(x.Lexicon[name], keys...)
+		}
 		for _, t := range m.TypeList {
 			x.Types[name+":"+t.Name] = t.Class
 		}
