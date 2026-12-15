@@ -22,12 +22,12 @@ session_scaffold() {
   [[ "$output" == "session: 5 case(s) OK" ]]
 }
 
-@test "TC-SES2: the spec fails when the store keeps polling after the session ended (named mutation: no clearInterval)" {
+@test "TC-SES2: the spec fails when the store keeps polling after the session ended (named mutation: endSession does not halt the loop)" {
   session_scaffold
-  sed -i 's/clearInterval(timer);//' "$RC/js/store.js"
+  sed -i 's/^      halt();$//' "$RC/js/store.js"
   run node "$SPEC"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"the poll timer was not cleared"* ]]
+  [[ "$output" == *"a read is still scheduled after the session ended"* ]]
 }
 
 @test "TC-SES3: the spec fails when endSession is not a latch (named mutation: no ended test)" {

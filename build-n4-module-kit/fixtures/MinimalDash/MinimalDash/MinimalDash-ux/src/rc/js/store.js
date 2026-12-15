@@ -6,9 +6,10 @@
  * Recovery: a read failure after reloadAfterMs without a successful read reloads the page, so a kiosk does
  * not stay blank after a station restart (types/dashboard.md, kiosk recovery ladder).
  * Session loss: an api error with sessionEnded set (the login page answered instead of JSON) runs endSession()
- * once: the poll timer stops, one message is published, the page goes to login (types/dashboard.md, poll loop
- * reliability). A later poll sends nothing. A lazy chunk's import error that isSessionImportError matches calls
- * endSession() too. goToLogin is a seam for the node spec; the page default assigns cfg.loginUrl.
+ * once: the loop stops (no pending timer, no visibility listener, no new read is scheduled), one message is
+ * published, the page goes to login (types/dashboard.md, poll loop reliability). A later poll sends nothing and
+ * start() does nothing. A lazy chunk's import error that isSessionImportError matches calls endSession() too.
+ * start() returns a stop function. goToLogin is a seam for the node spec; the page default assigns cfg.loginUrl.
  */
 var MinimalDashStore = (function () {
   function create(api, cfg, goToLogin) {
@@ -24,10 +25,19 @@ var MinimalDashStore = (function () {
       state = next;
       subscribers.forEach(function (fn) { fn(state); });
     }
+    function unlisten() {
+      if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', onVisibility); }
+    }
+    function halt() {
+      running = false;
+      clearTimeout(timer);
+      timer = null;
+      unlisten();
+    }
     function endSession() {
       if (ended) { return; }
       ended = true;
-      if (timer !== null) { clearInterval(timer); timer = null; }
+      halt();
       publish({ status: state.status, error: null, sessionEnded: true, message: cfg.sessionEndedText });
       (goToLogin || function () { location.assign(cfg.loginUrl); })();
     }
@@ -62,20 +72,11 @@ var MinimalDashStore = (function () {
       poll: poll,
       endSession: endSession,
       start: function () {
-        if (ended || timer !== null) { return timer; }
-        poll();
-        timer = setInterval(poll, cfg.pollMs);
-        return timer;
-      start: function () {
+        if (ended) { return function stop() {}; }
         running = true;
         if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', onVisibility); }
         tick();
-        return function stop() {
-          running = false;
-          clearTimeout(timer);
-          timer = null;
-          if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', onVisibility); }
-        };
+        return halt;
       }
     };
   }

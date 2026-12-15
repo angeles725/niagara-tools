@@ -1,9 +1,10 @@
 /*
  * MinimalDashSessionSpec.js — a lost session stops the pollers (types/dashboard.md § Poll loop reliability).
  *
- * A mocked fetch answers the login HTML page where JSON was expected: the store ends the session once (it clears
- * its poll timer, shows one message, goes to login once) and a later poll adds no request and no message. A network
- * failure and an HTTP error stay ordinary errors that keep the poller running. Offline, no browser:
+ * A mocked fetch answers the login HTML page where JSON was expected: the store ends the session once (its loop
+ * stops: no timer is pending and none fires a read; it shows one message, goes to login once) and a later poll adds
+ * no request and no message. A network failure and an HTTP error stay ordinary errors that keep the loop running
+ * (the next read is scheduled). The loop is self-scheduled with setTimeout, so setTimeout/clearTimeout are mocked. Offline, no browser:
  * node srcTest/rc/spec/MinimalDashSessionSpec.js (exit 0 pass, 1 a problem). Not a Jasmine/Karma spec: the spec
  * aggregator does not list it.
  */
@@ -16,12 +17,14 @@ var Status = require(path.join(js, 'components', 'status.js'));
 var problems = [];
 function check(ok, what) { if (!ok) { problems.push(what); } }
 
-var realSetInterval = global.setInterval;
-var realClearInterval = global.clearInterval;
-var started = [];
-var cleared = [];
-global.setInterval = function () { started.push(started.length + 1); return started.length; };
-global.clearInterval = function (id) { cleared.push(id); };
+var realSetTimeout = global.setTimeout;
+var realClearTimeout = global.clearTimeout;
+var timers = [];
+global.setTimeout = function (fn) { var t = { fn: fn, live: true }; timers.push(t); return t; };
+global.clearTimeout = function (t) { if (t) { t.live = false; } };
+function pending() { return timers.filter(function (t) { return t.live; }).length; }
+function fire() { timers.filter(function (t) { return t.live; }).forEach(function (t) { t.live = false; t.fn(); }); }
+function flush() { return new Promise(function (r) { setImmediate(r); }); }
 
 var fetches = 0;
 function mockFetch(answer) { global.fetch = function () { fetches += 1; return answer(); }; }
@@ -42,6 +45,7 @@ function jsonOk() {
 
 /** A store over the mocked fetch with a fake element, a login counter and the states it published. */
 function build() {
+  timers = [];
   var seen = { logins: 0, states: [], el: { textContent: '' } };
   var cfg = Object.assign({}, Config, { pollMs: 10 });
   seen.store = Store.create(Api, cfg, function () { seen.logins += 1; });
@@ -57,13 +61,17 @@ function sessionCase() {
   s.store.start();
   return s.store.poll().then(function () {
     check(s.logins === 1, 'login HTML: expected one go-to-login, got ' + s.logins);
-    check(cleared.indexOf(started[0]) !== -1, 'login HTML: the poll timer was not cleared');
+    check(pending() === 0, 'login HTML: a read is still scheduled after the session ended');
     check(ended(s) === 1, 'login HTML: expected one session message, got ' + ended(s));
     check(s.el.textContent === Config.sessionEndedText, 'login HTML: the message is "' + s.el.textContent + '"');
     check(s.el.textContent.indexOf('SyntaxError') === -1, 'login HTML: a parse error reached the page');
     var before = fetches;
-    return s.store.poll().then(function () {
-      check(fetches === before, 'after the session ended a poll still sent a request');
+    fire();
+    return s.store.poll().then(flush).then(function () {
+      check(fetches === before, 'after the session ended a poll or a timer still sent a request');
+      check(pending() === 0, 'after the session ended a read was scheduled');
+      s.store.start();
+      check(fetches === before && pending() === 0, 'start() after the session ended sent a request or scheduled a read');
       check(s.logins === 1 && ended(s) === 1, 'after the session ended a poll added a login or a message');
     });
   });
@@ -72,11 +80,13 @@ function sessionCase() {
 function networkCase() {
   mockFetch(function () { return Promise.reject(new TypeError('Failed to fetch')); });
   var s = build();
-  var timers = started.length;
   s.store.start();
-  return s.store.poll().then(function () {
+  return s.store.poll().then(flush).then(function () {
     check(s.logins === 0 && ended(s) === 0, 'network failure: ended the session');
-    check(cleared.indexOf(timers + 1) === -1, 'network failure: the poll timer was cleared');
+    check(pending() === 1, 'network failure: the next read was not scheduled (' + pending() + ' pending)');
+    var before = fetches;
+    fire();
+    check(fetches === before + 1, 'network failure: the scheduled read sent no request');
     check(/Failed to fetch/.test(s.el.textContent), 'network failure: the error is not shown');
   });
 }
@@ -112,8 +122,8 @@ function chunkCase() {
 }
 
 sessionCase().then(networkCase).then(httpErrorCase).then(okCase).then(chunkCase).then(function () {
-  global.setInterval = realSetInterval;
-  global.clearInterval = realClearInterval;
+  global.setTimeout = realSetTimeout;
+  global.clearTimeout = realClearTimeout;
   if (problems.length) {
     console.error(problems.join('\n'));
     process.exit(1);
