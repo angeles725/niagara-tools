@@ -1,0 +1,4 @@
+### Fixed — stub-compile resolves the kitCommon shared module for templates that import it
+
+- A template group now compiles with the sources of the shared modules (`templates/kit-common/*/*-rt/src`) on its `-sourcepath`, the way the scaffold wires `api(project(":kitCommon-rt"))`; the dashboard-login and service-job adapters no longer fail with `package com.example.kitCommon.model does not exist`. Fixtures are unchanged (standalone modules), and the shared module's own files are still compiled and checked.
+- Baselined (#1571): the slotomatic-generated members of the background-worker template (`getCapacity`, `setQueued`, `setDropped`, `setProcessed`, `submit`, `lastResult`), the same class as the rpc-endpoint, servlet-data and bajascript-data entries, and two guide snippets that are fragments with free variables (`types/background-worker.md`, `types/servlet-write.md`).
