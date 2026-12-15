@@ -10,7 +10,8 @@ import (
 
 // asyncHandlers maps the first body token of every do<Name> overload that handles an ASYNC action of a class whose post()
 // overrides never queue new Invocation(this, action, arg, cx): the default post() drops the Context and the engine runs the
-// queued action with a null one (EngineManager.java:310, BComponent.java:590-593), so cx.getUser() there is a null read.
+// queued action with a null one (EngineManager.java:310, BComponent.java:590-593; 4.15 :1259-1262), so cx.getUser()
+// there is a null read.
 // The value is the action's name.
 func asyncHandlers(toks []javasrc.Token, decls []javasrc.Decl) map[int]string {
 	out := map[int]string{}

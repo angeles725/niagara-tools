@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # lint-async-audit.sh — WARNs a visible ASYNC action whose class keeps no Context in post(), so a queued run leaves no audit record.
 #
-# An action flagged ASYNC on the DEFAULT post() is queued with its Context dropped (BComponent.java:590-593), the engine runs it
+# An action flagged ASYNC on the DEFAULT post() is queued with its Context dropped (BComponent.java:590-593 in 4.14,
+# :1259-1262 in 4.15.6.20), the engine runs it
 # with a null Context (EngineManager.java:310), and the framework writes the audit record only when the Context has a user
 # (EngineUtil.java:33-35): no record, even when a logged-in user invoked it. A post(Action, ...) override that queues
 # `new Invocation(this, action, arg, cx)` keeps the Context (Invocation.java:24-26), so the run is permission-checked and

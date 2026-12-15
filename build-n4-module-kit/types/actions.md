@@ -128,7 +128,8 @@ short periods".
 - **A full or shut-down bounded executor** rejects work (`RejectedExecutionException` under the JDK default policy):
   catch it in `post()` and report it (fault the status and log), or fall back with
   `return super.post(action, arg, cx);`, which queues it on the engine's action queue. [CERT]
-  `javax/baja/sys/BComponent.java:590-593` (vineflower baja 4.14.0.162). Never call `invoke()` from `post()`: that
+  `javax/baja/sys/BComponent.java:590-593` (vineflower baja 4.14.0.162; :1259-1262 in 4.15.6.20). Never call `invoke()`
+  from `post()`: that
   runs the slow work on the caller's thread. Never let the exception escape.
 
 ## 3 · Action flags
@@ -186,7 +187,8 @@ modifications are only audited when the modification method is passed a non-null
    (`com/tridium/sys/engine/NClockTicket.java:98`); a link calls `getTargetComponent().invoke(targetAction, arg)`
    (`javax/baja/sys/BLink.java:709,772,804`), which passes a null Context
    (`javax/baja/sys/BComponent.java:585-587`); the default `post()` of an `ASYNC` action drops the Context
-   (`BComponent.java:590-593`, `com/tridium/sys/engine/EngineManager.java:310`). Observed live (a lab station,
+   (`BComponent.java:590-593`, 4.15.6.20 :1259-1262, `com/tridium/sys/engine/EngineManager.java:310`). Observed live (a
+   lab station,
    4.14.0.162, 2026-11-30): an override that ended by its timer left no audit record. A per-minute callback therefore
    cannot flood the audit trail. The same call sequence is in 4.15.6.20 (by bytecode).
    `[ev: corpus B1477 §1477.3]` `[ev: corpus B1477 §1477.8]`
