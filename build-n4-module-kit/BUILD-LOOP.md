@@ -233,6 +233,13 @@ non-skippable check floor (§5) applies to every tier.
   3. Prefer the kit template over a copy: `scaffold-module.sh` and `templates/` (e.g. `templates/dashboard-login`)
      are linted and current; a copy is only a source of the logic that is truly module-specific.
   `[ev: issue #1120]`
+- **A module built from an older template: `toolbelt/template-drift.sh <module-root>`.** A fix made to a template
+  after a module was scaffolded (the login's first screen, the export's formula-safe cells) never reaches it. The tool
+  reads the sources (read-only), fingerprints the template classes and methods, and prints per root the template, the
+  shape found (old or current), `kit-common=yes|no` and the kit fixes missing, named by what they do; `--summary`
+  prints counts only. Exit 0 current, 1 an old shape, 2 usage, 3 no module root. A hit is fixed by taking the
+  current template's adapters and the `kitCommon` module (`templates/kit-common`, with its upgrade note), not by hand-patching
+  the copy. Run it on a module you did not scaffold, and before an upgrade, with the lints above. `[ev: issue #1572]`
 - **Behavior decisions — HARD gate before the first source write of any rt control, protection, automatic action
   or operator-facing UI change:** list every behavior the code must decide that the user has not stated explicitly
   (generate the list from the question catalog in `METHODOLOGY.md` § Domain correctness, not from memory). Each one

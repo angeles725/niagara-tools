@@ -427,6 +427,8 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   never overwrite) [ev: retro campaign9-ext-writable-shape] [ev: retro campaign11-shared-method-boundary]; S22 (C10):
   per-slot body-scan, EW10 0→1 faultReset [ev: retro campaign10-ext-writable-per-slot],
   `$KIT/toolbelt/sweep-build-state.sh` (+ --age), `$KIT/toolbelt/sweep-fold-audit.sh`,
+  `$KIT/toolbelt/template-drift.sh <module-root>` (read-only: which kit fixes a module's copy of the dashboard-login or
+  service-job template lacks; exit 0 current / 1 old shape / 2 usage / 3 no module root) [ev: issue #1572],
   `$KIT/toolbelt/scaffold-module.sh` (a new module skeleton,
   `<ModuleName> <out-dir> --vendor <v> [--type logic|dashboard|driver]`, from `fixtures/`; run once, before the first
   build, then `BUILD-LOOP.md` § 1.a) [ev: retro build-kit-bench-session Δ17], `$KIT/toolbelt/schema-risk.sh`
