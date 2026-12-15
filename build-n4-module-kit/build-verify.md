@@ -275,7 +275,8 @@ Reviewed false positives in the advisory source lints: `lint-arbitrary-ord.sh` W
 
 ## Compile against stubs: `stub-gen` and `stub-compile` `[ev: issue #1571]`
 CI has no Niagara install, so nothing that touches Baja used to compile there: an invented or misspelled API
-(`BJobs`, `BWorker.postAsync`) in a template, a fixture or a guide snippet reached main. Two Go tools close that gap.
+(the kind `lint-nonexistent-api` now pins, `[ev: issue #1558]`) in a template, a fixture or a guide snippet
+reached main. Two Go tools close that gap.
 ```
 # once per install (read only; ~7 min on a /mnt/c install, ~170 MB, never committed):
 go/bin/stub-gen --install /mnt/c/Niagara/Niagara-4.15.6.20     # -> ~/.cache/niagara-tools/stubs/4.15.6.20/
