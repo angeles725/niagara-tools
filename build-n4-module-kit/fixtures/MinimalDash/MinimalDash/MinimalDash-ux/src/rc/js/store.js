@@ -12,6 +12,12 @@
  * start() returns a stop function. goToLogin is a seam for the node spec; the page default assigns cfg.loginUrl.
  */
 var MinimalDashStore = (function () {
+  function hidden() { return typeof document !== 'undefined' && document.hidden === true; }
+  function visibility(fn, on) {
+    if (typeof document === 'undefined') { return; }
+    if (on) { document.addEventListener('visibilitychange', fn); return; }
+    document.removeEventListener('visibilitychange', fn);
+  }
   function create(api, cfg, goToLogin) {
     var state = { status: null, error: null, sessionEnded: false, message: null };
     var subscribers = [];
@@ -20,20 +26,8 @@ var MinimalDashStore = (function () {
     var ended = false;
     var inFlight = false;
     var running = false;
-    function hidden() { return typeof document !== 'undefined' && document.hidden === true; }
-    function publish(next) {
-      state = next;
-      subscribers.forEach(function (fn) { fn(state); });
-    }
-    function unlisten() {
-      if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', onVisibility); }
-    }
-    function halt() {
-      running = false;
-      clearTimeout(timer);
-      timer = null;
-      unlisten();
-    }
+    function publish(next) { state = next; subscribers.forEach(function (fn) { fn(state); }); }
+    function halt() { running = false; clearTimeout(timer); timer = null; visibility(onVisibility, false); }
     function endSession() {
       if (ended) { return; }
       ended = true;
@@ -74,7 +68,7 @@ var MinimalDashStore = (function () {
       start: function () {
         if (ended) { return function stop() {}; }
         running = true;
-        if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', onVisibility); }
+        visibility(onVisibility, true);
         tick();
         return halt;
       }
