@@ -6,6 +6,7 @@ package com.example.ModuleA.login;
 import com.example.ModuleA.login.model.LoginPage;
 import com.example.ModuleA.login.model.LoginRedirect;
 import com.example.ModuleA.login.model.LoginView;
+import com.example.ModuleA.login.model.PasswordStrength;
 import com.example.ModuleA.login.model.SchemeChoice;
 import com.tridium.authn.BAuthenticationService;
 import com.tridium.authn.BDigestAuthenticationScheme;
@@ -93,29 +94,28 @@ final class LoginRequest
     }
   }
 
-  /** The user's authentication scheme, or null when unknown. Only the forced-change screen reads it (after sign-in). */
-  static BAuthenticationScheme schemeOf(String username)
+  /**
+   * The password strength rules of the user's authentication scheme as a plain {@link PasswordStrength}, or null when
+   * the user or the scheme is unknown, or the scheme is not a password one. Only the forced-change screen reads it
+   * (after sign-in); the Baja types stop here, so {@link PasswordStrength#json} needs none.
+   */
+  static PasswordStrength strengthOf(String username)
   {
     if (username == null) return null;
     try
     {
       BUserService users = (BUserService) Sys.getService(BUserService.TYPE);
-      return users.getAuthenticationSchemeForUser(username);
+      BAuthenticationScheme scheme = users.getAuthenticationSchemeForUser(username);
+      if (!(scheme instanceof BPasswordAuthenticationScheme)) return null;
+      BPasswordStrength s = ((BPasswordAuthenticationScheme) scheme).getGlobalPasswordConfiguration()
+          .getPasswordStrength();
+      return new PasswordStrength(s.getMinimumLength(), s.getMinimumUpperCase(), s.getMinimumLowerCase(),
+          s.getMinimumDigits(), s.getMinimumSpecial(), s.getMaximumLength());
     }
     catch (Exception e)
     {
       return null;
     }
-  }
-
-  /** The station's password strength rules as JSON, for the forced-change screen. */
-  static String strengthJson(BAuthenticationScheme scheme)
-  {
-    if (!(scheme instanceof BPasswordAuthenticationScheme)) return "{}";
-    BPasswordStrength s = ((BPasswordAuthenticationScheme) scheme).getGlobalPasswordConfiguration().getPasswordStrength();
-    return "{\"minimumLength\":" + s.getMinimumLength() + ",\"minimumUpperCase\":" + s.getMinimumUpperCase()
-        + ",\"minimumLowerCase\":" + s.getMinimumLowerCase() + ",\"minimumDigits\":" + s.getMinimumDigits()
-        + ",\"minimumSpecial\":" + s.getMinimumSpecial() + ",\"maximumLength\":" + s.getMaximumLength() + "}";
   }
 
   /** The session's resetError (one-shot, as the stock template does), or null. */

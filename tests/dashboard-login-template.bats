@@ -53,6 +53,17 @@ setup() {
   [[ "$body" != *schemeOf* ]] || return 1
 }
 
+@test "DLT4b: the request adapter hands the forced-change screen a plain DTO, not a Baja scheme (#1567 F8)" {
+  # Named mutation: take a BAuthenticationScheme in a strengthJson helper again -> the checks below fail.
+  R="$LOGIN_DIR/LoginRequest.java"
+  grep -q 'static PasswordStrength strengthOf(String username)' "$R"
+  if grep -qE 'static [A-Za-z]+ (strengthJson|schemeOf)\(' "$R"; then echo "a Baja-typed helper is back"; false; fi
+  grep -q 'PasswordStrength.json(LoginRequest.strengthOf(user))' "$LOGIN_DIR/BModuleALoginTemplate.java"
+  # the DTO and its JSON builder import nothing from Baja or the servlet API
+  if grep -qE '^import (javax|com\.tridium)' "$LOGIN_DIR/model/PasswordStrength.java"; then echo "the DTO imports Baja"; false; fi
+  [ -f "$FILES/srcTest/test/com/example/ModuleA/login/model/PasswordStrengthTest.java" ]
+}
+
 @test "DLT5: the docs state the same-screen rule and no longer call the per-user page an accepted limitation" {
   ! grep -qi 'accepted limitation' "$TPL/README.md" || return 1
   ! grep -qi 'known limitation, accepted' "$KIT/types/dashboard.md" || return 1

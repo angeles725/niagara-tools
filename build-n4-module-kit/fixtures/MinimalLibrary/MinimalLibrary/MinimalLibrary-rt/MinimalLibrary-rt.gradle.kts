@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  * MinimalLibrary-rt — minimal library module skeleton (rt profile, no Java, no palette).
  */
 

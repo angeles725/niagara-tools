@@ -200,6 +200,38 @@ L10 fires when `gradle.properties` gives an absolute host path to `niagara_home`
 
 **A module-root `gradle.properties` MUST carry `org.gradle.java.installations.auto-detect=false`**, uncommented: without it `lint-structure` L12 FAILs. The machine-specific `org.gradle.java.installations.paths` goes in the user-level `gradle.properties` (R10-D8), so the scaffold emits it commented-out at most. For the full pinning recipe and what each key does, see §L10 doctrine above. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ16]`
 
+## Gradle files of a module: what every one carries (a copy checklist)
+
+There is no kit-owned gradle plugin: each part script repeats the same blocks, so copy them from the nearest
+fixture or template and keep this list true. `tests/gradle-checklist.bats` (`GC1`-`GC5`) reads every `*-rt`, `*-ux`,
+`*-wb` and `*-doc` `.gradle.kts` under `fixtures/` and `templates/`, and the root `build.gradle.kts` of each fixture.
+
+**Every part script (`<MOD>-<profile>.gradle.kts`)**
+
+- A header `Copyright <year> Example. All Rights Reserved.` (the holder is `Example` in the kit; the scaffold
+  replaces it by `--vendor`).
+- `plugins { }` with `com.tridium.niagara-module`, `com.tridium.niagara-signing` and
+  `com.tridium.convention.niagara-home-repositories`. The last one is not inherited from the root: a `-wb` part that
+  leaves it out cannot resolve `:baja` and the other installed modules (`types/wb-widgets.md`).
+- `com.tridium.bajadoc`, `com.tridium.niagara-jacoco` and `com.tridium.niagara-annotation-processors` together, in a
+  part that declares Baja types (all of them but the library parts and `-doc`, which carry none of the three).
+- `description = "..."`.
+- `moduleManifest { moduleName.set("<MOD>") ; runtimeProfile.set(<rt|ux|wb|...>) }` with the `RuntimeProfile.*` import.
+  The vendor and its version are not set here: the root does (below).
+
+**Not in a part script**
+
+- *Java 8.* No part script sets a source level (only `kitCommon-rt` adds `options.release.set(8)`, for its pure
+  tests). The bytecode level comes from the JDK 8 the build runs on: the pin of the section above (L12) and
+  `build.sh`, which supplies the path (`build-verify.md`).
+- *Signing properties and the vendor.* They live in the gradle root's `build.gradle.kts`: `vendor { defaultVendor(...)
+  defaultModuleVersion(...) }`, `signingServices { signingProfileFactory { allowDefaultProfile.set(false) } }` and
+  `niagaraSigning { aliases ... signingProfileFile ... }` read from `niagaraSigningAlias` and `niagaraSigningProfile`
+  (`templates/signing-root.gradle.kts`, lint-structure L15). The fixture roots carry all three blocks.
+
+When a block is added to one part script, add it to every fixture and template script in the same change, then run
+`bats tests/gradle-checklist.bats`.
+
 ## Slotomatic checksum — use `0`, not `(auto)`
 
 When hand-adding a `@NiagaraProperty` to an already-generated class (outside Slotomatic's auto-region), set the auto-region checksum to the plain integer `0`, NOT the literal placeholder `(auto)`. The `(auto)` text causes a cosmetic Slotomatic parse error (the build still passes but emits a noisy WARNING about an unrecognized checksum token); `0` causes Slotomatic to regenerate the checksum cleanly on the next build. If Slotomatic's region comment shows `/* auto */ (auto)` after a hand-edit, replace it with `/* auto */ 0`. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ24]`

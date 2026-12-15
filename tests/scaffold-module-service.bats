@@ -63,7 +63,7 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   grep -q 'StandardCharsets.UTF_8' "$job"
   grep -q 'createFileToOverwrite' "$job"
   run grep -c 'service\.get' "$job"
-  [ "$output" -eq 2 ]   # the constructor's two reads, none in run()
+  [ "$output" -eq 3 ]   # the constructor's three reads (file name, overwrite, names), none in run()
   # Named mutation: submit(null) again (or drop the Context parameter) -> the job has no user or audit record.
   grep -q 'public void doExportNow(Context cx)' "$P/BAcmeService.java"
   grep -q 'new BAcmeExportJob(this).submit(cx);' "$P/BAcmeService.java"
@@ -130,6 +130,31 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$OUT/Acme/Acme/Acme-rt" com.example.Acme.model.AcmeExportTest
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "$output" == *"OK ("* ]]
+}
+
+@test "TC-SVC8: an existing export file is refused unless the overwrite slot is set; the decision is pure and tested (#1567 G5)" {
+  # Named mutation: drop requireMayWrite from run() (or default overwrite to true) -> a check below fails.
+  command -v javac >/dev/null || { echo "javac is required: this test never skips"; false; }
+  run "$SC" Acme "$OUT" --type service --vendor Example
+  [ "$status" -eq 0 ]
+  P="$OUT/Acme/Acme/Acme-rt/src/com/example/Acme"
+  job="$P/BAcmeExportJob.java"
+  grep -q 'AcmeExport.requireMayWrite(fileName, files.exists(destPath), overwrite);' "$job"
+  grep -q 'this.overwrite = service.getOverwrite();' "$job"
+  # the check runs before a row is written, and the refused run takes its own temp file out again
+  [ "$(grep -n 'requireMayWrite' "$job" | head -1 | cut -d: -f1)" -lt "$(grep -n 'out.write(' "$job" | head -1 | cut -d: -f1)" ]
+  grep -q 'files.delete(tmpPath);' "$job"
+  # the slot is an operator flag that defaults to false, and has a lexicon name
+  grep -q '@NiagaraProperty(name = "overwrite", type = "boolean", defaultValue = "false", flags = Flags.OPERATOR)' \
+    "$P/BAcmeService.java"
+  grep -q '^overwrite=' "$OUT/Acme/Acme/Acme-rt/module.lexicon"
+  grep -q 'requireMayWrite("export-1.csv", true, false)' "$OUT/Acme/Acme/Acme-rt/srcTest/test/com/example/Acme/model/AcmeExportTest.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$OUT/Acme/Acme/Acme-rt" com.example.Acme.model.AcmeExportTest
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"OK ("* ]]
+  run "$KIT/toolbelt/lint-structure.sh" "$OUT/Acme/Acme"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
 }
 
 # ---------------------------------------------------------------------------------------------------------

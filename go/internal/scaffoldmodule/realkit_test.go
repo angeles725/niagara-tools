@@ -9,7 +9,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
-// With the fixture's own name and the defaults, the emitted tree is the bundled fixture byte for byte.
+// With the fixture's own name and the defaults, the emitted tree is the bundled fixture byte for byte, except that
+// the vendor "Example" (the holder the fixtures carry) puts the package under com/example, where the fixture has
+// com/angeles: the want side follows the vendor's lower-case name, as the scaffold does.
 func TestRealKitRoundTrip(t *testing.T) {
 	kit, err := filepath.Abs("../../../build-n4-module-kit")
 	if err != nil {
@@ -17,7 +19,7 @@ func TestRealKitRoundTrip(t *testing.T) {
 	}
 	for typ, fixture := range map[string]string{"logic": "MinimalPan", "dashboard": "MinimalDash", "driver": "MinimalDriver", "library": "MinimalLibrary"} {
 		out := t.TempDir()
-		args := []string{"--type", typ, "--vendor", "Angeles"}
+		args := []string{"--type", typ, "--vendor", "Example"}
 		if typ == "logic" {
 			// The fixture carries the opt-in offload component: the round trip runs with the flag and compares to
 			// the fixture with its marker lines removed (TestRealKitWithoutOffload pins the run without it).
@@ -27,7 +29,7 @@ func TestRealKitRoundTrip(t *testing.T) {
 		if r.code != 0 || r.err != "" {
 			t.Fatalf("%s: code=%d err=%q", typ, r.code, r.err)
 		}
-		want, got := tree(t, filepath.Join(kit, "fixtures", fixture)), tree(t, filepath.Join(out, fixture))
+		want, got := vendorPackage(tree(t, filepath.Join(kit, "fixtures", fixture)), "example"), tree(t, filepath.Join(out, fixture))
 		if typ == "logic" {
 			for rel, content := range want {
 				stripped, err := filterOffload(content, true)
@@ -65,6 +67,16 @@ func TestRealKitRoundTrip(t *testing.T) {
 			t.Errorf("%s: not emitted: %v", typ, keys(want))
 		}
 	}
+}
+
+// vendorPackage renames the fixtures' lower-case vendor (their package, com/angeles) to lower in every path and text of
+// the tree, as the scaffold does for a module's vendor.
+func vendorPackage(files map[string]string, lower string) map[string]string {
+	out := make(map[string]string, len(files))
+	for rel, content := range files {
+		out[strings.ReplaceAll(rel, fixtureVendorLower, lower)] = strings.ReplaceAll(content, fixtureVendorLower, lower)
+	}
+	return out
 }
 
 // TestEmittedMapDeclaresTheTypesKind: the module map a scaffold emits declares the kind of its type, read with

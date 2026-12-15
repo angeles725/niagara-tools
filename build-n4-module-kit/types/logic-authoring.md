@@ -331,7 +331,7 @@ if (target.isNull()) throw new IllegalArgumentException("output file not set");
 BOrd src = BOrd.make("history:" + getHistoryId().encodeToString() + "|bql:select *");
 BITable<BHistoryRecord> table = (BITable<BHistoryRecord>) src.get(this, cx);   // caller's Context
 // Power-safe write: the rows go to <name>.tmp, which is synced and only then swapped over <name>
-BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make(target.toString() + ".tmp"), cx);   // re-runnable
+BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make(target.toString() + ".tmp"), cx);   // own temp: re-runnable
 try (OutputStream os = tmp.getOutputStream();
      Writer w = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8));
      TableCursor<BHistoryRecord> c = table.cursor()) {
@@ -362,6 +362,8 @@ replace(tmpPath, dest, dest + ".bak", new StationFiles(tmp.getFileSpace(), cx));
 - **`createFileToOverwrite`, not `createFile`:** `createFile` throws `FileAlreadyExistsException` when the file
   exists, so the second run fails; both throw `IllegalArgumentException("Filename required")` for a null or empty
   ORD (`baja/…/javax/baja/file/BajaFileUtil.java:82-121`, vineflower) — guard `isNull()` first.
+- **Only the temp file is re-runnable:** a second Export Now refuses an existing export file unless the service's
+  `overwrite` slot is true (`ModuleAExport.requireMayWrite`, `templates/service-job`; the job fails before any row).
 - **Explicit charset:** `getBytes()` and a bare `OutputStreamWriter` use the platform charset; pass
   `StandardCharsets.UTF_8`. Close the stream and the cursor with try-with-resources (§ BQL from code).
   `lint-charset-default.sh` WARNs on a charset-less `getBytes()`, `new String(bytes)`, reader, writer or FileReader.

@@ -49,21 +49,41 @@ load lib/scaffold-setup
   [ -z "$(ls -A "$OUT")" ]
 }
 
+# example_package <dir>: rewrite a copy of a fixture in place so that its package follows the vendor "Example" (the
+# holder the fixtures carry): the fixtures' lower-case vendor, angeles, becomes example in paths and text, as the
+# scaffold does for a module's vendor. (tests/scaffold-module-driver.bats keeps its own copy of this logic.)
+example_package() {
+  local d
+  while IFS= read -r d; do mv "$d" "$(dirname "$d")/example"; done < <(find "$1" -depth -type d -name angeles)
+  grep -rIl angeles "$1" | while IFS= read -r d; do sed -i 's/angeles/example/g' "$d"; done
+}
+
+# fixture_for_example <fixture-dir>: print a copy of the fixture (see example_package).
+fixture_for_example() {
+  local copy="$BATS_TEST_TMPDIR/fixture-example"
+  mkdir -p "$copy"
+  cp -R "$1" "$copy/"
+  example_package "$copy"
+  printf '%s\n' "$copy/$(basename "$1")"
+}
+
 # The logic fixture carries the opt-in async-offload component (--with-offload): its marker lines exist only in the
 # fixture, so the round trip compares the --with-offload tree with a copy of the fixture whose markers the scaffold's
-# own internal mode removes (the same definition CI uses). Prints the copy's MinimalPan directory.
+# own internal mode removes (the same definition CI uses), and whose package follows the vendor Example. Prints the
+# copy's MinimalPan directory.
 fixture_without_markers() {
   local copy="$BATS_TEST_TMPDIR/fixture"
   mkdir -p "$copy"
   cp -r "$FIXTURE" "$copy/"
   "$SC" --strip-offload-markers "$copy/MinimalPan"
+  example_package "$copy"
   printf '%s\n' "$copy/MinimalPan"
 }
 
 @test "TC3: the emitted MinimalPan tree (--with-offload) byte-equals the bundled fixture minus its offload markers (diff -r, minus build/.gradle)" {
   local plain
   plain="$(fixture_without_markers)"
-  run "$SC" MinimalPan "$OUT" --vendor Angeles --with-offload
+  run "$SC" MinimalPan "$OUT" --vendor Example --with-offload
   [ "$status" -eq 0 ]
   run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE "$OUT/MinimalPan" "$plain"
   [ "$status" -eq 0 ]
@@ -72,7 +92,7 @@ fixture_without_markers() {
 @test "TC-K8: the emitted tree is identical under HOME=/nonexistent (no \$HOME coupling)" {
   local plain
   plain="$(fixture_without_markers)"
-  HOME=/nonexistent run "$SC" MinimalPan "$OUT" --vendor Angeles --with-offload
+  HOME=/nonexistent run "$SC" MinimalPan "$OUT" --vendor Example --with-offload
   [ "$status" -eq 0 ]
   run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE "$OUT/MinimalPan" "$plain"
   [ "$status" -eq 0 ]
@@ -81,18 +101,20 @@ fixture_without_markers() {
 @test "TC-DASH1: --type dashboard emits MinimalDash tree byte-equals the bundled fixture (diff -r, minus build/.gradle, the login overlay and the lines it adds)" {
   # The login overlay (templates/dashboard-login, tests/scaffold-module-login.bats) adds files to -rt and inserts
   # lines into five plumbing files: everything else is byte-equal, and an inserted file loses no fixture line.
-  run "$SC" MinimalDash "$OUT" --type dashboard --vendor Angeles
+  local want
+  want="$(fixture_for_example "$FIXTURE_DASH")"
+  run "$SC" MinimalDash "$OUT" --type dashboard --vendor Example
   [ "$status" -eq 0 ]
   # the kitCommon module (templates/kit-common, tests/scaffold-module-kit-common.bats) sits beside the module root
-  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=MinimalDash-rt --exclude=MODULE-MAP.md --exclude=kitCommon "$OUT/MinimalDash" "$FIXTURE_DASH"
+  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=MinimalDash-rt --exclude=MODULE-MAP.md --exclude=kitCommon "$OUT/MinimalDash" "$want"
   [ "$status" -eq 0 ]
   R=MinimalDash-rt
   run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=login --exclude=setup --exclude=rc --exclude=BMinimalDashService.java \
     --exclude=module-include.xml --exclude=module.palette --exclude=module.lexicon --exclude=MinimalDash-rt.gradle.kts \
-    "$OUT/MinimalDash/MinimalDash/$R" "$FIXTURE_DASH/MinimalDash/$R"
+    "$OUT/MinimalDash/MinimalDash/$R" "$want/MinimalDash/$R"
   [ "$status" -eq 0 ]
   for f in MODULE-MAP.md $R/module-include.xml $R/module.palette $R/module.lexicon $R/MinimalDash-rt.gradle.kts; do
-    run diff "$FIXTURE_DASH/MinimalDash/$f" "$OUT/MinimalDash/MinimalDash/$f"
+    run diff "$want/MinimalDash/$f" "$OUT/MinimalDash/MinimalDash/$f"
     [ "$status" -eq 1 ] || { echo "$f: not changed by the login overlay"; false; }
     [[ "$output" != *$'\n<'* && "$output" != '<'* ]] || { echo "$f: a fixture line was lost"; echo "$output"; false; }
   done

@@ -17,10 +17,11 @@ login_scaffold() {
   login_scaffold dashboard
   for f in login/BColdBoxLoginTemplate.java login/LoginActivator.java login/LoginRequest.java BColdBoxService.java \
            login/model/LoginActivation.java login/model/LoginAssets.java login/model/LoginPage.java \
-           login/model/LoginRedirect.java login/model/LoginView.java login/model/Html.java login/model/SchemeChoice.java; do
+           login/model/LoginRedirect.java login/model/LoginView.java login/model/Html.java login/model/SchemeChoice.java \
+           login/model/PasswordStrength.java; do
     [ -f "$P/$f" ] || { echo "missing src/$f"; false; }
   done
-  for f in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest SchemeChoiceTest TypeInitOrderTest; do
+  for f in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest PasswordStrengthTest SchemeChoiceTest TypeInitOrderTest; do
     [ -f "$RT/srcTest/test/com/acme/ColdBox/login/model/$f.java" ] || { echo "missing $f"; false; }
   done
   [ -f "$RT/src/rc/coldbox-login/login.css" ]

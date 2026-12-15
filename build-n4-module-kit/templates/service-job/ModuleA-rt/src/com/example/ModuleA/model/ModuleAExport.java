@@ -38,6 +38,17 @@ public final class ModuleAExport
           + ": export it in parts");
   }
 
+  /**
+   * Refuses to replace an export that is already there unless the operator set the {@code overwrite} slot: the file
+   * name is an operator-writable slot, so a run must not silently clobber a station file of that name. Throws before
+   * a row is written; the existing file is not touched.
+   */
+  public static void requireMayWrite(String fileName, boolean exists, boolean overwrite)
+  {
+    if (exists && !overwrite)
+      throw new IllegalStateException(fileName + " already exists; set overwrite to replace it");
+  }
+
   /** The names of a comma-separated list: each trimmed, empty entries dropped; null is an empty list. */
   public static String[] split(String csv)
   {

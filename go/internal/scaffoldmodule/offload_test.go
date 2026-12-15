@@ -65,7 +65,7 @@ func offloadKit(t *testing.T) string {
 	tb := newKit(t)
 	rt := filepath.Join(tb, "..", "fixtures", "MinimalPan", "MinimalPan", "MinimalPan-rt")
 	for rel, content := range map[string]string{
-		"src/com/angeles/MinimalPan/BPanOffload.java":                         "// Angeles MinimalPan-offload-\n",
+		"src/com/angeles/MinimalPan/BPanOffload.java":                         "// Example MinimalPan-offload-\n",
 		"srcTest/test/com/angeles/MinimalPan/BMinimalPanOffloadTest.java":     "// MinimalPan\n",
 		"srcTest/test/com/angeles/MinimalPan/BMinimalPanPermissionsTest.java": "// MinimalPan\n",
 		"moduleTest-include.xml":                                              "<types>\n  <type name=\"Base\"/>\n  <!-- offload:begin -->\n  <type name=\"OffloadTest\"/>\n  <!-- offload:end -->\n</types>\n",

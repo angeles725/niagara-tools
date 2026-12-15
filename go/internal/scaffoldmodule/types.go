@@ -69,7 +69,7 @@ var pluginForTarget = map[string]string{"4.13": "7.3.40", "4.14": "7.6.17", "4.1
 
 // What the fixtures are written with; a run replaces each by the module's value.
 const (
-	fixtureVendor        = "Angeles"
+	fixtureVendor        = "Example"
 	fixtureVendorLower   = "angeles"
 	fixtureTargetVersion = "4.14"
 	fixturePluginVersion = "7.6.17"
