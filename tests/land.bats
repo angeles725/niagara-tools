@@ -8,6 +8,7 @@ load helpers/wait
 # HOLD is the body of a stand-in for a slow step (#1550): it waits for $W/release, which teardown writes, instead of a
 # fixed `sleep 5` the test then had to outlive. Its output goes nowhere, so the orphan the timeout leaves behind does
 # not hold the pipe of `run`; the loop is bounded at 30 s.
+# shellcheck disable=SC2016  # the body runs in a hook or shim, where $REL and $i expand
 HOLD='exec >/dev/null 2>&1; i=0; while [ ! -e "$REL" ] && [ "$i" -lt 300 ]; do sleep 0.1; i=$((i + 1)); done'
 
 setup() {

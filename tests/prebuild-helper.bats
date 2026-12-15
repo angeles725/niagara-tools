@@ -38,6 +38,7 @@ build_started() { [ "$(builds "$1")" -ge 1 ]; }
 }
 
 @test "PB2: callers running at the same moment share one build and all wait for it" {
+  # shellcheck disable=SC2030,SC2031  # read by the fake go_tool_bin of this test's subshells; bats runs each test in its own
   export BUILD_SLEEP=1
   local i
   for i in 1 2 3 4; do ( go_tool_bin_once "$GD" alpha && : >"$BATS_TEST_TMPDIR/done.$i" ) & done
@@ -58,6 +59,7 @@ build_started() { [ "$(builds "$1")" -ge 1 ]; }
 }
 
 @test "PB4: a waiter whose builder failed builds the tool itself and reports the failure (never a silent skip)" {
+  # shellcheck disable=SC2030,SC2031  # read by the fake go_tool_bin of this test's subshells; bats runs each test in its own
   export BUILD_SLEEP=1
   : >"$FAIL"
   ( rc=0; go_tool_bin_once "$GD" alpha 2>/dev/null || rc=$?; echo "$rc" >"$BATS_TEST_TMPDIR/rc.1" ) &
