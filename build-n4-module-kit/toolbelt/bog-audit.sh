@@ -10,7 +10,7 @@
 #                [--source-dir <DIR>] [--controller] [--strict]
 #
 # Row format: <CHECK_ID>  PASS|FAIL|WARN|SKIP  <component-path>  <detail>
-# Exits:      0 clean · 1 any FAIL · 3 usage, not a file, no file.xml in a zip, a malformed bog
+# Exits:      0 clean · 1 any FAIL · 2 usage · 3 not a file, no file.xml in a zip, a malformed bog
 #             (xmlsrc path:line:col) or no component of the named modules
 #
 # Checks that run from the bog alone (no --source-dir needed):

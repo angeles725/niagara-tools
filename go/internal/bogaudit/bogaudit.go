@@ -57,14 +57,14 @@ func parseArgs(args []string) (options, bool) {
 	return o, o.bog != "" && len(mods) > 0
 }
 
-// Main runs bog-audit: exit 0 clean, 1 on a FAIL row, 3 on usage, an unreadable or malformed bog, or no
+// Main runs bog-audit: exit 0 clean, 1 on a FAIL row, 2 on usage, 3 on an unreadable or malformed bog, or no
 // component of the named modules.
 func Main(args []string, s cli.Stdio) int {
 	start := time.Now()
 	o, ok := parseArgs(args)
 	if !ok {
 		fmt.Fprint(s.Err, usage)
-		return 3
+		return 2
 	}
 	doc, code := readBog(o.bog, s.Err)
 	if doc == nil {

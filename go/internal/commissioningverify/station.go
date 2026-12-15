@@ -2,6 +2,7 @@ package commissioningverify
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/bogaudit"
@@ -27,15 +28,16 @@ var stationChecks = []stationCheck{
 }
 
 // stationChecks runs bog-audit in process on the bog and relays its XML, CHECK11 and CHECK13-20 rows, check by check
-// in that order; a bog-audit exit 3 is one SKIP row.
+// in that order; a bog-audit exit 2 (usage) or 3 (environment) is one SKIP row.
 func (r *report) stationChecks(o options) {
 	args := []string{o.bog, "--module", o.mod}
 	if o.strict {
 		args = append(args, "--strict")
 	}
 	var b bytes.Buffer
-	if bogaudit.Main(args, cli.Stdio{Out: &b, Err: &b}) == 3 {
-		r.emit(skip, "station-checks", "bog-audit exit 3 (unreadable or malformed bog, or no component of the module) — run bog-audit.sh manually")
+	if code := bogaudit.Main(args, cli.Stdio{Out: &b, Err: &b}); code == 2 || code == 3 {
+		r.emit(skip, "station-checks", fmt.Sprintf("bog-audit exit %d (usage, an unreadable or malformed bog, or no "+
+			"component of the module) — run bog-audit.sh manually", code))
 		return
 	}
 	lines := strings.Split(b.String(), "\n")
