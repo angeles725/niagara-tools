@@ -50,13 +50,14 @@ _n4() { N4KIT_ROOT="$KIT" run bash "$N4" "$@"; }
   [ "$status" -eq 4 ]
 }
 
-@test "N3: doctor and verify are not yet available (exit 69); doctor runs scripts/doctor.sh once it exists" {
+@test "N3: doctor is not yet available (exit 69) until scripts/doctor.sh exists; verify runs verify-live.sh (#1573)" {
   _n4 doctor
   [ "$status" -eq 69 ]
   [ "$output" = "n4kit: doctor: not yet available (#1552)" ]
-  _n4 verify --x
-  [ "$status" -eq 69 ]
-  [ "$output" = "n4kit: verify: not yet available (#1573)" ]
+  cp "$FAKE/scripts/ng-deploy.sh" "$KIT/toolbelt/verify-live.sh"
+  _n4 verify --exit=4 --module M
+  [ "$status" -eq 4 ]
+  [ "$output" = "ran verify-live.sh [--exit=4 --module M]" ]
   cp "$FAKE/scripts/ng-deploy.sh" "$FAKE/scripts/doctor.sh"
   _n4 doctor --exit=9
   [ "$status" -eq 9 ]
