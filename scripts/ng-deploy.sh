@@ -29,11 +29,15 @@ set -u
 # a STATION_MODULES_DIR of another major.minor is exit 55 before the build; an unreadable version is a WARN.
 # readlink -f: a linked copy of this file still finds ../go, while VERSION and the default verify-module and
 # schema-risk tools are taken from the directory of the INVOKED path.
-NG_DEPLOY_GO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)/go"
-[ -f "$NG_DEPLOY_GO/go-tool.sh" ] || { printf 'ng-deploy.sh: no Go module at %s (go-tool.sh missing)\n' "$NG_DEPLOY_GO" >&2; exit 3; }
+NG_DEPLOY_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via NG_DEPLOY_DIR
+. "$NG_DEPLOY_DIR/lib/cli.sh" || exit 3
+cli_name ng-deploy.sh
+NG_DEPLOY_GO="$(cd "$NG_DEPLOY_DIR/.." && pwd)/go"
+[ -f "$NG_DEPLOY_GO/go-tool.sh" ] || die "$EXIT_PREREQ" "no Go module at $NG_DEPLOY_GO (go-tool.sh missing)"
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime via NG_DEPLOY_GO
 . "$NG_DEPLOY_GO/go-tool.sh"
-NG_DEPLOY_BIN="$(go_tool_bin "$NG_DEPLOY_GO" ng-deploy)" || exit 3
+NG_DEPLOY_BIN="$(go_tool_bin "$NG_DEPLOY_GO" ng-deploy)" || exit "$EXIT_PREREQ"
 NG_DEPLOY_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 export NG_DEPLOY_SCRIPT
 exec "$NG_DEPLOY_BIN" "$@"

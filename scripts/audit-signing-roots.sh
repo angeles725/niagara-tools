@@ -14,26 +14,30 @@
 #       module, or the lint could not run (never a clean pass over nothing).
 set -u
 
-[ "$#" -ge 1 ] || { printf 'usage: audit-signing-roots.sh <client-dir>...\n' >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via here
+. "$here/lib/cli.sh" || exit 3
+cli_name audit-signing-roots
+
+[ "$#" -ge 1 ] || usage_exit 'usage: audit-signing-roots.sh <client-dir>...'
 lint="$here/../build-n4-module-kit/toolbelt/lint-structure.sh"
-[ -f "$lint" ] || { printf 'audit-signing-roots: lint-structure.sh not found at %s\n' "$lint" >&2; exit 3; }
+[ -f "$lint" ] || die "$EXIT_PREREQ" "lint-structure.sh not found at $lint"
 
 for d in "$@"; do
-  [ -d "$d" ] || { printf 'audit-signing-roots: not a directory: %s\n' "$d" >&2; exit 3; }
+  [ -d "$d" ] || die "$EXIT_PREREQ" "not a directory: $d"
 done
 
 declare -A seen=()   # gradle roots already judged (one row per root, however many modules share it)
 audited=0 missing=0
 for d in "$@"; do
   states=$(find "$d" \( -name '.*' -o -name node_modules -o -name build \) -not -path "$d" -prune -o -name BUILD-STATE.md -type f -print | sort)
-  [ -n "$states" ] || { printf 'audit-signing-roots: no module (BUILD-STATE.md) under %s\n' "$d" >&2; exit 3; }
+  [ -n "$states" ] || die "$EXIT_PREREQ" "no module (BUILD-STATE.md) under $d"
   while IFS= read -r state; do
     mod="$(dirname "$state")"
     out=$(bash "$lint" "$mod" 2>&1); rc=$?
     if [ "$rc" -eq 3 ]; then
       printf 'audit-signing-roots: lint-structure could not run on %s:\n%s\n' "$mod" "$out" >&2
-      exit 3
+      exit "$EXIT_PREREQ"
     fi
     signer=$(sed -n 's/^expected_signer:[[:space:]]*\([A-Za-z0-9._-][A-Za-z0-9._-]*\).*/\1/p' "$state" | head -n 1)
     [ -n "$signer" ] && [ "$signer" != unknown ] || signer="not recorded"

@@ -19,8 +19,11 @@ set -u
 
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 GO_DIR="$(cd "$here/.." && pwd)/go"
-[ -f "$GO_DIR/go-tool.sh" ] || { printf 'gen-changelog: no Go module at %s (go-tool.sh missing)\n' "$GO_DIR" >&2; exit 3; }
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via here
+. "$here/lib/cli.sh" || exit 3
+cli_name gen-changelog
+[ -f "$GO_DIR/go-tool.sh" ] || die "$EXIT_PREREQ" "no Go module at $GO_DIR (go-tool.sh missing)"
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime via GO_DIR
 . "$GO_DIR/go-tool.sh"
-BIN="$(go_tool_bin "$GO_DIR" gen-changelog)" || exit 3
+BIN="$(go_tool_bin "$GO_DIR" gen-changelog)" || exit "$EXIT_PREREQ"
 GEN_CHANGELOG_DEFAULT_ROOT="$(cd "$here/.." && pwd)" exec "$BIN" "$@"

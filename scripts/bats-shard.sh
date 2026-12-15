@@ -19,7 +19,11 @@
 set -u
 export LC_ALL=C
 
-usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via $0
+. "$(dirname "$0")/lib/cli.sh" || exit 3
+cli_name bats-shard
+
+usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; usage_exit; }
 
 dir="" weights="" check=0
 while [ $# -gt 0 ]; do
@@ -43,11 +47,11 @@ else
 fi
 
 if [ -z "$dir" ]; then
-  cd "$(dirname "$0")/.." || exit 3
+  cd "$(dirname "$0")/.." || exit "$EXIT_PREREQ"
   dir=tests
 fi
 if [ -n "$weights" ]; then
-  [ -r "$weights" ] || { printf 'bats-shard: cannot read weight table %s\n' "$weights" >&2; exit 3; }
+  [ -r "$weights" ] || die "$EXIT_PREREQ" "cannot read weight table $weights"
   table="$(cat "$weights")"
 elif [ -r "$dir/shard-weights.txt" ]; then
   table="$(cat "$dir/shard-weights.txt")"
@@ -58,7 +62,7 @@ else
 fi
 
 files="$(find "$dir" -maxdepth 1 -type f -name '*.bats' -printf '%f\n' | sort)"
-[ -n "$files" ] || { printf 'bats-shard: no .bats files in %s\n' "$dir" >&2; exit 3; }
+[ -n "$files" ] || die "$EXIT_PREREQ" "no .bats files in $dir"
 
 # assign — print "<shard> <seconds> <file>" for every file: weighted heaviest first, then the rest by name.
 assign() {

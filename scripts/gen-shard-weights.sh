@@ -27,7 +27,11 @@
 set -u
 export LC_ALL=C
 
-usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via $0
+. "$(dirname "$0")/lib/cli.sh" || exit 3
+cli_name gen-shard-weights
+
+usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; usage_exit; }
 
 dir="" out="" weights="" times="" junit="" jobs=4 check=0
 while [ $# -gt 0 ]; do
@@ -44,14 +48,14 @@ while [ $# -gt 0 ]; do
 done
 case "$jobs" in ''|*[!0-9]*|0) usage ;; esac
 [ -z "$times" ] || [ -z "$junit" ] || usage
-if [ -z "$dir" ]; then cd "$(dirname "$0")/.." || exit 3; dir=tests; fi
+if [ -z "$dir" ]; then cd "$(dirname "$0")/.." || exit "$EXIT_PREREQ"; dir=tests; fi
 [ -n "$out" ] || out="$dir/shard-weights.txt"
 [ -n "$weights" ] || weights="$dir/shard-weights.txt"
 
 files="$(find "$dir" -maxdepth 1 -type f -name '*.bats' -printf '%f\n' | sort)"
-[ -n "$files" ] || { printf 'gen-shard-weights: no .bats files in %s\n' "$dir" >&2; exit 3; }
+[ -n "$files" ] || die "$EXIT_PREREQ" "no .bats files in $dir"
 for f in "$times" "$junit"; do
-  [ -z "$f" ] || [ -r "$f" ] || { printf 'gen-shard-weights: cannot read %s\n' "$f" >&2; exit 3; }
+  [ -z "$f" ] || [ -r "$f" ] || die "$EXIT_PREREQ" "cannot read $f"
 done
 
 # rows <file> — "<seconds> <base name>" of every data row of a table or times file.
@@ -111,7 +115,7 @@ fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 how="from $(basename "${junit:-${times:-}}")"
 if [ -z "$times" ] && [ -z "$junit" ]; then
-  command -v bats >/dev/null 2>&1 || { printf 'gen-shard-weights: bats is not on PATH\n' >&2; exit 3; }
+  command -v bats >/dev/null 2>&1 || die "$EXIT_PREREQ" "bats is not on PATH"
   args=(--formatter junit)
   command -v parallel >/dev/null 2>&1 || jobs=1   # bats -j needs GNU parallel
   [ "$jobs" -le 1 ] || args+=(-j "$jobs" --no-parallelize-within-files)
@@ -122,7 +126,7 @@ if [ -z "$times" ] && [ -z "$junit" ]; then
 fi
 measured 2>"$tmp/failed" | awk 'FNR == NR { want[$1] = 1; next } ($2 in want) { print }' \
   <(printf '%s\n' "$files") - >"$tmp/rows"
-[ -s "$tmp/rows" ] || { printf 'gen-shard-weights: no suite times found for the files of %s\n' "$dir" >&2; exit 3; }
+[ -s "$tmp/rows" ] || die "$EXIT_PREREQ" "no suite times found for the files of $dir"
 failed=0
 while read -r _ f; do
   failed=1
