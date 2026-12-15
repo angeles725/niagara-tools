@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // Retro p1-build-deploy-safety Δ11: keepReplaced reads modules/ under modulesMu, so it waits while the signal
@@ -40,7 +42,7 @@ func TestAnInterruptedMirrorBuildKeepsNoReplacedCopy(t *testing.T) {
 	if code != 143 {
 		t.Errorf("exit %d, want 143\nstderr: %s", code, f.err)
 	}
-	if kept := f.home + "/.mirror-replaced/Foo-rt.jar." + oldSum; exists(kept) {
+	if kept := f.home + "/.mirror-replaced/Foo-rt.jar." + oldSum; fsutil.Exists(kept) {
 		t.Errorf("a replaced copy was kept for a jar the restore put back: %s", kept)
 	}
 	if strings.Contains(f.out, "replaced") {

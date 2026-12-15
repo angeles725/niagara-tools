@@ -2,6 +2,7 @@ package blackbox
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -49,7 +50,7 @@ func mstpRig(t *testing.T, ports []mstpPort, devs []mstpDev) (*Rig, *boxstation.
 				{"baudRate", "bacnet:BacnetMstpBaudRate", "baud_76800"}, {"mstpAddress", "baja:Integer", strconv.Itoa(p.addr)},
 				{"maxMaster", "baja:Integer", strconv.Itoa(p.maxMstr)}, {"maxInfoFrames", "baja:Integer", "20"},
 				{"usageTimeout", "bacnet:BacnetMstpUsageTimeout", "ms_20"}, {"txThrottle", "baja:Integer", "10"}} {
-				if !mstpOmitted(p.omit, s[0]) {
+				if !slices.Contains(p.omit, s[0]) {
 					slot(link, s[0], s[1], s[2])
 				}
 			}
@@ -73,15 +74,6 @@ func mstpRig(t *testing.T, ports []mstpPort, devs []mstpDev) (*Rig, *boxstation.
 		"Slot Path,Name,Type\n" + mstpBase + ",BacnetNetwork,bacnet:BacnetNetwork\n")},
 		boxstation.OrdRoute{Needle: "from bacnet:BacnetDevice", Body: []byte(csv)})
 	return r, sv
-}
-
-func mstpOmitted(omit []string, name string) bool {
-	for _, o := range omit {
-		if o == name {
-			return true
-		}
-	}
-	return false
 }
 
 func mstpFindings(out map[string]any, kind string) []map[string]any {

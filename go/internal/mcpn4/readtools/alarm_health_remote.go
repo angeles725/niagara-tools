@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -99,7 +100,7 @@ func remoteStations(recipients []any) []*remoteStation {
 		}
 		found.recipients = append(found.recipients, get(r, "path"))
 		for _, c := range get(r, "classes").([]any) {
-			if n := pyjson.Str(c); !containsString(found.classes, n) {
+			if n := pyjson.Str(c); !slices.Contains(found.classes, n) {
 				found.classes = append(found.classes, n)
 			}
 		}
@@ -110,13 +111,4 @@ func remoteStations(recipients []any) []*remoteStation {
 		}
 	}
 	return out
-}
-
-func containsString(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
 }

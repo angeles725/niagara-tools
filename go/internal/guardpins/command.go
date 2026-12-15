@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // Exit codes of lint-guard-pins (unchanged from the bash tool).
@@ -31,17 +32,17 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	root := args[0]
 	toolbelt := root + "/toolbelt"
-	if !isDir(toolbelt) {
-		if toolbelt = root + "/build-n4-module-kit/toolbelt"; !isDir(toolbelt) {
+	if !fsutil.IsDir(toolbelt) {
+		if toolbelt = root + "/build-n4-module-kit/toolbelt"; !fsutil.IsDir(toolbelt) {
 			fmt.Fprintf(s.Err, "lint-guard-pins: no toolbelt/ found under %s\n", root)
 			return ExitEnv
 		}
 	}
 	testsDir := root + "/tests"
-	if !isDir(testsDir) {
+	if !fsutil.IsDir(testsDir) {
 		// The contract is the repository root: <repo>/tests holds the fixtures. A kit root resolves
 		// its toolbelt/ but not its tests/, so name the parent that would work.
-		if parent := filepath.Dir(filepath.Clean(root)); toolbelt == root+"/toolbelt" && isDir(parent+"/tests") {
+		if parent := filepath.Dir(filepath.Clean(root)); toolbelt == root+"/toolbelt" && fsutil.IsDir(parent+"/tests") {
 			fmt.Fprintf(s.Err, "lint-guard-pins: no tests/ found under %s (a kit root? pass the repository root %s)\n", root, parent)
 			return ExitEnv
 		}
@@ -130,9 +131,4 @@ func batsFiles(testsDir string) []BatsFile {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
-}
-
-func isDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
 }

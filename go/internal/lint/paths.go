@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // The shell path tests a RootRule reads its root with (it walks nothing through the runner): POSIX
@@ -34,16 +36,10 @@ func Basename(p string) string {
 }
 
 // IsFile is test -f: a regular file, symlinks followed.
-func IsFile(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.Mode().IsRegular()
-}
+func IsFile(p string) bool { return fsutil.IsFile(p) }
 
 // IsDir is test -d: a directory, symlinks followed.
-func IsDir(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.IsDir()
-}
+func IsDir(p string) bool { return fsutil.IsDir(p) }
 
 // MapFile is the module map at a module root (types/structure.md § Module map).
 const MapFile = "MODULE-MAP.md"

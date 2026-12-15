@@ -17,6 +17,7 @@ import (
 	"os"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // ToolbeltEnv names the variable the launcher sets to the toolbelt directory it was invoked from.
@@ -87,10 +88,10 @@ func scaffold(toolbelt string, args []string) (string, *failure) {
 		return "", failf(ExitEnv, toolbeltUnset)
 	}
 	fixture := toolbelt + "/../fixtures/" + typ.fixture
-	if !isDir(fixture + "/gradle/wrapper") {
+	if !fsutil.IsDir(fixture + "/gradle/wrapper") {
 		return "", failf(ExitEnv, fixtureMissing, fixture)
 	}
-	if err := os.MkdirAll(o.outDir, 0o777); err != nil && !isDir(o.outDir) {
+	if err := os.MkdirAll(o.outDir, 0o777); err != nil && !fsutil.IsDir(o.outDir) {
 		return "", failf(ExitEnv, outDirFault, o.outDir)
 	}
 	dest := o.outDir + "/" + o.module
@@ -133,14 +134,4 @@ func emit(toolbelt, fixture, dest string, n names, typ moduleType, o options) *f
 		}
 	}
 	return versionLedger(toolbelt, dest)
-}
-
-func isDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
-}
-
-func isFile(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.Mode().IsRegular()
 }

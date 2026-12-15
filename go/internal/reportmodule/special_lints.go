@@ -5,12 +5,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // plano is §4: verify-module --plano on src/rc/index.html when it is a file.
 func (r *report) plano(a artifact) {
 	html := a.dir + "/src/rc/index.html"
-	if !isFile(html) {
+	if !fsutil.IsFile(html) {
 		return
 	}
 	out, code, ok := r.x.member("verify-module", "--plano", html)
@@ -142,7 +144,7 @@ func (r *report) servlet(a artifact) {
 
 // rcScan is §5.19: rc-scan <artifact> [--profile P] [--legacy] when src/rc/ is a directory.
 func (r *report) rcScan(a artifact) {
-	if !isDir(a.dir + "/src/rc") {
+	if !fsutil.IsDir(a.dir + "/src/rc") {
 		r.emit(a.name, skip, "rc-scan", "no src/rc/")
 		return
 	}

@@ -1,5 +1,7 @@
 package ngdeploy
 
+import "github.com/angeles725/niagara-tools/go/internal/fsutil"
+
 // precheckSchema runs schema-risk on the deployed -rt source baseline (SCHEMA_BASELINE_DIR) against the
 // -rt module directory, for a mode with Java. Without a baseline, --first-deploy (or FIRST_DEPLOY=1 in the
 // env file) says there is nothing to diff; otherwise the deploy stops with exit 12. A LOSSY verdict stops
@@ -16,7 +18,7 @@ func (d *deploy) precheckSchema() int {
 		}
 		return d.fail(ExitNoBaseline, msgSchemaNeeds)
 	}
-	if !isDir(baseline) {
+	if !fsutil.IsDir(baseline) {
 		return d.fail(ExitNoBaseline, msgSchemaNotDir, baseline)
 	}
 	tool := d.raw[optSchemaBin]

@@ -3,6 +3,7 @@ package writeops
 import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+	"slices"
 )
 
 // The read-back of a ping network (Modbus, SNMP, oBIX): these drivers have no discovery, so the
@@ -26,9 +27,9 @@ func pingEntry(c plan.Client, step globalStep, entry *pyjson.Object) (string, er
 	for _, r := range after.rows {
 		status := "registered"
 		switch {
-		case hasFlag(r.status, "disabled"):
+		case slices.Contains(r.status, "disabled"):
 			status = "disabled"
-		case hasFlag(r.status, "down"), hasFlag(r.status, "fault"):
+		case slices.Contains(r.status, "down"), slices.Contains(r.status, "fault"):
 			status = "not_answering"
 		}
 		counts[status]++

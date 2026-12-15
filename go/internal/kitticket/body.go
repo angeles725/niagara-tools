@@ -3,6 +3,8 @@ package kitticket
 import (
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const (
@@ -29,7 +31,7 @@ func (t ticket) ghBody() string {
 	if retro == "" {
 		retro = "<no retro>"
 	}
-	if from == "" || !isRegular(from) {
+	if from == "" || !fsutil.IsFile(from) {
 		return placeholderBody(title, retro)
 	}
 	data, err := os.ReadFile(from)
@@ -79,9 +81,4 @@ func section(data []byte, head string, max int) string {
 		}
 	}
 	return strings.TrimRight(strings.Join(out, "\n"), "\n")
-}
-
-func isRegular(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.Mode().IsRegular()
 }

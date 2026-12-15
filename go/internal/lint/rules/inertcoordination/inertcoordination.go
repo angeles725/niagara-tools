@@ -8,6 +8,7 @@ package inertcoordination
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -146,7 +147,7 @@ func oneArg(s string) bool {
 func coordination(lines []string) []string {
 	var found []string
 	add := func(name string) {
-		if !contains(found, name) {
+		if !slices.Contains(found, name) {
 			found = append(found, name)
 		}
 	}
@@ -226,13 +227,4 @@ func nextDeclarator(s string, from int) int {
 
 func isIdent(c byte) bool {
 	return c == '_' || c == '$' || c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

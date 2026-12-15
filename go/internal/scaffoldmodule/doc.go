@@ -1,5 +1,7 @@
 package scaffoldmodule
 
+import "github.com/angeles725/niagara-tools/go/internal/fsutil"
+
 const docTypeToken = "@DOCTYPE@"
 
 // docRules are the template rules plus the registered name of the type the help page documents.
@@ -15,7 +17,7 @@ func docOverlay(toolbelt, dest string, n names, typ moduleType, withDoc bool) *f
 		return nil
 	}
 	root := toolbelt + "/../" + docDir
-	if !isFile(root + "/" + docProbe) {
+	if !fsutil.IsFile(root + "/" + docProbe) {
 		return failf(ExitEnv, docMissing, root)
 	}
 	base := dest + "/" + n.module

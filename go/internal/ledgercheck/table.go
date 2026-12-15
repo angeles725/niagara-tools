@@ -68,15 +68,6 @@ func sameCells(a, b []string) bool {
 	return len(b) > 0 && strings.Join(a, "|") == strings.Join(b, "|")
 }
 
-func contains(xs []string, x string) bool {
-	for _, y := range xs {
-		if y == x {
-			return true
-		}
-	}
-	return false
-}
-
 // realDate: d (already YYYY-MM-DD shaped) names a calendar day.
 func realDate(d string) bool {
 	_, err := time.Parse("2006-01-02", d)

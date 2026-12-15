@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -63,7 +64,7 @@ func (r *Runner) CompileWith(files, extra []string) (failed map[string]Failure, 
 		if f.Line == 0 {
 			f.Line = d.Line
 		}
-		if !contains(f.Msgs, d.Msg) {
+		if !slices.Contains(f.Msgs, d.Msg) {
 			f.Msgs = append(f.Msgs, d.Msg)
 		}
 		failed[d.File] = f
@@ -72,15 +73,6 @@ func (r *Runner) CompileWith(files, extra []string) (failed map[string]Failure, 
 		return nil, 0, fmt.Errorf("javac failed without naming a file:\n%s", out)
 	}
 	return failed, stubErrs, nil
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // run is one javac invocation; a non-zero exit is the normal way errors arrive, so only a failure to start is an error.

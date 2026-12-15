@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/angeles725/niagara-tools/go/internal/envfile"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
@@ -30,7 +31,7 @@ func (d *deploy) loadEnvFile() int {
 	assignments, found, err := envfile.Load(path, d.shellVariable, envfile.TrimCR(&crLines))
 	var syntax *envfile.SyntaxError
 	switch {
-	case err == nil && !found && isDir(path):
+	case err == nil && !found && fsutil.IsDir(path):
 		return d.fail(ExitEnv, msgEnvFileDir, path)
 	case errors.As(err, &syntax):
 		return d.fail(ExitEnv, msgEnvFileSyntax, syntax.Error())

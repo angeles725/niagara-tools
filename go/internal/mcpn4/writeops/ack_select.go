@@ -2,6 +2,7 @@ package writeops
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -49,7 +50,7 @@ func parseSelect(v any) (*ackSelection, error) {
 	}
 	s, f := &ackSelection{criteria: pyjson.NewObject(), max: maxAckIDs}, bql.AlarmFilter{AckState: "unacked"}
 	for _, k := range o.Keys() {
-		if !containsName(selectKeys, k) {
+		if !slices.Contains(selectKeys, k) {
 			return nil, plan.ToolError(fmt.Sprintf(msgSelUnknown, k))
 		}
 	}

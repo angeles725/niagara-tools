@@ -104,12 +104,3 @@ func verdicts(sc *Scenario) map[string]any {
 	}
 	return out
 }
-
-func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
-}

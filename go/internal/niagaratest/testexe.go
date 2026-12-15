@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // testExe runs the copy's bin\test.exe straight from WSL, with the copy as cwd and its streams in files, then
@@ -48,7 +49,7 @@ func (h host) testExe(ctx context.Context, p *plan, s cli.Stdio) (int, error) {
 	}
 	written, unwritten := nuhWritten(p.sub("nuh"), before, start, end)
 	switch {
-	case !isDir(p.sub("nuh/etc")) || !isDir(p.sub("nuh/security")):
+	case !fsutil.IsDir(p.sub("nuh/etc")) || !fsutil.IsDir(p.sub("nuh/security")):
 		row(s, "FAIL", "scratch niagara_user_home was not used (no etc/ and security/ in it)")
 	case unwritten != "":
 		row(s, "FAIL", unwritten)

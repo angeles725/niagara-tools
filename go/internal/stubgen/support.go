@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // The install carries no TestNG (the Niagara gradle plugin brings it), yet every station-test template uses it.
@@ -104,7 +106,7 @@ func assertSource() string {
 func writeSupport(o Options, libs []string) error {
 	for name, text := range supportSources {
 		p := filepath.Join(o.Out, "src", filepath.FromSlash(name))
-		if !fileExists(p) {
+		if !fsutil.Exists(p) {
 			if err := writeFile(p, text); err != nil {
 				return err
 			}

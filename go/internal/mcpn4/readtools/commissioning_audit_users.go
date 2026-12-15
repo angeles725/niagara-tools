@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
@@ -34,7 +35,7 @@ func (r *commRun) auditUserReads(s *commSection) error {
 			switch flags, _ := lookup(user, "flags").([]any); {
 			case lookup(user, spec.read) == nil:
 				unread++
-			case contains(anyStrings(flags), spec.flag):
+			case slices.Contains(anyStrings(flags), spec.flag):
 				fact := spec.fact
 				if lookup(user, "enabled") == false {
 					fact += factAccountOff

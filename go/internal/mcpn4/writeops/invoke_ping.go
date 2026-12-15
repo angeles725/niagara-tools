@@ -3,6 +3,7 @@ package writeops
 import (
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -96,16 +97,7 @@ func disabledSlots(nodes *pyjson.Object) bool {
 		return true
 	}
 	flags, _ := box.StatusFlags(box.ChildValue(kids, "status", "0"))
-	return hasFlag(flags, "disabled")
-}
-
-func hasFlag(flags []string, name string) bool {
-	for _, f := range flags {
-		if f == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(flags, "disabled")
 }
 
 // parentOrd is the ORD of the component above ordText ("" at a root slot).

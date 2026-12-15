@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // --reuse-home <dir> boots a second time on a scratch dir an earlier --keep-home run kept, so a test can prove
@@ -25,7 +27,7 @@ func realUserHome(dir, prof winDir) string {
 	roots, _ := filepath.Glob(filepath.Join(prof.wsl, "Niagara4.*", "*"))
 	for _, r := range roots {
 		rel, err := filepath.Rel(prof.wsl, r)
-		if err != nil || !isDir(r) {
+		if err != nil || !fsutil.IsDir(r) {
 			continue
 		}
 		win := prof.win + `\` + strings.ReplaceAll(rel, "/", `\`)
@@ -34,7 +36,7 @@ func realUserHome(dir, prof winDir) string {
 		}
 	}
 	for _, sub := range []string{"registry", "security"} {
-		if isDir(dir.wsl + "/" + sub) {
+		if fsutil.IsDir(dir.wsl + "/" + sub) {
 			return fmt.Sprintf("is a real Niagara user home or a copy of one (it has %s\\ at its top)", sub)
 		}
 	}

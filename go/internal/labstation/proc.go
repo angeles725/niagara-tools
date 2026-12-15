@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // running reads the pid file and says whether that process is alive (a zombie counts as gone).
@@ -93,7 +95,7 @@ func (l *lab) prepare() error {
 			return fmt.Errorf("console pipe %s: %v", l.path("in"), err)
 		}
 	}
-	if fileExists(l.path("out.log")) {
+	if fsutil.Exists(l.path("out.log")) {
 		_ = os.Rename(l.path("out.log"), l.path("out.log.1"))
 	}
 	return nil

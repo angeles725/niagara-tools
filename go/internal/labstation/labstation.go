@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const (
@@ -135,14 +136,12 @@ func bad(s cli.Stdio, why string) int {
 
 func findExe(home string) string {
 	for _, n := range []string{"station.exe", "station"} {
-		if p := filepath.Join(home, "bin", n); home != "" && fileExists(p) {
+		if p := filepath.Join(home, "bin", n); home != "" && fsutil.Exists(p) {
 			return p
 		}
 	}
 	return ""
 }
-
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (l *lab) plan(cmd string) {
 	fmt.Fprintln(l.s.Out, "lab-station: dry run, nothing done")

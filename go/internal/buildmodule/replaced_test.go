@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // sha12 is the first 12 hex digits of the sha256 of a file.
@@ -80,7 +82,7 @@ func TestMirrorKeepsNothingWhenModulesIsUnchanged(t *testing.T) {
 		f, _ := mirrorBuild(t)
 		c.setup(f)
 		f.wants(c.name, f.run(c.args(f)...), c.code)
-		if exists(f.home+"/.mirror-replaced") || strings.Contains(f.out, "==> mirror:") {
+		if fsutil.Exists(f.home+"/.mirror-replaced") || strings.Contains(f.out, "==> mirror:") {
 			t.Errorf("%s: kept a jar or printed the mirror line: %q", c.name, f.out)
 		}
 	}
@@ -92,7 +94,7 @@ func TestMirrorLineAfterIncompleteReport(t *testing.T) {
 	f, oldSum := mirrorBuild(t)
 	f.does(reportScript, "exit 4")
 	f.wants("incomplete report", f.run(f.root, "Foo", f.home), ExitReportPartial, "==> mirror: Foo-rt.jar in ")
-	if !exists(f.home + "/.mirror-replaced/Foo-rt.jar." + oldSum) {
+	if !fsutil.Exists(f.home + "/.mirror-replaced/Foo-rt.jar." + oldSum) {
 		t.Errorf("exit 53 kept no jar")
 	}
 }

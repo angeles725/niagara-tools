@@ -1,6 +1,7 @@
 package writeops
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
@@ -58,7 +59,7 @@ func copyOverrides(args *pyjson.Object, names []string) (map[string]addressOverr
 	for _, e := range list {
 		entry, _ := e.(*pyjson.Object)
 		n, _ := get(entry, "name").(string)
-		if !containsName(names, n) {
+		if !slices.Contains(names, n) {
 			return nil, plan.ToolError("copies[].name " + pyjson.StrRepr(n) + " is not one of new_names")
 		}
 		if _, seen := out[n]; seen {
@@ -141,13 +142,4 @@ func cloneValue(v any) any {
 		return out
 	}
 	return v
-}
-
-func containsName(names []string, n string) bool {
-	for _, x := range names {
-		if x == n {
-			return true
-		}
-	}
-	return false
 }

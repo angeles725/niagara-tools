@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 	"github.com/angeles725/niagara-tools/go/internal/vendorversion"
@@ -46,7 +47,7 @@ func (b *build) snapshotBaseline() int {
 	for _, p := range b.profiles {
 		old := b.deployedJar(p)
 		if !lint.IsFile(old) {
-			b.undeployed[p] = !exists(old)
+			b.undeployed[p] = !fsutil.Exists(old)
 			continue
 		}
 		snap := snapshot{version: vendorversion.ModuleVersionFromZip(old), backup: dir + "/" + p + ".old.jar"}

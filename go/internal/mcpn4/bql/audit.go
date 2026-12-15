@@ -3,6 +3,7 @@ package bql
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -94,7 +95,7 @@ func AuditWhere(f AuditFilter) (string, error) {
 		conds = append(conds, "userName = '"+f.User+"'")
 	}
 	if f.Operation != "" {
-		if !contains(AuditOperations, f.Operation) {
+		if !slices.Contains(AuditOperations, f.Operation) {
 			return "", valueError(fmt.Sprintf(auditOpRule, strings.Join(AuditOperations, ", "), f.Operation))
 		}
 		conds = append(conds, "operation = '"+f.Operation+"'")

@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -128,7 +129,7 @@ func (r *commRun) pointsSection() (*commSection, error) {
 func (r *commRun) countPoint(s *commSection, row *pyjson.Object, device, network *commDevice) {
 	flags, finding := statusFlags(cellText(row, bitsColumn)), false
 	for _, fc := range pointFlagChecks {
-		if !contains(flags, fc[0]) {
+		if !slices.Contains(flags, fc[0]) {
 			continue
 		}
 		finding = true
@@ -146,14 +147,4 @@ func (r *commRun) countPoint(s *commSection, row *pyjson.Object, device, network
 			}
 		}
 	}
-}
-
-// contains reports whether list holds s.
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

@@ -2,6 +2,7 @@ package bql
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -195,7 +196,7 @@ func ParseCSV(text string, maxRows int, namePositions []int) ([]string, []*pyjso
 	columns := UniqueColumns(names)
 	decode := map[int]bool{}
 	for i, col := range columns {
-		if namePositions == nil && contains(NameColumns, col) {
+		if namePositions == nil && slices.Contains(NameColumns, col) {
 			decode[i] = true
 		}
 	}
@@ -231,13 +232,4 @@ func ParseCSV(text string, maxRows int, namePositions []int) ([]string, []*pyjso
 		}
 		rows = append(rows, row)
 	}
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // interruptGradle makes the fake gradle install the new jars (as the plugin's last :jar step), send sig to
@@ -44,7 +46,7 @@ func TestASignalBeforeTheGateRestoresThePreBuildJars(t *testing.T) {
 		if f.read(f.deployed("rt")) != before {
 			t.Errorf("SIG%s: modules/Foo-rt.jar is not the pre-build jar\nstderr: %s", tc.sig, f.err)
 		}
-		if exists(f.deployed("ux")) {
+		if fsutil.Exists(f.deployed("ux")) {
 			t.Errorf("SIG%s: modules/Foo-ux.jar (a first deploy) was left in place\nstderr: %s", tc.sig, f.err)
 		}
 		for _, text := range []string{

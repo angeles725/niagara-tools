@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // realInstall makes the installation a mirror is made from: modules/baja.jar of that Niagara version.
@@ -51,7 +53,7 @@ func TestAMirrorBuildEndsWithTheInstallationItWasMadeFrom(t *testing.T) {
 	if want := sourceLine(f, src, "4.14.0.162"); !strings.HasSuffix(f.out, want) || strings.Count(f.out, "was made from") != 1 {
 		t.Errorf("stdout does not end with the line\n got: %q\nwant: %q", f.out, want)
 	}
-	if exists(src + "/modules/Foo-rt.jar") {
+	if fsutil.Exists(src + "/modules/Foo-rt.jar") {
 		t.Errorf("the build wrote into the real installation")
 	}
 }

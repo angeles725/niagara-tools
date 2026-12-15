@@ -3,6 +3,8 @@ package reportmodule
 import (
 	"fmt"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // How the member table (members.go) is run: one step per member, the common lint and advisory row shapes and
@@ -33,7 +35,7 @@ func (r *report) step(a artifact, m member) {
 		}
 		dir += "/src"
 	case inRc:
-		if dir += "/src/rc"; !isDir(dir) {
+		if dir += "/src/rc"; !fsutil.IsDir(dir) {
 			r.emit(a.name, skip, m.script, "no src/rc/")
 			return
 		}
@@ -145,7 +147,7 @@ func (r *report) truncated(label, check, what string, ok bool) bool {
 
 // haveSrc is true when <artifact>/src is a directory; otherwise it emits the `SKIP <check> no src/` row.
 func (r *report) haveSrc(a artifact, check string) bool {
-	if isDir(a.dir + "/src") {
+	if fsutil.IsDir(a.dir + "/src") {
 		return true
 	}
 	r.emit(a.name, skip, check, "no src/")

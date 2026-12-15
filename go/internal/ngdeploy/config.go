@@ -1,9 +1,9 @@
 package ngdeploy
 
 import (
-	"os"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
 
@@ -25,7 +25,7 @@ func (d *deploy) checkSettings() int {
 	if strings.Contains(station, `\`) {
 		return d.fail(ExitEnv, msgBackslashes)
 	}
-	if !isDir(station) {
+	if !fsutil.IsDir(station) {
 		return d.fail(ExitEnv, msgStationMissing, station)
 	}
 	if code := d.checkOptions(); code != proceed {
@@ -112,10 +112,4 @@ func basename(path string) string {
 		return "/"
 	}
 	return trimmed[strings.LastIndex(trimmed, "/")+1:]
-}
-
-// isDir is test -d: false too for a path that cannot be checked, which every caller refuses.
-func isDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
 }

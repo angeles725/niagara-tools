@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // Options say where the install is and where the stubs go.
@@ -54,7 +56,7 @@ func Generate(o Options) (Result, error) {
 			res.Classes++
 		}
 	}
-	if rt := filepath.Join(o.Install, "jre", "lib", "rt.jar"); fileExists(rt) {
+	if rt := filepath.Join(o.Install, "jre", "lib", "rt.jar"); fsutil.Exists(rt) {
 		jdk, err := loadJar(rt) // reference only: the JDK is not stubbed
 		if err != nil {
 			return res, fmt.Errorf("%s: %w", rt, err)
@@ -91,8 +93,6 @@ func Generate(o Options) (Result, error) {
 	return res, nil
 }
 
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
-
 func writeFile(p, text string) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
@@ -104,7 +104,7 @@ func writeFile(p, text string) error {
 // wrote the directory (its manifest says so); anything else is refused rather than deleted.
 func prepare(out string) error {
 	src := filepath.Join(out, "src")
-	if !fileExists(src) {
+	if !fsutil.Exists(src) {
 		return os.MkdirAll(src, 0o755)
 	}
 	b, err := os.ReadFile(filepath.Join(out, "manifest.txt"))

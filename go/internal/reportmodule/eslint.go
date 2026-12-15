@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
@@ -16,7 +17,7 @@ const eslintHint = "(npm install --prefix toolbelt/eslint, or set KIT_ESLINT)"
 // exit > 1 is an env fault and exit 1 with no FAIL row a FAIL row.
 func (r *report) eslint(a artifact) {
 	rc := a.dir + "/src/rc"
-	if !isDir(rc) {
+	if !fsutil.IsDir(rc) {
 		return
 	}
 	roots := thirdparty.Roots(rc)

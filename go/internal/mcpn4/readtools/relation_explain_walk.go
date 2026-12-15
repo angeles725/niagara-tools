@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -57,7 +58,7 @@ func (w *reWalk) service() (bool, error) {
 	}
 	kids := box.Children(nodes, "")
 	flags, _ := box.StatusFlags(box.ChildValue(kids, "status", "0"))
-	if contains(flags, "disabled") || contains(flags, faultFlag) {
+	if slices.Contains(flags, "disabled") || slices.Contains(flags, faultFlag) {
 		why := "the TagDictionaryService status is {" + strings.Join(flags, ",") + "}: it implies no tag or relation"
 		if cause, _ := box.ChildValue(kids, "faultCause", "").(string); strings.TrimSpace(cause) != "" {
 			why += "; faultCause: " + w.t.Ctx.Scrub(cause)

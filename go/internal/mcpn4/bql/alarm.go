@@ -3,6 +3,7 @@ package bql
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -100,7 +101,7 @@ func AlarmWhere(f AlarmFilter) (string, error) {
 		if e.value == "" {
 			continue
 		}
-		if !contains(e.tags, e.value) {
+		if !slices.Contains(e.tags, e.value) {
 			return "", valueError(fmt.Sprintf(alarmEnumRule, e.arg, strings.Join(e.tags, ", "), e.value))
 		}
 		conds = append(conds, e.column+" = '"+e.value+"'")

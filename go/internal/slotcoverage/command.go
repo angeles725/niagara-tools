@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const (
@@ -54,7 +55,7 @@ flags:
 		fmt.Fprint(s.Err, usageParse)
 		return 2
 	}
-	if !isFile(args[0]) {
+	if !fsutil.IsFile(args[0]) {
 		fmt.Fprintf(s.Err, "slot-coverage: not found: %s\n", args[0])
 		return 3
 	}

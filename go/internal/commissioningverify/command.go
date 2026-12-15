@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // Exit codes of commissioning-verify (unchanged from the bash tool).
@@ -73,7 +74,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		fmt.Fprint(s.Err, usage)
 		return ExitEnv
 	}
-	if !isDir(o.root) {
+	if !fsutil.IsDir(o.root) {
 		return fail("not a directory: %s", o.root)
 	}
 	for _, f := range []struct {
@@ -82,10 +83,10 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	}{
 		{&o.owed, "/docs/values-owed.md", "values-owed table"}, {&o.wmap, "/docs/wiring-map.md", "wiring map"},
 	} {
-		if *f.path != "" && !isFile(*f.path) {
+		if *f.path != "" && !fsutil.IsFile(*f.path) {
 			return fail("%s not found: %s", f.what, *f.path)
 		}
-		if *f.path == "" && isFile(o.root+f.def) {
+		if *f.path == "" && fsutil.IsFile(o.root+f.def) {
 			*f.path = o.root + f.def
 		}
 	}
@@ -115,7 +116,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		for _, c := range []string{"proxy-link-safety", "station-logic", "numeric-to-bool-direct"} {
 			r.emit(skip, c, "no --bog provided; pass --bog <config.bog> --module <MOD> to audit live station")
 		}
-	} else if !isFile(o.bog) {
+	} else if !fsutil.IsFile(o.bog) {
 		return fail("bog not found: %s", o.bog)
 	} else {
 		r.stationChecks(o)

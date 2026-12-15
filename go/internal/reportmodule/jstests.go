@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // jsTestsCheck is the check name of the JS-tests row (issue #1124).
@@ -25,7 +27,7 @@ const (
 // the report of a module with no JS suite is as it was. [ev: issue #1124]
 func (r *report) jsTests(a artifact) {
 	src := a.dir + "/srcTest"
-	if !isDir(src) {
+	if !fsutil.IsDir(src) {
 		return
 	}
 	files := jsTestFiles(a.dir)

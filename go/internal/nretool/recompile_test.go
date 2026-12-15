@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const wantRecompileClass = "program:com.tridium.program.ui.RecompileTool"
@@ -46,9 +48,9 @@ func TestRecompileRefusesAPasswordInArgv(t *testing.T) {
 	for _, flag := range []string{"-password:hunter2", "-PASSWORD:hunter2", "-password"} {
 		home, argsFile := stubHome(t, "nre.exe", processed)
 		code, out, errs := run("recompile", home, bogFile(t), "-alias:lab", flag)
-		if code != 3 || out != "" || exists(argsFile) || strings.Contains(errs, "hunter2") ||
+		if code != 3 || out != "" || fsutil.Exists(argsFile) || strings.Contains(errs, "hunter2") ||
 			!strings.Contains(errs, "nre-tool: recompile never passes the password in argv; nre prompts for it") {
-			t.Errorf("%s: exit %d, out %q, err %q, nre ran %v", flag, code, out, errs, exists(argsFile))
+			t.Errorf("%s: exit %d, out %q, err %q, nre ran %v", flag, code, out, errs, fsutil.Exists(argsFile))
 		}
 	}
 }
@@ -65,8 +67,8 @@ func TestRecompileRefusesAnUnknownFlagAndAMissingTarget(t *testing.T) {
 		{nil, "usage: nre-tool recompile <niagara_home> <dir|bog> [-alias:<a>] [-tsaUrl:<u>]"},
 	} {
 		code, _, errs := run(append([]string{"recompile", home}, c.args...)...)
-		if code != 3 || exists(argsFile) || !strings.Contains(errs, c.want) {
-			t.Errorf("%q: exit %d, err %q, nre ran %v", c.args, code, errs, exists(argsFile))
+		if code != 3 || fsutil.Exists(argsFile) || !strings.Contains(errs, c.want) {
+			t.Errorf("%q: exit %d, err %q, nre ran %v", c.args, code, errs, fsutil.Exists(argsFile))
 		}
 	}
 }

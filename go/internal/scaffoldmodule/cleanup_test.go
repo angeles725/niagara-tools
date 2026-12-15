@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // failWrite makes the n-th file write of a run fail with errDiskFull after running before (if any) on the
@@ -41,7 +43,7 @@ func TestFailedEmitRemovesThePartialTree(t *testing.T) {
 	if _, err := os.Lstat(dest); !os.IsNotExist(err) {
 		t.Errorf("the partial tree stays: %v (err %v)", keys(tree(t, dest)), err)
 	}
-	if !isDir(out) {
+	if !fsutil.IsDir(out) {
 		t.Errorf("the out-dir was removed")
 	}
 	if r := run(t, tb, "Foo", out, "--vendor", "Angeles"); r.code != 0 { // the 4th and later writes are real again
@@ -85,7 +87,7 @@ func TestFailedEmitThatCannotRemoveSaysTheFilesStay(t *testing.T) {
 	if r.code != 3 || r.out != "" || len(r.err) < len(head)+len(tail) || r.err[:len(head)] != head || r.err[len(r.err)-len(tail):] != tail {
 		t.Errorf("code=%d out=%q err=%q", r.code, r.out, r.err)
 	}
-	if !isDir(locked) {
+	if !fsutil.IsDir(locked) {
 		t.Errorf("%s is gone", locked)
 	}
 }

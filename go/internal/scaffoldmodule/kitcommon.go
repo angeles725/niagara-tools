@@ -1,5 +1,7 @@
 package scaffoldmodule
 
+import "github.com/angeles725/niagara-tools/go/internal/fsutil"
+
 // kitCommonOverlay adds templates/kit-common to a gradle group whose module ships templates that call the shared cores
 // (the dashboard's login and the service's export, issue #1572). The kitCommon module root is emitted beside the
 // module's own root (<out>/<Module>/kitCommon, a library module with its own MODULE-MAP.md: the strict structure
@@ -11,7 +13,7 @@ func kitCommonOverlay(toolbelt, dest string, n names, typ moduleType) *failure {
 		return nil
 	}
 	root := toolbelt + "/../" + kitCommonDir
-	if !isFile(root + "/" + kitCommonProbe) {
+	if !fsutil.IsFile(root + "/" + kitCommonProbe) {
 		return failf(ExitEnv, kitCommonMissing, root)
 	}
 	rules, to := n.loginTextRules(), dest+"/"+kitCommonModule

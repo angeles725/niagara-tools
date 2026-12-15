@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -57,7 +58,7 @@ func (r *commRun) servicesInFault(c *commCheck) error {
 		}
 		checked++
 		flags, err := box.StatusFlags(box.ChildValue(box.Children(nodes, p), "status", "0"))
-		if err != nil || !contains(flags, faultFlag) {
+		if err != nil || !slices.Contains(flags, faultFlag) {
 			continue
 		}
 		fact := fmt.Sprintf(factService, strings.Join(flags, ", "))

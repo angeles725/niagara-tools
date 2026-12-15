@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // mirrorLine is the stdout line of a mirror build that replaced Foo-rt.jar: this build's old and new jar, then
@@ -32,7 +34,7 @@ func TestTwoBuildsRestoreTheOriginal(t *testing.T) {
 		t.Errorf("second build line\n got: %q\nwant suffix: %q", f.out, want)
 	}
 	for _, sum := range []string{deployedSum, firstSum} {
-		if !exists(f.home + "/.mirror-replaced/Foo-rt.jar." + sum) {
+		if !fsutil.Exists(f.home + "/.mirror-replaced/Foo-rt.jar." + sum) {
 			t.Errorf("replaced jar %s not kept", sum)
 		}
 	}
@@ -145,7 +147,7 @@ func TestUnrecordedFirstIsNotClaimed(t *testing.T) {
 	if !strings.Contains(f.out, "list "+f.home+"/.mirror-replaced and restore the jar the station runs") {
 		t.Errorf("the line does not say how to pick the jar: %q", f.out)
 	}
-	if !exists(f.home + "/.mirror-replaced/Foo-rt.jar." + deployedSum) {
+	if !fsutil.Exists(f.home + "/.mirror-replaced/Foo-rt.jar." + deployedSum) {
 		t.Errorf("the replaced jar must still be kept")
 	}
 }

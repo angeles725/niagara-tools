@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ func minutes(v any, end bool) int {
 func Weekly(arg *pyjson.Object, k *Kind, facets string, f *Faults) map[string][]Range {
 	out := map[string][]Range{}
 	for _, day := range arg.Keys() {
-		if !known(Days, day) {
+		if !slices.Contains(Days, day) {
 			f.add("weekly: unknown day %s (use %s)", pyjson.StrRepr(day), strings.Join(Days, ", "))
 			continue
 		}
@@ -162,15 +163,6 @@ func hasOrdinal(allowed [][]string, n int) bool {
 }
 
 func hhmm(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
-
-func known(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
 
 // floatOf is a finite JSON number as a float.
 func floatOf(v any) (float64, bool) {

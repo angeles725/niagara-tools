@@ -3,6 +3,8 @@ package buildmodule
 import (
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // TestReportFailRestoresTheMirrorJar pins P4: a build whose report-module punch-list FAILs (exit 50) puts the
@@ -17,7 +19,7 @@ func TestReportFailRestoresTheMirrorJar(t *testing.T) {
 	if f.read(f.deployed("rt")) != before {
 		t.Fatalf("the mirror still holds the jar that failed the report")
 	}
-	if exists(f.home+"/.mirror-replaced/Foo-rt.jar."+oldSum) || strings.Contains(f.out, "==> mirror:") {
+	if fsutil.Exists(f.home+"/.mirror-replaced/Foo-rt.jar."+oldSum) || strings.Contains(f.out, "==> mirror:") {
 		t.Errorf("a FAILed build kept a replaced jar: %q", f.out)
 	}
 
@@ -56,7 +58,7 @@ func TestReportFailOnAFirstDeployRemovesTheNewJar(t *testing.T) {
 	f.does(reportScript, "exit 1")
 	f.wants("first-deploy report FAIL", f.run(f.root, "Foo", f.home), ExitGate, msgReportFails,
 		"  Removed the newly-installed Foo-rt.jar from "+f.home+"/modules (none was deployed before this build).")
-	if exists(f.deployed("rt")) {
+	if fsutil.Exists(f.deployed("rt")) {
 		t.Errorf("the jar that failed the report is left in modules/")
 	}
 }

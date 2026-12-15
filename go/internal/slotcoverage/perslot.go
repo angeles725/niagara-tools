@@ -3,9 +3,11 @@ package slotcoverage
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
@@ -86,12 +88,12 @@ func filterDot(v string, dotted bool) string {
 // perSlot is the per-slot mode: OPERATOR @NiagaraProperty slots under src against bare lexicon keys.
 func perSlot(xmlPath, lexPath, src string, s cli.Stdio) int {
 	for _, p := range []string{xmlPath, lexPath} {
-		if !isFile(p) {
+		if !fsutil.IsFile(p) {
 			fmt.Fprintf(s.Err, "slot-coverage: not found: %s\n", p)
 			return 3
 		}
 	}
-	if !isDir(src) {
+	if !fsutil.IsDir(src) {
 		fmt.Fprintf(s.Err, "slot-coverage: not a directory: %s\n", src)
 		return 3
 	}
@@ -142,7 +144,7 @@ func perSlot(xmlPath, lexPath, src string, s cli.Stdio) int {
 	if lexDotted != "" {
 		for _, dk := range here(lexDotted) {
 			ds := dk[strings.LastIndex(dk, ".")+1:]
-			if !contains(here(subst(allSlots)), ds) || contains(here(lexSlots), ds) {
+			if !slices.Contains(here(subst(allSlots)), ds) || slices.Contains(here(lexSlots), ds) {
 				continue
 			}
 			fmt.Fprintf(s.Out, "DOTTED %s (never read: the framework reads the bare key %s)\n", dk, ds)

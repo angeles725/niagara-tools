@@ -92,12 +92,6 @@ func (b *build) homeDir() string { return modjar.HomeDir(b.s.Env) }
 // isExecutable is test -x.
 func isExecutable(path string) bool { return syscall.Access(path, 1) == nil }
 
-// exists is test -e.
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
 // isRegular reports a regular file that is not reached through a symlink (find -type f).
 func isRegular(path string) bool {
 	st, err := os.Lstat(path)

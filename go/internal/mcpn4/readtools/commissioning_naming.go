@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -57,7 +58,7 @@ func paletteDefaultFact(name, kind string) string {
 	if base == "" {
 		return ""
 	}
-	if contains(paletteDefaultNames, base) {
+	if slices.Contains(paletteDefaultNames, base) {
 		return fmt.Sprintf(factPaletteList, base)
 	}
 	if _, simple, _ := strings.Cut(kind, ":"); base == simple && base != name {

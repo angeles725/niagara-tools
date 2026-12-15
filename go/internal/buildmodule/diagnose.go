@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/signblock"
@@ -35,7 +36,7 @@ func (b *build) afterGradlePassed(log string) int {
 // lint-structure L15 rule) cannot fall back to it, so a leftover profile is no evidence there: no warning.
 // An unreadable root keeps the warning.
 func (b *build) warnDevKey() {
-	if b.signingXML == "" || !exists(b.signingXML) {
+	if b.signingXML == "" || !fsutil.Exists(b.signingXML) {
 		return
 	}
 	if root := b.gradleRoot + "/build.gradle.kts"; lint.IsFile(root) && disablesDefaultProfile(root) {

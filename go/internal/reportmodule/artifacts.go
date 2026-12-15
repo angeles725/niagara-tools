@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // The artifact set of a module root, shared by the lint run, --ready and build.sh (--schema-baseline-ref and
@@ -15,7 +17,7 @@ import (
 // <name>.gradle.kts or a build.gradle[.kts]. A docs/ directory or a gradle directory beside the parts (buildSrc/, a
 // shared conventions build) is not one.
 func IsModuleArtifact(dir string) bool {
-	if isFile(dir + "/module-include.xml") {
+	if fsutil.IsFile(dir + "/module-include.xml") {
 		return true
 	}
 	name := filepath.Base(dir)
@@ -23,7 +25,7 @@ func IsModuleArtifact(dir string) bool {
 		return false
 	}
 	for _, f := range []string{name + ".gradle.kts", "build.gradle.kts", "build.gradle"} {
-		if isFile(dir + "/" + f) {
+		if fsutil.IsFile(dir + "/" + f) {
 			return true
 		}
 	}

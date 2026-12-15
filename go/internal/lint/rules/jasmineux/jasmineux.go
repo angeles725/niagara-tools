@@ -6,9 +6,9 @@ package jasmineux
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
@@ -38,11 +38,11 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 // sub-directories pruned, as every walk); a module without src/rc is not checked (no row, exit 0, the
 // documented exit-0 exception of lint-empty-root ER5). A spec directory the walk cannot read is an error.
 func (rule) CheckRoot(root string) ([]lint.Finding, error) {
-	if !isDir(filepath.Join(root, "src", "rc")) {
+	if !fsutil.IsDir(filepath.Join(root, "src", "rc")) {
 		return nil, nil
 	}
 	spec := root + "/srcTest/rc/spec"
-	if isDir(spec) {
+	if fsutil.IsDir(spec) {
 		files, err := lint.Walk(spec, lint.Selection{Names: []string{"*.js"}})
 		if err != nil {
 			return nil, errors.New("cannot list every file under " + spec + ": " + err.Error())
@@ -53,5 +53,3 @@ func (rule) CheckRoot(root string) ([]lint.Finding, error) {
 	}
 	return []lint.Finding{{Path: root, Msg: "ux ships src/rc but no srcTest/rc/spec/*.js"}}, nil
 }
-
-func isDir(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }

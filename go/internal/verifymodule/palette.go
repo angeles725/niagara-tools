@@ -3,6 +3,7 @@ package verifymodule
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/jarversion"
@@ -93,7 +94,7 @@ func attr(e, a string) (string, bool) {
 func countOf(rows []string, want ...string) int {
 	n := 0
 	for _, x := range rows {
-		if contains(want, x) {
+		if slices.Contains(want, x) {
 			n++
 		}
 	}
@@ -135,7 +136,7 @@ func (r *run) palette() bool {
 		}
 		r.row("WARN", "palette-root", "module.palette uses a baja Folder ("+strings.Join(folders, " ")+"), root or nested: access-controlled — use the baja UnrestrictedFolder (t=\"b:UnrestrictedFolder\") for ungated palette expansion [ev: corpus B746 §746.1]")
 	}
-	if contains(scan, "UNTERM") {
+	if slices.Contains(scan, "UNTERM") {
 		r.row("FAIL", "palette-parse", "module.palette has an unterminated comment (<!-- with no -->): the rest of the document is not read")
 		return false
 	}

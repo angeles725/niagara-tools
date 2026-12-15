@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // evidence is what the run log takes from the scratch dir, read before cleanup deletes it.
@@ -34,7 +36,7 @@ func gatherEvidence(p *plan) evidence {
 	ev.testng = gatherTestNG(p.sub("out/testng/testng-results.xml"))
 	ev.fullStderr = gatherStderr(p.sub("out/stderr.txt"))
 	root := p.sub("out/testng")
-	if !isDir(root) {
+	if !fsutil.IsDir(root) {
 		ev.listing = []string{"(no -output: dir)"}
 		return ev
 	}

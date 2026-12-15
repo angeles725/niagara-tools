@@ -3,6 +3,7 @@ package readtools
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
@@ -78,7 +79,7 @@ func resolveAlarmText(text string, values map[string]string) (string, []string) 
 			b.WriteString(v)
 		} else {
 			b.WriteString(text[i : end+1])
-			if isData && !contains(missing, key) {
+			if isData && !slices.Contains(missing, key) {
 				missing = append(missing, key)
 			}
 		}

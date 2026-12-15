@@ -29,6 +29,4 @@ func write(t *testing.T, path, body string, mode os.FileMode) {
 	}
 }
 
-func exists(path string) bool { _, err := os.Stat(path); return err == nil }
-
 func readFile(path string) (string, error) { b, err := os.ReadFile(path); return string(b), err }

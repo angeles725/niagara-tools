@@ -12,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // snapFile copies <station>/<rel> to <out>/<rel> as `cp -p` then `chmod 0644` did and records its manifest
@@ -81,7 +83,7 @@ func consoles(station string) []string {
 	for _, e := range entries {
 		n := e.Name()
 		if len(n) >= len("console.txt") && strings.HasPrefix(n, "console") && strings.HasSuffix(n, ".txt") &&
-			isRegular(station+"/"+n) {
+			fsutil.IsFile(station+"/"+n) {
 			out = append(out, n)
 		}
 	}
@@ -94,7 +96,7 @@ func consoles(station string) []string {
 // shell's redirection message and the size 0.
 func (r *run) historyPointers() {
 	root := r.station + "/history"
-	if !isDir(root) {
+	if !fsutil.IsDir(root) {
 		return
 	}
 	var paths []string

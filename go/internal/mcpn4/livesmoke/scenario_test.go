@@ -3,6 +3,7 @@ package livesmoke
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ func TestTimeoutAfterTheFolderCreateAppliedStillCleansUp(t *testing.T) {
 		t.Error("the folder is still present")
 	}
 	v := verdicts(sc)
-	if !contains(names(sc), "cleanup") || v["cleanup"] != "verified" {
+	if !slices.Contains(names(sc), "cleanup") || v["cleanup"] != "verified" {
 		t.Errorf("cleanup: %v in %v", v["cleanup"], names(sc))
 	}
 	if v["create Folder McpSmoke"] != "failed" {
@@ -139,7 +140,7 @@ func TestCleanupReadsAreRecordedSteps(t *testing.T) {
 		return false, false, nil, nil
 	})
 	sc.Run()
-	if !contains(names(sc), "cleanup: folder present?") {
+	if !slices.Contains(names(sc), "cleanup: folder present?") {
 		t.Errorf("no cleanup probe step in %v", names(sc))
 	}
 }
@@ -191,7 +192,7 @@ func TestNoCleanupSaveWhenTheFolderWasNeverPersisted(t *testing.T) {
 		return false, false, nil, nil
 	})
 	sc.Run()
-	if contains(names(sc), "cleanup save") {
+	if slices.Contains(names(sc), "cleanup save") {
 		t.Errorf("cleanup save ran: %v", names(sc))
 	}
 }

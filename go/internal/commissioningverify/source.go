@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // srcDir is one source directory the lints run on and the label of its rows (the -rt artifact name).
@@ -34,7 +36,7 @@ func sourceDirs(root string) []srcDir {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
-	if len(out) == 0 && isDir(root+"/src") {
+	if len(out) == 0 && fsutil.IsDir(root+"/src") {
 		label := strings.TrimRight(root, "/") // basename "$(dirname <root>/src)", no path cleaning
 		if label = label[strings.LastIndexByte(label, '/')+1:]; label == "" {
 			label = "/"
@@ -147,8 +149,3 @@ func run(path string, env []string, args ...string) (string, int) {
 		return out, 126
 	}
 }
-
-// isDir and isFile are the shell's [ -d ] and [ -f ]: the path, symlinks followed, is a directory or a regular file.
-func isDir(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }
-
-func isFile(p string) bool { st, err := os.Stat(p); return err == nil && st.Mode().IsRegular() }

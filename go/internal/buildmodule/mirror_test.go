@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/gradleenv"
 )
 
@@ -52,7 +53,7 @@ func TestMirrorIsolation(t *testing.T) {
 			t.Errorf("%s: gradlew call %q lacks --no-daemon", c.name, f.call("gradlew"))
 		}
 		info := "==> INFO: mirror niagara_home: user.home isolated to " + f.home + "/.mirror-user-home (GRADLE_USER_HOME=" + fill(c.guh) + ", --no-daemon)"
-		if !strings.Contains(f.out, info) || !exists(f.home+"/.mirror-user-home") {
+		if !strings.Contains(f.out, info) || !fsutil.Exists(f.home+"/.mirror-user-home") {
 			t.Errorf("%s: no isolation row or no user home directory: %q", c.name, f.out)
 		}
 	}
@@ -64,7 +65,7 @@ func TestMirrorPathWithWhitespaceIsRefused(t *testing.T) {
 	f.mkdir(home + "/" + m2Repository)
 	f.write(home+"/"+mirrorMarker, "")
 	f.wants("mirror path with whitespace", f.run(f.root, "Foo", home), ExitWhitespace, "build.sh: mirror niagara_home path contains whitespace: "+home+"\n")
-	if f.call("gradlew") != "" || exists(home+"/.mirror-user-home") {
+	if f.call("gradlew") != "" || fsutil.Exists(home+"/.mirror-user-home") {
 		t.Error("gradle ran or the user home was created")
 	}
 }

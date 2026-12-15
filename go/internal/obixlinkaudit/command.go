@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
@@ -31,7 +32,7 @@ func Main(args []string, s cli.Stdio) int {
 	if !ok || o.mapPath == "" {
 		return usageExit(s)
 	}
-	if !isRegular(o.mapPath) {
+	if !fsutil.IsFile(o.mapPath) {
 		return fail("map not found: %s", o.mapPath)
 	}
 	if o.table != "1" && o.table != "2" {
@@ -41,7 +42,7 @@ func Main(args []string, s cli.Stdio) int {
 	switch {
 	case live && (o.base == "" || o.comp == ""), !live && (o.base != "" || o.comp != ""):
 		return usageExit(s)
-	case !live && !isRegular(o.xml):
+	case !live && !fsutil.IsFile(o.xml):
 		return fail("xml not found: %s", o.xml)
 	}
 	var body []byte
@@ -151,10 +152,4 @@ func parseArgs(args []string) (o options, insecure, ok bool) {
 		i++
 	}
 	return o, insecure, true
-}
-
-// isRegular is `[ -f path ]`: a regular file, symlinks followed.
-func isRegular(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.Mode().IsRegular()
 }
