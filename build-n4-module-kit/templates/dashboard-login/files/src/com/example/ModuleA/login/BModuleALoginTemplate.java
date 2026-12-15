@@ -6,6 +6,7 @@ package com.example.ModuleA.login;
 import com.example.ModuleA.login.model.LoginAssets;
 import com.example.ModuleA.login.model.LoginPage;
 import com.example.ModuleA.login.model.LoginView;
+import com.example.ModuleA.login.model.PasswordStrength;
 import com.tridium.web.BDefaultLoginTemplate;
 import java.io.IOException;
 import javax.baja.naming.BOrd;
@@ -54,7 +55,7 @@ public final class BModuleALoginTemplate extends BLoginTemplate
     LoginPage.Model model = new LoginPage.Model(screen)
         .username(user)
         .error(error != null ? error : LoginView.error(in))
-        .strengthJson(screen == LoginView.Screen.RESET ? LoginRequest.strengthJson(LoginRequest.schemeOf(user)) : null)
+        .strengthJson(screen == LoginView.Screen.RESET ? PasswordStrength.json(LoginRequest.strengthOf(user)) : null)
         .expires(LoginRequest.expiresText(in.passwordExpires()));
     resp.getWriter().write(LoginPage.render(model));
   }

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  * MinimalPan-rt — B790 minimal correct N4 module skeleton (rt profile).
  */
 

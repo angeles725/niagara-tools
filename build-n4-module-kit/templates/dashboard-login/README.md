@@ -70,4 +70,7 @@ every account on digest and remove the other schemes; or set `applyLogin` false 
   notice; a late answer still goes on to `/j_security_check/`. `DLT6` pins it.
 - A forced password change over plain http shows a notice, not the form, and `login.js` refuses to submit it unless
   the page was loaded over `https:`.
+- The forced-change screen's strength rules cross from Niagara as a plain `PasswordStrength` DTO
+  (`LoginRequest.strengthOf` is the one place that reads the user's scheme); `PasswordStrength.json` builds the page's
+  JSON from it, so `PasswordStrengthTest` runs without Baja.
 - Pure tests: `run-pure-test.sh --all <rt dir>`; `SchemeChoiceTest` pins the scheme rule.

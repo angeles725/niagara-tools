@@ -51,7 +51,7 @@ func kitFiles() map[string]string {
 		files[root+"gradlew.bat"] = "@rem " + fixture + " angeles 7.6.17\r\n"
 		files[root+"settings.gradle.kts"] = "plugin 7.6.17 target 4.14 root " + fixture + "\nno final newline 7x6y17 4x14"
 		files[root+fixture+"/"+fixture+"-rt/src/com/angeles/"+fixture+"/B"+fixture+".java"] = "package com.angeles." + fixture + ";\n" +
-			"// Copyright Angeles. " + fixture + "-rt " + lc + "Timer " + sym + "=a " + sym + ":b\n"
+			"// Copyright Example. " + fixture + "-rt " + lc + "Timer " + sym + "=a " + sym + ":b\n"
 		if second != "" {
 			files[root+fixture+"/"+fixture+"-"+second+"/"+fixture+"-"+second+".gradle.kts"] = "api(project(\":" + fixture + "-rt\")) // " + fixture + "-" + second + "\n"
 		}

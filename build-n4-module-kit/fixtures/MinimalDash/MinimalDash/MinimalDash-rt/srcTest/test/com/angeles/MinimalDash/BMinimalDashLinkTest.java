@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  */
 package test.com.angeles.MinimalDash;
 

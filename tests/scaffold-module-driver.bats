@@ -9,11 +9,26 @@ load lib/scaffold-setup
 # Doctrine: types/driver-authoring.md § 1.6-§ 1.11, § 5, § 12. [ev: retro r10-dr2-driver-scaffold Δ1]
 # ---------------------------------------------------------------------------------------------------------
 
+# fixture_for_example <fixture-dir>: print a copy of the fixture whose package follows the vendor "Example" (the
+# holder the fixtures carry): the lower-case vendor of the fixtures, angeles, becomes example in paths and text, as
+# the scaffold does for a module's vendor.
+fixture_for_example() {
+  local copy="$BATS_TEST_TMPDIR/fixture-example" d
+  mkdir -p "$copy"
+  cp -R "$1" "$copy/"
+  while IFS= read -r d; do mv "$d" "$(dirname "$d")/example"; done < <(find "$copy" -depth -type d -name angeles)
+  grep -rIl angeles "$copy" | while IFS= read -r d; do sed -i 's/angeles/example/g' "$d"; done
+  printf '%s\n' "$copy/$(basename "$1")"
+}
+
 @test "TC-DRV1: --type driver emits the MinimalDriver tree byte-equal to the bundled fixture (diff -r, minus build/.gradle)" {
-  run "$SC" MinimalDriver "$OUT" --type driver --vendor Angeles
+  # The fixtures' holder is Example and their package com.angeles; --vendor Example puts the package under com.example.
+  local want
+  want="$(fixture_for_example "$FIXTURE_DRV")"
+  run "$SC" MinimalDriver "$OUT" --type driver --vendor Example
   [ "$status" -eq 0 ]
-  run diff -r --exclude=build --exclude=.gradle "$OUT/MinimalDriver" "$FIXTURE_DRV"
-  [ "$status" -eq 0 ]
+  run diff -r --exclude=build --exclude=.gradle "$OUT/MinimalDriver" "$want"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
 
 @test "TC-DRV2: a renamed driver has the rt + wb shape, every module-include type has its source, and no fixture name is left" {

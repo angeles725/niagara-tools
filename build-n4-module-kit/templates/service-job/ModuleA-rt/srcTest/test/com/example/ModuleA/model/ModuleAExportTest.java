@@ -72,6 +72,37 @@ public class ModuleAExportTest
   }
 
   @Test
+  public void anExistingExportIsRefusedUnlessOverwriteIsSet()
+  {
+    try
+    {
+      ModuleAExport.requireMayWrite("export-1.csv", true, false);
+      fail("an existing export is refused without the overwrite flag");
+    }
+    catch (IllegalStateException expected)
+    {
+      assertEquals("export-1.csv already exists; set overwrite to replace it", expected.getMessage());
+    }
+  }
+
+  @Test
+  public void aNewExportAndAFlaggedOverwriteArePermitted()
+  {
+    // {exists, overwrite}: nothing there (the first export), and the operator asked for the replacement
+    for (boolean[] c : new boolean[][] { { false, false }, { false, true }, { true, true } })
+    {
+      try
+      {
+        ModuleAExport.requireMayWrite("export-1.csv", c[0], c[1]);
+      }
+      catch (IllegalStateException refused)
+      {
+        fail("permitted with exists=" + c[0] + " overwrite=" + c[1] + ": " + refused.getMessage());
+      }
+    }
+  }
+
+  @Test
   public void plainFileNamesPassAndPathsAreRefused()
   {
     assertTrue(ModuleAExport.isPlainFileName("export-1.csv"));

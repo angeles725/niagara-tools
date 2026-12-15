@@ -372,7 +372,11 @@ jobs:
           mkdir -p "$OUT" "$FX"
           cp -r build-n4-module-kit/fixtures/MinimalPan "$FX/"
           bash build-n4-module-kit/toolbelt/scaffold-module.sh --strip-offload-markers "$FX/MinimalPan"
-          bash build-n4-module-kit/toolbelt/scaffold-module.sh MinimalPan "$OUT" --vendor Angeles --with-offload
+          # The fixtures' copyright holder is Example and their package com.angeles: a --vendor Example scaffold emits
+          # com.example, so the fixture copy gets its package renamed first (as tests/scaffold-module.bats does).
+          find "$FX" -depth -type d -name angeles | while read -r d; do mv "$d" "$(dirname "$d")/example"; done
+          grep -rIl angeles "$FX" | while read -r f; do sed -i 's/angeles/example/g' "$f"; done
+          bash build-n4-module-kit/toolbelt/scaffold-module.sh MinimalPan "$OUT" --vendor Example --with-offload
           diff -r --exclude=build --exclude=.gradle "$OUT/MinimalPan" "$FX/MinimalPan"
 
       - name: scaffold-diff (dashboard — scaffold MinimalDash → diff -r vs fixture — issue #115)
@@ -382,19 +386,19 @@ jobs:
           # (templates/dashboard-login, #847; its setup/ package, #1405) adds -rt files and inserts lines into five plumbing files: those are
           # left out here and checked by tests/scaffold-module.bats TC-DASH1 and tests/scaffold-module-login.bats.
           OUT="$RUNNER_TEMP/scaffold-ci-dash"
-          F=build-n4-module-kit/fixtures/MinimalDash
+          F="$RUNNER_TEMP/scaffold-ci-dash-fixture/MinimalDash"
           R=MinimalDash-rt
-          mkdir -p "$OUT"
-          bash build-n4-module-kit/toolbelt/scaffold-module.sh MinimalDash "$OUT" --type dashboard --vendor Angeles
+          mkdir -p "$OUT" "$(dirname "$F")"
+          # Fixture holder Example, package com.angeles: compare a --vendor Example scaffold with a renamed copy.
+          cp -r build-n4-module-kit/fixtures/MinimalDash "$(dirname "$F")/"
+          find "$F" -depth -type d -name angeles | while read -r d; do mv "$d" "$(dirname "$d")/example"; done
+          grep -rIl angeles "$F" | while read -r f; do sed -i 's/angeles/example/g' "$f"; done
+          bash build-n4-module-kit/toolbelt/scaffold-module.sh MinimalDash "$OUT" --type dashboard --vendor Example
           diff -r --exclude=build --exclude=.gradle --exclude=$R --exclude=MODULE-MAP.md --exclude=kitCommon "$OUT/MinimalDash" "$F"
           # The kitCommon module the scaffold emits beside the module root (templates/kit-common, #1572) is compared with
-          # its source after the scaffold's own substitution (com.example and com/example -> com.angeles and com/angeles, Example -> Angeles).
-          K="$RUNNER_TEMP/scaffold-ci-kit"
-          mkdir -p "$K"
-          (cd build-n4-module-kit/templates/kit-common && find kitCommon -type f -exec cp --parents {} "$K/" \;)
-          find "$K" -type d -path '*/com/example' | while read -r d; do mv "$d" "$(dirname "$d")/angeles"; done
-          grep -rlE 'Example|com[./]example' "$K" | xargs -r sed -i 's/com\.example\./com.angeles./g; s#com/example/#com/angeles/#g; s/Example/Angeles/g'
-          diff -r "$K/kitCommon" "$OUT/MinimalDash/kitCommon"
+          # its source: with --vendor Example the scaffold's substitution (com.example -> com.<vendor>, Example ->
+          # <Vendor>) is the identity, so the template itself is the expected tree.
+          diff -r build-n4-module-kit/templates/kit-common/kitCommon "$OUT/MinimalDash/kitCommon"
           diff -r --exclude=build --exclude=.gradle --exclude=login --exclude=setup --exclude=rc --exclude=BMinimalDashService.java \
             --exclude=module-include.xml --exclude=module.palette --exclude=module.lexicon --exclude=$R.gradle.kts \
             "$OUT/MinimalDash/MinimalDash/$R" "$F/MinimalDash/$R"

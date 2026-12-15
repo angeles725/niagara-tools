@@ -7,5 +7,6 @@ ModuleAService.displayName=ModuleA Service
 ModuleAExportJob.displayName=ModuleA Export
 
 fileName=File Name
+overwrite=Overwrite Existing File
 pointNames=Point Names
 exportNow=Export Now

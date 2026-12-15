@@ -29,7 +29,8 @@ import com.example.ModuleA.model.ModuleAExport;
  * BModuleAExportJob — streams the service's names to a station file, one line per name (types/logic-authoring.md
  * § Job contract). {@code run} executes on the job's own thread; the job bar shows its progress and log. The list is
  * capped at {@link ModuleAExport#MAX_NAMES} names (a longer one fails the job) and the log gets one line per
- * {@link ModuleAExport#LOG_EVERY} rows, never one per name.
+ * {@link ModuleAExport#LOG_EVERY} rows, never one per name. A file of that name that already exists is refused
+ * unless the service's {@code overwrite} slot was true when the job was submitted.
  */
 @NiagaraType
 public final class BModuleAExportJob
@@ -46,6 +47,7 @@ public final class BModuleAExportJob
   public BModuleAExportJob(BModuleAService service)
   {
     this.fileName = service.getFileName();
+    this.overwrite = service.getOverwrite();
     this.names = ModuleAExport.split(service.getPointNames());
   }
 
@@ -59,7 +61,20 @@ public final class BModuleAExportJob
     // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
     // Power-safe write (types/logic.md § Atomic file replace): the rows go to <name>.tmp, which is synced to storage
     // and only then moved over <name>, so a power cut or a cancel leaves the previous export whole.
-    BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName + ".tmp"), cx);
+    BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName + ".tmp"), cx);   // own temp
+    String tmpPath = tmp.getFilePath().toString();
+    String destPath = tmpPath.substring(0, tmpPath.length() - ".tmp".length());
+    StationFiles files = new StationFiles(tmp.getFileSpace(), cx);
+    // The export itself is never created over: an existing file of that name is refused unless overwrite is set.
+    try
+    {
+      ModuleAExport.requireMayWrite(fileName, files.exists(destPath), overwrite);
+    }
+    catch (IllegalStateException refused)
+    {
+      files.delete(tmpPath);   // no row was written: the existing export and the station stay as they were
+      throw refused;
+    }
     // Rows go straight to the file through a buffered writer: the output is never held in memory whole.
     try (OutputStream os = tmp.getOutputStream();
          Writer out = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8)))
@@ -76,9 +91,7 @@ public final class BModuleAExportJob
       // A station file space hands out a FileOutputStream: force the bytes to storage before any rename.
       if (os instanceof FileOutputStream) ((FileOutputStream)os).getFD().sync();
     }
-    String tmpPath = tmp.getFilePath().toString();
-    String destPath = tmpPath.substring(0, tmpPath.length() - ".tmp".length());
-    ModuleAExport.replace(tmpPath, destPath, destPath + ".bak", new StationFiles(tmp.getFileSpace(), cx));
+    ModuleAExport.replace(tmpPath, destPath, destPath + ".bak", files);
   }
 
   /** The station file space as the pure {@link ModuleAExport.FileOps}: every call carries the submitter's Context. */
@@ -116,5 +129,6 @@ public final class BModuleAExportJob
   }
 
   private String fileName = "";
+  private boolean overwrite = false;
   private String[] names = new String[0];
 }

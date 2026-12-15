@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  * MinimalDriver — minimal correct N4 NDriver scaffold (driver -rt + point manager -wb).
  */
 

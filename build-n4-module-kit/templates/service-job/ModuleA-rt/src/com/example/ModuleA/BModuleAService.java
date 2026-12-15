@@ -23,9 +23,13 @@ import javax.baja.util.BIRestrictedComponent;
  * under Services (its default check, a framework diagnostic on a mis-drop). {@code exportNow} is OPERATOR, so an
  * operator or a link can start it; the work runs in {@link BModuleAExportJob}, never on the thread that invoked
  * the action.</p>
+ *
+ * <p>An export file that already exists is never replaced unless {@code overwrite} is true (default false): the
+ * job fails with a message that names the file.</p>
  */
 @NiagaraType
 @NiagaraProperty(name = "fileName", type = "String", defaultValue = "\"ModuleA-export.csv\"", flags = Flags.OPERATOR)
+@NiagaraProperty(name = "overwrite", type = "boolean", defaultValue = "false", flags = Flags.OPERATOR)
 @NiagaraProperty(name = "pointNames", type = "String", defaultValue = "", flags = Flags.OPERATOR)
 @NiagaraAction(name = "exportNow", flags = Flags.OPERATOR)
 public final class BModuleAService

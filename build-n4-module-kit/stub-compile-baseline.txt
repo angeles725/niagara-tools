@@ -19,7 +19,7 @@ file:build-n4-module-kit/templates/bajascript-data/files/ModuleA-rt/src/com/exam
 file:build-n4-module-kit/templates/dashboard-login/files/src/com/example/ModuleA/BModuleAService.java | cannot find symbol (method getApplyLogin())
 file:build-n4-module-kit/templates/dashboard-login/files/src/com/example/ModuleA/setup/AutoSetupActivator.java | cannot find symbol (method getAutoSetup())
 file:build-n4-module-kit/templates/rpc-endpoint/files/ModuleA-rt/src/com/example/ModuleA/BModuleAEndpoint.java | cannot find symbol (method getScope())
-file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/ModuleA/BModuleAExportJob.java | cannot find symbol (method getFileName()) || cannot find symbol (method getPointNames())
+file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/ModuleA/BModuleAExportJob.java | cannot find symbol (method getFileName()) || cannot find symbol (method getOverwrite()) || cannot find symbol (method getPointNames())
 file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/ModuleA/BModuleAService.java | reference to TYPE is ambiguous
 file:build-n4-module-kit/templates/servlet-data/files/ModuleA-rt/src/com/example/ModuleA/BModuleADataServlet.java | cannot find symbol (method getScope())
 file:build-n4-module-kit/templates/station-test/srcTest/test/com/example/ModuleA/BModuleALinkTest.java | <identifier> expected || illegal start of expression || package com.example.ModuleA does not exist || cannot find symbol (class BModuleA)

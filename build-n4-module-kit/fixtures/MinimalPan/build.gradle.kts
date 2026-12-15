@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  * MinimalPan — B790 minimal correct N4 module skeleton.
  */
 
@@ -28,7 +28,7 @@ plugins {
 vendor {
   // defaultVendor sets the "vendor" attribute on module and dist files; it's
   // what's shown in Niagara when viewing a module or dist.
-  defaultVendor("Angeles")
+  defaultVendor("Example")
 
   // defaultModuleVersion sets the "vendorVersion" attribute on all modules
   defaultModuleVersion("1.0.0")

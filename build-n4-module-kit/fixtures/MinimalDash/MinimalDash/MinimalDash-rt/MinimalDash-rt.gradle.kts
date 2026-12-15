@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Angeles. All Rights Reserved.
+ * Copyright 2026 Example. All Rights Reserved.
  * MinimalDash-rt — minimal correct N4 dashboard facade skeleton (rt profile).
  */
 
