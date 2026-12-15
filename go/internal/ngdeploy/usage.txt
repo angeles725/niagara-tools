@@ -34,6 +34,9 @@ Options:
                              baseline to diff). Same as FIRST_DEPLOY=1 in the env file
                              (an exported FIRST_DEPLOY in the shell is ignored).
   --accept-lossy           Proceed on a schema-risk LOSSY verdict (an OUTAGE always blocks).
+  --accept-any-signer      Deploy although no signer is expected for the gate (no alias, no recorded
+                             expected_signer, no jar that names one): any signature is accepted, with a WARN
+                             after the gate. Without it that case is exit 10 (see "The signer the gate expects").
   --gradle-prop <k=v>      Repeatable; forwarded to every gradlew call as -Pk=v, as build.sh forwards it
                              (niagaraSigningAlias=<alias>, niagaraSigningProfile=<profile file>). The gate
                              expects the last niagaraSigningAlias given. Not k=v: exit 10.
@@ -223,10 +226,16 @@ The signer the gate expects:
   --no-deploy is not given and STATION_MODULES_DIR is the modules directory of an installation whose version can
   be read (its baja.jar), another major.minor than the record is exit 55 naming both, with nothing built or
   copied; an unreadable version is "WARN niagara_target ... is not compared with ..." and the jar check goes on.
-  When neither names a signer the gate accepts any signature and, after the gate's rows, the deploy prints
-  "WARN no niagaraSigningAlias is configured and no deployed jar gives a signer, ..." (or "... the deployed
-  jar itself carries the signing plugin's default development signer (NIAGARA4), ..."); the exit code is the
-  same with or without the warning.
+  When none of these names a signer (a first deploy, the development signer, two signers, a jar that cannot be
+  read) the deploy is refused before the build, exit 10, and nothing is built or copied: "refused: no signer is
+  expected for the verify-module gate, so any signature would pass: ..." names how to record it (expected_signer
+  in the module's BUILD-STATE.md envelope or in the [<target>] block of .build-targets, or niagaraSigningAlias in
+  gradle.properties). The deploy only reads that record; it never writes one, so the first signer is never
+  trusted by default. --accept-any-signer (command line only; ACCEPT_ANY_SIGNER=1 in an env file is refused like
+  NO_GATE=1) confirms a deploy with no signer to expect: the gate then accepts any signature and, after its rows,
+  the deploy prints "WARN no niagaraSigningAlias is configured and no deployed jar gives a signer, ..." (or "...
+  the deployed jar itself carries the signing plugin's default development signer (NIAGARA4), ..."). A run with
+  no gate (--no-gate, mode B) is not asked.
 
 The env file and the flags:
   An option variable in the env file (MODE, KEEP_N, FULL_BACKUP, NO_DEPLOY, WITH_SLOTOMATIC, STRICT_SLOTOMATIC,
@@ -251,7 +260,8 @@ Exit codes:
       read, holds a line that is not a plain assignment, or sets NO_GATE=1 / NO_BACKUP=1 / MODE=B /
       VERIFY_MODULE_BIN without the flag, or SCHEMA_RISK_BIN; or --no-deploy when STATION_MODULES_DIR is <NIAGARA_HOME>/modules;
       or a --build-state file that cannot be read or is empty, a malformed expected_signer record, or one that
-      differs from the configured niagaraSigningAlias ("The signer the gate expects" above), before the build;
+      differs from the configured niagaraSigningAlias ("The signer the gate expects" above), before the build,
+      or no signer to expect for the gate and no --accept-any-signer, before the build;
       or a modules directory another run holds the lock of (.ng-deploy.lock: "The run lock" above);
       or, after the checks and before the copy, a .last-deploy-sha that is a directory or cannot be written
       (nothing was copied; SLOTOMATIC_DETECTION=off makes the record optional)

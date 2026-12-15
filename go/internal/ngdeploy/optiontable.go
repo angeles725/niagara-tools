@@ -24,6 +24,7 @@ var optionTable = []flagOption{
 	{flag: "--no-gate", variable: optNoGate, guards: guardGate},
 	{flag: "--first-deploy", variable: optFirstDeploy},
 	{flag: "--accept-lossy", variable: optAcceptLossy},
+	{flag: "--accept-any-signer", variable: optAnySigner, guards: guardSigner},
 	{flag: "--full-backup", variable: optFullBackup},
 	{flag: intoHomeFlag, variable: optIntoHome, guards: guardRealHome},
 }

@@ -15,7 +15,7 @@ func signerGiven(t *testing.T, arrange func(f *fixture)) (signer, warning string
 	t.Setenv("FAKE_NEW_VERSION", "1.1")
 	f.remove(f.src + "/gradle.properties")
 	arrange(f)
-	f.want(f.run("--no-backup"), ExitOK, "[ng-deploy] gate ok\n")
+	f.want(f.run("--no-backup", "--accept-any-signer"), ExitOK, "[ng-deploy] gate ok\n")
 	if _, after, ok := strings.Cut(f.calls(), "vm.sh <--src> <"+f.src+"/demo> <--expected-signer> <"); ok {
 		signer, _, _ = strings.Cut(after, ">")
 	}

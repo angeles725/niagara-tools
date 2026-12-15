@@ -1473,9 +1473,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   jars `STATION_MODULES_DIR` holds before the copy, else (those give none: unsigned, two signers or only `NIAGARA4`) of
   those that were in `<NIAGARA_HOME>/modules` before the build; a station jar whose signer cannot be told (an
   interrupted copy) does not decide: the home's jars give the signer, with a WARN
-  `[ev: retro build-kit-bench-session Δ24]`; a jar signed with another key is exit **50**. With neither, the gate
-  accepts any signature and the deploy prints `WARN no niagaraSigningAlias is configured …` (exit code unchanged): set
-  the alias before a deploy to a station that checks signers. `[ev: code go/internal/ngdeploy/gate.go]`
+  `[ev: retro build-kit-bench-session Δ24]`; a jar signed with another key is exit **50**. With neither, the deploy is
+  refused (exit **10**, before the build): record the signer (`expected_signer` in `BUILD-STATE.md`, or
+  `niagaraSigningAlias`), or confirm a deploy with no signer to expect with `--accept-any-signer`, which then prints
+  `WARN no niagaraSigningAlias is configured …` after the gate; the deploy only reads the record, it never writes it. `[ev: code go/internal/ngdeploy/gate.go]`
   `[ev: retro build-kit-bench-session Δ2]`
 - **A second `ng-deploy.sh` run with no source change is not refused:** two builds of the same sources differ only in
   `buildMillis` and `buildHost` of the root element of `META-INF/module.xml`, the manifest digests and the signature
