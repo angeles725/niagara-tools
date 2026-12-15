@@ -1,0 +1,25 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-slot-name  @DIR@/src/config.bog:5  slot "outt" on alpha:Point: not a slot of x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is saved with a t= attribute) (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/config.bog:7  slot "enabled" on alpha:Point: is a property of x.alpha.BBase, not an action (saved as <a>) (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/config.bog:8  slot "reset" on alpha:Point: is an action of x.alpha.BBase, not a property (saved as <p>) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/config.bog --
+<?xml version="1.0"?>
+<bajaObjectGraph version="4.0">
+ <p n="pt" m="a=alpha" t="a:Point">
+  <p n="out" v="1"/>
+  <p n="outt" v="2"/>
+  <p n="dyn" t="a:Base" v="3"/>
+  <a n="enabled"/>
+  <p n="reset" v="1"/>
+  <a n="reset"/>
+  <p n="unknownKid" h="9" t="a:Extra"/>
+ </p>
+</bajaObjectGraph>

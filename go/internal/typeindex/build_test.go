@@ -12,8 +12,8 @@ func build(t *testing.T) *Index {
 	return x
 }
 
-// TestBuildTypes: module:Type -> class from every module.xml, a jar with no module.xml is skipped, and the
-// version is the one of the baja-less install's first module that carries one (alpha: 9.9.9.1).
+// TestBuildTypes: module:Type -> class from every module.xml, a jar with no module.xml is skipped, and the version is
+// the one of the baja-less install's first module that carries one (alpha: 9.9.9.1).
 func TestBuildTypes(t *testing.T) {
 	t.Parallel()
 	x := build(t)

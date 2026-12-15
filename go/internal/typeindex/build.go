@@ -12,11 +12,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
-// Sources are the inputs of Build. Home is the install (its modules/*.jar hold the module.xml registries). Bajadoc are
-// directories of
-// .bajadoc files; with none, the .bajadoc entries of Home/modules/docDeveloper-doc.jar. Source is a docSource tree of
-// Java files
-// (optional: without it no default is indexed).
+// Sources are the inputs of Build. Home is the install (its modules/*.jar hold the module.xml registries). Bajadoc
+// are directories of .bajadoc files; with none, the .bajadoc entries of Home/modules/docDeveloper-doc.jar. Source is
+// a docSource tree of Java files (optional: without it no default is indexed).
 type Sources struct {
 	Home    string
 	Bajadoc []string
@@ -107,8 +105,7 @@ func eachFile(dir, ext string, fn func(path string, data []byte)) error {
 }
 
 // eachJarEntry calls fn on every entry of a zip whose name ends in ext. A jar that is absent is not an error (the
-// install has no
-// docDeveloper help part); a jar that is there and cannot be read is.
+// install has no docDeveloper help part); a jar that is there and cannot be read is.
 func eachJarEntry(jar, ext string, fn func(name string, data []byte)) error {
 	zr, err := zip.OpenReader(jar)
 	if os.IsNotExist(err) {

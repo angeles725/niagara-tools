@@ -1,0 +1,21 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-slot-name  @DIR@/src/W.java:8  get("other") on BPoint: no slot "other" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/W.java --
+package com.x;
+import x.alpha.BPoint;
+class W {
+  void f(BPoint p) {
+    // slot-name-ok: an extension the user adds by name
+    p.get("ext");
+    // slot-name-ok:
+    p.get("other");
+  }
+}

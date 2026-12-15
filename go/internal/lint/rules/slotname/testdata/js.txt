@@ -1,0 +1,25 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src/rc
+-- want --
+exit 1
+WARN  lint-slot-name  @DIR@/src/rc/app.js:5  get("outt") on alpha:Point: no slot "outt" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it); did you mean "out"? (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/rc/app.js:6  invoke("enabled") on alpha:Point: "enabled" is a property of x.alpha.BBase, not an action (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/rc/app.js:7  set("reset") on alpha:Point: "reset" is an action of x.alpha.BBase, not a property (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/rc/app.js --
+define(["baja!"], function (baja) {
+  var p = baja.$("alpha:Point");
+  p.getSlot('out');
+  p.get('enabled');
+  p.get('outt');
+  p.invoke({ slot: 'enabled' });
+  p.set({ slot: 'reset', value: 1 });
+  p.invoke({ slot: 'reset' });
+  var q = unknown.get('x');
+  q.get('whatever');
+  // p.get('commented');
+});

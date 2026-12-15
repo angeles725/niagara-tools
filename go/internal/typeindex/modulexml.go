@@ -43,8 +43,8 @@ func (m moduleXML) moduleName() string {
 }
 
 // readModules adds the modules and types of every modules/*.jar of home to x. A jar with no module.xml (a doc or
-// resource jar) is
-// skipped; an unreadable jar or a malformed module.xml is an error, and so is an install with no module.xml at all.
+// resource jar) is skipped; an unreadable jar or a malformed module.xml is an error, and so is an install with no
+// module.xml at all.
 func readModules(home string, x *Index) error {
 	jars, err := filepath.Glob(filepath.Join(home, "modules", "*.jar"))
 	if err != nil {

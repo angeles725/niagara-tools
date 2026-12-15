@@ -20,6 +20,7 @@ A-ux  PASS  lint-link-target-flags  clean (wiring map: w.md)
 A-ux  PASS  lint-no-system-out  clean
 A-ux  PASS  lint-slotomatic-markers  clean
 A-ux  PASS  lint-type-spec  clean
+A-ux  PASS  lint-slot-name  clean
 A-ux  SKIP  lint-servlet  no BWebServlet
 A-ux  WARN  rc-scan  x:1  args [m/A-ux] [--profile] [lan] [--legacy]
 A-ux  PASS  rc-scan  no failing row (1 WARN row above)
@@ -43,7 +44,7 @@ A-ux  SKIP  schema-risk  N/A (--first-deploy: never deployed, no baseline to dif
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 tc args: [--console-dir] [cd]
-report-module: 1 artifact · 21 PASS · 0 FAIL · 2 WARN · 5 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 1 artifact · 22 PASS · 0 FAIL · 2 WARN · 5 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

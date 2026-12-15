@@ -1,13 +1,10 @@
-// Package typeindex is the version-keyed index of an install's types and slots (issue #1557). It holds facts only: the
-// module:Type -> class map of every module.xml, and per class its superclass and its property, action and topic slots
-// with the
-// value type and the @NiagaraProperty default where known. Tridium text (descriptions, source) never enters it, and the
-// file lives in
-// a cache directory outside any repository (store.go). cmd/type-index builds it from an install (build.go), and the
-// lints
-// lint-type-spec and lint-slot-name read it. The unit of slot truth is the bajadoc (<property>, <action>, <topic> of a
-// class); the
-// docSource annotations add the default literals and the slots of a class that has no bajadoc.
+// Package typeindex is the version-keyed index of an install's types and slots (issue #1557). It holds facts only:
+// the module:Type -> class map of every module.xml, and per class its superclass and its property, action and topic
+// slots with the value type and the @NiagaraProperty default where known. Tridium text (descriptions, source) never
+// enters it, and the file lives in a cache directory outside any repository (store.go). cmd/type-index builds it from
+// an install (build.go), and the lints lint-type-spec and lint-slot-name read it. The unit of slot truth is the
+// bajadoc (<property>, <action>, <topic> of a class); the docSource annotations add the default literals and the
+// slots of a class that has no bajadoc.
 package typeindex
 
 import "sort"
@@ -20,9 +17,8 @@ const (
 )
 
 // Slot is one frozen slot of a class: its kind, the class of its value (a property's type, an action's argument, a
-// topic's event;
-// a simple source name when only docSource knows it) and the @NiagaraProperty/@NiagaraAction default literal as
-// written.
+// topic's event; a simple source name when only docSource knows it) and the @NiagaraProperty/@NiagaraAction default
+// literal as written.
 type Slot struct {
 	Kind    string `json:"kind"`
 	Type    string `json:"type,omitempty"`
@@ -36,8 +32,7 @@ type Class struct {
 }
 
 // Module is what module.xml says about a module: the vendor, the vendorVersion, the runtime profile and the
-// dependencies with their
-// minimum versions.
+// dependencies with their minimum versions.
 type Module struct {
 	Vendor  string            `json:"vendor,omitempty"`
 	Version string            `json:"version,omitempty"`
@@ -90,8 +85,7 @@ func (x *Index) chain(class string) (names []string, complete bool) {
 }
 
 // Slot finds the slot name on class or a superclass and says which class declares it. Missing is returned only when
-// every class of
-// the chain is indexed, so a class the index does not know is never reported as lacking a slot.
+// every class of the chain is indexed, so a class the index does not know is never reported as lacking a slot.
 func (x *Index) Slot(class, name string) (Slot, string, Result) {
 	names, complete := x.chain(class)
 	for _, n := range names {
@@ -105,6 +99,17 @@ func (x *Index) Slot(class, name string) (Slot, string, Result) {
 	return Slot{}, "", Missing
 }
 
+// Extends says whether class is ancestor or has it among its superclasses (every link of the chain indexed up to it).
+func (x *Index) Extends(class, ancestor string) bool {
+	names, _ := x.chain(class)
+	for _, n := range names {
+		if n == ancestor {
+			return true
+		}
+	}
+	return false
+}
+
 // Named is a slot with its name and the class that declares it.
 type Named struct {
 	Slot
@@ -112,9 +117,8 @@ type Named struct {
 	Class string
 }
 
-// SlotsOf lists the slots of class and its superclasses, nearest class first and by name inside a class; kind limits it
-// to one kind
-// ("" is every kind). A name a subclass redeclares is listed once, at the nearest class.
+// SlotsOf lists the slots of class and its superclasses, nearest class first and by name inside a class; kind limits
+// it to one kind ("" is every kind). A name a subclass redeclares is listed once, at the nearest class.
 func (x *Index) SlotsOf(class, kind string) []Named {
 	names, _ := x.chain(class)
 	var out []Named

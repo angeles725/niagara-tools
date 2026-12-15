@@ -1,0 +1,5 @@
+-- args --
+-- want --
+exit 3
+-- stderr --
+usage: lint-slot-name.sh [--strict] --version <version> [--index-dir <dir>] <root>

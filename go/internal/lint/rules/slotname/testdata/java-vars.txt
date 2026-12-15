@@ -1,0 +1,34 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-slot-name  @DIR@/src/A.java:9  get("outt") on BPoint: no slot "outt" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it); did you mean "out"? (types/module-wiring.md § 4.8)
+WARN  lint-slot-name  @DIR@/src/A.java:10  getSlot("nothing") on BPoint: no slot "nothing" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/A.java:12  getAction("enabled") on BPoint: "enabled" is a property of x.alpha.BBase, not an action (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/A.java:13  get("reset") on BPoint: "reset" is an action of x.alpha.BBase, not a property (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/A.java --
+package com.x;
+import x.alpha.BPoint;
+import javax.baja.sys.*;
+class A {
+  void f(BPoint p, BComponent c, java.util.Map m, x.core.BLex lx) {
+    p.get("out");
+    p.get("enabled");
+    p.set("ratio", v);
+    p.get("outt");
+    p.getSlot("nothing");
+    p.getAction("reset");
+    p.getAction("enabled");
+    p.get("reset");
+    p.getTopic("fired");
+    c.get("anything");
+    m.get("x");
+    lx.get("key");
+    if (p.get("probe") == null) { p.add("probe", v); }
+  }
+}

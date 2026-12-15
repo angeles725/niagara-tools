@@ -15,6 +15,6 @@ WARN  lint-type-spec  @DIR@/src/config.bog:5  nowhere:Obj: module nowhere is not
  <p m="a=alpha c=core n=nowhere" t="a:Point">
   <p n="x" t="a:Pointt"/>
   <p n="y" t="n:Obj"/>
-  <p n="z" t="c:Folder"/>
+  <p n="z" t="c:Obj"/>
  </p>
 </bajaObjectGraph>

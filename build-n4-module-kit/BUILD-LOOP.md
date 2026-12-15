@@ -496,13 +496,15 @@ module parts `<module>` depends on, one per line. It runs the install's own `nre
 3 when there is no `bin/nre` or the module name is bad. Run it after an install to check the `module-include.xml`
 dependencies the station will resolve. (issue #851) `[ev: corpus B1453]`
 
-**The type index (no station, no nre):** `toolbelt/type-index.sh --niagara-home <niagara_home> [--source <docSource-dir>]` reads the
-install once into `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/typeindex/<version>.json` (outside the repository, never committed): every
-`module:Type` of the `META-INF/module.xml` of `modules/*.jar` with its class, and per class its superclass and its property, action and
-topic slots (kind, value class, and the `@NiagaraProperty` default literal when `--source` is given). 4.15.6.20 gives 8826 types in 552
-modules and 7025 properties, 980 actions and 162 topics from the docDeveloper bajadoc. `type-index.sh check --version 4.15` says whether
-a version is indexed and `type-index.sh slots --version 4.15 --kind action <module:Type>` lists the action slots of a type and its
-supertypes (what bog-audit needs to know whether a link ends in an action, #1271). With no index the answer is exit 4 and
+**The type index (no station, no nre):**
+`toolbelt/type-index.sh --niagara-home <niagara_home> [--source <docSource-dir>]` reads the install once into
+`${XDG_CACHE_HOME:-~/.cache}/niagara-tools/typeindex/<version>.json` (outside the repository, never committed): every
+`module:Type` of the `META-INF/module.xml` of `modules/*.jar` with its class, and per class its superclass and its
+property, action and topic slots (kind, value class, and the `@NiagaraProperty` default literal when `--source` is
+given). 4.15.6.20 gives 8826 types in 552 modules and 7025 properties, 980 actions and 162 topics from the docDeveloper
+bajadoc. `type-index.sh check --version 4.15` says whether a version is indexed and
+`type-index.sh slots --version 4.15 --kind action <module:Type>` lists the action slots of a type and its supertypes
+(what bog-audit needs to know whether a link ends in an action, #1271). With no index the answer is exit 4 and
 `type index not available, run type-index`, never a pass. `[ev: issue #1557]`
 
 **The other `nre` build-time tools (`toolbelt/nre-tool.sh list` names them):** one helper runs a named tool with the

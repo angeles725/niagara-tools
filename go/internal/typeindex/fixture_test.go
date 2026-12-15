@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// The fabricated install the tests build an index from: two modules, three types, a bajadoc tree and a
-// docSource tree, all invented XML and Java (no Tridium text). alpha:Point extends alpha:Base extends core:Obj.
+// The fabricated install the tests build an index from: two modules, three types, a bajadoc tree and a docSource
+// tree, all invented XML and Java (no Tridium text). alpha:Point extends alpha:Base extends core:Obj.
 const alphaModuleXML = `<?xml version="1.0"?>
 <module name="alpha-rt" vendor="Tridium" vendorVersion="9.9.9.1" moduleName="alpha" runtimeProfile="rt">
  <dependencies><dependency name="core" vendor="Tridium" vendorVersion="9.9.9"/></dependencies>
