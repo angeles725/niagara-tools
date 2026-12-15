@@ -1,0 +1,44 @@
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  rc-scan  rc/a.js:6  setinterval-async: setInterval(poll) where poll starts a promise chain (.then or fetch) -- self-schedule with setTimeout after the poll settles (+ inFlight guard)
+WARN  rc-scan  rc/a.js:23  setinterval-async: setInterval(poll) where poll starts a promise chain (.then or fetch) -- self-schedule with setTimeout after the poll settles (+ inFlight guard)
+WARN  rc-scan  rc/a.js:24  setinterval-async: setInterval(viaFetch) where viaFetch starts a promise chain (.then or fetch) -- self-schedule with setTimeout after the poll settles (+ inFlight guard)
+WARN  rc-scan  rc/a.js:25  setinterval-async: setInterval(tick) where tick starts a promise chain (.then or fetch) -- self-schedule with setTimeout after the poll settles (+ inFlight guard)
+WARN  rc-scan  rc/a.js:26  setinterval-async: setInterval(branchy) where branchy starts a promise chain (.then or fetch) -- self-schedule with setTimeout after the poll settles (+ inFlight guard)
+-- stderr --
+-- rc/a.js --
+var MyStore = (function () {
+  function create(api) {
+    function poll() {
+      return api.status().then(function (d) { publish(d); });
+    }
+    return { start: function () { return setInterval(poll, 5000); } };
+  }
+}());
+function poll2() { return api.status().then(ok); }
+const viaFetch = () => fetch('/x', { signal: sg });
+var obj = { tick: function () { fetch('/y', { signal: sg }); } };
+function sync() { return 1; }
+function nested() { if (a) { b(); } else { c(); } }
+function notACall() { var x = a.then; return x; }
+function inner() { return function () { return fetch('/z', { signal: sg }); }; }
+function branchy() {
+  if (ready) {
+    return fetch('/w', { signal: sg });
+  }
+}
+function textOnly() { var s = "x.then(y) fetch(z) signal"; return s; }
+// function commented() { return fetch('/c', { signal: sg }); }
+setInterval(poll, 1000);
+setInterval(viaFetch, 1000);
+setInterval(tick, 1000);
+setInterval(branchy, 1000);
+setInterval(sync, 1);
+setInterval(nested, 1);
+setInterval(notACall, 1);
+setInterval(inner, 1);
+setInterval(textOnly, 1);
+setInterval(commented, 1);
+setInterval(poll2, 1); // rc-scan: allow setinterval-async

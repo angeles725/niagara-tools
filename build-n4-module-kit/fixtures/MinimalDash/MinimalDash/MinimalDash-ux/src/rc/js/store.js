@@ -1,5 +1,8 @@
 /*
  * store.js — the poll loop and the page state; pages subscribe, nothing else calls the api service.
+ * Poll: self-scheduled with setTimeout after each read settles (never setInterval), one read in flight at a
+ * time, paused while the page is hidden and resumed with an immediate read when it is shown again
+ * (types/dashboard.md, Poll loop reliability; types/frontend-standard.md, Network and transfer).
  * Recovery: a read failure after reloadAfterMs without a successful read reloads the page, so a kiosk does
  * not stay blank after a station restart (types/dashboard.md, kiosk recovery ladder).
  * Session loss: an api error with sessionEnded set (the login page answered instead of JSON) runs endSession()
@@ -14,6 +17,9 @@ var MinimalDashStore = (function () {
     var lastOkAt = Date.now();
     var timer = null;
     var ended = false;
+    var inFlight = false;
+    var running = false;
+    function hidden() { return typeof document !== 'undefined' && document.hidden === true; }
     function publish(next) {
       state = next;
       subscribers.forEach(function (fn) { fn(state); });
@@ -38,6 +44,19 @@ var MinimalDashStore = (function () {
         if (Date.now() - lastOkAt > cfg.reloadAfterMs) { location.reload(); }
       });
     }
+    function schedule() {
+      if (running && timer === null && !hidden()) { timer = setTimeout(tick, cfg.pollMs); }
+    }
+    function settled() { inFlight = false; schedule(); }
+    function tick() {
+      timer = null;
+      if (!running || inFlight || hidden()) { return; }
+      inFlight = true;
+      poll().then(settled, settled);
+    }
+    function onVisibility() {
+      if (hidden()) { clearTimeout(timer); timer = null; } else if (!inFlight && timer === null) { tick(); }
+    }
     return {
       subscribe: function (fn) { subscribers.push(fn); fn(state); },
       poll: poll,
@@ -47,6 +66,16 @@ var MinimalDashStore = (function () {
         poll();
         timer = setInterval(poll, cfg.pollMs);
         return timer;
+      start: function () {
+        running = true;
+        if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', onVisibility); }
+        tick();
+        return function stop() {
+          running = false;
+          clearTimeout(timer);
+          timer = null;
+          if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', onVisibility); }
+        };
       }
     };
   }
