@@ -17,6 +17,7 @@ var optionTable = []flagOption{
 	{flag: "--env-file", variable: optEnvFile, value: true},
 	{flag: "--keep", variable: optKeep, value: true},
 	{flag: "--target", variable: optTarget, value: true},
+	{flag: "--verify-live", variable: optVerifyLive, value: true},
 	{flag: "--no-backup", variable: optNoBackup, guards: "the backup"},
 	{flag: "--no-deploy", variable: optNoDeploy},
 	{flag: "--with-slotomatic", variable: optWithSlot},

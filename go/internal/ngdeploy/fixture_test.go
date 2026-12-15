@@ -41,7 +41,7 @@ func newFixture(t *testing.T) *fixture {
 		switch name {
 		case "gradlew":
 			path = f.src + "/gradlew"
-		case "vm.sh", "sr.sh":
+		case "vm.sh", "sr.sh", "vl.sh":
 			path = d + "/tools/" + name
 		}
 		f.write(path, strings.ReplaceAll(stub, "LOGDIR", d))
@@ -72,6 +72,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Setenv("PATH", f.bin)
 	t.Setenv("VERIFY_MODULE_BIN", d+"/tools/vm.sh")
 	t.Setenv("SCHEMA_RISK_BIN", d+"/tools/sr.sh")
+	t.Setenv("VERIFY_LIVE_BIN", d+"/tools/vl.sh")
 	f.mkdir(d + "/repo/scripts")
 	t.Setenv(ScriptEnv, d+"/repo/scripts/ng-deploy.sh")
 	t.Chdir(f.work)

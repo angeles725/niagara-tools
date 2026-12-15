@@ -72,6 +72,7 @@ var Rows = []Row{
 	{"deploy", 53, "refused", "schema-risk precheck: OUTAGE, LOSSY without --accept-lossy, or an env fault"},
 	{"deploy", 54, "refused", "version-bump precheck: the built vendorVersion is lower (a downgrade)"},
 	{"deploy", 55, "refused", "target-version precheck: another major.minor than the installation"},
+	{"deploy", 56, "failed", "the deploy went through, but the opt-in --verify-live step did not pass"},
 	{"deploy", 130, "interrupted", "SIGINT during the copy (undone) or between the lock and the copy"},
 	{"deploy", 143, "interrupted", "SIGTERM during the copy (undone) or between the lock and the copy"},
 	{"lint", 0, "ok", "clean (zero FAIL)"},
@@ -83,5 +84,9 @@ var Rows = []Row{
 	{"state", 1, "failed", "a ledger fragment, BUILD-STATE.src.md, retro or lint header violation"},
 	{"state", 3, "prerequisite", "usage or environment, including no Go toolchain or a failed build"},
 	{"doctor", ExitUnavailable, "unavailable", "no doctor command yet (#1552); otherwise the command's own codes"},
-	{"verify", ExitUnavailable, "unavailable", "no verify command yet (#1573)"},
+	{"verify", 0, "ok", "every check passed (a SKIP, an unreadable log for one, is not a failure); receipt written"},
+	{"verify", 1, "failed", "a check failed (module not loaded or another version, a type or component or slot missing, a severe log record)"},
+	{"verify", 2, "usage", "usage, or a spec, module.xml or jar that cannot be read"},
+	{"verify", 3, "prerequisite", "no station (--station), no credentials in the environment, or n4call / mcp-n4 not available"},
+	{"verify", 4, "incomplete", "the station could not be reached or refused the session: no check ran, no receipt"},
 }

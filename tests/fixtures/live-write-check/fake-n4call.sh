@@ -6,6 +6,14 @@
 # Knobs: FAKE_FAIL_TOOL=<tool> (that tool's execution is a tool error), FAKE_NO_ROLLBACK=1 (n4_rollback answers
 # verified but changes nothing), FAKE_REFUSE_ROLLBACK=<batch id> (rolling that batch back is a tool error),
 # FAKE_VERDICT=<word> (the verdict of an executed write), FAKE_HANG_ROLLBACK=1 (a call that holds an n4_rollback never answers).
+# The read side that tests/verify-live.bats and go/internal/verifylive drive (#1573) keeps more files in $FAKE_DIR:
+#   modules     (name TAB vendor TAB version, one loaded module part a line)
+#   types       (module:Type, one registered type a line)
+#   components  (ord TAB type TAB comma-separated slots, one component a line)
+#   log         (logger TAB severe count TAB warning count)
+# Knobs: FAKE_CONNECT_FAIL=1 (n4_connect is a tool error), FAKE_NO_LOGSERVICE=1 (the station keeps no log history),
+# FAKE_LOG_FAIL=1 (n4_log_summary is a tool error). Every read call appends "read <tool> ..." to calls.log, every
+# executed write bumps $FAKE_DIR/seq: a read-only caller leaves seq absent and calls.log with "read" lines only.
 set -u
 : "${FAKE_DIR:?}"
 calls="" execute=0 destructive=0 flags=""
@@ -26,19 +34,46 @@ if [ "$execute" -eq 1 ]; then # the real n4call refuses a destructive write that
   fi
 fi
 if [ "${FAKE_HANG_ROLLBACK:-}" = 1 ] && jq -e 'select(.tool == "n4_rollback")' "$calls" >/dev/null 2>&1; then exec sleep 30; fi # a hung station
-touch "$FAKE_DIR/tree" "$FAKE_DIR/links" "$FAKE_DIR/batches.jsonl" "$FAKE_DIR/rolled"
+touch "$FAKE_DIR/tree" "$FAKE_DIR/links" "$FAKE_DIR/batches.jsonl" "$FAKE_DIR/rolled" "$FAKE_DIR/modules" "$FAKE_DIR/types" \
+  "$FAKE_DIR/components" "$FAKE_DIR/log"
 emit() { jq -nc --arg t "$1" --arg p "$2" --argjson e "$3" --argjson r "$4" '{tool: $t, phase: $p, error: $e, result: $r}'; }
 elapsed() { echo $((RANDOM % 90 + 5)); }
 while IFS= read -r line; do
   tool="$(jq -r .tool <<<"$line")"; args="$(jq -c '.args // {}' <<<"$line")"; write="$(jq -r '.write // false' <<<"$line")"
   case "$tool" in
-    n4_connect) emit "$tool" read false "$(jq -nc --arg s "$(jq -r .station <<<"$args")" '{station_name: $s}')"; echo "read n4_connect" >>"$FAKE_DIR/calls.log" ;;
+    n4_connect)
+      if [ "${FAKE_CONNECT_FAIL:-}" = 1 ]; then emit "$tool" read true '"the station refused the login"'; echo "read n4_connect refused" >>"$FAKE_DIR/calls.log"; exit 1; fi
+      emit "$tool" read false "$(jq -nc --arg s "$(jq -r .station <<<"$args")" '{station_name: $s}')"; echo "read n4_connect" >>"$FAKE_DIR/calls.log" ;;
     n4_list_links)
       ord="$(jq -r .ord <<<"$args")"
       res="$(awk -F'\t' -v o="$ord" 'index($3, o) == 1 {print}' "$FAKE_DIR/links" | jq -R -s -c --argjson ms "$(elapsed)" 'split("\n") | map(select(length > 0) | split("\t")) | {links: ., elapsed_ms: $ms}')"
       emit "$tool" read false "$res"; echo "read n4_list_links $ord" >>"$FAKE_DIR/calls.log" ;;
+    n4_station_runtime)
+      res="$(jq -R -s -c '{loaded_modules: {status: "ok", modules: (split("\n") | map(select(length > 0) | split("\t") | {name: .[0], vendor: .[1], version: .[2]})), truncated: false}}' "$FAKE_DIR/modules")"
+      emit "$tool" read false "$res"; echo "read n4_station_runtime" >>"$FAKE_DIR/calls.log" ;;
+    n4_spy_page)
+      path="$(jq -r .path <<<"$args")"; st=ok
+      case "$path" in sysManagers/registryManager/types/*) grep -qxF "${path#sysManagers/registryManager/types/}" "$FAKE_DIR/types" || st=not_found ;; esac
+      emit "$tool" read false "$(jq -nc --arg s "$st" --arg p "$path" '{status: $s, path: $p}')"; echo "read n4_spy_page $path" >>"$FAKE_DIR/calls.log" ;;
+    n4_read_slots)
+      ord="$(jq -r .ord <<<"$args")"; echo "read n4_read_slots $ord" >>"$FAKE_DIR/calls.log"
+      row="$(awk -F'\t' -v o="$ord" '$1 == o {print}' "$FAKE_DIR/components")"
+      [ -n "$row" ] || { emit "$tool" read true '"component not found"'; exit 1; }
+      emit "$tool" read false "$(jq -nc --arg ord "$ord" --arg have "$(cut -f3 <<<"$row")" --argjson want "$(jq -c '.slots // []' <<<"$args")" \
+        '($have | split(",")) as $h | {ord: $ord, slots: [$h[] | select(. as $s | ($want | length == 0) or ($want | index($s)) != null) | {name: ., type: "baja:String", value: ""}]}
+         + ([$want[] | select(. as $s | ($h | index($s)) == null)] | if length > 0 then {slots_not_found: .} else {} end)')" ;;
+    n4_log_summary)
+      echo "read n4_log_summary" >>"$FAKE_DIR/calls.log"
+      [ "${FAKE_LOG_FAIL:-}" != 1 ] || { emit "$tool" read true '"the log history could not be read"'; exit 1; }
+      if [ "${FAKE_NO_LOGSERVICE:-}" = 1 ]; then emit "$tool" read false '{"service": {"present": false}, "severity_counts": null, "loggers": [], "truncated": false}'
+      else emit "$tool" read false "$(jq -R -s -c '{service: {present: true}, truncated: false, loggers: (split("\n") | map(select(length > 0) | split("\t") | {logger: .[0], count: ((.[1] | tonumber) + (.[2] | tonumber)), severities: {severe: (.[1] | tonumber), warning: (.[2] | tonumber)}}))}' "$FAKE_DIR/log")"; fi ;;
     n4_navigate)
       ord="$(jq -r .ord <<<"$args")"
+      if jq -e '.types' >/dev/null 2>&1 <<<"$args"; then # a typed read of one parent (verify-live): its components of that type
+        res="$(awk -F'\t' -v o="${ord#station:|slot:}" -v t="$(jq -r '.types[0]' <<<"$args")" '{p = $1; sub(/^station:\|slot:/, "", p); n = p; sub(/.*\//, "", n); sub(/\/[^\/]*$/, "", p)
+          if (p == o && $2 == t) print n "\t" $2}' "$FAKE_DIR/components" | jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t") | {name: .[0], type: .[1], matched: true}) | {children: .}')"
+        emit "$tool" read false "$res"; echo "read n4_navigate $ord" >>"$FAKE_DIR/calls.log"; continue
+      fi
       res="$(awk -v o="$ord/" 'index($0, o) == 1 { rest = substr($0, length(o) + 1); if (rest !~ /\//) print }' "$FAKE_DIR/tree" | jq -R -s -c --argjson ms "$(elapsed)" 'split("\n") | map(select(length > 0)) | {children: ., elapsed_ms: $ms}')"
       emit "$tool" read false "$res"; echo "read n4_navigate $ord" >>"$FAKE_DIR/calls.log" ;;
     *)

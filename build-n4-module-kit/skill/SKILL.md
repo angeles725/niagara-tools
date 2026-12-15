@@ -43,8 +43,8 @@ resolver, never by hand:
 - Exit 0: its first line `KIT=<path> SHA=<sha> (origin/main, clean)` is your first output; use that `KIT`.
 - Then materialize the generated state on that resolved checkout: `$KIT/toolbelt/kit-state.sh --write`. The generated
   BUILD-STATE.md, retros/INDEX.md and toolbelt/INDEX.md are not tracked.
-- One entry command: `$KIT/toolbelt/n4kit.sh <verb>` (`new`, `build`, `deploy`, `lint`, `state`; `doctor` and `verify`
-  are not yet available) runs the existing tool with the arguments unchanged and keeps its exit code; its one exit-code
+- One entry command: `$KIT/toolbelt/n4kit.sh <verb>` (`new`, `build`, `deploy`, `lint`, `state`, `verify`; `doctor`
+  is not yet available) runs the existing tool with the arguments unchanged and keeps its exit code; its one exit-code
   table is `$KIT/EXIT-CODES.md` (`n4kit.sh exit-codes`).
 - A clean kit-main strictly behind origin/main is fast-forwarded automatically (stderr
   `kit-resolve: refreshed <old>→<new>`, then exit 0); `--refresh` is no longer needed.
@@ -316,6 +316,12 @@ says how to restore one. `[ev: retro build-kit-bench-session Δ12]` A deploy tha
 of a new module and removal: `BUILD-LOOP.md` § 6. `[ev: retro build-kit-bench-session Δ13]` One deploy at a time per
 modules directory: a run holds `.ng-deploy.lock` there, a second run is exit 10, and a lock a killed run left is removed
 by hand after `ps -p <pid>` (`BUILD-LOOP.md` § 6). `[ev: retro build-kit-bench-session Δ22]`
+5b. After the restart, `$KIT/toolbelt/verify-live.sh --module <MOD> --station <NAME>=<https URL> --jar <built jar>...`
+   (also `ng-deploy.sh --verify-live <NAME>=<URL>`) is the read-only live check, through mcp-n4: connect; the module is
+   loaded at the deployed version; every `module.xml` type resolves; the components of `--spec` exist with their slots; no
+   severe log record. Receipt `live_verify: <ts> <station> ok|fail <summary>` in the module's own `BUILD-STATE.md`. Exit
+   0 ok · 1 a check failed · 2 usage · 3 no station, credentials or tool · 4 connect failed. Credentials only in
+   `MCP_N4_USER` / `MCP_N4_PASSWORD`; never write to the station with it. `[ev: issue #1573]`
 6. After a reload (rt or full station restart), triage the console:
    `toolbelt/triage-console.sh --package com.vendor <station-dir>/console*.txt` surfaces own-module exceptions and
    load-time failures invisible to C1/C2 alone (three channels: own frame, own logger tag, [sys]/[sys.xml] load-fail

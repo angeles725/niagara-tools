@@ -58,6 +58,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `deploy` | `ng-deploy.sh` | 53 | refused | schema-risk precheck: OUTAGE, LOSSY without --accept-lossy, or an env fault |
 | `deploy` | `ng-deploy.sh` | 54 | refused | version-bump precheck: the built vendorVersion is lower (a downgrade) |
 | `deploy` | `ng-deploy.sh` | 55 | refused | target-version precheck: another major.minor than the installation |
+| `deploy` | `ng-deploy.sh` | 56 | failed | the deploy went through, but the opt-in --verify-live step did not pass |
 | `deploy` | `ng-deploy.sh` | 130 | interrupted | SIGINT during the copy (undone) or between the lock and the copy |
 | `deploy` | `ng-deploy.sh` | 143 | interrupted | SIGTERM during the copy (undone) or between the lock and the copy |
 | `lint` | `report-module.sh` | 0 | ok | clean (zero FAIL) |
@@ -69,7 +70,11 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `state` | `kit-state.sh` | 1 | failed | a ledger fragment, BUILD-STATE.src.md, retro or lint header violation |
 | `state` | `kit-state.sh` | 3 | prerequisite | usage or environment, including no Go toolchain or a failed build |
 | `doctor` | `doctor.sh` | 69 | unavailable | no doctor command yet (#1552); otherwise the command's own codes |
-| `verify` | `n4kit` | 69 | unavailable | no verify command yet (#1573) |
+| `verify` | `verify-live.sh` | 0 | ok | every check passed (a SKIP, an unreadable log for one, is not a failure); receipt written |
+| `verify` | `verify-live.sh` | 1 | failed | a check failed (module not loaded or another version, a type or component or slot missing, a severe log record) |
+| `verify` | `verify-live.sh` | 2 | usage | usage, or a spec, module.xml or jar that cannot be read |
+| `verify` | `verify-live.sh` | 3 | prerequisite | no station (--station), no credentials in the environment, or n4call / mcp-n4 not available |
+| `verify` | `verify-live.sh` | 4 | incomplete | the station could not be reached or refused the session: no check ran, no receipt |
 
 A code not listed maps to `failed` (1) under `--shared-exit`.
 Regenerate: `toolbelt/n4kit.sh exit-codes --markdown > EXIT-CODES.md`.

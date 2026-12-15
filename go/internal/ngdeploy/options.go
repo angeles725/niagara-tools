@@ -27,6 +27,11 @@ const (
 	optSchemaBin   = "SCHEMA_RISK_BIN"
 	optIntoHome    = "INSTALL_INTO_HOME"
 	optTarget      = "DEPLOY_TARGET"
+	// The opt-in post-deploy verify-live step (verifylive.go): the station, the spec file, extra arguments and the tool.
+	optVerifyLive     = "VERIFY_LIVE"
+	optVerifyLiveSpec = "VERIFY_LIVE_SPEC"
+	optVerifyLiveArgs = "VERIFY_LIVE_ARGS"
+	optVerifyLiveBin  = "VERIFY_LIVE_BIN"
 )
 
 // intoHomeFlag opts in to a NIAGARA_HOME that is not a mirror; build.sh has the same option (home.go).
@@ -62,8 +67,10 @@ func (d *deploy) defaults() map[string]string {
 	raw := map[string]string{
 		optMode: defaultMode, optEnvFile: defaultEnvFile, optTarget: "",
 		optKeep: orElse(optKeep, defaultKeep), optFullBackup: orElse(optFullBackup, off),
-		optVerifyBin: orElse(optVerifyBin, d.scriptDir+verifyModulePath),
-		optSchemaBin: orElse(optSchemaBin, d.scriptDir+schemaRiskPath),
+		optVerifyBin:  orElse(optVerifyBin, d.scriptDir+verifyModulePath),
+		optSchemaBin:  orElse(optSchemaBin, d.scriptDir+schemaRiskPath),
+		optVerifyLive: "", optVerifyLiveSpec: "", optVerifyLiveArgs: "",
+		optVerifyLiveBin: orElse(optVerifyLiveBin, d.scriptDir+verifyLivePath),
 	}
 	for _, name := range switches {
 		if _, set := raw[name]; !set {

@@ -1318,3 +1318,52 @@ STUB
     [[ "$(cat "$TMPDIR_T/gate.args")" == *"--expected-signer propsigner"* ]]
     [ -d "$TMPDIR_T/niagara-home/.mirror-user-home" ]
 }
+
+# ---- --verify-live (#1573): the opt-in post-deploy step --------------------------------------------------------
+
+_fake_verify_live() {   # _fake_verify_live <exit-code>: a verify-live that logs its arguments, in the place of the toolbelt's
+    cat > "$TMPDIR_T/fake-vl.sh" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$TMPDIR_T/vl.args"
+echo "fake verify-live ran"
+exit ${1:-0}
+STUB
+    chmod +x "$TMPDIR_T/fake-vl.sh"
+    export VERIFY_LIVE_BIN="$TMPDIR_T/fake-vl.sh"
+}
+
+@test "NG-vl-off: without --verify-live a deploy never runs verify-live and ends as it ended" {
+    # Mutation: NG-vl-off -- running the step whenever a tool is configured changes every deploy
+    _gate_env; _fake_gate 0; _fake_verify_live 0
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode C
+    [ "$status" -eq 0 ]
+    [ ! -e "$TMPDIR_T/vl.args" ]
+    [[ "$output" != *"verify-live"* ]]
+    [[ "${lines[-1]}" == "[ng-deploy] record: not written to .deploy-targets; to record this deploy for build.sh --target, deploy with --target <name> (a name of your own, one per station)" ]]
+}
+
+@test "NG-vl-on: --verify-live runs the tool last, with the module, the station, the built jar and the module root" {
+    _gate_env; _fake_gate 0; _fake_verify_live 0
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode C --verify-live Lab=https://lab.invalid
+    [ "$status" -eq 0 ]
+    [[ "${lines[-1]}" == "[ng-deploy] verify-live ok" ]]
+    [[ "${lines[-2]}" == "fake verify-live ran" ]]
+    [ "$(cat "$TMPDIR_T/vl.args")" = "--module test --station Lab=https://lab.invalid --jar $TMPDIR_T/fakebin/test/test-rt/build/libs/test-rt.jar --module-root $TMPDIR_T/fakebin" ]
+}
+
+@test "NG-vl-fail: a verify-live that does not pass is exit 56, after the deploy went through" {
+    _gate_env; _fake_gate 0; _fake_verify_live 1
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode C --verify-live Lab=https://lab.invalid
+    [ "$status" -eq 56 ]
+    [[ "$output" == *"[ng-deploy] done: test-rt.jar copied to $TMPDIR_T/modules"* ]]
+    [[ "$output" == *"[ng-deploy] ERROR verify-live exited 1 after a deploy that went through"* ]]
+    [ -f "$TMPDIR_T/modules/test-rt.jar" ]
+}
+
+@test "NG-vl-value: a --verify-live that is not NAME=URL is exit 10 before the build" {
+    _gate_env; _fake_gate 0; _fake_verify_live 0
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode C --verify-live Lab
+    [ "$status" -eq 10 ]
+    [[ "$output" == *"--verify-live wants NAME=URL"* ]]
+    [ ! -e "$TMPDIR_T/gradlew.calls.log" ]
+}

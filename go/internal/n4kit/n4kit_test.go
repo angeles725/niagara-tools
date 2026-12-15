@@ -98,14 +98,31 @@ func TestDoctorRunsTheCommandWhenItExists(t *testing.T) {
 	}
 }
 
-func TestDoctorAndVerifyAreNotYetAvailable(t *testing.T) {
+func TestDoctorIsNotYetAvailable(t *testing.T) {
 	t.Parallel()
 	_, kit := fakeRepo(t)
-	for verb, issue := range map[string]string{"doctor": "#1552", "verify": "#1573"} {
-		code, out, errs := run(t, kit, verb, "--x")
-		if code != 69 || out != "" || errs != "n4kit: "+verb+": not yet available ("+issue+")\n" {
-			t.Errorf("%s: %d %q %q", verb, code, out, errs)
+	code, out, errs := run(t, kit, "doctor", "--x")
+	if code != 69 || out != "" || errs != "n4kit: doctor: not yet available (#1552)\n" {
+		t.Errorf("doctor: %d %q %q", code, out, errs)
+	}
+}
+
+// Rule (#1573): verify runs toolbelt/verify-live.sh with the arguments unchanged and keeps its exit code; under
+// --shared-exit the codes of that tool map through the table: 1 failed, 2 usage, 3 prerequisite, 4 incomplete.
+func TestVerifyRunsVerifyLive(t *testing.T) {
+	t.Parallel()
+	_, kit := fakeRepo(t, "build-n4-module-kit/toolbelt/verify-live.sh")
+	code, out, _ := run(t, kit, "verify", "--exit=4", "--module", "MyModule")
+	if code != 4 || out != "ran verify-live.sh [--exit=4 --module MyModule]\n" {
+		t.Errorf("verify: %d %q", code, out)
+	}
+	for tool, want := range map[int]int{0: 0, 1: 1, 2: 2, 3: 3, 4: 4} {
+		if got := Shared("verify", tool); got != want {
+			t.Errorf("Shared(verify, %d) = %d, want %d", tool, got, want)
 		}
+	}
+	if !strings.Contains(Markdown(), "| `verify` | `verify-live.sh` | 4 | incomplete | ") {
+		t.Errorf("the markdown table has no row for verify-live.sh exit 4")
 	}
 }
 

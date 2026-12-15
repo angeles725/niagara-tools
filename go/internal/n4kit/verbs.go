@@ -28,7 +28,7 @@ var verbs = []verb{
 	{"lint", "the aggregated conformance report of a module", []string{toolbelt + "report-module.sh"}, ""},
 	{"state", "the kit's generated state (build-state, retro-index, lint-index)", []string{toolbelt + "kit-state.sh"}, ""},
 	{"doctor", "check the developer environment", []string{"scripts/doctor.sh", toolbelt + "doctor.sh"}, "#1552"},
-	{"verify", "verify a module against a live station", nil, "#1573"},
+	{"verify", "read-only live check of a deployed module on a station", []string{toolbelt + "verify-live.sh"}, ""},
 }
 
 func findVerb(name string) (verb, bool) {
