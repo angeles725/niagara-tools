@@ -1,0 +1,5 @@
+<types>
+  <!--com.example.ModuleA-->
+  <type class="com.example.ModuleA.BModuleABand" name="ModuleABand"/>
+  <type class="com.example.ModuleA.BModuleARange" name="ModuleARange"/>
+</types>

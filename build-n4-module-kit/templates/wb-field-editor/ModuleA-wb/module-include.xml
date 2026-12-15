@@ -1,0 +1,8 @@
+<types>
+  <!--com.example.ModuleA.wb-->
+  <type class="com.example.ModuleA.wb.BModuleARangeFE" name="ModuleARangeFE">
+    <agent>
+      <on type="ModuleA:ModuleARange"/>
+    </agent>
+  </type>
+</types>

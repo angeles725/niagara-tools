@@ -16,13 +16,13 @@ func unknownTypeWant(typ string) string { return fmt.Sprintf(unknownTypeFor(type
 // wording, a separator or the layout is caught here whatever rows the table gains later.
 func TestTypeListText(t *testing.T) {
 	names := []string{"logic", "dashboard", "driver", "library", "service", "rpc-endpoint", "servlet-data",
-		"bajascript-data", "background-worker", "history-chart", "third-party"}
+		"bajascript-data", "background-worker", "history-chart", "third-party", "wb"}
 	wantUsage := "usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] " +
 		"[--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|" +
-		"bajascript-data|background-worker|history-chart|third-party>] [--with-doc] [--with-offload]\n" +
+		"bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload]\n" +
 		"       scaffold-module.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]\n"
 	wantUnknown := "scaffold-module: unknown --type: zzz (must be logic, dashboard, driver, library, service, " +
-		"rpc-endpoint, servlet-data, bajascript-data, background-worker, history-chart or third-party)\n"
+		"rpc-endpoint, servlet-data, bajascript-data, background-worker, history-chart, third-party or wb)\n"
 	if got := usageFor(names); got != wantUsage {
 		t.Errorf("usage\n got %q\nwant %q", got, wantUsage)
 	}

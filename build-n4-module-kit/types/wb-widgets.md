@@ -1,8 +1,19 @@
-# Type: Workbench widget / PX view (wb) — SEED (feed as built)
+# Type: Workbench widget / PX view (wb)
 
 Workbench-side UI: Swing `BWbView`/editor tools, or PX views/widgets. Exemplar to READ: my-module-wb (`BatchLinkEditor`, a proper WB view). Corpus has the PX subsystem deeply (`corpus-nav connections 197`, blocks B179–B213) + module-anatomy B636.
 
-Not yet fully documented — seed pointers, feed via the retro step when you build one:
+**Scaffold:** `toolbelt/scaffold-module.sh <Module> <out-dir> --vendor <v> --type wb` emits the smallest module that
+follows the ladder below, at rung 1: an `-rt` part (the struct `<Module>Range` with `low` and `high`, the component
+`<Module>Band` that holds it on the palette, the Baja-free `RangeRule` with its pure test) and a `-wb` part
+(`<Module>RangeFE`, a `BWbFieldEditor` that is an `@AgentOn` the struct, its `module-include.xml` agent entry, its
+gradle file with the `niagara-home-repositories` plugin, its lexicon) and the module-map rows. It is compile-checked
+against the 4.15.6.20 stubs and linted, not yet built into a jar or run in Workbench. A manager (rung 2), a view (rung
+3), a tool or a PX page has no scaffold: use the recipes below (`--type driver` also emits a `-wb` point manager). A
+module the default property sheet already serves is rung 0: delete the `-wb` part rather than keep an editor nobody
+needs.
+
+The `-wb` essentials, each with its evidence further down (a rule tagged `[INFER]` is the kit's own doctrine, not a
+documented fact):
 
 - **`-wb` profile** only; register the view type + an `@AgentOn` (agent-on the component type) so it opens from the tree. `requiredPermissions` on the agent = view VISIBILITY only, never security.
 - **`-wb` gradle MUST include `com.tridium.convention.niagara-home-repositories` plugin:** a `-wb` subproject cannot resolve `:baja`/`:web` unless `id("com.tridium.convention.niagara-home-repositories")` is declared in its `<mod>-wb.gradle.kts`. The `-rt` gradle already declares it (my-module-wb relies on that); the `-wb` gradle does NOT inherit it, so declare it there too. Missing this plugin causes "Could not resolve `:baja`" at Gradle sync time. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ3]`
@@ -28,12 +39,21 @@ Not yet fully documented — seed pointers, feed via the retro step when you bui
 - **Author the LEAST wb the ladder allows:** rung 0 = **nothing** — the default property-sheet/wire-sheet views already render standard slots (kitControl ships 152 rt types with only 2 wb field editors); rung 1 = a `BWbFieldEditor @AgentOn(<value type>)` for ONE composite value that renders badly; rung 2 = a `BAbstractManager`/`BDeviceManager` ONLY when the component is a container of learned/discovered children; rung 3 = a `BWbComponentView` ONLY for non-tabular interaction. **Our ModuleA/CompPan components sit at rung 0 — do not build a Manager.** [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
 - **Rung-2 has two authoring recipes — pick by context:** (a) **Tridium subclass recipe** — extend `BAbstractManager`/`BDeviceManager`, override `makeModel`/`makeController`/`makeLearn` (`BDriverManager.java:33-85`); use for a standalone driver that owns its own Manager container. (b) **Honeywell device-model PLUGIN recipe** — implement only `BIHonDeviceModel` (or `BIHonBacnetDeviceModel`); the plugin contributes columns, supported models, and commands (`BThermostatDeviceModel.java:22-53`); the shared `HonDeviceModel` framework (`HonDeviceModel.java:23`) discovers plugins from the registry — **zero Manager subclass code**. Prefer (b) for a device-family module that slots into an existing Manager framework; prefer (a) only when no shared framework exists. [ev: corpus B751 §751.3]
 - **FieldEditor recipe (rung 1):** ctor builds the widgets → `linkTo(widget, textModified, setModified)` → override `doLoadValue`/`doSaveValue`/`doSetReadonly`; compose child editors via `BWbFieldEditor.makeFor(value)`; register with `@AgentOn(<that value type>)`. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
+- **A struct is edited by reference (what `--type wb` emits):** a `BComplex` value (a `BStruct`) is edited in place.
+  `doSaveValue` writes the slots back into the instance `doLoadValue` received, passing the Context to `set`, and
+  returns that same instance: `BWbEditor.saveValue` throws `IllegalStateException("Complex editors must support
+  edit-by-ref semantics")` for another instance of the same type. Only a `BSimple` editor builds and returns a new value
+  (`BCapacityFE`). Judge the input before the first write, so a refused save (`CannotSaveException`) leaves the value as
+  it was, and keep the rule itself in a Baja-free `model/` class (DWB1 below). Child editors for the slots are
+  `BWbFieldEditor.makeFor(value)`, linked with `linkTo(null, child, pluginModified, setModified)` as `BOverrideFE` does.
+  Source: `organized/docSource/docSource-doc/extracted/workbench-wb/javax/baja/workbench/BWbEditor.java:46-51,355-383`
+  (4.15.6.20). `[ev: corpus B751 §751.2]` `[ev: corpus B1084 §1084.5]`
 - **A Honeywell "Wizard" is usually a tabbed `BWbComponentView`, not a `BWizard`:** step-panes = tabs, backed by rt `BJob`s launched from an agent `BMenu`. Always mutate through the space (`newTransaction` / `tx.commit`); undo is inherited from the `Command`/`MgrEdit` framework, never hand-rolled. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B751]
 - **Rung 4+ (reference ceiling — do NOT imitate):** a "vendor programming environment" tier exists above rung 3 in the Tridium `ace` module (the ACE driver for Distech "Titan" controllers): own wire sheet + app wizard + catalog palette + opcode expression editor. This is the ceiling of the rung ladder, documented here as a concrete upper bound for scope and code-review discussions. Our modules stay at rung 0–1. Reaching rung 4 implies owning a custom Baja domain language runtime — not a practical target for our use cases. `[ev: retro wb-vendor-ux-wave3-vendor-drivers-deltas Δ5]` `[ev: corpus B1098]`
 
 ## wb/model testable seam — exemplar-backed
 
-- **DWB1 — `-wb` is off-station testable via a `model/` lambda-injection seam (HIGH):** keep the business logic in a Baja-free `model/` package; inject the slot-availability check as a `Predicate<String>` so the model has zero Baja imports. The `BWidget` view stays the thin adapter. `my-module-wb`'s `LinkSlotNameUtil` + 33 pure `@Test` cases are the proven pattern. **This upgrades `-wb` from seed to exemplar-backed for the model layer.** [ev: corpus B762]
+- **DWB1 — `-wb` is off-station testable via a `model/` lambda-injection seam (HIGH):** keep the business logic in a Baja-free `model/` package; inject the slot-availability check as a `Predicate<String>` so the model has zero Baja imports. The `BWidget` view stays the thin adapter. `my-module-wb`'s `LinkSlotNameUtil` + 33 pure `@Test` cases are the proven pattern. **The `-wb` model layer is exemplar-backed.** [ev: corpus B762]
 - **Dual-surface `@AgentOn` registration:** write `@NiagaraType(agent={@AgentOn(types={"mod:Type"}, requiredPermissions="r")})` on the view/FE; javac's `@NiagaraType` annotation processor (not Slot-o-Matic) emits `<type><agent><on type=…/></agent></type>` (devguide `slot-o-matic.txt:193`); multi-type `types={…}` = one view over several source types. `[ev: corpus B780]`
 
 ## bajaux data-channel dialects

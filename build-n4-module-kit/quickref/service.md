@@ -61,8 +61,8 @@ From `scaffold-module.sh --type service`, under `<out-dir>/<Module>/`:
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
 - `kitCommon/` — MODULE-MAP.md
 - `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
-- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+3 more)
-- `kitCommon/kitCommon-rt/srcTest/` — 5 files
+- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+4 more)
+- `kitCommon/kitCommon-rt/srcTest/` — 6 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links

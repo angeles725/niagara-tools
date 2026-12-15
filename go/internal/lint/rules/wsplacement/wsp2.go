@@ -19,8 +19,9 @@ import (
 // primitive (boolean, double, ...) or a `<module>:<Type>` spec (not resolved: a false negative, never a WARN).
 // Only a type that extends a generic component base (ownerBase: BComponent, BAbstractService, BFolder) is read: the
 // frozen children of a driver or other framework type (BNNetwork, BNDevice, ...) are laid out by its manager.
-// Whether a B<Name> is a BComponent or a value (an enum, a struct) is not read from its own file, so a
-// non-component type with a B-name can WARN and the reviewer confirms: the row is advisory.
+// A B<Name> whose own source sits beside the file (same package directory) and extends a value base (BStruct,
+// BSimple, BEnum, BFrozenEnum) is a value, not a child, and is skipped (#1636). A type defined elsewhere is not
+// read, so a non-component type with a B-name can still WARN and the reviewer confirms: the row is advisory.
 
 var (
 	niagaraProperty = rx(`@NiagaraProperty[[:space:]]*\(`)
@@ -28,6 +29,8 @@ var (
 	attrType        = regexp.MustCompile(`\btype[[:space:]]*=[[:space:]]*"([^"]*)"`)
 	classType       = regexp.MustCompile(`^B[A-Z][A-Za-z0-9_]*$`)
 	ownerBase       = regexp.MustCompile(`\bclass[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+extends[[:space:]]+(BComponent|BAbstractService|BFolder|BUnrestrictedFolder)\b`)
+	valueBase       = regexp.MustCompile(`\bclass[[:space:]]+B[A-Za-z0-9_]*[[:space:]]+extends[[:space:]]+` +
+		`(BStruct|BSimple|BEnum|BFrozenEnum)\b`)
 	newPropertyDecl = regexp.MustCompile(`Property[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*newProperty[[:space:]]*\([^,()]*,[[:space:]]*new[[:space:]]+(B[A-Z][A-Za-z0-9_]*)`)
 )
 
@@ -97,6 +100,7 @@ func annotationBody(text string, from int) string {
 // frozenFinding is the WSP2 row of a file, or false when it has no frozen component property or places them.
 func frozenFinding(f *javasrc.File, text []string) (lint.Finding, bool) {
 	props, placed := frozenComponents(text)
+	props = withoutSiblingValues(filepath.Dir(f.Path), props)
 	if len(props) == 0 || placed || !ownerBase.MatchString(strings.Join(text, "\n")) {
 		return lint.Finding{}, false
 	}

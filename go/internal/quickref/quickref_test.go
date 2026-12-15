@@ -19,8 +19,13 @@ func TestOneCardPerScaffoldTypeAndWb(t *testing.T) {
 	if len(cards) != 9 {
 		t.Errorf("%d cards, want 9", len(cards))
 	}
-	if !line(cards["wb"], "no scaffold yet") || line(cards["dashboard"], "no scaffold yet") {
-		t.Errorf("only the wb card says no scaffold yet:\n%s", cards["wb"])
+	for k, c := range cards {
+		if line(c, "no scaffold yet") {
+			t.Errorf("the %s card says no scaffold yet; every kind has one (wb since #1563)", k)
+		}
+	}
+	if !line(cards["wb"], "--type wb") {
+		t.Errorf("the wb card does not name its scaffold:\n%s", cards["wb"])
 	}
 }
 
@@ -56,8 +61,10 @@ func TestCommandsAndFilesComeFromTheScaffold(t *testing.T) {
 		t.Error("the profiles or the deploy mode do not follow the parts the scaffold emits")
 	}
 	w := cards["wb"]
-	if line(w, "scaffold-module.sh <Module>") || !line(w, "<Module>-wb/") || line(w, "<Module>-rt/") {
-		t.Errorf("the wb card has a scaffold line or files of another part:\n%s", w)
+	// the wb scaffold (#1563) emits a -rt part (the value type) and a -wb part (its field editor)
+	if !line(w, "scaffold-module.sh <Module> <out-dir> --vendor <Vendor> --type wb") || !line(w, "<Module>-wb/") ||
+		!line(w, "<Module>-rt/") || !line(w, "--profiles rt,wb") {
+		t.Errorf("the wb card lacks its scaffold line, its two parts or its profiles:\n%s", w)
 	}
 }
 

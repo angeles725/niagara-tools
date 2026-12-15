@@ -1,0 +1,8 @@
+#
+# Lexicon for the ModuleA module (wb).
+# Display name of the editor type and the labels the editor puts in front of its two fields.
+#
+
+ModuleARangeFE.displayName=ModuleA Range Editor
+lowLabel=Low
+highLabel=High
