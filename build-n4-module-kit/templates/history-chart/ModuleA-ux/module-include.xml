@@ -1,0 +1,4 @@
+<types>
+  <!--com.example.ModuleA.ux.route-->
+  <type class="com.example.ModuleA.ux.route.BModuleAHistoryServlet" name="ModuleAHistoryServlet"/>
+</types>

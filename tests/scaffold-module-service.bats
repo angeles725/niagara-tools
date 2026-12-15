@@ -142,5 +142,5 @@ load lib/scaffold-setup
 @test "TC-DOC-D: the usage names --type service, --with-doc and --with-offload" {
   run "$SC"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker>] [--with-doc] [--with-offload]"* ]]
+  [[ "$output" == *"--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart>] [--with-doc] [--with-offload]"* ]]
 }

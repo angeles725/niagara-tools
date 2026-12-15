@@ -1,0 +1,20 @@
+{
+  "contract": "ModuleA history chart ux-rt API",
+  "version": 1,
+  "routes": {
+    "GET /api/history": {
+      "fields": {
+        "id": "string",
+        "range": "string",
+        "from": "number",
+        "to": "number",
+        "rollupMs": "number",
+        "records": "number",
+        "skipped": "number",
+        "truncated": "boolean",
+        "t": "array",
+        "v": "array"
+      }
+    }
+  }
+}

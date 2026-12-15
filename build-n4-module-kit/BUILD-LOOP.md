@@ -193,10 +193,11 @@ non-skippable check floor (§5) applies to every tier.
 - For a dashboard: the facade slots (display link-in + writable config), the servlet routes, the JSON `{v,st}` contract,
   the HMI resolution.
 - **New module skeleton:** run
-  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker] [--with-doc] [--with-offload]`
+  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart] [--with-doc] [--with-offload]`
   to emit a pre-slotomatic tree from `fixtures/MinimalPan` (logic, the default), `fixtures/MinimalDash`,
   `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
-  `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6) `[ev: retro doc-coverage-audit Δ10]`
+  `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6; `--type history-chart` also starts
+  from it, with `templates/history-chart` laid over it, `types/queries.md` § 10) `[ev: retro doc-coverage-audit Δ10]`
   `[ev: retro doc-coverage-audit Δ23]`; exits 0 ok / 2 usage (also no `--vendor`, or a version of another shape, before
   anything is written) / 3 env (skeleton missing). `--target-version` defaults to **4.14** (the plugin follows it, see
   `PREREQS.md`): a 4.15 station needs `--target-version 4.15`. `--vendor` has no default: it is the module's vendor
