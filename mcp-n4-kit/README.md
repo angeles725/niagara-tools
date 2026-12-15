@@ -1825,7 +1825,8 @@ scopes. Recipe:
 `n4_inventory_snapshot(base="station:|slot:/", depth=6, max_components=20000, slots=None)` loads
 `base` once over BOX and writes every component down to `depth` levels below it (slot path, type,
 handle and recorded slots) to `<state-dir>/exports/inventory-<station>-<UTC time>.json` (0600, a
-name the server makes, never overwritten). The reply gives `name`, `path`, `components`, `bytes`,
+name the server makes, never overwritten; a second snapshot of the station in the same millisecond
+gets `-2` before `.json`). The reply gives `name`, `path`, `components`, `bytes`,
 `truncated` (stopped at `max_components`) and `notes`. By default the recorded slots are the
 configured properties: the simple and Status values directly on a component (a Status as
 `value {status}`), without runtime state, so two snapshots of an unchanged station diff to empty.
