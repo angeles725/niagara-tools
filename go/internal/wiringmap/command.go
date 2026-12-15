@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
@@ -35,7 +36,7 @@ func Main(args []string, s cli.Stdio) int {
 		}
 		if rest[0] == "--output" {
 			out = rest[1]
-		} else if lexicon = rest[1]; !regular(lexicon) {
+		} else if lexicon = rest[1]; !fsutil.IsFile(lexicon) {
 			return fail("lexicon not found: %s", lexicon)
 		}
 	}
@@ -43,7 +44,7 @@ func Main(args []string, s cli.Stdio) int {
 		return fail("not a directory: %s", src)
 	}
 	for _, cand := range []string{src + "/module.lexicon", src + "/../module.lexicon"} {
-		if lexicon == "" && regular(cand) {
+		if lexicon == "" && fsutil.IsFile(cand) {
 			lexicon = cand
 		}
 	}
@@ -73,12 +74,6 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	fmt.Fprintf(s.Out, "generate-wiring-map: wrote %s\n", out)
 	return 0
-}
-
-// regular is bash `[ -f p ]`: p names a regular file, a symlink to one included.
-func regular(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.Mode().IsRegular()
 }
 
 // writeFile creates (or truncates) path and fills it; a failed write or close is its error.

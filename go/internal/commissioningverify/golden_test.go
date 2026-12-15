@@ -9,6 +9,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/golden"
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // TestGolden replays every testdata case (README.md: recorded from the bash commissioning-verify.sh by
@@ -17,7 +18,7 @@ import (
 // case's toolbelt/<member> stubs kept), so their wrappers build nothing under the case's minimal PATH.
 func TestGolden(t *testing.T) {
 	repo, err := filepath.Abs("../../..")
-	must(t, err)
+	testutil.Must(t, err)
 	golden.Runner{
 		Cases: 88,
 		Subst: map[string]string{"@REPO@": repo},
@@ -47,14 +48,14 @@ func toolbeltCopy(t *testing.T, repo, dir string) []string {
 	if _, err := os.Lstat(cp); err != nil {
 		made = append(made, "toolbelt")
 	}
-	must(t, os.MkdirAll(cp, 0o755))
+	testutil.Must(t, os.MkdirAll(cp, 0o755))
 	entries, err := os.ReadDir(tb)
-	must(t, err)
+	testutil.Must(t, err)
 	for _, e := range entries {
 		if _, err := os.Lstat(filepath.Join(cp, e.Name())); err == nil {
 			continue // the case's stub
 		}
-		must(t, os.Symlink(filepath.Join(tb, e.Name()), filepath.Join(cp, e.Name())))
+		testutil.Must(t, os.Symlink(filepath.Join(tb, e.Name()), filepath.Join(cp, e.Name())))
 		made = append(made, "toolbelt/"+e.Name())
 	}
 	return made

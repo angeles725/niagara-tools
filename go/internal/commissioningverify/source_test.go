@@ -5,16 +5,18 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 func TestSourceDirs(t *testing.T) {
 	t.Parallel()
 	d := t.TempDir()
 	for _, p := range []string{"r/B/B-rt/src", "r/A/A-rt/src", "r/A/x/src", "r/A/A-rt/src/d/Z-rt/src", "r/src", "real/Y/Y-rt/src"} {
-		must(t, os.MkdirAll(filepath.Join(d, p), 0o755))
+		testutil.Must(t, os.MkdirAll(filepath.Join(d, p), 0o755))
 	}
-	must(t, os.Symlink(filepath.Join(d, "real"), filepath.Join(d, "r/L")))
-	must(t, os.Symlink(filepath.Join(d, "r"), filepath.Join(d, "link")))
+	testutil.Must(t, os.Symlink(filepath.Join(d, "real"), filepath.Join(d, "r/L")))
+	testutil.Must(t, os.Symlink(filepath.Join(d, "r"), filepath.Join(d, "link")))
 	r := d + "/r/"
 	want := []srcDir{{r + "A/A-rt/src", "A-rt"}, {r + "B/B-rt/src", "B-rt"}}
 	if got := sourceDirs(r); !reflect.DeepEqual(got, want) {
@@ -23,11 +25,11 @@ func TestSourceDirs(t *testing.T) {
 	if got := sourceDirs(d + "/link"); len(got) != 2 || got[0].path != d+"/link/A/A-rt/src" {
 		t.Errorf("a symlinked root is followed like find -H: got %q", got)
 	}
-	must(t, os.MkdirAll(filepath.Join(d, "plain/q/q-rt"), 0o755))
+	testutil.Must(t, os.MkdirAll(filepath.Join(d, "plain/q/q-rt"), 0o755))
 	if got := sourceDirs(d + "/plain/q/.."); len(got) != 0 {
 		t.Errorf("no -rt/src and no src/: got %q, want none", got)
 	}
-	must(t, os.MkdirAll(filepath.Join(d, "plain/src"), 0o755))
+	testutil.Must(t, os.MkdirAll(filepath.Join(d, "plain/src"), 0o755))
 	if got, want := sourceDirs(d+"/plain/q/.."), []srcDir{{d + "/plain/q/../src", ".."}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("fallback src/ keeps the root spelling: got %q, want %q", got, want)
 	}
@@ -38,12 +40,12 @@ func TestRun(t *testing.T) {
 	d := t.TempDir()
 	script := func(name, body string, mode os.FileMode) string {
 		p := filepath.Join(d, name)
-		must(t, os.WriteFile(p, []byte("#!/usr/bin/env bash\n"+body+"\n"), mode))
+		testutil.Must(t, os.WriteFile(p, []byte("#!/usr/bin/env bash\n"+body+"\n"), mode))
 		return p
 	}
 	raw := func(name, body string) string {
 		p := filepath.Join(d, name)
-		must(t, os.WriteFile(p, []byte(body), 0o755))
+		testutil.Must(t, os.WriteFile(p, []byte(body), 0o755))
 		return p
 	}
 	for _, c := range []struct {
@@ -65,10 +67,3 @@ func TestRun(t *testing.T) {
 
 // minimalEnv is the only environment the tests give the lints: PATH (bash, go) and HOME (the go build cache).
 func minimalEnv() []string { return []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME")} }
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // Must fails the test when err is not nil.
@@ -25,8 +27,7 @@ func Mkdir(t testing.TB, dir string) {
 // WriteFile creates path, and the directories above it, with text (mode 0644).
 func WriteFile(t testing.TB, path, text string) {
 	t.Helper()
-	Mkdir(t, filepath.Dir(path))
-	Must(t, os.WriteFile(path, []byte(text), 0o644))
+	Must(t, fsutil.WriteFile(path, text))
 }
 
 // WriteIn is WriteFile of rel under dir.

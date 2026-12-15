@@ -131,7 +131,8 @@ func MapHeader(lines []string) (Modularity, int, string) {
 // picks its severity by mode: it walks up from path (made absolute) to the first directory holding a
 // MODULE-MAP.md regular file and returns that map's header mode. The walk stops after a directory that holds
 // .git (a directory, or a worktree's .git file), so a map outside the repository is never read, and at the
-// filesystem root. No map, an unreadable map or an invalid header is ModularityNone.
+// filesystem root. No map, an unreadable map or an invalid header is ModularityNone. The map is read through
+// ReadSidecar: once per Run.
 func ModuleMode(path string) Modularity {
 	dir, err := filepath.Abs(path)
 	if err != nil {
@@ -142,7 +143,7 @@ func ModuleMode(path string) Modularity {
 	}
 	for {
 		if m := dir + "/" + MapFile; IsFile(m) {
-			b, err := os.ReadFile(m)
+			b, err := ReadSidecar(m)
 			if err != nil {
 				return ModularityNone
 			}

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 )
 
@@ -117,4 +118,42 @@ func TestCopyFileOfAMissingSourceCreatesNothing(t *testing.T) {
 	if Exists(dst) {
 		t.Error("destination was created")
 	}
+}
+
+func TestWriteFileMakesTheDirectoriesAndTruncates(t *testing.T) {
+	p := tree(t)
+	nested := filepath.Join(p["dir"], "a", "b", "f.txt")
+	if err := WriteFile(nested, "one\ntwo\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(nested, "x"); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(nested); err != nil || string(b) != "x" {
+		t.Errorf("read %q, %v, want the second write only", b, err)
+	}
+	if st, err := os.Stat(filepath.Dir(nested)); err != nil || st.Mode().Perm() != 0o755&^umask() {
+		t.Errorf("directory %v, %v, want 0755 under the umask", st, err)
+	}
+	if st, err := os.Stat(nested); err != nil || st.Mode().Perm() != 0o644&^umask() {
+		t.Errorf("file %v, %v, want 0644 under the umask", st, err)
+	}
+}
+
+func TestWriteFileReportsABlockedDirectoryAndWritesNothing(t *testing.T) {
+	p := tree(t)
+	target := filepath.Join(p["file"], "sub", "f.txt") // a regular file stands where a directory is needed
+	if err := WriteFile(target, "x"); err == nil {
+		t.Error("WriteFile under a regular file returned nil, want the MkdirAll error")
+	}
+	if Exists(target) {
+		t.Error("the blocked write created the file")
+	}
+}
+
+// umask returns the process umask without changing it for long.
+func umask() fs.FileMode {
+	m := syscall.Umask(0)
+	syscall.Umask(m)
+	return fs.FileMode(m)
 }

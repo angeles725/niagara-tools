@@ -73,7 +73,7 @@ func Generate(o Options) (Result, error) {
 	for _, name := range order {
 		if c := ix[name]; topLevel(c) {
 			p := filepath.Join(o.Out, "src", filepath.FromSlash(name)+".java")
-			if err := writeFile(p, Source(ix, c)); err != nil {
+			if err := fsutil.WriteFile(p, Source(ix, c)); err != nil {
 				return res, err
 			}
 			res.Written++
@@ -84,20 +84,13 @@ func Generate(o Options) (Result, error) {
 	}
 	manifest := fmt.Sprintf("%sjars: %d\nclasses: %d\nwritten: %d\nduplicates: %d\n",
 		manifestHead, res.Jars, res.Classes, res.Written, res.Duplicates)
-	if err := writeFile(filepath.Join(o.Out, "manifest.txt"), manifest); err != nil {
+	if err := fsutil.WriteFile(filepath.Join(o.Out, "manifest.txt"), manifest); err != nil {
 		return res, err
 	}
 	if o.Compile {
 		return res, compileJar(o)
 	}
 	return res, nil
-}
-
-func writeFile(p, text string) error {
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(p, []byte(text), 0o644)
 }
 
 // prepare makes the output directory ready: a leftover src from an earlier run is replaced, but only when this tool

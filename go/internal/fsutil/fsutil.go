@@ -1,12 +1,14 @@
 // Package fsutil holds the small file-system helpers the tools used to define one by one: the shell's
-// [ -d ], [ -f ] and [ -e ] as booleans, and an exclusive file copy. A helper with another answer (a
-// symlink not followed, an error to report, the mode and times kept) stays with its package.
+// [ -d ], [ -f ] and [ -e ] as booleans, an exclusive file copy and a plain file write that makes its directory.
+// A helper with another answer (a symlink not followed, an error to report, the mode and times kept) stays with
+// its package.
 package fsutil
 
 import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 )
 
 // IsDir is test -d: a directory, symlinks followed. It is false too for a path that cannot be looked at.
@@ -45,4 +47,13 @@ func CopyFile(src, dst string, perm fs.FileMode) (int64, error) {
 		err = cerr
 	}
 	return n, err
+}
+
+// WriteFile creates or truncates path with text (mode 0644 under the umask) and makes the directories above it
+// (0755) first: a plain write, not atomic, for a tree the caller builds new. The first error is returned.
+func WriteFile(path, text string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(text), 0o644)
 }
