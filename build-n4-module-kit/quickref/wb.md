@@ -42,9 +42,11 @@ bash scripts/ng-deploy.sh --mode D
 - `lint-servlet.sh` — BWebServlet security lint for Niagara N4 Java modules
 - `lint-size.sh` — advisory size smell: a Java class whose hand-written code (slotomatic regions excluded) exceeds…
 - `lint-slot-default-type.sh` — FAILs an @NiagaraProperty whose defaultValue literal has another Java type than its slot
+- `lint-slot-name.sh` — WARNs a slot name used on a Niagara type that has no such slot, FAILs one held as another…
 - `lint-structure.sh` — module-structure lint for Niagara N4 source trees
 - `lint-timers.sh` — timer-ticket conformance lint for Niagara N4 Java modules
 - `lint-trust-all-tls.sh` — FAILs module code that turns TLS checking off or carries its own key store
+- `lint-type-spec.sh` — FAILs a module:Type in code, a .bog, a palette, a .px or module-include.xml that is not in the…
 
 ## Files to touch
 

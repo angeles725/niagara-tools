@@ -34,8 +34,8 @@ func TestRealCardsStayShortNarrowAndLinked(t *testing.T) {
 	realCheck(t)
 	for k, c := range realCards(t) {
 		lines := strings.Split(strings.TrimRight(c, "\n"), "\n")
-		if len(lines) > 80 {
-			t.Errorf("%s: %d lines, want 80 or fewer", k, len(lines))
+		if len(lines) > 90 { // dashboard: 85 once the kit-common module and the type-spec and slot-name lints joined it
+			t.Errorf("%s: %d lines, want 90 or fewer", k, len(lines))
 		}
 		for i, l := range lines {
 			if utf8.RuneCountInString(l) > width {

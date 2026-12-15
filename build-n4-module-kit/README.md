@@ -36,7 +36,8 @@ One page per module kind: the steps in order, the commands, the rules that FAIL,
 Generated from `BUILD-LOOP.md`, the lint headers, the `types/` guides and the scaffold output; never edit by hand.
 Regenerate with `toolbelt/gen-quickref.sh`; `toolbelt/gen-quickref.sh --check` lists stale cards (a `ci-local` WARN).
 [logic](quickref/logic.md) · [dashboard](quickref/dashboard.md) · [driver](quickref/driver.md) ·
-[library](quickref/library.md) · [service](quickref/service.md) · [wb](quickref/wb.md) (no scaffold yet)
+[library](quickref/library.md) · [service](quickref/service.md) ·
+[background-worker](quickref/background-worker.md) · [wb](quickref/wb.md) (no scaffold yet)
 
 ## Status
 v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path is still a stub to feed from real builds via retros/.

@@ -120,6 +120,14 @@ func skip(f, only string) bool {
 	return only != "" && strings.HasPrefix(f, "<Module>/") && !strings.HasPrefix(f, "<Module>/<Module>-"+only+"/")
 }
 
+// plural is noun, with an s unless n is 1.
+func plural(n int, noun string) string {
+	if n == 1 {
+		return noun
+	}
+	return noun + "s"
+}
+
 // group is one list line: the directory and as many file names as fit in the card's width.
 func group(dir string, names []string) string {
 	head := "- `" + dir + "/` — "
@@ -127,7 +135,7 @@ func group(dir string, names []string) string {
 		head = "- the root — "
 	}
 	if strings.HasSuffix(dir, "/srcTest") || strings.HasSuffix(dir, "/src/rc") {
-		return fmt.Sprintf("%s%d files", head, len(names))
+		return fmt.Sprintf("%s%d %s", head, len(names), plural(len(names), "file"))
 	}
 	line := head
 	for i, n := range names {

@@ -44,9 +44,11 @@ bash scripts/ng-deploy.sh --mode C
 - `lint-servlet.sh` — BWebServlet security lint for Niagara N4 Java modules
 - `lint-size.sh` — advisory size smell: a Java class whose hand-written code (slotomatic regions excluded) exceeds…
 - `lint-slot-default-type.sh` — FAILs an @NiagaraProperty whose defaultValue literal has another Java type than its slot
+- `lint-slot-name.sh` — WARNs a slot name used on a Niagara type that has no such slot, FAILs one held as another…
 - `lint-structure.sh` — module-structure lint for Niagara N4 source trees
 - `lint-timers.sh` — timer-ticket conformance lint for Niagara N4 Java modules
 - `lint-trust-all-tls.sh` — FAILs module code that turns TLS checking off or carries its own key store
+- `lint-type-spec.sh` — FAILs a module:Type in code, a .bog, a palette, a .px or module-include.xml that is not in the…
 
 ## Files to touch
 
@@ -54,9 +56,13 @@ From `scaffold-module.sh --type service`, under `<out-dir>/<Module>/`:
 
 - `<Module>/<Module>-rt/` — <Module>-rt.gradle.kts, module-include.xml, module-permissions.xml (+2 more)
 - `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>ExportJob.java, B<Module>Service.java (+1 more)
-- `<Module>/<Module>-rt/srcTest/` — 1 files
+- `<Module>/<Module>-rt/srcTest/` — 1 file
 - `<Module>/` — MODULE-MAP.md
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
+- `kitCommon/` — MODULE-MAP.md
+- `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
+- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+3 more)
+- `kitCommon/kitCommon-rt/srcTest/` — 5 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links
