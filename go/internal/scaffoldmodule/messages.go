@@ -1,12 +1,45 @@
 package scaffoldmodule
 
-// Every text scaffold-module prints. The tool name in the usage lines is the launcher's.
-const (
-	usageText = "usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>] [--with-doc] [--with-offload]\n" +
-		"       scaffold-module.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]\n"
+import "strings"
 
+// The --type list in the usage and in the unknown-type message is built from moduleTypes (types.go) when the
+// package loads, so a new type row is the only edit a new type needs here.
+var (
+	// usageText is the usage block; the tool name in its lines is the launcher's.
+	usageText = usageFor(typeNames())
+	// unknownType takes the refused value as its one %s.
+	unknownType = unknownTypeFor(typeNames())
+)
+
+// typeNames is the --type names of moduleTypes in table order.
+func typeNames() []string {
+	names := make([]string, len(moduleTypes))
+	for i, t := range moduleTypes {
+		names[i] = t.name
+	}
+	return names
+}
+
+// usageFor is the usage for the given --type names: "[--type <a|b|c>]".
+func usageFor(names []string) string {
+	return "usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] " +
+		"[--plugin-version <x.y.z>] [--type <" + strings.Join(names, "|") + ">] [--with-doc] [--with-offload]\n" +
+		"       scaffold-module.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]\n"
+}
+
+// unknownTypeFor is the unknown --type message for the given names: "(must be a, b or c)" ("a" alone, "a or b"
+// for two).
+func unknownTypeFor(names []string) string {
+	list := strings.Join(names, "")
+	if n := len(names); n > 1 {
+		list = strings.Join(names[:n-1], ", ") + " or " + names[n-1]
+	}
+	return "scaffold-module: unknown --type: %s (must be " + list + ")\n"
+}
+
+// Every other text scaffold-module prints.
+const (
 	unknownOption  = "scaffold-module: unknown option: %s\n"
-	unknownType    = "scaffold-module: unknown --type: %s (must be logic, dashboard, driver, library, service, rpc-endpoint, servlet-data, bajascript-data, background-worker, history-chart or third-party)\n"
 	nameFirst      = "scaffold-module: ModuleName must start with an uppercase letter: %s\n"
 	nameAlnum      = "scaffold-module: ModuleName must contain only alphanumeric characters: %s\n"
 	vendorSegment  = "scaffold-module: --vendor must be one Java package segment once lowercased (an ASCII letter or _ first, then ASCII letters, digits or _): %s\n"

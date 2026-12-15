@@ -7,6 +7,10 @@ setup() {
   SKILL="$KIT/skill/SKILL.md"
 }
 
+# usage_types <usage text>: the --type names of the scaffold's own usage (the scaffold run with no arguments),
+# one per line, so no test lists them by hand: a new type is the Go table's one row (go/internal/scaffoldmodule/types.go).
+usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'; }
+
 # section <file> <heading-prefix>: the lines from the heading that starts with the prefix to the next heading
 # of the same or a higher level.
 section() {
@@ -34,18 +38,32 @@ section() {
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
 
-@test "TC-DOC3: the decision table maps every row to a scaffold --type or 'no scaffold', and offers each type" {
-  # Mutation: TC-DOC3 -- a decision-table row without its Scaffold cell.
-  local table rows bad
+@test "TC-DOC3: the decision table maps every row to a scaffold --type or 'no scaffold', and offers each type; BUILD-LOOP and the scaffold header list the usage's types" {
+  # Mutation: TC-DOC3 -- a decision-table row without its Scaffold cell; a type added to the Go table and not to the
+  # BUILD-LOOP or scaffold-module.sh lists.
+  local table rows bad types alt t
+  run "$KIT/toolbelt/scaffold-module.sh"
+  [ "$status" -eq 2 ]
+  types="$(usage_types "$output")"
+  [ -n "$types" ]
+  alt="$(paste -sd'|' <<<"$types")"
   table="$(section "$SKILL" "## Decision Gates" | grep -E '^\| ')"
   [[ "$(head -1 <<<"$table")" == "| Building | Read | Scaffold \`--type\` |" ]] || { head -1 <<<"$table"; false; }
   rows="$(tail -n +3 <<<"$table")"
   [ "$(wc -l <<<"$rows")" -ge 10 ]
-  bad="$(awk -F'|' '{ c = $4; gsub(/^ +| +$/, "", c); if (c !~ /^(`(logic|dashboard|driver|library)`( \+ `(logic|dashboard|driver|library)`)*|no scaffold)( \(.*\))?$/) print }' <<<"$rows")"
+  bad="$(awk -F'|' -v alt="$alt" '{
+    c = $4; gsub(/^ +| +$/, "", c)
+    re = "^(`(" alt ")`( \\+ `(" alt ")`)*|no scaffold)( \\(.*\\))?$"
+    if (c !~ re) print }' <<<"$rows")"
   [ -z "$bad" ] || { echo "$bad"; false; }
+  # the four fixture-backed types the table leads with (a fixed set: the other types are named inside a cell)
   for t in logic dashboard driver library; do
+    grep -qxF "$t" <<<"$types" || { echo "the usage has no $t"; false; }
     grep -qF "\`$t\`" <<<"$rows" || { echo "no row maps to $t"; false; }
   done
+  # the human-readable lists name the same types, in the same order, as the usage
+  grep -qF -- "--type $alt]" "$KIT/BUILD-LOOP.md" || { echo "BUILD-LOOP.md --type list != $alt"; false; }
+  [ "$(grep -cF -- "--type <$alt>" "$KIT/toolbelt/scaffold-module.sh")" -ge 2 ] || { echo "scaffold-module.sh header != $alt"; false; }
 }
 
 @test "TC-DOC4: skill/SKILL.md describes scaffold-module.sh once in the Toolbelt, by its own job" {

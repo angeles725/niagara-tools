@@ -4,6 +4,10 @@
 
 load lib/scaffold-setup
 
+# usage_types <usage text>: the --type names of the scaffold's own usage (the scaffold run with no arguments),
+# one per line, so no test lists them by hand: a new type is the Go table's one row (go/internal/scaffoldmodule/types.go).
+usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'; }
+
 _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$status" -eq 0 ]; }
 
 @test "BW1: --type background-worker emits the worker, its queue, the queue's test and the permission request, with no fixture name left" {
@@ -117,10 +121,14 @@ _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$s
 }
 
 @test "BW8: the usage and the unknown-type message name the new type" {
+  local types prose
   run "$SC"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>]"* ]]
+  types="$(usage_types "$output")"
+  grep -qxF background-worker <<<"$types"
+  # the unknown-type message names the same types, as prose: "a, b or c"
+  prose="$(awk '{ a[NR] = $0 } END { for (i = 1; i < NR; i++) s = s (i > 1 ? ", " : "") a[i]; print s " or " a[NR] }' <<<"$types")"
   run "$SC" Acme "$OUT" --type nope --vendor Example
   [ "$status" -eq 2 ]
-  [[ "$output" == *"(must be logic, dashboard, driver, library, service, rpc-endpoint, servlet-data, bajascript-data, background-worker, history-chart or third-party)"* ]]
+  [[ "$output" == *"(must be $prose)"* ]]
 }

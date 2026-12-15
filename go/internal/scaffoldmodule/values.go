@@ -15,7 +15,7 @@ var (
 // --target-version and --plugin-version must have their shape. Nothing is written before it passes.
 func checkValues(o options) *failure {
 	if !o.vendorGiven {
-		return failf(ExitUsage, vendorRequired+usageText)
+		return failf(ExitUsage, vendorRequired+"%s", usageText)
 	}
 	if f := checkVendor(o.vendor); f != nil {
 		return f
