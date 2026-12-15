@@ -52,3 +52,12 @@ setup() {
   grep -qE 'mktemp "\$\{RUNNER_TEMP[:-]' <<< "$step"
   if grep -q '/tmp/run-pure-test' <<< "$step"; then echo "a fixed /tmp name"; return 1; fi
 }
+
+@test "PIN-javac: the bats job asserts that javac -version reports 1.8, after it sets up Java 8" {
+  # Mutation: PIN-javac -- a runner with another javac tests --release flags where CI means JDK 8's -source/-target.
+  local java check
+  java="$(grep -n 'name: Set up Java 8 (Temurin)' "$CI" | head -n 1 | cut -d: -f1)"
+  check="$(grep -n 'name: Set up Java 8 check' "$CI" | head -n 1 | cut -d: -f1)"
+  [ -n "$java" ] && [ -n "$check" ] && [ "$check" -gt "$java" ]
+  awk '/name: Set up Java 8 check/{on=1;next} on&&/^      - /{exit} on' "$CI" | grep -q '"javac 1\.8\."\*'
+}

@@ -26,6 +26,7 @@ type fixture struct {
 	out, err string
 	kitJava  string // the value of RUN_PURE_TEST_KIT_JAVA the run sees ("" = unset)
 	noTmpdir bool   // the run sees no TMPDIR in its environment (the process's own is still set, so nothing leaves the fixture)
+	banner   string // what the fake javac prints for -version, without being logged ("" is a JDK 8's)
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -34,7 +35,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fixture{t: t, dir: dir, rt: dir + "/rt",
+	f := &fixture{t: t, dir: dir, rt: dir + "/rt", banner: "javac 1.8.0_402",
 		junit:    dir + "/home/.gradle/caches/a/junit-4.13.2.jar",
 		hamcrest: dir + "/home/.gradle/wrapper/b/hamcrest-core-1.3.jar"}
 	f.write("rt/src/com/example/demo/Adder.java", "")
@@ -63,11 +64,30 @@ func (f *fixture) write(rel, content string) {
 // tool installs a fake <name> on PATH: it prints a line on stdout and one on stderr, appends its working
 // directory and arguments to <dir>/<name>.log, leaves a file in the directory after -d, and exits code.
 func (f *fixture) tool(name string, code int) {
+	version := ""
+	if name == "javac" { // a javac asked its version answers it and logs nothing: the logs are the compile calls
+		version = `if [ "$1" = -version ]; then echo "` + strings.TrimSpace(f.banner+" ") + `" ` + f.bannerStream() + `; exit 0; fi` + "\n"
+	}
 	f.write("bin/"+name, `#!/bin/sh
-echo "`+name+` stdout"; echo "`+name+` stderr" >&2
+`+version+`echo "`+name+` stdout"; echo "`+name+` stderr" >&2
 { printf '%s' "$(/bin/pwd -P)"; for a; do printf ' <%s>' "$a"; done; echo; } >> '`+f.dir+`/`+name+`.log'
 while [ $# -gt 1 ]; do [ "$1" = -d ] && : > "$2/Compiled.class"; shift; done
 exit `+string(rune('0'+code))+"\n")
+}
+
+// bannerStream is the redirection the fake javac prints its banner with: JDK 8 writes it to stderr, 9 and later to stdout.
+func (f *fixture) bannerStream() string {
+	if strings.HasPrefix(f.banner, "javac 1.") || f.banner == "" {
+		return ">&2"
+	}
+	return ""
+}
+
+// jdk makes the fake javac report banner (for example "javac 21.0.12") for -version.
+func (f *fixture) jdk(banner string) {
+	f.t.Helper()
+	f.banner = banner
+	f.tool("javac", 0)
 }
 
 // call is what the fake tool logged ("" when it never ran).

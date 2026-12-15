@@ -7,11 +7,20 @@ import (
 )
 
 // javac makes the fixture's JDK 8 directory hold a stub javac that logs its arguments (and the list of sources
-// its @file names) and then runs body.
-func (f *fixture) javac(body string) {
+// its @file names) and then runs body. Asked its version it answers a JDK 8's and logs nothing.
+func (f *fixture) javac(body string) { f.javacVersion("javac 1.8.0_402", body) }
+
+// javacVersion is javac with the banner that -version prints: stderr for a 1.x one, as JDK 8, else stdout.
+func (f *fixture) javacVersion(banner, body string) {
 	f.t.Helper()
 	path := f.dir + "/j8/bin/javac"
-	f.write(path, strings.ReplaceAll(stub, "LOGDIR", f.dir))
+	redirect := ""
+	if strings.HasPrefix(banner, "javac 1.") {
+		redirect = " >&2"
+	}
+	shebang := "#!/usr/bin/env bash\n"
+	answer := shebang + `if [ "${1-}" = -version ]; then echo "` + banner + `"` + redirect + "; exit 0; fi\n"
+	f.write(path, answer+strings.TrimPrefix(strings.ReplaceAll(stub, "LOGDIR", f.dir), shebang))
 	f.write(path+".do", `for a in "$@"; do case "$a" in @*) cp "${a#@}" "`+f.dir+`/javac.sources";; esac; done`+"\n"+body+"\n")
 	if err := os.Chmod(path, 0o755); err != nil {
 		f.t.Fatal(err)
