@@ -56,6 +56,11 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   say so and proceed (mirrors the research-sdd PASO 0 exemption).
 
 ### 0.b Preflight (before the first build)
+- **A new or suspect machine: run `scripts/doctor.sh` first.** One row per check (Java 8 toolchain, Niagara installs,
+  signing configuration present, disk and GOCACHE budget, git hooks, installed-skill drift, `gh` auth), each PASS, WARN
+  or FAIL with the fix; `--json` for a document, `--strict` to fail on a WARN. It runs `preflight.sh` (jdk8 row),
+  `host-budget.sh`, `install-hooks.sh --check` and `check-skill-drift.sh --all` and never reads signing material
+  (existence and readability by stat only). `[ev: issue #1552]`
 - Run **`toolbelt/preflight.sh <niagara_home> <gradle-root>`** — automates win-path, jdk8, plugin-pin, jar-lock checks;
   exit 0 = all clear. Pass **`--plugin-version <v>`** (or export `NIAGARA_PLUGIN_VERSION`) when the build overrides the
   plugin: plugin-pin then checks the version gradle will actually use instead of re-deriving a `settings.gradle.kts`
