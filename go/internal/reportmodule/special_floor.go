@@ -3,6 +3,8 @@ package reportmodule
 import (
 	"fmt"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // noBaseline is the floor SKIP of a missing baseline: the exact command that extracts <artifact> as it was at
@@ -57,7 +59,7 @@ type schemaVerdict struct {
 // schema-risk's exit; an env fault is ERROR. report-module --ready reads it too.
 func schemaRiskVerdict(x runner, dir string, firstDeploy bool) schemaVerdict {
 	baseline := dir + "/.deploy-baseline"
-	if !isDir(baseline) {
+	if !fsutil.IsDir(baseline) {
 		if firstDeploy {
 			return schemaVerdict{status: skip, detail: "N/A (--first-deploy: never deployed, no baseline to diff)"}
 		}

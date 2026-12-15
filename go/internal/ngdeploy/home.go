@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/modjar"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
@@ -30,7 +31,7 @@ func (d *deploy) guardHome() int {
 	if !modjar.IsMirror(home) && !d.isOn(optIntoHome) {
 		return d.fail(ExitEnv, msgRealHome, home, modjar.MirrorMarker, intoHomeFlag)
 	}
-	if isDir(home + homeModules) { // else there is nothing there for gradle to replace
+	if fsutil.IsDir(home + homeModules) { // else there is nothing there for gradle to replace
 		d.homeDir = home + homeModules
 		d.sameDir = sameDirectory(d.station, d.homeDir)
 		if code := d.lock(d.homeDir); code != proceed {

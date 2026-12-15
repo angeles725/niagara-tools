@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // bundleGzipCheck is the check name of the pre-compressed bundle row (retro kit-gzip-bundle-writer-briefs Δ1).
@@ -22,7 +24,7 @@ const bundleGzipLimit = 300 * 1024
 // The rows are advisory: WARN never fails the report (types/dashboard.md § Static serving).
 func (r *report) bundleGzip(a artifact) {
 	dist := filepath.Join(a.dir, "src", "rc", "dist")
-	if !isDir(dist) {
+	if !fsutil.IsDir(dist) {
 		return
 	}
 	var rows []string
@@ -38,7 +40,7 @@ func (r *report) bundleGzip(a artifact) {
 			return err
 		}
 		// Mutation: RM-bundle-gzip-twin -- dropping the twin test WARNs a bundle that ships its .gz
-		if st.Size() <= bundleGzipLimit || isFile(p+".gz") {
+		if st.Size() <= bundleGzipLimit || fsutil.IsFile(p+".gz") {
 			return nil
 		}
 		rel, _ := filepath.Rel(filepath.Join(a.dir, "src", "rc"), p)

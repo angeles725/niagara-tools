@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -231,7 +232,7 @@ func check(c contract, file string, lines []string) []string {
 			continue
 		}
 		// Mutation: LC5-status -- a free-text status hides a jar that was never deployed
-		if st := get("Status"); !contains(c.statuses, st) {
+		if st := get("Status"); !slices.Contains(c.statuses, st) {
 			add("FAIL", n, "LC5: status "+st+" is not one of "+strings.Join(c.statuses, ", "))
 		}
 		if v, ok := col[niagaraCol]; ok && !niagaraOK(r[v], sample[v]) {

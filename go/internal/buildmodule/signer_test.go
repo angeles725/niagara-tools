@@ -3,6 +3,8 @@ package buildmodule
 import (
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // noSignerWarn is the one stderr line of a build that has no signer to expect.
@@ -186,8 +188,9 @@ func TestGateFailOnAFirstDeployRemovesTheNewJar(t *testing.T) {
 	f.wants("gate FAIL", f.build(alias...), ExitGate)
 	removed := "  Removed the newly-installed Foo-rt.jar from " + f.home + "/modules (none was deployed before this build).\n" +
 		"build.sh: verify gate failed — do not deploy these jars\n"
-	if f.err != removed || exists(f.deployed("rt")) {
-		t.Errorf("gate FAIL: stderr %q, want %q; modules/ holds the jar = %v", f.err, removed, exists(f.deployed("rt")))
+	held := fsutil.Exists(f.deployed("rt"))
+	if f.err != removed || held {
+		t.Errorf("gate FAIL: stderr %q, want %q; modules/ holds the jar = %v", f.err, removed, held)
 	}
 	f.write(f.dir+"/calls.log", "")
 	f.wants("a later run without the alias", f.build("--profiles", "rt"), ExitOK)
@@ -204,7 +207,7 @@ func TestGateFailOnAFirstDeployRemovesTheNewJar(t *testing.T) {
 
 	f = first("OTHERKEY")
 	f.wants("--no-drift-check", f.build(append(alias, "--no-drift-check")...), ExitGate)
-	if f.err != "build.sh: verify gate failed — do not deploy these jars\n" || !exists(f.deployed("rt")) {
+	if f.err != "build.sh: verify gate failed — do not deploy these jars\n" || !fsutil.Exists(f.deployed("rt")) {
 		t.Errorf("--no-drift-check removes nothing: stderr %q", f.err)
 	}
 }

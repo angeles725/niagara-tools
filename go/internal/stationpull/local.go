@@ -2,7 +2,6 @@ package stationpull
 
 import (
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // copyHook runs after each file of a local copy is copied (a test changes the source from it).
@@ -142,7 +142,7 @@ func copyLocal(src, dst string, ex Excludes) (copiedN, checked int, problems []s
 		if err != nil {
 			return err
 		}
-		n, err := copyFile(p, target, before.Mode().Perm())
+		n, err := fsutil.CopyFile(p, target, before.Mode().Perm())
 		if hook := copyHook; hook != nil {
 			hook(slash)
 		}
@@ -177,21 +177,4 @@ func copyLocal(src, dst string, ex Excludes) (copiedN, checked int, problems []s
 	}
 	sort.Strings(problems)
 	return copiedN, checked, problems, nil
-}
-
-func copyFile(src, dst string, perm fs.FileMode) (int64, error) {
-	in, err := os.Open(src)
-	if err != nil {
-		return 0, err
-	}
-	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm|0o600)
-	if err != nil {
-		return 0, err
-	}
-	n, err := io.Copy(out, in)
-	if cerr := out.Close(); err == nil {
-		err = cerr
-	}
-	return n, err
 }

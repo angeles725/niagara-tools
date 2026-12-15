@@ -2,6 +2,7 @@ package changelog
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -50,7 +51,7 @@ const (
 )
 
 func unreleasedVerdict(f *rangeFacts, git gitRunner) (unreleasedState, error) {
-	if !contains(f.changed, "CHANGELOG.md") {
+	if !slices.Contains(f.changed, "CHANGELOG.md") {
 		return unreleasedUntouched, nil
 	}
 	adds, err := addsUnreleased(f.rng, f.head, git)
@@ -73,7 +74,7 @@ func unreleasedVerdict(f *rangeFacts, git gitRunner) (unreleasedState, error) {
 // CONTRIBUTING.md § 5). Either alone qualifies, so the fold and the bump pass whether they are pushed
 // as one range or as two.
 func isRelease(rng string, changed []string, git gitRunner) (bool, error) {
-	if contains(changed, "VERSION") {
+	if slices.Contains(changed, "VERSION") {
 		return true, nil
 	}
 	deleted, err := git("diff", "--name-only", "--no-renames", "--diff-filter=D", rng, "--", FragmentDir+"/")

@@ -40,10 +40,6 @@ func grepO(re *regexp.Regexp, data []byte) []string {
 	return out
 }
 
-// isFile is test -f; isDir is test -d (both follow a symlink).
-func isFile(p string) bool { st, err := os.Stat(p); return err == nil && st.Mode().IsRegular() }
-func isDir(p string) bool  { st, err := os.Stat(p); return err == nil && st.IsDir() }
-
 // readInput reads one input file. A file it cannot read prints "cannot read" and returns false: an env
 // error (exit 3), never a verdict on the rest.
 func readInput(path string, s cli.Stdio) ([]byte, bool) {

@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -90,7 +91,7 @@ func tsFindings(indexed []string, rules []tsRuleRead, unreadable []string) (find
 	for _, id := range indexed {
 		implied := false
 		for _, r := range rules {
-			if !containsString(r.ids, id) {
+			if !slices.Contains(r.ids, id) {
 				continue
 			}
 			implied = true

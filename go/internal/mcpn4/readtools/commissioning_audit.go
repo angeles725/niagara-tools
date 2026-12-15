@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -45,7 +46,7 @@ type auditTrail struct {
 // finding is the first finding of source whose name is one of kinds.
 func (a *auditTrail) finding(source string, kinds ...string) *pyjson.Object {
 	for _, f := range a.findings {
-		if lookup(f, "source") == source && contains(kinds, pyjson.Str(lookup(f, "finding"))) {
+		if lookup(f, "source") == source && slices.Contains(kinds, pyjson.Str(lookup(f, "finding"))) {
 			return f
 		}
 	}

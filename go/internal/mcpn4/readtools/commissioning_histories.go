@@ -2,6 +2,7 @@ package readtools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -83,7 +84,8 @@ func (r *commRun) historiesSection() (*commSection, error) {
 		case nil:
 			noEnabled++
 		}
-		if flags := statusFlags(cellText(row, bitsColumn)); contains(flags, faultFlag) || contains(flags, unknownFlag) {
+		flags := statusFlags(cellText(row, bitsColumn))
+		if slices.Contains(flags, faultFlag) || slices.Contains(flags, unknownFlag) {
 			fault.add(path, name, fmt.Sprintf(factHistStatus, strings.Join(flags, ", "), id))
 		}
 		switch last := strings.TrimSpace(cellText(row, "Last")); {

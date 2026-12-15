@@ -2,6 +2,7 @@ package schedule
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -58,7 +59,7 @@ func (r ruleReader) only(keys ...string) {
 		return
 	}
 	for _, k := range r.rule.Keys() {
-		if !known(keys, k) {
+		if !slices.Contains(keys, k) {
 			r.f.add("%s: unknown field %s (use %s)", r.where, pyjson.StrRepr(k), strings.Join(keys, ", "))
 		}
 	}

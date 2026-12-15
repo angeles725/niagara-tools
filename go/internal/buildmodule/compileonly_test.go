@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // javac makes the fixture's JDK 8 directory hold a stub javac that logs its arguments (and the list of sources
@@ -75,7 +77,7 @@ func TestCompileOnlyJavacFailure(t *testing.T) {
 	if !strings.Contains(f.err, "error: cannot find symbol") {
 		t.Errorf("javac's diagnostic is not on stderr: %q", f.err)
 	}
-	if out := dArg(f.call("javac")); out == "" || exists(out) {
+	if out := dArg(f.call("javac")); out == "" || fsutil.Exists(out) {
 		t.Errorf("class directory %q left behind", out)
 	}
 }

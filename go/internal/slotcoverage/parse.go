@@ -2,10 +2,12 @@ package slotcoverage
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 func isFacadeName(t string) bool {
@@ -46,7 +48,7 @@ func parseMode(xmlPath, lexPath string, strict, facade bool, s cli.Stdio) int {
 	if !ok {
 		return 3
 	}
-	if !isFile(lexPath) {
+	if !fsutil.IsFile(lexPath) {
 		// WB-LEX1: a missing lexicon with >=1 declared type is a FAIL, not an env fault.
 		if n := len(names); n >= 1 {
 			fmt.Fprintf(s.Out, "slot-coverage: FAIL missing lexicon with %d declared type(s)\n", n)
@@ -70,7 +72,7 @@ func parseMode(xmlPath, lexPath string, strict, facade bool, s cli.Stdio) int {
 	}
 	warn, fail := false, false
 	for _, t := range nonEmpty(strings.Split(requiredCSV, ",")) {
-		if !contains(keys, t) || ((isFacadeName(t) || facade) && !contains(keys, t+".displayName")) {
+		if !slices.Contains(keys, t) || ((isFacadeName(t) || facade) && !slices.Contains(keys, t+".displayName")) {
 			continue
 		}
 		fmt.Fprintf(s.Out, "slot-coverage: WARN ineffective type key: %s= (Workbench reads %s.displayName)\n", t, t)
@@ -95,7 +97,7 @@ func parseMode(xmlPath, lexPath string, strict, facade bool, s cli.Stdio) int {
 		if !isFacadeName(t) && !facade {
 			continue
 		}
-		if contains(keys, t) {
+		if slices.Contains(keys, t) {
 			fmt.Fprintf(s.Out, "slot-coverage: WARN facade type with only a bare key: %s (add %s.displayName)\n", t, t)
 			warn = true
 			continue

@@ -3,6 +3,8 @@ package scaffoldmodule
 import (
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // loginOverlay adds templates/dashboard-login to the -rt part of a type that ships its own login (the
@@ -16,7 +18,7 @@ func loginOverlay(toolbelt, dest string, n names, typ moduleType) *failure {
 		return nil
 	}
 	root := toolbelt + "/../" + loginDir
-	if !isFile(root + "/" + loginProbe) {
+	if !fsutil.IsFile(root + "/" + loginProbe) {
 		return failf(ExitEnv, loginMissing, root)
 	}
 	base := dest + "/" + n.module

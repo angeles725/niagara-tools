@@ -103,15 +103,6 @@ func sortU(xs []string) []string {
 	return out[:n]
 }
 
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
-
 // awkFields is awk's default field split: runs of blanks, tabs and newlines.
 func awkFields(s string) []string {
 	return strings.FieldsFunc(s, func(c rune) bool { return c == ' ' || c == '\t' || c == '\n' })

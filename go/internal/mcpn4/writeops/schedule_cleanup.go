@@ -1,6 +1,7 @@
 package writeops
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -56,7 +57,7 @@ func removedByCleanup(args *pyjson.Object, s *scheduleState, want, observed *pyj
 			kept := []any{}
 			for _, e := range list {
 				name := pyjson.Str(get(e.(*pyjson.Object), "name"))
-				if nameIn(names, name) && !listed(seen, name) {
+				if slices.Contains(names, name) && !listed(seen, name) {
 					gone = append(gone, name)
 					continue
 				}
@@ -77,15 +78,6 @@ func listed(v any, name string) bool {
 	list, _ := v.([]any)
 	for _, e := range list {
 		if o, ok := e.(*pyjson.Object); ok && get(o, "name") == name {
-			return true
-		}
-	}
-	return false
-}
-
-func nameIn(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
 			return true
 		}
 	}

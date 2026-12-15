@@ -1,6 +1,10 @@
 package scaffoldmodule
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+)
 
 // typeOverlay lays templates/<overlay> over the fixture copy of a type that has one (the service, the worker,
 // the third-party library): the
@@ -12,7 +16,7 @@ func typeOverlay(toolbelt, dest string, n names, typ moduleType) *failure {
 		return nil
 	}
 	root := toolbelt + "/../templates/" + typ.overlay
-	if !isFile(root + "/" + overlayProbe) {
+	if !fsutil.IsFile(root + "/" + overlayProbe) {
 		name, _, _ := strings.Cut(typ.overlay, "/") // "rpc-endpoint/files": the template is the directory above files/
 		return failf(ExitEnv, overlayMissing, name, root)
 	}

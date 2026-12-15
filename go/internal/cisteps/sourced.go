@@ -2,6 +2,7 @@ package cisteps
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -54,7 +55,7 @@ func shellcheckClosure(changed, set []string, read func(string) ([]byte, error))
 	in := map[string]bool{}
 	var queue []string
 	for _, c := range changed {
-		if contains(set, c) { // a changed path the set does not hold is not checked
+		if slices.Contains(set, c) { // a changed path the set does not hold is not checked
 			in[c] = true
 			queue = append(queue, c)
 		}
@@ -88,16 +89,6 @@ func shellcheckClosure(changed, set []string, read func(string) ([]byte, error))
 	}
 	sort.Strings(out)
 	return out, "", nil
-}
-
-// contains reports whether list holds s.
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // anyIn reports whether one of paths is in the set.

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/gen"
 )
 
@@ -116,7 +117,7 @@ func (r *run) row(status, rel, detail string) {
 
 // snapshot copies config.bog and console*.txt, records history pointers, writes manifest.json and reports.
 func (r *run) snapshot(stamp string) int {
-	if isRegular(r.station + "/config.bog") {
+	if fsutil.IsFile(r.station + "/config.bog") {
 		r.snapFile("config.bog")
 	} else {
 		r.row("FAIL", "config.bog", "not found")

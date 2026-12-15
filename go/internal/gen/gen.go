@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"github.com/angeles725/niagara-tools/go/internal/atomicfile"
 	"io"
-	"os"
 	"os/exec"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // GeneratedLine is line 1 of every file kit-state generates (BUILD-STATE.md, retros/INDEX.md). Those
@@ -72,16 +72,10 @@ func SubDir(tool, root, sub string, s cli.Stdio) (string, bool) {
 }
 
 // IsRegular reports whether path is a regular file (symlinks followed).
-func IsRegular(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.Mode().IsRegular()
-}
+func IsRegular(path string) bool { return fsutil.IsFile(path) }
 
 // IsDir reports whether path is a directory (symlinks followed).
-func IsDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
-}
+func IsDir(path string) bool { return fsutil.IsDir(path) }
 
 // File is one generated file: what a generator rendered and where it is written. The generated kit
 // files are not committed (R10-D1), so there is no committed copy to compare with: a generator's

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const usageText = "usage: lint-vendor-floor.sh <rc-dir> [--strict]\n"
@@ -52,17 +53,12 @@ func needAcorn(t *testing.T) map[string]string {
 	switch {
 	case os.Getenv("KIT_ACORN") != "":
 		vars["KIT_ACORN"] = os.Getenv("KIT_ACORN")
-	case isDir(toolbelt + bundledAcorn):
+	case fsutil.IsDir(toolbelt + bundledAcorn):
 		vars["LINT_VENDOR_FLOOR_TOOLBELT"] = toolbelt
 	case exec.Command(vars["KIT_NODE"], "-e", `require.resolve("acorn")`).Run() != nil:
 		missingTool(t, "acorn not installed (npm install --prefix build-n4-module-kit/toolbelt/eslint, or set KIT_ACORN)")
 	}
 	return vars
-}
-
-func isDir(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.IsDir()
 }
 
 // rc makes an rc dir whose vendor/ holds files (name -> source) and returns its path.

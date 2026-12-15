@@ -7,6 +7,7 @@ package slotcoverage
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -16,15 +17,6 @@ func subst(lines []string) string { return strings.TrimRight(strings.Join(lines,
 
 // here is the lines a `while read` loop reads from <<< "$v" (one empty line for an empty v).
 func here(v string) []string { return strings.Split(v, "\n") }
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
 
 // sortU is sort -u in byte order (LC_ALL=C or C.UTF-8).
 func sortU(xs []string) []string {
@@ -44,7 +36,7 @@ func sortU(xs []string) []string {
 func minus(a, b []string) []string {
 	var out []string
 	for _, x := range a {
-		if !contains(b, x) {
+		if !slices.Contains(b, x) {
 			out = append(out, x)
 		}
 	}

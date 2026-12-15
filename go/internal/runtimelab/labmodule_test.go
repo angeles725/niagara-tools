@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // labModule is the rt part of the lab module, found from this file (internal/runtimelab/ is two levels under go/).
@@ -36,7 +38,7 @@ func niagaraJars(t *testing.T) (cp string) {
 		parser, _ := filepath.Glob(filepath.Join(home,
 			".gradle/caches/modules-2/files-2.1/com.github.javaparser/javaparser-core/3.25.5/*/javaparser-core-3.25.5.jar"))
 		baja, nre := filepath.Join(h, "modules/baja.jar"), filepath.Join(h, "bin/ext/nre.jar")
-		if len(slot) == 0 || len(parser) == 0 || !exists(baja) || !exists(nre) {
+		if len(slot) == 0 || len(parser) == 0 || !fsutil.Exists(baja) || !fsutil.Exists(nre) {
 			continue
 		}
 		return strings.Join([]string{slot[0], parser[0], baja, nre}, ":")
@@ -45,8 +47,6 @@ func niagaraJars(t *testing.T) (cp string) {
 		"(local-only: the jars are not on a runner)")
 	return ""
 }
-
-func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // Rule: the Baja adapters of the lab module compile against the Niagara install once Slot-o-Matic has written their
 // generated region, as the build does (-proc:none, Java 8), and each of the four types gets its class.
@@ -81,7 +81,7 @@ func TestTheLabModuleCompilesAgainstTheInstall(t *testing.T) {
 		t.Fatalf("javac: %v\n%s", err, out)
 	}
 	for _, c := range []string{"BLabThreadProbe", "BLabSlowChanged", "BLabCoalesce", "BLabMonitorHold"} {
-		if !exists(filepath.Join(classes, "com/angeles/RuntimeLab", c+".class")) {
+		if !fsutil.Exists(filepath.Join(classes, "com/angeles/RuntimeLab", c+".class")) {
 			t.Errorf("no class for %s", c)
 		}
 	}

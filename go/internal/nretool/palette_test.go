@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 const wantPaletteClass = "devkit:com.tridium.devkit.util.PaletteGenerator"
@@ -54,9 +56,10 @@ func TestPaletteRefusesWhatIsNotAModulePartDirectory(t *testing.T) {
 	for _, d := range []string{filepath.Join(t.TempDir(), "missing"), noSrc, noInclude, file} {
 		home, argsFile := stubHome(t, "nre.exe", "")
 		code, out, errs := run("palette", home, d)
-		if code != 3 || out != "" || exists(argsFile) ||
+		ran := fsutil.Exists(argsFile)
+		if code != 3 || out != "" || ran ||
 			!strings.Contains(errs, "nre-tool: palette: "+d+" is not a module part directory (needs module-include.xml and src/)") {
-			t.Errorf("%s: exit %d, out %q, err %q, nre ran %v", d, code, out, errs, exists(argsFile))
+			t.Errorf("%s: exit %d, out %q, err %q, nre ran %v", d, code, out, errs, ran)
 		}
 	}
 }
@@ -64,8 +67,8 @@ func TestPaletteRefusesWhatIsNotAModulePartDirectory(t *testing.T) {
 func TestPaletteNeedsTheWindowsLauncher(t *testing.T) {
 	home, argsFile := stubHome(t, "nre", "")
 	code, _, errs := run("palette", home, partDir(t))
-	if code != 3 || exists(argsFile) || !strings.Contains(errs, "writes <moduleDir>\\module.palette") {
-		t.Errorf("exit %d, err %q, nre ran %v", code, errs, exists(argsFile))
+	if code != 3 || fsutil.Exists(argsFile) || !strings.Contains(errs, "writes <moduleDir>\\module.palette") {
+		t.Errorf("exit %d, err %q, nre ran %v", code, errs, fsutil.Exists(argsFile))
 	}
 }
 
@@ -91,9 +94,10 @@ func TestPaletteRefusesWithoutAWindowsPathAndRunsNothing(t *testing.T) {
 		home, argsFile := stubHome(t, "nre.exe", "")
 		withWslpath(t, body)
 		code, out, errs := run("palette", home, partDir(t))
-		if code != exitEnv || out != "" || exists(argsFile) || !strings.Contains(errs, "nre-tool: palette: no Windows path") ||
+		ran := fsutil.Exists(argsFile)
+		if code != exitEnv || out != "" || ran || !strings.Contains(errs, "nre-tool: palette: no Windows path") ||
 			!strings.Contains(errs, "wslpath") {
-			t.Errorf("%s: exit %d (want %d), out %q, err %q, nre ran %v", name, code, exitEnv, out, errs, exists(argsFile))
+			t.Errorf("%s: exit %d (want %d), out %q, err %q, nre ran %v", name, code, exitEnv, out, errs, ran)
 		}
 	}
 }

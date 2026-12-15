@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // The members whose rows the shared parser does not fully cover, in report order: §1-§3 here, §4-§5.19c in
@@ -64,7 +66,7 @@ func firstJar(libs string) string {
 // output with no pct= line is an env fault.
 func (r *report) slotCoverage(a artifact) {
 	mixin, lex := a.dir+"/module-include.xml", a.dir+"/module.lexicon"
-	if !isFile(mixin) || !isFile(lex) {
+	if !fsutil.IsFile(mixin) || !fsutil.IsFile(lex) {
 		return
 	}
 	out, code, ok := r.x.member("slot-coverage", mixin, lex)
@@ -134,7 +136,7 @@ func bashInt(s string) (int64, bool) {
 // lintTimers is §3: lint-timers on src/ (no row when there is none), relaying its PASS*, FAIL* and WARN* lines
 // with its own split: status, check, then `<path>:<line>  <message>` as `<basename>:<line>  <message>`.
 func (r *report) lintTimers(a artifact) {
-	if !isDir(a.dir + "/src") {
+	if !fsutil.IsDir(a.dir + "/src") {
 		return
 	}
 	out, code, ok := r.x.member("lint-timers", a.dir+"/src")

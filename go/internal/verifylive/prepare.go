@@ -2,6 +2,7 @@ package verifylive
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -53,7 +54,7 @@ func (v *vl) station1() int {
 	switch {
 	case !ok || url == "" || !stationName.MatchString(name):
 		return v.usage("--station expects NAME=URL (NAME: letters, digits and underscores), got: %s", v.opt.station)
-	case strings.HasPrefix(url, "http://") && !contains(v.opt.serverArgs, "--allow-http-for-tests"):
+	case strings.HasPrefix(url, "http://") && !slices.Contains(v.opt.serverArgs, "--allow-http-for-tests"):
 		return v.usage("station URL must start with https:// (http:// only with --server-arg --allow-http-for-tests): %s",
 			url)
 	case !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://"):
@@ -61,15 +62,6 @@ func (v *vl) station1() int {
 	}
 	v.station, v.url = name, url
 	return 0
-}
-
-func contains(list []string, s string) bool {
-	for _, e := range list {
-		if e == s {
-			return true
-		}
-	}
-	return false
 }
 
 // environment is the exit-3 checks: a station, its credentials in the environment, and the two binaries.

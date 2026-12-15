@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
@@ -29,9 +30,6 @@ func mkdirQuote(p string) string { return strerror.FindQuote(p) }
 // cpQuote spells a path as GNU cp quotes it in the C locale ('...' for a plain name; other names fall back to
 // the locale style, which differs from cp's shell-escape style only for quotes and non-printable bytes).
 func cpQuote(p string) string { return strerror.FindQuote(p) }
-
-func isDir(p string) bool     { st, err := os.Stat(p); return err == nil && st.IsDir() }
-func isRegular(p string) bool { st, err := os.Stat(p); return err == nil && st.Mode().IsRegular() }
 
 // searchable is the error chdir(p) would give: none for a directory the user may enter.
 func searchable(p string) error {
@@ -126,7 +124,7 @@ func mkdirP(dir string, errOut io.Writer) bool {
 		}
 		return fail(p, err)
 	}
-	if err := os.Mkdir(dir, 0o777); err != nil && !isDir(dir) {
+	if err := os.Mkdir(dir, 0o777); err != nil && !fsutil.IsDir(dir) {
 		return fail(dir, err)
 	}
 	return true
@@ -139,7 +137,7 @@ func onPath(name, path string) bool {
 		if dir == "" {
 			dir = "."
 		}
-		if isRegular(dir + "/" + name) {
+		if fsutil.IsFile(dir + "/" + name) {
 			return true
 		}
 	}

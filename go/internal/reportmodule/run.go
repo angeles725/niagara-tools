@@ -164,12 +164,7 @@ func commandV(path, name string) string {
 	return lose
 }
 
-// isDir, isFile and isExec are the shell's [ -d ], [ -f ] and [ -x ] (symlinks followed; [ -x ] holds for a
-// searchable directory too).
-func isDir(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }
-
-func isFile(p string) bool { st, err := os.Stat(p); return err == nil && st.Mode().IsRegular() }
-
+// isExec is the shell's [ -x ] (symlinks followed; it holds for a searchable directory too).
 func isExec(p string) bool { return p != "" && syscall.Access(p, 1) == nil }
 
 // isRealDir is a directory that is not a symlink: what find -P descends into.

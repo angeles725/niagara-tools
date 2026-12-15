@@ -1,6 +1,7 @@
 package writeops
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -176,9 +177,9 @@ func skipReason(kids *pyjson.Object) string {
 	}
 	flags, _ := box.StatusFlags(box.ChildValue(kids, "status", "0"))
 	switch {
-	case hasFlag(flags, "disabled"):
+	case slices.Contains(flags, "disabled"):
 		return "the network is disabled: skipped, not run"
-	case hasFlag(flags, "fault"):
+	case slices.Contains(flags, "fault"):
 		return "the network is in fault: skipped, not run"
 	}
 	return ""

@@ -8,6 +8,7 @@ package readtools
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -33,8 +34,8 @@ func (t *Tools) Connect(args *pyjson.Object) (*pyjson.Object, error) {
 		return nil, toolError("unknown station %s: configured stations are %s (set with --station NAME=URL)",
 			pyjson.StrRepr(name), strings.Join(ctx.StationNames(), ", "))
 	}
-	insecure := contains(ctx.InsecureTLS, name)
-	if insecure && !contains(ctx.AllowInsecureTLSCredentials, name) {
+	insecure := slices.Contains(ctx.InsecureTLS, name)
+	if insecure && !slices.Contains(ctx.AllowInsecureTLSCredentials, name) {
 		return nil, toolError("n4_connect refuses to send credentials to station %s: it is on --insecure-tls, so its "+
 			"certificate is not verified and the credentials could go to an impostor; start the server with "+
 			"--allow-insecure-tls-credentials %s to allow it", name, name)

@@ -3,6 +3,7 @@ package livesmoke
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -129,7 +130,7 @@ func TestTheScenarioCoversTheB1199Thermostat(t *testing.T) {
 	for _, want := range []string{"connect", "create Folder McpSmoke", "create Compare", "link Compare.out->Cooling.in10",
 		"find_dangling_outputs == [Cooling]", "read outputs == true", "read outputs == false",
 		"remove folder (again)", "folder absent"} {
-		if !contains(got, want) {
+		if !slices.Contains(got, want) {
 			t.Errorf("no step %q in %v", want, got)
 		}
 	}

@@ -3,6 +3,8 @@ package buildmodule
 import (
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // TestSignWithUserProfile (retro client-e-dashboard-live-check Δ28): on a mirror, --sign-with-user-profile runs
@@ -30,7 +32,7 @@ func TestSignWithUserProfile(t *testing.T) {
 	if env := f.read(f.dir + "/env.log"); !strings.Contains(env, "gradlew cwd="+f.root+" JTO=[] GUH=[] TB=[unset]\n") {
 		t.Errorf("gradlew environment:\n%s", env)
 	}
-	if exists(f.home + "/.mirror-user-home") {
+	if fsutil.Exists(f.home + "/.mirror-user-home") {
 		t.Error("the mirror user home was created")
 	}
 	if strings.Contains(f.out+f.err, "throwaway") || strings.Contains(f.out+f.err, "user.home isolated") || strings.Contains(f.out+f.err, dummy) {

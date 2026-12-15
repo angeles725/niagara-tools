@@ -3,6 +3,8 @@ package scaffoldmodule
 import (
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // stationTestOverlay adds templates/station-test to <dest>/<Module>/<Module>-rt for a type with link-in
@@ -13,7 +15,7 @@ func stationTestOverlay(toolbelt, dest string, n names, typ moduleType, withOffl
 		return nil
 	}
 	root := toolbelt + "/../" + stationTestDir
-	if !isFile(root + "/" + stationTestProbe) {
+	if !fsutil.IsFile(root + "/" + stationTestProbe) {
 		return failf(ExitEnv, stationTestMissing, root)
 	}
 	rt := dest + "/" + n.module + "/" + n.module + "-rt"
@@ -27,7 +29,7 @@ func stationTestOverlay(toolbelt, dest string, n names, typ moduleType, withOffl
 // first real build adds the first row and toolbelt/ledger-check.sh passes it clean (BUILD-LOOP.md §0, §7).
 func versionLedger(toolbelt, dest string) *failure {
 	template := toolbelt + "/../" + ledgerTemplatePath
-	if !isFile(template) {
+	if !fsutil.IsFile(template) {
 		return failf(ExitEnv, ledgerMissing, template)
 	}
 	data, err := os.ReadFile(template)

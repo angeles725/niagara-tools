@@ -1,6 +1,7 @@
 package bql
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -36,7 +37,7 @@ func relParts(row *pyjson.Object, base string) []string {
 // IsLocalDevice is is_local_device: a network's built-in local device slot.
 func IsLocalDevice(row *pyjson.Object) bool {
 	path := cell(row, "Slot Path")
-	return contains(LocalDeviceSlots, path[strings.LastIndexByte(path, '/')+1:])
+	return slices.Contains(LocalDeviceSlots, path[strings.LastIndexByte(path, '/')+1:])
 }
 
 // counter adds n to the int value of key.

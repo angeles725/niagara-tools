@@ -2,7 +2,6 @@ package niagaratest
 
 import (
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -42,9 +41,4 @@ func userHomeSnapshot(prof winDir) (snapshot, error) {
 		}
 	}
 	return s, nil
-}
-
-func isDir(p string) bool {
-	info, err := os.Stat(p)
-	return err == nil && info.IsDir()
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/findwalk"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/slotomaticskip"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
@@ -66,7 +67,7 @@ func (d *deploy) runSlotomatic() int {
 // generating. Sources that cannot be read are refused (under bash they read as "no annotation").
 func (d *deploy) uxHasAnnotations() (found bool, code int) {
 	src := d.profileDir("ux") + "/src"
-	if !isDir(src) {
+	if !fsutil.IsDir(src) {
 		return false, proceed
 	}
 	var unread string

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // ToolbeltEnv names the toolbelt directory whose members run. toolbelt/report-module.sh sets it to its own
@@ -32,7 +33,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		fmt.Fprint(s.Err, line+"\n"+usage)
 		return ExitUsage
 	}
-	if !isDir(o.root) {
+	if !fsutil.IsDir(o.root) {
 		fmt.Fprintf(s.Err, "report-module: not a directory: %s\n", o.root)
 		return ExitEnv
 	}
@@ -41,13 +42,13 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	}
 	switch {
 	case o.wiringMap != "":
-		if !isFile(o.wiringMap) {
+		if !fsutil.IsFile(o.wiringMap) {
 			fmt.Fprintf(s.Err, "report-module: --wiring-map file not found: %s\n", o.wiringMap)
 			return ExitEnv
 		}
-	case isFile(o.root + "/docs/wiring-map.md"):
+	case fsutil.IsFile(o.root + "/docs/wiring-map.md"):
 		o.wiringMap = o.root + "/docs/wiring-map.md"
-	case isFile(o.root + "/../docs/wiring-map.md"):
+	case fsutil.IsFile(o.root + "/../docs/wiring-map.md"):
 		o.wiringMap = o.root + "/../docs/wiring-map.md"
 	}
 	bl, err := loadBaseline(o)
@@ -68,7 +69,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		return ExitEnv
 	}
 	tb := toolbelt(s)
-	if !isDir(tb) { // every member would exit 127: refuse before any runs
+	if !fsutil.IsDir(tb) { // every member would exit 127: refuse before any runs
 		fmt.Fprintf(s.Err, "report-module: toolbelt not found: %s\n", tb)
 		return ExitEnv
 	}

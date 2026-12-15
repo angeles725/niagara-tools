@@ -3,6 +3,7 @@ package stubcompile
 import (
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -48,7 +49,7 @@ const msgSep = " || "
 func (b Baseline) Fresh(id string, msgs []string) (fresh []string, known bool) {
 	old, known := b[id]
 	for _, m := range msgs {
-		if !known || !contains(strings.Split(old, msgSep), m) {
+		if !known || !slices.Contains(strings.Split(old, msgSep), m) {
 			fresh = append(fresh, m)
 		}
 	}

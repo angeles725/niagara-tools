@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/checkbatsskips"
@@ -38,7 +39,7 @@ func batsSkipsMain(args []string, s cli.Stdio) int {
 	if err != nil {
 		return env("%v", err)
 	}
-	allowChanged := contains(set.paths, skipAllowlist) || contains(set.deleted, skipAllowlist)
+	allowChanged := slices.Contains(set.paths, skipAllowlist) || slices.Contains(set.deleted, skipAllowlist)
 	scope := set.paths
 	if allowChanged { // every skip of the tree is read against the changed list
 		if scope, err = set.allFiles(); err != nil {
@@ -56,8 +57,8 @@ func batsSkipsMain(args []string, s cli.Stdio) int {
 		return 0
 	}
 	text, err := set.read(skipAllowlist)
-	if err != nil && !contains(set.deleted, skipAllowlist) {
-		if all, lerr := set.allFiles(); lerr == nil && !contains(all, skipAllowlist) {
+	if err != nil && !slices.Contains(set.deleted, skipAllowlist) {
+		if all, lerr := set.allFiles(); lerr == nil && !slices.Contains(all, skipAllowlist) {
 			fmt.Fprintf(s.Out, "check-bats-skips: no %s in this tree; nothing to check\n", skipAllowlist)
 			return 0
 		}

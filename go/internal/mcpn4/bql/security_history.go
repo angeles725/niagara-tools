@@ -2,6 +2,7 @@ package bql
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -57,7 +58,7 @@ func SecurityWhere(user, operation string) (string, error) {
 		conds = append(conds, c)
 	}
 	if operation != "" {
-		if !contains(SecurityOperations, operation) {
+		if !slices.Contains(SecurityOperations, operation) {
 			return "", valueError(fmt.Sprintf(secOpRule, strings.Join(SecurityOperations, ", "), operation))
 		}
 		conds = append(conds, "operation = '"+operation+"'")

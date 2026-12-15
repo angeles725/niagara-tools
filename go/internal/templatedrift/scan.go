@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // maxDepth bounds the walk below a given path: a group of module roots, one level more for a client folder.
@@ -29,18 +31,13 @@ func parts(dir string) []string {
 			continue
 		}
 		for _, suffix := range partSuffixes {
-			if strings.HasSuffix(e.Name(), suffix) && isDir(filepath.Join(dir, e.Name(), "src")) {
+			if strings.HasSuffix(e.Name(), suffix) && fsutil.IsDir(filepath.Join(dir, e.Name(), "src")) {
 				out = append(out, filepath.Join(dir, e.Name()))
 				break
 			}
 		}
 	}
 	return out
-}
-
-func isDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
 }
 
 // findRoots lists the module roots at or below path: the directories that hold a part (parts). A root's own

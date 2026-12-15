@@ -3,6 +3,7 @@ package verifymodule
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -409,10 +410,5 @@ func (r *run) driverManager(m *driverModule) bool {
 
 // anyIn reports whether some element of xs is in set.
 func anyIn(xs, set []string) bool {
-	for _, x := range xs {
-		if contains(set, x) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(xs, func(x string) bool { return slices.Contains(set, x) })
 }

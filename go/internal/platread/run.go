@@ -3,13 +3,13 @@ package platread
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // noise is what plat prints before its answer: the INFO lines of the NRE boot log (INFO, localized as
@@ -20,14 +20,12 @@ var noise = regexp.MustCompile(`^(INFO\S* \[|INFO \[nre\] |\S+ \[[^]]*\]\[sys\.r
 
 func (c call) exe() string {
 	for _, name := range []string{"plat.exe", "plat"} {
-		if p := filepath.Join(c.home, "bin", name); fileExists(p) {
+		if p := filepath.Join(c.home, "bin", name); fsutil.Exists(p) {
 			return p
 		}
 	}
 	return filepath.Join(c.home, "bin", "plat")
 }
-
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (c call) run(s cli.Stdio, cr cred) int {
 	if c.dry {

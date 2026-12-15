@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -23,7 +24,7 @@ func (r *run) walk(root, name string) []string {
 	files, err := lint.Walk(root, lint.Selection{Names: []string{name}})
 	if err != nil {
 		// One line per unreadable directory, however many walks (src/ and the profile dir) reach it.
-		if !contains(r.walkErrs, err.Error()) {
+		if !slices.Contains(r.walkErrs, err.Error()) {
 			r.walkErrs = append(r.walkErrs, err.Error())
 			fmt.Fprintln(r.s.Err, "verify-module: cannot list every file under "+root+": "+err.Error())
 		}

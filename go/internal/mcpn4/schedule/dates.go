@@ -2,6 +2,7 @@ package schedule
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -40,7 +41,7 @@ func Dates(list []any, today time.Time, allowExpired bool, f *Faults) []Date {
 		if rule == nil {
 			rule = pyjson.NewObject()
 		}
-		if !known(DateKinds, kind) {
+		if !slices.Contains(DateKinds, kind) {
 			f.add("%s: kind %s is not a calendar date kind (use %s)", where, pyjson.Repr(field(o, "kind")), strings.Join(DateKinds, ", "))
 			continue
 		}

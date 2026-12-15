@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // pluginVersionDir is the name of a plugin version directory: three numeric components.
@@ -24,7 +26,7 @@ func (b *build) pickMirrorPlugin() int {
 	}
 	pin := b.quietPin()
 	repo := b.home + "/" + m2Repository
-	if pin == "" || isDir(repo+"/"+modulePluginDir+"/"+pin) {
+	if pin == "" || fsutil.IsDir(repo+"/"+modulePluginDir+"/"+pin) {
 		return proceed
 	}
 	ships := shippedPlugins(repo)
@@ -67,11 +69,6 @@ func shippedPlugins(repo string) []string {
 	}
 	sort.Slice(out, func(i, j int) bool { return versionLess(out[i], out[j]) })
 	return out
-}
-
-func isDir(path string) bool {
-	st, err := os.Stat(path)
-	return err == nil && st.IsDir()
 }
 
 // versionLess orders X.Y.Z strings numerically per component.

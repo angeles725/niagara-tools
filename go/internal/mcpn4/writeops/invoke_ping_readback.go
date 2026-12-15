@@ -121,10 +121,10 @@ func (r pingRow) view() *pyjson.Object {
 func pingWhy(r *pingRead) string {
 	disabled, down := 0, 0
 	for _, row := range r.rows {
-		if hasFlag(row.status, "disabled") {
+		if slices.Contains(row.status, "disabled") {
 			disabled++
 		}
-		if hasFlag(row.status, "down") {
+		if slices.Contains(row.status, "down") {
 			down++
 		}
 	}

@@ -5,13 +5,12 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 )
 
 // IsDir is os.path.isdir: false on any stat error.
-func IsDir(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
+func IsDir(path string) bool { return fsutil.IsDir(path) }
 
 // MakeDirs is os.makedirs(name, mode, exist_ok=True): missing parents get 0777 (less the
 // umask), name gets mode.

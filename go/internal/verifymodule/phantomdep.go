@@ -3,6 +3,7 @@ package verifymodule
 import (
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -66,7 +67,7 @@ func (r *run) phantomDep() bool {
 		}
 	}
 	for _, dep := range sortU(deps) {
-		if dep != "" && !contains(declared, dep) {
+		if dep != "" && !slices.Contains(declared, dep) {
 			phantom = append(phantom, dep)
 		}
 	}

@@ -1,6 +1,9 @@
 package batserrexit
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // The parser builds the part of the bash grammar errexit depends on: a body is a sequence of and-or lists
 // (separated by newline, ; or &), a list is pipelines joined by && or ||, a pipeline is commands joined by
@@ -72,7 +75,7 @@ func (p *parser) statements(stopWords []string, stopOps []string) []*list {
 		if t == nil {
 			return out
 		}
-		if t.kind == tWord && contains(stopWords, t.text) || t.kind == tOp && contains(stopOps, t.text) {
+		if t.kind == tWord && slices.Contains(stopWords, t.text) || t.kind == tOp && slices.Contains(stopOps, t.text) {
 			return out
 		}
 		l := p.list(stopWords, stopOps)
@@ -82,16 +85,6 @@ func (p *parser) statements(stopWords []string, stopOps []string) []*list {
 		}
 		out = append(out, l)
 	}
-}
-
-// contains reports whether s is in a.
-func contains(a []string, s string) bool {
-	for _, x := range a {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // list parses one and-or list; nil when the next token starts none (a stop word, a closing token).
@@ -171,7 +164,7 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		}
 		return nil
 	}
-	if contains(stopWords, t.text) || contains(reserved, t.text) {
+	if slices.Contains(stopWords, t.text) || slices.Contains(reserved, t.text) {
 		return nil
 	}
 	switch t.text {
