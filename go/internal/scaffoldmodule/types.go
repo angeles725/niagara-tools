@@ -29,6 +29,7 @@ var moduleTypes = []moduleType{
 	{name: "service", fixture: "MinimalLibrary", overlay: "service-job", docSuffix: "Service"},
 	{name: "rpc-endpoint", fixture: "MinimalLibrary", overlay: "rpc-endpoint/files", docSuffix: "Endpoint"},
 	{name: "servlet-data", fixture: "MinimalLibrary", overlay: "servlet-data/files", docSuffix: "DataServlet"},
+	{name: "bajascript-data", fixture: "MinimalLibrary", overlay: "bajascript-data/files", docSuffix: "DataPanel"},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree
