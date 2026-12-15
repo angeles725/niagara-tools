@@ -1,0 +1,197 @@
+#!/usr/bin/env bats
+# scaffold-module --type rpc-endpoint | servlet-data | bajascript-data (issue #1547): the emitted trees, their pure
+# tests, and the lints the issue names (lint-niagara-rpc, lint-bajascript-calls, lint-subscribe-js, the whole
+# report-module --lint-only). A missing tool (node, javac) is a failure here, never a skip.
+# Shared setup (the Go binary, KIT, SC, OUT): tests/lib/scaffold-setup.bash.
+
+load lib/scaffold-setup
+
+DATA_TYPES="rpc-endpoint"
+JS_TYPES="rpc-endpoint"   # the types whose roots hold *.js: the script lints exit 3 on a root with none
+
+# data_scaffold <type>: scaffold ColdBox (vendor Acme) of <type>; M is the module root, RT its -rt part.
+data_scaffold() {
+  run "$SC" ColdBox "$OUT/$1" --type "$1" --vendor Acme
+  [ "$status" -eq 0 ]
+  M="$OUT/$1/ColdBox/ColdBox"
+  RT="$M/ColdBox-rt"
+  P="$RT/src/com/acme/ColdBox"
+}
+
+need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this test never skips"; false; }; }
+
+@test "TC-DAT1: every data type emits registered types with sources, no library header and no template token left" {
+  # Named mutation: drop the overlay in typeoverlay.go -> the library plumbing stays (type: library, no types).
+  for t in $DATA_TYPES; do
+    data_scaffold "$t"
+    n=0
+    while IFS= read -r cls; do
+      n=$((n+1))
+      [ -f "$RT/src/${cls//.//}.java" ] || { echo "$t: no source for $cls"; false; }
+    done < <(grep -o 'class="[^"]*"' "$RT/module-include.xml" | sed 's/class="//; s/"$//')
+    [ "$n" -ge 1 ] || { echo "$t: no registered type"; false; }
+    run grep -c '^type:' "$M/MODULE-MAP.md"
+    [ "$output" -eq 0 ]
+    run grep -rIlE 'ModuleA|modulea|com\.example|@[A-Z_]+@|Angeles|MinimalLibrary' "$OUT/$t/ColdBox"
+    [ "$status" -eq 1 ] || { echo "$t: $output"; false; }
+  done
+}
+
+@test "TC-DAT2: the module map and the structure lint are clean on every data type" {
+  for t in $DATA_TYPES; do
+    data_scaffold "$t"
+    run "$KIT/toolbelt/lint-module-map.sh" "$M"
+    [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$t: $output"; false; }
+    run "$KIT/toolbelt/lint-structure.sh" "$M"
+    [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$t: $output"; false; }
+  done
+}
+
+@test "TC-DAT3: report-module --lint-only is CLEAN with zero FAIL and zero WARN on every data type" {
+  # Named mutation: BOrd.make(ord) in BModuleAEndpoint without its reviewed marker -> lint-arbitrary-ord WARNs.
+  for t in $DATA_TYPES; do
+    data_scaffold "$t"
+    run "$KIT/toolbelt/report-module.sh" --lint-only "$M"
+    [ "$status" -eq 0 ] || { echo "$t: exit $status"; echo "$output"; false; }
+    [[ "$output" == *" · 0 FAIL · 0 WARN · "*"->  CLEAN"* ]] || { echo "$t:"; echo "$output"; false; }
+  done
+}
+
+@test "TC-DAT4: lint-bajascript-calls and lint-subscribe-js are clean under --strict on every data type with scripts" {
+  for t in $JS_TYPES; do
+    data_scaffold "$t"
+    for lint in lint-bajascript-calls lint-subscribe-js; do
+      run "$KIT/toolbelt/$lint.sh" --strict "$M"
+      [ "$status" -eq 0 ] || { echo "$t $lint: exit $status"; echo "$output"; false; }
+      [ -z "$output" ] || { echo "$t $lint: $output"; false; }
+    done
+  done
+}
+
+@test "TC-DAT5: the pure tests of every data type pass (a missing javac is a failure)" {
+  need_tool javac
+  for t in $DATA_TYPES; do
+    data_scaffold "$t"
+    run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+    [ "$status" -eq 0 ] || { echo "$t:"; echo "$output"; false; }
+    [[ "$output" == *" classes, "*" tests, 0 failures"* ]] || { echo "$t: $output"; false; }
+  done
+}
+
+@test "TC-DAT6: the node tests of every data type pass (a missing node is a failure)" {
+  need_tool node
+  for t in $DATA_TYPES; do
+    data_scaffold "$t"
+    for part in "$RT" "$M/ColdBox-ux"; do
+      ls "$part"/srcTest/rc/*.test.js >/dev/null 2>&1 || continue
+      run node --test "$part"/srcTest/rc/*.test.js
+      [ "$status" -eq 0 ] || { echo "$t $part:"; echo "$output"; false; }
+    done
+  done
+}
+
+@test "TC-DAT7: --with-doc names the help page after the registered type of every data type" {
+  for t in $DATA_TYPES; do
+    run "$SC" ColdBox "$OUT/$t" --type "$t" --vendor Acme --with-doc
+    [ "$status" -eq 0 ]
+    type="$(grep -o 'name="ColdBox[A-Za-z]*"' "$OUT/$t/ColdBox/ColdBox/ColdBox-rt/module-include.xml" | head -1 | sed 's/name="//; s/"$//')"
+    [ -f "$OUT/$t/ColdBox/ColdBox/ColdBox-doc/src/doc/ColdBox-$type.html" ] || { echo "$t: no page for $type"; false; }
+  done
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# --type rpc-endpoint: an @NiagaraRpc component, its pure decisions and a BajaScript caller (types/security.md § 2.7)
+# ---------------------------------------------------------------------------------------------------------
+
+@test "TC-RPC1: the endpoint's read method asks for r, its write method for w, and neither is unrestricted" {
+  # Named mutation: permissions = "unrestricted" on readPoints -> lint-niagara-rpc FAILs.
+  data_scaffold rpc-endpoint
+  E="$P/BColdBoxEndpoint.java"
+  grep -q 'permissions = "r"' "$E"
+  grep -q 'permissions = "w"' "$E"
+  run grep -ci 'permissions = "unrestricted"\|permissions = ""' "$E"
+  [ "$output" -eq 0 ] || { echo "the endpoint declares an unrestricted method"; false; }
+  grep -q 'public Map<String, Object> readPoints(List<?> paths, Context cx)' "$E"
+  grep -q 'public Map<String, Object> writePoint(Map<?, ?> request, Context cx)' "$E"
+  run "$KIT/toolbelt/lint-niagara-rpc.sh" --strict "$M"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
+  sed -i '0,/permissions = "r"/s//permissions = "unrestricted"/' "$E"
+  run "$KIT/toolbelt/lint-niagara-rpc.sh" --strict "$M"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unrestricted: readPoints()"* ]]
+}
+
+@test "TC-RPC2: both methods serve box, the wire baja.rpc rides, and the lint warns when box is dropped" {
+  # Named mutation: transports without TransportType.box -> lint-niagara-rpc WARNs no-box-transport (the caller is JS).
+  data_scaffold rpc-endpoint
+  E="$P/BColdBoxEndpoint.java"
+  run grep -c 'TransportType.box' "$E"
+  [ "$output" -eq 2 ]
+  grep -q 'baja.rpc(endpointOrd' "$RT/src/rc/js/rpcClient.js"
+  sed -i 's/@Transport(type = TransportType.box), //' "$E"
+  run "$KIT/toolbelt/lint-niagara-rpc.sh" --strict "$M"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no-box-transport"* ]]
+}
+
+@test "TC-RPC3: the write method checks the target's permission before it writes, as the caller, and the payload before both" {
+  # Named mutation: move target.set(...) above the RpcAccess.write(...) decision -> the order check fails.
+  data_scaffold rpc-endpoint
+  E="$P/BColdBoxEndpoint.java"
+  payload="$(grep -n 'RpcPayload.write(request)' "$E" | head -1 | cut -d: -f1)"
+  perm="$(grep -n 'hasOperatorWrite()' "$E" | head -1 | cut -d: -f1)"
+  verdict="$(grep -n 'RpcAccess.isPermissionRefusal(verdict)' "$E" | head -1 | cut -d: -f1)"
+  write="$(grep -n 'target.set(slot, BDouble.make(w.value), cx);' "$E" | head -1 | cut -d: -f1)"
+  [ -n "$payload" ] && [ -n "$perm" ] && [ -n "$verdict" ] && [ -n "$write" ]
+  [ "$payload" -lt "$perm" ] && [ "$perm" -lt "$verdict" ] && [ "$verdict" -lt "$write" ]
+  run grep -c 'cx)' "$E"
+  [ "$output" -ge 4 ]   # the caller's Context goes to every permission read, the resolve and the write
+  run grep -n 'set(.*, null)' "$E"
+  [ "$status" -eq 1 ]   # never a null-Context write
+}
+
+@test "TC-RPC4: the payload bounds are pure, tested at their edges, and the browser chunk size equals the Java bound" {
+  # Named mutation: MAX_PATHS 50 -> 500 in rpcShape.js only -> the node test fails; in RpcPayload.java only -> the pure test fails.
+  need_tool javac
+  need_tool node
+  data_scaffold rpc-endpoint
+  java_max="$(grep -o 'MAX_PATHS = [0-9]*' "$P/model/RpcPayload.java" | grep -o '[0-9]*$')"
+  js_max="$(grep -o 'var MAX_PATHS = [0-9]*' "$RT/src/rc/js/rpcShape.js" | grep -o '[0-9]*$')"
+  [ "$java_max" = "$js_max" ] || { echo "java $java_max js $js_max"; false; }
+  sed -i 's/var MAX_PATHS = 50/var MAX_PATHS = 500/' "$RT/src/rc/js/rpcShape.js"
+  run node --test "$RT"/srcTest/rc/rpcShape.test.js
+  [ "$status" -ne 0 ]
+  sed -i 's/var MAX_PATHS = 500/var MAX_PATHS = 50/' "$RT/src/rc/js/rpcShape.js"
+  sed -i 's/MAX_PATHS = 50;/MAX_PATHS = 500;/' "$P/model/RpcPayload.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+  [ "$status" -eq 1 ]
+}
+
+@test "TC-RPC5: a refusal never reveals which paths exist: an unreadable target answers as a missing one" {
+  # Named mutation: a FORBIDDEN verdict for an unreadable target in RpcAccess.read -> the pure test fails.
+  need_tool javac
+  data_scaffold rpc-endpoint
+  sed -i 's/if (!found || !operatorRead) return Verdict.NOT_FOUND;/if (!found) return Verdict.NOT_FOUND;\n    if (!operatorRead) return Verdict.FORBIDDEN;/' "$P/model/RpcAccess.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"aTargetTheCallerCannotReadLooksLikeOneThatIsNotThere"* ]]
+}
+
+@test "TC-RPC6: the browser caller makes one call per MAX_PATHS points and never leaves a bad write on the page" {
+  # Named mutation: one baja.rpc per path in rpcClient.js -> the node test sees 120 calls.
+  need_tool node
+  data_scaffold rpc-endpoint
+  grep -q 'shape.chunks(paths)' "$RT/src/rc/js/rpcClient.js"
+  sed -i 's/shape.chunks(paths).map(function (chunk) {/paths.map(function (chunk) {/' "$RT/src/rc/js/rpcClient.js"
+  run node --test "$RT"/srcTest/rc/rpcClient.test.js
+  [ "$status" -ne 0 ]
+}
+
+@test "TC-RPC7: the -rt jar carries the scripts as rc/ and the map lists them with their tests" {
+  data_scaffold rpc-endpoint
+  grep -q 'from("src/rc")' "$RT/ColdBox-rt.gradle.kts"
+  grep -q 'into("rc")' "$RT/ColdBox-rt.gradle.kts"
+  for f in rpcClient.js rpcShape.js rpcClient.test.js rpcShape.test.js; do
+    grep -q "$f" "$M/MODULE-MAP.md" || { echo "map does not list $f"; false; }
+  done
+}

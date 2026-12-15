@@ -27,6 +27,7 @@ var moduleTypes = []moduleType{
 	{name: "driver", fixture: "MinimalDriver", docSuffix: "Network"},
 	{name: "library", fixture: "MinimalLibrary", kind: "library", noDoc: true},
 	{name: "service", fixture: "MinimalLibrary", overlay: "service-job", docSuffix: "Service"},
+	{name: "rpc-endpoint", fixture: "MinimalLibrary", overlay: "rpc-endpoint/files", docSuffix: "Endpoint"},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree

@@ -177,3 +177,7 @@ For a wallboard, a cache or an analytics reader: one reader, not one watch per s
 `BSysChannel.java:200`), which throws `NoSuchMethodException` when the method does not list the transport
 (`baja` `com/tridium/util/NiagaraRpcUtil.java:131-132`), so `transports` names every wire you use and the method's
 last parameter is `Context`. `[CERT]` Permissions, `unrestricted` and the write check: `types/security.md` § 2.7.
+
+`scaffold-module.sh --type rpc-endpoint` emits this shape: a read-only method (`permissions = "r"`) and a write method
+(`"w"` plus a check on the target), the payload bounds and permission decisions as pure classes, and a `baja.rpc` caller
+that sends one call per 50 paths (`templates/rpc-endpoint/README.md`). [ev: issue #1547]
