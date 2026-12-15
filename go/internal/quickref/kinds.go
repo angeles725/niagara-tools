@@ -6,7 +6,7 @@ package quickref
 
 // Kind is one module kind and where its card reads from.
 type Kind struct {
-	Name     string   // the card's file stem; the scaffold --type value unless Scaffold is ""
+	Name     string   // the card's file stem; usually the scaffold --type value (see data-access) unless Scaffold is ""
 	Scaffold string   // the scaffold-module --type that emits this kind's tree ("" = no scaffold yet)
 	Tree     string   // the scaffold type whose tree the card reads: Scaffold, or for wb the one that emits a -wb part
 	OnlyPart string   // show only this part's files ("" = all)
@@ -26,6 +26,13 @@ var Kinds = []Kind{
 	{Name: "service", Scaffold: "service", Tree: "service", Guides: []string{"service.md", "actions.md"}},
 	{Name: "background-worker", Scaffold: "background-worker", Tree: "background-worker",
 		Guides: []string{"background-worker.md"}},
+	// data-access has three scaffold types (rpc-endpoint, servlet-data, bajascript-data) and a card reads one tree:
+	// the card shows rpc-endpoint's, the most representative; its "From `scaffold-module.sh --type rpc-endpoint`"
+	// line says so. servlet-data is a -rt part too; bajascript-data adds a -ux part (rt,ux, mode A) not on this card.
+	{Name: "data-access", Scaffold: "rpc-endpoint", Tree: "rpc-endpoint", Guides: []string{"data-access.md"}},
+	// third-party reads types/third-party-libraries.md; its scaffold has a wrapper -rt part and a consumer -rt part
+	// (<Module>Consumer-rt), both listed under Files to touch (files.go: collapseRoot).
+	{Name: "third-party", Scaffold: "third-party", Tree: "third-party", Guides: []string{"third-party-libraries.md"}},
 	{Name: "wb", Tree: "driver", OnlyPart: "wb", Guides: []string{"wb-widgets.md"}},
 }
 

@@ -10,13 +10,14 @@ import (
 
 func TestOneCardPerScaffoldTypeAndWb(t *testing.T) {
 	cards := miniCards(t)
-	for _, k := range []string{"logic", "dashboard", "driver", "library", "service", "background-worker", "wb"} {
+	for _, k := range []string{"logic", "dashboard", "driver", "library", "service", "background-worker",
+		"data-access", "third-party", "wb"} {
 		if cards[k] == "" {
 			t.Errorf("no card for %s", k)
 		}
 	}
-	if len(cards) != 7 {
-		t.Errorf("%d cards, want 7", len(cards))
+	if len(cards) != 9 {
+		t.Errorf("%d cards, want 9", len(cards))
 	}
 	if !line(cards["wb"], "no scaffold yet") || line(cards["dashboard"], "no scaffold yet") {
 		t.Errorf("only the wb card says no scaffold yet:\n%s", cards["wb"])
@@ -30,7 +31,7 @@ func TestStepsFollowTheBuildLoopPhasesThatApply(t *testing.T) {
 			t.Errorf("%s: no preview step:\n%s", k, cards[k])
 		}
 	}
-	for _, k := range []string{"logic", "library", "service", "background-worker"} {
+	for _, k := range []string{"logic", "library", "service", "background-worker", "data-access", "third-party"} {
 		if line(cards[k], "Preview") {
 			t.Errorf("%s lists the UI-only preview phase", k)
 		}

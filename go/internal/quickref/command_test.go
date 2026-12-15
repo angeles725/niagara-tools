@@ -18,7 +18,7 @@ func run(root string, args ...string) (int, string, string) {
 
 func TestWriteThenCheckPasses(t *testing.T) {
 	root := miniKit(t)
-	if code, out, errs := run(root); code != ExitOK || !strings.Contains(out, "wrote 7 cards") || errs != "" {
+	if code, out, errs := run(root); code != ExitOK || !strings.Contains(out, "wrote 9 cards") || errs != "" {
 		t.Fatalf("write: exit %d out %q err %q", code, out, errs)
 	}
 	if code, out, errs := run(root, "--check"); code != ExitOK || errs != "" || !strings.Contains(out, "current") {

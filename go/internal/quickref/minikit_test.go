@@ -15,7 +15,7 @@ func lintHeader(name, desc, exit, scope string) string {
 }
 
 // miniKit is a small kit root in a temp directory: the real scaffold inputs (fixtures, templates, which only a
-// scaffold change moves), a three-phase BUILD-LOOP.md, seven lints and one guide per name the kinds read. The tests
+// scaffold change moves), a three-phase BUILD-LOOP.md, nine lints and one guide per name the kinds read. The tests
 // that use it do not read the real guides or lints, so another change to those cannot fail them.
 func miniKit(t *testing.T) string {
 	t.Helper()
@@ -41,10 +41,12 @@ func miniKit(t *testing.T) string {
 	write("BUILD-LOOP.md", "# Loop\n\n## 0. Orient (before touching anything)\n\n## 3. Preview (UI types) — BEFORE compiling `x` [ev: issue #1]\n\n"+
 		"### 3.a sub phase\n\n## 4. Build — the ONLY valid build\n")
 	guides := map[string]string{
-		"dashboard.md":         "`lint-ui-write.sh` `lint-warn-only.sh` `lint-kit-only.sh`\n",
-		"structure.md":         "`lint-core.sh`\n",
-		"driver-authoring.md":  "`lint-driver-only.sh`\n",
-		"background-worker.md": "`lint-worker-only.sh` `lint-warn-thread.sh`\n",
+		"dashboard.md":             "`lint-ui-write.sh` `lint-warn-only.sh` `lint-kit-only.sh`\n",
+		"structure.md":             "`lint-core.sh`\n",
+		"driver-authoring.md":      "`lint-driver-only.sh`\n",
+		"background-worker.md":     "`lint-worker-only.sh` `lint-warn-thread.sh`\n",
+		"data-access.md":           "`lint-data-only.sh`\n",
+		"third-party-libraries.md": "`lint-embed-only.sh`\n",
 	}
 	all := append(append([]string{}, coreGuides...), "wb-widgets.md")
 	for _, k := range Kinds {
@@ -63,6 +65,10 @@ func miniKit(t *testing.T) string {
 		lintHeader("lint-worker-only.sh", "FAILs a worker over an unbounded queue", "0 clean · 1 any FAIL", ""))
 	write("toolbelt/lint-warn-thread.sh",
 		lintHeader("lint-warn-thread.sh", "WARNs a new Thread(", "0 clean or WARN-only · 1 any WARN under --strict", ""))
+	write("toolbelt/lint-data-only.sh",
+		lintHeader("lint-data-only.sh", "FAILs an RPC with no write check", "0 clean · 1 any FAIL", ""))
+	write("toolbelt/lint-embed-only.sh",
+		lintHeader("lint-embed-only.sh", "FAILs an embedded jar with no licence", "0 clean · 1 any FAIL", ""))
 	write("toolbelt/lint-warn-only.sh", lintHeader("lint-warn-only.sh", "WARNs a slow poll", "0 clean · 1 any WARN under --strict", ""))
 	write("toolbelt/lint-kit-only.sh", lintHeader("lint-kit-only.sh", "FAILs a kit file", "0 clean · 1 any FAIL", "# Scope: kit"))
 	return root
