@@ -120,10 +120,11 @@ func checkFiles(root string, r *Runner) (failed []result, n, groups int, err err
 		names = append(names, g)
 	}
 	sort.Strings(names)
+	shared := sharedSources(root)
 	bad := make([]map[string]Failure, len(names))
 	err = parallel(len(names), func(k int) (err error) {
 		sort.Strings(byGroup[names[k]])
-		bad[k], _, err = r.Compile(byGroup[names[k]])
+		bad[k], _, err = r.CompileWith(byGroup[names[k]], sharedFor(names[k], shared))
 		return err
 	})
 	if err != nil {

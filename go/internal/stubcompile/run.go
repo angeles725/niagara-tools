@@ -36,11 +36,17 @@ type Failure struct {
 // broken file (-XDshould-stop), so a parse error in one file does not hide the type errors of the others. Errors
 // inside the stubs themselves are counted, never blamed on a file.
 func (r *Runner) Compile(files []string) (failed map[string]Failure, stubErrs int, err error) {
+	return r.CompileWith(files, nil)
+}
+
+// CompileWith is Compile with extra source directories after the stubs on the -sourcepath: the sources of a shared
+// module the files import, resolved the way the scaffold wires the dependency (sources, not a jar).
+func (r *Runner) CompileWith(files, extra []string) (failed map[string]Failure, stubErrs int, err error) {
 	failed = map[string]Failure{}
 	if len(files) == 0 {
 		return failed, 0, nil
 	}
-	diags, out, err := r.run(files)
+	diags, out, err := r.run(files, extra)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -78,7 +84,7 @@ func contains(list []string, s string) bool {
 }
 
 // run is one javac invocation; a non-zero exit is the normal way errors arrive, so only a failure to start is an error.
-func (r *Runner) run(files []string) ([]diag, string, error) {
+func (r *Runner) run(files, extra []string) ([]diag, string, error) {
 	classes, err := os.MkdirTemp(r.Work, "classes")
 	if err != nil {
 		return nil, "", err
@@ -86,7 +92,7 @@ func (r *Runner) run(files []string) ([]diag, string, error) {
 	args := append([]string{}, r.Flags...)
 	args = append(args, "-proc:none", "-nowarn", "-encoding", "UTF-8", "-Xmaxerrs", "100000",
 		"-XDshould-stop.ifError=FLOW", "-XDshouldStopPolicyIfError=FLOW", "-implicit:none",
-		"-sourcepath", r.Src, "-d", classes)
+		"-sourcepath", strings.Join(append([]string{r.Src}, extra...), string(os.PathListSeparator)), "-d", classes)
 	if len(r.CP) > 0 {
 		args = append(args, "-cp", strings.Join(r.CP, string(os.PathListSeparator)))
 	}
