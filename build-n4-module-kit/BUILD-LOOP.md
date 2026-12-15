@@ -103,6 +103,27 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   lies in a kit checkout, `toolbelt/preflight.sh` prints one PASS `delivery` row naming what pre-push asks of a kit
   change (a `changelog.d/` fragment, a `ledger.d/` fragment committed alone, a pending retro, or the trailers), so they
   are written with the change `[ev: retro delivery-guards-and-ui-contrast Δ2]` (`go/internal/preflight/delivery.go`).
+- **What the kit's git hooks trust (#1566 C11, G2, G3):** a hook is a local convenience, not a security boundary; the
+  server-side CI checks of the merge commit are the authority. Three limits, each by design:
+  - *pre-push builds its gate from the tree it checks.* `.githooks/pre-push` runs `go/bin/pre-push`, rebuilt from the
+    Go sources of the work tree the push is made from (`go-tool.sh`), and that binary runs `scripts/ci-local.sh
+    --changed` and the toolbelt checks from the same tree (`go/internal/prepush/cilints.go`): a branch that edits the
+    gate, or a work tree with uncommitted edits, is gated by its own code. A tree with no `scripts/ci-local.sh` skips
+    the CI-lint step with one named line (`pre-push: CI lints SKIPPED — no scripts/ci-local.sh in the work tree`),
+    never silently; a missing Go toolchain or a failed build refuses. Review a change to `go/internal/prepush/`,
+    `scripts/ci-local.sh` or `.githooks/` as a change to the gate itself.
+  - *The client-identifier guard fails closed only where there is a denylist.* `pre-commit` and `pre-push` hand the
+    staged tree, the message and the pushed refs to niagara-go's `client-guard`. With `client-guard` off `PATH` they
+    refuse when `NIAGARA_CLIENT_DENYLIST` (else `~/.config/niagara-private/client-denylist.txt`) exists or cannot be
+    examined, and go on with one named notice when there is none: a machine with no denylist has no name to look for,
+    and refusing every commit there would make the hooks unusable in a clone that never held client data. That is the
+    decided behaviour, so the check is open on a machine with neither the guard nor a denylist (`--no-verify` skips the
+    hook anyway); the kit's rule of no client names in the repository is still enforced by the lints CI runs.
+  - *post-merge runs code from the tree it just merged.* `.githooks/post-merge` (and post-checkout, post-rewrite and
+    post-commit) rebuild and run `kit-state` and `scripts/install-hooks.sh --ensure` from the checkout after every pull,
+    so pulling a branch executes that branch's Go and shell. Pull and check out only refs you trust, as for any build
+    you run; the hooks never block git and print one named line on a failure. `scripts/install-hooks.sh --uninstall`
+    turns them off, and `--force` of the installers keeps what it replaces (`pre-push.bak`, `n4kit.previous-hookspath`).
 - **JDK 8** present (`ls /usr/lib/jvm`).
 - **A second local test station** needs its own ports: in the new station's services set Fox 4911 → 4912 and Web
   443 → 444, then **save** the station, or nothing is written and the two stations collide.
@@ -372,18 +393,19 @@ In the inner loop run only what the tier needs (P0: build the touched group; P1:
 existing pure suite); the full builds and the non-skippable floor run once at task close — §5.
 `[ev: retro change-tier-time-budgets Δ3]`
 
-Before each work-unit commit that touches a Baja adapter, run `build.sh --compile-only <module-root> <MOD>
-<niagara_home>`: javac (`--release 8` when javac is 9 or later, so a Java 9+ API is an error here as it is under gradle's JDK 8; `-source 8 -target 8` for JDK 8's javac, which has no `--release`; no annotation processing) over `<MOD>-{rt,ux,wb,doc}/src` against
-`<niagara_home>/modules/*.jar` and `<niagara_home>/bin/ext/*.jar` (the NRE annotations and the servlet API live in
-`bin/ext`), with no gradle, no Slot-o-Matic, no signing, no jar and nothing written to the module
-or the home; `--profiles` picks the parts. A compile error prints javac's diagnostics and exits 30 (no source, or no
-jar in `modules/`, is exit 10). Pure JUnit never compiles the adapters, so a helper a refactor deleted passes the pure
-suite and fails only at gradle. Slot-o-Matic does not run: a property whose generated getter is not in the source yet
-(a fresh scaffold, or a slot added since the last gradle build) fails as `cannot find symbol get<Slot>()`, so run one
-gradle build first. Third-party jars are not on the class path either, so a clean `--compile-only` does not replace
-the gradle build. Live run on a 4.15.6 mirror (2026-12-11): a fresh dashboard scaffold compiles except its two
-Slot-o-Matic getters. `[ev: code go/internal/buildmodule/compileonly.go]`
-`[ev: retro client-e-dashboard-live-check Δ30]`
+Before each work-unit commit that touches a Baja adapter, run
+`build.sh --compile-only <module-root> <MOD> <niagara_home>`: javac (`--release 8` when javac is 9 or later, so a Java
+9+ API is an error here as it is under gradle's JDK 8; `-source 8 -target 8` for JDK 8's javac, which has no
+`--release`; no annotation processing) over `<MOD>-{rt,ux,wb,doc}/src` against `<niagara_home>/modules/*.jar` and
+`<niagara_home>/bin/ext/*.jar` (the NRE annotations and the servlet API live in `bin/ext`), with no gradle, no
+Slot-o-Matic, no signing, no jar and nothing written to the module or the home; `--profiles` picks the parts. A
+compile error prints javac's diagnostics and exits 30 (no source, or no jar in `modules/`, is exit 10). Pure JUnit
+never compiles the adapters, so a helper a refactor deleted passes the pure suite and fails only at gradle.
+Slot-o-Matic does not run: a property whose generated getter is not in the source yet (a fresh scaffold, or a slot
+added since the last gradle build) fails as `cannot find symbol get<Slot>()`, so run one gradle build first.
+Third-party jars are not on the class path either, so a clean `--compile-only` does not replace the gradle build. Live
+run on a 4.15.6 mirror (2026-12-11): a fresh dashboard scaffold compiles except its two Slot-o-Matic getters.
+`[ev: code go/internal/buildmodule/compileonly.go]` `[ev: retro client-e-dashboard-live-check Δ30]`
 
 `run-pure-test.sh` compiles only the test and the pure sources it references, so a helper a refactor deleted from a Baja
 adapter passes it and fails only at gradle. Export `NIAGARA_HOME=<mirror>` and it also compiles every source under the
@@ -1476,7 +1498,8 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `[ev: retro build-kit-bench-session Δ24]`; a jar signed with another key is exit **50**. With neither, the deploy is
   refused (exit **10**, before the build): record the signer (`expected_signer` in `BUILD-STATE.md`, or
   `niagaraSigningAlias`), or confirm a deploy with no signer to expect with `--accept-any-signer`, which then prints
-  `WARN no niagaraSigningAlias is configured …` after the gate; the deploy only reads the record, it never writes it. `[ev: code go/internal/ngdeploy/gate.go]`
+  `WARN no niagaraSigningAlias is configured …` after the gate; the deploy only reads the record, it never writes it.
+  `[ev: code go/internal/ngdeploy/gate.go]`
   `[ev: retro build-kit-bench-session Δ2]`
 - **A second `ng-deploy.sh` run with no source change is not refused:** two builds of the same sources differ only in
   `buildMillis` and `buildHost` of the root element of `META-INF/module.xml`, the manifest digests and the signature
