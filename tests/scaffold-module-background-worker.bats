@@ -118,8 +118,8 @@ _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$s
 @test "BW8: the usage and the unknown-type message name the new type" {
   run "$SC"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"--type <logic|dashboard|driver|library|service|background-worker>]"* ]]
+  [[ "$output" == *"--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker>]"* ]]
   run "$SC" Acme "$OUT" --type nope --vendor Example
   [ "$status" -eq 2 ]
-  [[ "$output" == *"(must be logic, dashboard, driver, library, service or background-worker)"* ]]
+  [[ "$output" == *"(must be logic, dashboard, driver, library, service, rpc-endpoint, servlet-data, bajascript-data or background-worker)"* ]]
 }
