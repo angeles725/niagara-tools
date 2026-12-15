@@ -18,6 +18,10 @@
 # Mutation: GDA1 -- reading only the Methods table drops the interface, class, field and constructor entries
 # Mutation: GDA2 -- not unescaping &lt; and &gt; writes Collection&lt;T&gt; into a member the lint cannot match
 # VCS-free by design.
+# Stays bash: no Go twin, on purpose. This is a launcher for one embedded stdlib python3 parser that is run by hand
+# when a Niagara help page is added; the .tsv files it writes are committed and the lint reads those, not this
+# script, so nothing in a build or CI path calls it. A Go port would only move the page parser (port it if it
+# ever runs on every build).
 set -u
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 command -v python3 >/dev/null 2>&1 || { printf 'gen-deprecated-api: python3 is required\n' >&2; exit 3; }
