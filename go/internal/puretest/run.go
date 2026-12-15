@@ -130,7 +130,7 @@ func sourcePath(rt string, roots []string, kitJava string) string {
 // compile runs javac on the test source; -sourcepath brings in the pure classes it references, compiled
 // together so package-private members stay reachable.
 func (r *run) compile(out, junit, sourcepath string, sources []string) int {
-	args := append([]string{}, compileFlags...)
+	args := compileFlags(javac)
 	args = append(args, "-cp", junit, "-sourcepath", sourcepath, "-d", out)
 	args = append(args, sources...)
 	return r.exec("", javac, args...)

@@ -37,6 +37,7 @@ func TestAnAdapterCompileErrorNamesTheSiblingJars(t *testing.T) {
 	f.write("rt/src/com/example/demo/BAdapter.java", "")
 	f.write("ux/build/libs/demo-ux.jar", "")
 	f.write("bin/javac", `#!/bin/sh
+[ "$1" = -version ] && { echo "javac 1.8.0_402" >&2; exit 0; }
 if [ -e '`+f.dir+`/javac.second' ]; then
   echo "`+f.rt+`/src/com/example/demo/BAdapter.java:3: error: cannot find symbol" >&2; exit 1
 fi

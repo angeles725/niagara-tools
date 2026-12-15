@@ -109,6 +109,17 @@ jobs:
           distribution: temurin
           java-version: '8'
 
+      # run-pure-test.sh and build.sh --compile-only compile with --release 8 when javac has it and -source 8 -target 8
+      # when it does not (JDK 8's javac). CI is the second case: a runner whose javac is not 1.8 would test the other flags.
+      - name: Set up Java 8 check — javac -version reports 1.8
+        run: |
+          v="$(javac -version 2>&1)"
+          printf 'javac -version: %s\n' "$v"
+          case "$v" in
+            "javac 1.8."*) ;;
+            *) printf 'ERROR: the bats job needs the JDK 8 javac (javac 1.8.*), got: %s\n' "$v" >&2; exit 1 ;;
+          esac
+
       - name: Cache the two pinned test jars (Maven Central rate-limits the runners with 429)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:

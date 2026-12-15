@@ -373,7 +373,7 @@ existing pure suite); the full builds and the non-skippable floor run once at ta
 `[ev: retro change-tier-time-budgets Δ3]`
 
 Before each work-unit commit that touches a Baja adapter, run `build.sh --compile-only <module-root> <MOD>
-<niagara_home>`: javac (Java 8 source and target, no annotation processing) over `<MOD>-{rt,ux,wb,doc}/src` against
+<niagara_home>`: javac (`--release 8` when javac is 9 or later, so a Java 9+ API is an error here as it is under gradle's JDK 8; `-source 8 -target 8` for JDK 8's javac, which has no `--release`; no annotation processing) over `<MOD>-{rt,ux,wb,doc}/src` against
 `<niagara_home>/modules/*.jar` and `<niagara_home>/bin/ext/*.jar` (the NRE annotations and the servlet API live in
 `bin/ext`), with no gradle, no Slot-o-Matic, no signing, no jar and nothing written to the module
 or the home; `--profiles` picks the parts. A compile error prints javac's diagnostics and exits 30 (no source, or no

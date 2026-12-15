@@ -35,9 +35,6 @@ const (
 	homeEnv     = "NIAGARA_HOME"           // the mirror (or install) whose modules/ jars the adapters compile against
 )
 
-// compileFlags make javac emit Java 8 classes without the warnings a newer JDK adds about it.
-var compileFlags = []string{"-source", "8", "-target", "8", "-nowarn"}
-
 // testRoots are the test source roots under the module part, tried in order: the package sits under an
 // extra test/ segment in the kit's fixtures, or directly under srcTest/.
 var testRoots = []string{"srcTest/test", "srcTest"}

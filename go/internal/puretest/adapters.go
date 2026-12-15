@@ -59,7 +59,7 @@ func (r *run) compileAdapters(rt, out, home string) int {
 	var diagnostics bytes.Buffer
 	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}, r.scratch}
 	siblings := siblingJars(rt)
-	args := append(append([]string{}, compileFlags...), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
+	args := append(compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
 	if tee.exec("", javac, append(args, sources...)...) == ExitOK {
 		return ExitOK
 	}

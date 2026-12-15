@@ -52,7 +52,7 @@ func (b *build) compileOnly() int {
 		return ExitFault
 	}
 	b.say(msgCompiling, len(sources), strings.Join(b.profiles, ","), b.home)
-	cmd := b.command(javac, append(append([]string{}, compileFlags...), "-cp", compileClassPath(b.home), "-d", out, "@"+list)...)
+	cmd := b.command(javac, append(b.compileFlags(javac), "-cp", compileClassPath(b.home), "-d", out, "@"+list)...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = b.root, b.s.Out, b.s.Err
 	if status := b.status(cmd.Path, cmd.Run()); status != 0 {
 		b.warn(msgCompileFailed, status)
@@ -61,10 +61,6 @@ func (b *build) compileOnly() int {
 	b.say(msgCompiled, len(sources))
 	return proceed
 }
-
-// compileFlags are javac's: Java 8 source and bytecode as the module's toolchain builds it, no annotation
-// processing (Slot-o-Matic is gradle's job, not this loop's), no warnings.
-var compileFlags = []string{"-source", "8", "-target", "8", "-nowarn", "-proc:none", "-encoding", "UTF-8"}
 
 // compileSources are the .java files under src/ of the selected profiles (--profiles, else every rt, ux, wb
 // and doc directory that has some), in profile then path order. code is not proceed when there are none.
