@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/angeles725/niagara-tools/go/internal/prepush"
+	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
 )
 
 // Limit is the width a wrapped card keeps its lines to, in characters.
@@ -75,7 +75,7 @@ func Counts(root string) (map[string]int, error) {
 		}
 		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
-		if !prepush.IsLiveDoctrine(rel) {
+		if !livedoctrine.Is(rel) {
 			return nil
 		}
 		text, err := os.ReadFile(path)

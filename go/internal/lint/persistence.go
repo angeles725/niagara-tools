@@ -9,13 +9,14 @@ import (
 
 // DeclaresPersistence reports a non-empty "persistence:" line outside ``` fences in the module root's
 // MODULE-MAP.md, the declaration of a module that saves or keeps its files on purpose elsewhere (types/structure.md
-// § Module map). No map declares nothing; a map that exists but cannot be read fails the scan closed.
+// § Module map). No map declares nothing; a map that exists but cannot be read fails the scan closed. The map is
+// read through ReadSidecar: once per Run.
 func DeclaresPersistence(root string) (bool, error) {
 	p := strings.TrimSuffix(root, "/") + "/" + MapFile
 	if !IsFile(p) {
 		return false, nil
 	}
-	b, err := os.ReadFile(p)
+	b, err := ReadSidecar(p)
 	if err != nil {
 		return false, errors.New("cannot read " + p + ": " + err.Error())
 	}

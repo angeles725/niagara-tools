@@ -107,10 +107,10 @@ func writeSupport(o Options, libs []string) error {
 	for name, text := range supportSources {
 		p := filepath.Join(o.Out, "src", filepath.FromSlash(name))
 		if !fsutil.Exists(p) {
-			if err := writeFile(p, text); err != nil {
+			if err := fsutil.WriteFile(p, text); err != nil {
 				return err
 			}
 		}
 	}
-	return writeFile(filepath.Join(o.Out, "classpath.txt"), strings.Join(libs, "\n")+"\n")
+	return fsutil.WriteFile(filepath.Join(o.Out, "classpath.txt"), strings.Join(libs, "\n")+"\n")
 }
