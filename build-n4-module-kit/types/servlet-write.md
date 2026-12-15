@@ -127,3 +127,58 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   `WebOp` is the request's Context and already carries the `BUser`, while the container name is SlotPath-escaped
   (unconfirmed on a station) and needs an unescape and a second user-service lookup. `req.getRemoteUser() == null`
   as an authenticated-or-not test stays clean, and so does a servlet filter with no `WebOp`. `[ev: issue #1264]`
+
+## Concurrency — two users on one slot, and per-request state
+
+**Two users writing the same slot: the last write wins, silently.** Each `set` takes the component's monitor for its
+own duration and nothing more, so a second write is accepted over the first with no error and no record that a value
+was overwritten. The framework has no compare-and-set on a slot `[INFER]`: a search of `javax/baja/sys` in the
+4.14.0.162 decompile finds no `compareAndSet` or `compareAndSwap`, and the corpus treats the race window of a write
+server as open (B1273-G2). A shipped alarm-latch
+model records the same choice, "last-write-wins v1, no distributed lock" `[ev: corpus B166 §166.4]`, and the
+data-egress review lists an optional compare-and-set on the old-value read, answered with 409, for a write service
+`[ev: corpus B1278 §1278.5b]`.
+
+**Pattern, when a stale write must be refused: a version slot and a 409.** Add a `long` property `version` to the
+written component. The GET that fills the client's form returns it next to the value; the POST sends it back as
+`expectedVersion`; the servlet compares and writes under one private lock, and answers 409 when they differ:
+
+```java
+private final Object writeLock = new Object();   // a private final Object, never `this` (types/logic.md)
+
+// in doPost, after requireTargetWrite(...) and in place of the bare set:
+long expected;
+try {
+  expected = Long.parseLong(op.getRequest().getParameter("expectedVersion"));
+} catch (NumberFormatException e) {
+  op.getResponse().sendError(400);
+  return;
+}
+synchronized (writeLock) {
+  if (target.getLong(versionProp) != expected) {
+    op.getResponse().sendError(409);             // the client re-reads the value and the version, and decides
+    return;
+  }
+  target.set(prop, BDouble.make(value), op);
+  target.setLong(versionProp, expected + 1L, op);
+}
+```
+
+What it covers and what it does not `[INFER]`: the lock serialises the writers that go through this servlet. A write
+from Workbench, BOX, oBIX or a link does not take `writeLock` and does not bump `version`, so it can still slip in
+between the comparison and the set. Where every channel must be covered, put the check in the component's property
+validator (`types/security.md` § 2.9) and keep the version bump in the same code. The value and the version are two
+sets, so two propagations (`types/logic.md`, "Write a status value once"): `changed()` and the links of the target run
+inside the block, on this thread, so keep them fast (`types/logic.md` § Which thread runs `changed()`).
+
+**Per-request state: the servlet is one object, the operation is new for each request.** `BWebServlet` builds a new
+`WebOp` for every request (`BWebServlet.java:190-198`), but the servlet instance, with its fields, is shared by every
+request thread of the web pool. A mutable field of the servlet or a static field, a `SimpleDateFormat`, a
+`StringBuilder`, a "current user" or "current target" variable, is read and written by two users at the same time, and
+the answer to one can carry the data of the other. Keep request state in locals and in the `WebOp`; build a formatter
+per call (or use an immutable `DateTimeFormatter`); keep shared state in a component slot or an `Atomic*`, behind a
+private lock. `[INFER]` for the pool: the code names the web pool `Jetty:ThreadPool`
+(`BJettyWebServer.java:513-515`), and no dump has caught two requests inside one servlet.
+Not documented by Tridium: the threading of a `BWebServlet`; the rule rests on the source cited above. There is no
+concurrent-request test for a servlet in the kit yet: a test that runs N threads against one servlet and checks that no
+user's data reaches another's answer is the check this rule needs.
