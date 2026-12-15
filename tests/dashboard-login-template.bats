@@ -137,3 +137,13 @@ JSEOF
     [ -z "$dup" ] || { echo "$f imports twice: $dup"; false; }
   done < <(find "$FILES" -name '*.java')
 }
+
+@test "DLT10: the password-expiry text is formatted in the station's zone, never the bare JVM default (#1562)" {
+  # Named mutation: build the formatter in LoginRequest again (no zone set) -> a check fails. The zone itself is
+  # pinned by LoginPageTest (DLT1).
+  R="$LOGIN_DIR/LoginRequest.java"
+  if grep -q 'SimpleDateFormat' "$R"; then echo "LoginRequest builds a SimpleDateFormat"; false; fi
+  grep -q 'BTimeZone.getLocal()' "$R"
+  grep -q 'LoginPage.expiresText(millis, stationZone())' "$R"
+  grep -q 'f.setTimeZone(' "$LOGIN_DIR/model/LoginPage.java"
+}
