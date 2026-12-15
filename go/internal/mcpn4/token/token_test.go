@@ -7,6 +7,7 @@ package token
 import (
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -234,4 +235,65 @@ func TestRedactionDoesNotMutateTheInput(t *testing.T) {
 	if string(got) != `{"password": "p1", "list": [{"token": "t"}]}` {
 		t.Fatalf("input changed: %s", got)
 	}
+}
+
+// Two callers spending one token at once: exactly one is accepted, the other is told it was
+// spent. Run under -race: the pending map is shared state.
+func TestTwoGoroutinesSpendingOneTokenExactlyOneSucceeds(t *testing.T) {
+	for round := 0; round < 200; round++ {
+		f := newFixture(t)
+		tok := f.issue()
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		errs := make([]error, 2)
+		for i := range errs {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				errs[i] = f.consume(tok)
+			}()
+		}
+		close(start)
+		wg.Wait()
+		if ok := btoi(errs[0] == nil) + btoi(errs[1] == nil); ok != 1 {
+			t.Fatalf("round %d: %d spends succeeded (%v, %v), want exactly 1", round, ok, errs[0], errs[1])
+		}
+		for _, err := range errs {
+			if err != nil {
+				refused(t, err, reused)
+			}
+		}
+	}
+}
+
+// Issue, Pending and Consume may run at once on one Tokens.
+func TestIssuePendingAndConsumeMayRunAtOnce(t *testing.T) {
+	f := newFixture(t)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 50; j++ {
+				tok, _, err := f.tok.Issue("n4_set_slot", f.args, "p1")
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				f.tok.Pending("nonce")
+				if err := f.consume(tok); err != nil {
+					t.Errorf("a fresh token was refused: %v", err)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

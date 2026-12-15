@@ -33,7 +33,11 @@ func (c *Context) CredentialsFingerprint(user, secret string) string {
 }
 
 // UseCredentials records the credentials the next station call goes out with (what a failure latches).
-func (c *Context) UseCredentials(fingerprint string) { c.active = fingerprint }
+func (c *Context) UseCredentials(fingerprint string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.active = fingerprint
+}
 
 // NoteAuthFailure latches: station calls are refused for AuthCooldown seconds after any AuthError.
 func (c *Context) NoteAuthFailure(err error) {
@@ -53,6 +57,11 @@ func (c *Context) ClearAuthLatch() {
 func (c *Context) AuthRetryIn() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.retryInLocked()
+}
+
+// retryInLocked is AuthRetryIn for a caller that holds c.mu.
+func (c *Context) retryInLocked() int {
 	if c.latch == nil {
 		return 0
 	}
@@ -71,8 +80,11 @@ func (c *Context) AuthBlock() string { return c.authBlock("", false) }
 // ones that failed may try again during the cooldown.
 func (c *Context) AuthBlockFor(fingerprint string) string { return c.authBlock(fingerprint, true) }
 
+// authBlock reads the latch under one lock, so it cannot be cleared between the check and the read.
 func (c *Context) authBlock(fingerprint string, given bool) string {
-	left := c.AuthRetryIn()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	left := c.retryInLocked()
 	if left == 0 || given && fingerprint != c.latch.credentials {
 		return ""
 	}
@@ -84,7 +96,9 @@ func (c *Context) authBlock(fingerprint string, given bool) string {
 
 // AddAuthReport sets auth_paused {reason, retry_in_s} on out while the latch holds.
 func (c *Context) AddAuthReport(out *pyjson.Object) {
-	if left := c.AuthRetryIn(); left != 0 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if left := c.retryInLocked(); left != 0 {
 		paused := pyjson.NewObject()
 		paused.Set("reason", c.latch.reason)
 		paused.Set("retry_in_s", left)
