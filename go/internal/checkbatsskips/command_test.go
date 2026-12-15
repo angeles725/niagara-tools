@@ -88,17 +88,18 @@ func TestMainUnreadable(t *testing.T) {
 	cases := []struct {
 		name string
 		args []string
+		want int
 		err  string
 	}{
-		{"one argument", []string{tap}, "check-bats-skips: usage: check-bats-skips.sh <bats.tap> <allowlist>\n"},
-		{"three arguments", []string{tap, allow, allow}, "check-bats-skips: usage: check-bats-skips.sh <bats.tap> <allowlist>\n"},
-		{"missing TAP", []string{missing, allow}, "check-bats-skips: cannot read " + missing + "\n"},
-		{"missing allowlist", []string{tap, missing}, "check-bats-skips: cannot read " + missing + "\n"},
-		{"a directory is not a TAP", []string{filepath.Dir(tap), allow}, "check-bats-skips: cannot read " + filepath.Dir(tap) + "\n"},
+		{"one argument", []string{tap}, ExitUsage, "check-bats-skips: usage: check-bats-skips.sh <bats.tap> <allowlist>\n"},
+		{"three arguments", []string{tap, allow, allow}, ExitUsage, "check-bats-skips: usage: check-bats-skips.sh <bats.tap> <allowlist>\n"},
+		{"missing TAP", []string{missing, allow}, ExitEnv, "check-bats-skips: cannot read " + missing + "\n"},
+		{"missing allowlist", []string{tap, missing}, ExitEnv, "check-bats-skips: cannot read " + missing + "\n"},
+		{"a directory is not a TAP", []string{filepath.Dir(tap), allow}, ExitEnv, "check-bats-skips: cannot read " + filepath.Dir(tap) + "\n"},
 	}
 	for _, c := range cases {
-		if code, out, errText := run(c.args...); code != ExitEnv || out != "" || errText != c.err {
-			t.Errorf("%s: exit %d stdout %q stderr %q, want exit 3 and stderr %q", c.name, code, out, errText, c.err)
+		if code, out, errText := run(c.args...); code != c.want || out != "" || errText != c.err {
+			t.Errorf("%s: exit %d stdout %q stderr %q, want exit %d and stderr %q", c.name, code, out, errText, c.want, c.err)
 		}
 	}
 }

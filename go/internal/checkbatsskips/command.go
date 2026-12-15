@@ -15,7 +15,8 @@ import (
 const (
 	ExitOK       = 0 // every skip is allowlisted
 	ExitUnlisted = 1 // a skip reason matches no allowlist line
-	ExitEnv      = 3 // usage, an unreadable TAP or allowlist, a TAP with no plan, an allowlist line that is not an ERE of the dialect
+	ExitUsage    = 2 // not two arguments
+	ExitEnv      = 3 // an unreadable TAP or allowlist, a TAP with no plan, an allowlist line outside the ERE dialect
 )
 
 const tool = "check-bats-skips"
@@ -24,7 +25,8 @@ const tool = "check-bats-skips"
 // on stdout per skip no allowlist line matches, then the count (stderr and exit 1 when any is unlisted).
 func Main(args []string, s cli.Stdio) int {
 	if len(args) != 2 {
-		return env(s, "usage: "+tool+".sh <bats.tap> <allowlist>")
+		fmt.Fprintf(s.Err, "%s: usage: %s.sh <bats.tap> <allowlist>\n", tool, tool)
+		return ExitUsage
 	}
 	texts := make([]string, len(args))
 	for i, path := range args {

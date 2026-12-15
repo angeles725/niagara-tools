@@ -166,16 +166,16 @@ naive_class_diff() {
   [ "$status" -eq 0 ]; [[ "${lines[0]}" == IDENTICAL* ]]
 }
 
-@test "JD14: a root that is not a directory, a glob matching two jars, bad usage and a bad --min-lines are exit 3, no verdict" {
+@test "JD14: a root that is not a directory and a glob matching two jars are exit 3; bad usage and a bad --min-lines are exit 2; no verdict" {
   need_jdk
   run --separate-stderr "$J" -- "$FX/nonexistent" "$FX/rB" t-rt.jar T
   [ "$status" -eq 3 ]; [ -z "$output" ]; [[ "$stderr" == *"root is not a directory"* ]]
   run --separate-stderr "$J" -- "$FX/rA" "$FX/rB" 't-rt*.jar' T
   [ "$status" -eq 3 ]; [ -z "$output" ]; [[ "$stderr" == *"matches 2 jars"* ]]
   run --separate-stderr "$J" "$FX/rA"
-  [ "$status" -eq 3 ]; [ -z "$output" ]; [[ "$stderr" == usage:* ]]
+  [ "$status" -eq 2 ]; [ -z "$output" ]; [[ "$stderr" == usage:* ]]
   run --separate-stderr "$J" --min-lines x -- "$FX/rA" "$FX/rB" t-rt.jar T
-  [ "$status" -eq 3 ]; [ -z "$output" ]; [[ "$stderr" == *"--min-lines must be a number"* ]]
+  [ "$status" -eq 2 ]; [ -z "$output" ]; [[ "$stderr" == *"--min-lines must be a number"* ]]
 }
 
 @test "JD15: javap-diff.sh leaves nothing behind in the temp directory and prints no scratch path" {

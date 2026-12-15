@@ -20,8 +20,8 @@
 #
 # Implementation: go/internal/changelog, built on demand by go/go-tool.sh `go_tool_bin`.
 # Usage:  changelog-gate.sh --range <base>..<head>     (run inside the repository)
-# Exits:  0 pass / not applicable · 1 no entry, an [Unreleased] line outside a release, or a malformed fragment or trailer · 3 usage/env (a malformed
-#         range, git missing or failing, no Go toolchain or a failed build)
+# Exits:  0 pass / not applicable · 1 no entry, an [Unreleased] line outside a release, or a malformed fragment or trailer · 2 usage (wrong arguments, a
+#         malformed range) · 3 environment (git missing or failing, no Go toolchain or a failed build)
 set -u
 
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"

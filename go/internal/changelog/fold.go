@@ -19,7 +19,8 @@ const foldTool = "gen-changelog"
 // FoldMain implements `gen-changelog --check|--write [<repo-root>]`. --check validates every
 // changelog.d/*.md and the `## [Unreleased]` header; --write appends the fragments, in file-name (date then
 // slug) order, to the end of the `## [Unreleased]` section of CHANGELOG.md and then deletes them. Any
-// violation means nothing is written or deleted. Exits: gen.ExitOK, gen.ExitStale (a violation), gen.ExitEnv.
+// violation means nothing is written or deleted. Exits: gen.ExitOK, gen.ExitStale (a violation), ExitUsage,
+// gen.ExitEnv.
 func FoldMain(args []string, s cli.Stdio) int {
 	mode, root := "", ""
 	for _, a := range args {
@@ -37,7 +38,7 @@ func FoldMain(args []string, s cli.Stdio) int {
 	}
 	if (mode != "--check" && mode != "--write") || root == "" {
 		fmt.Fprintf(s.Err, "usage: %s.sh --check|--write [<repo-root>]\n", foldTool)
-		return gen.ExitEnv
+		return ExitUsage
 	}
 	src, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
 	if err != nil {

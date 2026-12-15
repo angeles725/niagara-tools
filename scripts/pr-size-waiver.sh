@@ -7,8 +7,8 @@
 #         PR_NUMBER, GH_REPO  when both are set, the PR's labels are read now through `gh api` and decide instead of
 #                         HAS_EXCEPTION (the event payload, which a rerun replays without a label added later);
 #                         a failed lookup keeps HAS_EXCEPTION after a `::notice` line (issue #1027, PS16)
-# Exits:  pr-size.sh's exit, except exit 1 with the label, which becomes 0 after a `::warning` line. Exit 3 (usage or
-#         environment: the size was not measured) is never waived, label or not.
+# Exits:  pr-size.sh's exit, except exit 1 with the label, which becomes 0 after a `::warning` line. Exit 2 (usage) and
+#         exit 3 (environment) mean the size was not measured and are never waived, label or not.
 # tests/pr-size.bats PS15 drives it against a stub pr-size.sh for each case.
 set -euo pipefail
 

@@ -8,14 +8,15 @@
 # New gate: a file absent at <base> (the PR that adds it) is copied from the checkout instead, after a `::notice` line.
 # Lib:    a gate script that sources another file must list it in GATE_FILES (tests/pr-size.bats PS19 fails on a
 #         `source` in either script today).
-# Exits:  0 done · 3 usage/environment: bad arguments, an unknown <base>, a file at neither <base> nor the checkout
+# Exits:  0 done · 2 usage (bad arguments) · 3 environment: not a repository, an unknown <base>, a file at neither <base>
+#         nor the checkout
 set -euo pipefail
 
 GATE_FILES=(scripts/pr-size.sh scripts/pr-size-waiver.sh)
 
-die() { printf 'pr-size-base: %s\n' "$1" >&2; exit 3; }
+die() { printf 'pr-size-base: %s\n' "$1" >&2; exit "${2:-3}"; }  # die <message> [<code>]: 3 (environment) unless a code is given
 
-[ "$#" -eq 2 ] || die "usage: pr-size-base.sh <base> <dest-dir>"
+[ "$#" -eq 2 ] || die "usage: pr-size-base.sh <base> <dest-dir>" 2
 base="$1"
 dest="$2"
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"

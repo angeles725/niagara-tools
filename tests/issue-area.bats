@@ -2,7 +2,7 @@
 bats_require_minimum_version 1.5.0
 # issue-area.sh — the decision behind .github/workflows/issue-area.yml: an issue needs an `area:<name>` label.
 # Labels come from the first argument or ISSUE_LABELS (comma or newline separated). Exits 0 area present,
-# 1 none (the message is the comment the workflow posts), 3 usage. issue-area.yml is pinned structurally (IA8-IA9).
+# 1 none (the message is the comment the workflow posts), 2 usage. issue-area.yml is pinned structurally (IA8-IA9).
 # The issue forms under .github/ISSUE_TEMPLATE/ are pinned in IA10.
 
 setup() {
@@ -42,14 +42,14 @@ setup() {
   [ "$status" -eq 1 ]
 }
 
-@test "IA5: neither an argument nor ISSUE_LABELS -> exit 3 with a usage line on stderr, nothing on stdout" {
+@test "IA5: neither an argument nor ISSUE_LABELS -> exit 2 with a usage line on stderr, nothing on stdout" {
   run --separate-stderr bash "$CHK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [ -z "$output" ]
   # shellcheck disable=SC2154 # $stderr is set by `run --separate-stderr`
   [[ "$stderr" == *"usage: issue-area.sh"* ]]
   run --separate-stderr bash "$CHK" a b
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 @test "IA6: a bare or malformed area label does not count" {

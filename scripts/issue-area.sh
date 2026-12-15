@@ -8,13 +8,13 @@
 #           ok:      `issue-area: ok (area:a area:b)`
 #           missing: the comment the workflow posts (it starts with the hidden marker `<!-- issue-area -->`, which the
 #                    workflow looks for to comment once)
-# Exits:  0 an area label is present · 1 none (an empty list included) · 3 usage (no labels given, or extra arguments)
+# Exits:  0 an area label is present · 1 none (an empty list included) · 2 usage (no labels given, or extra arguments)
 # An area label is `area:` plus a name of lowercase letters, digits and hyphens that starts with a letter or digit.
 set -euo pipefail
 
 MARKER='<!-- issue-area -->'
 
-usage() { printf 'usage: issue-area.sh [labels]   (or set ISSUE_LABELS; comma- or newline-separated)\n' >&2; exit 3; }
+usage() { printf 'usage: issue-area.sh [labels]   (or set ISSUE_LABELS; comma- or newline-separated)\n' >&2; exit 2; }
 
 [ "$#" -le 1 ] || usage
 if [ "$#" -eq 1 ]; then

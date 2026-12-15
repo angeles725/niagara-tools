@@ -5,7 +5,7 @@ bats_require_minimum_version 1.5.0
 # fragment added in the range or a `Changelog: none (<reason>)` commit trailer (the `## [Unreleased]` rule is
 # tests/changelog-gate-unreleased.bats). A malformed fragment or trailer fails the range whatever else it
 # carries. Exits: 0 pass or not applicable · 1 missing entry, an [Unreleased] line outside a release, or a
-# malformed fragment/trailer · 3 usage/env.
+# malformed fragment/trailer · 2 usage (arguments, a malformed range) · 3 env (git missing or failing).
 # Hermetic: every test builds a throwaway git repository in $BATS_TEST_TMPDIR (generic names only).
 
 load helpers/changelog-gate
@@ -108,9 +108,13 @@ Changelog: none ($(printf 'r%.0s' $(seq 1 130)))"
   [[ "$output" == *"tools/t.py"* ]]
 }
 
-@test "CG-g: a malformed range exits 3" {
+@test "CG-g: a malformed range or a wrong argument list exits 2 (usage); a range git cannot read exits 3 (env)" {
   gate "not-a-range"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"malformed range"*"usage: changelog-gate --range <base>..<head>"* ]]
+  cd "$R" && run bash "$GATE"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"usage: changelog-gate --range <base>..<head>"* ]]
   gate "$BASE..no-such-ref"
   [ "$status" -eq 3 ]
 }

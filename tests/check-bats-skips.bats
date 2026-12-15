@@ -41,7 +41,7 @@ setup() {
   [[ "$output" == *"UNLISTED skip: ok 1 a — (no reason)"* ]]
 }
 
-@test "SK5: a TAP with no plan, or an unreadable TAP or allowlist, is exit 3 (never a pass)" {
+@test "SK5: a TAP with no plan, or an unreadable TAP or allowlist, is exit 3 (never a pass); a wrong argument count is usage, exit 2" {
   # Mutation: SK5-no-plan -- an empty or truncated TAP (bats never ran) would read as 'no skips'
   : > "$TAP"
   run bash "$CHK" "$TAP" "$ALLOW"
@@ -52,7 +52,10 @@ setup() {
   run bash "$CHK" "$TAP" "$BATS_TEST_TMPDIR/missing.txt"
   [ "$status" -eq 3 ]
   run bash "$CHK" "$TAP"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"check-bats-skips: usage: check-bats-skips.sh <bats.tap> <allowlist>"* ]]
+  run bash "$CHK"
+  [ "$status" -eq 2 ]
 }
 
 @test "SK6: a bad ERE in the allowlist is exit 3, not a silent non-match" {

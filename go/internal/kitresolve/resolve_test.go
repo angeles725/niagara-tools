@@ -135,12 +135,13 @@ func TestAheadAndDivergedAreRefused(t *testing.T) {
 	}
 }
 
-// TestUsageAndHelp: an unknown argument is the usage line and exit 3; --help prints the launcher header.
+// TestUsageAndHelp: an unknown argument is the usage line and exit 2 (not the exit 3 of no kit); --help prints
+// the launcher header.
 func TestUsageAndHelp(t *testing.T) {
 	f := newFixture(t)
 	for _, args := range [][]string{{"--bogus"}, {"--refresh", "extra"}} {
 		code, out, errText := f.resolve(args...)
-		expect(t, args[0], code, out, errText, 3, "", usageLine)
+		expect(t, args[0], code, out, errText, 2, "", usageLine)
 	}
 	script := filepath.Join(f.base, "scripts", "kit-resolve.sh")
 	if err := os.MkdirAll(filepath.Dir(script), 0o755); err != nil {

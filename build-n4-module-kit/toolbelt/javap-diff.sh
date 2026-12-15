@@ -13,8 +13,8 @@
 #   --show             after the verdict print a unified diff of the changed members
 #   --min-lines N      javap output shorter than N lines is an error (default 10)
 # Stdout, first line: IDENTICAL | DIFFERENT | MISSING-414 | MISSING-415 | MISSING-BOTH, then detail lines.
-# Exit:   0 IDENTICAL · 1 DIFFERENT · 2 MISSING-* (a class or jar absent on a side, named on stderr) · 3 error and NO verdict (usage, a root that is not a
-#         directory, an ambiguous glob, a javap failure that is not "class not found", output under --min-lines, a METHOD-REGEX that matches no member on either side)
+# Exit:   0 IDENTICAL · 1 DIFFERENT · 2 MISSING-* (a class or jar absent on a side, named on stderr; stdout starts MISSING-*) or usage (an unknown option, a wrong argument count, a
+#         non-numeric --min-lines; stdout empty) · 3 error and NO verdict (a root that is not a directory, an ambiguous glob, a javap failure that is not "class not found", output under --min-lines, a METHOD-REGEX that matches no member)
 # Errors go to stderr and never print IDENTICAL. Needs javap and unzip on PATH and bash >= 4.4 (shopt -s inherit_errexit; exit 3 with a message otherwise).
 # No scratch files (the comparison reads process substitutions), no network, no version control. VCS-free by design. Stays bash: a by-hand probe over javap and unzip plus one awk normaliser; a port would only redo the awk.
 #
@@ -42,15 +42,15 @@ while [ $# -gt 0 ]; do
     --show) SHOW=1; shift ;;
     --min-lines) MINL=${2:?--min-lines needs a number}; shift 2 ;;
     --) shift; break ;;
-    -*) echo "javap-diff.sh: unknown option $1" >&2; exit 3 ;;
+    -*) echo "javap-diff.sh: unknown option $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
 if [ $# -lt 4 ] || [ $# -gt 5 ]; then
-  echo "usage: javap-diff.sh [--show] [--min-lines N] [--] ROOT414 ROOT415 MODULE-JAR-GLOB CLASS [METHOD-REGEX]" >&2; exit 3
+  echo "usage: javap-diff.sh [--show] [--min-lines N] [--] ROOT414 ROOT415 MODULE-JAR-GLOB CLASS [METHOD-REGEX]" >&2; exit 2
 fi
 R14=$1; R15=$2; GLOB=$3; CLS=$4; RE=${5-}
-case $MINL in ''|*[!0-9]*) echo "javap-diff.sh: --min-lines must be a number" >&2; exit 3 ;; esac
+case $MINL in ''|*[!0-9]*) echo "javap-diff.sh: --min-lines must be a number" >&2; exit 2 ;; esac
 command -v javap >/dev/null || { echo "javap-diff.sh: javap not on PATH" >&2; exit 3; }
 for r in "$R14" "$R15"; do [ -d "$r" ] || { echo "javap-diff.sh: root is not a directory: $r" >&2; exit 3; }; done
 

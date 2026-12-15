@@ -4,7 +4,7 @@ bats_require_minimum_version 1.5.0
 # changelog.d/<YYYY-MM-DD>-<slug>.md fragment into CHANGELOG.md's `## [Unreleased]` section.
 #   --check  every fragment is well formed and the [Unreleased] header exists (CI runs it)
 #   --write  append the fragments, date+slug order, at the end of [Unreleased], then delete them
-# Exits: 0 ok · 1 a malformed fragment or no [Unreleased] header (nothing written or deleted) · 3 usage/env.
+# Exits: 0 ok · 1 a malformed fragment or no [Unreleased] header (nothing written or deleted) · 2 usage · 3 env.
 # Hermetic: a fixture repository root in $BATS_TEST_TMPDIR; no git.
 
 setup() {
@@ -109,7 +109,7 @@ frag() { printf '%s' "$2" > "$R/changelog.d/$1"; }
   cmp "$R/CHANGELOG.md" "$BATS_TEST_TMPDIR/before"
 }
 
-@test "GC7: a CHANGELOG.md with no [Unreleased] header fails (1); no CHANGELOG.md or no mode is usage/env (3)" {
+@test "GC7: a CHANGELOG.md with no [Unreleased] header fails (1); no CHANGELOG.md is env (3); no mode or an unknown option is usage (2)" {
   printf '# Changelog\n\n## [v0.1.0]\n' > "$R/CHANGELOG.md"
   run bash "$GEN" --check "$R"
   [ "$status" -eq 1 ]
@@ -117,7 +117,10 @@ frag() { printf '%s' "$2" > "$R/changelog.d/$1"; }
   run bash "$GEN" --check "$R"
   [ "$status" -eq 3 ]
   run bash "$GEN" "$R"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"usage: gen-changelog.sh --check|--write [<repo-root>]"* ]]
+  run bash "$GEN" --bogus "$R"
+  [ "$status" -eq 2 ]
 }
 
 @test "GC8: the repository's own changelog.d/ and CHANGELOG.md pass --check (default root)" {

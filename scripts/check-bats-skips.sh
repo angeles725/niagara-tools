@@ -11,8 +11,8 @@
 #   tests/bats-skip-allowlist.txt — add a line only for a skip that is legitimate on a CI runner, with a
 #   comment saying why.
 # Rows:   UNLISTED skip: <ok N test name> — <reason>   (one per unlisted skip, stdout)
-# Exit:   0 every skip is allowlisted · 1 an unlisted skip · 3 usage, an unreadable TAP or allowlist, a TAP
-#         with no `1..N` plan (bats never ran), or an allowlist line that is not a valid ERE
+# Exit:   0 every skip is allowlisted · 1 an unlisted skip · 2 usage (not two arguments) · 3 an unreadable TAP
+#         or allowlist, a TAP with no `1..N` plan (bats never ran), or an allowlist line that is not a valid ERE
 #
 # Implementation: the Go module at <repo>/go (go/internal/checkbatsskips). This wrapper is the stable entry
 # point: go/go-tool.sh `go_tool_bin` builds go/bin/check-bats-skips when the binary is missing or older than a
