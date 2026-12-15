@@ -49,6 +49,20 @@ Options:
                              <module-root>/BUILD-STATE.md (the directory of gradlew) when it exists, else the
                              kit's build-n4-module-kit/BUILD-STATE.src.md. A file that cannot be read is exit
                              10; an empty value is no file. Command line only: no env-file key.
+  --verify-live <NAME=URL> After a deploy that went through, and after the closing lines, run
+                             build-n4-module-kit/toolbelt/verify-live.sh for the station NAME=URL (opt-in; the same as
+                             VERIFY_LIVE in the env file, the flag wins): a READ-ONLY check that the station runs the
+                             module (listed with the deployed version, every type of module.xml resolves, the
+                             components of VERIFY_LIVE_SPEC exist with their slots, no severe log record), and a
+                             receipt "live_verify: <ts> <station> ok|fail <summary>" in the module's BUILD-STATE.md
+                             (--build-state, else <module root>/BUILD-STATE.md; never the kit's). It gets the module,
+                             the jars of the mode, the record and VERIFY_LIVE_SPEC (a spec file) and the words of
+                             VERIFY_LIVE_ARGS (for example "--insecure-tls --allow-insecure-tls-credentials NAME"); the
+                             station's credentials come from MCP_N4_USER and MCP_N4_PASSWORD in the environment
+                             (verify-live.sh --help). VERIFY_LIVE_BIN names another tool (environment or env file). A
+                             station that was not restarted still runs the old Java classes, so for mode A, C or D a run
+                             before the restart reports FAIL (exit 56): restart the station and run the printed
+                             command again. Without the flag nothing runs. A value that is not NAME=URL is exit 10.
   --install-into-home      Build although NIAGARA_HOME is a real installation and not a mirror (no
                              .niagara-mirror): the build then replaces the module's jars in its modules/
                              directory before any check runs. Command line only; build.sh has the same option.
@@ -374,3 +388,6 @@ Exit codes:
       build-n4-module-kit/toolbelt/check-target-version.sh <jar> <niagara_home>
       Also 55, before the build: the module's recorded niagara_target names another major.minor than that
       installation ("The signer the gate expects" above, the recorded niagara_target paragraph).
+  56  the deploy went through (the jars are copied, the closing lines printed), but the opt-in --verify-live step did
+      not pass (it exited non-zero, or could not run); the line says its exit code and the command to run again
+      after the station restarted. Only with --verify-live.

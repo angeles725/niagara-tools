@@ -1691,6 +1691,22 @@ Ordered steps — run within ≤5 min of a hot module reload (Out-of-date: Modul
    proxy-link safety (CHECK11); exit 1 = any FAIL. `[ev: corpus B795]`
 4. `toolbelt/report-module.sh <module-root> --console-dir <console-dir>` — aggregated punch-list; exit 1 = FAILs block
    hand-off. `[ev: retro campaign7-report-module]`
+5. `toolbelt/verify-live.sh --module <MOD> --station <NAME>=<https URL> --jar <built jar>... [--spec <spec.json>]
+   [--module-root <module-root>]`, after the restart — the read-only live check, through mcp-n4 (`n4call`; the server
+   starts without `--allow-writes` and only read tools are called): connect; each part of the jars' `module.xml` that a
+   station loads (`-rt`, `-ux`; never `-wb`) is listed with the deployed version (a station that did not restart still
+   lists the old one); every `<type>` of it has a page in the type registry; every component of the spec exists with its
+   slots (and type, when given); no severe log record of the module's categories in the last `--log-window` (30m; a log
+   that cannot be read is a SKIP). It writes the receipt `live_verify: <UTC ts> <station> ok|fail <summary>` into the
+   module's own `BUILD-STATE.md` envelope (replacing the last one, changing no other byte; a record with no envelope of
+   the module is a WARN and no write), so a later session reads "is it running" from the record. Credentials are
+   `MCP_N4_USER` / `MCP_N4_PASSWORD` in the environment (`--credential-env PREFIX`), never an argument and never printed;
+   `--insecure-tls` needs `--allow-insecure-tls-credentials <NAME>` too. Exit: 0 every check passed · 1 a check failed ·
+   2 usage or an unreadable spec / module.xml / jar · 3 no station, no credentials, or no n4call / mcp-n4 · 4 the station
+   could not be reached or refused the session (no receipt). The same codes are in `EXIT-CODES.md` (`n4kit verify`).
+   `scripts/ng-deploy.sh --verify-live <NAME>=<URL>` runs it as the last step of a deploy that went through (exit 56 when
+   it does not pass, after the closing lines; mode A, C or D reports FAIL until the station restarted: run it again
+   then); without the flag a deploy is unchanged. `[ev: issue #1573]`
 - The proxy-link safety row (CHECK11) must be clean before operator hand-off. `[ev: corpus B810]`
 - **Attribute before fixing:** for any RECURRING console or field fault, record a verdict — own module / site device /
   platform / unknown — with its evidence (console rows, oBIX reads, device addresses) BEFORE changing code. An unknown

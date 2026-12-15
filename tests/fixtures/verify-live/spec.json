@@ -1,0 +1,6 @@
+{
+  "components": [
+    {"ord": "/Services/MyService", "type": "MyModule:MyService", "slots": ["enabled", "status"]}
+  ],
+  "log_categories": ["myModule"]
+}

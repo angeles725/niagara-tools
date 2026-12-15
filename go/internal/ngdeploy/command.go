@@ -9,6 +9,7 @@
 // put back when the deploy stops), expected_signer.go (the signer the module records, read before the build) with signer_required.go (no signer to expect: refused before the build), probe.go (the station jars can be moved), annotations.go (the slotomatic
 // reminder), slotomatic.go, build.go, version.go with jarcontent.go and descriptor.go, target.go (the target installation is the Niagara version the jars were compiled against), and schema.go (the two prechecks), verify.go, gate.go,
 // backup.go and purge.go (just before the copy), copy.go with aside.go, restore.go, heldopen.go and interrupt.go (the all-or-nothing copy), record.go (the deploy record and the restart reminder), deploytargets.go (the line of --target), buildtargets.go (the block of --target), nextsteps.go (the closing lines). The data lives apart: exit.go, messages.go with messages_copy.go, messages_home.go and messages_lock.go, messages_target.go, patterns.go, usage.txt.
+// verifylive.go is the opt-in post-deploy check (--verify-live), the last phase.
 // Every command goes through proc.go. This file only composes them.
 package ngdeploy
 
@@ -62,6 +63,7 @@ var phases = []func(*deploy) int{
 	(*deploy).applyBuildTarget,
 	(*deploy).checkSettings,
 	(*deploy).checkTestTypes,
+	(*deploy).checkVerifyLive,
 	(*deploy).applyExpectedSigner,
 	(*deploy).exportOptions,
 	(*deploy).guardHome,
@@ -84,6 +86,7 @@ var phases = []func(*deploy) int{
 	(*deploy).recordDeploy,
 	(*deploy).recordTarget,
 	(*deploy).sayNextSteps,
+	(*deploy).verifyLive,
 }
 
 // Main implements ng-deploy.sh; usage.txt carries the usage text and the exit codes.

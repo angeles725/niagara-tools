@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module name="MyModule" runtimeProfile="rt" vendor="Acme" vendorVersion="1.2.0" bajaVersion="0">
+  <types>
+    <type name="MyService" class="com.acme.mymodule.BMyService"/>
+    <type name="MyPoint" class="com.acme.mymodule.BMyPoint"/>
+  </types>
+</module>
