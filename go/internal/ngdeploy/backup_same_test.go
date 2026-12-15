@@ -13,7 +13,7 @@ import (
 // archiveContents is name -> bytes of the regular files in the one backup of the module the run left.
 func archiveContents(f *fixture) map[string]string {
 	f.t.Helper()
-	backups, _ := filepath.Glob(f.work + "/" + backupDir + "/demo-pre-*.tar.gz")
+	backups, _ := filepath.Glob(f.src + "/" + backupDir + "/demo-pre-*.tar.gz")
 	if len(backups) != 1 {
 		f.t.Fatalf("backups: %v, want one", backups)
 	}

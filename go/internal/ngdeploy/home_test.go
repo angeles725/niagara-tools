@@ -56,7 +56,7 @@ func TestAHomeThatIsNotAMirrorIsRefusedBeforeGradleRuns(t *testing.T) {
 		if want := strings.ReplaceAll(realHomeRefused, "{home}", f.dir+"/home"); code != ExitEnv || f.err != want || f.out != "" || f.calls() != "" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q, calls %q", args, code, f.out, f.err, f.calls())
 		}
-		if after := tree(t, f.dir+"/home"); after != before || f.exists(f.work+"/_backups") || f.exists(modules+"/demo-ux.jar") {
+		if after := tree(t, f.dir+"/home"); after != before || f.exists(f.src+"/_backups") || f.exists(modules+"/demo-ux.jar") {
 			t.Errorf("%v: the refused run changed something:\n%s", args, after)
 		}
 	}
@@ -178,7 +178,7 @@ func TestAJarLeftAsideInTheHomeIsRefusedBeforeGradleRuns(t *testing.T) {
 	code := f.run("--with-slotomatic")
 	want := "[ng-deploy] ERROR build refused: a deploy that did not finish left previous jars aside in " + modules + "; nothing was built or changed\n" +
 		strings.ReplaceAll(asideNoJar, "JAR", "demo-ux.jar") + strings.ReplaceAll(asideWithJar, "JAR", "demo-wb.jar") + asideWaysOut
-	if code != ExitEnv || f.err != want || f.calls() != "" || tree(t, modules) != before || f.exists(f.work+"/_backups") {
+	if code != ExitEnv || f.err != want || f.calls() != "" || tree(t, modules) != before || f.exists(f.src+"/_backups") {
 		t.Errorf("exit %d, stderr:\n%scalls %q", code, f.err, f.calls())
 	}
 }

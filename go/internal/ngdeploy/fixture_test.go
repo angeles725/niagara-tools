@@ -31,6 +31,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	d := t.TempDir()
 	f := &fixture{t: t, dir: d, env: d + "/env", modules: d + "/modules", work: d + "/work", src: d + "/src", bin: d + "/bin", home: d + "/n4/niagara home"}
+	stampRoot = f.src
 	keepEnvironment(t)
 	for _, name := range fakeVariables {
 		os.Unsetenv(name)

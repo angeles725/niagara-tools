@@ -44,7 +44,7 @@ func (f *fixture) gradleAlias() (aliases []string) {
 // run (no gradle, no gate, no backup) and nothing copied to the station.
 func (f *fixture) wantRefused(code int, stderr string) {
 	f.t.Helper()
-	if code != ExitEnv || f.out != "" || f.err != stderr || f.calls() != "" || f.exists(f.work+"/_backups") {
+	if code != ExitEnv || f.out != "" || f.err != stderr || f.calls() != "" || f.exists(f.src+"/_backups") {
 		f.t.Errorf("exit %d, stdout %q, stderr %q, calls %q; want exit %d, no stdout, stderr %q, nothing run",
 			code, f.out, f.err, f.calls(), ExitEnv, stderr)
 	}

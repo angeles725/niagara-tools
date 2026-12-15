@@ -34,7 +34,7 @@ const (
 	fallbackBaseline = "HEAD~1"
 	// lastDeployFile records the commit of the last deploy, in the working directory.
 	lastDeployFile = ".last-deploy-sha"
-	// backupDir holds the backups, in the working directory; backupStamp is the time layout of their names.
+	// backupDir holds the backups, in the module root (backupsDir); backupStamp is the time layout of their names.
 	backupDir    = "_backups"
 	backupStamp  = "20060102-150405"
 	backupSuffix = ".tar.gz"

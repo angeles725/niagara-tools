@@ -10,15 +10,20 @@ import (
 )
 
 // stamp replaces the timestamp of a backup name, so a test compares whole lines.
+// The backups are the module root's and are named absolute (backupsDir); stamp shortens that prefix to _backups/ as well.
 func stamp(s string) string {
-	return regexp.MustCompile(`[0-9]{8}-[0-9]{6}`).ReplaceAllString(s, "TS")
+	s = regexp.MustCompile(`[0-9]{8}-[0-9]{6}`).ReplaceAllString(s, "TS")
+	return strings.ReplaceAll(s, stampRoot+"/_backups/", "_backups/")
 }
+
+// stampRoot is the module root of the fixture of the running test (the tests of this package are serial).
+var stampRoot string
 
 func TestNoBackupSkipsTheBackupWithAWarning(t *testing.T) {
 	f := newFixture(t)
 	f.deployed()
 	f.want(f.run("--no-backup", "--no-deploy"), ExitOK)
-	if f.err != warnNoBackup || strings.Contains(f.calls(), "tar") || f.exists(f.work+"/_backups") {
+	if f.err != warnNoBackup || strings.Contains(f.calls(), "tar") || f.exists(f.src+"/_backups") {
 		t.Errorf("stderr %q, calls %q", f.err, f.calls())
 	}
 }
@@ -44,7 +49,7 @@ func TestBackupOfAModuleNeverDeployedArchivesNothing(t *testing.T) {
 	f.write(f.modules+"/other-rt.jar", "")
 	f.want(f.run("--no-deploy"), ExitOK)
 	want := "[ng-deploy] build ok\n[ng-deploy] backup: no existing demo-{rt,ux,wb}.jar in " + f.modules + "; nothing to archive\n[ng-deploy] no-deploy: "
-	if !strings.Contains(f.out, want) || strings.Contains(f.calls(), "tar") || f.exists(f.work+"/_backups") {
+	if !strings.Contains(f.out, want) || strings.Contains(f.calls(), "tar") || f.exists(f.src+"/_backups") {
 		t.Errorf("stdout:\n%scalls:\n%s", f.out, f.calls())
 	}
 }
@@ -88,7 +93,7 @@ func TestAFailedBackupExits20BeforeTheCopy(t *testing.T) {
 func TestABackupDirectoryThatCannotBeMadeExits1(t *testing.T) {
 	f := newFixture(t)
 	f.deployed()
-	f.write(f.work+"/_backups", "a file in the way")
+	f.write(f.src+"/_backups", "a file in the way")
 	code := f.run("--no-deploy")
 	if code != ExitFault || strings.Contains(f.out, "backup") || !strings.Contains(f.err, "mkdir: ") || strings.Contains(f.calls(), "tar") {
 		t.Errorf("exit %d, stdout %q, stderr %q, calls %q", code, f.out, f.err, f.calls())
@@ -111,7 +116,7 @@ func TestBackupRefusesADeployedJarItCannotCheck(t *testing.T) {
 
 // oldBackups plants five dated backups of the module and one of another module; it returns their directory.
 func oldBackups(f *fixture) string {
-	dir := f.work + "/_backups"
+	dir := f.src + "/_backups"
 	for day := 1; day <= 5; day++ {
 		name := dir + "/demo-pre-2026010" + string(rune('0'+day)) + "-000000.tar.gz"
 		f.write(name, "")
@@ -191,21 +196,22 @@ func TestBackupNamesAreUniqueWithinOneSecond(t *testing.T) {
 	at := time.Date(2026, 3, 4, 5, 6, 7, 0, time.Local)
 	clock = func() time.Time { return at }
 	t.Cleanup(func() { clock = time.Now })
-	for i, name := range []string{"_backups/demo-pre-20260304-050607.tar.gz", "_backups/demo-pre-20260304-050607-2.tar.gz", "_backups/demo-pre-20260304-050607-3.tar.gz"} {
+	for i, base := range []string{"demo-pre-20260304-050607.tar.gz", "demo-pre-20260304-050607-2.tar.gz", "demo-pre-20260304-050607-3.tar.gz"} {
+		name := f.src + "/_backups/" + base
 		f.reset()
 		f.want(f.run("--no-deploy", "--keep", "5"), ExitOK, "[ng-deploy] backup: "+name+"\n[ng-deploy] backup ok: "+name+"\n")
 		if !strings.Contains(f.calls(), "tar <-czf> <"+name+"> <-C> <"+f.modules+"> <demo-rt.jar> <demo-ux.jar>\n") || f.err != "" {
 			t.Errorf("backup %d: stderr %q, calls:\n%s", i+1, f.err, f.calls())
 		}
-		f.write(f.work+"/"+name, "backup "+name) // what a real tar would have left there
+		f.write(name, "backup "+base) // what a real tar would have left there
 	}
 	for _, name := range []string{"demo-pre-20260304-050607.tar.gz", "demo-pre-20260304-050607-2.tar.gz"} {
-		if got := f.read(f.work + "/_backups/" + name); got != "backup _backups/"+name {
+		if got := f.read(f.src + "/_backups/" + name); got != "backup "+name {
 			t.Errorf("%s was written over: %q", name, got)
 		}
 	}
 	at = at.Add(time.Second) // the next second starts again with the plain name
-	f.want(f.run("--no-deploy", "--keep", "5"), ExitOK, "[ng-deploy] backup ok: _backups/demo-pre-20260304-050608.tar.gz\n")
+	f.want(f.run("--no-deploy", "--keep", "5"), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-20260304-050608.tar.gz\n")
 }
 
 // The numbered backups of one second are purged like any other, oldest first.
@@ -216,15 +222,15 @@ func TestBackupsOfTheSameSecondArePurgedOldestFirst(t *testing.T) {
 	clock = func() time.Time { return at }
 	t.Cleanup(func() { clock = time.Now })
 	for i, name := range []string{"demo-pre-20260304-050607.tar.gz", "demo-pre-20260304-050607-2.tar.gz"} {
-		f.write(f.work+"/_backups/"+name, "")
+		f.write(f.src+"/_backups/"+name, "")
 		when := time.Date(2026, 1, 1+i, 0, 0, 0, 0, time.UTC)
-		if err := os.Chtimes(f.work+"/_backups/"+name, when, when); err != nil {
+		if err := os.Chtimes(f.src+"/_backups/"+name, when, when); err != nil {
 			t.Fatal(err)
 		}
 	}
-	f.want(f.run("--no-deploy", "--keep", "2"), ExitOK, "[ng-deploy] backup ok: _backups/demo-pre-20260304-050607-3.tar.gz\n")
-	kept, _ := filepath.Glob(f.work + "/_backups/*")
-	if len(kept) != 2 || f.exists(f.work+"/_backups/demo-pre-20260304-050607.tar.gz") {
+	f.want(f.run("--no-deploy", "--keep", "2"), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-20260304-050607-3.tar.gz\n")
+	kept, _ := filepath.Glob(f.src + "/_backups/*")
+	if len(kept) != 2 || f.exists(f.src+"/_backups/demo-pre-20260304-050607.tar.gz") {
 		t.Errorf("kept %v", kept)
 	}
 }

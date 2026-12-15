@@ -13,7 +13,7 @@ import (
 // newest whatever its time says, so it is never removed. Another module's backups are not touched. Every older backup is tried; failed names the first one that could not be listed, examined or
 // removed (one that is already gone is not a failure), and err says why. The caller stops the deploy.
 func (d *deploy) purgeBackups(written string) (failed string, err error) {
-	pattern := backupDir + "/" + d.module + "-pre-*.tar.gz"
+	pattern := d.backupsDir() + "/" + d.module + "-pre-*.tar.gz"
 	names, err := filepath.Glob(pattern)
 	if err != nil {
 		return pattern, err
