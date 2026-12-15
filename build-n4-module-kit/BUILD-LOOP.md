@@ -223,6 +223,12 @@ non-skippable check floor (§5) applies to every tier.
   (`types/dashboard.md` § The module ships its own login). `[ev: issue #847]`
   `lint-structure.sh` L18 FAILs a `BLoginTemplate` subclass outside a dashboard `-rt` (a separate `<X>Login` module,
   or a login in a `-ux`/`-wb` part); a servlet on Niagara's stock login is not flagged. `[ev: issue #1120]`
+- **A module that bundles a third-party Java library:** read `types/third-party-libraries.md` first (embed with
+  `uberjar` or a shared library module consumed with `api()`; relocation, signing, licence, Java 8 bytecode, offline
+  builds). Check the built jar with `toolbelt/lint-third-party-jar.sh` (`report-module` runs it) and, before adding a
+  second module that carries the same library, list the packages already shared on the target install with
+  `toolbelt/module-package-overlap.sh --counts <niagara_home>/modules`: the module class loader never loads a later
+  copy of a class name. `[ev: issue #1581]` `[ev: corpus B1125 §1]`
 - **Porting from a sibling module (before copying any file):** a copy carries the sibling's old defects and its
   retired designs into a build that passes `verify-module`.
   1. Run the lints (`lint-structure.sh`, `lint-instance-type-order.sh`, `lint-private-api-import.sh`) on the source
