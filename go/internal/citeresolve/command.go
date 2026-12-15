@@ -24,7 +24,7 @@ const usage = "usage: kit-cite-resolve [--kit <dir>] [--research <dir>] [--modul
 
 // order is the status order of the summary line.
 var order = []Status{Resolved, MissingFile, MissingSection, MissingDelta, LineOutOfRange, Drift, BareID, Unparsed, Ambiguous, OutsideRepo, StaleLauncher, TokenAbsent, ToolError,
-	HistoricalDrift, UnverifiableKind, SkippedTemplate}
+	HistoricalDrift, UnverifiableKind, SkippedTemplate, CorrectedBlock}
 
 // Row is one output row.
 type Row struct {
@@ -113,7 +113,7 @@ func resolveAll(e *Engine, classify Classifier, cards, texts []string) []Row {
 			rows = append(rows, Row{path, p.Line, string(p.Kind), target, p.Locator(), res.Status, res.Detail, scope})
 		}
 	}
-	return rows
+	return flagCorrected(e, rows)
 }
 
 func write(w io.Writer, rows []Row, format string) {

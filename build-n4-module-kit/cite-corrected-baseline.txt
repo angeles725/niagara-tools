@@ -1,0 +1,17 @@
+# kit-cite-resolve baseline of corrected corpus cites (#1580).
+#
+# kit-cite-resolve flags a live card that cites a corpus block holding a `> **Corrected by Bnnnn (date):**` note
+# as CORRECTED_BLOCK, which --strict (the pre-push live-doctrine gate) fails. A line here accepts one correction:
+#   <card, relative to build-n4-module-kit/> <cited block> <correcting block>
+# The row then stays RESOLVED and says "baselined". Citing the correcting block on the same card also clears it.
+# Each entry is a claim to re-read, not one that was judged right: delete the line once the card cites the
+# correcting block or is re-read and left as is with its cite narrowed. An entry with no matching cite is inert.
+#
+# Swept 2026-12-14 against niagara-research: the notes of B512 (4 notes, the BOX `sys` channel face of
+# `@NiagaraRpc`) and of B33 (devicePattern wildcards, the import "force re-import" mode) sit outside the claims below
+# (subscription burst limit, the sub chain, history rollup, HistorySpaceConnection, a BACnet network), so none is a
+# known wrong claim, but a block-level check cannot tell.
+types/dashboard.md B512 B1513
+types/logic-authoring.md B512 B1513
+types/observability.md B33 B1509
+types/queries.md B33 B1509
