@@ -48,7 +48,7 @@ check_host_budget() {
   case "$rc" in
     0) ;;
     1) printf 'ci-local: host budget exceeded (FAIL row above); wait for other sessions and retry\n' >&2; exit 4 ;;
-    *) printf 'ci-local: host-budget failed (exit %d: 3 = cannot read host / usage, other = crash/signal)\n' "$rc" >&2; exit 3 ;;
+    *) printf 'ci-local: host-budget failed (exit %d: 2 = usage, 3 = cannot read host, other = crash/signal)\n' "$rc" >&2; exit 3 ;;
   esac
   report_cache_housekeeping
 }

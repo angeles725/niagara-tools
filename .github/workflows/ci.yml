@@ -77,6 +77,14 @@ jobs:
       - name: Go build (go/bin — the binaries the toolbelt wrappers exec)
         run: cd go && go build -o bin/ ./cmd/...
 
+      # stub-compile (#1571) compiles the kit's template, fixture and guide Java against stubs that stub-gen writes from a
+      # Niagara install's jars. No hosted runner has an install and the repository holds neither the jars nor the stubs,
+      # so no job here can run it: it is a local-only gate, which the pre-push (ci-local --changed) runs for every change
+      # to the Java it compiles. This notice keeps a green run from reading as "stub-compile passed". (#1626)
+      - name: stub-compile is a local-only gate (notice; the pre-push runs it, CI cannot)
+        run: |
+          echo "::notice title=stub-compile is a local-only gate::CI did not compile the templates, fixtures or guide snippets against Niagara stubs; the pre-push (scripts/ci-local.sh --changed) does, on a machine with a Niagara install."
+
   bats:
     name: bats unit tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest

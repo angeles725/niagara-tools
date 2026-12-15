@@ -64,7 +64,7 @@ fake_cgroup() { # fake_cgroup <name> <current> <max>
   CI_LOCAL_CGROUP_ROOT="$TMPDIR_T/cg-file" CI_LOCAL_HOST_BUDGET_ARGS="$HB_NEUTRAL" \
     run "$CL" --ci-file "$FX/semantics.yml" --cache-dir "$TMPDIR_T/cache" --only 'runs after'
   [ "$status" -eq 3 ]
-  [[ "$output" == *"host-budget failed (exit 3: 3 = cannot read host / usage, other = crash/signal)"* ]]
+  [[ "$output" == *"host-budget failed (exit 3: 2 = usage, 3 = cannot read host, other = crash/signal)"* ]]
   [[ "$output" != *"ran-after"* ]]
 }
 

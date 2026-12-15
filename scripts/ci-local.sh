@@ -152,7 +152,7 @@ fi
 [ "$uncovered" -eq 0 ] || exit 2
 [ "$LIST" -eq 0 ] || exit 0
 
-check_host_budget
+check_host_budget; javac8_provision
 
 # --changed runs no workflow step: the lints and tree gates of the change, after the same host-budget gate, then
 # kit-links.
@@ -182,7 +182,7 @@ BATS_ALL='bats tests/*.bats' BATS_CI_J='bats -j 4 --no-parallelize-within-files 
 BATS_J="$BATS_ALL" BATS_LOCAL_J='bats '
 if command -v parallel >/dev/null 2>&1; then BATS_J="bats -j $JOBS tests/*.bats" BATS_LOCAL_J="bats -j $JOBS --no-parallelize-within-files "; fi
 mkdir -p "$WORK/runner-temp"
-passed=0 failed=0 t_all=$SECONDS
+js_tools_provision "$npm_selected"; passed=0 failed=$ESLINT_FAILED t_all=$SECONDS
 cd "$ROOT"
 for i in "${selected[@]}"; do
   printf '== %s\n' "${NAMES[$i]}"

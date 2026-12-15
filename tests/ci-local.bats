@@ -11,6 +11,8 @@ setup() {
   CI="$ROOT/.github/workflows/ci.yml"
   FX="$ROOT/tests/fixtures/ci-local"
   TMPDIR_T="$(mktemp -d)"; export TMPDIR_T
+  # the replays of ci.yml's own bats step below use a fake bats: no eslint install (tests/ci-local-eslint.bats pins that part)
+  export CI_LOCAL_ESLINT=off
 }
 teardown() { rm -rf "$TMPDIR_T"; }
 

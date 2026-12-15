@@ -23,6 +23,7 @@ func TestStubCompileGateRunsForTheSourcesItCompilesAndItsOwnCode(t *testing.T) {
 		"build-n4-module-kit/templates/ws-placement/station-test/BWsRelayoutLinkTest.java",
 		"build-n4-module-kit/templates/dashboard-login/files/src/com/example/ModuleA/login/LoginRequest.java",
 		"build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/src/com/angeles/MinimalPan/BPanOffload.java",
+		"build-n4-module-kit/templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/SafePaths.java",
 		"build-n4-module-kit/types/driver-authoring.md", "build-n4-module-kit/stub-compile-baseline.txt",
 		"go/internal/stubgen/emit.go", "go/internal/stubcompile/run.go", "scripts/lib/ci-local-stubs.sh",
 	} {
@@ -51,5 +52,36 @@ func TestStubCompileGateCommandSkipsOutsideTheKitAndReportsMissingStubsLoudly(t 
 	out, err := cmd.CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "no scripts/lib/ci-local-stubs.sh in this tree") {
 		t.Errorf("a tree without the script: %q, %v", out, err)
+	}
+}
+
+// TestCINamesStubCompileAsALocalOnlyGate (#1626): ci.yml cannot run stub-compile (the stubs come from a Niagara
+// install no runner has, and no vendor jars are committed), so one of its run steps prints a notice saying so, with a
+// row in FullOnly, and no other line of it calls stub-compile or stub-gen (a run that did would fail on every runner).
+func TestCINamesStubCompileAsALocalOnlyGate(t *testing.T) {
+	raw, err := os.ReadFile("../../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ci := string(raw)
+	if !strings.Contains(ci, "- name: stub-compile is a local-only gate") ||
+		!strings.Contains(ci, `echo "::notice title=stub-compile`) {
+		t.Error("ci.yml has no step that prints the notice that stub-compile is a local-only gate")
+	}
+	for _, line := range strings.Split(ci, "\n") {
+		l := strings.TrimSpace(line)
+		if strings.HasPrefix(l, "#") || strings.HasPrefix(l, "- name:") || strings.HasPrefix(l, "echo ") {
+			continue
+		}
+		if strings.Contains(l, "stub-compile") || strings.Contains(l, "stub-gen") {
+			t.Errorf("ci.yml line runs the stub gate: %q", l)
+		}
+	}
+	listed := false
+	for _, f := range FullOnly {
+		listed = listed || f.Step == ciStubNoticeStep
+	}
+	if !listed {
+		t.Error("FullOnly has no row for the stub-compile notice step")
 	}
 }
