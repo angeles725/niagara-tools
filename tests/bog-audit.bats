@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for bog-audit.sh (campaign 8 PR10, shard c8-audit/bog.md). Audits a station config.bog
 # against the deployed module source. Row `<CHECK_ID>  PASS|FAIL|WARN  <path>  <detail>`; exit 0 clean /
-# 1 any FAIL / 3 usage, not a file, a malformed bog or prefix not found (Go port: go/internal/bogaudit).
+# 1 any FAIL / 2 usage / 3 not a file, a malformed bog or prefix not found (Go port: go/internal/bogaudit).
 #
 # Grammar (aligned to the REAL client A/client B bogs): a COMPONENT is `<p n='Name' h='handle' t='PFX:Type'>`
 # (single-quoted, carries a handle, optional m='pfx=module' on first use of a prefix); a VALUE property is
@@ -190,8 +190,10 @@ JAVA
   [[ "$output" == "bog-audit: $T/bad.bog:3:1: element <p> opened at 2:2 closed by </bajaObjectGraph>" ]]
 }
 
-@test "BA8: no config.bog argument -> exit 3 (usage)" {
+@test "BA8: no config.bog argument is usage (exit 2); a missing bog file is the environment class (exit 3)" {
   run "$BA"
+  [ "$status" -eq 2 ]
+  run "$BA" "$T/no-such.bog" --module ModuleA
   [ "$status" -eq 3 ]
 }
 

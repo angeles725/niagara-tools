@@ -295,7 +295,7 @@ _cv_map_tree() {  # $1 = module root; one Map-rt artifact holding the Table 2 RE
 @test "CV-bog-skip: bog-audit exit 3 (no component of --module) -> one SKIP station-checks row, no python3, exit 0" {
   run "$CV" "$MINIMAL" --bog "$BOG_DIR/station-logic-CHECK13.bog" --module NoSuchModule
   [ "$status" -eq 0 ]
-  [[ "$output" == *"SKIP  commissioning  station-checks  bog-audit exit 3 (unreadable or malformed bog, or no component of the module) — run bog-audit.sh manually"* ]]
+  [[ "$output" == *"SKIP  commissioning  station-checks  bog-audit exit 3 (usage, an unreadable or malformed bog, or no component of the module) — run bog-audit.sh manually"* ]]
   [[ "$output" != *"python3"* ]]
 }
 

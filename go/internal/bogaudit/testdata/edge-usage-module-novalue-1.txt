@@ -2,7 +2,7 @@
 @DIR@/f1/base.bog
 --module
 -- want --
-exit 3
+exit 2
 -- stderr --
 usage: bog-audit.sh <config.bog|file.xml> --module <MOD>... [--source-dir <DIR>] [--controller] [--strict]
 -- f1/base.bog (zip) --
