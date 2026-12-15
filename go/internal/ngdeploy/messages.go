@@ -41,9 +41,15 @@ const (
 	msgBackupNothing   = "backup: no existing %s-{rt,ux,wb}.jar in %s; nothing to archive"
 	msgBackupUnchanged = "backup skipped: %s holds the jars of this build byte for byte (%s); the earlier backups are kept"
 	msgBackupOK        = "backup ok: %s"
-	msgBackupFailed    = "backup failed: %s"
-	msgPurgeFailed     = "backup written (%s), but an older backup could not be purged: %s: %s"
-	msgBackupCheck     = "backup failed: cannot check %s: %s"
+	// The records a rollback of the jars puts back: msgBackupRecordSHA takes the commit twice; msgBackupRecordLine
+	// takes the file, the line, the target, the target and the module (backup_record.go).
+	msgBackupRecordSHA = "backup record: .last-deploy-sha held %s before this deploy " +
+		"(roll back with the jars: echo %s > .last-deploy-sha, in the directory the deploy ran from)"
+	msgBackupRecordLine = "backup record: %s held the line \"%s\" for target %s before this deploy " +
+		"(roll back with the jars: put that line back in the place of the %s %s line)"
+	msgBackupFailed = "backup failed: %s"
+	msgPurgeFailed  = "backup written (%s), but an older backup could not be purged: %s: %s"
+	msgBackupCheck  = "backup failed: cannot check %s: %s"
 
 	// annotation detection and slotomatic
 	noticeNoGit         = "NOTICE: git not found; skipping annotation change detection"

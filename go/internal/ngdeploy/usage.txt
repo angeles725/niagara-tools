@@ -83,8 +83,27 @@ Backups:
     tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"
   and a --full-backup one, which holds the modules directory itself:
     tar -xzf _backups/<archive> -C "$(dirname "$STATION_MODULES_DIR")"
-  Restoring the previous jar is for a deploy that never ran in the station; after the station loaded the new
-  version, recover by deploying a higher version (BUILD-LOOP.md § 6: roll-forward).
+  There is no --restore: a rollback is that tar, the two records below, and the policy after that.
+  The records. The backup holds the jars only; a deploy that went through then replaces .last-deploy-sha (the
+  working directory the deploy ran from) and, with --target, the line of that target and module in
+  <module root>/.deploy-targets. Right after "backup ok" the step prints what they held, when they held one:
+    backup record: .last-deploy-sha held <commit> before this deploy (roll back with the jars: echo <commit> >
+      .last-deploy-sha, in the directory the deploy ran from)
+    backup record: <file> held the line "<line>" for target <t> before this deploy (roll back with the jars: put
+      that line back in the place of the <t> <MODULE_NAME> line)
+  A rollback of the jars puts both back, as printed: write the commit into .last-deploy-sha, and replace the line
+  of the target and module in .deploy-targets with the printed one (the file is one line per target and module;
+  edit that line only, the rest stays). Without that, the next deploy diffs annotations from the commit of the
+  deploy that was rolled back, and build.sh --target <name> builds for a commit the station no longer runs. A
+  run that printed no such line had no such record to restore: .last-deploy-sha did not exist or named no commit,
+  and the target had no line. Keep the lines of the run (they are only printed, not written to the archive); a
+  --no-deploy run prints none, and a repeat that wrote no backup (see above) changed nothing to roll back.
+  The policy once the station has loaded the jar: do not restore the previous jar. Restoring is for a deploy that
+  never ran in the station (nothing restarted, nothing loaded). A station that loaded the new version may have
+  migrated its stored component data to that version's schema, and the version-bump precheck refuses a jar of a
+  lower vendorVersion than the one deployed (exit 54), so the old build is not deployable again as it is. Recover
+  by deploying a higher version (BUILD-LOOP.md § 6: roll-forward): revert or fix the source, raise the
+  vendorVersion above the one the station runs, and deploy that; the records then follow the new deploy.
 
 After a deploy:
   A deploy that went through (exit 0) ends with, after "station restart required (Java classes deployed)" or
