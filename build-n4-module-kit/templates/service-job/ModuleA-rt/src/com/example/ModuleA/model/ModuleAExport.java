@@ -4,6 +4,7 @@
 package com.example.ModuleA.model;
 
 import com.example.kitCommon.model.CsvCell;
+import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -37,6 +38,48 @@ public final class ModuleAExport
   public static String line(String name)
   {
     return CsvCell.quote(name);
+  }
+
+  /** The file operations {@link #replace} needs; the job backs it with the station file space. */
+  public interface FileOps
+  {
+    boolean exists(String path) throws IOException;
+
+    void delete(String path) throws IOException;
+
+    /** Moves {@code from} to {@code to}; an existing {@code to} is an error, as on Windows. */
+    void move(String from, String to) throws IOException;
+  }
+
+  /**
+   * Replaces {@code dest} by the synced file {@code tmp} without a moment with no valid copy (types/logic.md § Atomic
+   * file replace): clear a stale {@code bak}, move {@code dest} to {@code bak}, move {@code tmp} to {@code dest}, then
+   * drop {@code bak}. A failed move restores {@code bak} and keeps {@code tmp}; a failed last delete is ignored.
+   */
+  public static void replace(String tmp, String dest, String bak, FileOps ops)
+    throws IOException
+  {
+    if (ops.exists(bak)) ops.delete(bak);
+    boolean hadDest = ops.exists(dest);
+    if (hadDest) ops.move(dest, bak);
+    try
+    {
+      ops.move(tmp, dest);
+    }
+    catch (IOException | RuntimeException e)
+    {
+      if (hadDest)
+      {
+        try { ops.move(bak, dest); }
+        catch (IOException | RuntimeException ignored) { /* best effort: bak stays for the next run */ }
+      }
+      throw e;
+    }
+    if (hadDest)
+    {
+      try { ops.delete(bak); }
+      catch (IOException | RuntimeException ignored) { /* best effort: a stale bak is cleared by the next run */ }
+    }
   }
 
   /**

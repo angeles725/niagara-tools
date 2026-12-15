@@ -17,13 +17,22 @@ stand_in_jar() {
   (cd "$d" && zip -qr "$2" .)
 }
 
+# usage_types <usage text>: the --type names of the scaffold's own usage (the scaffold run with no arguments),
+# one per line, so no test lists them by hand: a new type is the Go table's one row (go/internal/scaffoldmodule/types.go).
+usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'; }
+
 @test "TC-REP1: every scaffold type passes report-module --lint-only with zero FAIL and zero WARN" {
   # Mutation: TC-REP1 -- the logic fixture's arm() without its getInterval().getMillis() > 0 guard FAILs
   # lint-delays (unknown getter before slotomatic, facet-floor WARN after), and a type key without
   # .displayName leaves slot-coverage at 0.0% WARN.
-  for t in logic dashboard driver; do
+  local t types
+  run "$SC"
+  [ "$status" -eq 2 ]
+  types="$(usage_types "$output")"
+  [ -n "$types" ]
+  for t in $types; do
     run "$SC" ModuleA "$OUT/$t" --type "$t" --vendor Example
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$t: scaffold exit $status"; echo "$output"; false; }
     run "$KIT/toolbelt/report-module.sh" --lint-only "$OUT/$t/ModuleA/ModuleA"
     [ "$status" -eq 0 ] || { echo "$t: exit $status"; echo "$output"; false; }
     if [ "$t" = dashboard ]; then
