@@ -3,10 +3,14 @@
  */
 package com.example.ModuleA.login.model;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.example.ModuleA.login.model.LoginView.Screen;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
+import java.util.TimeZone;
 import org.junit.Test;
 
 /** The login page keeps Niagara's form contract on every screen, serves only its own assets and escapes what it echoes. */
@@ -87,5 +91,43 @@ public class LoginPageTest
     has(html, "&lt;b&gt;bad&lt;/b&gt;");
     assertTrue(Html.esc(null).isEmpty());
     assertTrue(Html.esc("a&b'c").equals("a&amp;b&#39;c"));
+  }
+
+  private static long utc(int y, int month, int d, int h, int min)
+  {
+    Calendar c = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
+    c.clear();
+    c.set(y, month, d, h, min);
+    return c.getTimeInMillis();
+  }
+
+  @Test
+  public void expiresText_isWrittenInTheGivenZone()
+  {
+    Long t = Long.valueOf(utc(2026, Calendar.NOVEMBER, 25, 21, 40));
+    assertEquals("25 Nov 2026, 3:40 PM", LoginPage.expiresText(t, TimeZone.getTimeZone("America/Chicago")));
+    assertEquals("26 Nov 2026, 6:40 AM", LoginPage.expiresText(t, TimeZone.getTimeZone("Asia/Tokyo")));
+  }
+
+  @Test
+  public void expiresText_ignoresTheJvmDefaultZone()
+  {
+    TimeZone saved = TimeZone.getDefault();
+    try
+    {
+      TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+      Long t = Long.valueOf(utc(2026, Calendar.NOVEMBER, 25, 21, 40));
+      assertEquals("25 Nov 2026, 3:40 PM", LoginPage.expiresText(t, TimeZone.getTimeZone("America/Chicago")));
+    }
+    finally
+    {
+      TimeZone.setDefault(saved);
+    }
+  }
+
+  @Test
+  public void expiresText_isEmptyWithoutAnExpiry()
+  {
+    assertEquals("", LoginPage.expiresText(null, TimeZone.getTimeZone("UTC")));
   }
 }

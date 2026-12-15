@@ -3,6 +3,11 @@
  */
 package com.example.ModuleA.login.model;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+
 /**
  * LoginPage — the whole login document: one plain card with the screen's title, the error as an alert and the
  * screen's form. Every asset is served by this module under /login/modulea-login/ (no remote URL or font: the
@@ -133,5 +138,14 @@ public final class LoginPage
         + "<form method=\"post\" action=\"/j_security_check\" class=\"form\">"
         + "<button type=\"submit\" name=\"yes-reset\" value=\"yes\" class=\"btn\">Change it now</button>"
         + "<button type=\"submit\" name=\"no-reset\" value=\"no\" class=\"btn secondary\">Later</button></form>";
+  }
+
+  /** "25 Nov 2026, 3:40 PM" in the given zone (the station's; null: the JVM default); empty without an expiry. */
+  public static String expiresText(Long millis, TimeZone zone)
+  {
+    if (millis == null) return "";
+    SimpleDateFormat f = new SimpleDateFormat("d MMM yyyy, h:mm a", Locale.ENGLISH);
+    f.setTimeZone(zone != null ? zone : TimeZone.getDefault());
+    return f.format(new Date(millis.longValue()));
   }
 }

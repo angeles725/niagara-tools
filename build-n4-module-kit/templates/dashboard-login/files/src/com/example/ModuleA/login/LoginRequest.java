@@ -3,6 +3,7 @@
  */
 package com.example.ModuleA.login;
 
+import com.example.ModuleA.login.model.LoginPage;
 import com.example.ModuleA.login.model.LoginRedirect;
 import com.example.ModuleA.login.model.LoginView;
 import com.example.ModuleA.login.model.SchemeChoice;
@@ -12,14 +13,13 @@ import com.tridium.web.CookieUtil;
 import com.tridium.web.servlets.LoginSupport;
 import com.tridium.web.session.NiagaraWebSession;
 import com.tridium.web.session.WebSessionUtil;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
+import java.util.TimeZone;
 import javax.baja.authn.BAuthenticationScheme;
 import javax.baja.authn.BPasswordAuthenticationScheme;
 import javax.baja.sys.Sys;
+import javax.baja.timezone.BTimeZone;
 import javax.baja.user.BPasswordStrength;
 import javax.baja.user.BUserService;
 import javax.servlet.http.Cookie;
@@ -130,8 +130,21 @@ final class LoginRequest
   /** "25 Nov 2026, 3:40 PM" in the station's time zone. */
   static String expiresText(Long millis)
   {
-    if (millis == null) return "";
-    return new SimpleDateFormat("d MMM yyyy, h:mm a", Locale.ENGLISH).format(new Date(millis.longValue()));
+    return LoginPage.expiresText(millis, stationZone());
+  }
+
+  /** The station's time zone ({@code BTimeZone.getLocal()}); the JVM default when the station gives none. */
+  private static TimeZone stationZone()
+  {
+    try
+    {
+      BTimeZone zone = BTimeZone.getLocal();
+      return zone == null || zone.isNull() ? TimeZone.getDefault() : zone.getJavaTimeZone();
+    }
+    catch (Exception e)
+    {
+      return TimeZone.getDefault();
+    }
   }
 
   private static Object attr(NiagaraWebSession session, String name)
