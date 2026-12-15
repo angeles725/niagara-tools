@@ -7,6 +7,10 @@
 # a call on a BWorker. The same two names in the guides (types/*.md) are pinned by tests/kit-doc-api-names.bats. [ev: issue #1558] [ev: corpus B1304 §1304.3]
 # [ev: code BWorker.java:81] [ev: code BRunnableJob.java:41] [ev: code BNNetwork.java:154] [CERT-doc] niagara-help/versions/4.15.6.20/bajadoc/javax/baja/util/BWorker.html
 #
+# Rows are data (issue #1576): go/internal/lint/rules/nonexistentapi/rules/common.tsv, plus rules/<version>.tsv when
+# N4LINT_TARGET_VERSION (e.g. 4.15.6.20) starts with <version>. They also FAIL the removed BICollection and BIList
+# (cast a BQL result to BITable<BObject>) [ev: corpus B1515]. A new wrong API is one row plus one golden case.
+#
 # Scans *.java under <src-root>, dot-dirs, srcTest/ and a part's own test/ and build/ not entered (main source only). Java is read as code: a comment, a
 # Javadoc or a string that names them never matches. Rows, one per use, at its line: `BJobs.`; `BWorker.postAsync(`; `<name>.postAsync(` where name is declared
 # in the file with the type BWorker or a same-file subclass; `getWorker().postAsync(`; a bare or this. `postAsync(` in a same-file subclass of BWorker when the

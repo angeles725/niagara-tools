@@ -1,0 +1,6 @@
+# lint-nonexistent-api rows (issue #1576). Columns, tab-separated: pattern (space-separated Java tokens), kind
+# (nonexistent|renamed|removed|deprecated), message, evidence ([ev: ...]), severity (FAIL|WARN). One row per wrong API;
+# <version>.tsv adds rows for targets whose Niagara version starts with <version>. New finding: one row + one golden.
+BJobs .	nonexistent	BJobs. names a class that does not exist: javax.baja.job has no BJobs; submit with `new BRunnableJob(() -> ...).submit(cx)`, or extend BSimpleJob and call `job.submit(cx)` (types/logic-authoring.md § BJob submission rule)	[ev: issue #1558] [ev: corpus B1304]	FAIL
+BICollection	removed	BICollection names an interface removed in Niagara 4: cast the BQL result to `BITable<BObject>` and walk its cursor (types/queries.md)	[ev: corpus B1515] [ev: corpus B1310]	FAIL
+BIList	removed	BIList names an interface removed in Niagara 4: cast the BQL result to `BITable<BObject>` and walk its cursor (types/queries.md)	[ev: corpus B1515] [ev: corpus B1310]	FAIL

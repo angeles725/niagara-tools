@@ -1,0 +1,19 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:1  BICollection names an interface removed in Niagara 4: cast the BQL result to `BITable<BObject>` and walk its cursor (types/queries.md)
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:4  BICollection names an interface removed in Niagara 4: cast the BQL result to `BITable<BObject>` and walk its cursor (types/queries.md)
+FAIL  lint-nonexistent-api  @DIR@/src/A.java:5  BIList names an interface removed in Niagara 4: cast the BQL result to `BITable<BObject>` and walk its cursor (types/queries.md)
+-- stderr --
+-- src/A.java --
+import javax.baja.collection.BICollection;
+class A {
+  void a(BOrd q) {
+    BICollection c = (BICollection) q.get();
+    BIList l = null;
+    // BICollection in a comment
+    String s = "BIList";
+    BITable<BObject> t = (BITable<BObject>) q.get();
+  }
+}

@@ -810,6 +810,11 @@ See also: `docs/how-to-create-an-n4-module.md` (end-to-end module build); corpus
   so the name alone is not a finding. `[CERT-doc]`
   `niagara-help/versions/4.15.6.20/bajadoc/javax/baja/util/BWorker.html`
   `[ev: code BWorker.java:81]` `[ev: code BNNetwork.java:154]` `[ev: issue #1558]`
+- **Wrong APIs are data rows:** `lint-nonexistent-api` also reads `rules/common.tsv` (and `rules/<version>.tsv` when
+  `N4LINT_TARGET_VERSION` starts with that version) in `go/internal/lint/rules/nonexistentapi`. It FAILs the removed
+  `BICollection` and `BIList` (cast a BQL result to `BITable<BObject>`). A new wrong API is one tab-separated row
+  (pattern, kind, message, evidence, severity) plus one golden case, with no Go change; a row with no `[ev: ...]` fails
+  the tests. `[ev: issue #1576]` `[ev: corpus B1515]` `[ev: corpus B1310]`
 - **Pooled worker, and which worker to use** `[ev: corpus B1238 §1238.6]`: `BThreadPoolWorker` is `abstract`,
   `extends BWorker`, has a `maxThreads` property (default 4) and runs the same `Worker.ITodo` work source (`Queue`,
   `CoalesceQueue`) on a pool `[CERT]`

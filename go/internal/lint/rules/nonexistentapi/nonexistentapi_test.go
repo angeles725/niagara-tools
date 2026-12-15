@@ -10,4 +10,4 @@ import (
 // a BWorker (qualified by the type, a typed variable, getWorker(), or a bare call in a same-file subclass that
 // declares no postAsync) is a FAIL row; postAsync on a network or device, or one the file declares itself, is clean;
 // a name in a comment or a string is not code; srcTest/ is not read; usage and the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 6) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 7) }
