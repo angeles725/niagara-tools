@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bajaObjectGraph version='4.0'>
+ <!-- CHECK27-29 fixture (issue #1621): each hit has a clean twin beside it. The own component only lets the run start. -->
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'><p n="out" t="b:StatusNumeric" v="0"/></p>
+ <p n='NetA' h='n1' m='mt=modbusTcp mc=modbusCore c=control' t='mt:ModbusTcpNetwork'>
+  <p n='DevA' h='d1' t='mt:ModbusTcpDevice'>
+   <p n='points' h='x1' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetFloat' h='w1' t='c:NumericWritable'>
+     <p n='proxyExt' h='e1' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="floatType"/></p>
+    </p>
+    <p n='SetWord' h='w2' t='c:NumericWritable'>
+     <p n='proxyExt' h='e2' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="integerType"/></p>
+    </p>
+    <p n='ReadDouble' h='w3' t='c:NumericPoint'>
+     <p n='proxyExt' h='e3' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="doubleType"/></p>
+    </p>
+    <p n='HexRef' h='w4' t='c:NumericWritable'>
+     <p n='proxyExt' h='e4' t='mc:ModbusClientNumericProxyExt'>
+      <p n="dataAddress"><p n="address" v="40001"/></p>
+     </p>
+    </p>
+    <p n='ModbusRef' h='w5' t='c:NumericWritable'>
+     <p n='proxyExt' h='e5' t='mc:ModbusClientNumericProxyExt'>
+      <p n="dataAddress"><p n="addressFormat" v="modbus"/><p n="address" v="40001"/></p>
+     </p>
+    </p>
+    <p n='HexWord' h='w6' t='c:NumericWritable'>
+     <p n='proxyExt' h='e6' t='mc:ModbusClientNumericProxyExt'>
+      <p n="dataAddress"><p n="address" v="0064"/></p>
+     </p>
+    </p>
+   </p>
+  </p>
+  <p n='DevB' h='d2' t='mt:ModbusTcpDevice'>
+   <p n="modbusConfig"><p n="overrideNetwork" v="true"/></p>
+   <p n='points' h='x2' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetDouble' h='w7' t='c:NumericWritable'>
+     <p n='proxyExt' h='e7' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="doubleType"/></p>
+    </p>
+   </p>
+  </p>
+  <p n='DevC' h='d3' t='mt:ModbusTcpDevice'>
+   <p n="modbusConfig"><p n="overrideNetwork" v="true"/><p n="usePresetMultipleRegister" v="true"/></p>
+   <p n='points' h='x3' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetLong' h='w8' t='c:NumericWritable'>
+     <p n='proxyExt' h='e8' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="longType"/></p>
+    </p>
+   </p>
+  </p>
+ </p>
+ <p n='NetB' h='n2' t='mt:ModbusTcpNetwork'>
+  <p n="usePresetMultipleRegister" v="true"/>
+  <p n='DevD' h='d4' t='mt:ModbusTcpDevice'>
+   <p n='points' h='x4' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetFloat' h='w9' t='c:NumericWritable'>
+     <p n='proxyExt' h='e9' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="floatType"/></p>
+    </p>
+   </p>
+  </p>
+ </p>
+ <p n='Slave' h='s1' m='ms=modbusTcpSlave' t='ms:ModbusTcpSlaveNetwork'>
+  <p n='SlaveDev' h='s2' t='ms:ModbusTcpSlaveDevice'>
+   <p n='validHoldingRegistersRange' h='t1' t='mc:ModbusRegisterRangeTable'>
+    <p n='Range' h='r1' t='mc:ModbusRegisterRangeEntry'/>
+   </p>
+   <p n='validCoilsRange' h='t2' t='mc:ModbusRegisterRangeTable'>
+    <p n='Range' h='r2' t='mc:ModbusRegisterRangeEntry'><p n="criticalData" v="true"/></p>
+   </p>
+   <p n='validInputRegistersRange' h='t3' t='mc:ModbusRegisterRangeTable'>
+    <p n='Range' h='r3' t='mc:ModbusRegisterRangeEntry'/>
+   </p>
+  </p>
+ </p>
+</bajaObjectGraph>

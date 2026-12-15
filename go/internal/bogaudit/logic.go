@@ -41,6 +41,7 @@ func (a *audit) stationLogic() {
 	a.restartChecks()
 	a.statusStrip()
 	a.propagateDefault()
+	a.modbusChecks()
 }
 
 // group1 is the first capture of re in s as Python's int() prints it.

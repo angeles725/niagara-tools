@@ -813,3 +813,38 @@ XML
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK26')" -eq 1 ]
   [[ "$output" == *"CHECK26  WARN  add1  link pt1.out -> inA into kitControl Add with propagateFlags at its default"* ]]
 }
+
+# --- CHECK27-29 Modbus configuration (issue #1621; decision #1554): station settings the corpus documents as traps ---
+modbus_fixture() { printf '%s\n' "$BATS_TEST_DIRNAME/fixtures/bog-audit/$1"; }
+
+@test "BA21: CHECK27 — a 2- or 4-register writable on function code 6 WARNs (network and device override); preset true, a one-register type and a read-only point are clean" {
+  # Mutation: BA21 -- reading the network flag when the device overrides it, or a NumericPoint or integerType as a row
+  run "$BA" "$(modbus_fixture modbus.xml)" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK27')" -eq 2 ]
+  [[ "$output" == *"CHECK27  WARN  NetA/DevA/points/SetFloat  floatType takes 2 registers but usePresetMultipleRegister is false on network NetA: the write goes as 2 single-register writes (function code 6) and a reader can see a torn value (set usePresetMultipleRegister true)"* ]]
+  [[ "$output" == *"CHECK27  WARN  NetA/DevB/points/SetDouble  doubleType takes 4 registers but usePresetMultipleRegister is false on device NetA/DevB (overrideNetwork true): the write goes as 4 single-register writes (function code 6) and a reader can see a torn value (set usePresetMultipleRegister true)"* ]]
+}
+
+@test "BA22: CHECK28 — an enabled holding range with criticalData false WARNs; criticalData true and the input bank are clean" {
+  # Mutation: BA22 -- flagging the input or status banks, or a range that saves criticalData true
+  run "$BA" "$(modbus_fixture modbus.xml)" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK28')" -eq 1 ]
+  [[ "$output" == *"CHECK28  WARN  Slave/SlaveDev/validHoldingRegistersRange/Range  enabled holding register range of validHoldingRegistersRange with criticalData false: a value a remote master wrote can be lost at an ungraceful shutdown (set criticalData true if it must survive)"* ]]
+}
+
+@test "BA23: CHECK29 — a five-digit Modbus reference in the default hex format WARNs; the modbus format and a four-digit hex address are clean" {
+  # Mutation: BA23 -- flagging an address saved in the modbus format, or a four-digit hex address
+  run "$BA" "$(modbus_fixture modbus.xml)" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK29')" -eq 1 ]
+  [[ "$output" == *"CHECK29  WARN  NetA/DevA/points/HexRef/proxyExt  dataAddress 40001 is in the hex format (the default): it reads as 262145 (0x40001), not register 0 of the 4x bank (set addressFormat to modbus)"* ]]
+}
+
+@test "BA24: a Modbus station with none of those settings reports no CHECK27, CHECK28 or CHECK29 row" {
+  run "$BA" "$(modbus_fixture modbus-clean.xml)" --module MyModule
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'CHECK2[789]')" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'WARN')" -eq 0 ]
+}

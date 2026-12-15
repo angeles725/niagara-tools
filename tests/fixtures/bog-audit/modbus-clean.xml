@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bajaObjectGraph version='4.0'>
+ <!-- Modbus station with none of the CHECK27-29 settings. The own component only lets the run start. -->
+ <p n='Pan_1' h='p1' m='OWN=MyModule' t='OWN:Pan'><p n="out" t="b:StatusNumeric" v="0"/></p>
+ <p n='NetA' h='n1' m='mt=modbusTcp mc=modbusCore c=control' t='mt:ModbusTcpNetwork'>
+  <p n="usePresetMultipleRegister" v="true"/>
+  <p n='DevA' h='d1' t='mt:ModbusTcpDevice'>
+   <p n='points' h='x1' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetFloat' h='w1' t='c:NumericWritable'>
+     <p n='proxyExt' h='e1' t='mc:ModbusClientNumericProxyExt'>
+      <p n="dataType" v="floatType"/>
+      <p n="dataAddress"><p n="addressFormat" v="modbus"/><p n="address" v="40001"/></p>
+     </p>
+    </p>
+    <p n='SetWord' h='w2' t='c:NumericWritable'>
+     <p n='proxyExt' h='e2' t='mc:ModbusClientNumericProxyExt'><p n="dataAddress"><p n="address" v="0064"/></p></p>
+    </p>
+   </p>
+  </p>
+ </p>
+ <p n='NetB' h='n2' t='mt:ModbusTcpNetwork'>
+  <p n='DevB' h='d2' t='mt:ModbusTcpDevice'>
+   <p n='points' h='x2' t='mc:ModbusClientPointDeviceExt'>
+    <p n='SetWord' h='w3' t='c:NumericWritable'>
+     <p n='proxyExt' h='e3' t='mc:ModbusClientNumericProxyExt'/>
+    </p>
+    <p n='ReadFloat' h='w4' t='c:NumericPoint'>
+     <p n='proxyExt' h='e4' t='mc:ModbusClientNumericProxyExt'><p n="dataType" v="floatType"/></p>
+    </p>
+   </p>
+  </p>
+ </p>
+ <p n='Slave' h='s1' m='ms=modbusTcpSlave' t='ms:ModbusTcpSlaveNetwork'>
+  <p n='SlaveDev' h='s2' t='ms:ModbusTcpSlaveDevice'>
+   <p n='validHoldingRegistersRange' h='t1' t='mc:ModbusRegisterRangeTable'>
+    <p n='Range' h='r1' t='mc:ModbusRegisterRangeEntry'><p n="criticalData" v="true"/></p>
+   </p>
+   <p n='validStatusRange' h='t2' t='mc:ModbusRegisterRangeTable'>
+    <p n='Range' h='r2' t='mc:ModbusRegisterRangeEntry'/>
+   </p>
+  </p>
+ </p>
+</bajaObjectGraph>

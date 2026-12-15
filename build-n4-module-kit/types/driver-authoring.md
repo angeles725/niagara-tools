@@ -1174,8 +1174,11 @@ For Master per 50 tokens at the top node, and the cost shows in recovery after a
 
 ### 11.3 · Modbus data `[ev: retro devguide415-r2-drivers-protocols Δ6]`
 
-Lint scope: Modbus traps are station configuration, not module source, so no source lint covers them; see
-[drivers-modbus.md](drivers-modbus.md) for the decision and where a check belongs. `[ev: issue #1554]`
+Lint scope: Modbus traps are station configuration, not module source, so no source lint covers them;
+`toolbelt/bog-audit.sh` CHECK27-29 read a station's `.bog` for three of them (a 2- or 4-register writable on single-register
+writes, a master-writable slave range with `criticalData` false, a five-digit reference in the `hex` address format); see
+[drivers-modbus.md](drivers-modbus.md) for the decision, the evidence and what is not checked. `[ev: issue #1554]`
+`[ev: issue #1621]`
 
 - Integer is unsigned 16-bit; Long/Float take two registers; Double and Long 64-bit take four (new in 4.15)
   (`Modbus/ModbusData-5FD097AE.txt:18,23,28,34,37` "Integer represents an unsigned 16-bit numeral using a").

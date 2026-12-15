@@ -1,5 +1,5 @@
 // Package bogaudit is bog-audit: a station config.bog audited against the deployed module source
-// (toolbelt/bog-audit.sh, the wrapper, documents CHECK1-20). The bog is read once through xmlsrc (a zipped
+// (toolbelt/bog-audit.sh, the wrapper, documents CHECK1-29). The bog is read once through xmlsrc (a zipped
 // .bog through its file.xml member) and replayed through the state machine of the python line scanner it
 // replaces; --source-dir is read as that scanner read it, with javasrc's paren counting.
 package bogaudit
