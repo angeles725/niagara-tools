@@ -7,11 +7,13 @@
 # the same test, so they are not real subshell-loss bugs.
 # shellcheck disable=SC2030,SC2031
 
+load helpers/prebuild
+
 setup_file() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via ROOT
   . "$ROOT/go/go-tool.sh"
-  go_tool_bin "$ROOT/go" run-pure-test >/dev/null
+  go_tool_bin_once "$ROOT/go" run-pure-test
 }
 
 setup() {

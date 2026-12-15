@@ -18,12 +18,14 @@
 # NAMED MUTATION (R16.6): append an INDEX row instead of regenerating -> RL9 sees a second row for a
 #   pre-seeded stale row, and RL6 misses the GENERATED first line.
 
+load helpers/prebuild
+
 # RL4 runs kit-ticket.sh (a wrapper over go/bin/kit-ticket) under a PATH without go: build the binary here,
 # with the full PATH, through the same go_tool_bin the wrapper calls, so RL4 only needs it to be current.
 setup_file() {
   # shellcheck disable=SC1091  # go/ helper of this repository
   . "$BATS_TEST_DIRNAME/../go/go-tool.sh"
-  go_tool_bin "$BATS_TEST_DIRNAME/../go" kit-ticket >/dev/null
+  go_tool_bin_once "$BATS_TEST_DIRNAME/../go" kit-ticket
 }
 
 setup() {

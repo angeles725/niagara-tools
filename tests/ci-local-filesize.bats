@@ -8,11 +8,13 @@ bats_require_minimum_version 1.5.0
 # The fixture is a throwaway repository: this checkout's HEAD without go/, a small go/ of its own (the go.mod, go-tool.sh,
 # the prebuilt ci-steps and host-budget binaries and a copy of internal/filesize), and this work tree's ci-local files.
 
+load helpers/prebuild
+
 setup_file() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime
   . "$REPO/go/go-tool.sh"
-  local t; for t in ci-steps host-budget kit-state; do go_tool_bin "$REPO/go" "$t" >/dev/null; done
+  go_tool_bin_once "$REPO/go" ci-steps host-budget kit-state
 }
 
 setup() {

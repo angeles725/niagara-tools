@@ -4,11 +4,13 @@
 # each append a tool merge with no manual edit, the tools in registry order; a change of `server` stays a conflict.
 # Hermetic: TMPDIR, HOME and git's global config are the test's own.
 
+load helpers/prebuild
+
 setup_file() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime
   . "$REPO/go/go-tool.sh"
-  go_tool_bin "$REPO/go" registry-merge >/dev/null   # build now: setup() changes HOME, and go may not find its caches
+  go_tool_bin_once "$REPO/go" registry-merge   # build now: setup() changes HOME, and go may not find its caches
 }
 
 setup() {

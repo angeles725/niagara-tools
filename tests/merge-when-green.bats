@@ -4,11 +4,13 @@ bats_require_minimum_version 1.5.0
 # GitHub. The stub answers from files under $GHS (one reply per call, the last one repeated) and logs every call.
 # (retro 2026-11-15 coordination-stretch C5)
 
+load helpers/prebuild
+
 setup_file() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime
   . "$REPO/go/go-tool.sh"
-  go_tool_bin "$REPO/go" merge-when-green >/dev/null
+  go_tool_bin_once "$REPO/go" merge-when-green
 }
 
 setup() {
