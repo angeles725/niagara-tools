@@ -104,6 +104,8 @@ short periods".
   compared there.)
 - **A queued ASYNC action runs with a null Context** (`EngineManager.java:306-310`: `doInvoke(…, entry.arg, null)`):
   never read `cx.getUser()` there; check permissions before posting (`types/security.md` § 2.4).
+  `toolbelt/lint-ord-target-context.sh` WARNs a `cx.getUser()` read in such a handler, in a class whose `post()` does not
+  queue the Context. `[ev: issue #1561]`
 - **An `ASYNC` action on the default `post()` is not audited, even for a logged-in user.** The queued run has a null
   Context, and the framework writes the `Invoked` record only when the Context has a user
   (`com/tridium/sys/engine/EngineUtil.java:33-35`); a `post()` override that queues

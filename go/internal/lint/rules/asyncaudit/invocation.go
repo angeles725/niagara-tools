@@ -47,3 +47,7 @@ func contextParam(toks []javasrc.Token, d javasrc.Decl) string {
 	}
 	return ""
 }
+
+// KeepsContext reports whether the post(Action, ...) override d queues `new Invocation(...)` with its own Context as
+// the last argument: the run that follows has the caller's Context (lint-ord-target-context reads it too).
+func KeepsContext(toks []javasrc.Token, d javasrc.Decl) bool { return keepsContext(toks, d) }

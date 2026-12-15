@@ -9,12 +9,14 @@ import (
 type userRead struct {
 	line                int
 	class, method, expr string
+	async               string // the ASYNC action this handler runs, or ""
 }
 
 // userReads lists, in each do<Action> and changed body, the calls on cx.getUser() (a receiver named cx, ctx or context) or on a
 // bare getUser() that no null test of that Context or of getUser() precedes in the method, one per line.
 func userReads(toks []javasrc.Token, decls []javasrc.Decl) []userRead {
 	var out []userRead
+	async := asyncHandlers(toks, decls)
 	for _, d := range decls {
 		if d.Name != "changed" && !(strings.HasPrefix(d.Name, "do") && len(d.Name) > 2 && d.Name[2] >= 'A' && d.Name[2] <= 'Z') {
 			continue
@@ -34,7 +36,7 @@ func userReads(toks []javasrc.Token, decls []javasrc.Decl) []userRead {
 			}
 			if !nullTested(toks, d.Body[0], k, recv) {
 				seen[toks[k].Line] = true
-				out = append(out, userRead{toks[k].Line, d.Class, d.Name, expr})
+				out = append(out, userRead{toks[k].Line, d.Class, d.Name, expr, async[d.Body[0]]})
 			}
 		}
 	}

@@ -16,6 +16,9 @@
 # cx.getUser() (a receiver named cx, ctx or context) or on a bare getUser() in a do<Action> or changed body with no null test of that Context or of
 # getUser() before it in the method (== or != null, nonNull, isNull, requireNonNull). In lint-servlet-write-guards a target test that row 1 names no
 # longer counts as the target check for `no-target-permission`.
+# Row 3 (issue #1561): the same read in the handler of an ASYNC action of a class with no post(Action...) override that queues
+# `new Invocation(this, action, arg, cx)`: the default post() drops the Context and the engine runs the queued action with a null
+# one (EngineManager.java:310), so it is a null read, and the row says so instead of row 2's message (one row per line).
 # Escape: a `// ord-context-ok: <reason>` comment line directly above the line turns the row into an ADVISORY row that prints the reason (it never counts
 # under --strict); a marker with no reason, one further up, one that trails code and a block comment do not.
 # Limits: one method body; a helper that receives the target, a Context from another file and a custom BOrdScheme (types/security.md § 4.4) are not
@@ -29,6 +32,7 @@
 # Usage:  lint-ord-target-context.sh [--strict] <src-root>
 #   Row:  WARN  lint-ord-target-context  <file>:<line>  <OrdTarget t> resolved with no Context (<call>) is asked canWrite(): the target answers true with no user; ... (types/security.md § 4.4)
 #   Row:  WARN  lint-ord-target-context  <file>:<line>  <Class>.<method>() reads cx.getUser() with no null test of the Context or of getUser() before it: ... (types/security.md § 4.4)
+#   Row:  WARN  lint-ord-target-context  <file>:<line>  <Class>.<method>() reads cx.getUser() in the handler of ASYNC action "x", whose class has no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context ...
 #   Row:  ADVISORY  lint-ord-target-context  <file>:<line>  waived (<reason>): <the row above>
 #   Exit: 0  clean, WARN-only or ADVISORY-only · 1  any WARN under --strict · 3  usage/env, a root with no *.java
 # Mutation: OTC1 -- reading a resolve with a Context argument (the WebOp or cx) WARNs the check that does close
@@ -36,6 +40,7 @@
 # Mutation: OTC3 -- dropping the null-test search WARNs a getUser() read behind cx != null
 # Mutation: OTC4 -- accepting a marker with no reason, or one that is not directly above, turns the row into an ADVISORY row
 # Mutation: OTC5 -- counting an ADVISORY row toward --strict fails a waived run
+# Mutation: OTC6 -- judging a non-ASYNC handler, or a class whose post() queues the Context, with the ASYNC row
 # VCS-free by design.
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/helpers/stub-toolbelt.bash) links this script from another dir.

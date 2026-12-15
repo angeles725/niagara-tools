@@ -13,6 +13,8 @@
 // of resolve or get with no argument, one argument (the base) or two with a null last, or such a call chain itself; one row per
 // line, at the test. Row 2: a call on cx.getUser() (a receiver named cx, ctx or context) or on a bare getUser() in a do<Action> or
 // changed body with no null test of that Context or of getUser() before it (== or != null, nonNull, isNull, requireNonNull).
+// Row 3 (issue #1561) is row 2 in the handler of an ASYNC action of a class with no post() override that queues the Context: the
+// run is queued with a null Context (EngineManager.java:310), so the row says that; one row per line.
 // A `// ord-context-ok: <reason>` comment line directly above the line turns the row into an ADVISORY row that prints the
 // reason (it never counts under --strict); a marker with no reason, one further up and one that trails code do not.
 //
@@ -71,6 +73,12 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			"resolve with the WebOp or the action's cx")
 	}
 	for _, u := range userReads(toks, decls) {
+		if u.async != "" {
+			add(u.line, u.class+"."+u.method+"() reads "+u.expr+" in the handler of ASYNC action \""+u.async+"\", whose class has "+
+				"no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context, so this "+
+				"throws a NullPointerException; keep the Context in post() or read the user before posting")
+			continue
+		}
 		add(u.line, u.class+"."+u.method+"() reads "+u.expr+" with no null test of the Context or of getUser() before it: a link or a "+
 			"timer reaches this code with a null Context, or one with no user; test it first")
 	}
