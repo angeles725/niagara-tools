@@ -71,7 +71,10 @@ Backups:
   and the older ones purged, just before the copy, after the build and every check (with --no-deploy: after
   the build), so a run that stops before then leaves _backups as it was. When STATION_MODULES_DIR is
   <NIAGARA_HOME>/modules it holds the jars that were there before the build, under their jar names. The step
-  prints "backup: <archive>" and "backup ok: <archive>" only when it writes one: for a module with no
+  prints "backup: <archive>" and "backup ok: <archive>" only when it writes one. It writes none when the station
+  already holds every jar of the mode byte for byte as built (a repeat of a deploy: nothing is replaced): one
+  line, "backup skipped: <dir> holds the jars of this build byte for byte (<jars>); the earlier backups are
+  kept", so repeats cannot purge the backup of the state before the change. For a module with no
   -rt/-ux/-wb jar in STATION_MODULES_DIR it prints "backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>;
   nothing to archive" and creates nothing. To restore a default (lightweight) backup, with the station stopped:
     tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"
