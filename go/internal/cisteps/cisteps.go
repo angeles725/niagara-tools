@@ -18,12 +18,11 @@ import (
 
 // Step is one `steps:` item: Kind "run" (Body = the script), "uses" (Body = the action ref) or
 // "bad" (Body = why the local replay cannot reproduce it).
-type Step struct {
-	Kind, Name, Body string
-}
+type Step struct{ Kind, Name, Body string }
 
 // key matches a `key:` line; Python's re `\w` is Unicode-aware, hence \p{L}\p{N}.
 var key = regexp.MustCompile(`^( *)(- +)?([A-Za-z_][\p{L}\p{N}_-]*):(?: (.*))?$`)
+var usesComment = regexp.MustCompile(`^\s*(".*?"|'.*?'|\S*)[ \t]+#.*$`) // a uses: ref minus "  # v5.1.0"
 
 // stepKeys are the keys that do not change what a step does; any other key makes it "bad".
 var stepKeys = map[string]bool{"name": true, "run": true, "uses": true, "with": true, "id": true}
@@ -37,11 +36,10 @@ func strip(s string) string { return strings.TrimFunc(s, isSpace) }
 func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
 
 type item struct {
-	line            int
-	bad             []string
-	name, run, uses string
-	hasRun, hasUses bool
-	hasName         bool
+	line                     int
+	bad                      []string
+	name, run, uses          string
+	hasRun, hasUses, hasName bool
 }
 
 // unquote strips one pair of matching quotes, with no escape processing.
@@ -145,6 +143,9 @@ func Parse(path string, data []byte) ([]Step, error) {
 			}
 		}
 		if k == "name" || k == "run" || k == "uses" {
+			if k == "uses" {
+				val = usesComment.ReplaceAllString(val, "$1")
+			}
 			v, err := unquote(val, where)
 			if err != nil {
 				return nil, err
