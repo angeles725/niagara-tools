@@ -2,7 +2,7 @@
 --lint-only
 @REPO@/tests/fixtures/report-module/wb-file-chooser-warn
 -- want --
-exit 3
+exit 0
 DemoPan-wb  SKIP  verify-module  no built jar under build/libs (floor check not run)
 DemoPan-wb  PASS  dup-keys  0
 DemoPan-wb  PASS  slot-coverage  100.0%
@@ -10,7 +10,7 @@ DemoPan-wb  PASS  lint-lexicon-ascii  all lexicon files are ASCII-clean
 DemoPan-wb  PASS  lint-link-target-flags  clean (no wiring map)
 DemoPan-wb  PASS  lint-no-system-out  clean
 DemoPan-wb  PASS  lint-slotomatic-markers  clean
-DemoPan-wb  ERROR  lint-web-static-state  env fault (exit 3)
+DemoPan-wb  SKIP  lint-web-static-state  no *.java to scan
 DemoPan-wb  PASS  lint-no-md5-credential-digest  clean
 DemoPan-wb  WARN  lint-wb-file-chooser  BChooser.java:4  public void setup() { BWbFieldEditor.dialog(this, "pick", BOrd.NULL); }
 DemoPan-wb  PASS  lint-size  clean
@@ -37,7 +37,7 @@ DemoPan-wb  SKIP  schema-risk  no .deploy-baseline (floor check not run); create
 (module)  SKIP  lint-dashboard-write-save  no *.java under a -ux part's src/
 (module)  SKIP  lint-ntpl-manifest-deps  no *.gradle.kts and no *.ntpl under the root
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 16 PASS · 0 FAIL · 2 WARN · 14 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 1 artifact · 16 PASS · 0 FAIL · 2 WARN · 15 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

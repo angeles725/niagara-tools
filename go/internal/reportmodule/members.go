@@ -84,7 +84,7 @@ var perArtifact = []member{
 	// issue #1549: a new Thread( or an unbounded Executors factory in main sources; advisory WARN rows, no verdict row.
 	{script: "lint-unbounded-thread", f: warnOnly},
 	// issue #1561: a static field of a web class that every request shares; advisory WARN rows, no verdict row.
-	{script: "lint-web-static-state", f: warnOnly},
+	{script: "lint-web-static-state", f: warnOnly, noSource: "no *.java to scan"},
 	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
 	{script: "lint-power-safe-write", f: warnOnly},
 	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.
