@@ -1,52 +1,17 @@
 package prepush
 
-import "testing"
+import (
+	"testing"
 
-// The live doctrine set has one definition, the two patterns of paths.go. These tests pin which
-// repository-relative paths each of them selects: a path that leaves the set stops being checked by
-// the citation gate without any other test noticing.
+	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
+)
 
-// TestLiveDoctrineSelectsTheLiveCards: the live cards and nothing beside them.
-func TestLiveDoctrineSelectsTheLiveCards(t *testing.T) {
-	for path, want := range map[string]bool{
-		"build-n4-module-kit/types/driver.md":       true,
-		"build-n4-module-kit/METHODOLOGY.md":        true,
-		"build-n4-module-kit/BUILD-LOOP.md":         true,
-		"build-n4-module-kit/ORCHESTRATION.md":      true,
-		"build-n4-module-kit/SOURCES.md":            true,
-		"build-n4-module-kit/build-verify.md":       true,
-		"build-n4-module-kit/corpus-index.md":       true,
-		"build-n4-module-kit/README.md":             true,
-		"build-n4-module-kit/skill/SKILL.md":        true,
-		"build-n4-module-kit/toolbelt/INDEX.md":     true,
-		"go/README.md":                              true,
-		"CONTRIBUTING.md":                           true,
-		"README.md":                                 true,
-		"build-n4-module-kit/types/a/b.md":          false, // one level under types/ only
-		"build-n4-module-kit/types/driver.txt":      false,
-		"build-n4-module-kit/BUILD-STATE.md":        false, // history, not doctrine
-		"build-n4-module-kit/BUILD-STATE.src.md":    false,
-		"build-n4-module-kit/ledger.d/2026-x.md":    false,
-		"build-n4-module-kit/retros/2026-x.md":      false,
-		"build-n4-module-kit/retros/INDEX.md":       false,
-		"build-n4-module-kit/toolbelt/other.md":     false,
-		"build-n4-module-kit/skill/OTHER.md":        false,
-		"build-n4-module-kit/METHODOLOGYxmd":        false, // the dot is a dot
-		"x/build-n4-module-kit/METHODOLOGY.md":      false, // anchored at the toplevel
-		"docs/README.md":                            false,
-		"go/internal/README.md":                     false,
-		"CHANGELOG.md":                              false,
-		"changelog.d/2026-x.md":                     false,
-		"README.md.bak":                             false,
-		"build-n4-module-kit/METHODOLOGY.md.orig":   false,
-		"build-n4-module-kit/toolbelt/INDEX.md/x":   false,
-		"build-n4-module-kit/types/":                false,
-		"build-n4-module-kit/types/.md":             false,
-		"go/internal/citeresolve/resolve.go":        false, // the resolver is the other pattern
-		"build-n4-module-kit/toolbelt/kit-state.sh": false,
-	} {
-		if got := liveDoctrine.MatchString(path); got != want {
-			t.Errorf("liveDoctrine matches %q = %v, want %v", path, got, want)
+// The live doctrine set is livedoctrine's (the pattern and its test); the resolver pattern below is this package's.
+// IsLiveDoctrine stays here for the one caller that has not moved (cardwidth) and must agree with it.
+func TestIsLiveDoctrineIsTheLeafPackagesDefinition(t *testing.T) {
+	for _, path := range []string{"README.md", "go/README.md", "build-n4-module-kit/types/driver.md", "CHANGELOG.md", "build-n4-module-kit/BUILD-STATE.md"} {
+		if got, want := IsLiveDoctrine(path), livedoctrine.Is(path); got != want {
+			t.Errorf("IsLiveDoctrine(%q) = %v, livedoctrine.Is = %v", path, got, want)
 		}
 	}
 }

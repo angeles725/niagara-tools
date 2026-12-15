@@ -1,6 +1,10 @@
 package prepush
 
-import "regexp"
+import (
+	"regexp"
+
+	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
+)
 
 // Data only: every path class, trailer and tool location the gates read. All patterns are matched
 // against one line (a repository-relative path, a log line, a resolver row), never a whole output.
@@ -55,11 +59,9 @@ const (
 	foldedAdded     = "+<!-- review-status: folded"
 )
 
-// The live doctrine set: the cards whose every evidence pointer must resolve under `kit-cite-resolve
-// --strict`, and the resolver itself (a change to it re-checks the set). These two patterns are the
-// only definition (doctrine_test.go pins which paths they take); no shell copy exists.
+// The live doctrine set is internal/livedoctrine's. Here is the resolver itself (a change to it re-checks the set):
+// its pattern is the only definition (doctrine_test.go pins which paths it takes); no shell copy exists.
 var (
-	liveDoctrine = regexp.MustCompile(`^(build-n4-module-kit/(types/[^/]+|METHODOLOGY|BUILD-LOOP|ORCHESTRATION|SOURCES|build-verify|corpus-index|README|skill/SKILL|toolbelt/INDEX)\.md|go/README\.md|CONTRIBUTING\.md|README\.md)$`)
 	liveCiteTool = regexp.MustCompile(`^(go/internal/(citeparse|citeresolve)/|go/cmd/kit-cite-resolve/|build-n4-module-kit/toolbelt/kit-cite-resolve\.sh$)`)
 )
 
@@ -94,6 +96,5 @@ const (
 	denylistUnderHome = "/.config/niagara-private/client-denylist.txt"
 )
 
-// IsLiveDoctrine reports whether the repository-relative path is a live doctrine card (the one definition
-// of the set, for the tools that must agree with the citation gate on which cards are live).
-func IsLiveDoctrine(path string) bool { return liveDoctrine.MatchString(path) }
+// IsLiveDoctrine is livedoctrine.Is, kept for internal/cardwidth, which has not moved to the leaf package yet.
+func IsLiveDoctrine(path string) bool { return livedoctrine.Is(path) }
