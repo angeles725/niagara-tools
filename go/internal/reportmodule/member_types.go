@@ -34,6 +34,9 @@ type member struct {
 	// with a FAIL row is relayed as FAIL; any other advisory member's exit 1 is an env fault.
 	modeAware bool
 	noSource  string
+	// unreadable: an exit 3 whose output holds this text is a SKIP row carrying the member's own line, not an env
+	// fault: the input is content the member cannot judge (a built jar that is not a zip), not a fault of the run.
+	unreadable string
 	// floor: a floor check (BUILD-LOOP §5): its FAIL rows can never be baselined (baseline.go).
 	floor bool
 	// home: the member takes the installation, `--niagara-home <dir>` before its input when report-module

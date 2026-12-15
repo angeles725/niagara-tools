@@ -51,9 +51,22 @@ func (r *report) step(a artifact, m member) {
 		r.advisoryMember(a.name, m.script, code, out, m.modeAware)
 	case m.noSource != "" && code == 3 && strings.Contains(out, m.noSource):
 		r.emit(a.name, skip, m.script, m.noSource)
+	case m.unreadable != "" && code == 3 && strings.Contains(out, m.unreadable):
+		r.emit(a.name, skip, m.script, unreadableNote(m.script, out))
 	default:
 		r.lintRows(a.name, m.script, code, out, m.f, m.v)
 	}
+}
+
+// unreadableNote is the member's own "cannot scan <path>: <reason>" line, without its "<script>: " prefix, and
+// says the input was not judged.
+func unreadableNote(script, out string) string {
+	for _, ln := range strings.Split(out, "\n") {
+		if ln = strings.TrimPrefix(strings.TrimSpace(ln), script+": "); ln != "" {
+			return ln + " (not judged)"
+		}
+	}
+	return "unreadable input (not judged)"
 }
 
 // lintRows is the common lint shape: exit 3 is an ERROR env row; any other exit relays the selected rows and
