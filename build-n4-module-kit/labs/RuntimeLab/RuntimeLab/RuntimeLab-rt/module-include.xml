@@ -1,0 +1,7 @@
+<types>
+  <!--com.angeles.RuntimeLab-->
+  <type class="com.angeles.RuntimeLab.BLabThreadProbe" name="LabThreadProbe"/>
+  <type class="com.angeles.RuntimeLab.BLabSlowChanged" name="LabSlowChanged"/>
+  <type class="com.angeles.RuntimeLab.BLabCoalesce" name="LabCoalesce"/>
+  <type class="com.angeles.RuntimeLab.BLabMonitorHold" name="LabMonitorHold"/>
+</types>
