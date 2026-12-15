@@ -91,6 +91,8 @@ func TestRows(t *testing.T) {
 				"(types/third-party-libraries.md § Java 8 bytecode)\n"},
 		{"multi-release classes are not read", with(map[string][]byte{"org/example/lib/X.class": class(52),
 			"META-INF/versions/11/org/example/lib/X.class": class(55), "META-INF/LICENSE": []byte("x")}), nil, 0, ""},
+		{"a Java 9 module descriptor is not a loadable class", with(map[string][]byte{"module-info.class": class(53),
+			"META-INF/LICENSE": []byte("x")}), nil, 0, ""},
 		{"a root with no licence is a WARN", with(map[string][]byte{"org/example/lib/X.class": class(52)}), nil, 0,
 			"WARN  lint-third-party-jar  JAR: licence: third-party package root org/example/lib (1 class) has no licence: " +
 				"ship META-INF/LICENSE and META-INF/NOTICE, or keep META-INF/maven/<group>/<artifact>/pom.xml with a " +
