@@ -93,6 +93,7 @@ _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$s
   T="$KIT/templates/background-worker/ModuleA-rt"
   # --release 8 (JDK 9+) also refuses newer JDK APIs; a JDK 8 javac (CI) lacks the flag and is Java 8 already.
   rel=(--release 8); javac --release 8 -version >/dev/null 2>&1 || rel=(-source 8 -target 8)
+  mkdir -p "$BATS_TEST_TMPDIR/cls"   # a JDK 8 javac does not create the -d directory (JDK 9+ does)
   run javac "${rel[@]}" -proc:none -Xlint:all,-options -cp "$junit" -d "$BATS_TEST_TMPDIR/cls" \
     "$T/src/com/example/ModuleA/model/BoundedWorkQueue.java" "$T/srcTest/test/com/example/ModuleA/model/BoundedWorkQueueTest.java"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
