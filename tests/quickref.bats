@@ -17,8 +17,16 @@ fake_kit() {
   cp -R "$REPO/build-n4-module-kit/quickref" "$kit/quickref"
 }
 
-@test "QR1: with no argument the launcher checks its own kit: the 6 cards are current, exit 0" {
+@test "QR1: the launcher checks its own kit without failing on drift; a regenerated kit is current" {
+  # The drift is advisory (header): a guide change that leaves a card stale must not fail this suite, so the
+  # real kit may answer 0 (current) or 1 (stale, naming the fix); anything else is a launcher fault.
   run "$GEN" --check
+  [ "$status" -eq 0 ] || [ "$status" -eq 1 ]
+  [[ "$output" == *"are current"* || "$output" == *"is stale"* ]]
+  fake_kit
+  run "$GEN" "$kit"
+  [ "$status" -eq 0 ]
+  run "$GEN" --check "$kit"
   [ "$status" -eq 0 ]
   [[ "$output" == *"the 6 cards under"*"are current"* ]]
 }
