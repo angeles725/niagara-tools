@@ -3,8 +3,9 @@
 #
 # BComponent.post(action, arg, cx) queues the action; the queued invocation runs with a null Context, so the caller's
 # permission is never checked and the action runs system-privileged. The caller's OPERATOR or ADMIN permission must be
-# checked BEFORE post() (types/security.md § 2.4). Evidence in the extracted baja API (vineflower baja 4.14.0.162):
-#   javax/baja/sys/BComponent.java:590-593      post(action, arg, cx) is `enqueueAction(this, action, argument)`: cx is dropped
+# checked BEFORE post() (types/security.md § 2.4). Evidence in the extracted baja API (vineflower baja; the post( lines moved
+# between releases, 4.14.0.162 has them at :590-593):
+#   javax/baja/sys/BComponent.java:1259-1262    (4.15.6.20) post(action, arg, cx) is `enqueueAction(this, action, argument)`: cx is dropped
 #   com/tridium/sys/engine/EngineManager.java:293-299, :310   the queue runs `EngineUtil.doInvoke(comp, action, arg, null)`: a null Context
 #   javax/baja/sys/BComponent.java:582, :595    invoke(action, arg, cx) and doInvoke(action, arg, cx) are where a real Context is checked
 # [ev: retro module-hardening-failure-modes-deltas Δ4]

@@ -24,6 +24,21 @@ public class ModuleAExportTest
   }
 
   @Test
+  public void lineNeutralisesFormulaCells()
+  {
+    for (String lead : new String[] { "=", "+", "-", "@", "\t", "\r" })
+      assertEquals("\"'" + lead + "x\"", ModuleAExport.line(lead + "x"));
+    assertEquals("\"'=HYPERLINK(\"\"http://h\"\")\"", ModuleAExport.line("=HYPERLINK(\"http://h\")"));
+  }
+
+  @Test
+  public void linePlainTextAndNumbersAreUnchanged()
+  {
+    for (String plain : new String[] { "Zone 1", "a=b", "x-y", "-5", "+3.5", "-0.25", "1e-3", "7", "" })
+      assertEquals("\"" + plain + "\"", ModuleAExport.line(plain));
+  }
+
+  @Test
   public void plainFileNamesPassAndPathsAreRefused()
   {
     assertTrue(ModuleAExport.isPlainFileName("export-1.csv"));

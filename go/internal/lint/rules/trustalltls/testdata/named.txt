@@ -1,0 +1,45 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:10  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:13  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:15  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:16  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:17  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:23  setDefaultHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:25  Accept implements HostnameVerifier and its verify() always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+FAIL  lint-trust-all-tls  @DIR@/src/Named.java:29  setHostnameVerifier() with a verifier that always returns true: every host name is accepted; a module takes TLS from the platform (CertManagerFactory.getInstance().getClientSocketFactory(...)) and carries no trust or key store of its own: remove it, or put "// lint-ok: <reason>" on the line above (types/security.md § 10.1)
+-- stderr --
+-- src/Named.java --
+package com.x;
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+class Named {
+  static final HostnameVerifier ALL_HOSTS = (h, s) -> true;
+  static final HostnameVerifier TRUSTING = new HostnameVerifier() {
+    public boolean verify(String h, javax.net.ssl.SSLSession s) { return true; }
+  };
+  static HostnameVerifier yes() { return (h, s) -> { return true; }; }
+  void a(HttpsURLConnection c) { c.setHostnameVerifier(ALL_HOSTS); }
+  void b(HttpsURLConnection c) {
+    HostnameVerifier v = (h, s) -> true;
+    c.setHostnameVerifier(v);
+  }
+  void c(HttpsURLConnection c) { c.setHostnameVerifier(Named.TRUSTING); }
+  void d(HttpsURLConnection c) { c.setHostnameVerifier(this.TRUSTING); }
+  void e(HttpsURLConnection c) { c.setHostnameVerifier(yes()); }
+  void f(HttpsURLConnection c, String want) {
+    HostnameVerifier ok = (h, s) -> h.equals(want);
+    c.setHostnameVerifier(ok);
+  }
+  void g(HttpsURLConnection c) { c.setHostnameVerifier(Other.CHECKED); }
+  void h(HttpsURLConnection c) { HttpsURLConnection.setDefaultHostnameVerifier(ALL_HOSTS); }
+}
+class Accept implements HostnameVerifier {
+  public boolean verify(String host, javax.net.ssl.SSLSession session) { return true; }
+}
+class Use {
+  void a(HttpsURLConnection c) { c.setHostnameVerifier(new Accept()); }
+  void b(HttpsURLConnection c) { c.setHostnameVerifier(new Strict()); }
+}

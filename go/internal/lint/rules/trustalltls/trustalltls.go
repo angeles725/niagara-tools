@@ -11,8 +11,8 @@
 // javasrc tokens (comments blanked, a literal one token). FAIL rows:
 //   - a class that implements X509TrustManager or extends X509ExtendedTrustManager, and `new` of either with a body;
 //   - setDefaultHostnameVerifier( or setHostnameVerifier( whose argument is a lambda returning true, an anonymous
-//     HostnameVerifier that only returns true or an ALLOW_ALL constant, and a class implementing HostnameVerifier
-//     whose verify() only returns true;
+//     HostnameVerifier that only returns true, an ALLOW_ALL constant or the name of an always-true verifier the file
+//     declares (named.go), and a class implementing HostnameVerifier whose verify() only returns true;
 //   - a class that implements ExemptionApprover (or `new` of it with a body), and any setExemptionApprover( call;
 //   - KeyStore.getInstance( in a file that also calls .load( with a first argument other than null.
 //
@@ -70,7 +70,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var rows []row
 	rows = append(rows, classRows(toks)...)
 	rows = append(rows, anonymousRows(toks)...)
-	rows = append(rows, callRows(toks)...)
+	rows = append(rows, callRows(toks, namedVerifiers(toks, javasrc.Decls(toks)))...)
 	rows = append(rows, keyStoreRows(toks)...)
 	sortRows(rows)
 	out := make([]lint.Finding, 0, len(rows))

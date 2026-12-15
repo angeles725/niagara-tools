@@ -90,7 +90,7 @@ func anonymousRows(toks []javasrc.Token) []row {
 
 // callRows: setDefaultHostnameVerifier( and setHostnameVerifier( with an always-true verifier, and every
 // setExemptionApprover( call (a declaration of a method of that name is not a call).
-func callRows(toks []javasrc.Token) []row {
+func callRows(toks []javasrc.Token, n named) []row {
 	var out []row
 	for k, t := range toks {
 		if t.Kind != javasrc.TokIdent || k+1 >= len(toks) || toks[k+1].Text != "(" {
@@ -98,16 +98,25 @@ func callRows(toks []javasrc.Token) []row {
 		}
 		switch t.Text {
 		case "setDefaultHostnameVerifier", "setHostnameVerifier":
-			if alwaysTrue(toks[k+2 : closeParen(toks, k+1)]) {
+			if alwaysTrue(toks[k+2:closeParen(toks, k+1)], n) {
 				out = append(out, row{t.Line + 1, t.Text + "() with a verifier that always returns true: " + whyHV})
 			}
 		case "setExemptionApprover":
-			if k > 0 && (toks[k-1].Text == "." || strings.Contains(";{})", toks[k-1].Text)) {
+			if k > 0 && (toks[k-1].Text == "." || boundary(toks[k-1].Text)) {
 				out = append(out, row{t.Line + 1, "setExemptionApprover() replaces the station's allowed-hosts decision"})
 			}
 		}
 	}
 	return out
+}
+
+// boundary: the token ends a statement or a block, so a name after it starts a bare call.
+func boundary(tok string) bool {
+	switch tok {
+	case ";", "{", "}", ")":
+		return true
+	}
+	return false
 }
 
 // closeParen is the index of the ) that closes the ( at open, or len(toks) when it never closes.
@@ -126,9 +135,12 @@ func closeParen(toks []javasrc.Token, open int) int {
 	return len(toks)
 }
 
-// alwaysTrue: the argument tokens are a lambda whose body is `true` or `{ return true; }`, an anonymous class whose
+// alwaysTrue: the argument tokens are a name of an always-true verifier declared in the file (n), a lambda whose body is `true` or `{ return true; }`, an anonymous class whose
 // only returns are `return true;`, or an ALLOW_ALL-style constant.
-func alwaysTrue(args []javasrc.Token) bool {
+func alwaysTrue(args []javasrc.Token, n named) bool {
+	if n.reference(args) {
+		return true
+	}
 	for k, t := range args {
 		switch {
 		case t.Text == "-" && k+1 < len(args) && args[k+1].Text == ">":

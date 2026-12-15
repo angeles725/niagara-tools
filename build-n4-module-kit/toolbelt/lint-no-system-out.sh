@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lint-no-system-out.sh — flags System.out / System.err print calls in module Java.
+# lint-no-system-out.sh — flags System.out / System.err print, format, write and append calls in module Java.
 #
 # System.out is captured by StdoutManager -> stdout.txt / spy:/stdout; it bypasses
 # java.util.logging entirely: no logger name, no severity classification, and no entry
@@ -14,8 +14,10 @@
 # Usage:  lint-no-system-out.sh <src-root>
 #   Scans *.java under <src-root>, dot-dirs pruned (D9b). Matches the code only: // and /* */
 #   comments, Javadoc and the text of string/char/text-block literals never trigger, and a `//`
-#   inside a string never hides the rest of its line. A call split across lines
-#   (`System\n  .out.println(x)`) is one statement, reported at its `System` line.
+#   inside a string never hides the rest of its line. The calls are print / println / printf, format, write and
+#   append on System.out or System.err; a PrintStream variable assigned System.out or System.err and a PrintStream or
+#   PrintWriter built on them are reported at that line (the calls made through the variable are not). A call
+#   split across lines (`System\n  .out.println(x)`) is one statement, reported at its `System` line.
 #   Row:   FAIL  lint-no-system-out  <file>:<line>  <trimmed source>
 #   Exit:  0  no FAIL (clean) · 1  any FAIL · 3  usage/env or a sub-directory find cannot enter
 #
