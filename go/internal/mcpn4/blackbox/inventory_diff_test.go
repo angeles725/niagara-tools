@@ -8,8 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest/boxstation"
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // inventoryRig is a connected rig whose server keeps its exports under the rig's state dir.
@@ -28,6 +30,12 @@ func (r *Rig) addProp(h, name, typ, value, flags string) {
 }
 
 // snapshotName takes an inventory snapshot of the Folder and returns its name.
+//
+// A name is inventory-<station>-<UTC time to the millisecond>.json and the file is made exclusively, so a second
+// snapshot in the same millisecond is refused as "file exists". The tests take their two snapshots a few
+// milliseconds apart on a laptop, which a fast runner can shrink to nothing (the CI flake of
+// TestInventorySnapshotsOfAnUnchangedStationDiffToEmpty, #1550): the helper returns only once the clock has left
+// the millisecond of the name it made, so the next snapshot gets another one. The assertions stay as they were.
 func (r *Rig) snapshotName() string {
 	r.T.Helper()
 	out := r.Srv.OK("n4_inventory_snapshot", Args{"base": Folder})
@@ -35,6 +43,14 @@ func (r *Rig) snapshotName() string {
 	if !strings.HasPrefix(name, "inventory-FakeStation-") || out["truncated"] != false {
 		r.T.Fatalf("snapshot = %v", out)
 	}
+	stamp := strings.TrimSuffix(strings.TrimPrefix(name, "inventory-FakeStation-"), ".json")
+	at, err := time.Parse("20060102T150405.000Z", stamp)
+	if err != nil {
+		r.T.Fatalf("snapshot name %q holds no millisecond stamp: %v", name, err)
+	}
+	next := at.Add(time.Millisecond)
+	testutil.Eventually(r.T, 5*time.Second, "the clock to leave the millisecond of "+name,
+		func() bool { return !time.Now().Before(next) })
 	return name
 }
 
