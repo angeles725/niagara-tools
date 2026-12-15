@@ -17,10 +17,10 @@ login_scaffold() {
   login_scaffold dashboard
   for f in login/BColdBoxLoginTemplate.java login/LoginActivator.java login/LoginRequest.java BColdBoxService.java \
            login/model/LoginActivation.java login/model/LoginAssets.java login/model/LoginPage.java \
-           login/model/LoginRedirect.java login/model/LoginView.java login/model/Html.java; do
+           login/model/LoginRedirect.java login/model/LoginView.java login/model/Html.java login/model/SchemeChoice.java; do
     [ -f "$P/$f" ] || { echo "missing src/$f"; false; }
   done
-  for f in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest TypeInitOrderTest; do
+  for f in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest SchemeChoiceTest TypeInitOrderTest; do
     [ -f "$RT/srcTest/test/com/acme/ColdBox/login/model/$f.java" ] || { echo "missing $f"; false; }
   done
   [ -f "$RT/src/rc/coldbox-login/login.css" ]
@@ -52,7 +52,7 @@ login_scaffold() {
   grep -q 'extends BLoginTemplate' "$T"
   grep -q 'public BOrd resourceToOrd(String path)' "$T"
   grep -q 'LoginAssets.ord(path)' "$T"
-  grep -q 'LoginRequest.pointAtDashboard(req)' "$T"
+  grep -q 'LoginRequest.pointAtDashboard(req, resp)' "$T"
   grep -q 'BDefaultLoginTemplate.INSTANCE.write(req, resp)' "$T"
   O="$RT/srcTest/test/com/acme/ColdBox/login/model/TypeInitOrderTest.java"
   grep -q 'INSTANCE' "$O"
@@ -119,7 +119,7 @@ login_scaffold() {
   login_scaffold dashboard
   command -v javac >/dev/null 2>&1 || skip "no javac on PATH"
   [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || skip "junit-4.13.2.jar not in ~/.gradle"
-  for c in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest TypeInitOrderTest; do
+  for c in HtmlTest LoginActivationTest LoginAssetsTest LoginPageTest LoginRedirectTest LoginViewTest SchemeChoiceTest TypeInitOrderTest; do
     run "$KIT/toolbelt/run-pure-test.sh" "$RT" "com.acme.ColdBox.login.model.$c"
     [ "$status" -eq 0 ] || { echo "$c: $output"; false; }
     [[ "$output" == *"OK ("* ]]

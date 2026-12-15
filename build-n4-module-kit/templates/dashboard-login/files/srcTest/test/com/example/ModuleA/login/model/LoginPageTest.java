@@ -59,6 +59,17 @@ public class LoginPageTest
   }
 
   @Test
+  public void theHttpsNotice_hasNoPasswordFieldAndNoForm()
+  {
+    String html = page(Screen.NEEDS_HTTPS);
+    has(html, "Changing a password needs a secure connection (https)");
+    has(html, "data-view=\"needs_https\"");
+    assertFalse("no form", html.contains("<form"));
+    assertFalse("no password field", html.contains("type=\"password\"") || html.contains("resetToken"));
+    has(html, "href=\"/login/modulea-login/login.css\"");
+  }
+
+  @Test
   public void expiringStep_offersYesResetAndNoReset()
   {
     String html = LoginPage.render(new LoginPage.Model(Screen.EXPIRING).expires("25 Nov 2026"));

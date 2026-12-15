@@ -33,13 +33,25 @@ pinned by `AutoSetupTest` and `WsGridTest`. `AutoSetupActivator` itself uses Baj
 compiled by the module's build. Rename the two alarm classes (or add more) in `AutoSetup.CLASSES` to the names the
 module's points use. The `-rt` gradle file gains `api(":alarm-rt")`.
 
-## Accepted limitation: a known non-digest user is visible
+## The first screen is the same for every user name
 
-An unknown user name gets the custom password page, so a guess does not show which names exist. A known user on a
-scheme that is not digest (LDAP and similar) gets Niagara's own page (`LoginView.Screen.STOCK`), so an anonymous
-client can tell that such an account exists.
+`SchemeChoice` picks the screen after the user name from the station's configured authentication schemes, not from a
+lookup of the requested user, so an unknown name and a known one see the same page:
 
-It is not fixed on purpose. The custom page runs SCRAM (`login.js`, `wireLogin`) and then goes to
-`/j_security_check/` without posting the password, which only a digest scheme answers; shown to an LDAP user it
-would make their sign-in fail. The server's scheme has to stay the one that authenticates. If the exposure matters
-on a station, set `applyLogin` false and clear `Services/WebService.loginTemplate`.
+- every configured scheme is digest: the custom password page, for every name;
+- any other scheme is configured (LDAP, single sign-on, two-factor) or the list cannot be read: Niagara's own page
+  (`LoginView.Screen.STOCK`), for every name. Two-factor accounts use the stock login.
+
+The custom page runs SCRAM (`login.js`, `wireLogin`) and then goes to `/j_security_check/` without posting the
+password, which only a digest scheme answers; shown to an LDAP user it would make their sign-in fail. The server's
+scheme has to stay the one that authenticates. To get the custom page on a station that has another scheme, keep
+every account on digest and remove the other schemes; or set `applyLogin` false and clear
+`Services/WebService.loginTemplate`.
+
+## Other behaviour
+
+- Asset paths with `..`, a backslash, `%` or a leading `//` are normalised away before lookup (`LoginAssets`).
+- A page hit with no web session creates none: the dashboard target goes in the `niagara_origin_uri` cookie.
+- A forced password change over plain http shows a notice, not the form, and `login.js` refuses to submit it unless
+  the page was loaded over `https:`.
+- Pure tests: `run-pure-test.sh --all <rt dir>`; `SchemeChoiceTest` pins the scheme rule.

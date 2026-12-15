@@ -1,7 +1,7 @@
 /* ModuleA login page script (no inline handlers). Mirrors Niagara's digestLoginN4.js and resetN4.js:
    the password never posts in clear: SCRAM runs through /login/core/auth.min.js (ScramShaClient), then the
    browser goes to /j_security_check/ whatever the outcome (the server decides and redirects); a forced change
-   sends only the base64 of the new password as resetToken. */
+   sends only the base64 of the new password as resetToken, and only on a page loaded over https. */
 (function (win, doc) {
   'use strict';
 
@@ -46,6 +46,15 @@
     var form = doc.getElementById('reset-form');
     if (!form) return;
     var rules = {};
+    // the new password is sent as base64, so the form is dead on a page that did not come over https
+    var secure = win.location.protocol === 'https:';
+    if (!secure) {
+      var note = doc.createElement('div');
+      note.className = 'alert';
+      note.setAttribute('role', 'alert');
+      note.textContent = 'Changing a password needs a secure connection (https).';
+      form.parentNode.insertBefore(note, form);
+    }
     try { rules = JSON.parse(form.getAttribute('data-rules') || '{}'); } catch (ignore) { rules = {}; }
     var pw = doc.getElementById('new-password'), confirm = doc.getElementById('confirm-password');
     var list = doc.getElementById('rules'), submit = doc.getElementById('login-submit');
@@ -58,14 +67,14 @@
         li.textContent = r.text + (r.met ? ' (done)' : '');
         list.appendChild(li);
       });
-      submit.disabled = !state.every(function (r) { return r.met; });
+      submit.disabled = !secure || !state.every(function (r) { return r.met; });
     };
     pw.addEventListener('input', paint);
     confirm.addEventListener('input', paint);
     paint();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (submit.disabled) return;
+      if (!secure || submit.disabled) return;
       var token = win.sjcl.codec.base64.fromBits(win.sjcl.codec.utf8String.toBits(pw.value));
       pw.value = '';
       confirm.value = '';

@@ -13,7 +13,7 @@ import org.junit.Test;
 /** Which screen the page draws and which it leaves to Niagara's own template (STOCK). */
 public class LoginViewTest
 {
-  private static Inputs user() { return new Inputs().username("operator").digest(true); }
+  private static Inputs user() { return new Inputs().username("operator").digest(true).secure(true); }
 
   @Test
   public void noUsername_isTheUsernameScreen()
@@ -41,6 +41,22 @@ public class LoginViewTest
     assertEquals(Screen.STOCK, LoginView.screen(new Inputs().username("operator")));          // not digest
     assertEquals(Screen.STOCK, LoginView.screen(user().twoFactor(true)));
     assertEquals(Screen.STOCK, LoginView.screen(user().passwordExpires(1L).networkUser(true)));
+  }
+
+  @Test
+  public void aForcedChangeOverPlainHttp_showsTheHttpsNoticeInsteadOfTheForm()
+  {
+    assertEquals(Screen.NEEDS_HTTPS, LoginView.screen(user().secure(false).forceReset(true)));
+    assertEquals(Screen.RESET, LoginView.screen(user().forceReset(true)));
+  }
+
+  @Test
+  public void otherScreensDoNotDependOnTheConnection()
+  {
+    assertEquals(Screen.PASSWORD, LoginView.screen(user().secure(false)));
+    assertEquals(Screen.EXPIRING, LoginView.screen(user().secure(false).passwordExpires(1L)));
+    assertEquals(Screen.USERNAME, LoginView.screen(new Inputs().secure(false)));
+    assertEquals(Screen.STOCK, LoginView.screen(user().secure(false).twoFactor(true).forceReset(true)));
   }
 
   @Test

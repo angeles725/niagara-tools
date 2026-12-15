@@ -5,12 +5,17 @@ package com.example.ModuleA.login;
 
 import com.example.ModuleA.login.model.LoginRedirect;
 import com.example.ModuleA.login.model.LoginView;
+import com.example.ModuleA.login.model.SchemeChoice;
+import com.tridium.authn.BAuthenticationService;
 import com.tridium.authn.BDigestAuthenticationScheme;
+import com.tridium.web.CookieUtil;
 import com.tridium.web.servlets.LoginSupport;
 import com.tridium.web.session.NiagaraWebSession;
 import com.tridium.web.session.WebSessionUtil;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import javax.baja.authn.BAuthenticationScheme;
 import javax.baja.authn.BPasswordAuthenticationScheme;
@@ -24,33 +29,47 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * LoginRequest — reads what Niagara's login servlets left in the request, its cookies and the web session
  * (the same sources web-rt BDefaultLoginTemplate reads) into {@link LoginView.Inputs}, and points the
- * session's {@code originURI} at the dashboard ({@link LoginRedirect}), which NiagaraAuthenticator redirects
+ * session's {@code originURI} (or the origin cookie) at the dashboard ({@link LoginRedirect}), which NiagaraAuthenticator redirects
  * to after the login. One-shot values (the failure-cause cookie, the session's resetError) are consumed here.
  */
 final class LoginRequest
 {
   static final String FAILURE_COOKIE = "niagara_failure_cause";
+  static final String ORIGIN_COOKIE = "niagara_origin_uri";
 
   private LoginRequest() {}
 
-  /** Every login lands on the dashboard (a page of the dashboard itself is kept). */
-  static void pointAtDashboard(HttpServletRequest req)
+  /**
+   * Every login lands on the dashboard (a page of the dashboard itself is kept). An anonymous hit creates no web
+   * session: with none, the target goes in the {@code niagara_origin_uri} cookie that Niagara's own redirect reads
+   * ({@code LoginSupport.getOriginUri}) when the session has no {@code originURI}.
+   */
+  static void pointAtDashboard(HttpServletRequest req, HttpServletResponse resp)
   {
-    NiagaraWebSession session = WebSessionUtil.getSession(req, true);
-    if (session != null) session.setAttribute("originURI", LoginRedirect.target(LoginSupport.getOriginUri(req)));
+    String target = LoginRedirect.target(LoginSupport.getOriginUri(req));
+    NiagaraWebSession session = WebSessionUtil.getSession(req, false);
+    if (LoginRedirect.store(session != null) == LoginRedirect.Store.SESSION)
+    {
+      session.setAttribute("originURI", target);
+      return;
+    }
+    Cookie cookie = CookieUtil.createCookie(ORIGIN_COOKIE, target, -1, true);
+    cookie.setSecure(req.isSecure());
+    resp.addCookie(cookie);
   }
 
   /** The inputs of {@link LoginView} for this request; consumes the failure-cause cookie. */
-  static LoginView.Inputs inputs(HttpServletRequest req, HttpServletResponse resp, BAuthenticationScheme scheme)
+  static LoginView.Inputs inputs(HttpServletRequest req, HttpServletResponse resp)
   {
     NiagaraWebSession session = WebSessionUtil.getSession(req, false);
     String query = req.getQueryString();
     Object expires = attr(session, "passwordExpires");
-    return new LoginView.Inputs()
+    // the password screen is chosen from the station's schemes, not from the requested user, so an unknown name
+    // and a known one get the same screen (SchemeChoice)
+    String digest = BDigestAuthenticationScheme.TYPE.getTypeSpec().toString();
+    return SchemeChoice.apply(new LoginView.Inputs(), stationSchemeTypes(), digest)
         .username(LoginSupport.getRequestedUsername(req))
-        // an unknown scheme (no such user, or a failed lookup) renders the password page like a real user's,
-        // so the response never tells an anonymous client which usernames exist; SCRAM then fails as stock does
-        .digest(scheme == null || scheme.getType().equals(BDigestAuthenticationScheme.TYPE))
+        .secure(req.isSecure())
         .forceReset(Boolean.TRUE.equals(attr(session, "forceReset")))
         .passwordExpires(expires instanceof Long ? (Long) expires : null)
         .networkUser(Boolean.TRUE.equals(attr(session, "networkUser")))
@@ -58,7 +77,23 @@ final class LoginRequest
         .failureCause(takeFailureCause(req, resp));
   }
 
-  /** The user's authentication scheme, or null when unknown (no username or no such user). */
+  /** The {@code module:Type} of every scheme the station supports, or null when they cannot be read. */
+  static List<String> stationSchemeTypes()
+  {
+    try
+    {
+      List<String> types = new ArrayList<String>();
+      for (BAuthenticationScheme s : BAuthenticationService.getService().getSupportedSchemes())
+        types.add(s.getType().getTypeSpec().toString());
+      return types;
+    }
+    catch (Exception e)
+    {
+      return null;
+    }
+  }
+
+  /** The user's authentication scheme, or null when unknown. Only the forced-change screen reads it (after sign-in). */
   static BAuthenticationScheme schemeOf(String username)
   {
     if (username == null) return null;

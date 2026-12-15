@@ -22,6 +22,13 @@ public class LoginRedirectTest
   }
 
   @Test
+  public void withoutASession_theTargetIsKeptInTheCookieAndNoSessionIsCreated()
+  {
+    assertEquals(LoginRedirect.Store.COOKIE, LoginRedirect.store(false));
+    assertEquals(LoginRedirect.Store.SESSION, LoginRedirect.store(true));
+  }
+
+  @Test
   public void aDashboardPage_isKept()
   {
     assertEquals("/modulea/index.html", LoginRedirect.target("/modulea/index.html"));
