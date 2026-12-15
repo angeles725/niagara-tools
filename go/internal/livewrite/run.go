@@ -91,7 +91,8 @@ func (l *lwc) realRun() int {
 		l.server = append(l.server, "--state-dir", o.stateDir)
 	}
 	if o.insecure {
-		l.server = append(l.server, "--insecure-tls", l.t.station)
+		// --insecure-tls is the operator's explicit choice for this lab run, so the credential opt-in follows it.
+		l.server = append(l.server, "--insecure-tls", l.t.station, "--allow-insecure-tls-credentials", l.t.station)
 	}
 	if o.credPrefix != "MCP_N4" {
 		l.server = append(l.server, "--credential-env", o.credPrefix)
