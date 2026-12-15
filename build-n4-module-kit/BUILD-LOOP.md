@@ -193,7 +193,7 @@ non-skippable check floor (§5) applies to every tier.
 - For a dashboard: the facade slots (display link-in + writable config), the servlet routes, the JSON `{v,st}` contract,
   the HMI resolution.
 - **New module skeleton:** run
-  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart] [--with-doc] [--with-offload]`
+  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party] [--with-doc] [--with-offload]`
   to emit a pre-slotomatic tree from `fixtures/MinimalPan` (logic, the default), `fixtures/MinimalDash`,
   `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
   `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6; `--type history-chart` also starts
@@ -225,10 +225,10 @@ non-skippable check floor (§5) applies to every tier.
   or a login in a `-ux`/`-wb` part); a servlet on Niagara's stock login is not flagged. `[ev: issue #1120]`
 - **A module that bundles a third-party Java library:** read `types/third-party-libraries.md` first (embed with
   `uberjar` or a shared library module consumed with `api()`; relocation, signing, licence, Java 8 bytecode, offline
-  builds). Check the built jar with `toolbelt/lint-third-party-jar.sh` (`report-module` runs it) and, before adding a
-  second module that carries the same library, list the packages already shared on the target install with
-  `toolbelt/module-package-overlap.sh --counts <niagara_home>/modules`: the module class loader never loads a later
-  copy of a class name. `[ev: issue #1581]` `[ev: corpus B1125 §1]`
+  builds; scaffold it with `--type third-party`). Check the built jar with `toolbelt/lint-third-party-jar.sh`
+  (`report-module` runs it) and, before adding a second module that carries the same library, list the packages
+  already shared on the target install with `toolbelt/module-package-overlap.sh --counts <niagara_home>/modules`: the
+  module class loader never loads a later copy of a class name. `[ev: issue #1581]` `[ev: corpus B1125 §1]`
 - **Porting from a sibling module (before copying any file):** a copy carries the sibling's old defects and its
   retired designs into a build that passes `verify-module`.
   1. Run the lints (`lint-structure.sh`, `lint-instance-type-order.sh`, `lint-private-api-import.sh`) on the source

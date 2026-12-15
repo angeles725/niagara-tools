@@ -3,7 +3,7 @@
 # Fixture-driven (D1): copies the bundled fixtures/<Type> tree and substitutes
 # the fixture type name → <ModuleName> in paths and content (B790/B793 proven tree).
 #
-# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart>] [--with-doc] [--with-offload]
+# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>] [--with-doc] [--with-offload]
 #   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ModuleA)
 #   out-dir          parent directory; emitted root is <out-dir>/<ModuleName>
 #   --vendor <v>     REQUIRED: the vendor (copyright, vendor) and, lowercased, the Java package segment; no default,
@@ -24,7 +24,7 @@
 #                    comments and rows ending ` <!-- offload:line -->`; a malformed block is exit 3. The scaffold never
 #                    emits a marker. Internal, not for modules: `scaffold-module.sh --strip-offload-markers <dir>` removes
 #                    the markers in place (CI and tests/scaffold-module.bats compare a --with-offload run to a stripped copy)
-#   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart>  scaffold type (default: logic)
+#   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>  scaffold type (default: logic)
 #                    logic     — single-profile -rt skeleton (MinimalPan fixture) + station-test overlay
 #                    dashboard — two-profile -rt facade + -ux servlet skeleton (MinimalDash fixture) + station-test overlay
 #                                + the module's own login in -rt (templates/dashboard-login; types/dashboard.md § The module
@@ -60,6 +60,11 @@
 #                                header (MinimalLibrary fixture; types/utility-lib.md § 1 and § 6) [ev: retro doc-coverage-audit Δ10]
 #   --type history-chart  a history chart: -rt reader + pure range/rollup/point-budget classes, -ux servlet + JS client
 #                                (the library fixture's root with templates/history-chart laid over it; types/queries.md § 10)
+#                    third-party — a library module that wraps one third-party library plus a consumer module: the library
+#                                fixture's root with templates/library-module laid over it (a wrapper -rt part with an
+#                                `uberjar(...)` line, its licence files under third-party/ copied into META-INF, a relocation
+#                                note, and a consumer -rt part that declares api(project(":<Module>-rt"))); `type: library`
+#                                in its MODULE-MAP.md; --with-doc is exit 2 (types/third-party-libraries.md) [ev: issue #1581]
 #
 # Every type also carries a .gitignore at the gradle root (.gradle/, build/, .build/, _backups/, .last-deploy-sha;
 # from the fixture) [ev: retro build-kit-bench-session Δ8], and the client version ledger

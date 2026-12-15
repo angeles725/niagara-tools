@@ -2,10 +2,11 @@ package scaffoldmodule
 
 import "strings"
 
-// typeOverlay lays templates/<overlay> over the fixture copy of a type that has one (the service, the worker): the
+// typeOverlay lays templates/<overlay> over the fixture copy of a type that has one (the service, the worker,
+// the third-party library): the
 // template's files sit below <Module>/<Module> (the module directory, the one MODULE-MAP.md is in), carry the
 // template tokens and replace a fixture file of the same path, so the library fixture's plumbing (its
-// -rt gradle file, module-include.xml, `type: library` map) becomes the service's own.
+// -rt gradle file, module-include.xml, `type: library` map) becomes the type's own.
 func typeOverlay(toolbelt, dest string, n names, typ moduleType) *failure {
 	if typ.overlay == "" {
 		return nil
