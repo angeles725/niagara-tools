@@ -3,7 +3,7 @@
 --bog
 @DIR@/whatever.bog
 -- want --
-exit 3
+exit 2
 -- stderr --
 commissioning-verify: --bog requires --module
 usage: commissioning-verify.sh <module-root> [--bog <config.bog>] [--module <MOD>] [--values-owed <file>] [--wiring-map <file>] [--strict]

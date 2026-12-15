@@ -5,7 +5,7 @@
 # generated from each retro's own header comments (review-status, module, deltas, optional
 # index-comment) and NOT committed (.gitignore), so `--check` validates the headers (fails closed);
 # readers run toolbelt/kit-state.sh retro-index.
-# Exits: 0 written / headers valid · 1 retro-header violation · 3 usage/env.
+# Exits: 0 written / headers valid · 1 retro-header violation · 2 usage · 3 environment.
 # [ev: retro generated-retro-index] [ev: retro ledger-generated-not-committed]
 
 setup() {
@@ -32,11 +32,11 @@ _mkretro() {
 # _rows — the table data rows of the fixture INDEX (every line after the |---| separator).
 _rows() { sed -n '/^|---|/,$p' "$FK/retros/INDEX.md" | sed 1d; }
 
-@test "GRI-usage: an unknown flag or extra args exit 3" {
+@test "GRI-usage: an unknown flag or extra args exit 2" {
   run bash "$GEN" --bogus "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run bash "$GEN" "$FK" "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 @test "GRI-env: a kit root with no retros/ exits 3" {

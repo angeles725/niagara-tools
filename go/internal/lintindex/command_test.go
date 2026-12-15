@@ -57,7 +57,7 @@ func TestMainUsageAndEnv(t *testing.T) {
 	root, _ := kit(t, nil)
 	for _, args := range [][]string{{"--bogus", root}, {root, root}, {"-"}, {root, "-x"}, {"--"}} {
 		code, out, errs := run("", args...)
-		if code != ExitEnv || out != "" || errs != usageLine {
+		if code != ExitUsage || out != "" || errs != usageLine {
 			t.Errorf("GLI-usage %q: got (%d, %q, %q)", args, code, out, errs)
 		}
 	}
@@ -65,7 +65,7 @@ func TestMainUsageAndEnv(t *testing.T) {
 	if code, out, errs := run("", nope); code != ExitEnv || out != "" || errs != "gen-lint-index: no toolbelt/ under "+nope+"\n" {
 		t.Errorf("GLI-env: got (%d, %q, %q)", code, out, errs)
 	}
-	if code, _, errs := run(""); code != ExitEnv || !strings.Contains(errs, DefaultRootEnv) {
+	if code, _, errs := run(""); code != ExitUsage || !strings.Contains(errs, DefaultRootEnv) {
 		t.Errorf("no root and no default: got (%d, %q)", code, errs)
 	}
 }

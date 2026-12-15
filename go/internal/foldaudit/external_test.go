@@ -146,7 +146,7 @@ func TestExternalRootErrors(t *testing.T) {
 	if code != ExitEnv || !strings.HasPrefix(errs, "fold-audit: external root #1 not found") || strings.Contains(errs, "none") {
 		t.Errorf("exit %d, stderr %q (the path must not be printed)", code, errs)
 	}
-	if code, _, errs := runGH(&fakeGH{}, "--external-root"); code != ExitEnv || !strings.Contains(errs, "--external-root needs a directory") {
+	if code, _, errs := runGH(&fakeGH{}, "--external-root"); code != ExitUsage || !strings.Contains(errs, "--external-root needs a directory") {
 		t.Errorf("exit %d, stderr %q", code, errs)
 	}
 }

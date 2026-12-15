@@ -34,8 +34,10 @@ _mklint() {  # dir  script-basename  mutation-id(or "")  defined-test-id(or "")
   return 0
 }
 
-@test "T4-usage: no kit-root argument -> exit 3" {
+@test "T4-usage: no kit-root argument -> exit 2; a root that is not there -> exit 3" {
   run "$GP"
+  [ "$status" -eq 2 ]
+  run "$GP" "$BATS_TEST_TMPDIR/no-such-dir"
   [ "$status" -eq 3 ]
 }
 

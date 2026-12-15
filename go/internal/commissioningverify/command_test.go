@@ -32,18 +32,19 @@ func TestMainEnvErrors(t *testing.T) {
 	d := t.TempDir()
 	for _, c := range []struct {
 		args   []string
+		code   int
 		stderr string
 	}{
-		{nil, usage},
-		{[]string{d + "/nope"}, "commissioning-verify: not a directory: " + d + "/nope\n"},
-		{[]string{d, "--values-owed", d}, "commissioning-verify: values-owed table not found: " + d + "\n"},
-		{[]string{d, "--wiring-map", d + "/w"}, "commissioning-verify: wiring map not found: " + d + "/w\n"},
-		{[]string{d, "--bog", "b"}, "commissioning-verify: --bog requires --module\n" + usage},
-		{[]string{d}, "commissioning-verify: no -rt/src or src/ found under " + d + "\n"},
+		{nil, ExitUsage, usage},
+		{[]string{d + "/nope"}, ExitEnv, "commissioning-verify: not a directory: " + d + "/nope\n"},
+		{[]string{d, "--values-owed", d}, ExitEnv, "commissioning-verify: values-owed table not found: " + d + "\n"},
+		{[]string{d, "--wiring-map", d + "/w"}, ExitEnv, "commissioning-verify: wiring map not found: " + d + "/w\n"},
+		{[]string{d, "--bog", "b"}, ExitUsage, "commissioning-verify: --bog requires --module\n" + usage},
+		{[]string{d}, ExitEnv, "commissioning-verify: no -rt/src or src/ found under " + d + "\n"},
 	} {
 		var o, e bytes.Buffer
-		if code := Main(c.args, cli.Stdio{Out: &o, Err: &e}); code != ExitEnv || o.Len() != 0 || e.String() != c.stderr {
-			t.Errorf("Main(%q) = %d, out %q, err %q; want 3, no rows, err %q", c.args, code, o.String(), e.String(), c.stderr)
+		if code := Main(c.args, cli.Stdio{Out: &o, Err: &e}); code != c.code || o.Len() != 0 || e.String() != c.stderr {
+			t.Errorf("Main(%q) = %d, out %q, err %q; want %d, no rows, err %q", c.args, code, o.String(), e.String(), c.code, c.stderr)
 		}
 	}
 }

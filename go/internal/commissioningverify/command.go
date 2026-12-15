@@ -17,7 +17,8 @@ import (
 const (
 	ExitClean = 0 // no FAIL row
 	ExitFail  = 1 // any FAIL row
-	ExitEnv   = 3 // usage or environment error
+	ExitUsage = 2 // usage: an unknown option, a missing value or root, --bog without --module
+	ExitEnv   = 3 // environment error: a missing or unreadable root, table or source directory
 )
 
 // ToolbeltEnv names the toolbelt directory whose lint wrappers run. toolbelt/commissioning-verify.sh sets it to
@@ -72,7 +73,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	o, ok := parseArgs(args)
 	if !ok || o.root == "" {
 		fmt.Fprint(s.Err, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	if !fsutil.IsDir(o.root) {
 		return fail("not a directory: %s", o.root)
@@ -100,7 +101,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	if o.bog != "" && o.mod == "" {
 		fail("--bog requires --module")
 		fmt.Fprint(s.Err, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	srcs := sourceDirs(o.root)
 	if len(srcs) == 0 {

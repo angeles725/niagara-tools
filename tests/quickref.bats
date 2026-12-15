@@ -50,3 +50,12 @@ fake_kit() {
   run "$GEN" --check "$kit"
   [ "$status" -eq 0 ]
 }
+
+@test "QR4: an unknown option or a second root is usage (exit 2); a kit with no BUILD-LOOP.md is environment (exit 3)" {
+  run "$GEN" --bogus
+  [ "$status" -eq 2 ]
+  run "$GEN" "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 2 ]
+  run "$GEN" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 3 ]
+}

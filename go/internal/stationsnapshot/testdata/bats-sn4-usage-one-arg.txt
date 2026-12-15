@@ -1,7 +1,7 @@
 -- args --
 demo
 -- want --
-exit 3
+exit 2
 -- stderr --
 usage: station-snapshot.sh <station-dir> <out-dir>
 -- @kind --

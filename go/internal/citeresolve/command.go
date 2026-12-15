@@ -16,7 +16,8 @@ import (
 const (
 	ExitOK    = 0 // every pointer resolved, or findings without --strict
 	ExitFound = 1 // under --strict, any pointer that is a finding (not RESOLVED, HISTORICAL_DRIFT, UNVERIFIABLE_KIND or SKIPPED_TEMPLATE)
-	ExitEnv   = 3 // usage, a missing or unreadable root or card, or a TOOL_ERROR row
+	ExitUsage = 2 // usage: no card, an unknown option, a --format that is neither tsv nor json
+	ExitEnv   = 3 // a missing or unreadable root or card, no kit root above the first card, or a TOOL_ERROR row
 )
 
 const usage = "usage: kit-cite-resolve [--kit <dir>] [--research <dir>] [--modules <dir>] [--memory <dir>]" +
@@ -38,8 +39,7 @@ type Row struct {
 	Scope   Scope  `json:"scope"`
 }
 
-// Main implements kit-cite-resolve: one row per evidence pointer of each card, then a summary on stderr.
-// It is a pre-filter: RESOLVED says the cited place exists, never that it says what the card claims.
+// Main is kit-cite-resolve (a pre-filter): a row per pointer, then a stderr summary; RESOLVED means the place exists.
 func Main(args []string, s cli.Stdio) int {
 	fs := flag.NewFlagSet("kit-cite-resolve", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -55,11 +55,11 @@ func Main(args []string, s cli.Stdio) int {
 	strict := fs.Bool("strict", false, "exit 1 on any finding")
 	if err := fs.Parse(args); err != nil || fs.NArg() == 0 {
 		fmt.Fprint(s.Err, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	if *format != "tsv" && *format != "json" {
 		fmt.Fprintf(s.Err, "kit-cite-resolve: --format must be tsv or json, not %q\n", *format)
-		return ExitEnv
+		return ExitUsage
 	}
 	cards := fs.Args()
 	if r.Kit == "" {

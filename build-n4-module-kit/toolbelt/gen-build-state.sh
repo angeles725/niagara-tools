@@ -25,7 +25,7 @@
 #
 # Usage:  gen-build-state.sh [--check] [<kit-root>]     (default kit root: this script's ../)
 # Exits:  0 written / inputs valid under --check · 1 fragment or BUILD-STATE.src.md violation (nothing
-#         written) · 3 usage/env, including a missing source, no Go toolchain or a failed build
+#         written) · 2 usage (an unknown option, a second root, no root) · 3 environment, including a missing source, no Go toolchain or a failed build
 # VCS-free by design (kit-links L2).
 set -u
 

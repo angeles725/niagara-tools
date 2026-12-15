@@ -74,7 +74,7 @@ func (s *site) failRow(path string) string {
 	return "FAIL  orient-guard  " + path + " — must be under " + compared + "; set BUILD_N4_CLIENT_OVERRIDE=1 to override\n"
 }
 
-// TestUsage: exactly one argument, else the usage line on stderr and exit 3.
+// TestUsage: exactly one argument, else the usage line on stderr and exit 2.
 func TestUsage(t *testing.T) {
 	s := newSite(t)
 	for _, args := range [][]string{nil, {"a", "b"}} {
@@ -152,7 +152,7 @@ func TestDefaultPrefix(t *testing.T) {
 	s.env[PrefixEnv] = ""
 	s.wants("an empty seam is no seam", s.dir+"/"+mod, ExitOK, "PASS  orient-guard  "+s.dir+"/"+mod+"\n")
 	s.env["HOME"] = ""
-	if code, out, errs := s.guard("/tmp"); code != ExitUsage || out != "" || errs != "orient-guard: HOME is not set; cannot derive the legal root\n" {
+	if code, out, errs := s.guard("/tmp"); code != ExitEnv || out != "" || errs != "orient-guard: HOME is not set; cannot derive the legal root\n" {
 		t.Errorf("no HOME: exit %d stdout %q stderr %q", code, out, errs)
 	}
 	s.env[PrefixEnv], s.env["HOME"] = s.prefix, s.dir+"/nowhere"

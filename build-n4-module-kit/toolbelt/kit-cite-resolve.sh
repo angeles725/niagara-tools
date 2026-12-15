@@ -41,7 +41,7 @@
 #         the original status stays in the detail); UNVERIFIABLE_KIND (evidence no tree holds: memory-tool,
 #         live, VCS/tracker, command run, decision ID, self-marked, an http(s) URL: never a file lookup);
 #         SKIPPED_TEMPLATE (a `<stem>` placeholder, or an elided word: `…`, `B…`, `…Δ1`, `Δk`).
-# Exits:  0 no finding, or findings without --strict · 1 any finding under --strict · 3 usage, a missing
+# Exits:  0 no finding, or findings without --strict · 1 any finding under --strict · 2 usage (no card, an unknown option, a bad --format) · 3 a missing
 #         or unreadable root or card, a tool error row, no Go toolchain or a failed build
 # VCS-free by design (kit-links L2).
 set -u

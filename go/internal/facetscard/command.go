@@ -9,16 +9,17 @@ import (
 
 // Exit codes of check-facets-card (unchanged from the bash tool).
 const (
-	ExitOK   = 0 // the card matches the source
-	ExitDiff = 1 // any difference
-	ExitEnv  = 3 // usage or environment error: an unreadable file, or no keys parsed on either side
+	ExitOK    = 0 // the card matches the source
+	ExitDiff  = 1 // any difference
+	ExitUsage = 2 // usage: not two arguments
+	ExitEnv   = 3 // environment error: an unreadable file, or no keys parsed on either side
 )
 
 // Main implements `check-facets-card <card.md> <BFacets.java | keys-file>`.
 func Main(args []string, s cli.Stdio) int {
 	if len(args) != 2 {
 		fmt.Fprint(s.Err, "usage: check-facets-card.sh <card.md> <BFacets.java | keys-file>\n")
-		return ExitEnv
+		return ExitUsage
 	}
 	card, src := args[0], args[1]
 	texts := make([]string, 2)

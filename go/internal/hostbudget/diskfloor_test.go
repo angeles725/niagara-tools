@@ -83,8 +83,8 @@ func TestParseSize(t *testing.T) {
 			t.Errorf("parseSize(%q) accepted", bad)
 		}
 	}
-	if code, _, errb := run(t, calm, append(fakeHost(t, "700", "48129"), "--disk-min-free", "lots")...); code != ExitEnv ||
+	if code, _, errb := run(t, calm, append(fakeHost(t, "700", "48129"), "--disk-min-free", "lots")...); code != ExitUsage ||
 		!strings.Contains(errb, "--disk-min-free") {
-		t.Errorf("a bad size: exit %d, stderr %q; want 3 naming the flag", code, errb)
+		t.Errorf("a bad size: exit %d, stderr %q; want 2 naming the flag", code, errb)
 	}
 }

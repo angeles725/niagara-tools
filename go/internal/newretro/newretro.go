@@ -23,11 +23,11 @@ import (
 const (
 	ExitOK    = 0 // stub written, index regenerated, envelope flipped
 	ExitWrite = 1 // a write or the index regeneration failed
-	ExitUsage = 3 // usage/env error or the retro already exists; nothing written
+	ExitUsage = 2 // usage: a wrong command line; nothing written
+	ExitEnv   = 3 // environment: no retros/ or BUILD-STATE.src.md, no section to flip, or the retro already exists
 )
 
-// DefaultRootEnv names the kit root used when neither $KIT nor a leading <kit-root> argument gives one; the
-// toolbelt/new-retro.sh wrapper exports it as its own ../ directory (the bash script's BASH_SOURCE parent).
+// DefaultRootEnv is the kit root when neither $KIT nor a <kit-root> argument gives one; toolbelt/new-retro.sh sets it.
 const DefaultRootEnv = "NEW_RETRO_DEFAULT_ROOT"
 
 const usage = "usage: new-retro.sh <module|kit> <slug> [--date YYYY-MM-DD] [--deltas N]\n"
@@ -156,7 +156,7 @@ func (r retro) write(root string, s cli.Stdio) int {
 	file := retros + "/" + r.date + "-" + r.slug + ".md"
 	if !gen.IsDir(retros) {
 		fmt.Fprintf(s.Err, "new-retro: retros dir not found: %s\n", retros)
-		return ExitUsage
+		return ExitEnv
 	}
 	// Mutation: NR-lock -- without the lock two concurrent runs both read the envelope and the later rename drops the other's flip
 	unlock, err := lock(retros)
@@ -168,10 +168,10 @@ func (r retro) write(root string, s cli.Stdio) int {
 	switch {
 	case !gen.IsRegular(state):
 		fmt.Fprintf(s.Err, "new-retro: BUILD-STATE.src.md not found: %s\n", state)
-		return ExitUsage
+		return ExitEnv
 	case gen.IsRegular(file):
 		fmt.Fprintf(s.Err, "new-retro: retro already exists: %s\n", file)
-		return ExitUsage
+		return ExitEnv
 	}
 	src, err := os.ReadFile(state)
 	if err != nil {
@@ -184,10 +184,10 @@ func (r retro) write(root string, s cli.Stdio) int {
 	switch outcome {
 	case NoSection:
 		fmt.Fprintf(s.Err, "new-retro: no build-state.v1 section for module %s in %s\n", r.module, state)
-		return ExitUsage
+		return ExitEnv
 	case NoPending:
 		fmt.Fprintf(s.Err, "new-retro: the build-state.v1 section of %s in %s has no retro_pending line\n", r.module, state)
-		return ExitUsage
+		return ExitEnv
 	}
 	index := retros + "/INDEX.md"
 	oldIndex, indexErr := os.ReadFile(index)

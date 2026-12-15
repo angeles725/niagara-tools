@@ -4,7 +4,7 @@ slugabc
 --deltas
 x
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: --deltas must be an integer from 0 to 99: x
 -- @kind --

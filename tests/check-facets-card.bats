@@ -65,6 +65,6 @@ card_with() {
   [ "$status" -eq 3 ]
   run "$CHK" "$CARD" /dev/null
   [ "$status" -eq 3 ]
-  run "$CHK" "$CARD"
-  [ "$status" -eq 3 ]
+  run "$CHK" "$CARD"   # one argument is usage, the other two cases are environment
+  [ "$status" -eq 2 ]
 }

@@ -17,7 +17,7 @@
 #                                Any other non-empty value is treated as unset (fail-closed).
 #
 # Row format:  PASS|FAIL|WARN  orient-guard  <detail>
-# Exit:        0 (PASS or WARN) · 1 (FAIL) · 3 (usage error, or no HOME to derive the default prefix)
+# Exit:        0 (PASS or WARN) · 1 (FAIL) · 2 (usage error) · 3 (no HOME to derive the default prefix)
 #              An argument starting with '-' (but '-' alone) is a usage error: spell such a path ./-name.
 #              The FAIL row names the prefix that was compared (the seam one when it is set). Every final
 #              slash of $HOME is dropped before the default prefix is derived.

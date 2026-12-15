@@ -14,7 +14,8 @@ import (
 const (
 	ExitOK     = 0 // clean, or WARN-only without --strict
 	ExitStrict = 1 // uncited rows (or uncited Δ) under --strict
-	ExitEnv    = 3 // usage or environment error
+	ExitUsage  = 2 // usage: an unknown flag, a bad option value, not two arguments
+	ExitEnv    = 3 // environment error: no INDEX or kit root, an unreadable config or external root
 )
 
 const usage = "usage: sweep-fold-audit.sh [--strict] [--exact-stems] [--no-research-probe] [--deltas-since <YYYY-MM-DD>] [--external-root <dir>]... [--alias <stem>=<ALIAS>]... <INDEX.md> <kit-root>"
@@ -33,7 +34,7 @@ func audits(run retrogh.Runner, args []string, s cli.Stdio) int {
 	o, usageErr := parseArgs(args)
 	if usageErr != "" {
 		fmt.Fprint(s.Err, usageErr)
-		return ExitEnv
+		return ExitUsage
 	}
 	if st, err := os.Stat(o.index); err != nil || !st.Mode().IsRegular() {
 		fmt.Fprintf(s.Err, "fold-audit: INDEX not found: %s\n", o.index)

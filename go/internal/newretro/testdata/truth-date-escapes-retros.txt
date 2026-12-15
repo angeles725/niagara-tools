@@ -4,7 +4,7 @@ slugabc
 --date
 ../x
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: --date must be a YYYY-MM-DD date: ../x
 -- @kind --

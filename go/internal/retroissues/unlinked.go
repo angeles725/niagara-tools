@@ -69,12 +69,12 @@ func (a *app) checkUnlinked() int {
 		}
 		if a.o.kitRoot == "" {
 			a.errf("`all` needs the kit root ($%s, or --kit-root)", KitRootEnv)
-			return ExitUsage
+			return ExitEnv
 		}
 		retros, err := retrosToCheck(a.o.kitRoot)
 		if err != nil {
 			a.errf("%v", err)
-			return ExitUsage
+			return ExitEnv
 		}
 		checked = append(checked, retros...)
 	}
@@ -82,7 +82,7 @@ func (a *app) checkUnlinked() int {
 	ds, sk, err := collect(a.o)
 	if err != nil {
 		a.errf("%v", err)
-		return ExitUsage
+		return ExitEnv
 	}
 	for _, d := range ds {
 		a.outf("unlinked: %s: %s\n", d.label(), d.title)
@@ -118,7 +118,7 @@ func (a *app) autoPreflight() (code int, stop bool) {
 	ds, _, err := collect(a.o)
 	if err != nil {
 		a.errf("%v", err)
-		return ExitUsage, true
+		return ExitEnv, true
 	}
 	if len(ds) == 0 {
 		if !a.o.ifFilled {

@@ -15,7 +15,7 @@
 #         SUMMARY  module-package-overlap  <J> jars, <P> overlapping packages, <U> with an unrelated pair, <C> with a same class
 #   --counts prints the SUMMARY row alone. "<n> same class" counts the class names that two or more of the jars hold.
 #   Class entries only: META-INF/ and META-INF/versions/ are not read; nothing is written.
-#   Exit: 0 the report is not a verdict · 3 usage/env, a directory with no *.jar, a jar that cannot be read
+#   Exit: 0 the report is not a verdict · 2 usage (not one <modules-dir>, an unknown option) · 3 environment, a directory with no *.jar, a jar that cannot be read
 #
 # Implementation: the Go module at <repo>/go (go/internal/pkgoverlap). This wrapper is the stable entry point:
 # go/go-tool.sh `go_tool_bin` builds go/bin/module-package-overlap when the binary is missing or older than a Go source,

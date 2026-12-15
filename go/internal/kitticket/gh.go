@@ -36,7 +36,7 @@ func (t ticket) online(gh ghPath) int {
 	if rc == 0 {
 		return ExitOK
 	}
-	code, row := ExitUsage, "FAIL"
+	code, row := ExitEnv, "FAIL"
 	if data, err := os.ReadFile(out); err != nil {
 		fmt.Fprintf(t.s.Err, "grep: %s: %s\n", out, errText(err))
 	} else if localFailure(data) {

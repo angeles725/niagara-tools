@@ -7,7 +7,8 @@ package orientguard
 const (
 	ExitOK    = 0 // a PASS row, or a WARN row under the override
 	ExitFail  = 1 // a FAIL row
-	ExitUsage = 3 // usage error (an option-like argument too), or no HOME to derive the default prefix from
+	ExitUsage = 2 // usage error (an option-like argument too)
+	ExitEnv   = 3 // no HOME to derive the default prefix from, or a root suffix with a `..` segment
 )
 
 // The environment the guard reads.

@@ -138,10 +138,10 @@ retro_pending: false
   [ "$(_pend ModuleB "$TK2/BUILD-STATE.src.md")" = "false" ]
 }
 
-@test "RL8: slug shorter than 6 chars is rejected with exit 3; exactly 6 chars is accepted" {
+@test "RL8: slug shorter than 6 chars is rejected with exit 2; exactly 6 chars is accepted" {
   # 5-char slug must fail (sweep-fold-audit.sh drops tokens < 6 chars, making retros unfoldable)
   run env -C "$TK" KIT="$TK" "$NR" kit abcde
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" =~ "slug must be" ]]
   # 6-char slug must succeed
   run env -C "$TK" KIT="$TK" "$NR" kit abcdef

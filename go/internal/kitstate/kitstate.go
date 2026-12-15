@@ -46,17 +46,18 @@ var order = []string{"build-state", "retro-index", "lint-index"}
 // Main implements `kit-state build-state|retro-index|lint-index [<kit-root>]` (print the generated file)
 // and `kit-state --write [build-state|retro-index|lint-index] [<kit-root>]` (write it, or all, into the kit and
 // print each path written). Every selected file is generated before any is written, so a violation
-// writes nothing, and a failed write removes the whole set (writeAll). Exits: 0 ok · 1 a fragment / source / retro-header violation · 3 usage or env.
+// writes nothing, and a failed write removes the whole set (writeAll). Exits: 0 ok · 1 a fragment / source /
+// retro-header violation · 2 usage · 3 environment.
 func Main(args []string, s cli.Stdio) int {
 	write, names, root, ok := parse(args)
 	if !ok {
 		fmt.Fprint(s.Err, usage)
-		return gen.ExitEnv
+		return gen.ExitUsage
 	}
 	if root == "" {
 		if root = s.Env(DefaultRootEnv); root == "" {
 			fmt.Fprintf(s.Err, "kit-state: no <kit-root> given and %s is unset (run toolbelt/kit-state.sh)\n", DefaultRootEnv)
-			return gen.ExitEnv
+			return gen.ExitUsage
 		}
 	}
 	contents := make([]string, len(names))

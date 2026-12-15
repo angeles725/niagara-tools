@@ -39,7 +39,7 @@
 # Links are read from the XML (go/internal/xmlsrc): every element whose display attribute is
 # "Indirect: <src> -> <tgt>" or "Direct: ..." (arrow as →, &#x2192; or ->); a malformed or empty
 # response is exit 3 with path:line:col, never a partial link set.
-# Exit:    0 no MISMATCH/MISSING · 1 any MISMATCH/MISSING · 3 usage/env (incl. a malformed response,
+# Exit:    0 no MISMATCH/MISSING · 1 any MISMATCH/MISSING · 2 usage (a missing or inconsistent option, a bad --table) · 3 environment (incl. a malformed response,
 #          a failed GET, or no Go toolchain / a failed build)
 # Read-only: no station write; VCS-free (kit-links.bats L2).
 # [ev: retro panccadia-commissioning-lessons Δ4]

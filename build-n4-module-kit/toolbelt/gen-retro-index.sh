@@ -23,7 +23,8 @@
 #
 # Usage:  gen-retro-index.sh [--check] [<kit-root>]     (default kit root: this script's ../)
 # Exits:  0 written / headers valid under --check · 1 retro-header violation (nothing written)
-#         · 3 usage/env, including no Go toolchain or a failed build
+#         · 2 usage (an unknown option, a second root, no root) · 3 environment, including no retros/, no Go toolchain
+#         or a failed build
 # VCS-free by design (kit-links L2).
 set -u
 

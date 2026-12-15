@@ -58,11 +58,11 @@ func TestUsage(t *testing.T) {
 	root := kit(t)
 	for _, args := range [][]string{nil, {root}, {"--bogus", "build-state"}, {"build-state", "retro-index"},
 		{"build-state", root, root}, {"--write", "build-state", "build-state"}} {
-		if code, out, errs := run(root, args...); code != gen.ExitEnv || out != "" || errs != usage {
+		if code, out, errs := run(root, args...); code != gen.ExitUsage || out != "" || errs != usage {
 			t.Errorf("%q: got (%d, %q, %q), want usage", args, code, out, errs)
 		}
 	}
-	if code, _, errs := run("", "build-state"); code != gen.ExitEnv || !strings.Contains(errs, DefaultRootEnv) {
+	if code, _, errs := run("", "build-state"); code != gen.ExitUsage || !strings.Contains(errs, DefaultRootEnv) {
 		t.Errorf("no root: got (%d, %q)", code, errs)
 	}
 }

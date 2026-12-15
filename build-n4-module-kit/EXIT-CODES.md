@@ -68,7 +68,8 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `lint` | `report-module.sh` | 4 | incomplete | INCOMPLETE: a floor check (verify-module, schema-risk) was SKIPped |
 | `state` | `kit-state.sh` | 0 | ok | state printed or written |
 | `state` | `kit-state.sh` | 1 | failed | a ledger fragment, BUILD-STATE.src.md, retro or lint header violation |
-| `state` | `kit-state.sh` | 3 | prerequisite | usage or environment, including no Go toolchain or a failed build |
+| `state` | `kit-state.sh` | 2 | usage | usage: no or an unknown view, an unknown option, no kit root |
+| `state` | `kit-state.sh` | 3 | prerequisite | environment, including a missing kit directory, no Go toolchain or a failed build |
 | `doctor` | `doctor.sh` | 69 | unavailable | no doctor command yet (#1552); otherwise the command's own codes |
 | `verify` | `verify-live.sh` | 0 | ok | every check passed (a SKIP, an unreadable log for one, is not a failure); receipt written |
 | `verify` | `verify-live.sh` | 1 | failed | a check failed (module not loaded or another version, a type or component or slot missing, a severe log record) |

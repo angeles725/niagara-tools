@@ -129,17 +129,18 @@ func TestErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		args []string
+		code int // 2 usage, 3 environment
 		err  string
 	}{
-		{"no argument", nil, usage},
-		{"an unknown option", []string{"--zzz", empty}, usage},
-		{"two roots", []string{empty, empty}, usage},
-		{"not a directory", []string{filepath.Join(empty, "nope")},
+		{"no argument", nil, 2, usage},
+		{"an unknown option", []string{"--zzz", empty}, 2, usage},
+		{"two roots", []string{empty, empty}, 2, usage},
+		{"not a directory", []string{filepath.Join(empty, "nope")}, 3,
 			"module-package-overlap: not a directory: " + filepath.Join(empty, "nope") + "\n"},
-		{"no jar", []string{empty}, "module-package-overlap: no *.jar under " + empty + "\n"},
+		{"no jar", []string{empty}, 3, "module-package-overlap: no *.jar under " + empty + "\n"},
 	} {
-		if code, out, e := run(tt.args...); code != 3 || out != "" || e != tt.err {
-			t.Errorf("%s: exit %d out %q err %q, want 3 and %q", tt.name, code, out, e, tt.err)
+		if code, out, e := run(tt.args...); code != tt.code || out != "" || e != tt.err {
+			t.Errorf("%s: exit %d out %q err %q, want %d and %q", tt.name, code, out, e, tt.code, tt.err)
 		}
 	}
 	code, out, e := run(bad)

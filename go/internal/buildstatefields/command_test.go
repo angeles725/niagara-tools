@@ -125,8 +125,12 @@ func TestMainUsageAndEnv(t *testing.T) {
 		{"no INDEX file", []string{f.state, f.retros, nope}, "sweep: no INDEX file: " + nope + "\n"},
 	}
 	for _, tt := range cases {
-		if code, out, errs := run(tt.args...); code != ExitEnv || out != "" || errs != tt.errs {
-			t.Errorf("%s: got (%d, %q, %q)", tt.name, code, out, errs)
+		want := ExitEnv // a missing file or directory; a wrong argument count is usage
+		if tt.errs == usageText {
+			want = ExitUsage
+		}
+		if code, out, errs := run(tt.args...); code != want || out != "" || errs != tt.errs {
+			t.Errorf("%s: got (%d, %q, %q), want exit %d", tt.name, code, out, errs, want)
 		}
 	}
 }
@@ -367,16 +371,16 @@ func TestMainAgeArgs(t *testing.T) {
 		{"--max-age 0", []string{"--age", "--today", "2026-09-05", "--max-age", "0", f.retros, f.index}, ExitOK, "total_pending=1\nescalated_count=1\noldest_age=31\n", ""},
 		{"the last --today wins", []string{"--age", "--today", "2026-01-01", "--today", "2026-09-05", f.retros, f.index}, ExitOK, "total_pending=1\nescalated_count=1\noldest_age=31\n", ""},
 		{"-- ends the flags", []string{"--age", "--today", "2026-09-05", "--", f.retros, f.index}, ExitOK, "total_pending=1\nescalated_count=1\noldest_age=31\n", ""},
-		{"no --today", []string{"--age", f.retros, f.index}, ExitEnv, "", "sweep-build-state: --today <YYYY-MM-DD> is required\n"},
-		{"--today without a value", []string{"--age", "--today"}, ExitEnv, "", ageUsageText},
-		{"--max-age without a value", []string{"--age", "--today", "2026-09-05", "--max-age"}, ExitEnv, "", ageUsageText},
-		{"an unknown flag", []string{"--age", "--today", "2026-09-05", "--bogus", f.retros, f.index}, ExitEnv, "", ageUsageText},
-		{"one positional", []string{"--age", "--today", "2026-09-05", f.retros}, ExitEnv, "", ageUsageText},
-		{"three positionals", []string{"--age", "--today", "2026-09-05", f.retros, f.index, "x"}, ExitEnv, "", ageUsageText},
+		{"no --today", []string{"--age", f.retros, f.index}, ExitUsage, "", "sweep-build-state: --today <YYYY-MM-DD> is required\n"},
+		{"--today without a value", []string{"--age", "--today"}, ExitUsage, "", ageUsageText},
+		{"--max-age without a value", []string{"--age", "--today", "2026-09-05", "--max-age"}, ExitUsage, "", ageUsageText},
+		{"an unknown flag", []string{"--age", "--today", "2026-09-05", "--bogus", f.retros, f.index}, ExitUsage, "", ageUsageText},
+		{"one positional", []string{"--age", "--today", "2026-09-05", f.retros}, ExitUsage, "", ageUsageText},
+		{"three positionals", []string{"--age", "--today", "2026-09-05", f.retros, f.index, "x"}, ExitUsage, "", ageUsageText},
 		{"no retros dir", []string{"--age", "--today", "2026-09-05", nope, f.index}, ExitEnv, "", "sweep-build-state: no retros dir: " + nope + "\n"},
 		{"no INDEX file", []string{"--age", "--today", "2026-09-05", f.retros, nope}, ExitEnv, "", "sweep-build-state: no INDEX file: " + nope + "\n"},
-		{"--today is not a date", []string{"--age", "--today", "garbage", f.retros, f.index}, ExitEnv, "", "sweep-build-state: --today is not a YYYY-MM-DD date: garbage\n"},
-		{"--max-age is not a number", []string{"--age", "--today", "2026-09-05", "--max-age", "x", f.retros, f.index}, ExitEnv, "", "sweep-build-state: --max-age is not a whole number: x\n"},
+		{"--today is not a date", []string{"--age", "--today", "garbage", f.retros, f.index}, ExitUsage, "", "sweep-build-state: --today is not a YYYY-MM-DD date: garbage\n"},
+		{"--max-age is not a number", []string{"--age", "--today", "2026-09-05", "--max-age", "x", f.retros, f.index}, ExitUsage, "", "sweep-build-state: --max-age is not a whole number: x\n"},
 	}
 	for _, tt := range cases {
 		if code, out, errs := run(tt.args...); code != tt.code || out != tt.out || errs != tt.errs {

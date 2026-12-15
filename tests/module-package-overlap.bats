@@ -23,10 +23,12 @@ jar() {
     (cd "$src" && zip -q -r "$TMPDIR_T/modules/$name.jar" .)
 }
 
-@test "MPO-usage: no argument exits 3 with the usage line" {
+@test "MPO-usage: no argument exits 2 with the usage line" {
     run "$MPO"
-    [ "$status" -eq 3 ]
+    [ "$status" -eq 2 ]
     [[ "$output" == *"usage: module-package-overlap [--counts] <modules-dir>"* ]]
+    run "$MPO" "$BATS_TEST_TMPDIR/no-such-dir"   # an environment fault, not usage
+    [ "$status" -eq 3 ]
 }
 
 @test "MPO-unrelated: a package in two jars with no dependency between them is reported, exit 0" {

@@ -16,7 +16,8 @@ import (
 const (
 	ExitOK    = gen.ExitOK    // index written, or the lint headers are valid under --check
 	ExitStale = gen.ExitStale // a header-contract violation; nothing written
-	ExitEnv   = gen.ExitEnv   // usage or environment error, or a lint header that cannot be read; nothing written
+	ExitUsage = gen.ExitUsage // a wrong command line or no <kit-root>; nothing written
+	ExitEnv   = gen.ExitEnv   // an environment error, or a lint header that cannot be read; nothing written
 )
 
 // DefaultRootEnv names the kit root used when no <kit-root> argument is given; the
@@ -101,7 +102,7 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	check, root, ok := gen.ParseArgsUsage(tool, DefaultRootEnv, "[--check] ["+CheckGuidesFlag+"] [<kit-root>]", rest, s)
 	if !ok {
-		return ExitEnv
+		return ExitUsage
 	}
 	content, code := Generate(root, s.Err)
 	if code != ExitOK {

@@ -1,7 +1,7 @@
 -- args --
 kit
 -- want --
-exit 3
+exit 2
 -- stderr --
 usage: new-retro.sh <module|kit> <slug> [--date YYYY-MM-DD] [--deltas N]
 -- @kind --

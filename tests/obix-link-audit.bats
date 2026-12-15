@@ -96,15 +96,15 @@ _live() {
   [[ "$output" == *"SKIP  obix-link-audit  diffDown  "* ]]
 }
 
-@test "OLA4: usage faults -> exit 3 (no args, missing map, both --xml and --obix, bad --table)" {
+@test "OLA4: usage faults -> exit 2, a missing map -> exit 3 (no args, both --xml and --obix, bad --table)" {
   run "$OLA"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run "$OLA" --map "$BATS_TEST_TMPDIR/absent.md" --xml "$FX/facade.xml"
   [ "$status" -eq 3 ]
   run "$OLA" --map "$FX/wiring-map.md" --xml "$FX/facade.xml" --obix https://station.example/obix --component /Plant/Facade
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run "$OLA" --map "$FX/wiring-map.md" --xml "$FX/facade.xml" --table 3
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 @test "OLA5: live mode -> ONE read-only GET of <base>/config/<component>/, credentials only in the auth header" {

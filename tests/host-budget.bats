@@ -79,18 +79,18 @@ hb() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"PASS disk:$BATS_TEST_TMPDIR "*"GB free = "* ]]
   hb cg-calm --disk-min-free 0
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"--disk-min-free"* ]]
 }
 
-@test "HB6: an unreadable cgroup root and a usage error exit 3" {
+@test "HB6: an unreadable cgroup root exits 3 and a usage error exits 2" {
   hb no-such-root
   [ "$status" -eq 3 ]
   [[ "$output" == *"host-budget: cannot read cgroup root"* ]]
   run "$HB" --pids-pct 150
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run "$HB" stray-argument
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 @test "HB7: toolbelt/host-budget.sh, called through a symlink from another cwd, runs the same Go tool" {
@@ -105,7 +105,7 @@ hb() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL pids:init.scope 30000/48129"* ]]
   run bash "$BATS_TEST_TMPDIR/hb-link.sh" stray-argument
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 # T13: the wrapper's header is what `sed -n 1,20p` shows a reader; it lagged #696 (no --disk-min-free, no row

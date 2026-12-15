@@ -55,8 +55,10 @@ setup() {
   [ "$before" = "$after" ]                               # not one byte changed in the live station
 }
 
-@test "SN4: missing out-dir argument -> exit 3 (usage)" {
+@test "SN4: missing out-dir argument -> exit 2 (usage)" {
   run "$SNAP" "$ST"
+  [ "$status" -eq 2 ]
+  run "$SNAP" "$BATS_TEST_TMPDIR/no-such-dir" "$BATS_TEST_TMPDIR/out"   # an environment fault, not usage
   [ "$status" -eq 3 ]
 }
 

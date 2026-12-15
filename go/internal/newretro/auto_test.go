@@ -64,8 +64,8 @@ func TestRefusedRunNeverHandsOffAnything(t *testing.T) {
 		t.Fatalf("first run: exit %d", code)
 	}
 	*calls = nil
-	if code, _, _ := runIn(root, "kit", "slugabc"); code != ExitUsage || len(*calls) != 0 {
-		t.Errorf("a second run (retro exists): exit %d, calls %q", code, *calls)
+	if code, _, _ := runIn(root, "kit", "slugabc"); code != ExitEnv || len(*calls) != 0 {
+		t.Errorf("a second run (retro exists, exit 3 not 2): exit %d, calls %q", code, *calls)
 	}
 }
 

@@ -24,14 +24,14 @@ func TestRootSuffixEnv(t *testing.T) {
 	}
 }
 
-// TestRootSuffixRefusesDotDot: a suffix that climbs out of $HOME is a usage error (exit 3, nothing on stdout).
+// TestRootSuffixRefusesDotDot: a suffix that climbs out of $HOME is an environment error (exit 3, nothing on stdout).
 func TestRootSuffixRefusesDotDot(t *testing.T) {
 	s := newSite(t)
 	delete(s.env, PrefixEnv)
 	for _, v := range []string{"..", "work/../..", "../x"} {
 		s.env[SuffixEnv] = v
 		want := "orient-guard: " + SuffixEnv + "=" + v + " must not contain a .. component\n"
-		if code, out, errs := s.guard(s.dir + "/other"); code != ExitUsage || out != "" || errs != want {
+		if code, out, errs := s.guard(s.dir + "/other"); code != ExitEnv || out != "" || errs != want {
 			t.Errorf("%q: exit %d stdout %q stderr %q, want 3 and %q", v, code, out, errs, want)
 		}
 	}
@@ -49,7 +49,7 @@ func TestSuffixWithoutHome(t *testing.T) {
 	s := newSite(t)
 	delete(s.env, PrefixEnv)
 	s.env["HOME"], s.env[SuffixEnv] = "", "work/lab"
-	if code, out, errs := s.guard("/tmp"); code != ExitUsage || out != "" || errs != msgNoHome {
+	if code, out, errs := s.guard("/tmp"); code != ExitEnv || out != "" || errs != msgNoHome {
 		t.Errorf("no HOME: exit %d stdout %q stderr %q", code, out, errs)
 	}
 }

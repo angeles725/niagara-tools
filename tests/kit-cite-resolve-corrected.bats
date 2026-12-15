@@ -44,3 +44,10 @@ setup() {
   [ "$status" -eq 3 ]
   [[ "$output" == *"cannot read research root $D/none"* ]]
 }
+
+@test "KCRC5: a command line with no card or an unknown flag is usage (exit 2), not the environment class (exit 3)" {
+  run bash "$R" "${ROOTS[@]}"
+  [ "$status" -eq 2 ]
+  run bash "$R" --bogus "$D/doc/t.md"
+  [ "$status" -eq 2 ]
+}

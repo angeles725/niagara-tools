@@ -134,9 +134,11 @@ _delta_fixture() {
   [[ "$output" == *"fold-audit: WARN 2026-10-02-one.md Δ1 not cited"* ]]
 }
 
-@test "F10: --deltas-since rejects a malformed date (exit 3)" {
+@test "F10: --deltas-since rejects a malformed date (usage, exit 2); a missing INDEX is exit 3" {
   _delta_fixture
   run "$SCRIPT" --deltas-since 2026-9-1 "$D/retros/INDEX.md" "$D"
+  [ "$status" -eq 2 ]
+  run "$SCRIPT" "$D/no-such-INDEX.md" "$D"
   [ "$status" -eq 3 ]
 }
 

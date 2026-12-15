@@ -60,11 +60,11 @@ func TestMainUsage(t *testing.T) {
 	root := kit(t, source, nil)
 	for _, args := range [][]string{{"--help"}, {"-x"}, {"--check", "--bogus"}, {root, root}} {
 		code, out, errs := run("", args...)
-		if code != ExitEnv || out != "" || errs != usageLine {
-			t.Errorf("%q: got (%d, %q, %q), want (3, \"\", usage)", args, code, out, errs)
+		if code != ExitUsage || out != "" || errs != usageLine {
+			t.Errorf("%q: got (%d, %q, %q), want (2, \"\", usage)", args, code, out, errs)
 		}
 	}
-	if code, _, errs := run(""); code != ExitEnv || !strings.Contains(errs, DefaultRootEnv) {
+	if code, _, errs := run(""); code != ExitUsage || !strings.Contains(errs, DefaultRootEnv) {
 		t.Errorf("no root: got (%d, %q)", code, errs)
 	}
 }

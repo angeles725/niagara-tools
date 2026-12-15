@@ -164,8 +164,10 @@ run_hook() { # run_hook  (uses FAKE_CHANGED_FILE / FAKE_LOG_FILE already set)
   [ "$status" -eq 1 ]
 }
 
-@test "S7: missing argument exits 3 (usage/env)" {
+@test "S7: a missing argument is usage (exit 2); a missing BUILD-STATE file is environment (exit 3)" {
   run "$SWEEP" "$STATE"
+  [ "$status" -eq 2 ]
+  run "$SWEEP" "$BATS_TEST_TMPDIR/no-such-state.md" "$RETRODIR" "$INDEX"
   [ "$status" -eq 3 ]
 }
 

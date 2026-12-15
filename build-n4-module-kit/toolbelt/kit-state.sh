@@ -21,7 +21,7 @@
 #         kit-state.sh --write [build-state|retro-index|lint-index] [<kit-root>]  write (default: all)
 #         (default kit root: this script's ../)
 # Exits:  0 ok · 1 a ledger fragment, BUILD-STATE.src.md, retro- or lint-header violation (nothing written)
-#         · 3 usage/env, including no Go toolchain or a failed build
+#         · 2 usage (no or an unknown view, an unknown option, no root) · 3 environment, including no Go toolchain or a failed build
 # VCS-free by design (kit-links L2).
 set -u
 

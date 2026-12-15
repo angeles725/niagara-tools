@@ -25,10 +25,12 @@ _need_acorn() {
     || skip "acorn not installed (npm install --prefix build-n4-module-kit/toolbelt/eslint)"
 }
 
-@test "VF1: no argument -> usage exit 3" {
+@test "VF1: no argument -> usage exit 2; a root that is not a directory -> exit 3" {
   run "$LVF"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"usage"* ]]
+  run "$LVF" "$BATS_TEST_TMPDIR/no-such-dir"
+  [ "$status" -eq 3 ]
 }
 
 @test "VF2: a non-directory argument -> exit 3" {

@@ -4,7 +4,7 @@ slugabc
 --date
 2026-13-01
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: --date must be a YYYY-MM-DD date: 2026-13-01
 -- @kind --

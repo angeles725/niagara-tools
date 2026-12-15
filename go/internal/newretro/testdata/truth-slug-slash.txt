@@ -2,7 +2,7 @@
 kit
 abcdef/../../x
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: slug must be [A-Za-z0-9][A-Za-z0-9._-]+ and >= 6 chars: abcdef/../../x
 -- @kind --

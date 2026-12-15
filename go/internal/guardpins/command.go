@@ -13,9 +13,10 @@ import (
 
 // Exit codes of lint-guard-pins (unchanged from the bash tool).
 const (
-	ExitOK   = 0 // clean, or WARN rows without --strict
-	ExitWarn = 1 // any WARN under --strict
-	ExitEnv  = 3 // usage or environment error (K20)
+	ExitOK    = 0 // clean, or WARN rows without --strict
+	ExitWarn  = 1 // any WARN under --strict
+	ExitUsage = 2 // usage
+	ExitEnv   = 3 // environment error: no toolbelt/ or tests/, an unreadable file (K20)
 )
 
 // Main implements `lint-guard-pins [--strict] <repo-root>`. The toolbelt is <repo-root>/toolbelt or
@@ -28,7 +29,7 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	if len(args) != 1 {
 		fmt.Fprint(s.Err, "usage: lint-guard-pins.sh [--strict] <repo-root>\n")
-		return ExitEnv
+		return ExitUsage
 	}
 	root := args[0]
 	toolbelt := root + "/toolbelt"

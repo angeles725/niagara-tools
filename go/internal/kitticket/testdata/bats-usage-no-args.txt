@@ -1,6 +1,6 @@
 -- args --
 -- want --
-exit 3
+exit 2
 -- stderr --
 usage: kit-ticket.sh "<title>" [--from <retro-file>] [--repo <owner/repo>]
 -- @kind --

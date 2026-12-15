@@ -167,14 +167,14 @@ teardown() {
 # ---------------------------------------------------------------------------
 # OG9 — usage errors → exit 3
 # ---------------------------------------------------------------------------
-@test "OG9a: zero args -> usage error exit 3" {
+@test "OG9a: zero args -> usage error exit 2" {
   run "$SCRIPT"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
-@test "OG9b: two args -> usage error exit 3" {
+@test "OG9b: two args -> usage error exit 2" {
   run "$SCRIPT" "/some/path" "/extra/arg"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 # ---------------------------------------------------------------------------
@@ -245,9 +245,9 @@ teardown() {
   [[ "$output" == PASS* ]]
 }
 
-@test "OG11d: an option-like argument is a usage error (exit 3, no row)" {
+@test "OG11d: an option-like argument is a usage error (exit 2, no row)" {
   run --separate-stderr env BUILD_N4_LEGAL_ROOT_PREFIX="$PREFIX_DIR" "$SCRIPT" --help
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [ "$output" = "" ]
   # shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
   [[ "$stderr" == *"looks like an option"* ]]

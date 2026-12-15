@@ -7,12 +7,12 @@
 #
 # usage (content check):
 #   sweep-build-state.sh <BUILD-STATE.md> <retros-dir> <INDEX.md>
-#   exit:  0 clean · 1 named integrity violation · 3 usage/env
+#   exit:  0 clean · 1 named integrity violation · 2 usage · 3 environment
 #
 # usage (retro-debt aging — E5 contract):
 #   sweep-build-state.sh --age --today <YYYY-MM-DD> [--max-age <N>] [--strict] <retros-dir> <INDEX.md>
 #   exit:  0 (non-strict, always); with --strict, 1 when escalated_count > 0 (the same report on stdout, one
-#          `--strict: <n> pending retro(s) older than <N> days` line on stderr) · 3 usage/env
+#          `--strict: <n> pending retro(s) older than <N> days` line on stderr) · 2 usage (incl. a bad --today or --max-age) · 3 environment
 #   stdout (three lines):
 #     total_pending=<n>
 #     escalated_count=<n>

@@ -2,7 +2,7 @@
 a title
 --bogus
 -- want --
-exit 3
+exit 2
 -- stderr --
 kit-ticket: unknown option: --bogus
 -- @kind --
