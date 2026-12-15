@@ -3,6 +3,7 @@ package readtools
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,8 +55,10 @@ func inventoryName(station string, at time.Time) string {
 }
 
 // saveInventory writes s as a new 0600 file under <state-dir>/exports/ and returns its path and size.
+// A second snapshot of one station in the same millisecond takes <name>-2.json (up to -9), and s.name
+// reports the name it was saved under; a result file is still never overwritten.
 func (t *Tools) saveInventory(s *invSnapshot) (string, int, error) {
-	path, err := t.outputPath(s.name, exportSubdir, inventoryFileName, "(the snapshot name) ")
+	path, err := t.freeInventoryPath(s)
 	if err != nil {
 		return "", 0, err
 	}
@@ -67,6 +70,25 @@ func (t *Tools) saveInventory(s *invSnapshot) (string, int, error) {
 		return "", 0, writeFailed(path, err)
 	}
 	return path, len(data), nil
+}
+
+// freeInventoryPath returns the path of the first free name among s.name, <base>-2.json ... <base>-9.json.
+func (t *Tools) freeInventoryPath(s *invSnapshot) (string, error) {
+	base := strings.TrimSuffix(s.name, ".json")
+	for i := 1; ; i++ {
+		name := s.name
+		if i > 1 {
+			name = base + "-" + strconv.Itoa(i) + ".json"
+		}
+		path, err := t.outputPath(name, exportSubdir, inventoryFileName, "(the snapshot name) ")
+		if err == nil {
+			s.name = name
+			return path, nil
+		}
+		if i == 9 || !strings.Contains(err.Error(), " already exists: ") {
+			return "", err
+		}
+	}
 }
 
 // loadInventory reads the snapshot called name from <state-dir>/exports/. A name with a path
