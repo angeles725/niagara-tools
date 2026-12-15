@@ -287,3 +287,22 @@ The Tridium course ships ten classes and a test twin for each (`BTestNgStation` 
 | `BUserScheme` | a custom `userDemo:` ORD scheme, `canRead` checks | `logic-authoring.md` § ORD scheme typology |
 
 `[ev: corpus B1237 §1237.3]`
+
+## 10. Check the query text: `toolbelt/bql-lex.sh`
+
+`toolbelt/bql-lex.sh` lexes the BQL of your sources with the install's own `BqlTokenizer`, on a bare JVM with no
+station (the bql-lex paragraph of `BUILD-LOOP.md`). `[ev: code BqlLexHelper.java:24-36]`
+
+- **Reach: lexing only.** It finds what the tokenizer rejects: an unterminated string
+  (`invalid.string.unterminated`), a symbol BQL has no token for (`?`, `|` inside a query, `…`). It does NOT parse, so
+  a type spec with no module prefix (`from Component`), a slot that does not exist, a bad `where`, a missing `from`
+  or a `top` placed wrong all pass. Semantics need a station: `BqlParser` has a `main` but dies initialising
+  `OrdQuery` with no booted `Sys`, and `BOrd.make`/`parse` hit the same wall (an integrator's note, Sep 26, `[INFER]`
+  here: the kit did not run it). `lint-bql-unbounded.sh` and `lint-bql-string-concat.sh` stay the checks on cost and
+  on a query built from input.
+- **What it reads.** A string literal, or literals added to one another, whose text is `bql:select ...` (after the
+  start or a `|`), a bare `select ... from` literal in a file that says `bql`, the same ORD in a `.bog` or `.px`
+  attribute, and the code of a guide. An ORD that continues after the query (`...|view:file:ITableToCsv`) is cut at its
+  first `|` outside a quote. A query built with `+ variable` or `${}` is counted, never lexed.
+- **Placeholders fail.** `top ?` is not BQL (the tokenizer has no token for `?`), so a query sketched with it fails;
+  `%d` and `%s` lex.
