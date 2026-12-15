@@ -62,7 +62,15 @@ func Main(args []string, s cli.Stdio) int {
 		if _, status := installtools.GitStatus(here, s.Err, "config", "--local", "--unset", hooksPathKey); status != 0 {
 			return status // git said why; the `set -e` script ended with git's status too
 		}
-		fmt.Fprintf(s.Out, "%s: deactivated — %s unset (default hooks restored).\n", hooksTool, hooksPathKey)
+		previous, restored, status := restoreHooksPath(here, s)
+		switch {
+		case status != 0:
+			return status
+		case restored:
+			fmt.Fprintf(s.Out, "%s: deactivated — %s set back to \"%s\" (recorded by --force).\n", hooksTool, hooksPathKey, previous)
+		default:
+			fmt.Fprintf(s.Out, "%s: deactivated — %s unset (default hooks restored).\n", hooksTool, hooksPathKey)
+		}
 		return unsetMergeDriver(s)
 	}
 	// install — never silently clobber a user's own hooks configuration
@@ -70,6 +78,9 @@ func Main(args []string, s cli.Stdio) int {
 		fail(3, "REFUSING — %s is already set to a custom value \"%s\".", hooksPathKey, current)
 		fmt.Fprintf(s.Err, "%sYour hooks are left untouched. Re-run with --force to override.\n", installIndent)
 		return 3
+	}
+	if status := recordHooksPath(hooksTool, here, current, s); status != 0 {
+		return status
 	}
 	if _, status := installtools.GitStatus(here, s.Err, "config", "--local", hooksPathKey, hooksDir); status != 0 {
 		return status

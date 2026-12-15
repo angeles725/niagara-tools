@@ -14,8 +14,10 @@
 #
 # Usage:
 #   scripts/install-hooks.sh              # activate (set core.hooksPath = .githooks)
-#   scripts/install-hooks.sh --force      # activate even over a pre-existing CUSTOM hooksPath
-#   scripts/install-hooks.sh --uninstall  # deactivate (unset the core.hooksPath we set)
+#   scripts/install-hooks.sh --force      # activate even over a pre-existing CUSTOM hooksPath; the old value is
+#                                         # recorded in the local git config key n4kit.previous-hookspath (one line says so)
+#   scripts/install-hooks.sh --uninstall  # deactivate (unset the core.hooksPath we set; when --force recorded a previous
+#                                         # one, set that back instead and drop the record)
 #   scripts/install-hooks.sh --check      # read-only: exit 0 when core.hooksPath and every git config key the installer
 #                                         # writes (the merge driver) match; else exit 1, one line per missing or different
 #                                         # item, each naming the fix. The keys are the table the installer writes (#1535)
