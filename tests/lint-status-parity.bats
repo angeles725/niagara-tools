@@ -7,7 +7,7 @@
 # Real commissioning gap (client A): ModuleA had 3 per-evap defrost config slots but 1 shared
 # defrostActive status — operators could not tell which evaporator was actively defrosting.
 #
-# RED today: lint-status-parity.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-status-parity.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (post-green): remove the N>M asymmetry detection so all configs pass ->
 # LSP-asymmetric stops firing, N=3/M=1 facades silently pass.

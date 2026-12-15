@@ -16,7 +16,7 @@
 # FAIL · CHECK11 proxy-link-safety (B810/B816) · CHECK12 dashboard-write-to-LINK_TARGET WARN (B816).
 # CHECK2/3/4/5/6/7 need --source-dir → SKIP without it; CHECK1/8/9/10/11/12 run from the bog alone.
 #
-# RED today: bog-audit.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: bog-audit.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATIONS per check are noted inline.
 
 setup() {

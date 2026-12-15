@@ -3,8 +3,8 @@
 # retro-enforcement pre-push gate by pointing git at the kit's hooks: `git config core.hooksPath
 # .githooks` (Campaign 5, AG-PR1). The gate ships inert; this is what makes it bite in a live repo.
 #
-# The script does not exist yet: each test SKIPS until it lands (this suite's red-first convention),
-# then must pass. git is REAL here (a throwaway repo), which is allowed — install-hooks.sh lives
+# The script has landed: each test still SKIPS when it is missing from a checkout (this suite's red-first
+# convention), and must pass when it is there. git is REAL here (a throwaway repo), which is allowed — install-hooks.sh lives
 # under scripts/, not toolbelt/, so the kit-links L2 rule ("no toolbelt script invokes git") does
 # not apply to it.
 #

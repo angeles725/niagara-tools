@@ -22,9 +22,9 @@
 #   (A second parse mode `[--strict] <module-include.xml> <module.lexicon>` exists; NOT pinned here —
 #    the apply worker's bats fixtures cover the CompPan-T8 empty-lexicon WARN, which I verify.)
 #
-# RED today: toolbelt/slot-coverage.sh does not exist yet -> run returns non-zero with no
-# `pct=` line, so every pin FAILS for the right reason. Green once the impl lands the pure
-# set_coverage over the CSV args (parse half is separate, fixture-tested).
+# Red-first pins: toolbelt/slot-coverage.sh landed after these pins were written (a run with the tool absent
+# returned non-zero with no `pct=` line, so every pin failed). It holds the pure set_coverage over the CSV args
+# (parse half is separate, fixture-tested).
 #
 # MUTATIONS each pin must catch (post-green, revert -> a pinned value moves):
 #   - denominator |declared| not |required|:  A,B / A,B,C,D -> pct=100.0 != 50.0        (SC2)

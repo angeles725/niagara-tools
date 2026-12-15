@@ -12,8 +12,8 @@
 #   Row: `<check>  PASS|FAIL|WARN|SKIP  <subject-without-whitespace>  <detail>`
 #   Exit: 0 no FAIL (WARN-only still 0) · 1 any FAIL · 3 usage. Consistent with lint-delays/triage.
 #
-# RED today: build-n4-module-kit/toolbelt/rc-scan.sh does not exist -> every pin fails for the
-# right reason (tool absent). Green once PR6 lands the scanner.
+# Red-first pins: build-n4-module-kit/toolbelt/rc-scan.sh landed with PR6 after these pins were written
+# (each failed while the tool was absent).
 #
 # NAMED MUTATIONS (post-green):
 #   - remove the ORD rule            -> RC1's ord FAIL vanishes; ord fixture is ord-only so exit 1 -> 0.
@@ -87,7 +87,7 @@ setup() {
 # Design addendum D9b: kit source scanners prune dot-directories. report-module keeps a previous-deploy
 # snapshot at <artifact>/.deploy-baseline, which can contain a stale rc/ copy; rc-scan must NOT descend
 # into it (nor into .git). The live rc/ here is clean, so a clean exit proves the dot-dir was pruned.
-# RED today: rc-scan.sh absent (tool-absent, like the rest of PR6). NAMED MUTATION (post-green): remove
+# Red-first pin (rc-scan.sh landed with PR6). NAMED MUTATION (post-green): remove
 # the dot-dir prune -> the .deploy-baseline host literal is flagged -> RC9 flips.
 @test "RC9: a host literal in a .deploy-baseline/ copy is NOT flagged (dot-dir pruned; live rc/ is clean)" {
   run "$RS" "$FX/dotdir"

@@ -10,9 +10,9 @@
 # Grammar (C11 design §D4): declaration ERE ^# Mutation: [A-Za-z][A-Za-z0-9_-]* -- .+$ ;
 # id capture sed -E 's/^# Mutation: ([A-Za-z][A-Za-z0-9_-]*) -- .*/\1/'.
 #
-# RED on dab0807: toolbelt/lint-guard-pins.sh does not exist (command-not-found); and
-# even present, 0 of the 9 lint-*.sh declare a # Mutation: line -> the real-kit smoke is
-# 9 WARN. GREEN after PR4 adds the tool + retrofits the 10 lint headers.
+# Red-first history (dab0807): lint-guard-pins.sh was absent (command-not-found), and 0 of the 9 lint-*.sh
+# declared a # Mutation: line, so the real-kit smoke was 9 WARN. PR4 added the tool and retrofitted the 10 lint
+# headers; these pins now hold that state.
 # [ev: companero/investigador1 C11 T4; design build-n4-module-campaign11 §D4]
 
 setup() {

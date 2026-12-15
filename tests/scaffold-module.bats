@@ -7,10 +7,9 @@
 #   exit: 0 ok · 2 usage OR invalid name (name must be a Java identifier starting uppercase) · 3 env
 #         (out-dir not creatable, or already contains the module)
 #
-# RED today: build-n4-module-kit/toolbelt/scaffold-module.sh does NOT exist and the golden fixture
-# build-n4-module-kit/fixtures/MinimalPan/ is not bundled yet, so TC1/TC2/TC3/TC-K8 fail for the right
-# reason (tool absent). TC4 SKIPs without a niagara_home/JDK 8 — it is local-only round-trip bless
-# evidence, never a fake PASS. Green once PR4 lands the emitter + the fixture.
+# Red-first history: scaffold-module.sh and the golden fixture build-n4-module-kit/fixtures/MinimalPan/ landed
+# with PR4; before that TC1/TC2/TC3/TC-K8 failed for the right reason (tool absent). TC4 SKIPs without a
+# niagara_home/JDK 8 — it is local-only round-trip bless evidence, never a fake PASS.
 #
 # NAMED MUTATIONS (run post-green):
 #   - drop the <MOD>-rt.gradle.kts emission        -> TC3 diff fails (tree differs from the fixture).
