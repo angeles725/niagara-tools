@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -68,7 +69,11 @@ func Redact(v any) any {
 
 // Tokens is ConfirmationTokens. A token is "<expiry>.<nonce>.<mac>"; the mac covers the tool
 // name, the canonical bound args, the plan hash, the expiry and the nonce.
+//
+// The pending map is guarded by mu: Issue, Pending and Consume take it, and Consume checks that a
+// nonce is pending and deletes it under that one lock, so a token is spent by one caller only.
 type Tokens struct {
+	mu      sync.Mutex
 	ttl     int64
 	clock   func() float64
 	key     []byte
@@ -110,6 +115,8 @@ func (t *Tokens) mac(tool string, args *pyjson.Object, planHash string, expiry i
 
 // Issue returns a token for this exact tool, args and plan hash, and the time it expires.
 func (t *Tokens) Issue(tool string, args *pyjson.Object, planHash string) (string, int64, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	now := t.clock()
 	for n, e := range t.pending {
 		if !(float64(e) > now) {
@@ -127,6 +134,8 @@ func (t *Tokens) Issue(tool string, args *pyjson.Object, planHash string) (strin
 
 // Pending reports whether nonce belongs to an issued token that is neither spent nor expired.
 func (t *Tokens) Pending(nonce string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	expiry, ok := t.pending[nonce]
 	return ok && float64(expiry) > t.clock()
 }
@@ -142,6 +151,8 @@ func (t *Tokens) Consume(tool string, args *pyjson.Object, planHash string, toke
 	}
 	expiry, _ := strconv.ParseInt(parts[0], 10, 64)
 	nonce := parts[1]
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	want, err := t.mac(tool, args, planHash, expiry, nonce)
 	if err != nil {
 		return err

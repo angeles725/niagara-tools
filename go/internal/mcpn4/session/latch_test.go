@@ -96,3 +96,32 @@ func TestAuthLatchIsSafeUnderConcurrentFailures(t *testing.T) {
 		t.Errorf("AuthRetryIn = %d, want 60", ctx.AuthRetryIn())
 	}
 }
+
+// The report, the block and the credentials in use are read and written at once: a latch cleared
+// between the check and the read must not be dereferenced, and no field is read without the lock
+// (go test -race).
+func TestAuthBlockAndReportAreSafeAgainstConcurrentSetAndClear(t *testing.T) {
+	ctx, _ := newContext(Config{CredentialEnv: "LAB", AuthCooldown: 60})
+	fp := ctx.CredentialsFingerprint("admin", "pw")
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 200; j++ {
+				ctx.UseCredentials(fp)
+				ctx.NoteAuthFailure(errors.New("HTTP 401"))
+				ctx.ClearAuthLatch()
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 200; j++ {
+				_ = ctx.AuthBlock()
+				_ = ctx.AuthBlockFor(fp)
+				ctx.AddAuthReport(pyjson.NewObject())
+			}
+		}()
+	}
+	wg.Wait()
+}
