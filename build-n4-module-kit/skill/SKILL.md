@@ -140,7 +140,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 | Dashboard (facade + servlet + SPA) | `$KIT/types/dashboard.md` (+ `$KIT/types/frontend-standard.md` for the SPA side) | `dashboard` |
 | Logic + dashboard | both | `logic` + `dashboard` (two modules) |
 | Utility library (a wrapped OSS jar, or helper types others depend on; no palette) | `$KIT/types/utility-lib.md` (§ 6: `type: library` in the module map) | `library` (Shape A: no Java, `<types/>`; Shape B adds its types by hand) |
-| A third-party Java library inside a module (`uberjar` embed or a shared library module, relocation, licence, Java 8 bytecode, package overlap) | `$KIT/types/third-party-libraries.md` `[ev: issue #1581]` | `third-party` (a wrapper `-rt` with an `uberjar` line and licence files, plus a consumer `-rt`; the guide's decision table says when a shared library module is the right shape) |
+| A third-party Java library inside a module (`uberjar` embed or a shared library module, relocation, licence, Java 8 bytecode, package overlap) | `$KIT/types/third-party-libraries.md` `[ev: issue #1581]` | `library` (a shared library module, when the guide's decision table says so; for an `uberjar` embed, `--type third-party` scaffolds a wrapper `-rt` with the `uberjar` line and licence files, plus a consumer `-rt`) |
 | Theme (CSS, NSS, fonts, icons; zero Java) | `$KIT/types/theme.md` | no scaffold (a theme module's name starts with `theme`, which `--type` names never do; declare `type: theme`, `types/theme.md` § 7) |
 | Cloud / IoT connector (transport, authenticator, channel, MQTT, RDBMS export) | `$KIT/types/cloud-connector.md` | no scaffold |
 | Workbench widget / PX (wb) | `$KIT/types/wb-widgets.md` | no scaffold (only `driver` emits a `-wb` part) |

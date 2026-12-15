@@ -11,9 +11,11 @@ var perModule = []member{
 	{script: "lint-write-path", special: (*report).writePath},
 	{script: "lint-bundled-jar-class-version", in: inArtifact, f: filter{sel: "FAIL", mode: base}, v: rows},
 	// issue #1581: the built jars' embedded libraries (Java 9+ bytecode FAILs; a missing licence and an unrelocated
-	// common library WARN); a module with no built jar under build/libs SKIPs, never an env fault.
+	// common library WARN); a module with no built jar under build/libs SKIPs, never an env fault, and neither does a
+	// built jar that is not a zip (the floor stays INCOMPLETE on its own SKIP rows, never an ERROR that hides them).
 	// Mutation: RM-third-party-jar-nosource -- dropping noSource turns an unbuilt module into an env fault
-	{script: "lint-third-party-jar", in: inArtifact, f: filter{sel: "FAIL|WARN", mode: whole}, v: failRows, noSource: "no *.jar found"},
+	// Mutation: RM-third-party-jar-unreadable -- dropping unreadable turns a jar that is not a zip into an env fault
+	{script: "lint-third-party-jar", in: inArtifact, f: filter{sel: "FAIL|WARN", mode: whole}, v: failRows, noSource: "no *.jar found", unreadable: "not a valid zip file"},
 	{script: "lint-duplicate-helper", in: inArtifact, f: warnOnly, noSource: "no *.java under a -rt, -ux or -wb part's src/"},
 	{script: "lint-machine-default-path", in: inArtifact, f: warnOnly, noSource: "no *.java or *.js or *.properties sources found"},
 	{script: "lint-inline-site-literal", in: inArtifact, f: warnOnly, noSource: "no *.java under a -rt or -ux part's src/ and no *.js under an rc/"},
