@@ -9,11 +9,13 @@ bats_require_minimum_version 1.5.0
 #   C6: the retro refusal names the directory it read and the two ways out.
 # (retro 2026-11-15 coordination-stretch C3) (retro 2026-11-15 coordination-stretch C6) (retro 2026-11-15 coordination-stretch C8)
 
+load helpers/prebuild
+
 setup_file() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime
   . "$REPO/go/go-tool.sh"
-  local t; for t in pre-push ci-steps host-budget n4lint; do go_tool_bin "$REPO/go" "$t" >/dev/null; done
+  go_tool_bin_once "$REPO/go" pre-push ci-steps host-budget n4lint
 }
 
 setup() {

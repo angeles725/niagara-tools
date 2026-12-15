@@ -26,14 +26,14 @@ REPO_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"  # no git: works 
 SCRIPT="$REPO_ROOT/scripts/install-skill.sh"
 TRACKED="$REPO_ROOT/build-n4-module-kit/skill/SKILL.md"
 
+load helpers/prebuild
+
 # Build the Go binaries once with the caller's environment: the cases run the launcher under
 # HOME=/nonexistent, where an on-demand `go build` has no build cache and fails (exit 3).
 setup_file() {
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via REPO_ROOT
   . "$REPO_ROOT/go/go-tool.sh"
-  go_tool_bin "$REPO_ROOT/go" install-skill >/dev/null
-  go_tool_bin "$REPO_ROOT/go" check-skill-drift >/dev/null  # CK6 compares the two commands' rows
-  go_tool_bin "$REPO_ROOT/go" kit-state >/dev/null
+  go_tool_bin_once "$REPO_ROOT/go" install-skill check-skill-drift kit-state  # CK6 compares the two commands' rows
 }
 
 setup() {

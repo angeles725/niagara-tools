@@ -7,12 +7,13 @@
 # and go/, and a clone with the hooks active). HOME is a temp dir: the real ~/.claude and ~/.pi are never read or written.
 bats_require_minimum_version 1.5.0
 
+load helpers/prebuild
+
 setup_file() {
   local root; root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via root
   . "$root/go/go-tool.sh"
-  go_tool_bin "$root/go" check-skill-drift >/dev/null
-  go_tool_bin "$root/go" install-skill >/dev/null
+  go_tool_bin_once "$root/go" check-skill-drift install-skill
   GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
   export GOCACHE GOMODCACHE
 }

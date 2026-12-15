@@ -10,11 +10,13 @@ bats_require_minimum_version 1.5.0
 
 DRIVER=merge.registry-json.driver
 
+load helpers/prebuild
+
 setup_file() {
   local root; root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via root
   . "$root/go/go-tool.sh"
-  go_tool_bin "$root/go" install-hooks >/dev/null
+  go_tool_bin_once "$root/go" install-hooks
   GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
   export GOCACHE GOMODCACHE
 }

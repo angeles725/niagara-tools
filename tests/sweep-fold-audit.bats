@@ -22,12 +22,14 @@ bats_require_minimum_version 1.5.0
 #   core.md           — corpus: cites rt-hardening, 5rooms, ender-doors
 #   retros/self-cite.md — self-citation of self-ref-only (excluded from corpus)
 
+load helpers/prebuild
+
 setup_file() {
   # the launcher is built once here with the real HOME; a test below runs it under another HOME
   local root; root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via root
   . "$root/go/go-tool.sh"
-  go_tool_bin "$root/go" sweep-fold-audit >/dev/null
+  go_tool_bin_once "$root/go" sweep-fold-audit
 }
 
 setup() {

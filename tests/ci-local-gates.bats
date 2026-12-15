@@ -9,11 +9,13 @@ bats_require_minimum_version 1.5.0
 
 load helpers/ci-local-golinks
 
+load helpers/prebuild
+
 setup_file() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime
   . "$REPO/go/go-tool.sh"
-  local t; for t in ci-steps host-budget kit-state; do go_tool_bin "$REPO/go" "$t" >/dev/null; done
+  go_tool_bin_once "$REPO/go" ci-steps host-budget kit-state
 }
 
 setup() {
