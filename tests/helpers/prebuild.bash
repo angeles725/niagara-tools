@@ -9,8 +9,9 @@
 #
 # The first file of a run to ask for a tool builds it; any other file of the run, also one that runs at the same
 # moment under `bats -j`, waits for that build (bounded at 10 minutes) instead of starting its own, and files that
-# come later skip it. The record is under $BATS_RUN_TMPDIR, so it lives for one `bats` invocation and never
-# between runs: a source edited since the last run is rebuilt, and with no $BATS_RUN_TMPDIR every call builds.
+# come later skip it. Exactly one caller builds at a time: the lock is a directory only its owner removes.
+# The record is under $BATS_RUN_TMPDIR, so it lives for one `bats` invocation and never between runs: a source
+# edited since the last run is rebuilt, and with no $BATS_RUN_TMPDIR every call builds.
 # A build that fails is exit 3 with go_tool_bin's own message and leaves no record: the next caller tries again,
 # so a missing or broken tool fails the suite instead of skipping it.
 # Exit: 0 every tool current · 2 usage · 3 no go-tool.sh in <go-dir>, or go_tool_bin failed
@@ -22,6 +23,11 @@
 _prebuild_settled() { [ -e "$1.done" ] || [ ! -d "$1.lock" ]; }
 
 # _prebuild_one <go-dir> <tool>
+# Protocol: the record ($key.done) is written BEFORE the lock ($key.lock, a directory made by the atomic mkdir) is
+# removed, and only the caller that made the lock removes it. A caller that takes the lock looks for the record
+# again: it may have passed its first look just before the previous builder finished, and must not build twice.
+# A caller that finds the lock held waits, then starts over: it finds the record, or (the builder failed and left
+# none) takes the lock itself, so builds never overlap and a failure is reported by the caller that hit it.
 _prebuild_one() {
   local dir="$1" tool="$2" key rc=0
   if [ -z "${BATS_RUN_TMPDIR:-}" ]; then
@@ -30,16 +36,19 @@ _prebuild_one() {
   fi
   mkdir -p "$BATS_RUN_TMPDIR/prebuild"
   key="$BATS_RUN_TMPDIR/prebuild/$(printf '%s' "$dir/$tool" | cksum | cut -d' ' -f1)"
-  if [ -e "$key.done" ]; then return 0; fi
-  if mkdir "$key.lock" 2>/dev/null; then
-    go_tool_bin "$dir" "$tool" >/dev/null || rc=$?
-    if [ "$rc" -eq 0 ]; then : >"$key.done"; fi
-    rmdir "$key.lock"
-    return "$rc"
-  fi
-  wait_for 600 _prebuild_settled "$key" || true
-  if [ -e "$key.done" ]; then return 0; fi
-  go_tool_bin "$dir" "$tool" >/dev/null   # the builder failed: build here, so the failure is this caller's too
+  while :; do
+    if [ -e "$key.done" ]; then return 0; fi
+    if mkdir "$key.lock" 2>/dev/null; then
+      if [ ! -e "$key.done" ]; then
+        go_tool_bin "$dir" "$tool" >/dev/null || rc=$?
+        if [ "$rc" -eq 0 ]; then : >"$key.done"; fi
+      fi
+      rmdir "$key.lock"
+      return "$rc"
+    fi
+    # a builder that never settles (killed): build here, without touching its lock
+    wait_for 600 _prebuild_settled "$key" || { go_tool_bin "$dir" "$tool" >/dev/null; return; }
+  done
 }
 
 go_tool_bin_once() {

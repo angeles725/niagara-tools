@@ -25,6 +25,10 @@ FAKE
   mkdir -p "$BATS_RUN_TMPDIR"
 }
 
+# the first build of the run is over: its record exists and its lock is gone
+_gap_closed() {
+  compgen -G "$BATS_RUN_TMPDIR/prebuild/*.done" >/dev/null && ! compgen -G "$BATS_RUN_TMPDIR/prebuild/*.lock" >/dev/null
+}
 builds() { grep -c "^build $1\$" "$LOG" || true; }
 build_started() { [ "$(builds "$1")" -ge 1 ]; }
 
@@ -45,6 +49,31 @@ build_started() { [ "$(builds "$1")" -ge 1 ]; }
   wait
   [ "$(builds alpha)" -eq 1 ]
   for i in 1 2 3 4; do [ -e "$BATS_TEST_TMPDIR/done.$i" ]; done
+}
+
+@test "PB2b: a caller that stalls between its 'done?' check and taking the lock does not build a second time" {
+  local flag="$BATS_TEST_TMPDIR/stalled"
+  (
+    # the stall: this caller has seen no record yet and is about to take the lock; it is held there until the
+    # whole first build is over (record written, lock removed), the exact moment of the check-then-act gap
+    # shellcheck disable=SC2329  # called by the helper under test, through the shell
+    mkdir() {
+      case "${*: -1}" in
+        *.lock)
+          : >"$flag"
+          wait_for 20 _gap_closed || return 1
+          ;;
+      esac
+      command mkdir "$@"
+    }
+    go_tool_bin_once "$GD" alpha && : >"$BATS_TEST_TMPDIR/done.late"
+  ) &
+  wait_for_file 10 "$flag"
+  go_tool_bin_once "$GD" alpha
+  wait
+  [ "$(builds alpha)" -eq 1 ]
+  [ -e "$BATS_TEST_TMPDIR/done.late" ]
+  [ -z "$(compgen -G "$BATS_RUN_TMPDIR/prebuild/*.lock" || true)" ]
 }
 
 @test "PB3: a failed build is exit 3 with go_tool_bin's message, and the next call tries again" {
