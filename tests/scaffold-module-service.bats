@@ -76,6 +76,21 @@ load lib/scaffold-setup
   grep -q "NUMBER.matcher" "$OUT/Acme/Acme/Acme-rt/src/com/example/Acme/model/AcmeExport.java"
 }
 
+@test "TC-SVC5: the job streams its rows through a writer and logs every Nth row, not every row (#1567 F7)" {
+  # Named mutation: collect the output in a StringBuilder again, or log every name -> a check below fails.
+  run "$SC" Acme "$OUT" --type service --vendor Example
+  [ "$status" -eq 0 ]
+  P="$OUT/Acme/Acme/Acme-rt/src/com/example/Acme"
+  job="$P/BAcmeExportJob.java"
+  run grep -c 'StringBuilder' "$job"
+  [ "$output" -eq 0 ]
+  grep -q 'new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8))' "$job"
+  grep -q 'AcmeExport.logRow(i, names.length)' "$job"
+  run grep -c 'log().message(names' "$job"
+  [ "$output" -eq 0 ]
+  grep -q 'log().message(' "$job"
+}
+
 # ---------------------------------------------------------------------------------------------------------
 # --with-doc: the -doc help part (types/structure.md § -doc help profile). [ev: course slides-doc, SDK envCtrlDriver-doc]
 # ---------------------------------------------------------------------------------------------------------

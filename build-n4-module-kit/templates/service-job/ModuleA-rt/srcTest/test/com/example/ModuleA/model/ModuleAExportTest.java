@@ -39,6 +39,17 @@ public class ModuleAExportTest
   }
 
   @Test
+  public void progressIsLoggedEveryNthRowAndOnTheLast()
+  {
+    int n = ModuleAExport.LOG_EVERY;
+    assertFalse(ModuleAExport.logRow(0, 3 * n + 1));
+    assertTrue(ModuleAExport.logRow(n - 1, 3 * n + 1));
+    assertFalse(ModuleAExport.logRow(n, 3 * n + 1));
+    assertTrue(ModuleAExport.logRow(3 * n, 3 * n + 1));
+    assertTrue(ModuleAExport.logRow(0, 1));
+  }
+
+  @Test
   public void plainFileNamesPassAndPathsAreRefused()
   {
     assertTrue(ModuleAExport.isPlainFileName("export-1.csv"));
