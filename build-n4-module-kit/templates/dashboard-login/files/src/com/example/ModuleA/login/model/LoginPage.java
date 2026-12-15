@@ -51,7 +51,8 @@ public final class LoginPage
   {
     switch (s)
     {
-      case RESET: return "Change your password";
+      case RESET:
+      case NEEDS_HTTPS: return "Change your password";
       case EXPIRING: return "Your password is about to expire";
       default: return "Sign in";
     }
@@ -64,6 +65,7 @@ public final class LoginPage
       case PASSWORD: return password(m.username);
       case RESET: return reset(m.username, m.strengthJson);
       case EXPIRING: return expiring(m.expires);
+      case NEEDS_HTTPS: return needsHttps();
       default: return username();
     }
   }
@@ -97,7 +99,9 @@ public final class LoginPage
 
   /**
    * Forced change: the new password never has a name (it must not travel in clear); login.js puts its base64
-   * into resetToken and submits. data-rules holds the station's strength rules; login.js lists them.
+   * into resetToken and submits. data-rules holds the station's strength rules; login.js lists them. The template
+   * draws this form only on a secure (https) request ({@link LoginView.Screen#NEEDS_HTTPS} otherwise), and login.js
+   * refuses to submit it unless the page itself was loaded over https.
    */
   static String reset(String user, String rulesJson)
   {
@@ -112,6 +116,13 @@ public final class LoginPage
         + "<input id=\"resetToken\" name=\"resetToken\" type=\"hidden\">"
         + "<button type=\"submit\" id=\"login-submit\" class=\"btn\" disabled>Save password</button></form>"
         + "<script src=\"/login/core/auth.min.js\"></script>";
+  }
+
+  /** A forced change on a plain-http request: only a notice, no form and no password field. */
+  static String needsHttps()
+  {
+    return "<p>Changing a password needs a secure connection (https). Open this page over https to continue.</p>"
+        + "<p><a href=\"/prelogin?clear=true\">Back to sign in</a></p>";
   }
 
   /** The password expires soon: change it now (yes-reset) or continue (no-reset). */

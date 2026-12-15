@@ -583,26 +583,42 @@ template) is not flagged. Porting from a sibling: take `templates/dashboard-logi
 (`scaffold-module.sh --type dashboard`), not its old login module.
 - **What the template does.** Niagara calls `write(req, resp)` for `/prelogin` and `/login` (content type already set)
   and `resourceToOrd(path)` for every `/login/<path>` file.
-  - **Origin URI:** every rendering sets the web session's `originURI` to the dashboard (`LoginRedirect`: a page of
+  - **Origin URI:** every rendering points the post-login redirect at the dashboard (`LoginRedirect`: a page of
     the dashboard is kept, anything else becomes its home), and `NiagaraAuthenticator` redirects there after the
-    password checks out. Only a station-relative path is ever stored, so the redirect cannot leave the station. The
-    path is the `-ux` servlet's mount (`getServletName()`, the lower-cased module name): change both together.
+    password checks out. With a web session the target is its `originURI`; without one it is the
+    `niagara_origin_uri` cookie, which `LoginSupport.getOriginUri` reads when the session has none, so an anonymous
+    hit on the login page creates no session. Only a station-relative path is ever stored, so the redirect cannot
+    leave the station. The path is the `-ux` servlet's mount (`getServletName()`, the lower-cased module name):
+    change both together.
   - **Assets from the jar:** CSS, JS, images and fonts sit in `-rt` `src/rc/<mod>-login/` (the `-rt` gradle file
     copies only that directory into `rc/`, so it never collides with the `-ux` part's own `rc/`) and are served
     through `resourceToOrd` as `module://<Mod>/rc/<mod>-login/...`; any other path maps to Niagara's own login
-    files. No remote URL or font: a JACE may have no internet. `LoginFileServlet` serves only
-    css/js/png/svg/gif/jpg/jpeg/txt/ico, and only `module://` ORDs.
+    files. Asset paths are normalised before lookup: a path with `..`, a backslash, a `%` or a leading `//` maps to
+    a file that does not exist (`LoginAssets.REJECTED`) on either branch. No remote URL or font: a JACE may have no
+    internet. `LoginFileServlet` serves only css/js/png/svg/gif/jpg/jpeg/txt/ico, and only `module://` ORDs.
   - **Fallback:** a screen the page cannot draw is left to Niagara's own template
-    (`BDefaultLoginTemplate.INSTANCE.write(req, resp)`): two-factor, an authentication scheme that is not digest,
-    and a network (LDAP/AD) user's expiry notice, which is OK-only. A missing user name draws the first screen.
-  - **Known limitation, accepted: the login page tells an anonymous client that a non-digest user exists.** A user
-    name the station does not know, or cannot look up, gets the custom password page (so a guess never shows which
-    names exist), but a known user on a scheme that is not digest (LDAP and similar) gets Niagara's own page. The
-    custom page cannot be shown to that user: it runs SCRAM and then goes to `/j_security_check/` without ever
-    posting the password (`login.js`, `wireLogin`), which only a digest scheme answers, so the user could not sign in.
-    Rendering it for every user is therefore not an option; the server's scheme must stay the one that
-    authenticates. If that exposure matters on a station, set `applyLogin` false and clear
-    `Services/WebService.loginTemplate` (Rollback below). The same note is in `templates/dashboard-login/README.md`.
+    (`BDefaultLoginTemplate.INSTANCE.write(req, resp)`): a station with the two-factor scheme or any scheme that is
+    not digest (the stock login handles those accounts), and a network (LDAP/AD) user's expiry notice, which is
+    OK-only. A missing user name draws the first screen.
+  - **The screen does not depend on the user name.** `SchemeChoice` decides from the station's configured schemes
+    (`BAuthenticationService.getSupportedSchemes()`), never from a lookup of the requested user: when every scheme is
+    digest, every user name gets the custom password page; when another scheme is configured (LDAP, single sign-on,
+    two-factor) or the list cannot be read, every user name gets Niagara's own page. An unknown name and a known
+    one therefore see the same screen. The custom page runs SCRAM and then goes to `/j_security_check/` without
+    posting the password (`login.js`, `wireLogin`), which only a digest scheme answers, so it is never shown on a
+    station where an account may use another scheme. To have the custom page on such a station, keep every account on
+    digest and remove the other schemes, or set `applyLogin` false and clear `Services/WebService.loginTemplate`
+    (Rollback below). The same note is in `templates/dashboard-login/README.md`.
+  - **A forced password change needs https.** On a request that is not secure (`req.isSecure()`) the forced-change
+    screen is a notice, "Changing a password needs a secure connection (https)", with no form and no password field,
+    and `login.js` refuses to submit the form on a page that was not loaded over `https:`. Where TLS ends at a proxy
+    and the station sees plain http, the change is refused too. Niagara's own
+    `requireHttpsForPasswords` setting is checked by the authenticator as before.
+  - **No login token on the forms.** Niagara's login forms (`preLoginFormN4.vm`, `digestLoginFormN4.vm`,
+    `passwordResetFormN4.vm`, `passwordExpirationFormN4.vm`), `/login`, `/prelogin` and `/j_security_check` carry and
+    check no request token: the stock token (`CsrfProtectedFilter`, the session's `csrfToken`) belongs to an
+    authenticated session and is mapped only to `/logout`, `/file/*` and `/rpc/*`. The template keeps the stock form
+    contract and adds none; do not add a hidden token field that no server code reads.
   - **SCRAM stays:** the password never posts in clear. The page loads `/login/core/auth.min.js`, runs
     `ScramShaClient`, then goes to `/j_security_check/` whatever the outcome (the server decides). The forced
     password change posts only the base64 of the new password as `resetToken` (the new-password fields have no
@@ -634,7 +650,8 @@ template) is not flagged. Porting from a sibling: take `templates/dashboard-logi
   start.
 - **What the scaffold emits** (`-rt`, dashboard only; the module map's `login` row lists every file): the template
   with `static INSTANCE` declared BEFORE `TYPE`; `LoginActivator`, `LoginRequest`, `B<Mod>Service` and the pure
-  `login/model/` classes (`LoginActivation`, `LoginView`, `LoginRedirect`, `LoginAssets`, `LoginPage`, `Html`) each
+  `login/model/` classes (`LoginActivation`, `LoginView`, `SchemeChoice`, `LoginRedirect`, `LoginAssets`, `LoginPage`,
+  `Html`) each
   with its pure test, plus `TypeInitOrderTest`; a neutral card in `src/rc/<mod>-login/login.{css,js}` (no brand, no
   photo: restyle it); the `module-include.xml`, palette, lexicon and `web-rt` gradle lines. Drop the service under the
   station's `Services` from the palette. The login imports `com.tridium.web.*` classes (the session, `LoginSupport`,

@@ -10,18 +10,20 @@ import java.util.Map;
  * LoginView — which screen the login page shows and which error it explains, from what Niagara left in the
  * request and the session (web-rt LoginServlet / NiagaraAuthenticator):
  * - no username yet -> USERNAME (the form posts to {@code login});
- * - session {@code forceReset} -> RESET (new password, posted as {@code resetToken});
+ * - session {@code forceReset} -> RESET (new password, posted as {@code resetToken}), or NEEDS_HTTPS (a notice, no
+ *   form) when the connection is not secure;
  * - session {@code passwordExpires} -> EXPIRING (change it now: {@code yes-reset} / {@code no-reset}),
  *   STOCK for a network user (Niagara's OK-only notice);
  * - otherwise PASSWORD (SCRAM through {@code /login/core/auth.min.js}, then {@code /j_security_check/});
- * - a scheme the page does not speak (not digest) or two-factor -> STOCK: Niagara's own page renders.
+ * - a station whose schemes are not all digest, or with the two-factor scheme -> STOCK: Niagara's own page renders
+ *   (the same for every user name, see {@link SchemeChoice}).
  * An error comes from {@code ?auth=fail} or the {@code niagara_failure_cause} cookie (a LoginFailureCause
  * name). Pure Java.
  */
 public final class LoginView
 {
   /** The screens of the login page. */
-  public enum Screen { USERNAME, PASSWORD, RESET, EXPIRING, STOCK }
+  public enum Screen { USERNAME, PASSWORD, RESET, EXPIRING, STOCK, NEEDS_HTTPS }
 
   static final String WRONG = "Wrong user name or password.";
 
@@ -48,18 +50,22 @@ public final class LoginView
     boolean forceReset;
     boolean authFail;
     boolean networkUser;
+    boolean secure;
     Long passwordExpires;
     String failureCause;
 
     public Inputs username(String v) { username = v; return this; }
-    /** The user's scheme is a password (SCRAM digest) scheme the page can speak. */
+    /** Every scheme of the station is a password (SCRAM digest) scheme the page can speak. */
     public Inputs digest(boolean v) { digest = v; return this; }
+    /** The station has the two-factor scheme (set by {@link SchemeChoice}). */
     public Inputs twoFactor(boolean v) { twoFactor = v; return this; }
     public Inputs forceReset(boolean v) { forceReset = v; return this; }
     public Inputs passwordExpires(Long v) { passwordExpires = v; return this; }
     public Inputs authFail(boolean v) { authFail = v; return this; }
     /** A network (LDAP/AD) user: their expiry notice is OK-only, so the stock page renders it. */
     public Inputs networkUser(boolean v) { networkUser = v; return this; }
+    /** The request came over https; a forced password change is only drawn then. Default false. */
+    public Inputs secure(boolean v) { secure = v; return this; }
     public Inputs failureCause(String v) { failureCause = v; return this; }
     public Long passwordExpires() { return passwordExpires; }
   }
@@ -69,7 +75,7 @@ public final class LoginView
   {
     if (in.username == null || in.username.trim().isEmpty()) return Screen.USERNAME;
     if (!in.digest || in.twoFactor) return Screen.STOCK;
-    if (in.forceReset) return Screen.RESET;
+    if (in.forceReset) return in.secure ? Screen.RESET : Screen.NEEDS_HTTPS;
     if (in.passwordExpires != null) return in.networkUser ? Screen.STOCK : Screen.EXPIRING;
     return Screen.PASSWORD;
   }

@@ -8,7 +8,6 @@ import com.example.ModuleA.login.model.LoginPage;
 import com.example.ModuleA.login.model.LoginView;
 import com.tridium.web.BDefaultLoginTemplate;
 import java.io.IOException;
-import javax.baja.authn.BAuthenticationScheme;
 import javax.baja.naming.BOrd;
 import javax.baja.nre.annotations.NiagaraType;
 import javax.baja.web.BLoginTemplate;
@@ -22,8 +21,10 @@ import javax.servlet.http.HttpServletResponse;
  * that slot to get Niagara's own page back).
  * Niagara calls {@link #write} for /prelogin and /login (web-rt LoginServlet / PreloginServlet, content type
  * already set) and {@link #resourceToOrd} for /login/&lt;path&gt; files. Every rendering points the session's
- * originURI at the dashboard. The screens ({@link LoginView}) are ours except STOCK (two-factor, a non-digest
- * scheme or a network user's expiry notice), which Niagara's own template renders.
+ * originURI at the dashboard (an anonymous hit creates no session). The screens ({@link LoginView}) are ours
+ * except STOCK (a station with two-factor or any non-digest scheme, the same for every user name, or a network
+ * user's expiry notice), which Niagara's own template renders. A forced password change over plain http shows a
+ * notice (NEEDS_HTTPS) instead of the form.
  *
  * <p>INSTANCE stays the FIRST member of the class: Sys.loadType reads it, and a type that declares it after
  * TYPE (the line Slot-o-Matic writes) fails to load on a station ("INSTANCE field is null; insure getType()
@@ -40,10 +41,9 @@ public final class BModuleALoginTemplate extends BLoginTemplate
   @Override
   public void write(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException
   {
-    LoginRequest.pointAtDashboard(req);
+    LoginRequest.pointAtDashboard(req, resp);
     String user = com.tridium.web.servlets.LoginSupport.getRequestedUsername(req);
-    BAuthenticationScheme scheme = LoginRequest.schemeOf(user);
-    LoginView.Inputs in = LoginRequest.inputs(req, resp, scheme);
+    LoginView.Inputs in = LoginRequest.inputs(req, resp);
     LoginView.Screen screen = LoginView.screen(in);
     if (screen == LoginView.Screen.STOCK)
     {
@@ -54,7 +54,7 @@ public final class BModuleALoginTemplate extends BLoginTemplate
     LoginPage.Model model = new LoginPage.Model(screen)
         .username(user)
         .error(error != null ? error : LoginView.error(in))
-        .strengthJson(screen == LoginView.Screen.RESET ? LoginRequest.strengthJson(scheme) : null)
+        .strengthJson(screen == LoginView.Screen.RESET ? LoginRequest.strengthJson(LoginRequest.schemeOf(user)) : null)
         .expires(LoginRequest.expiresText(in.passwordExpires()));
     resp.getWriter().write(LoginPage.render(model));
   }

@@ -24,10 +24,45 @@ public class LoginAssetsTest
     assertEquals("module://web/com/tridium/web/rc", LoginAssets.ord(null));
   }
 
-  @Test
-  public void aTraversalNeverMapsIntoThisModule()
+  private static void rejected(String path)
   {
-    assertEquals("module://web/com/tridium/web/rc/modulea-login/../x.js", LoginAssets.ord("/modulea-login/../x.js"));
+    assertEquals(path, LoginAssets.REJECTED, LoginAssets.ord(path));
+  }
+
+  @Test
+  public void aDotDotSegmentIsRejectedOnBothBranches()
+  {
+    rejected("/modulea-login/../x.js");
+    rejected("/core/../x.js");
+    rejected("/../x.js");
+  }
+
+  @Test
+  public void aBackslashIsRejectedOnBothBranches()
+  {
+    rejected("/modulea-login/a\\b.js");
+    rejected("/core\\auth.min.js");
+  }
+
+  @Test
+  public void aPercentEscapeIsRejectedOnBothBranches()
+  {
+    rejected("/modulea-login/%2e%2e/x.js");
+    rejected("/core/%2e%2e/x.js");
+    rejected("/modulea-login/login%2ecss");
+  }
+
+  @Test
+  public void aLeadingDoubleSlashIsRejectedOnBothBranches()
+  {
+    rejected("//modulea-login/login.css");
+    rejected("//core/auth.min.js");
+  }
+
+  @Test
+  public void aRejectedPathMapsToAFileThatDoesNotExistAndHasNoServedExtension()
+  {
+    assertEquals("module://ModuleA/rc/modulea-login/rejected", LoginAssets.REJECTED);
   }
 
   @Test
