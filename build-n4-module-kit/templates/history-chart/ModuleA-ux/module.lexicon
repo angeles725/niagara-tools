@@ -1,0 +1,6 @@
+#
+# Lexicon for the ModuleA module (ux).
+#
+
+# --- Type display names ---
+ModuleAHistoryServlet.displayName=ModuleA History Servlet

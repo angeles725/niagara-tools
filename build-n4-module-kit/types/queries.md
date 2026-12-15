@@ -306,3 +306,42 @@ station (the bql-lex paragraph of `BUILD-LOOP.md`). `[ev: code BqlLexHelper.java
   first `|` outside a quote. A query built with `+ variable` or `${}` is counted, never lexed.
 - **Placeholders fail.** `top ?` is not BQL (the tokenizer has no token for `?`), so a query sketched with it fails;
   `%d` and `%s` lex.
+## 10. History chart template (`--type history-chart`)
+
+A module that charts one history over a chosen range starts from `toolbelt/scaffold-module.sh <Name> <out> --type
+history-chart --vendor <v>` (`templates/history-chart`, laid over the library fixture; no `--with-doc` or
+`--with-offload`). It emits an `-rt` part (the pure decisions and the Baja adapter, Java 8) and a `-ux` part (a servlet
+and the JS client); open `<servlet>/index.html?id=/<station>/<history>` after a deploy. `[ev: issue #1546]`
+
+| Rule | Where it lives | What pins it |
+|---|---|---|
+| The range is pushed to the database: `timeQuery(history, from, to)`, no time filter in Java | `HistoryReader` (adapter) | `TC-HC3` source check |
+| The range is an allow-list (`1h 6h 24h 7d 30d`), the window ends "now", a bad value is a 400 before any query | `HistoryRequest` | `HistoryRequestTest` |
+| The id is checked for its shape (`/station/history`) before it becomes a `BHistoryId`, so it never carries query text | `HistoryRequest` | `HistoryRequestTest` |
+| Rollup when the window holds more than the budget: the count and the first and last timestamp give an estimate, the bucket is the smallest step that fits | `RollupPlan` | `RollupPlanTest` |
+| The record cap (200 000) stops the read and the answer says `truncated`; the point budget (default 1000, at most 5000) thins whatever is left | `SeriesBuilder`, `PointBudget` | `SeriesBuilderTest`, `PointBudgetTest` |
+| The caller's Context is passed through, never null; operator read on the history is tested first | `HistoryReader` | `TC-HC3`, `lint-history-null-context` |
+| The connection and the cursor are try-with-resources; `getHistory`'s result is closed in a `finally` | `HistoryReader` | `TC-HC3` |
+| The work runs on a servlet thread, never the engine thread | `BModuleAHistoryServlet` | § 2 |
+| Every status and error text is fixed and never echoes the id | `HistoryAnswer` | `HistoryAnswerTest` |
+
+- **The null Context in the devguide is not a pattern.** The guide's own maintenance example opens
+  `getDbConnection(null)` (`[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/history.txt:271`), and its
+  query example opens a connection with the caller's `cx` (`:223-245`). A connection checks its Context only for delete,
+  clear and rename, so a read through any connection lists the history to anyone who can reach the servlet: the reader
+  tests `hasOperatorRead()` on the history for the request's Context. `[ev: issue #1209]`
+  `[ev: code HistorySpaceConnection.java:119-155]`
+- **Rollup is folded in Java, on purpose.** The platform's `HistoryRollup.rollup` is a BQL function, so using it means
+  building query text from a validated id and a window; the window is read either way (§ 3: rollup "saves bytes, not
+  scan time"), so the template keeps the read a `timeQuery` and folds the records into means in the pure
+  `SeriesBuilder`, where a plain JUnit test covers it. A module that needs the platform's other rollup columns swaps
+  the loop for the BQL ORD of § 4. The template reads numeric histories only: another record type is a 422.
+- **The client, `chart-store.js`:** one read in flight per chart (`load()` while one is pending returns it); a range
+  change aborts that read (`AbortController`), drops its answer if it arrives anyway and reads the new range; the
+  budget (`cfg.budget`) goes to the server as `max=` and `thin` caps what reaches the chart; the poll is a `setTimeout`
+  set after each read settles (never `setInterval`, `types/dashboard.md` § Poll loop reliability); a login page where
+  JSON was expected (`redirected` or `text/html`) ends the session once and stops every later read. The node spec
+  `srcTest/rc/spec/<Module>ChartSpec.js` pins each of these with a mocked `fetch`; run it with `node` (no browser).
+- **Change it in one place:** an allowed range is `RANGES` in `HistoryRequest.java` and `ranges` in `config.js` together
+  (the page offers only what the server allows); a response field is `contract.json`, `HistoryJson` and the spec's
+  `reads` together (`types/dashboard.md` DUX-CONTRACT1).

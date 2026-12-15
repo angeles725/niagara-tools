@@ -33,6 +33,7 @@ var moduleTypes = []moduleType{
 	{name: "servlet-data", fixture: "MinimalLibrary", overlay: "servlet-data/files", docSuffix: "DataServlet"},
 	{name: "bajascript-data", fixture: "MinimalLibrary", overlay: "bajascript-data/files", docSuffix: "DataPanel"},
 	{name: "background-worker", fixture: "MinimalLibrary", overlay: "background-worker", docSuffix: "Worker"},
+	{name: "history-chart", fixture: "MinimalLibrary", kind: "library", overlay: "history-chart", noDoc: true},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree

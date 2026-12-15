@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ModuleA history chart</title>
+  <style>
+    body { font-family: sans-serif; margin: 1rem; }
+    svg { width: 100%; max-width: 600px; border: 1px solid #ccc; }
+    #line { fill: none; stroke: #0b5fa5; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    #note { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>ModuleA history chart</h1>
+  <p>
+    <label for="range">Range</label>
+    <select id="range">
+      <option value="1h">1 hour</option>
+      <option value="6h">6 hours</option>
+      <option value="24h" selected>24 hours</option>
+      <option value="7d">7 days</option>
+      <option value="30d">30 days</option>
+    </select>
+  </p>
+  <svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="History chart">
+    <path id="line" d=""></path>
+  </svg>
+  <p id="note">loading…</p>
+  <!-- Load order: config, services, store, components, then main (boot). -->
+  <script src="js/config.js?v=1.0.0"></script>
+  <script src="js/services/api.js?v=1.0.0"></script>
+  <script src="js/chart-store.js?v=1.0.0"></script>
+  <script src="js/components/chart.js?v=1.0.0"></script>
+  <script src="js/main.js?v=1.0.0"></script>
+</body>
+</html>
