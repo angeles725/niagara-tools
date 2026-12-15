@@ -876,7 +876,11 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   acorn for `lint-vendor-floor.sh`) [ev: retro dashboard-frontend-standard Δ10];
   `node toolbelt/hmi-sweep.js --url <preview-url> [--scenario name=query] [--subtab <sel>] [--target <sel>]` (HMI
   no-scroll + target-visibility sweep over every nav view at 1280×800; puppeteer-core + Chrome, exit 4 when unavailable)
-  [ev: retro comppan-fase2-amps-alarms Δ3].
+  [ev: retro comppan-fase2-amps-alarms Δ3];
+  `toolbelt/frontend-budget.sh <ux-rc-dir> [--budget <file>]` (loads the page in a fake browser and measures requests a
+  minute visible and hidden, overlapping reads, `setInterval` polls, leaked subscriptions, script bytes and time to first
+  data against `frontend-budget.defaults.json` or the module's `frontend-budget.json`; node only, no browser; exit 1 over
+  budget; `toolbelt/frontend-budget/README.md`) [ev: issue #1578].
 - **Lint doctrine the index rows do not carry (rules, not an index — do not append new lints here):** run
   `toolbelt/lint-guard-pins.sh --strict` as the LAST pre-gate step; every lint declares a
   `# Mutation: <fixture-id> -- <what it flips>` guard-pin resolved against a bats `@test`
