@@ -33,7 +33,7 @@ import (
 // a walk error (exit 3); so does a TreeRule or a RootRule that returns ErrEmptyRoot. A RootRule takes no part in the walk: it gets each root after the others' scan.
 func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 	r := &report{name: name, out: bufio.NewWriter(s.Out), err: s.Err, held: make([][]event, len(specs)), strict: a.Strict}
-	defer r.out.Flush()
+	defer r.flushAnd(beginSidecars())
 	sel, walks := union(specs)
 	stopped := make([]bool, len(specs))           // rules a walk error has stopped (Spec.ContinueOnWalkError unset)
 	joined := make([][]*javasrc.File, len(specs)) // a Spec.Joined rule's files over every root
