@@ -1,20 +1,39 @@
 #!/usr/bin/env bats
 # Pins the Doc column of the lint index (issue #1178): a lint whose rule Tridium documents is cited to the official
 # documentation ([CERT-doc] or a niagara-help/ path within 6 lines of the guide line that names the lint), and a
-# lint whose rule the documentation does not state says so ("Not documented by Tridium"). The count may only grow.
+# lint whose rule the documentation does not state says so ("Not documented by Tridium"). The count may only grow:
+# its floor is build-n4-module-kit/doc-citations-baseline.txt (a devguide page cite counts too, issue #1568).
 
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
+  BASELINE="$KIT/doc-citations-baseline.txt"
   # name|Doc cell of every lint row of the generated index
   bash "$KIT/toolbelt/kit-state.sh" lint-index \
     | awk -F'|' '/^\| `toolbelt\/lint-/ { n=$2; d=$9; gsub(/[ `]/, "", n); gsub(/^ +| +$/, "", d); sub(/^toolbelt\//, "", n); print n "|" d }' \
     > "$BATS_TEST_TMPDIR/docs"
 }
 
-@test "LDC-count: at least 50 lints are cited to the official documentation (10 before #1178, 27 before its second pass)" {
-  [ "$(wc -l < "$BATS_TEST_TMPDIR/docs")" -gt 90 ]   # the sentinel: the index was read
+# floor <key>: the number the baseline file holds for key (lints, cited); the test fails if it is missing.
+floor() {
+  local v
+  v=$(awk -v k="$1" '$1 == k && $2 ~ /^[0-9]+$/ { print $2 }' "$BASELINE")
+  [ -n "$v" ] || { echo "no '$1' number in $BASELINE"; return 1; }
+  echo "$v"
+}
+
+@test "LDC-count: no fewer lints are cited to the official documentation than the baseline file holds" {
+  lints=$(floor lints)
+  want=$(floor cited)
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/docs")" -ge "$lints" ]   # the sentinel: the index was read
   cited=$(grep -vc '|—$' "$BATS_TEST_TMPDIR/docs" || true)
-  [ "$cited" -ge 50 ] || { echo "lints with a Doc citation: $cited"; false; }
+  [ "$cited" -ge "$want" ] || { echo "lints with a Doc citation: $cited, baseline $want"; false; }
+}
+
+@test "LDC-baseline: the baseline file holds numbers and says it only goes up" {
+  head -n 1 "$BASELINE" | grep -q 'only go up'
+  floor lints > /dev/null
+  floor cited > /dev/null
+  if floor missing > /dev/null 2>&1; then echo "an absent key was read"; false; fi
 }
 
 @test "LDC-named: each lint cited by #1178 keeps its citation" {

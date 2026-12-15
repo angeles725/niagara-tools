@@ -1,11 +1,13 @@
 package reportmodule
 
 import (
+	"flag"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
@@ -17,21 +19,38 @@ import (
 // environment: the members run through a copy of the real toolbelt whose entries are symlinks (the case's
 // toolbelt/<entry> sections kept, every other member a no-op stub when the case holds toolbelt/.stub-rest), so
 // their wrappers build nothing under the case's minimal PATH.
+//
+// The case count is the number of testdata/*.txt files, not a literal: adding a case needs no edit here. The
+// check that stays is that the runner executed every one of those files (a case the table dropped, or one the
+// runner never reached, fails), and that the directory is not empty.
 func TestGolden(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs every toolbelt member as a subprocess")
 	}
 	repo, err := filepath.Abs("../../..")
 	must(t, err)
+	files, err := filepath.Glob(filepath.Join("testdata", "*.txt"))
+	must(t, err)
+	if len(files) == 0 {
+		t.Fatal("testdata holds no golden case (*.txt)")
+	}
+	var ran atomic.Int64
 	golden.Runner{
-		Cases: 126,
+		Cases: len(files),
 		Subst: map[string]string{"@REPO@": repo},
 		Setup: func(t *testing.T, dir string, env map[string]string) []string {
+			ran.Add(1)
 			env[ToolbeltEnv] = filepath.Join(dir, "toolbelt")
 			return toolbeltCopy(t, repo, dir)
 		},
 		Main: func(env, args []string, s cli.Stdio) int { return mainEnv(args, s, env) },
 	}.Run(t)
+	if run := flag.Lookup("test.run"); run != nil && run.Value.String() != "" || os.Geteuid() == 0 {
+		return // a filtered or root run (a case that cannot be made unreadable is skipped) executes fewer by design
+	}
+	if got := int(ran.Load()); got != len(files) {
+		t.Errorf("the runner executed %d golden cases, but testdata holds %d *.txt files", got, len(files))
+	}
 }
 
 var buildTools sync.Once

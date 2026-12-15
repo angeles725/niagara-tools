@@ -22,8 +22,10 @@ const docWindow = 6
 type Guide struct{ Name, Text string }
 
 var (
-	// A citation of the official help: the evidence tag or a path into the niagara-help tree.
-	docCite = regexp.MustCompile(`\[CERT-doc|niagara-help/`)
+	// A citation of the official help: the evidence tag, a path into the niagara-help tree, or a devguide page
+	// (`devguide execution.txt`, `devguide 4.15.6.20 `control.txt:28``, `devguide-clean/execution.txt`).
+	docCite = regexp.MustCompile(`\[CERT-doc|niagara-help/|` +
+		"devguide(?:-clean/|[ ]+(?:[0-9][0-9.]*[ ]+)?)`?[A-Za-z0-9_/-]+\\.txt")
 	// `# Scope: kit` (alone or followed by a dash and a sentence): the lint checks the kit, not module code.
 	kitScope = regexp.MustCompile(`^#[[:space:]]*Scope:[[:space:]]*kit($|[^A-Za-z0-9_-])`)
 )
@@ -47,8 +49,8 @@ func ReadGuides(root string) ([]Guide, error) {
 
 // GuideRefs returns the `types/<guide>.md:<line>` of every line of guides that names script (its base
 // name, with or without .sh, not as part of a longer lint name or a longer word), and the line of the
-// nearest citation of the official help (`[CERT-doc` or a `niagara-help/` path) within docWindow lines of each,
-// both in guide order and without repeats.
+// nearest citation of the official help (`[CERT-doc`, a `niagara-help/` path or a devguide page) within docWindow
+// lines of each, both in guide order and without repeats.
 func GuideRefs(guides []Guide, script string) (guide, doc []string) {
 	name := regexp.QuoteMeta(strings.TrimSuffix(script, ".sh"))
 	named := regexp.MustCompile(`(^|[^A-Za-z0-9_-])` + name + `(\.sh)?($|[^A-Za-z0-9_-])`)

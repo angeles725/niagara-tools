@@ -17,17 +17,27 @@ const TokenAbsent Status = "TOKEN_ABSENT"
 var (
 	// codeSpan is a backticked span of prose.
 	codeSpan = regexp.MustCompile("`([^`]+)`")
-	// codeToken is the name a span assigns: an ALL-CAPS identifier followed by `=` (`GARGS=(…)`), which is a claim
-	// that the cited line sets it. A bare constant (`ASYNC`) or a quoted word names a concept the sentence may
-	// explain elsewhere, so it is not read (a sweep of the kit found only such false positives).
-	codeToken = regexp.MustCompile(`^([A-Z][A-Z0-9_]{2,})=`)
+	// assigns is what follows a name that is set: `=` that is not `==` or `=>`.
+	assigns = `\s*=(?:[^=>]|$)`
+	// codeToken is the name a span assigns: an ALL-CAPS identifier followed by `=` (`GARGS=(…)`, `MAX_RETRIES = 5`),
+	// which is a claim that the cited line sets it. A bare constant (`ASYNC`) or a quoted word names a concept the
+	// sentence may explain elsewhere, so it is not read (a sweep of the kit found only such false positives).
+	codeToken = regexp.MustCompile(`^([A-Z][A-Z0-9_]{2,})` + assigns)
+	// camelToken is a camelCase identifier followed by `=` (`retryLimit = 5`): a lowercase word (`gargs=1`) is no claim.
+	camelToken = regexp.MustCompile(`^([a-z][a-z0-9]*[A-Z][A-Za-z0-9]*)` + assigns)
+	// declToken is a Java/Kotlin declaration: modifiers (`private static final`, `const val`), an optional type
+	// (`int`, `Map<String, Integer>`), the name, an optional Kotlin `: Type`, then `=`. A name of under 3 letters
+	// (`i`, `n`) is on any line, so it is no claim.
+	declToken = regexp.MustCompile(`^(?:(?:public|private|protected|internal|static|final|const|val|var|lateinit|` +
+		`volatile|transient)\s+)+(?:[A-Za-z_][\w.<>,\[\]?\s]*?\s+)?([A-Za-z_]\w{2,})(?:\s*:\s*[\w.<>,\[\]?]+)?` + assigns)
 )
 
 // sentenceEnd are the separators that bound the sentence a cite belongs to.
 var sentenceEnd = []string{". ", "; "}
 
-// proseTokens returns the ALL-CAPS identifiers the backticked spans of the sentence of the cite assign: the text
-// of line around raw, from the previous separator to the next one.
+// proseTokens returns the identifiers (an ALL-CAPS constant, a camelCase name or a Java/Kotlin declaration) the
+// backticked spans of the sentence of the cite assign: the text of line around raw, from the previous separator
+// to the next one.
 func proseTokens(line, raw string) []string {
 	at := strings.Index(line, raw)
 	if raw == "" || at < 0 {
@@ -44,8 +54,12 @@ func proseTokens(line, raw string) []string {
 	}
 	var out []string
 	for _, m := range codeSpan.FindAllStringSubmatch(before+" "+after, -1) {
-		if t := codeToken.FindStringSubmatch(strings.TrimSpace(m[1])); t != nil {
-			out = append(out, t[1])
+		span := strings.TrimSpace(m[1])
+		for _, re := range []*regexp.Regexp{codeToken, camelToken, declToken} {
+			if t := re.FindStringSubmatch(span); t != nil {
+				out = append(out, t[1])
+				break
+			}
 		}
 	}
 	return out
