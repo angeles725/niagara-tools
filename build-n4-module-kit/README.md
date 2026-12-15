@@ -19,6 +19,13 @@ Building a Niagara N4 module — control logic (rt), a browser dashboard for an 
 - `SOURCES.md` — where the knowledge lives (corpus-nav, docs, exemplars, tools).
 - `retros/` — proposed kit deltas from real builds (propose-never-apply). This is how the kit grows.
 
+## Quick reference
+One page per module kind: the steps in order, the commands, the rules that FAIL, the files to touch and the links.
+Generated from `BUILD-LOOP.md`, the lint headers, the `types/` guides and the scaffold output; never edit by hand.
+Regenerate with `cd go && go run ./cmd/quickref ../build-n4-module-kit`; `--check` is a `ci-local --changed` gate.
+[logic](quickref/logic.md) · [dashboard](quickref/dashboard.md) · [driver](quickref/driver.md) ·
+[library](quickref/library.md) · [service](quickref/service.md) · [wb](quickref/wb.md) (no scaffold yet)
+
 ## Status
 v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path is still a stub to feed from real builds via retros/.
 
