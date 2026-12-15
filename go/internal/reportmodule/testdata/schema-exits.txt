@@ -561,6 +561,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
 (module)  PASS  lint-write-path  clean
 (module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-third-party-jar  clean
 (module)  PASS  lint-vacuous-tests  clean
 (module)  PASS  lint-permissions-xml  clean
 (module)  PASS  lint-dashboard-write-save  clean

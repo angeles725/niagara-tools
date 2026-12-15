@@ -86,6 +86,7 @@ DemoPan-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create
 (module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
 (module)  SKIP  lint-write-path  no write-path-matrix.md
 (module)  PASS  lint-bundled-jar-class-version  clean
+(module)  SKIP  lint-third-party-jar  no *.jar found
 (module)  SKIP  lint-duplicate-helper  no *.java under a -rt, -ux or -wb part's src/
 (module)  SKIP  lint-machine-default-path  no *.java or *.js or *.properties sources found
 (module)  SKIP  lint-inline-site-literal  no *.java under a -rt or -ux part's src/ and no *.js under an rc/

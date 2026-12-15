@@ -83,6 +83,7 @@ A-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
 (module)  PASS  lint-write-path  clean
 (module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-third-party-jar  clean
 (module)  ERROR  lint-duplicate-helper  env fault (exit 3)
 (module)  SKIP  lint-inline-site-literal  no *.java under a -rt or -ux part's src/ and no *.js under an rc/
 (module)  WARN  private-api  A.java:1  com.tridium.x import

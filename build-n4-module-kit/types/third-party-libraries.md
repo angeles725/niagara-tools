@@ -172,6 +172,29 @@ heavy library.
 
 ---
 
+## Checking the built jar: `lint-third-party-jar` `[ev: issue #1581]`
+
+The devguide's `uberjar` configuration copies every class of the declared jar into the module jar and keeps its
+package names (`UberjarCopySpec` unpacks each jar with `zipTree`; the plugin has no relocation step). What a built
+module jar embeds is therefore read from the jar, not from the build script:
+`toolbelt/lint-third-party-jar.sh [--strict] [--own-package <pkg>]... <jar | part-root | dir-of-jars>`.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/build.txt:201-205` "Any dependencies declared against the
+uberjar configuration will be automatically included in the generated module".
+
+| Row | Severity | Meaning |
+|---|---|---|
+| `class major N (> 52 = Java 8)` | FAIL | an embedded class needs Java 9+; the station throws `UnsupportedClassVersionError` at load. `META-INF/versions/` is not read |
+| `licence: third-party package root <root>` | WARN | no `LICENSE`/`NOTICE` file and no `META-INF/maven/<group>/<artifact>/pom.xml` with `<licenses>` for that package root |
+| `unrelocated: <root>` | WARN | `org/apache/commons`, `com/fasterxml/jackson`, `com/google/gson`, `org/slf4j`, `okhttp3` or `com/github/jknack` is embedded under its own name |
+
+`report-module` runs it on the module's built jars (`build/libs`); a module not built yet is a SKIP row. Why the last
+row matters: the module class loader takes a class from the first dependency that holds it, and a later copy of the
+same class name is never loaded, with no error (`ModuleClassLoader`, first non-null resolution wins).
+`[ev: corpus B1125 §1]` Signature checks are per class entry, so an embedded library is covered by the module's own
+signature (corpus B1117 § 1: `verifyJarEntrySignature` runs for each entry the class loader defines).
+
+---
+
 ## Hard constraints
 
 ### Compact3 gate — rt/ux JVM `[ev: corpus B1023 §1023.3]` `[ev: build-verify.md §Profile constraints — rt/ux Compact 3]`
