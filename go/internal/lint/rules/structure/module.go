@@ -185,7 +185,7 @@ func (s *scan) pluginPin() {
 // one the lint cannot read or parse fails the run (exit 3), never a pass.
 func (s *scan) signingMargin(gradleRoot string) {
 	props := gradleRoot + "/gradle.properties"
-	data, err := os.ReadFile(props)
+	data, err := lint.ReadSidecar(props)
 	if errors.Is(err, fs.ErrNotExist) {
 		return
 	} else if err != nil {
@@ -200,7 +200,7 @@ func (s *scan) signingMargin(gradleRoot string) {
 	if !filepath.IsAbs(profile) {
 		profile = gradleRoot + "/" + profile
 	}
-	b, err := os.ReadFile(profile)
+	b, err := lint.ReadSidecar(profile)
 	if errors.Is(err, fs.ErrNotExist) {
 		s.row(lint.Warn, props, "L16: "+signingprofile.Property+" names "+profile+", which does not exist — signing-profile validity/refresh margin unchecked")
 		return
@@ -222,7 +222,7 @@ func (s *scan) signingMargin(gradleRoot string) {
 // an id("com.tridium.niagara-signing") call is code, and the block's names are matched on the code lines, comments
 // dropped and literal contents removed. A file it cannot read or scan leaves a visible row, never a silent skip.
 func (s *scan) signing(build string) {
-	data, err := os.ReadFile(build)
+	data, err := lint.ReadSidecar(build)
 	if err != nil {
 		s.row(lint.Warn, build, "L15: could not scan the root for the signing block (awk exit 2: awk: fatal: cannot open file `"+
 			build+"' for reading: "+strerror.Text(err)+") — signing block unchecked")

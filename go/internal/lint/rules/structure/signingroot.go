@@ -1,10 +1,9 @@
 package structure
 
 import (
-	"os"
-
 	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
 	"github.com/angeles725/niagara-tools/go/internal/ktssrc"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/signblock"
 )
 
@@ -40,6 +39,6 @@ func LacksSigningBlock(src string) (bool, error) {
 // is then a FAIL, not a WARN, since a direct gradlew build of such a module would ship development-key jars
 // the station refuses (#1481). An absent or unreadable file records nothing.
 func (s *scan) recordsSigner() bool {
-	data, err := os.ReadFile(s.root + "/BUILD-STATE.md")
+	data, err := lint.ReadSidecar(s.root + "/BUILD-STATE.md")
 	return err == nil && buildstatefields.RecordsSigner(string(data))
 }

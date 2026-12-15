@@ -51,7 +51,7 @@ func (s *scan) rel(p string) string { return strings.TrimPrefix(p, s.root+"/") }
 // lines reads p as grep reads it (lines split on "\n", a "\r" kept). An unreadable file is recorded
 // and reads as empty: the bash grep 2>/dev/null took it for "no match", which is never clean here.
 func (s *scan) lines(p string) []string {
-	data, err := os.ReadFile(p)
+	data, err := lint.ReadSidecar(p)
 	if err != nil {
 		s.fail(errors.New("cannot scan " + p + ": " + strerror.Text(err)))
 		return nil
@@ -63,7 +63,7 @@ func (s *scan) lines(p string) []string {
 // kotlinLines reads p as a Kotlin script and returns its code lines (ktssrc.Code: comments dropped, literal
 // contents removed, line numbers kept). A file it cannot read or scan is recorded and reads as empty.
 func (s *scan) kotlinLines(p string) []string {
-	data, err := os.ReadFile(p)
+	data, err := lint.ReadSidecar(p)
 	if err != nil {
 		s.fail(errors.New("cannot scan " + p + ": " + strerror.Text(err)))
 		return nil
