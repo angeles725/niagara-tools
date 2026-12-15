@@ -111,6 +111,9 @@ const (
 	// noticeTargetNone takes the station directory and baja.jar.
 	noticeTargetNone = "NOTICE: %s holds no %s, so it is not the modules directory of a Niagara installation: the Niagara version of the target is not checked"
 
+	noticeTargetSame = "NOTICE: STATION_MODULES_DIR is <NIAGARA_HOME>/modules, the installation the jars were built " +
+		"against: the Niagara version of the target is not compared with them"
+
 	// schema-risk precheck
 	msgSchemaFirstDeploy = "schema-risk: N/A (--first-deploy: no deployed baseline)"
 	msgSchemaNeeds       = "schema-risk precheck needs SCHEMA_BASELINE_DIR (the deployed -rt source baseline), or --first-deploy for a module never deployed"

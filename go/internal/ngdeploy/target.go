@@ -13,11 +13,16 @@ import (
 // jar was compiled against is the highest Tridium dependency floor of its module.xml (niagaraversion.CompiledFor),
 // and the major and the minor must be equal. Every jar of the mode is compared. A target that holds no baja.jar
 // is not an installation's modules directory: one NOTICE says the version is not checked. A version that cannot
-// be read on either side is exit 55 too, never a pass. --no-deploy and a station directory that is
-// <NIAGARA_HOME>/modules (the jars were built against it) copy nothing to compare with, and check nothing.
+// be read on either side is exit 55 too, never a pass. --no-deploy copies nothing to compare with and checks
+// nothing; a station directory that is <NIAGARA_HOME>/modules (the jars were built against it) checks nothing
+// either, and a NOTICE says so. Only major and minor are compared, never the patch.
 // [ev: retro deploy-target-version Δ1]
 func (d *deploy) checkTargetVersion() int {
-	if d.isOn(optNoDeploy) || d.sameDir {
+	if d.isOn(optNoDeploy) {
+		return proceed
+	}
+	if d.sameDir {
+		d.say(noticeTargetSame)
 		return proceed
 	}
 	installed, root, err := niagaraversion.InstallVersion(d.station)
