@@ -230,14 +230,14 @@ uberjar configuration will be automatically included in the generated module".
 row matters: the module class loader takes a class from the first dependency that holds it, and a later copy of the
 same class name is never loaded, with no error (`ModuleClassLoader`, first non-null resolution wins).
 `[ev: corpus B1125 §1]` Signature checks are per class entry, so an embedded library is covered by the module's own
-signature (corpus B1117 § 1: `verifyJarEntrySignature` runs for each entry the class loader defines).
+signature (`[ev: corpus B1117]` § 1: `verifyJarEntrySignature` runs for each entry the class loader defines).
 
 ---
 
 ## Signing
 
 An embedded library is part of the module jar, so the module's signature covers its classes: the class loader checks
-the signature of every class entry it defines (`verifyJarEntrySignature`; corpus B1117 § 1), and a failure surfaces
+the signature of every class entry it defines (`verifyJarEntrySignature`; `[ev: corpus B1117]` § 1), and a failure surfaces
 as a `ClassNotFoundException` whose cause is a `ValidationException` in the log above it, not as a missing library.
 Sign the module jar after the library is merged (the `niagara-signing` plugin signs the output of the `jar` task;
 with the Shadow route, the merged jar). Keep embedded classes out of `com/tridium/` and `javax/baja/`. A library jar
