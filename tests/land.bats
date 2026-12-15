@@ -3,7 +3,15 @@
 # wrapper that kills the push mid-hook cannot tell whether the ref landed. A real local bare remote and a fake slow
 # hook; nothing touches a network or GitHub.
 
+load helpers/wait
+
+# HOLD is the body of a stand-in for a slow step (#1550): it waits for $W/release, which teardown writes, instead of a
+# fixed `sleep 5` the test then had to outlive. Its output goes nowhere, so the orphan the timeout leaves behind does
+# not hold the pipe of `run`; the loop is bounded at 30 s.
+HOLD='exec >/dev/null 2>&1; i=0; while [ ! -e "$REL" ] && [ "$i" -lt 300 ]; do sleep 0.1; i=$((i + 1)); done'
+
 setup() {
+  REL="$BATS_TEST_TMPDIR/release"; export REL
   LAND="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/scripts/land.sh"
   W="$BATS_TEST_TMPDIR"
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid
@@ -15,6 +23,9 @@ setup() {
   LOCAL="$(git -C "$W/work" rev-parse feat)"
   cd "$W/work" || return 1
 }
+
+# the stand-in steps wait for this file: ending them now keeps the orphans a timeout leaves from lingering
+teardown() { : > "$REL"; }
 
 # hook <body>: the work tree's pre-push hook
 hook() {
@@ -30,7 +41,7 @@ hook() {
 }
 
 @test "LAND-timeout: a hook slower than the timeout is exit 124, and the remote and the local sha are read before any retry" {
-  hook 'sleep 5'
+  hook "$HOLD"
   run "$LAND" origin feat --timeout 1
   [ "$status" -eq 124 ]
   [[ "$output" == *"push timed out after 1s"* ]]
@@ -47,7 +58,7 @@ hook() {
   cat > "$W/shim/git" <<SHIM
 #!/bin/sh
 "$real" "\$@"; rc=\$?
-[ "\$1" = push ] && sleep 5
+[ "\$1" = push ] && { $HOLD; }
 exit \$rc
 SHIM
   chmod +x "$W/shim/git"

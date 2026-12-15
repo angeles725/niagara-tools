@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 func serverPort(t *testing.T, f *fixture) int {
@@ -121,6 +123,7 @@ func TestServeThatNeverAnswersIsStoppedAndExit1(t *testing.T) {
 	if code != 1 || !strings.Contains(errs, "did not answer") {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
+	testutil.WaitFile(t, filepath.Join(f.dir, "server.pid"), 10*time.Second)
 	if alive(pidOf(t, f.read(t, "server.pid"))) {
 		t.Error("hung server left running")
 	}

@@ -6,6 +6,8 @@
 # GOCACHE and XDG_CACHE_HOME are the test's own temp directories: the real ~/.cache/go-build is never read or written.
 bats_require_minimum_version 1.5.0
 
+load helpers/wait
+
 setup() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   TRIM="$ROOT/scripts/gocache-trim.sh"
@@ -204,8 +206,7 @@ g() { local d="$1"; shift; git -C "$d" -c user.name=t -c user.email=t@example.co
   printf 'x\n' > "$O/change.txt"; g "$O" add -A; g "$O" commit -qm "feat: change"
   run -0 g "$C" pull -q --no-rebase origin main
   [[ "$output" != *"gocache"* ]]                  # the detached trim prints nothing into the pull
-  local i
-  for i in $(seq 1 100); do ! exists ab/old || sleep 0.1; done
+  wait_for 10 gone ab/old   # the detached trim ends by itself: wait for its effect, not a fixed pause
   gone ab/old
 }
 

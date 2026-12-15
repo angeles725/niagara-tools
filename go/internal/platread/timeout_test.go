@@ -7,6 +7,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // hangingHome is a Niagara home whose bin/plat starts a background sleep (recorded in <home>/child.pid), then
@@ -50,10 +52,10 @@ func TestAPlatThatDoesNotAnswerEndsWithExit4(t *testing.T) {
 	if strings.Contains(out+errs, secret) {
 		t.Error("the password was printed")
 	}
-	time.Sleep(100 * time.Millisecond)
-	if alive(t, filepath.Join(home, "child.pid")) {
-		t.Error("the plat child outlived the timeout")
-	}
+	// The child ends with the timeout: wait for that event, bounded, instead of a fixed pause (#1550).
+	testutil.Eventually(t, 10*time.Second, "the plat child to end after the timeout", func() bool {
+		return !alive(t, filepath.Join(home, "child.pid"))
+	})
 }
 
 // --timeout takes a positive Go duration; anything else is a usage error, exit 3, nothing run.

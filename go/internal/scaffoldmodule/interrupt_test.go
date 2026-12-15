@@ -7,6 +7,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // signalAtWrite sends sig to this process at the n-th file write of a run, waits until it is delivered,
@@ -25,12 +27,9 @@ func signalAtWrite(t *testing.T, n int, sig syscall.Signal) {
 			<-own
 			// os/signal feeds each Notify channel in turn: wait until the emit's own watch holds the signal
 			// too, or a loaded machine finishes the copy before it arrives (#1037).
-			for deadline := time.Now().Add(5 * time.Second); emitting == nil || (emitting.got == 0 && len(emitting.arrive) == 0); {
-				if time.Now().After(deadline) {
-					t.Fatal("the emit's watch never received the signal")
-				}
-				time.Sleep(time.Millisecond)
-			}
+			testutil.Eventually(t, 5*time.Second, "the emit's watch to receive the signal", func() bool {
+				return emitting != nil && (emitting.got != 0 || len(emitting.arrive) != 0)
+			})
 		}
 		return real(path, data, mode)
 	}

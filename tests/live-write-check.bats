@@ -5,6 +5,8 @@
 
 bats_require_minimum_version 1.5.0 # run ! (LWC30)
 
+load helpers/wait
+
 setup_file() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   # shellcheck disable=SC1091  # go/ helper, resolved at runtime via ROOT
@@ -282,7 +284,7 @@ tree_unchanged() {
   run "$T" --spec "$FX/spec-example.json" "${RUNARGS[@]}"
   [[ "$output" == *"PASS two writes at once, one busy"* ]]
   tree_unchanged
-  rm -rf "$FAKE_DIR/race.lock"
+  rm -rf "$FAKE_DIR/race.lock" "$FAKE_DIR/race.lost"
   printf 'POST\t/dash/api/vav/setpoint\t200\t{}\n' >"$FAKE_DIR/curl.map"
   run "$T" --spec "$FX/spec-example.json" "${RUNARGS[@]}"
   [ "$status" -eq 1 ]
@@ -338,8 +340,7 @@ tree_unchanged() {
   export FAKE_CURL_SLEEP=3
   "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}" >"$BATS_TEST_TMPDIR/term.out" 2>&1 &
   pid=$!
-  for _ in $(seq 1 100); do [ -e "$FAKE_DIR/curl.started" ] && break; sleep 0.1; done
-  [ -e "$FAKE_DIR/curl.started" ]
+  wait_for_file 10 "$FAKE_DIR/curl.started"
   kill -TERM "$pid"
   rc=0; wait "$pid" || rc=$?
   [ "$rc" -eq 143 ]
@@ -356,8 +357,7 @@ tree_unchanged() {
   # a background job of a non-interactive shell starts with SIGINT ignored; env puts the default back for the script
   env --default-signal=INT "$T" --spec "$FX/spec-small.json" "${RUNARGS[@]}" >"$BATS_TEST_TMPDIR/int.out" 2>&1 &
   pid=$!
-  for _ in $(seq 1 100); do [ -e "$FAKE_DIR/curl.started" ] && break; sleep 0.1; done
-  [ -e "$FAKE_DIR/curl.started" ]
+  wait_for_file 10 "$FAKE_DIR/curl.started"
   kill -INT "$pid"
   rc=0; wait "$pid" || rc=$?
   [ "$rc" -eq 130 ]

@@ -1211,8 +1211,11 @@ _home_with_previous_rt() {
     # Mutation: NG-home-interrupt -- without the watch the signal ends the run with the built jars in the home and its lock left.
     _home_with_previous_rt; _fake_gate 0
     head -n -1 "$TMPDIR_T/fakebin/gradlew" > "$TMPDIR_T/gradlew.head"   # all but its last line, the exit
+    # The stub ends only once the run has taken the signal (no SigPnd/ShdPnd left on it; bounded at 10 s), not after a
+    # fixed 0.5 s: a build that ends before the signal arrives is a build failure, not an interrupt (#1550).
     cat "$TMPDIR_T/gradlew.head" - > "$TMPDIR_T/fakebin/gradlew" <<'STUB'
-case "$*" in *:jar*) kill -INT $PPID; sleep 0.5; exit 130 ;; esac
+case "$*" in *:jar*) kill -INT $PPID; _i=0; while grep -Eq '^(SigPnd|ShdPnd):[[:space:]]*0*[1-9a-f]' /proc/$PPID/status 2>/dev/null \
+    && [ $_i -lt 200 ]; do sleep 0.05; _i=$((_i + 1)); done; exit 130 ;; esac
 STUB
     run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode A
     [ "$status" -eq 130 ]

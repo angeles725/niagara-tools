@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // TestExecRunnerKillsTheGroup: a timeout kills the started process and the child it forked, not only the
@@ -32,12 +34,8 @@ func TestExecRunnerKillsTheGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
-	for i := 0; syscall.Kill(pid, 0) == nil; i++ {
-		if i == 50 {
-			t.Fatalf("the forked child %d outlived the timeout", pid)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.Eventually(t, 5*time.Second, "the forked child "+strconv.Itoa(pid)+" to end with the timeout",
+		func() bool { return syscall.Kill(pid, 0) != nil })
 }
 
 func TestExecRunnerExitAndEnv(t *testing.T) {
