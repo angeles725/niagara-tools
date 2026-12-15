@@ -3,7 +3,7 @@
 # Fixture-driven (D1): copies the bundled fixtures/<Type> tree and substitutes
 # the fixture type name → <ModuleName> in paths and content (B790/B793 proven tree).
 #
-# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint>] [--with-doc] [--with-offload]
+# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data>] [--with-doc] [--with-offload]
 #   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ModuleA)
 #   out-dir          parent directory; emitted root is <out-dir>/<ModuleName>
 #   --vendor <v>     REQUIRED: the vendor (copyright, vendor) and, lowercased, the Java package segment; no default,
@@ -24,7 +24,7 @@
 #                    comments and rows ending ` <!-- offload:line -->`; a malformed block is exit 3. The scaffold never
 #                    emits a marker. Internal, not for modules: `scaffold-module.sh --strip-offload-markers <dir>` removes
 #                    the markers in place (CI and tests/scaffold-module.bats compare a --with-offload run to a stripped copy)
-#   --type <logic|dashboard|driver|library|service|rpc-endpoint>  scaffold type (default: logic)
+#   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data>  scaffold type (default: logic)
 #                    logic     — single-profile -rt skeleton (MinimalPan fixture) + station-test overlay
 #                    dashboard — two-profile -rt facade + -ux servlet skeleton (MinimalDash fixture) + station-test overlay
 #                                + the module's own login in -rt (templates/dashboard-login; types/dashboard.md § The module
@@ -41,6 +41,10 @@
 #                                permission decisions and reply shape, and a BajaScript caller (baja.rpc); the library fixture's
 #                                root with templates/rpc-endpoint laid over its -rt part (types/security.md § 2.7;
 #                                types/data-access.md § 8) [ev: issue #1547]
+#                    servlet-data — a BWebServlet JSON endpoint (GET /<name>/points?path=...): the caller from the WebOp, 401
+#                                for a lost session, a bounded query, a capped JSON body, the permission read on the target;
+#                                the library fixture's root with templates/servlet-data laid over its -rt part
+#                                (types/dashboard.md § BWebServlet override contract) [ev: issue #1547]
 #                    library   — a classpath-carrier -rt part: no Java, `<types/>`, no palette, `type: library` in its MODULE-MAP.md
 #                                header (MinimalLibrary fixture; types/utility-lib.md § 1 and § 6) [ev: retro doc-coverage-audit Δ10]
 #

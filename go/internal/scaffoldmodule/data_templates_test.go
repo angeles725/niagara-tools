@@ -27,6 +27,14 @@ var dataTypes = []dataType{
 		"ColdBox-rt/src/rc/js/rpcShape.js",
 		"ColdBox-rt/srcTest/rc/rpcShape.test.js",
 	}},
+	{"servlet-data", []string{"ColdBoxDataServlet"}, []string{
+		"ColdBox-rt/src/com/acme/ColdBox/model/DataQuery.java",
+		"ColdBox-rt/src/com/acme/ColdBox/model/DataAccess.java",
+		"ColdBox-rt/src/com/acme/ColdBox/model/DataReply.java",
+		"ColdBox-rt/src/com/acme/ColdBox/model/DataRoute.java",
+		"ColdBox-rt/src/com/acme/ColdBox/model/JsonOut.java",
+		"ColdBox-rt/srcTest/test/com/acme/ColdBox/model/DataQueryTest.java",
+	}},
 }
 
 // leftover finds a template token or a fixture name in an emitted file.
