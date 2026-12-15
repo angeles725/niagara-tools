@@ -1,11 +1,23 @@
 # build-n4-module-kit
 
+## Start here
+1. **Check the machine:** [`PREREQS.md`](PREREQS.md) (Java 8, Go, ext4 under WSL, node with acorn and eslint, and the exit
+   code each tool gives when one is missing).
+2. **Learn the model:** [`docs/how-to-create-an-n4-module.md`](docs/how-to-create-an-n4-module.md), the end-to-end guide
+   from the Baja object model to a signed jar on a station. Read it before any corpus block.
+3. **Generate a project:** `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--type logic|dashboard|driver|library|service]`
+   (target Niagara 4.14 unless `--target-version 4.15`).
+4. **Follow the loop:** [`BUILD-LOOP.md`](BUILD-LOOP.md), then the guide of your module kind under [`types/`](types/):
+   `logic.md` (rt), `dashboard.md` and `frontend-standard.md` (browser dashboard), `wb-widgets.md` (Workbench).
+5. **Verify and deploy:** [`build-verify.md`](build-verify.md) (`build.sh`, the verify gate, the exit-code tables).
+
 The kit behind the `build-n4-module` skill (research-sdd pattern: the skill is a thin launcher in `~/.claude/skills/build-n4-module/`; this repo is the real content, resolved at runtime).
 
 Building a Niagara N4 module — control logic (rt), a browser dashboard for an HMI (facade + servlet + SPA), a Workbench view (wb), or a mix — with an enforced checklist, the correct Java-8 + slotomatic build, and a verify gate.
 
 ## Layout
-- `docs/how-to-create-an-n4-module.md` in the niagara-research repo — the master end-to-end guide; read BEFORE any B-block.
+- `PREREQS.md` — what the tools need on the machine and the exit code each gives when it is missing.
+- `docs/how-to-create-an-n4-module.md` — the master end-to-end guide; read BEFORE any B-block.
 - `METHODOLOGY.md` — the rules + the common per-layer checklist (the verify gate).
 - `BUILD-LOOP.md` — the operational cycle the launcher runs.
 - `build-verify.md` — the Java-8 + slotomatic build command and how to verify.
