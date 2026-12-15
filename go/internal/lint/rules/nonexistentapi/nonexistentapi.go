@@ -11,10 +11,15 @@
 // type BWorker or a same-file subclass of it; `getWorker().postAsync(`; and a bare or this. `postAsync(` inside a
 // same-file subclass of BWorker when the file declares no postAsync method of its own. There is no waiver.
 //
+// Token rows such as `BJobs .`, `BICollection` and `BIList` are data (rules/*.tsv, issue #1576, apirules.go); the
+// BWorker receiver check needs context and stays in code.
+//
 // Limits: one file, no data flow. A BWorker held in a field of another class, or returned by a helper, is not read.
 package nonexistentapi
 
 import (
+	"sort"
+
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
@@ -40,9 +45,6 @@ func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Fail }
 
 const (
-	jobs = "BJobs. names a class that does not exist: javax.baja.job has no BJobs; submit with " +
-		"`new BRunnableJob(() -> ...).submit(cx)`, or extend BSimpleJob and call `job.submit(cx)` " +
-		"(types/logic-authoring.md § BJob submission rule)"
 	worker = "postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); " +
 		"enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync " +
 		"(types/logic.md § Off-engine blocking I/O)"
@@ -59,18 +61,20 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		own = own || d.Name == "postAsync"
 	}
 	types := linescan.Declared(toks)
-	var out []lint.Finding
+	rows, err := targetRows()
+	if err != nil {
+		return nil, err
+	}
+	out := matchRows(toks, rows)
 	for k, t := range toks {
 		if t.Kind != javasrc.TokIdent || k+1 >= len(toks) {
 			continue
 		}
-		switch {
-		case t.Text == "BJobs" && toks[k+1].Text == ".":
-			out = append(out, lint.Finding{Line: t.Line + 1, Msg: jobs})
-		case t.Text == "postAsync" && toks[k+1].Text == "(" && viaWorker(toks, k, workers, types, own, classes):
+		if t.Text == "postAsync" && toks[k+1].Text == "(" && viaWorker(toks, k, workers, types, own, classes) {
 			out = append(out, lint.Finding{Line: t.Line + 1, Msg: worker})
 		}
 	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
 	return out, nil
 }
 

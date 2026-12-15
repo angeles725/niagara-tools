@@ -1,4 +1,4 @@
-# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1490)
+# Corpus index — the curated map of the niagara-research corpus for module builders (B4–B1515)
 
 The niagara-research corpus carries a COMPLETE N4 module-authoring body — the RT campaign (B729–B746),
 the Wire-Sheet + organization work (B747–B750), the WB/UX authoring taxonomy (B751–B753), and the
@@ -540,6 +540,7 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1480** | What a driver poll scheduler does when it cannot keep up on 4.14.0.162: it stretches the cycle, never skips or queues and sets no status, fault or alarm; a BACnet poll timeout pings and fails the points only after `maxPollTimeouts`, Modbus counts every unanswered request toward down, and 4.15.6.20 keeps that path | `types/driver-authoring.md` |
 | **B1483** | MS/TP trunk limits on 4.14.0.162: the Java side only forwards Max Master and Max Info Frames to a token engine, the rule that decides whether a high MAC joins the ring is about the node that polls the gap, the vendor length figures (no "200 m at 115200" source), unit loads, and the derived token rotation (not measured) | `types/driver-authoring.md` |
 | **B1463** | JACE-9000 flash budget for history capacity: bytes per numeric history `1664 + ceil(capacity / 340) x 4096`, the vendor's recommended limit of 10 000 histories of 8 640 records, and the storage layout (eMMC for the system and the station, the card for backups) | `types/platform.md` |
+| **B1515** | AX→N4 migration pages against the 4.15.6.20 toolchain: `BICollection`/`BIList` are gone (0 class entries); cast a BQL result to `BITable<BObject>` | `types/logic.md` |
 | **B1107** | The `BStatus` named-bit reference: the eight bits with their hex values, and the `isOk()` against `isValid()` distinction, the status vocabulary every point-touching module needs | `types/logic.md` |
 
 ---
