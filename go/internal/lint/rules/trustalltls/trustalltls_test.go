@@ -15,9 +15,11 @@ import (
 // method result, a class instance) is a row, a named host-checking one or an unknown one is not.
 func TestGolden(t *testing.T) { golden.Run(t, Spec(), 7) }
 
-// TestBoundary: only a statement or block end makes a following name a bare call; the empty token and an operator never do.
+// TestBoundary: only a statement or block end makes a following name a bare call; the empty token and an
+// operator never do.
 func TestBoundary(t *testing.T) {
-	for tok, want := range map[string]bool{";": true, "{": true, "}": true, ")": true, "": false, ";{": false, ".": false, "x": false} {
+	cases := map[string]bool{";": true, "{": true, "}": true, ")": true, "": false, ";{": false, ".": false, "x": false}
+	for tok, want := range cases {
 		if got := boundary(tok); got != want {
 			t.Errorf("boundary(%q) = %v, want %v", tok, got, want)
 		}

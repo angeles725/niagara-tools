@@ -3,7 +3,8 @@
 // check reads code and every row carries its line). Its report is ordered by check, each check
 // over every file in walk order, so it is a lint.TreeRule. The check families live one per file:
 // ticket.go (discarded-ticket, timer-ticket), companion.go (companion-flag), threads.go (jdk-thread,
-// job-cancel; threadname.go: thread-name), sched.go (changed-sched, atSteadyState-only-timer) and lifecycle.go (orphan-flag,
+// job-cancel; threadname.go: thread-name), sched.go (changed-sched, atSteadyState-only-timer) and lifecycle.go
+// (orphan-flag,
 // release-gate-parity). awk.go keeps gawk's matching semantics for all of them.
 package timers
 
