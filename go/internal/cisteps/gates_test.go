@@ -129,7 +129,7 @@ func TestChangedPlansGateRowsOnlyWithTheGatesFlag(t *testing.T) {
 	if code != 0 || errs != "" {
 		t.Fatalf("exit %d\n%s", code, errs)
 	}
-	want := "gate\tgo test ./internal/cardwidth\thard\tcd go && go test -count=1 ./internal/cardwidth\n" +
+	want := "gate\tgo test ./internal/cardwidth\thard\tcd go && go test ./internal/cardwidth\n" +
 		"gate\t" + hooksCheckName + "\tsoft\t" + hooksCheckCmd + "\n" +
 		"gate\tpr-size (WARN only: the size:exception label decides in CI)\tsoft\t" + prSizeCmd + "\n"
 	if out != want {
@@ -212,7 +212,7 @@ func TestChangedPlansTheFileSizeGateForADeletedGoFile(t *testing.T) {
 	git("update-ref", "refs/remotes/origin/main", "HEAD")
 	git("rm", "-q", "go/internal/x/old.go")
 	code, out, errs := runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "tree"), "--gates")
-	if want := "gate\tgo test ./internal/filesize\thard\tcd go && go test -count=1 ./internal/filesize\n"; code != 0 || errs != "" ||
+	if want := "gate\tgo test ./internal/filesize\thard\tcd go && go test ./internal/filesize\n"; code != 0 || errs != "" ||
 		!strings.Contains(out, want) || strings.Contains(out, "gofmt\t") {
 		t.Errorf("exit %d, rows %q (stderr %q), want the file-size gate row and no gofmt row", code, out, errs)
 	}

@@ -49,7 +49,7 @@ func TestChangedPlansTheFileSizeGateForAScriptChange(t *testing.T) {
 	dir, _ := gitRepo(t)
 	write(t, dir, "scripts/tool.sh", "#!/usr/bin/env bash\n")
 	code, out, errs := runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "tree"), "--gates")
-	if want := "gate\t" + fileSizeGate + "\thard\tcd go && go test -count=1 ./internal/filesize\n"; code != 0 || errs != "" || !strings.Contains(out, want) {
+	if want := "gate\t" + fileSizeGate + "\thard\tcd go && go test ./internal/filesize\n"; code != 0 || errs != "" || !strings.Contains(out, want) {
 		t.Errorf("exit %d, rows %q (stderr %q), want the file-size gate row", code, out, errs)
 	}
 }

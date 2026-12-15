@@ -154,17 +154,6 @@ func SelectGates(paths []string) []Gate {
 	return out
 }
 
-// Command is what runs: the gate's Cmd, the `go test` of its packages, or "step:<glob>" for a ci.yml step replay.
-func (g Gate) Command() string {
-	switch {
-	case g.Step != "":
-		return "step:" + g.Step
-	case g.Cmd != "":
-		return g.Cmd
-	}
-	return "cd go && go test -count=1 ./" + strings.Join(g.Pkgs, " ./")
-}
-
 // globMatch matches path segments against pattern segments: ** is any number of directories, the rest as path.Match.
 func globMatch(pat, p []string) bool {
 	if len(pat) == 0 {
