@@ -1586,7 +1586,13 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>; nothing to archive` and no `_backups/`). Restore, station
   stopped: `tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"` (lightweight) or
   `-C "$(dirname "$STATION_MODULES_DIR")"` (`--full-backup`); once the station has loaded the new version, recover by
-  roll-forward (above), not by this restore. Pinned by `TestBackupOfAModuleNeverDeployedArchivesNothing`.
+  roll-forward (above), not by this restore. A restore of the jars also puts the records back: right after `backup ok`
+  the step prints what `.last-deploy-sha` and the `--target` line of `.deploy-targets` held before the deploy
+  (`backup record: ...`), and a rollback writes that commit back and replaces that one line (there is no `--restore`:
+  the archive holds jars only; `ng-deploy.sh --help` § Backups has the steps). A repeat of a deploy whose jars the
+  station already holds byte for byte writes no backup (`backup skipped: ...`), so it cannot purge the pre-change one.
+  Pinned by `TestBackupOfAModuleNeverDeployedArchivesNothing`, `TestABackupSaysWhatTheRecordsHeldBeforeTheDeploy` and
+  `TestBackupIsSkippedWhenTheStationHoldsTheBuiltBytes`.
   `[ev: code go/internal/ngdeploy/backup.go]` `[ev: retro build-kit-bench-session Δ12]`
 - **`ng-deploy.sh`'s `verify_jar` counts `<type ` (WITH a space), so the `<types>` wrapper is NOT counted →
   `EXPECTED_*_TYPES` = the real type count, same as `verify-module.sh`, no `+1`:** real counts are ModuleA-rt 6,
