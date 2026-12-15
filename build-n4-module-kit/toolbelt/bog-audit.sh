@@ -45,6 +45,21 @@
 #           object that saves no propagateFlags (a slot absent from the file is at its default). Row: link, source, target, "status bits are dropped here:
 #           set propagateFlags or keep the status type end to end". Limits: converter and type names only; a link into a command action is not read.
 #           [ev: issue #1271] [ev: corpus B1468 §1468.2] [ev: corpus B1468 §1468.3] [ev: code BStatusNumericToBoolean.java:49]
+#   CHECK27-29 Modbus configuration (issue #1621; station settings, not module source: decision #1554, types/drivers-modbus.md; WARN, file only,
+#           never fail the run; a slot absent from the file is read as its code default). Run over every modbus* component of the station, not only
+#           those of the named modules; the run still needs one component of a named module to start (exit 3 otherwise).
+#           CHECK27 modbus-torn-write      a NumericWritable whose ModbusClientNumericProxyExt dataType takes 2 registers (longType, unsignedLong,
+#                                          floatType) or 4 (doubleType, signed64BitLongType, unsigned64BitLongType), on a device that writes with
+#                                          function code 6: usePresetMultipleRegister false on the device when its modbusConfig overrideNetwork is
+#                                          true, on the network otherwise. One single-register write per register, so a reader sees a torn value.
+#           CHECK28 modbus-critical-data   an enabled ModbusRegisterRangeEntry under validCoilsRange or validHoldingRegistersRange (the banks a master
+#                                          writes) with criticalData false: a value the master wrote can be lost at an ungraceful shutdown.
+#           CHECK29 modbus-hex-address     a dataAddress or pingAddress in the hex format (the default) holding a five-digit 1x, 3x or 4x reference
+#                                          (40001 reads as 262145, not register 0). The modbus and decimal formats and four-digit hex are clean.
+#           Not checked (no corpus or guide evidence, or no saved slot to read): dataSource, the ping address being empty, overrideNetwork, a second
+#           writable on one register, a bit window past bit 15, the slave bind address and connection cap. See types/drivers-modbus.md.
+#           [ev: issue #1621] [ev: corpus B315 §315.3] [ev: corpus B299 §299.2] [ev: corpus B297 §297.4] [ev: corpus B298 §298.4] [ev: corpus B296 §296.3]
+#           [CERT-doc] niagara-help/versions/4.15.6.20/guides-clean/Modbus/ModbusData-5FD097AE.txt:23,28,34,37
 #
 # Checks that need --source-dir (emits SKIP rows without it):
 #   CHECK2  action-flag-drift      WARN  (--strict -> FAIL)
