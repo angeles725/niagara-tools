@@ -33,6 +33,37 @@ classes unpacked into its own jar (`com/google/gson/*`, no nested jar) — bundl
 
 ---
 
+## Decide: embed, share a library module, or neither `[ev: issue #1581]`
+
+Two patterns carry a third-party Java library into a station; the choice is by how many modules need it.
+
+| Pattern | What it is | Declared as |
+|---|---|---|
+| **Embed** | the library's classes are copied into the consuming module's own jar | `uberjar("group:artifact:version")` (`testUberjar` for a test-only library) |
+| **Share** | one library module embeds the library once; every consumer depends on that module | consumer: `api(project(":lib-rt"))` in the same build, or `api(":lib-rt")` for an installed module; the built `module.xml` `<dependency>` carries a `vendorVersion`, the minimum the station requires |
+
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/build.txt:187` "Dependencies on external modules" (`uberjar`)
+and `build.txt:184-185` "Dependencies on other Niagara modules" (`api`); `build.txt:470` maps a module `<dependency>`
+with a `vendorVersion` to `api("X:bar")`.
+
+| Situation | Do |
+|---|---|
+| The library is in `<niagara_home>/bin/ext`, or a Tridium wrapper module carries it | neither: `nre("group:artifact")` or `api(":wrapper-rt")` (next section) |
+| One module uses it | **embed**; relocate it when it is a common package (§ Relocation), else leave it and let `lint-third-party-jar` WARN be a conscious accept |
+| Two or more of your modules use it | **share**: one library module, consumers `api()` it; never embed it in each consumer |
+| Its licence forbids redistribution (GPL-style for a closed module, a commercial licence without a redistribution right) | **neither**: do not ship it in a module; an offline-training library stays on the dev machine (`types/ml-libraries.md`) |
+| It needs class major > 52, a native `.so` for QNX/ARM, or `java.sql`/`java.awt` on a JACE | not viable on the station (§ Hard constraints) |
+
+Why "two or more" and not "three or more": the module class loader takes a class from the first dependency that holds
+it and never loads a later copy of the same class name, with no error `[ev: corpus B1125 §1]`. Two modules that each
+embed the same library unrelocated are exactly that case: which copy runs depends on the dependency order of whatever
+loads them. Field practice agrees: commercial third-party modules on a 4.14 station embed Jackson, Apache Commons and
+a CSV or JSON-patch library unrelocated at class major 52, keep `META-INF/maven/*` and `LICENSE`/`NOTICE`, are signed,
+and declare only Tridium module dependencies; the `-ux` module of one depends on its `-rt` module with a minimum
+`vendorVersion`, while a second module of the same vendor, with no dependency on the first, carries its own copy of
+the same libraries. `module-package-overlap.sh <niagara_home>/modules` lists such packages on an installation (a
+stock 4.15.6.20 install shows 41; counts in the changelog fragment). `[ev: issue #1581]`
+
 ## Before bundling: `bin/ext` first, then a wrapper module `[ev: retro devguide415-r2-shipped-libraries Δ1]`
 
 **Step 1 — `ls <niagara_home>/bin/ext`.** A library there is visible to every module (boot delegation, above). Declare it
@@ -101,7 +132,14 @@ rule below still applies; Path A is the fallback only when a library must be
 relocated. `[ev: corpus B1313 §1313.3 C1]` `[ev: retro devguide415-horizons-authoring-security Δ7]`
 `[ev: retro n4-course-authoring-files-and-libraries Δ1]`
 
-### Path A — Shade with relocation (Shadow plugin; unsupported fallback)
+### Path A — Relocation: shade with the Shadow plugin (unsupported fallback)
+
+The Niagara plugin does not relocate: its `uberjar` step (`UberjarCopySpec`) only opens each jar with `zipTree` and
+copies the entries (javap of `niagara-plugins-7.6.22.jar!com/tridium/gradle/plugins/module/util/UberjarCopySpec.class`;
+no class of that plugin jar names relocation or shadow). So a relocated library is a build the kit does not own: the
+Shadow route below is not verified here, and when it is not used `lint-third-party-jar` reports `unrelocated:` as a
+WARN rather than the kit claiming a fix. Relocate under YOUR module's package (`com.<vendor>.<module>.shaded.<lib>`),
+never under `com/tridium/` or `javax/baja/`.
 
 Only when a bundled library collides with a class the NRE boot parent ships and
 must move to a private package. It uses Gradle configurations the devguide does
@@ -149,8 +187,8 @@ boot level.
 
 ### Path B — Wrap as a dedicated library Niagara module
 
-Use this when the library is shared across many modules in the same product (the
-overhead is only worth it at scale; for a single module, Path 0 is simpler):
+Use this when the library is shared by two or more modules of the same product (for a single module,
+Path 0 is simpler; the decision table above):
 
 1. Create a new Niagara module (e.g. `myProduct-lib`) with:
    - `module.xml`: `runtimeProfile="rt"`, no `<type>` entries (zero-types), a
@@ -159,16 +197,17 @@ overhead is only worth it at scale; for a single module, Path 0 is simpler):
      `from(configurations.runtimeClasspath)` copy).
    - A `module-permissions.xml` if elevated access is needed.
 
-2. Consumer modules declare a `<dependency name="myProduct-lib"/>` in their own
-   `module.xml`. The N4 classloader makes the library module's classes visible to
+2. Consumer modules declare it in Gradle, `api(project(":myProduct-lib-rt"))` (or `api(":myProduct-lib-rt")` for an
+   installed module), and the built `module.xml` gets the `<dependency>` with the `vendorVersion` as the minimum;
+   read it in the built jar. The N4 classloader makes the library module's classes visible to
    dependents through step 4 of the delegation order. `[ev: corpus B617 §617.3]`
 
 3. Deploy, sign, and version this library module separately — it follows the same
    signing rules as any other module (`META-INF/<ALIAS>.SF`). `[ev: corpus B18]`
 
-**Trade-off**: separate jar, module.xml, signing, and deploy chain; adds
-operational overhead. Worthwhile only when 3+ consumer modules share the same
-heavy library.
+**Trade-off**: separate jar, module.xml, signing and deploy chain, and every consumer's minimum version must be
+raised when the library module's API changes. It removes the duplicate copies, which are the silent-shadowing
+failure of the decision table; with one consumer it is only overhead.
 
 ---
 
@@ -195,6 +234,67 @@ signature (corpus B1117 § 1: `verifyJarEntrySignature` runs for each entry the 
 
 ---
 
+## Signing
+
+An embedded library is part of the module jar, so the module's signature covers its classes: the class loader checks
+the signature of every class entry it defines (`verifyJarEntrySignature`; corpus B1117 § 1), and a failure surfaces
+as a `ClassNotFoundException` whose cause is a `ValidationException` in the log above it, not as a missing library.
+Sign the module jar after the library is merged (the `niagara-signing` plugin signs the output of the `jar` task;
+with the Shadow route, the merged jar). Keep embedded classes out of `com/tridium/` and `javax/baja/`. A library jar
+that is itself signed may leave its own `META-INF/*.SF`/`*.RSA`/`*.DSA` entries in the merged jar `[INFER]`: strip
+them in the `jar` task rather than ship a second signature next to the module's. A shared library module is signed
+on its own, like any module (`build-verify.md` § Signing per deploy target).
+
+## Licence `[ev: issue #1581]`
+
+Shipping a library inside a module is redistributing it. Keep its licence text and its NOTICE with it: copy them
+verbatim into the module (`src/.../third-party/` or `META-INF/`) and have the `jar` task place them under
+`META-INF/` (`tasks.named<Jar>("jar") { from("third-party") { into("META-INF") } }`; [CERT-doc]
+`niagara-help/versions/4.15.6.20/devguide-clean/build.txt:247` "Enables the jar task to locate additional files to
+include in the jar file"), as the stock modules keep `META-INF/maven/<group>/<artifact>/pom.xml` and
+`LICENSE`/`NOTICE`. `lint-third-party-jar` WARNs a third-party package root with neither a licensed pom nor a
+LICENSE or NOTICE entry. Record each library, version and licence in a notes file beside them (the template's
+`third-party/` holds one). A licence that forbids redistribution, or a copyleft one that would bind the module, is a
+"neither" in the decision table. This guide is a checklist, not legal advice.
+
+## Offline builds
+
+`uberjar` dependencies are resolved from Maven Central, so the build needs network access or a mirror; Gradle no longer
+reads an `ext/` directory of the module. [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/build.txt:205`
+"Internet connectivity is required for accessing the central Maven repository." On a build host without it: point the
+repository of the build at an internal Maven mirror (the fixture's root `build.gradle.kts` has
+`subprojects { repositories { mavenCentral() } }`: replace that line with `maven(url = "<mirror>")`), or warm the Gradle
+cache once with network and then build with `--offline`. Both are plain Gradle, not Niagara features. The Niagara jars
+themselves come from `<niagara_home>` as flat-file repositories, so they need no network.
+
+## JavaScript libraries in a `-ux` module `[ev: issue #1581]`
+
+A browser library is not a JVM dependency: no class major, no signing of its classes, no Compact3. Two patterns:
+
+- **One module uses it:** vendor it under `src/rc/vendor/<lib>-<version>.min.js` with its LICENSE and a ledger line in
+  `rc/vendor/THIRD-PARTY.md` (`types/frontend-standard.md` § Vendored libraries); `lint-vendor-floor.sh` reads the ES
+  floor of `rc/vendor` and of any other directory with a licence file, which the ledger may also declare with a
+  `vendored-root: <path>` line.
+- **Two or more `-ux` modules use it:** ship it once in a JS library module (a `-ux` part whose `src/rc/` holds the library)
+  that the consumers declare with `api(":<lib>-ux")`, and load it by its RequireJS ID `nmodule/<lib>/rc/<file>`; a page served
+  from the station's file system preloads the configuration with `<script src="/requirejs/config.js">`. [CERT-doc]
+  `niagara-help/versions/4.15.6.20/devguide-clean/requirejs.txt:51` "use the nmodule prefix to retrieve a resource from any
+  module" and `servingFromFileSys.txt:56` "the configuration information can be referenced via the '/requirejs/config.js'
+  path". The stock `js-ux` module is the same pattern (its `rc/` holds `ace`, `d3`, `handlebars`, `jasmine` and more).
+  The module's own code must not also embed a copy.
+
+## Template and scaffold
+
+`toolbelt/scaffold-module.sh <Module> <out-dir> --vendor <v> --type third-party` emits the library fixture with
+`templates/library-module` over it: a wrapper `-rt` part with an `uberjar(...)` line, its licence files under
+`third-party/` copied into `META-INF/`, a relocation note, a pure test, and a consumer `-rt` part that declares
+`api(project(":<Module>-rt"))` and uses the wrapper, never the library's packages. Its MODULE-MAP declares
+`type: library` (`types/utility-lib.md` § 6). Replace the placeholder `LICENSE-gson.txt` with the library's own text before
+a release. The template builds only with network or a mirror (§ Offline builds) and with the Niagara plugin's own
+`uberjar` behaviour; its relocation block is commented and unverified.
+
+---
+
 ## Hard constraints
 
 ### Compact3 gate — rt/ux JVM `[ev: corpus B1023 §1023.3]` `[ev: build-verify.md §Profile constraints — rt/ux Compact 3]`
@@ -211,11 +311,12 @@ never call) will throw `NoClassDefFoundError` on a JACE `-rt` or `-ux` module.
 `check_compact3_imports` in `toolbelt/verify-module.sh` WARNs on source-level
 references; the viability table below calls out the libraries that trigger this.
 
-### Java-8 class-file ceiling (major version 52)
+### Java 8 bytecode (class file major version at most 52)
 
 The JACE JVM is Java 8 only. A library JAR compiled for Java 9+ (class file
 major ≥ 53) will throw `UnsupportedClassVersionError` at load time. Always
-verify with `javap -verbose` or check the library's release notes. Most popular
+verify with `javap -verbose`, check the library's release notes, or run `lint-third-party-jar.sh` on the built jar
+(FAIL on any embedded class above major 52). Most popular
 libraries still ship a Java 8–compatible artifact; look for a `-jre8` or
 `-android` classifier, or check `Automatic-Module-Name` in the manifest.
 

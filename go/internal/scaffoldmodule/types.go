@@ -20,13 +20,16 @@ type moduleType struct {
 // moduleTypes is the --type table. The driver fixture ships its own loopback station test, so it has no
 // overlay (types/driver-authoring.md § 12.1); the library fixture holds no Java, so it has none either. The
 // service starts from the library fixture (a bare -rt part): templates/service-job replaces its plumbing and
-// adds the service and its job (types/service.md).
+// adds the service and its job (types/service.md). The third-party type also starts from it: templates/library-module
+// replaces its plumbing with a wrapper part that embeds one library (uberjar, licence files) and adds a consumer part
+// (types/third-party-libraries.md).
 var moduleTypes = []moduleType{
 	{name: "logic", fixture: "MinimalPan", linkInSlots: `"setpoint", "interval"`, offload: true},
 	{name: "dashboard", fixture: "MinimalDash", linkInSlots: `"setpoint", "status"`, ownLogin: true},
 	{name: "driver", fixture: "MinimalDriver", docSuffix: "Network"},
 	{name: "library", fixture: "MinimalLibrary", kind: "library", noDoc: true},
 	{name: "service", fixture: "MinimalLibrary", overlay: "service-job", docSuffix: "Service"},
+	{name: "third-party", fixture: "MinimalLibrary", kind: "library", overlay: "library-module", noDoc: true},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree
@@ -82,7 +85,7 @@ const (
 	stationTestProbe   = "moduleTest-include.xml" // the file whose presence says the template is bundled
 	loginDir           = "templates/dashboard-login"
 	loginProbe         = "fragments/module-include.xml" // the file whose presence says the template is bundled
-	serviceJobProbe    = "MODULE-MAP.md"                // the file whose presence says templates/service-job is bundled
+	serviceJobProbe    = "MODULE-MAP.md"                // the file whose presence says a type overlay template is bundled
 	docDir             = "templates/doc"
 	docProbe           = "fragments/module-map-row.txt" // the file whose presence says templates/doc is bundled
 	loginFragmentDir   = "fragments"

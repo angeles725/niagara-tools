@@ -1,0 +1,3 @@
+REPLACE THIS FILE with the verbatim LICENSE text of the embedded library (gson 2.10.1: Apache License 2.0), and add a
+NOTICE file beside it when the library ships one. The module jar carries it as META-INF/LICENSE-gson.txt, and
+lint-third-party-jar.sh counts a LICENSE or NOTICE entry as the licence of the embedded package roots.
