@@ -20,7 +20,9 @@ type moduleType struct {
 // moduleTypes is the --type table. The driver fixture ships its own loopback station test, so it has no
 // overlay (types/driver-authoring.md § 12.1); the library fixture holds no Java, so it has none either. The
 // service starts from the library fixture (a bare -rt part): templates/service-job replaces its plumbing and
-// adds the service and its job (types/service.md).
+// adds the service and its job (types/service.md). The background worker starts from it the same way:
+// templates/background-worker replaces the plumbing and adds a BWorker over a bounded queue
+// (types/background-worker.md).
 var moduleTypes = []moduleType{
 	{name: "logic", fixture: "MinimalPan", linkInSlots: `"setpoint", "interval"`, offload: true},
 	{name: "dashboard", fixture: "MinimalDash", linkInSlots: `"setpoint", "status"`, ownLogin: true},
@@ -30,6 +32,7 @@ var moduleTypes = []moduleType{
 	{name: "rpc-endpoint", fixture: "MinimalLibrary", overlay: "rpc-endpoint/files", docSuffix: "Endpoint"},
 	{name: "servlet-data", fixture: "MinimalLibrary", overlay: "servlet-data/files", docSuffix: "DataServlet"},
 	{name: "bajascript-data", fixture: "MinimalLibrary", overlay: "bajascript-data/files", docSuffix: "DataPanel"},
+	{name: "background-worker", fixture: "MinimalLibrary", overlay: "background-worker", docSuffix: "Worker"},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree
@@ -85,7 +88,7 @@ const (
 	stationTestProbe   = "moduleTest-include.xml" // the file whose presence says the template is bundled
 	loginDir           = "templates/dashboard-login"
 	loginProbe         = "fragments/module-include.xml" // the file whose presence says the template is bundled
-	serviceJobProbe    = "MODULE-MAP.md"                // the file whose presence says templates/service-job is bundled
+	overlayProbe       = "MODULE-MAP.md"                // the file whose presence says templates/<overlay> is bundled
 	docDir             = "templates/doc"
 	docProbe           = "fragments/module-map-row.txt" // the file whose presence says templates/doc is bundled
 	loginFragmentDir   = "fragments"

@@ -1,0 +1,23 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+import java.util.concurrent.*;
+class A {
+  // new Thread(r) in a comment, Executors.newCachedThreadPool() too
+  String s = "new Thread(r) Executors.newFixedThreadPool(2)";
+  ExecutorService bounded = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
+    new ArrayBlockingQueue<>(64), new ThreadPoolExecutor.AbortPolicy());
+  Thread cur = Thread.currentThread();
+  class MyThread extends Thread { }
+  Object o = new MyThread();
+  Object p = new ThreadLocal<String>();
+  Object q = Executors.defaultThreadFactory();
+}
+-- src/B.java --
+class B { Object x = ThreadFactory.newThread(r); }
+-- srcTest/C.java --
+class C { Thread t = new Thread(() -> { }); }

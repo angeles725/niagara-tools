@@ -33,6 +33,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagrulecondition"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagshotpath"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedthread"
 )
 
 // advisory is the registry's second part, run after base by --all: the rules of issues #1205, #1207 and #1208 (a log
@@ -52,6 +53,7 @@ import (
 // image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state) and #1266 (api-inventory: the API surface of a module, rows that
 // never change the exit; it is no lint, runs by name and is left out of --all).
 // Issue #1558 adds lint-nonexistent-api (a FAIL: BJobs. and postAsync on a BWorker) and lint-read-unsubscribed.
+// Issue #1549 adds lint-unbounded-thread (new Thread( and the unbounded Executors factories).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -86,6 +88,7 @@ func advisory() []lint.Spec {
 		spypage.Spec(),
 		nonexistentapi.Spec(),
 		readunsubscribed.Spec(),
+		unboundedthread.Spec(),
 		apiinventory.Spec(),
 	}
 }

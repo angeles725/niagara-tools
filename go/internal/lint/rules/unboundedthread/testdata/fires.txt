@@ -1,0 +1,21 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-unbounded-thread  @DIR@/src/A.java:4  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:5  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:6  Executors.newCachedThreadPool() starts a new thread for every task that finds none idle, with no upper limit; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:7  Executors.newFixedThreadPool() queues its tasks in a LinkedBlockingQueue with no capacity, so a producer that outruns the pool grows it without limit; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:8  Executors.newSingleThreadExecutor() queues its tasks in a LinkedBlockingQueue with no capacity, so a producer that outruns the pool grows it without limit; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+-- stderr --
+-- src/A.java --
+import java.util.concurrent.*;
+class A {
+  void go(Runnable r) {
+    Thread t = new Thread(r, "a");
+    new java.lang.Thread() { public void run() { } }.start();
+    ExecutorService c = Executors.newCachedThreadPool();
+    ExecutorService f = Executors.newFixedThreadPool(4);
+    ExecutorService s = java.util.concurrent.Executors.newSingleThreadExecutor();
+  }
+}

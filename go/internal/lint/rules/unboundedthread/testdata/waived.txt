@@ -1,0 +1,26 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-unbounded-thread  @DIR@/src/A.java:8  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:10  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:13  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+WARN  lint-unbounded-thread  @DIR@/src/A.java:14  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+-- stderr --
+-- src/A.java --
+class A {
+  void go(Runnable r) {
+    // unbounded-thread-ok: one fixed boot thread, started once
+    Thread a = new Thread(r, "boot");
+    Thread b = new Thread(r, "x"); // unbounded-thread-ok: one fixed thread, started once
+    // unbounded-thread-ok: a marker above a blank line
+
+    Thread c = new Thread(r, "far");
+    // unbounded-thread-ok:
+    Thread d = new Thread(r, "bare");
+    // unbounded-thread-ok: reason, but code between
+
+    Thread e = new Thread(r, "gap");
+    String s = "unbounded-thread-ok: not a comment"; Thread f = new Thread(r, "str");
+  }
+}

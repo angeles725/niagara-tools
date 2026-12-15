@@ -81,6 +81,8 @@ var perArtifact = []member{
 	{script: "lint-nonexistent-api", f: failOnly},
 	// issue #1558: a readUnsubscribed that polls or sends and never unregisters; advisory WARN rows, no verdict row.
 	{script: "lint-read-unsubscribed", f: warnOnly},
+	// issue #1549: a new Thread( or an unbounded Executors factory in main sources; advisory WARN rows, no verdict row.
+	{script: "lint-unbounded-thread", f: warnOnly},
 	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
 	{script: "lint-power-safe-write", f: warnOnly},
 	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.

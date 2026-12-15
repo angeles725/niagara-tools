@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-unbounded-thread  @DIR@/src/A.java:1  new Thread(...) starts a thread that nothing bounds: a caller can start as many as it likes, and the framework never stops one a component started; hand the work to a BWorker over a bounded Queue (new Queue(capacity)) and stop it in stopped(), or put "// unbounded-thread-ok: <reason>" on the line above (types/background-worker.md § 2)
+-- stderr --
+-- src/A.java --
+class A { Thread t = new Thread(null); }
