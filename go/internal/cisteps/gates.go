@@ -106,6 +106,7 @@ var Gates = []Gate{
 // FullOnly lists the ci.yml run steps `--changed` does not run, each with why (the full replay runs them).
 var FullOnly = []struct{ Step, Why string }{
 	{"Install the pinned npm tools*", "installs from the network; the Go and bats steps that need node check for it"},
+	{ciStubNoticeStep, "prints a notice only: stub-compile is a local-only gate, the stub-compile row of --changed"},
 	{"Select this job's bats shard*", "matrix plumbing: CI's shard variables reach later steps through $GITHUB_ENV"},
 	{"Go build*", "a compile check; the gates and gofmt above compile what they run"},
 	{"Pre-build go/bin*", "a cache warm-up for the parallel bats suites"},

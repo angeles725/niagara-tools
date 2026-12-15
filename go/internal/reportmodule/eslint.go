@@ -13,7 +13,8 @@ const eslintHint = "(npm install --prefix toolbelt/eslint, or set KIT_ESLINT)"
 
 // eslint is §5.19b: ESLint with the kit flat config on the artifact's own src/rc js. The binary is KIT_ESLINT,
 // else toolbelt/eslint/node_modules/.bin/eslint, else an eslint on PATH whose --version (bounded by timeout(1)
-// when it exists) reports major >= 9. No own js, no binary or an older PATH eslint is a SKIP row naming why;
+// when it exists) reports major >= 9, else, with none on PATH, the shared install of eslint_shared.go. No own js,
+// no binary or an older PATH eslint is a SKIP row naming why;
 // exit > 1 is an env fault and exit 1 with no FAIL row a FAIL row.
 func (r *report) eslint(a artifact) {
 	rc := a.dir + "/src/rc"
@@ -33,6 +34,9 @@ func (r *report) eslint(a artifact) {
 		if bin != "" && ownJS {
 			old = r.oldESLint(bin)
 		}
+	}
+	if bin == "" {
+		bin = r.sharedESLint()
 	}
 	switch {
 	case !ownJS:

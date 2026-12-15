@@ -78,3 +78,6 @@ provision_bats() {
   PATH="$WORK/bats-core-${ver}/bin:$PATH"
   printf 'ci-local: bats %s (pinned by ci.yml, from %s)\n' "$ver" "$CACHE"
 }
+
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via ROOT
+. "$ROOT/scripts/lib/ci-local-javac8.sh" || exit 3
