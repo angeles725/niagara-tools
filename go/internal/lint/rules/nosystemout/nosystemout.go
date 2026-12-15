@@ -1,7 +1,7 @@
-// Package nosystemout is the lint-no-system-out rule: a System.out / System.err print call in module Java
-// (it bypasses java.util.logging and the station's Logging service). Port of the awk in
-// toolbelt/lint-no-system-out.sh (the wrapper keeps the user-facing contract and its header documents the
-// rule and its mutation pins).
+// Package nosystemout is the lint-no-system-out rule: a System.out / System.err print, format, write or append call,
+// or a PrintStream kept from them, in module Java (it bypasses java.util.logging and the station's Logging
+// service). Port of the awk in toolbelt/lint-no-system-out.sh (the wrapper keeps the user-facing contract and its
+// header documents the rule and its mutation pins).
 package nosystemout
 
 import (
@@ -28,16 +28,24 @@ func Spec() lint.Spec {
 	}
 }
 
-// print is a System.out / System.err print call as a statement: whitespace (newlines included) may sit
-// around each dot, and System is a whole word (never MySystem).
-var print = regexp.MustCompile(`\bSystem\s*\.\s*(out|err)\s*\.\s*print`)
+// sysOut is System.out or System.err: whitespace (newlines included) may sit around each dot, and System is a
+// whole word (never MySystem).
+const sysOut = `\bSystem\s*\.\s*(?:out|err)\b`
+
+// print matches the four output verbs of a PrintStream called on System.out / System.err (print, println and
+// printf; format; write; append), and the two ways the stream is kept: a PrintStream variable assigned System.out /
+// System.err, and a PrintStream or PrintWriter built on it. The alias is reported at its own line; the calls made
+// through it are not.
+var print = regexp.MustCompile(`\bSystem\s*\.\s*(?:out|err)\s*\.\s*(?:print|format|write|append)` +
+	`|\bPrintStream\s+\w+\s*=\s*(?:\(\s*\w+\s*\)\s*)?` + sysOut +
+	`|\bnew\s+(?:[\w.]+\.)?Print(?:Stream|Writer)\s*\(\s*` + sysOut)
 
 type rule struct{}
 
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Fail }
 
-// Check reports every line where a System.out / System.err print call starts, matched over the code
+// Check reports every line where a System.out / System.err output call or alias starts, matched over the code
 // (linescan.Code: no comment, Javadoc or literal text) joined across lines, once per line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	code := strings.Join(linescan.Code(f), "\n")

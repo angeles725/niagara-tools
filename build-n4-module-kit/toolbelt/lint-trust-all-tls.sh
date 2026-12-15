@@ -14,8 +14,10 @@
 # Workbench code) are not entered. Java is read as code: a pattern in a comment, a Javadoc or a string never matches.
 # FAIL rows: (1) a class that implements X509TrustManager or extends X509ExtendedTrustManager, or `new` of either with
 # a body; (2) setDefaultHostnameVerifier( or setHostnameVerifier( given a lambda that returns true, an anonymous
-# HostnameVerifier whose only returns are `return true;` or an ALLOW_ALL constant, and a class implementing
-# HostnameVerifier whose verify() only returns true; (3) a class that implements ExemptionApprover (or `new` of it with
+# HostnameVerifier whose only returns are `return true;`, an ALLOW_ALL constant, or the name of one declared in the
+# same file (a constant or local assigned such a lambda or class, a method that returns one, `new X()` of a class
+# whose verify() only returns true), and a class implementing HostnameVerifier whose verify() only returns true;
+# (3) a class that implements ExemptionApprover (or `new` of it with
 # a body) and any setExemptionApprover( call; (4) KeyStore.getInstance( in a file that also calls .load( with a first
 # argument other than null (load(null, null) builds an empty in-memory store and is clean). A cast to X509TrustManager,
 # a parameter of that type and the platform socket factory are clean. A reviewed exception is `// lint-ok: <reason>`

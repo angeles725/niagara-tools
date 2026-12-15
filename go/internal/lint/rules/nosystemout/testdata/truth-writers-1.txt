@@ -1,0 +1,26 @@
+-- args --
+@DIR@/m
+-- want --
+exit 1
+FAIL  lint-no-system-out  @DIR@/m/A.java:2  void a() { System.out.format("%d", 1); }
+FAIL  lint-no-system-out  @DIR@/m/A.java:3  void b(byte[] x) { System.err.write(x, 0, 1); }
+FAIL  lint-no-system-out  @DIR@/m/A.java:4  void c() { System.err.append("x"); }
+FAIL  lint-no-system-out  @DIR@/m/A.java:6  PrintStream ps = System.out;
+FAIL  lint-no-system-out  @DIR@/m/A.java:7  final java.io.PrintStream err = System . err;
+FAIL  lint-no-system-out  @DIR@/m/A.java:8  PrintWriter w = new PrintWriter(System.out, true);
+FAIL  lint-no-system-out  @DIR@/m/A.java:9  java.io.PrintStream p2 = new java.io.PrintStream(System.err);
+-- stderr --
+-- m/A.java --
+class A {
+  void a() { System.out.format("%d", 1); }
+  void b(byte[] x) { System.err.write(x, 0, 1); }
+  void c() { System.err.append("x"); }
+  void d() { System.out.flush(); System.setOut(null); }
+  PrintStream ps = System.out;
+  final java.io.PrintStream err = System . err;
+  PrintWriter w = new PrintWriter(System.out, true);
+  java.io.PrintStream p2 = new java.io.PrintStream(System.err);
+  PrintStream file = new PrintStream("x.log");
+  // PrintStream c = System.out;
+  String s = "System.out.format(x)";
+}

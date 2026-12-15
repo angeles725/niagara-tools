@@ -4,6 +4,7 @@
 package com.example.ModuleA.model;
 
 import java.util.Arrays;
+import java.util.regex.Pattern;
 
 /**
  * ModuleAExport — the export's decisions, zero-Baja so a plain JUnit test runs them without a station.
@@ -19,10 +20,20 @@ public final class ModuleAExport
     return Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new);
   }
 
-  /** One output line: the name as a quoted CSV field. */
+  /** A plain number: spreadsheets read it as a value, never as a formula, so it keeps its sign. */
+  private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d+(\\.\\d+)?|\\.\\d+)([eE][+-]?\\d+)?");
+
+  /**
+   * One output line: the name as a quoted CSV field. A name an operator wrote may start with {@code = + - @}, a tab or
+   * a carriage return, which a spreadsheet runs as a formula (CSV injection); such a field gets a leading {@code '}.
+   * A plain number such as {@code -5} is left as it is.
+   */
   public static String line(String name)
   {
-    return '"' + name.replace("\"", "\"\"") + '"';
+    String field = name;
+    if (!field.isEmpty() && "=+-@\t\r".indexOf(field.charAt(0)) >= 0 && !NUMBER.matcher(field).matches())
+      field = "'" + field;
+    return '"' + field.replace("\"", "\"\"") + '"';
   }
 
   /**

@@ -14,9 +14,11 @@
 #
 # Usage:  lint-no-md5-credential-digest.sh [--strict] <src-root>
 #   Scans *.java under <src-root>, dot-dirs pruned. Per FILE: warns when the file contains
-#   BOTH MessageDigest.getInstance("MD5") AND a credential context — BPassword, BCredentials,
-#   or an identifier or literal (a slot name) containing password/credential/pin; both are
-#   matched ASCII case-insensitively over the whole text. Comments and Javadoc never count
+#   BOTH an MD5 digest call AND a credential context. The call is matched as tokens, so spacing and line breaks
+#   do not matter: MessageDigest.getInstance with an "MD5" first argument, or any DigestUtils method whose name
+#   holds md5 (md5Hex, md5, getMd5Digest). A credential context is BPassword, BCredentials, or an identifier or
+#   literal (a slot name) with a password or credential word; "pin" counts as a whole word only (pin, userPin,
+#   PIN_CODE), never inside mapping, shipping or pinned. Case-insensitive; comments and Javadoc never count
 #   (literal text does), and a `//` inside a string never hides the rest of a line.
 #   Row:   WARN  lint-no-md5-credential-digest  <file>:<line>  <trimmed source>
 #   Exit:  0  no WARN (clean) or WARN-only · 1  any WARN under --strict · 3  usage/env

@@ -1,0 +1,46 @@
+-- args --
+@DIR@/m
+-- want --
+exit 0
+WARN  lint-no-md5-credential-digest  @DIR@/m/B.java:3  Object m = MessageDigest.getInstance(
+WARN  lint-no-md5-credential-digest  @DIR@/m/C.java:3  byte[] h = DigestUtils.md5Hex(password);
+WARN  lint-no-md5-credential-digest  @DIR@/m/D.java:3  MessageDigest m = MessageDigest.getInstance("md5");
+WARN  lint-no-md5-credential-digest  @DIR@/m/G.java:3  byte[] h = org.apache.commons.codec.digest.DigestUtils.md5(credentials);
+-- stderr --
+-- m/A.java --
+class A {
+  String mapping, shipping, pinned, spinning, Pinterest;
+  MessageDigest m = MessageDigest.getInstance("MD5");
+}
+-- m/B.java --
+class B {
+  BPassword p;
+  Object m = MessageDigest.getInstance(
+      "MD5" );
+}
+-- m/C.java --
+class C {
+  String password;
+  byte[] h = DigestUtils.md5Hex(password);
+}
+-- m/D.java --
+class D {
+  int userPin;
+  MessageDigest m = MessageDigest.getInstance("md5");
+}
+-- m/E.java --
+class E {
+  String mapping;
+  byte[] h = DigestUtils.md5Hex(mapping);
+}
+-- m/F.java --
+class F {
+  String password;
+  MessageDigest m = MessageDigest.getInstance("SHA-256");
+  String s = "MD5"; Object o = DigestUtils.sha256Hex(password);
+}
+-- m/G.java --
+class G {
+  String PIN_CODE, credentials;
+  byte[] h = org.apache.commons.codec.digest.DigestUtils.md5(credentials);
+}

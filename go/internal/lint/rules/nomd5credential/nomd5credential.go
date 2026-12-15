@@ -27,35 +27,70 @@ func Spec() lint.Spec {
 	}
 }
 
-// md5 is the call, lower-cased: the line is matched with ASCII case folding (grep -i under LC_ALL=C).
-const md5 = `messagedigest.getinstance("md5")`
-
-// credential is every credential-context text, lower-cased (BPassword and BCredentials contain two of them).
-var credential = []string{"password", "credential", "pin"}
+// credential is the text of a credential context, lower-cased. password and credential match inside a word
+// (BPassword, setPasswordHash, credentials); pin is a whole word, so "mapping", "shipping" and "pinned" are not.
+var credential = []string{"password", "credential"}
 
 type rule struct{}
 
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Warn }
 
-// Check, over the comment-blanked lines (javasrc Stripped: literal text kept, since both the "MD5"
-// argument and a "password" slot name live in literals) folded to ASCII lower case: a file that calls
-// MessageDigest.getInstance("MD5") and holds a credential context anywhere reports its first MD5 line.
+// Check, over the tokens of the comment-blanked source (literal text kept, since both the "MD5" argument and a
+// "password" slot name live in literals): a file that calls an MD5 digest (MessageDigest.getInstance with an "MD5"
+// first argument, or a DigestUtils md5 method) and holds a credential word anywhere reports its first MD5 line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	at, cred := 0, false
-	for i, ln := range f.Stripped() {
-		code := lower(ln)
-		if at == 0 && strings.Contains(code, md5) {
-			at = i + 1
-		}
-		for _, c := range credential {
-			cred = cred || strings.Contains(code, c)
-		}
-	}
-	if at == 0 || !cred {
+	toks := javasrc.Tokens(f.Stripped())
+	at := md5Line(toks)
+	if at == 0 || !hasCredential(toks) {
 		return nil, nil
 	}
 	return []lint.Finding{{Line: at, Msg: linescan.Trimmed(f.Raw[at-1])}}, nil
+}
+
+// md5Line is the 1-based line of the first MD5 digest call, or 0.
+func md5Line(toks []javasrc.Token) int {
+	for k := 0; k+3 < len(toks); k++ {
+		if toks[k+1].Text != "." {
+			continue
+		}
+		// ASCII case folding, as the bash grep -i matched: the algorithm and the class and method names.
+		class, name := lower(toks[k].Text), lower(toks[k+2].Text)
+		switch {
+		case class == "messagedigest" && name == "getinstance" && toks[k+3].Text == "(":
+			if k+4 < len(toks) && toks[k+4].Kind == javasrc.TokLiteral && algo(toks[k+4].Text) == "md5" {
+				return toks[k].Line + 1
+			}
+		case class == "digestutils" && strings.Contains(name, "md5"):
+			return toks[k].Line + 1
+		}
+	}
+	return 0
+}
+
+// algo is a string literal's text without its quotes, spaces and case: "MD5" -> md5.
+func algo(lit string) string {
+	return lower(strings.TrimSpace(strings.Trim(lit, `"`)))
+}
+
+// hasCredential: an identifier or a literal holds a credential word.
+func hasCredential(toks []javasrc.Token) bool {
+	for _, t := range toks {
+		if t.Kind != javasrc.TokIdent && t.Kind != javasrc.TokLiteral {
+			continue
+		}
+		for _, w := range words(t.Text) {
+			if w == "pin" || w == "pins" {
+				return true
+			}
+			for _, c := range credential {
+				if strings.Contains(w, c) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // lower folds ASCII letters only, as grep -i does in the C locale (strings.ToLower would also fold

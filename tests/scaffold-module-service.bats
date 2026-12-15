@@ -65,6 +65,17 @@ load lib/scaffold-setup
   grep -q 'implements BIRestrictedComponent' "$P/BAcmeService.java"
 }
 
+@test "TC-SVC4: the scaffolded export neutralises CSV formula cells and its pure test passes (a missing javac is a failure)" {
+  # Named mutation: return the quoted field without the leading apostrophe -> the pure test fails.
+  command -v javac >/dev/null || { echo "javac is required: this test never skips"; false; }
+  run "$SC" Acme "$OUT" --type service --vendor Example
+  [ "$status" -eq 0 ]
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$OUT/Acme/Acme/Acme-rt"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"1 classes, "*" tests, 0 failures"* ]]
+  grep -q "NUMBER.matcher" "$OUT/Acme/Acme/Acme-rt/src/com/example/Acme/model/AcmeExport.java"
+}
+
 # ---------------------------------------------------------------------------------------------------------
 # --with-doc: the -doc help part (types/structure.md § -doc help profile). [ev: course slides-doc, SDK envCtrlDriver-doc]
 # ---------------------------------------------------------------------------------------------------------
