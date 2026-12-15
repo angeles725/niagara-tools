@@ -4,7 +4,11 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
+
+// signalSettle is the longest a command the signal ended is waited out for the same signal to reach the watch.
+const signalSettle = 2 * time.Second
 
 // interrupts watches for SIGINT and SIGTERM: the copy has a watch of its own while it runs, and the deploy
 // one from the move aside in <NIAGARA_HOME>/modules on (home.go). Before that the deploy keeps the default:
@@ -34,6 +38,23 @@ func (w *interrupts) caught() bool {
 		}
 	}
 	return w.got != 0
+}
+
+// settle is for a command that ended with 128 + SIGINT or SIGTERM (gradle ended by the signal, or by its own handler
+// of it): the kernel hands the signal to this process and to the command together, and the runtime passes it on to
+// the watch through a goroutine of its own, so the command can be seen to end before the watch has the signal and
+// caught would say no. settle waits for it, for no more than signalSettle: a command that ends this way on its own
+// costs that wait and nothing else. It does nothing for another code, before the watch exists, or once the signal
+// is known.
+func (w *interrupts) settle(code int) {
+	if w == nil || w.got != 0 || (code != signalBase+int(syscall.SIGINT) && code != signalBase+int(syscall.SIGTERM)) {
+		return
+	}
+	select {
+	case sig := <-w.arrive:
+		w.got, _ = sig.(syscall.Signal)
+	case <-time.After(signalSettle):
+	}
 }
 
 // name is SIGINT or SIGTERM; exitCode is what a shell reports for a command the signal ended.

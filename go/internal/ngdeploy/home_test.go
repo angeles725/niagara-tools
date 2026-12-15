@@ -213,7 +213,7 @@ func TestASignalBeforeTheCopyPutsTheHomeJarsBack(t *testing.T) {
 	modules = withHome(t, f, true)
 	before = tree(t, modules)
 	signalDuring(t, syscall.SIGINT, "/no/rename/matches/this")
-	f.write(f.dir+"/do/gradlew", installing(f.dir+"/home", "kill -INT $PPID; command -p sleep 0.5; exit 130", "rt", "ux"))
+	f.write(f.dir+"/do/gradlew", installing(f.dir+"/home", "kill -INT $PPID; exit 130", "rt", "ux"))
 	code = f.run("--no-backup")
 	want = warnNoBackup + "[ng-deploy] ERROR build failed (gradlew exited non-zero)\n[ng-deploy] ERROR interrupted (SIGINT) before the copy; nothing was copied to the station\n" + strings.ReplaceAll(homeRestored, "{modules}", modules)
 	if code != 128+int(syscall.SIGINT) || f.err != want || f.exists(f.deployedJar("rt")) || tree(t, modules) != before {
