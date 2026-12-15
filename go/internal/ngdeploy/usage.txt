@@ -365,7 +365,9 @@ Exit codes:
       e.g. 4.14); the ERROR line says both and the installation, and nothing was copied. The same exit is a jar
       that records no Tridium dependency floor, or a baja.jar that cannot be read: nothing is compared, never a
       pass. A STATION_MODULES_DIR with no baja.jar is not checked (a NOTICE says so); --no-deploy and a station
-      directory that is <NIAGARA_HOME>/modules are not checked. The same comparison, for any jar and installation:
+      directory that is <NIAGARA_HOME>/modules are not checked (the second says so in one NOTICE: "STATION_MODULES_DIR
+      is <NIAGARA_HOME>/modules, the installation the jars were built against: the Niagara version of the target
+      is not compared with them"). Only major and minor are compared; the patch of either side never decides. The same comparison, for any jar and installation:
       build-n4-module-kit/toolbelt/check-target-version.sh <jar> <niagara_home>
       Also 55, before the build: the module's recorded niagara_target names another major.minor than that
       installation ("The signer the gate expects" above, the recorded niagara_target paragraph).
