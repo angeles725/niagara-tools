@@ -15,7 +15,8 @@ setup() {
   local lib="$ROOT/scripts/lib/ci-local-tools.sh" sha ver step
   sha="$(sed -nE 's/^SC_SHA256=([0-9a-f]{64})$/\1/p' "$lib")"
   ver="$(sed -nE 's/^SC_VER=(v[0-9.]+)$/\1/p' "$lib")"
-  [ -n "$sha" ] && [ -n "$ver" ]
+  [ -n "$sha" ]
+  [ -n "$ver" ]
   step="$(awk '/- name: Install shellcheck/{on=1;next} on&&/^      - /{exit} on' "$CI")"
   [ -n "$step" ]
   grep -qE "^[[:space:]]+SC=$ver\$" <<< "$step"
@@ -26,7 +27,9 @@ setup() {
   local check extract
   check="$(grep -n 'sha256sum -c' <<< "$step" | head -n 1 | cut -d: -f1)"
   extract="$(grep -n 'tar -x' <<< "$step" | head -n 1 | cut -d: -f1)"
-  [ -n "$check" ] && [ -n "$extract" ] && [ "$check" -lt "$extract" ]
+  [ -n "$check" ]
+  [ -n "$extract" ]
+  [ "$check" -lt "$extract" ]
 }
 
 @test "PIN-actions: every action of every workflow is pinned by a 40-hex commit SHA with its tag in a comment" {
@@ -58,6 +61,8 @@ setup() {
   local java check
   java="$(grep -n 'name: Set up Java 8 (Temurin)' "$CI" | head -n 1 | cut -d: -f1)"
   check="$(grep -n 'name: Set up Java 8 check' "$CI" | head -n 1 | cut -d: -f1)"
-  [ -n "$java" ] && [ -n "$check" ] && [ "$check" -gt "$java" ]
+  [ -n "$java" ]
+  [ -n "$check" ]
+  [ "$check" -gt "$java" ]
   awk '/name: Set up Java 8 check/{on=1;next} on&&/^      - /{exit} on' "$CI" | grep -q '"javac 1\.8\."\*'
 }
