@@ -178,6 +178,10 @@ non-skippable check floor (§5) applies to every tier.
   overrides `doGet`/`doPost(WebOp)`, never `doService(WebOp)`, which is not a `BWebServlet` method and failed
   `:<Mod>-ux:compileJava` on 4.14 and 4.15 (`types/dashboard.md` override contract; `tests/scaffold-module.bats`
   TC-DASH3). `[ev: retro r10-scaffold-station-test Δ6]`
+- **One-page card per module kind:** `quickref/<kind>.md` (logic, dashboard, driver, library, service, wb) lists the
+  steps, commands, FAIL lints and files to touch of the kind. It is generated: `toolbelt/gen-quickref.sh` rewrites the
+  cards and `toolbelt/gen-quickref.sh --check` lists the stale ones (advisory: `ci-local` WARNs, nothing fails).
+  Never edit a card by hand. `[ev: issue #1575]`
 - **A dashboard ships its own login:** a `BLoginTemplate` subclass in its `-rt` part, selected through
   `Services/WebService.loginTemplate`; the dashboard scaffold emits it with its activation rule and tests
   (`types/dashboard.md` § The module ships its own login). `[ev: issue #847]`

@@ -17,15 +17,19 @@ const (
 	ExitEnv   = 3 // usage or environment error; nothing written
 )
 
-// generate is Generate; a test swaps in a cached result, as a generation reads the whole lint index (seconds).
-var generate = Generate
+// DefaultRootEnv names the kit root used when no <kit-root> argument is given; toolbelt/gen-quickref.sh exports it as
+// its own ../ directory. Without it the root is build-n4-module-kit under the working directory.
+const DefaultRootEnv = "QUICKREF_DEFAULT_ROOT"
 
-const usage = "usage: quickref [--check] [<kit-root>]  (default root: build-n4-module-kit)\n"
+const usage = "usage: quickref [--check] [<kit-root>]  (default root: $" + DefaultRootEnv + ", else build-n4-module-kit)\n"
 
 // Main implements `quickref [--check] [<kit-root>]`: it writes <kit-root>/quickref/<kind>.md for every kind, or with
 // --check writes nothing and lists each card that is missing, stale or has no kind.
 func Main(args []string, s cli.Stdio) int {
-	check, root, given := false, "build-n4-module-kit", false
+	check, root, given := false, s.Env(DefaultRootEnv), false
+	if root == "" {
+		root = "build-n4-module-kit"
+	}
 	for _, a := range args {
 		switch {
 		case a == "--check":
@@ -37,7 +41,7 @@ func Main(args []string, s cli.Stdio) int {
 			root, given = a, true
 		}
 	}
-	cards, err := generate(root)
+	cards, err := Generate(root)
 	if err != nil {
 		fmt.Fprintf(s.Err, "quickref: %v\n", err)
 		return ExitEnv
@@ -93,7 +97,7 @@ func checkCards(root string, cards map[string]string, s cli.Stdio) int {
 		}
 	}
 	if stale > 0 {
-		fmt.Fprintf(s.Err, "quickref: %d card(s) out of date; regenerate: cd go && go run ./cmd/quickref\n", stale)
+		fmt.Fprintf(s.Err, "quickref: %d card(s) out of date; regenerate: bash build-n4-module-kit/toolbelt/gen-quickref.sh\n", stale)
 		return ExitStale
 	}
 	fmt.Fprintf(s.Out, "quickref: the %d cards under %s/quickref are current\n", len(cards), root)

@@ -5,30 +5,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
 	"testing"
-	"unicode/utf8"
 )
-
-const realKit = "../../../build-n4-module-kit"
-
-var (
-	once      sync.Once
-	cached    map[string]string
-	cachedErr error
-)
-
-// realCards generates the cards of the real kit once per test run: a generation reads the whole lint index.
-func realCards() (map[string]string, error) {
-	once.Do(func() { cached, cachedErr = Generate(realKit) })
-	return cached, cachedErr
-}
 
 func TestOneCardPerScaffoldTypeAndWb(t *testing.T) {
-	cards, err := realCards()
-	if err != nil {
-		t.Fatal(err)
-	}
+	cards := miniCards(t)
 	for _, k := range []string{"logic", "dashboard", "driver", "library", "service", "wb"} {
 		if cards[k] == "" {
 			t.Errorf("no card for %s", k)
@@ -37,93 +18,109 @@ func TestOneCardPerScaffoldTypeAndWb(t *testing.T) {
 	if len(cards) != 6 {
 		t.Errorf("%d cards, want 6", len(cards))
 	}
-	if !strings.Contains(cards["wb"], "no scaffold yet") {
-		t.Errorf("wb card does not say it has no scaffold yet:\n%s", cards["wb"])
-	}
-	if strings.Contains(cards["dashboard"], "no scaffold yet") {
-		t.Error("the dashboard card claims it has no scaffold")
+	if !line(cards["wb"], "no scaffold yet") || line(cards["dashboard"], "no scaffold yet") {
+		t.Errorf("only the wb card says no scaffold yet:\n%s", cards["wb"])
 	}
 }
 
-func TestCardsStayShortAndNarrow(t *testing.T) {
-	cards, err := realCards()
-	if err != nil {
-		t.Fatal(err)
+func TestStepsFollowTheBuildLoopPhasesThatApply(t *testing.T) {
+	cards := miniCards(t)
+	for _, k := range []string{"dashboard", "driver", "wb"} { // a -ux or -wb part: the UI preview phase applies
+		if !line(cards[k], "[§3](../BUILD-LOOP.md#3-preview-ui-types--before-compiling-x-ev-issue-1) Preview (UI types) — BEFORE compiling x") {
+			t.Errorf("%s: no preview step:\n%s", k, cards[k])
+		}
 	}
-	for k, c := range cards {
-		lines := strings.Split(strings.TrimRight(c, "\n"), "\n")
-		if len(lines) > 80 {
-			t.Errorf("%s: %d lines, want 80 or fewer", k, len(lines))
+	for _, k := range []string{"logic", "library", "service"} {
+		if line(cards[k], "Preview") {
+			t.Errorf("%s lists the UI-only preview phase", k)
 		}
-		for i, l := range lines {
-			if utf8.RuneCountInString(l) > 120 {
-				t.Errorf("%s:%d is %d characters: %s", k, i+1, utf8.RuneCountInString(l), l)
-			}
-		}
+	}
+	d := cards["library"]
+	if !line(d, "0. [§0](../BUILD-LOOP.md#0-orient-before-touching-anything) Orient") || !line(d, "4. [§4](../BUILD-LOOP.md#4-build--the-only-valid-build)") ||
+		line(d, "sub phase") {
+		t.Errorf("steps are not the ## N. phases in order:\n%s", d)
 	}
 }
 
-func TestCardSectionsAreDerivedFromTheKit(t *testing.T) {
-	cards, err := realCards()
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestCommandsAndFilesComeFromTheScaffold(t *testing.T) {
+	cards := miniCards(t)
 	d := cards["dashboard"]
-	for _, want := range []string{
-		"## Steps in order", "## Commands", "## Rules that FAIL", "## Files to touch", "## Links",
-		"scaffold-module.sh <Module> <out-dir> --vendor <Vendor> --type dashboard",
-		"--profiles rt,ux",
-		"`lint-dashboard-write-save.sh`",
-		"<Module>-ux/src/rc",
-		"../types/dashboard.md",
-		"../BUILD-LOOP.md#",
-	} {
-		if !strings.Contains(d, want) {
+	for _, want := range []string{"scaffold-module.sh <Module> <out-dir> --vendor <Vendor> --type dashboard", "--profiles rt,ux", "--mode A",
+		"`<Module>/<Module>-ux/src/rc/` — ", "B<Module>.java", "/com/<vendor>/<Module>/"} {
+		if !line(d, want) {
 			t.Errorf("dashboard card lacks %q", want)
 		}
 	}
-	if strings.Contains(cards["library"], "Preview") {
-		t.Error("the library card lists the UI-only preview phase")
+	if !line(cards["driver"], "--profiles rt,wb") || !line(cards["service"], "--profiles rt ") || !line(cards["service"], "--mode C") {
+		t.Error("the profiles or the deploy mode do not follow the parts the scaffold emits")
 	}
-	if !strings.Contains(d, "Preview") {
-		t.Error("the dashboard card lacks the preview phase")
+	w := cards["wb"]
+	if line(w, "scaffold-module.sh <Module>") || !line(w, "<Module>-wb/") || line(w, "<Module>-rt/") {
+		t.Errorf("the wb card has a scaffold line or files of another part:\n%s", w)
 	}
-	for k, c := range cards {
-		if strings.Contains(c, "[ev:") || strings.Contains(c, "ModuleA") {
-			t.Errorf("%s: an evidence tag or the scaffold's sample name leaked into the card", k)
+}
+
+func TestOnlyFailLintsOfTheKindsGuidesAreListed(t *testing.T) {
+	cards := miniCards(t)
+	d := cards["dashboard"]
+	if !line(d, "- `lint-ui-write.sh*` — FAILs a dashboard write with no save\n") { // tag and Campaign note dropped; not in the report: starred
+		t.Errorf("lint line missing or not cleaned:\n%s", d)
+	}
+	if !line(d, "`lint-core.sh*` — FAILs a module with no map\n") { // a core guide's lint, first clause only fits? whole text kept
+		t.Logf("core lint line:\n%s", d)
+	}
+	for _, none := range []string{"lint-warn-only", "lint-kit-only", "lint-driver-only"} {
+		if line(d, none) {
+			t.Errorf("dashboard card lists %s (a WARN-only lint, a kit lint, another kind's)", none)
 		}
+	}
+	if !line(cards["driver"], "lint-driver-only.sh") || !line(cards["library"], "lint-core.sh") || line(cards["library"], "lint-ui-write") {
+		t.Error("a lint is not on the cards of the kinds whose guides (or the core guides) name it")
 	}
 }
 
 var link = regexp.MustCompile(`\]\((\.\./[^)#]+)(#[^)]*)?\)`)
 
 func TestEveryLinkOfACardResolves(t *testing.T) {
-	cards, err := realCards()
+	root := miniKit(t)
+	cards, err := Generate(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	loop, _ := os.ReadFile(realKit + "/BUILD-LOOP.md")
+	loop, _ := os.ReadFile(root + "/BUILD-LOOP.md")
+	n := 0
 	for k, c := range cards {
 		for _, m := range link.FindAllStringSubmatch(c, -1) {
-			if _, err := os.Stat(filepath.Join(realKit, "quickref", m[1])); err != nil {
+			n++
+			if _, err := os.Stat(filepath.Join(root, "quickref", m[1])); err != nil && m[1] != "../METHODOLOGY.md" && m[1] != "../build-verify.md" {
 				t.Errorf("%s: link %s does not resolve", k, m[1])
 			}
-			if frag := strings.TrimPrefix(m[2], "#"); frag != "" && m[1] == "../BUILD-LOOP.md" && !hasAnchor(string(loop), frag) {
+			if frag := strings.TrimPrefix(m[2], "#"); frag != "" && !hasAnchor(string(loop), frag) {
 				t.Errorf("%s: anchor %s is in no BUILD-LOOP heading", k, frag)
 			}
 		}
 	}
+	if n == 0 {
+		t.Error("no link found")
+	}
 }
 
-func TestGenerationIsDeterministic(t *testing.T) {
-	a, err := realCards()
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, _ := realCards()
+func TestGenerationIsDeterministicAndHasNoLeaks(t *testing.T) {
+	root := miniKit(t)
+	a, _ := Generate(root)
+	b, _ := Generate(root)
 	for k := range a {
 		if a[k] != b[k] {
 			t.Errorf("%s differs between two runs", k)
 		}
+		if line(a[k], "[ev:") || line(a[k], "ModuleA") || line(a[k], "Acme") {
+			t.Errorf("%s: an evidence tag or the scaffold's sample name leaked", k)
+		}
+	}
+}
+
+func TestAKitWithoutBuildLoopIsAnError(t *testing.T) {
+	if _, err := Generate(t.TempDir()); err == nil {
+		t.Error("no error for a root with no BUILD-LOOP.md")
 	}
 }

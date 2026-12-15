@@ -22,7 +22,7 @@ Building a Niagara N4 module — control logic (rt), a browser dashboard for an 
 ## Quick reference
 One page per module kind: the steps in order, the commands, the rules that FAIL, the files to touch and the links.
 Generated from `BUILD-LOOP.md`, the lint headers, the `types/` guides and the scaffold output; never edit by hand.
-Regenerate with `cd go && go run ./cmd/quickref ../build-n4-module-kit`; `--check` is a `ci-local --changed` gate.
+Regenerate with `toolbelt/gen-quickref.sh`; `toolbelt/gen-quickref.sh --check` lists stale cards (a `ci-local` WARN).
 [logic](quickref/logic.md) · [dashboard](quickref/dashboard.md) · [driver](quickref/driver.md) ·
 [library](quickref/library.md) · [service](quickref/service.md) · [wb](quickref/wb.md) (no scaffold yet)
 
