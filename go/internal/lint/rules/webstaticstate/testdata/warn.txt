@@ -1,0 +1,23 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:3  static int hits of BPanelServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:4  static final SimpleDateFormat FMT of BPanelServlet holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:5  static final Map<String, String> CACHE of BPanelServlet holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:6  static StringBuilder out of BPanelServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:7  static BUser last of BPanelServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:8  static final java.util.List<String> NAMES of BPanelServlet holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BPanelServlet.java:9  static final DecimalFormat NUM of BPanelServlet holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+-- stderr --
+-- src/com/x/BPanelServlet.java --
+package com.x;
+public class BPanelServlet extends BWebServlet {
+  static int hits;
+  private static final SimpleDateFormat FMT = new SimpleDateFormat("yyyy-MM-dd");
+  private static final Map<String, String> CACHE = new HashMap<>();
+  static StringBuilder out = new StringBuilder();
+  public static volatile BUser last;
+  private static final java.util.List<String> NAMES = new java.util.ArrayList<>();
+  public static final DecimalFormat NUM = new DecimalFormat("0.0");
+}

@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-web-static-state  @DIR@/src/A.java:1  static int n of A is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+-- stderr --
+-- src/A.java --
+class A extends BWebServlet { static int n; }

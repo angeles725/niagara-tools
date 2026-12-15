@@ -1,0 +1,33 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/com/x/BSafeServlet.java --
+package com.x;
+public class BSafeServlet extends BWebServlet {
+  public static final Type TYPE = Sys.loadType(BSafeServlet.class);
+  private static final Logger LOG = Logger.getLogger("safe");
+  private static final long serialVersionUID = 1L;
+  private static final String BASE = "station:|slot:/Services/";
+  private static final int MAX = 3;
+  private static final Map<String, String> FIXED = Collections.unmodifiableMap(new HashMap<>());
+  private static final List<String> NAMES = Collections.emptyList();
+  private static final Map<String, Integer> SEEN = new ConcurrentHashMap<>();
+  private static final AtomicInteger COUNT = new AtomicInteger();
+  private static final ThreadLocal<SimpleDateFormat> FMT = new ThreadLocal<>();
+  private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_DATE;
+  private static final String[] KEYS = { "a", "b" };
+  private final Map<String, String> perInstance = new HashMap<>();
+  private int calls;
+  // static int commented;
+  private static final String Q = "static int quoted;";
+  static int helper() { return 1; }
+  static class Holder { static int inner; }
+}
+-- src/com/x/Util.java --
+package com.x;
+public class Util {
+  static int counter;
+  static final Map<String, String> M = new HashMap<>();
+}

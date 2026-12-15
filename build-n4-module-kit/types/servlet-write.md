@@ -177,8 +177,12 @@ request thread of the web pool. A mutable field of the servlet or a static field
 `StringBuilder`, a "current user" or "current target" variable, is read and written by two users at the same time, and
 the answer to one can carry the data of the other. Keep request state in locals and in the `WebOp`; build a formatter
 per call (or use an immutable `DateTimeFormatter`); keep shared state in a component slot or an `Atomic*`, behind a
-private lock. `[INFER]` for the pool: the code names the web pool `Jetty:ThreadPool`
-(`BJettyWebServer.java:513-515`), and no dump has caught two requests inside one servlet.
-Not documented by Tridium: the threading of a `BWebServlet`; the rule rests on the source cited above. There is no
-concurrent-request test for a servlet in the kit yet: a test that runs N threads against one servlet and checks that no
-user's data reaches another's answer is the check this rule needs.
+private lock. `toolbelt/lint-web-static-state.sh` WARNs, in a class that extends `BWebServlet`, `BServletView` or
+`HttpServlet`, a static field that is not final and a static final `SimpleDateFormat`, `java.util` collection or
+`StringBuilder`; `// web-static-ok: <reason>` above the field waives one (instance fields are not read).
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/servlets/servletViews.txt:32`: "BServletView extends
+BSingleton. Therefore, there's only ever one instance of a View." `[INFER]` for the pool: the code names the web pool
+`Jetty:ThreadPool` (`BJettyWebServer.java:513-515`), and no dump has caught two requests inside one servlet.
+Not documented by Tridium: the threading of a `BWebServlet`; the rule rests on the source cited above.
+`[ev: issue #1561]` There is no concurrent-request test for a servlet in the kit yet: a test that runs N threads
+against one servlet and checks that no user's data reaches another's answer is the check this rule needs.

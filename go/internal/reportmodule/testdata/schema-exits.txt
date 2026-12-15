@@ -49,6 +49,7 @@ N1  SKIP  lint-job-result-cap  no src/
 N1  SKIP  lint-nonexistent-api  no src/
 N1  SKIP  lint-read-unsubscribed  no src/
 N1  SKIP  lint-unbounded-thread  no src/
+N1  SKIP  lint-web-static-state  no src/
 N1  SKIP  lint-power-safe-write  no src/
 N1  SKIP  lint-history-literal-name  no src/
 N1  SKIP  lint-history-id-from-name  no src/
@@ -118,6 +119,7 @@ S0  SKIP  lint-job-result-cap  no src/
 S0  SKIP  lint-nonexistent-api  no src/
 S0  SKIP  lint-read-unsubscribed  no src/
 S0  SKIP  lint-unbounded-thread  no src/
+S0  SKIP  lint-web-static-state  no src/
 S0  SKIP  lint-power-safe-write  no src/
 S0  SKIP  lint-history-literal-name  no src/
 S0  SKIP  lint-history-id-from-name  no src/
@@ -187,6 +189,7 @@ S1  SKIP  lint-job-result-cap  no src/
 S1  SKIP  lint-nonexistent-api  no src/
 S1  SKIP  lint-read-unsubscribed  no src/
 S1  SKIP  lint-unbounded-thread  no src/
+S1  SKIP  lint-web-static-state  no src/
 S1  SKIP  lint-power-safe-write  no src/
 S1  SKIP  lint-history-literal-name  no src/
 S1  SKIP  lint-history-id-from-name  no src/
@@ -256,6 +259,7 @@ S2  SKIP  lint-job-result-cap  no src/
 S2  SKIP  lint-nonexistent-api  no src/
 S2  SKIP  lint-read-unsubscribed  no src/
 S2  SKIP  lint-unbounded-thread  no src/
+S2  SKIP  lint-web-static-state  no src/
 S2  SKIP  lint-power-safe-write  no src/
 S2  SKIP  lint-history-literal-name  no src/
 S2  SKIP  lint-history-id-from-name  no src/
@@ -325,6 +329,7 @@ S3  SKIP  lint-job-result-cap  no src/
 S3  SKIP  lint-nonexistent-api  no src/
 S3  SKIP  lint-read-unsubscribed  no src/
 S3  SKIP  lint-unbounded-thread  no src/
+S3  SKIP  lint-web-static-state  no src/
 S3  SKIP  lint-power-safe-write  no src/
 S3  SKIP  lint-history-literal-name  no src/
 S3  SKIP  lint-history-id-from-name  no src/
@@ -394,6 +399,7 @@ S4  SKIP  lint-job-result-cap  no src/
 S4  SKIP  lint-nonexistent-api  no src/
 S4  SKIP  lint-read-unsubscribed  no src/
 S4  SKIP  lint-unbounded-thread  no src/
+S4  SKIP  lint-web-static-state  no src/
 S4  SKIP  lint-power-safe-write  no src/
 S4  SKIP  lint-history-literal-name  no src/
 S4  SKIP  lint-history-id-from-name  no src/
@@ -463,6 +469,7 @@ S5  SKIP  lint-job-result-cap  no src/
 S5  SKIP  lint-nonexistent-api  no src/
 S5  SKIP  lint-read-unsubscribed  no src/
 S5  SKIP  lint-unbounded-thread  no src/
+S5  SKIP  lint-web-static-state  no src/
 S5  SKIP  lint-power-safe-write  no src/
 S5  SKIP  lint-history-literal-name  no src/
 S5  SKIP  lint-history-id-from-name  no src/
@@ -532,6 +539,7 @@ S6  SKIP  lint-job-result-cap  no src/
 S6  SKIP  lint-nonexistent-api  no src/
 S6  SKIP  lint-read-unsubscribed  no src/
 S6  SKIP  lint-unbounded-thread  no src/
+S6  SKIP  lint-web-static-state  no src/
 S6  SKIP  lint-power-safe-write  no src/
 S6  SKIP  lint-history-literal-name  no src/
 S6  SKIP  lint-history-id-from-name  no src/
@@ -567,7 +575,7 @@ S6  ERROR  schema-risk  unexpected exit 127
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 12 PASS · 1 FAIL · 1 WARN · 546 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
+report-module: 8 artifacts · 12 PASS · 1 FAIL · 1 WARN · 554 SKIP · 0 ADVISORY  ->  ISSUES (+INCOMPLETE (environment, module))
 -- stderr --
 -- @kind --
 recorded from build-n4-module-kit/toolbelt/report-module.sh at a98c3357 (sha256 fc0714ee8b06167bf7d22012dda79a35c7990e7be48fedb53e74e12ac586033e)

@@ -38,6 +38,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/thirdpartyjar"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/typespec"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedthread"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/webstaticstate"
 )
 
 // advisory is the registry's second part, run after base by --all: the rules of issues #1205, #1207 and #1208 (a log
@@ -62,6 +63,7 @@ import (
 // needs --version and an index, so --all leaves it out).
 // Issue #1557 also adds lint-slot-name (a slot name the type does not have, a slot held as another kind, a
 // property that mirrors a Tridium default and does not; same needs).
+// Issue #1561 adds lint-web-static-state (a static field of a web class that every request shares).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -98,6 +100,7 @@ func advisory() []lint.Spec {
 		readunsubscribed.Spec(),
 		unboundedthread.Spec(),
 		migrationreadiness.Spec(),
+		webstaticstate.Spec(),
 		apiinventory.Spec(),
 		thirdpartyjar.Spec(),
 		typespec.Spec(),

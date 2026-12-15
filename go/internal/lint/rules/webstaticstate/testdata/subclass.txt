@@ -1,0 +1,25 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-web-static-state  @DIR@/src/com/x/BSub.java:3  static final Calendar CAL of BSub holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BView.java:3  static final List<String> ITEMS of BView holds a mutable object that is not thread-safe: concurrent requests race on it; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/Plain.java:3  static String last of Plain is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+-- stderr --
+-- src/com/x/BBase.java --
+public class BBase extends BWebServlet { }
+-- src/com/x/BSub.java --
+package com.x;
+public class BSub extends BBase {
+  static final Calendar CAL = Calendar.getInstance();
+}
+-- src/com/x/BView.java --
+package com.x;
+public class BView extends BServletView {
+  static final List<String> ITEMS = new ArrayList<>();
+}
+-- src/com/x/Plain.java --
+package com.x;
+public class Plain extends HttpServlet {
+  static String last;
+}
