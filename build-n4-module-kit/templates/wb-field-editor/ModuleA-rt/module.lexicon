@@ -1,0 +1,11 @@
+#
+# Lexicon for the ModuleA module (rt).
+# Display names shown in Workbench. Key = <Type>.displayName for a type, else the slot name.
+#
+
+ModuleABand.displayName=ModuleA Band
+ModuleARange.displayName=ModuleA Range
+
+range=Range
+low=Low
+high=High

@@ -33,7 +33,7 @@ var Kinds = []Kind{
 	// third-party reads types/third-party-libraries.md; its scaffold has a wrapper -rt part and a consumer -rt part
 	// (<Module>Consumer-rt), both listed under Files to touch (files.go: collapseRoot).
 	{Name: "third-party", Scaffold: "third-party", Tree: "third-party", Guides: []string{"third-party-libraries.md"}},
-	{Name: "wb", Tree: "driver", OnlyPart: "wb", Guides: []string{"wb-widgets.md"}},
+	{Name: "wb", Scaffold: "wb", Tree: "wb", Guides: []string{"wb-widgets.md"}},
 }
 
 // uiPhase marks a BUILD-LOOP phase that applies to a kind with a -ux or -wb part only.

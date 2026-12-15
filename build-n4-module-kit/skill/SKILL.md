@@ -143,7 +143,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 | A third-party Java library inside a module (`uberjar` embed or a shared library module, relocation, licence, Java 8 bytecode, package overlap) | `$KIT/types/third-party-libraries.md` `[ev: issue #1581]` | `library` (a shared library module, when the guide's decision table says so; for an `uberjar` embed, `--type third-party` scaffolds a wrapper `-rt` with the `uberjar` line and licence files, plus a consumer `-rt`) |
 | Theme (CSS, NSS, fonts, icons; zero Java) | `$KIT/types/theme.md` | no scaffold (a theme module's name starts with `theme`, which `--type` names never do; declare `type: theme`, `types/theme.md` § 7) |
 | Cloud / IoT connector (transport, authenticator, channel, MQTT, RDBMS export) | `$KIT/types/cloud-connector.md` | no scaffold |
-| Workbench widget / PX (wb) | `$KIT/types/wb-widgets.md` | no scaffold (only `driver` emits a `-wb` part) |
+| Workbench widget / PX (wb) | `$KIT/types/wb-widgets.md` | `wb` (a field editor on a value type, rung 1; a manager, a view or a PX page has no scaffold: `driver` emits a `-wb` point manager) |
 | Hx view, Px graphic or Px widget (hx vs Px vs bajaux, binding ORDs and their audit, Hx theming, events, permissions) | `$KIT/types/hx-px.md` | no scaffold |
 | Reading data from module code (BQL, NEQL, history, alarm, lease) | `$KIT/types/queries.md` | no scaffold (a history chart: `history-chart`, § 10) |
 | Editing a schedule from a module (dashboard, integration, script): the stock save against a per-slot write, validation, audit, concurrency, durability, 4.15 | `$KIT/types/schedule-editing.md` | no scaffold |
@@ -160,9 +160,10 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 The Scaffold column is the `toolbelt/scaffold-module.sh --type` that starts a new module of that row (`BUILD-LOOP.md` §
 1.a); "no scaffold" means the kit has no skeleton for it. `[ev: retro build-kit-bench-session Δ17]`
 
-**wb builders**: `types/wb-widgets.md` was a seed and is now exemplar-backed for the -wb model seam, but the guide is
-still thin — start from corpus B751–B753 and B762/B780 before the type guide. The Predicate-injection seam (DWB1) is the
-critical entry point.
+**wb builders**: `types/wb-widgets.md` is evidence-backed (the ladder, the manager and field-editor recipes, the Baja-free
+`model/` seam DWB1); read its ladder first and author the least wb it allows. `--type wb` emits the rung-1 field editor;
+the guide's manager, view, tool and PX recipes have no scaffold yet. Corpus B751–B753 and B762/B780 stay the source for the
+cases the guide does not reach. The Predicate-injection seam (DWB1) is the critical entry point.
 
 `$KIT/METHODOLOGY.md` (common checklist) applies to ALL.
 

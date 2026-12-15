@@ -21,7 +21,7 @@ Building a Niagara N4 module — control logic (rt), a browser dashboard for an 
 - `METHODOLOGY.md` — the rules + the common per-layer checklist (the verify gate).
 - `BUILD-LOOP.md` — the operational cycle the launcher runs.
 - `build-verify.md` — the Java-8 + slotomatic build command and how to verify.
-- `types/` — per-type guides: `dashboard.md` (mature), `frontend-standard.md` (seed — the SPA side of a dashboard), `logic.md` (growing), `wb-widgets.md` (seed), `hx-px.md` (Hx, Px and bajaux in a module: which to use, file layout, binding ORDs and their audit, theming, events, permissions), `history-transforms.md` (seriesTransform graphs and custom aggregate functions), `service.md` (a station service: registration, lookup, lifecycle order, licence behaviour, testing), `diagnostics.md` (triage of a running station, thread dumps, a remote debugger, launcher flags),
+- `types/` — per-type guides: `dashboard.md` (mature), `frontend-standard.md` (seed — the SPA side of a dashboard), `logic.md` (growing), `wb-widgets.md` (Workbench: the ladder, managers, field editors, views, PX; `--type wb` scaffolds a field editor), `hx-px.md` (Hx, Px and bajaux in a module: which to use, file layout, binding ORDs and their audit, theming, events, permissions), `history-transforms.md` (seriesTransform graphs and custom aggregate functions), `service.md` (a station service: registration, lookup, lifecycle order, licence behaviour, testing), `diagnostics.md` (triage of a running station, thread dumps, a remote debugger, launcher flags),
   `queries.md` (reading data from module code: BQL, NEQL, history and alarm reads, lease; the safe recipe, what each
   query scans, paging, slot-add idioms).
   `data-access.md` (which channel a browser or off-station client uses: BOX limits, gzip, the 30-day file cache, audio,
@@ -38,10 +38,10 @@ Regenerate with `toolbelt/gen-quickref.sh`; `toolbelt/gen-quickref.sh --check` l
 [logic](quickref/logic.md) · [dashboard](quickref/dashboard.md) · [driver](quickref/driver.md) ·
 [library](quickref/library.md) · [service](quickref/service.md) ·
 [background-worker](quickref/background-worker.md) · [data-access](quickref/data-access.md) ·
-[third-party](quickref/third-party.md) · [wb](quickref/wb.md) (no scaffold yet)
+[third-party](quickref/third-party.md) · [wb](quickref/wb.md)
 
 ## Status
-v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path is still a stub to feed from real builds via retros/.
+v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path: `types/wb-widgets.md` is an evidence-backed guide, and `scaffold-module.sh --type wb` emits its rung-1 field editor (an `-rt` struct and a `-wb` editor), compile-checked against the 4.15.6.20 stubs and linted, but not yet built into a jar or run in Workbench; a manager or a view has no scaffold. Feed it from real builds via retros/.
 
 ## Resolve
 Run `scripts/kit-resolve.sh` (repo root): it picks `$BUILD_N4_KIT`, else the `kit-main` worktree, else the default checkout `~/modulos_niagara_n4/niagara-tools/build-n4-module-kit`, fast-forwards a clean kit-main that is strictly behind origin/main (`kit-resolve: refreshed <old>→<new>`), and refuses (exit 2) a dirty kit, any kit ahead of or diverged from origin/main, or a stale `$BUILD_N4_KIT`/default checkout, printing the fix. Its first line is `KIT=<path> SHA=<sha> (origin/main, clean)`.

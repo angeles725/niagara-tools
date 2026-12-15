@@ -208,6 +208,7 @@ Blocks the type cards cite for the running-station and authoring topics added on
 | **B204** | The bajaux framework: `Widget` lifecycle (`doInitialize`, `doLoad`, `doRead`, `doSave`), properties and validators, spandrel, and the rt→web bridge (`BIJavaScript`, `JsInfo`, `BJsBuild`, the widget servlet) | ux |
 | **B433** | The Hx framework from code: `BHxView` is a servlet view, buffered HTML wrapped by the profile with its CSRF token, header-keyed events, stateless requests, 5 s polling, legacy status | wb / hx |
 | **B427** | The Workbench widget model: `BWidget` is a `BComponent`, layout by `doLayout`, painting through the `gx` `Graphics` interface, event dispatch, the theme families | wb |
+| **B1084** | The `BWbFieldEditor` framework: class hierarchy, the `@AgentOn` registry, `makeFor()` resolution order, the `BWbFieldEditorBinding` lifecycle | wb |
 | **B1086** | Field-editor extras: `BIPopupEditor`, `BWbFieldEditor.dialog()`, the `fieldEditor` facet override, `IDialogContentProvider`, the profile filter | wb |
 
 

@@ -3,7 +3,7 @@
 # Fixture-driven (D1): copies the bundled fixtures/<Type> tree and substitutes
 # the fixture type name → <ModuleName> in paths and content (B790/B793 proven tree).
 #
-# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>] [--with-doc] [--with-offload]
+# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload]
 #   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ModuleA)
 #   out-dir          parent directory; emitted root is <out-dir>/<ModuleName>
 #   --vendor <v>     REQUIRED: the vendor (copyright, vendor) and, lowercased, the Java package segment; no default,
@@ -24,7 +24,7 @@
 #                    comments and rows ending ` <!-- offload:line -->`; a malformed block is exit 3. The scaffold never
 #                    emits a marker. Internal, not for modules: `scaffold-module.sh --strip-offload-markers <dir>` removes
 #                    the markers in place (CI and tests/scaffold-module.bats compare a --with-offload run to a stripped copy)
-#   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>  scaffold type (default: logic)
+#   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>  scaffold type (default: logic)
 #                    logic     — single-profile -rt skeleton (MinimalPan fixture) + station-test overlay
 #                    dashboard — two-profile -rt facade + -ux servlet skeleton (MinimalDash fixture) + station-test overlay
 #                                + the module's own login in -rt (templates/dashboard-login; types/dashboard.md § The module
@@ -65,6 +65,12 @@
 #                                `uberjar(...)` line, its licence files under third-party/ copied into META-INF, a relocation
 #                                note, and a consumer -rt part that declares api(project(":<Module>-rt"))); `type: library`
 #                                in its MODULE-MAP.md; --with-doc is exit 2 (types/third-party-libraries.md) [ev: issue #1581]
+#                    wb        — rung 1 of the wb ladder: an -rt part (the struct <Module>Range with low and high, the component
+#                                <Module>Band that holds it, the Baja-free RangeRule and its pure test) and a -wb part
+#                                (<Module>RangeFE, a BWbFieldEditor that is an agent on the struct); the library fixture's root with
+#                                templates/wb-field-editor laid over it. No manager, view or PX is emitted, and a module the default
+#                                property sheet already serves (rung 0) needs no -wb part (types/wb-widgets.md § How much wb is
+#                                enough); --with-offload is exit 2 [ev: issue #1563]
 #
 # Every type also carries a .gitignore at the gradle root (.gradle/, build/, .build/, _backups/, .last-deploy-sha;
 # from the fixture) [ev: retro build-kit-bench-session Δ8], and the client version ledger

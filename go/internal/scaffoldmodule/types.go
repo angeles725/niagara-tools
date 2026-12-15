@@ -26,6 +26,9 @@ type moduleType struct {
 // The third-party type also starts from it: templates/library-module
 // replaces its plumbing with a wrapper part that embeds one library (uberjar, licence files) and adds a consumer part
 // (types/third-party-libraries.md).
+// The wb type starts from it as well: templates/wb-field-editor replaces the plumbing and adds an -rt part (a struct,
+// the component that holds it, the pure rule) and a -wb part (the field editor registered on the struct, rung 1 of
+// types/wb-widgets.md).
 var moduleTypes = []moduleType{
 	{name: "logic", fixture: "MinimalPan", linkInSlots: `"setpoint", "interval"`, offload: true},
 	{name: "dashboard", fixture: "MinimalDash", linkInSlots: `"setpoint", "status"`, ownLogin: true},
@@ -38,6 +41,7 @@ var moduleTypes = []moduleType{
 	{name: "background-worker", fixture: "MinimalLibrary", overlay: "background-worker", docSuffix: "Worker"},
 	{name: "history-chart", fixture: "MinimalLibrary", kind: "library", overlay: "history-chart", noDoc: true},
 	{name: "third-party", fixture: "MinimalLibrary", kind: "library", overlay: "library-module", noDoc: true},
+	{name: "wb", fixture: "MinimalLibrary", overlay: "wb-field-editor", docSuffix: "Band"},
 }
 
 // Option names. --vendor, --target-version and --plugin-version are written into the emitted tree

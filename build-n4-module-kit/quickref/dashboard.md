@@ -61,9 +61,9 @@ bash scripts/ng-deploy.sh --mode A
 From `scaffold-module.sh --type dashboard`, under `<out-dir>/<Module>/`:
 
 - `<Module>/<Module>-rt/` — <Module>-rt.gradle.kts, module-include.xml, module-permissions.xml (+3 more)
-- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>.java, B<Module>Service.java (+14 more)
+- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>.java, B<Module>Service.java (+13 more)
 - `<Module>/<Module>-rt/src/rc/` — 2 files
-- `<Module>/<Module>-rt/srcTest/` — 13 files
+- `<Module>/<Module>-rt/srcTest/` — 12 files
 - `<Module>/<Module>-ux/` — <Module>-ux.gradle.kts, module-include.xml, module-permissions.xml (+2 more)
 - `<Module>/<Module>-ux/src/com/<vendor>/<Module>/` — ux/route/<Module>Dispatch.java (+3 more)
 - `<Module>/<Module>-ux/src/rc/` — 13 files
@@ -72,8 +72,8 @@ From `scaffold-module.sh --type dashboard`, under `<out-dir>/<Module>/`:
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
 - `kitCommon/` — MODULE-MAP.md
 - `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
-- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+3 more)
-- `kitCommon/kitCommon-rt/srcTest/` — 5 files
+- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+4 more)
+- `kitCommon/kitCommon-rt/srcTest/` — 6 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links
