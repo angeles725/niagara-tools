@@ -1,0 +1,29 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/build.gradle.kts:2  java8-flags: -source 8 pins Java 8 with no --release: the compiler checks no API against Java 8 (types/java-migration.md § 7)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/build.gradle.kts:3  java8-flags: -target 8 pins Java 8 with no --release: the compiler checks no API against Java 8 (types/java-migration.md § 7)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/build.gradle.kts:5  java8-flags: sourceCompatibility 8 pins Java 8 with no --release: the compiler checks no API against Java 8 (types/java-migration.md § 7)
+WARN  lint-migration-readiness  @DIR@/Mod/build.xml:2  java8-flags: source 8 pins Java 8 with no --release: the compiler checks no API against Java 8 (types/java-migration.md § 7)
+WARN  lint-migration-readiness  @DIR@/Mod/pom.xml:3  java8-flags: maven.compiler.source 8 pins Java 8 with no --release: the compiler checks no API against Java 8 (types/java-migration.md § 7)
+ADVISORY  migration-summary  @DIR@/Mod: findings 5: security-manager 0, jvm-internals 0, reflection 0, javaee-removed 0, thread-stop 0, finalizer 0, java8-flags 5; effort S (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/build.gradle.kts --
+tasks.withType<JavaCompile> {
+  options.compilerArgs += ['-source', '8']
+  options.compilerArgs += ['-target', '8']
+  // sourceCompatibility = 8
+  sourceCompatibility = JavaVersion.VERSION_1_8
+}
+-- Mod/build.xml --
+<project>
+  <javac source="1.8" target="1.8"/>
+</project>
+-- Mod/pom.xml --
+<project>
+  <properties>
+    <maven.compiler.source>1.8</maven.compiler.source>
+    <maven.compiler.target>11</maven.compiler.target>
+  </properties>
+</project>

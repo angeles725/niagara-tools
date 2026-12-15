@@ -154,6 +154,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 | JSON export or a jsonToolkit extension | `$KIT/types/json-toolkit.md` | no scaffold |
 | Runtime profiles, Software Manager install, NRE memory on a JACE | `$KIT/types/platform.md` | no scaffold |
 | N4 capabilities our modules do not use yet | `$KIT/types/horizons.md` | no scaffold |
+| Java migration readiness (the release that leaves Java 8: Security Manager, JDK internals, reflection, Java EE, `Thread.stop`, finalizers, `-source 8`) | `$KIT/types/java-migration.md` | no scaffold |
 | A shipped module's dependencies, reverse deps, java-permissions; a type's class and agents (`nh module`, `nh type`) | `$KIT/types/module-wiring.md` §7 | no scaffold |
 
 The Scaffold column is the `toolbelt/scaffold-module.sh --type` that starts a new module of that row (`BUILD-LOOP.md` §

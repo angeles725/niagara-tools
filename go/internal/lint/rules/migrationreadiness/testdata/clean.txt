@@ -1,0 +1,17 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BOk.java --
+package com.x;
+
+public class BOk
+{
+  void stop() {}
+  void a(Thread t) { t.interrupt(); }
+}
+-- Mod/Mod-rt/build.gradle.kts --
+tasks.withType<JavaCompile> {
+  options.release.set(17)
+}

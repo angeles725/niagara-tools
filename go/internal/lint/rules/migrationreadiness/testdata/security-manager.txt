@@ -1,0 +1,32 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:5  security-manager: java.security.Policy relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:6  security-manager: java.security.acl relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:14  security-manager: SecurityManager relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:15  security-manager: System.setSecurityManager( relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:16  security-manager: AccessController.doPrivileged( relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BSec.java:17  security-manager: Policy.getPolicy( relies on the Java Security Manager, deprecated for removal and absent on a newer Java (types/java-migration.md § 2)
+ADVISORY  migration-summary  @DIR@/Mod: findings 6: security-manager 6, jvm-internals 0, reflection 0, javaee-removed 0, thread-stop 0, finalizer 0, java8-flags 0; effort M (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BSec.java --
+package com.x;
+
+import java.security.AccessController;
+import java.security.PrivilegedAction;
+import java.security.Policy;
+import java.security.acl.Acl;
+
+public class BSec
+{
+  // SecurityManager in a comment is no use
+  String note = "SecurityManager";
+  void a()
+  {
+    SecurityManager sm = System.getSecurityManager();
+    System.setSecurityManager(null);
+    AccessController.doPrivileged((PrivilegedAction<Object>) () -> null);
+    Policy p = Policy.getPolicy();
+  }
+}

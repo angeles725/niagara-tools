@@ -944,4 +944,5 @@ throws `AccessControlException: access denied (<permission>)`. `[CERT-doc]`
   `com/tridium/box/BoxWebSocketServlet.java`.
 - **It skips Java permission checks, not the user's Niagara permissions.** An action or servlet that reaches a
   privileged block still checks the caller's `BPermissions` with the caller's Context first (§ 2.4, § 4.4). `[INFER]`
-  No kit lint lists `doPrivileged` sites: review each one as a single statement.
+  `toolbelt/lint-migration-readiness.sh` lists `doPrivileged` sites with the other Security Manager uses as a migration
+  row (`types/java-migration.md` § 2); review each one as a single statement.

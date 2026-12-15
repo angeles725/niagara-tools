@@ -1,0 +1,21 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BOk.java --
+package com.x;
+
+public class BOk {}
+-- Mod/Mod-rt/srcTest/com/x/BOkTest.java --
+package com.x;
+
+import sun.misc.Unsafe;
+
+public class BOkTest {}
+-- Mod/Mod-rt/build/gen/BGen.java --
+package com.x;
+
+import sun.misc.Unsafe;
+
+public class BGen {}

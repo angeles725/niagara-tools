@@ -40,6 +40,10 @@ var perModule = []member{
 	// retro coordination-stretch-deltas K2/K8: the template lint, with the installation report-module is given.
 	// Mutation: RM-ntpl-home -- dropping home runs it without the installation, so a missing module is WARN and never blocks
 	{script: ntplScript, in: inArtifact, f: filter{sel: "FAIL|WARN", mode: whole}, v: failRows, home: true, noSource: "no *.gradle.kts and no *.ntpl under the root"},
+	// issue #1574: code that breaks when the Niagara release leaves Java 8 (Security Manager, JDK internals, reflection,
+	// removed Java EE, Thread.stop, finalizers, -source 8): WARN rows and one ADVISORY summary row, no verdict row.
+	{script: "lint-migration-readiness", in: inArtifact, f: filter{sel: "WARN|ADVISORY"},
+		noSource: "no *.java and no build file under the root"},
 	// issue #1266: the module's API summary line (imports, com.tridium uses, deprecated uses, reflection) as one ADVISORY row; it runs only with --target-version.
 	{script: "api-inventory", target: true, special: (*report).apiInventory},
 }

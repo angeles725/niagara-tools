@@ -1,0 +1,8 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 3
+ERROR  lint-migration-readiness  @DIR@/Mod  no *.java and no build file under the root (wrong path: pass the module root)
+-- stderr --
+-- Mod/README.txt --
+notes
