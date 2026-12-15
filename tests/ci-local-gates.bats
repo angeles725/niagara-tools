@@ -123,7 +123,7 @@ long_line() { local i; for ((i = 0; i < 40; i++)); do printf 'word '; done; prin
   PR_SIZE_LIMIT=abc run bash scripts/ci-local.sh --changed
   [ "$status" -eq 0 ]
   [[ "$output" == *"pr-size: PR_SIZE_LIMIT must be a positive integer"* ]]
-  [[ "$output" == *"WARN pr-size"*"(exit 3: the size was not measured)"* ]]
+  [[ "$output" == *"WARN pr-size"*"(exit 3: the size was not measured, "*"s)"* ]]
   [[ "$output" != *"FAIL pr-size"* ]]
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed"* ]]
   # a stub that exits 2, committed to the base so that no .sh counts as changed
@@ -134,7 +134,7 @@ long_line() { local i; for ((i = 0; i < 40; i++)); do printf 'word '; done; prin
   run bash scripts/ci-local.sh --changed
   [ "$status" -eq 0 ]
   [[ "$output" == *"pr-size: stub cannot measure"* ]]
-  [[ "$output" == *"WARN pr-size"*"(exit 2: the size was not measured)"* ]]
+  [[ "$output" == *"WARN pr-size"*"(exit 2: the size was not measured, "*"s)"* ]]
   [[ "$output" != *"FAIL pr-size"* ]]
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed"* ]]
 }
@@ -173,24 +173,24 @@ gate_probe() {
   mkdir -p "$BATS_TEST_TMPDIR/w"
   gate_probe hard 'no-such-command-for-ci-local'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"FAIL probe gate (environment: command not found, exit 127)"* ]]
+  [[ "$output" == *"FAIL probe gate (environment: command not found, exit 127, "*"s)"* ]]
   [[ "$output" == *"failed=1"* ]]
   gate_probe hard 'printf "FAIL\tpkg [build failed]\n"; exit 1'
-  [[ "$output" == *"FAIL probe gate (environment: go test [build failed], exit 1)"* ]]
+  [[ "$output" == *"FAIL probe gate (environment: go test [build failed], exit 1, "*"s)"* ]]
   [[ "$output" == *"failed=1"* ]]
   gate_probe hard 'printf "FAIL\tpkg [setup failed]\n"; exit 1'
-  [[ "$output" == *"FAIL probe gate (environment: go test [setup failed], exit 1)"* ]]
+  [[ "$output" == *"FAIL probe gate (environment: go test [setup failed], exit 1, "*"s)"* ]]
   [[ "$output" == *"failed=1"* ]]
 }
 
 @test "CG10: a hard gate's ordinary failure and a soft gate keep their previous lines (issue #973)" {
   mkdir -p "$BATS_TEST_TMPDIR/w"
   gate_probe hard 'echo size finding; exit 1'
-  [[ "$output" == *"FAIL probe gate (exit 1)"* ]]
+  [[ "$output" == *"FAIL probe gate (exit 1, "*"s)"* ]]
   [[ "$output" != *"environment"* ]]
   [[ "$output" == *"failed=1"* ]]
   gate_probe soft 'no-such-command-for-ci-local'
-  [[ "$output" == *"WARN probe gate (exit 127: the size was not measured)"* ]]
+  [[ "$output" == *"WARN probe gate (exit 127: the size was not measured, "*"s)"* ]]
   [[ "$output" == *"failed=0"* ]]
 }
 
@@ -211,7 +211,7 @@ gate_probe() {
   printf '# changed\n' >> tests/lib/client-root.bash
   run bash scripts/ci-local.sh --changed
   [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL bats tests/shell-hygiene.bats (exit 1)"* ]]
+  [[ "$output" == *"FAIL bats tests/shell-hygiene.bats (exit 1, "*"s)"* ]]
   [[ "$output" == *"ci-local: --changed: 1 check(s) failed"* ]]
   git add -A
   git commit -q -m "lib change"
