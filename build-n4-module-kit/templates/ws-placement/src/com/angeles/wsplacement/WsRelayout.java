@@ -30,8 +30,6 @@ public final class WsRelayout
 {
   /** Wixels of free space two blocks keep between them. */
   public static final int MARGIN = 1;
-  /** Cells tried per block: far more than a 600 x 600 sheet holds. */
-  private static final int MAX_CELLS = 10000;
 
   /** One block on the sheet: its annotation (p, q, w) and its height. */
   public static final class Block
@@ -183,10 +181,13 @@ public final class WsRelayout
     return false;
   }
 
-  /** The block at the first cell of the grid that fits the sheet and collides with nothing placed, or null. */
+  /**
+   * The block at the first cell of the grid that fits the sheet and collides with nothing placed, or null. The
+   * search ends at the grid's own cell count ({@link WsGrid#cells()}), not at a fixed large number: past it no cell fits.
+   */
   private static Block firstFreeCell(Block b, List<Block> placed, WsGrid grid)
   {
-    for (int i = 0; i < MAX_CELLS; i++)
+    for (int i = 0, n = grid.cells(); i < n; i++)
     {
       if (!grid.fits(i)) continue;
       Block at = b.at(grid.p(i), grid.q(i));

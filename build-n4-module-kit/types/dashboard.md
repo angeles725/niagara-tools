@@ -956,9 +956,10 @@ fixes equipment, not one who commissions it. `[ev: issue #1361]`
   servlet is already there. The scaffold ships no commissioning file of its own: the line goes in the module's
   commissioning checklist and its integration manual. `[ev: retro wymx-planta3-module Δ8]`
 - **The scaffolded service commissions itself, through its `autoSetup` slot (boolean, default true):**
-  `scaffold-module.sh --type dashboard` emits `BModuleAService` with the slot, and `stationStarted()` runs
-  `setup.AutoSetupActivator.apply(this)` (`templates/dashboard-login`) through the same `LoginActivation.guarded` as
-  the login, so a step that throws never stops the station starting. Its three steps are each guarded apart and
+  `scaffold-module.sh --type dashboard` emits `BModuleAService` with the slot; `stationStarted()` only schedules a
+  hidden `runAutoSetup` action (`Clock.schedule`, 3 s), which runs `setup.AutoSetupActivator.apply(this)`
+  (`templates/dashboard-login`) through the same `LoginActivation.guarded` as the login, so setup never blocks the
+  station start and a step that throws never stops it. `[ev: issue #1548]` Its three steps are each guarded apart and
   never change or remove what exists: (1) a `WsGrid` wire-sheet position, in slot order, for every component below
   the service that has no `wsAnnotation`; (2) the alarm classes `<Module>_Warning` and `<Module>_Alarm`
   (`AutoSetup.CLASSES`; rename them to the names the module's points use) under the `AlarmService` when no class of

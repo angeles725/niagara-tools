@@ -46,6 +46,26 @@ public class WsGridTest
   }
 
   @Test
+  public void cellsAreTheIndexesThatCanFitAndNoIndexPastThemDoes()
+  {
+    assertEquals(8 * 59, WsGrid.standard().cells());   // 59 rows: q = 3 + 58 * 10 = 583, 583 + 10 <= 600; row 60 does not fit
+    WsGrid[] grids = {
+      WsGrid.standard(), WsGrid.forSummaryCount(22), WsGrid.forSummaryCount(WsGrid.MAX_SUMMARY_COUNT),
+      new WsGrid(1, 14, 10, 3, 3, 8, 600, 600), new WsGrid(100, 14, 10, 3, 3, 8, 600, 600),
+      new WsGrid(3, 20, 7, 0, 0, 8, 100, 50)
+    };
+    for (WsGrid g : grids)
+    {
+      int n = g.cells();
+      assertTrue("at least one cell", n >= 1 && g.fits(0));
+      for (int i = n; i < n + 3000; i++) assertFalse("index " + i + " is past cells() " + n, g.fits(i));
+      int last = -1;
+      for (int i = 0; i < n; i++) if (g.fits(i)) last = i;
+      assertTrue("the last fitting index is inside cells(): " + last, last >= 0 && last < n);
+    }
+  }
+
+  @Test
   public void rowsPastTheSheetAreClampedInsideItAndReportedAsNotFitting()
   {
     WsGrid g = new WsGrid(1, 14, 10, 3, 3, 8, 600, 600);

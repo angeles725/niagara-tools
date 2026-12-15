@@ -15,12 +15,27 @@ public final class ModuleAExport
   /** The job logs one message per this many rows (and on the last), not one per row. */
   public static final int LOG_EVERY = 100;
 
+  /**
+   * The most names one export takes. {@code pointNames} is an operator-writable slot, so its size is not the
+   * module's to trust: a list past this is refused, never cut short (a silently partial export is worse than none).
+   * Raise it for a module whose lists are longer; the rows stream to the file, so the cost is the run time.
+   */
+  public static final int MAX_NAMES = 1000;
+
   private ModuleAExport() {}
 
   /** True when row {@code i} (0-based) of {@code total} gets a log message: every {@link #LOG_EVERY}th and the last. */
   public static boolean logRow(int i, int total)
   {
     return (i + 1) % LOG_EVERY == 0 || i + 1 == total;
+  }
+
+  /** Throws when {@code count} names are more than {@link #MAX_NAMES}; the message names both numbers. */
+  public static void requireWithinCap(int count)
+  {
+    if (count > MAX_NAMES)
+      throw new IllegalArgumentException("pointNames lists " + count + " names; the limit is " + MAX_NAMES
+          + ": export it in parts");
   }
 
   /** The names of a comma-separated list: each trimmed, empty entries dropped; null is an empty list. */

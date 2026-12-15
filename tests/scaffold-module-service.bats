@@ -51,7 +51,7 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   [ ! -e "$OUT/Acme/Acme/Acme-rt/moduleTest-include.xml" ]
 }
 
-@test "TC-SVC3: the job keeps the job contract: snapshot in the constructor, cooperative cancel, null-context submit, plain file name" {
+@test "TC-SVC3: the job keeps the job contract: snapshot in the constructor, cooperative cancel, plain file name; the action submits with the caller's Context (#1548)" {
   # Named mutation: read service.getFileName() inside run() (the live slot) -> the snapshot check fails.
   run "$SC" Acme "$OUT" --type service --vendor Example
   [ "$status" -eq 0 ]
@@ -64,7 +64,11 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   grep -q 'createFileToOverwrite' "$job"
   run grep -c 'service\.get' "$job"
   [ "$output" -eq 2 ]   # the constructor's two reads, none in run()
-  grep -q 'new BAcmeExportJob(this).submit(null);' "$P/BAcmeService.java"
+  # Named mutation: submit(null) again (or drop the Context parameter) -> the job has no user or audit record.
+  grep -q 'public void doExportNow(Context cx)' "$P/BAcmeService.java"
+  grep -q 'new BAcmeExportJob(this).submit(cx);' "$P/BAcmeService.java"
+  run grep -c 'submit(null)' "$P/BAcmeService.java"
+  [ "$output" -eq 0 ]
   grep -q 'getServiceTypes' "$P/BAcmeService.java"
   grep -q 'implements BIRestrictedComponent' "$P/BAcmeService.java"
 }
@@ -110,6 +114,22 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   run "$KIT/toolbelt/lint-power-safe-write.sh" --strict "$OUT/Acme/Acme/Acme-rt/src"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "$output" != *"WARN"* ]]
+}
+
+@test "TC-SVC7: the export refuses a list past the cap before it touches a file, and the cap test passes (#1548)" {
+  # Named mutation: drop requireWithinCap from run() (or raise MAX_NAMES without the test) -> a check below fails.
+  command -v javac >/dev/null || { echo "javac is required: this test never skips"; false; }
+  run "$SC" Acme "$OUT" --type service --vendor Example
+  [ "$status" -eq 0 ]
+  P="$OUT/Acme/Acme/Acme-rt/src/com/example/Acme"
+  job="$P/BAcmeExportJob.java"
+  grep -q 'AcmeExport.requireWithinCap(names.length);' "$job"
+  # the cap is checked before the temp file is created, so a refused list leaves the previous export whole
+  [ "$(grep -n 'requireWithinCap' "$job" | head -1 | cut -d: -f1)" -lt "$(grep -n 'createFileToOverwrite' "$job" | head -1 | cut -d: -f1)" ]
+  grep -q 'MAX_NAMES = 1000;' "$P/model/AcmeExport.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$OUT/Acme/Acme/Acme-rt" com.example.Acme.model.AcmeExportTest
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"OK ("* ]]
 }
 
 # ---------------------------------------------------------------------------------------------------------

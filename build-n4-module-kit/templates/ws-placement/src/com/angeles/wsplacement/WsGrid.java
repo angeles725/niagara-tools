@@ -144,6 +144,17 @@ public final class WsGrid
     return rawP(index) + width <= maxWidth && rawQ(index) + rowSpacing <= maxHeight;
   }
 
+  /**
+   * How many cell indexes can fit the sheet: every index at or past it fails {@link #fits(int)}, so a search for
+   * a free cell never needs to look further. {@code cols} times the rows whose bottom edge stays inside the sheet
+   * (a column that does not fit leaves holes below this number, which {@link #fits(int)} still skips).
+   */
+  public int cells()
+  {
+    int rows = (maxHeight - qOffset - rowSpacing) / rowSpacing + 1;
+    return cols * rows;
+  }
+
   /** The {@code "p,q,w"} string form of the annotation (BOG {@code v=} / BOX value). */
   public String annotation(int index)
   {

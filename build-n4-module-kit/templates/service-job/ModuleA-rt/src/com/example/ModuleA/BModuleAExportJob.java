@@ -27,7 +27,9 @@ import com.example.ModuleA.model.ModuleAExport;
 
 /**
  * BModuleAExportJob — streams the service's names to a station file, one line per name (types/logic-authoring.md
- * § Job contract). {@code run} executes on the job's own thread; the job bar shows its progress and log.
+ * § Job contract). {@code run} executes on the job's own thread; the job bar shows its progress and log. The list is
+ * capped at {@link ModuleAExport#MAX_NAMES} names (a longer one fails the job) and the log gets one line per
+ * {@link ModuleAExport#LOG_EVERY} rows, never one per name.
  */
 @NiagaraType
 public final class BModuleAExportJob
@@ -53,6 +55,7 @@ public final class BModuleAExportJob
   {
     if (!ModuleAExport.isPlainFileName(fileName))
       throw new IllegalArgumentException("fileName must be a plain file name: " + fileName);
+    ModuleAExport.requireWithinCap(names.length);   // before any file is touched: a refused list leaves the old export whole
     // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
     // Power-safe write (types/logic.md § Atomic file replace): the rows go to <name>.tmp, which is synced to storage
     // and only then moved over <name>, so a power cut or a cancel leaves the previous export whole.
