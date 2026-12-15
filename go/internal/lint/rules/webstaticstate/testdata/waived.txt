@@ -1,0 +1,27 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-web-static-state  @DIR@/src/com/x/BServlet.java:6  static int bare of BServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BServlet.java:9  static int apart of BServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+WARN  lint-web-static-state  @DIR@/src/com/x/BServlet.java:10  static int trailing of BServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+-- stderr --
+-- src/com/x/BServlet.java --
+package com.x;
+public class BServlet extends BWebServlet {
+  // web-static-ok: written once in the static initializer, read only after that
+  private static final Map<String, String> TABLE = new HashMap<>();
+  // web-static-ok:
+  static int bare;
+  // web-static-ok: far above
+
+  static int apart;
+  static int trailing; // web-static-ok: a trailing marker waives nothing
+}
+-- src/com/x/BA.java --
+package com.x;
+public class BA extends BWebServlet {
+  // web-static-ok: a reason, annotations between are read past
+  @SuppressWarnings("x")
+  static int annotated;
+}

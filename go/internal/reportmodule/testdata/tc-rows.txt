@@ -52,6 +52,7 @@ A-rt  SKIP  lint-job-result-cap  no src/
 A-rt  SKIP  lint-nonexistent-api  no src/
 A-rt  SKIP  lint-read-unsubscribed  no src/
 A-rt  SKIP  lint-unbounded-thread  no src/
+A-rt  SKIP  lint-web-static-state  no src/
 A-rt  SKIP  lint-power-safe-write  no src/
 A-rt  SKIP  lint-history-literal-name  no src/
 A-rt  SKIP  lint-history-id-from-name  no src/
@@ -97,7 +98,7 @@ SKIP
 ADVISORY  a  b  c
 random noise
 stderr noise
-report-module: 1 artifact · 12 PASS · 1 FAIL · 1 WARN · 74 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 1 artifact · 12 PASS · 1 FAIL · 1 WARN · 75 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

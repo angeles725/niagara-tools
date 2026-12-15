@@ -1,0 +1,26 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-web-static-state  @DIR@/M/M-rt/src/com/x/BServlet.java:3  static int hits of BServlet is not final: every request thread of the web server reads and writes it, so one user's data can reach another's answer; keep request state in locals or the WebOp, build a formatter per call (or use an immutable one), or put "// web-static-ok: <reason>" above the field (types/servlet-write.md § Concurrency)
+-- stderr --
+-- M/M-rt/src/com/x/BServlet.java --
+package com.x;
+public class BServlet extends BWebServlet {
+  static int hits;
+}
+-- M/M-wb/src/com/x/BEditor.java --
+package com.x;
+public class BEditor extends BWebServlet {
+  static int hits;
+}
+-- M/M-rt/srcTest/com/x/BTestServlet.java --
+package com.x;
+public class BTestServlet extends BWebServlet {
+  static int hits;
+}
+-- M/M-rt/test/com/x/BT.java --
+package com.x;
+public class BT extends BWebServlet {
+  static int hits;
+}
