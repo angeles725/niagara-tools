@@ -33,7 +33,7 @@ actionable punch-list) · `-wb` build → **B751** (the wb ladder) · `-ux` buil
 | **B754** | Module versioning + the saved-data survival matrix — which schema changes are SAFE / LOSSY / OUTAGE over an existing `.bog` (generalizes B739); no per-module migration hook | schema |
 | **B751** | WB authoring: the "how much wb is enough" ladder (rung 0 nothing → 1 FieldEditor → 2 Manager → 3 custom View) + the Manager/View/FieldEditor/Command recipes | wb |
 | **B752** | UX authoring: the three serving recipes (servlet-SPA / bajaux `@AgentOn` view / PX), the bajaux data-channel dialects, PX bindings, and the RBAC contrast | ux |
-| **`docs/how-to-create-an-n4-module.md`** | **START HERE** — master end-to-end guide: scaffold → deps → slots → sign → test → deploy. Written from first principles; every step traces to a B-block. Lives in `niagara-research/docs/`. | reference |
+| **`docs/how-to-create-an-n4-module.md`** | **START HERE** — master end-to-end guide: scaffold → deps → slots → sign → test → deploy. Written from first principles; every step traces to a B-block. Lives in this kit, at `docs/how-to-create-an-n4-module.md`. | reference |
 | **B817** | The N4 module STRUCTURE STANDARD — how Tridium/Honeywell lay out rt/ux/wb/doc profiles; a lintable conformance checklist for our four modules | organization |
 | **B960** | The canonical N4 module build scaffold from the first-party SDK examples — the Gradle layout, module.xml header, signing wiring, and Slotomatic hook as Tridium ships them | build / scaffold |
 
