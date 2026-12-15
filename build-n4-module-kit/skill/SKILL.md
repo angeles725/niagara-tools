@@ -43,6 +43,9 @@ resolver, never by hand:
 - Exit 0: its first line `KIT=<path> SHA=<sha> (origin/main, clean)` is your first output; use that `KIT`.
 - Then materialize the generated state on that resolved checkout: `$KIT/toolbelt/kit-state.sh --write`. The generated
   BUILD-STATE.md, retros/INDEX.md and toolbelt/INDEX.md are not tracked.
+- One entry command: `$KIT/toolbelt/n4kit.sh <verb>` (`new`, `build`, `deploy`, `lint`, `state`; `doctor` and `verify`
+  are not yet available) runs the existing tool with the arguments unchanged and keeps its exit code; its one exit-code
+  table is `$KIT/EXIT-CODES.md` (`n4kit.sh exit-codes`).
 - A clean kit-main strictly behind origin/main is fast-forwarded automatically (stderr
   `kit-resolve: refreshed <old>→<new>`, then exit 0); `--refresh` is no longer needed.
 - Exit 2 (stale `$BUILD_N4_KIT` or default checkout, dirty, ahead of or diverged from origin/main, origin unreachable):
