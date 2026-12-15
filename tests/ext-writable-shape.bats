@@ -15,7 +15,7 @@
 #   Row:  WARN  ext-writable-shape  <file>:<line>  <slot>: OPERATOR <type> with no writing action ...
 #   Exits: 0 no WARN (or WARN without --strict) · 1 any WARN under --strict · 3 usage/env
 #
-# RED today: lint-ext-writable-shape.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-ext-writable-shape.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (post-green): treat a complex OPERATOR slot as plain (drop the BStatusX recognizer)
 #   -> EW1/EW6 stop WARNing (the setpoint_statusnumeric_no_action regression goes unseen).
 

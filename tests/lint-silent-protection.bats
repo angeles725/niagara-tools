@@ -19,7 +19,7 @@
 #   Effect-slot exemption: the trip's OWN forced output slot does NOT count as a surface.
 #   Exits: 0 no WARN (or WARN without --strict) · 1 any WARN under --strict · 3 usage/env
 #
-# RED today: lint-silent-protection.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-silent-protection.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (§824.5, post-green, on mktemp copies): remove the *Skip*/*Reason* writes from the clean
 #   fixture -> the previously-clean skip path emits exactly 1 WARN (SP8 pins this directly).
 

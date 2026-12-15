@@ -10,7 +10,7 @@
 # Real commissioning defects (client A): interval defaults smaller than duration defaults led to
 # "interval already elapsed" immediately on first execute; setpoint=0 on a -20C freezer ran warm.
 #
-# RED today: lint-config-sanity.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-config-sanity.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (post-green): remove the interval<=duration comparison ->
 # LCS-interval stops firing, CS1 shape silently passes.

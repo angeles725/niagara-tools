@@ -16,7 +16,7 @@
 #   Row:  WARN  demand-in-scope  <file>:<line>  <method> reads <pv> with no demand-shaped input in scope
 #   Exits: 0 no WARN (or WARN without --strict) · 1 any WARN under --strict · 3 usage/env
 #
-# RED today: lint-demand-scope.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-demand-scope.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (§820.4, DS2): remove the demandCount param + the `if (demandCount<=0) target=0` gate,
 #   leaving staging on suction alone -> the method WARNs ("pressure without demand").
 

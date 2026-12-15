@@ -8,7 +8,7 @@
 #   L7 3-part dependency version floors                       L9 no empty skeleton artifact (0 class + 0 palette)
 #   L10 no absolute host paths in gradle.properties           L11 mixed pure+Baja srcTest declares :test-wb AND junit
 #
-# RED today: lint-structure.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-structure.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (R18.5): remove a dependency's 3-part floor -> L7 FAIL on that entry.
 
 load helpers/symroot   # assert_symroot_same <dir> <cmd...> (issue #329)

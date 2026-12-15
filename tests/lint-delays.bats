@@ -12,7 +12,7 @@
 #   FAIL: Math.max(x, 0L) (floor is 0, not >0) and a literal BRelTime.make(0).
 #   exit 1 on any FAIL, 0 clean. Row: FAIL|PASS  delay  <file>: <detail>.
 #
-# RED today: lint-delays.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-delays.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (post-green): accept Math.max(x, 0L) as a valid floor (>=0 instead of >0) -> LD1 and
 # LD3 stop failing — the exact real-bug shape would pass, which is the whole point of the check.
@@ -106,7 +106,7 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
 # must PASS "guarded at :N", NOT FAIL. The guard must be on the SAME expression as the delay —
 # a guard on a different expression does not count (else a genuinely unfloored delay false-PASSes).
 #
-# RED today: lint-delays.sh does not exist on this branch (whole-branch RED, tool absent), same as
+# Red-first history: lint-delays.sh was absent on the branch these were written on (whole-branch RED), as for
 # LD1-LD9. When cherry-picked onto the impl branch pre-D2c, LD11 stays RED (the 4 guarded shapes
 # FAIL) and drives the guard-recognition implementation.
 #

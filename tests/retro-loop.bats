@@ -14,7 +14,7 @@
 # The scripts write to the kit at $KIT (or cwd); the tests run them via `env -C <tmpkit> KIT=<tmpkit>`
 # so they never touch the real kit (a testable-seam requirement for the apply worker to honor).
 #
-# RED today: new-retro.sh / kit-ticket.sh do not exist -> every pin fails for the right reason (absent).
+# Red-first pins: new-retro.sh and kit-ticket.sh landed after these pins were written (each failed while absent).
 # NAMED MUTATION (R16.6): append an INDEX row instead of regenerating -> RL9 sees a second row for a
 #   pre-seeded stale row, and RL6 misses the GENERATED first line.
 

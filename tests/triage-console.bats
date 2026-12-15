@@ -10,7 +10,7 @@
 #   Exceptions with NO own frame (e.g. a jetty-only NPE) are ignored. exit 1 when any row, 0 when none,
 #   3 usage.
 #
-# RED today: triage-console.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: triage-console.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (post-green): drop the own-frame filter -> the jetty-only NullPointerException row
 # appears, so TR1's "no jetty row" assertion flips.

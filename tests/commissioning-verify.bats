@@ -6,7 +6,7 @@
 # Row format: STATUS  commissioning  <check>  <detail>
 # Exit: 0 clean (zero FAIL) · 1 any FAIL · 3 usage/env.
 #
-# RED today: commissioning-verify.sh does not exist -> every pin fails for the right reason.
+# Red-first pins: commissioning-verify.sh landed after these pins were written (each failed while the tool was absent).
 
 load helpers/stub-toolbelt   # stub_toolbelt <dir> <member> <body> (polish P1c)
 

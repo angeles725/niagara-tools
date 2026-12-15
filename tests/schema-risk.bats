@@ -12,7 +12,7 @@
 #   add_slot SAFE(r1) · remove_slot LOSSY(r7) · retype_simple OUTAGE(r11/B739) · reorder SAFE(r2) ·
 #   rename_slot LOSSY(r9) · unknown_kind OUTAGE(fail-safe) · mixed OUTAGE(worst-cell: add SAFE + retype OUTAGE).
 #
-# RED today: schema-risk.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: schema-risk.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATIONS (post-green):
 #   - worst-cell -> first-cell: mixed reads SAFE (its first change is add_slot=SAFE) != OUTAGE.

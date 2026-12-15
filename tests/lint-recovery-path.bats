@@ -8,7 +8,7 @@
 # by `if (inDefrost) return;` but started() never reset it unconditionally — when the mode cleared,
 # the heater stayed off and froze the room silently.
 #
-# RED today: lint-recovery-path.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-recovery-path.sh landed after these pins were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (post-green): remove the guarded-only classification so that mode-gated-only safe-offs
 # pass instead of FAIL -> LRP-noguard stops firing, the real stranded-heater shape passes, which is

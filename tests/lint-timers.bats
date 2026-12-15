@@ -15,8 +15,8 @@
 #       (a class with no timer emits no FAIL — PASS or is silently skipped)
 #     exit 0 when no FAIL, exit 1 when any FAIL.
 #
-# RED today: build-n4-module-kit/toolbelt/lint-timers.sh does not exist → every case fails for the
-# right reason (tool absent). Green once the impl lands the static check.
+# Red-first pins: build-n4-module-kit/toolbelt/lint-timers.sh landed the static check after these cases
+# were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (run post-green): drop the stopped()-presence check → TL1's owner-without-stopped
 # case no longer FAILs (exit 0), proving that check — not an unrelated grep — carries the bite.

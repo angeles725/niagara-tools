@@ -10,7 +10,7 @@
 #   log-in-handler WARN LOG.info inside a request handler (per-request log spam)
 #   exit 0 no FAIL (WARN-only still 0) / 1 any FAIL / 3 usage.
 #
-# RED today: lint-servlet.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-servlet.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATIONS (post-green): drop the auth check -> LSV1 no longer FAILs; drop the input-400 check
 # -> LSV2 no longer FAILs; remove the dot-dir prune -> LSV-prune's stale NoAuth is flagged (D9b).
 

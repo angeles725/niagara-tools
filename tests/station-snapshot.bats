@@ -8,7 +8,7 @@
 #   copies ONLY config.bog + console*.txt; writes <out-dir>/manifest.json { file: {sha256, bytes}, ts }.
 #   exit: 0 ok · 1 a required file missing/unreadable · 3 usage/env.
 #
-# RED today: station-snapshot.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: station-snapshot.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (post-green): drop the sha256 from the manifest -> SN2 (manifest hash matches the file) fails.
 
 setup() {

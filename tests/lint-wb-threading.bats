@@ -10,7 +10,7 @@
 #                             within 3 lines above
 #   --strict turns any WARN into exit 1.
 #
-# RED today: lint-wb-threading.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-wb-threading.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATIONS (post-green): drop the invokeLater|BJobService|JobThread recognizer -> the guarded
 # companion WARNs; drop the justification-comment exemption -> the justified agent WARNs.
 

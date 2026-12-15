@@ -7,7 +7,7 @@
 # SURFACE: lint-write-path.sh <module-root> [--bog <config.bog>]
 #   Row `<check>  FAIL  <slot>  no write-path-matrix row`; exit 0 all covered / 1 any uncovered / 3 usage.
 #
-# RED today: lint-write-path.sh does not exist -> every pin fails for the right reason (tool absent).
+# Red-first pins: lint-write-path.sh landed after these pins were written (each failed while the tool was absent).
 # NAMED MUTATION (post-green, R19.6): remove a covered slot's matrix row -> that slot appears in FAIL.
 
 load lib/client-root   # C11 T2: one blessed client read root; env override wins [ev: design.md D3b]

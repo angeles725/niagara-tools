@@ -10,7 +10,7 @@
 #   dup-keys>0→FAIL, slot-coverage<100%→WARN; a `report-module: N artifacts · … -> CLEAN|ISSUES` summary.
 #   exit 0 clean (zero FAIL) / 1 any FAIL / 3 env.
 #
-# RED today: report-module.sh does not exist -> all three pins fail for the right reason (tool absent).
+# Red-first pins: report-module.sh landed after these three pins were written (each failed while the tool was absent).
 # The exact ModuleA-rt B798 report is LOCAL bless evidence, not a CI pin (per the lead) — I run it at
 # apply time on the real tree.
 #
