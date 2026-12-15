@@ -24,3 +24,21 @@ v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (Modul
 
 ## Resolve
 Run `scripts/kit-resolve.sh` (repo root): it picks `$BUILD_N4_KIT`, else the `kit-main` worktree, else the default checkout `~/modulos_niagara_n4/niagara-tools/build-n4-module-kit`, fast-forwards a clean kit-main that is strictly behind origin/main (`kit-resolve: refreshed <old>→<new>`), and refuses (exit 2) a dirty kit, any kit ahead of or diverged from origin/main, or a stale `$BUILD_N4_KIT`/default checkout, printing the fix. Its first line is `KIT=<path> SHA=<sha> (origin/main, clean)`.
+
+## n4kit
+`toolbelt/n4kit.sh` is the one entry command: `n4kit.sh <verb> [args...]` runs the tool behind the verb with the
+arguments unchanged and returns its exit code. It dispatches and re-implements nothing, and the tools keep working on
+their own.
+
+| Verb | Runs |
+|---|---|
+| `new` | `toolbelt/scaffold-module.sh` |
+| `build` | `toolbelt/build.sh` |
+| `deploy` | `scripts/ng-deploy.sh` |
+| `lint` | `toolbelt/report-module.sh` |
+| `state` | `toolbelt/kit-state.sh` |
+| `doctor`, `verify` | not yet available (#1552, #1573): exit 69 |
+
+`n4kit.sh help [verb]` lists them and `n4kit.sh <verb> --help` shows the tool's own help. `n4kit.sh exit-codes` prints
+the one exit-code table, which `EXIT-CODES.md` is generated from (`--shared-exit` returns the shared code instead of
+the tool's). Shell completion: `source <(toolbelt/n4kit.sh completion bash)`.

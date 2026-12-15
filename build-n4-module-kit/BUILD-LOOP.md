@@ -42,6 +42,9 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   `[ev: retro ledger-generated-not-committed]` From its `build-state.v1` envelope + prose, tell the operator in ONE
   line:
   `<module> · built <last_build>/gate <verify_gate>/deployed <deployed> · next: <last_session tail> · open_issues=N · retro_pending=Y/N`.
+- One entry command: **`toolbelt/n4kit.sh <verb>`** (`new`, `build`, `deploy`, `lint`, `state`, `doctor`, `verify`) runs
+  the tool behind each verb with its arguments unchanged and keeps its exit code; `n4kit.sh help [verb]` lists them and
+  `n4kit.sh exit-codes` prints the one exit-code table (`EXIT-CODES.md`). The tools below keep working on their own.
 - If `retro_pending: true`, the previous session left an OWED retro — writing it is the FIRST task unless the operator
   redirects.
 - If the module has no section, this is a first build — say so, and add its section at close.
