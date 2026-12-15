@@ -47,6 +47,22 @@ niagara-tools/
         └── slotomatic.md       # When to run slotomatic, slot removal pattern, AUTO rules
 ```
 
+## Environment doctor (one command for a new machine)
+
+`scripts/doctor.sh` runs the kit's environment checks and prints one row each: PASS, WARN or FAIL, and the fix.
+
+```sh
+scripts/doctor.sh            # Java 8, Niagara installs, signing config, disk and GOCACHE, git hooks, skills, gh auth
+scripts/doctor.sh --json     # the same rows as one JSON document
+scripts/doctor.sh --strict   # a WARN row fails too
+```
+
+Exit: 0 every row passes (WARN rows too, unless `--strict`), 1 any FAIL row, 2 usage, 3 no Go toolchain. The rows reuse
+`toolbelt/preflight.sh` (the JDK 8 row), `toolbelt/host-budget.sh`, `scripts/install-hooks.sh --check` and
+`scripts/check-skill-drift.sh --all`. Private material is never read: the signing row only checks that the
+`*.signing.xml` profile files exist and are readable (path and stat; validate a certificate with
+`toolbelt/signing-doctor.sh`), and the `gh` row is the exit code of `gh auth status` with its output discarded.
+
 ## Git hooks (opt-in, per clone)
 
 `scripts/install-hooks.sh` points a clone at the kit's `.githooks` (`core.hooksPath`) and sets the kit's git merge
