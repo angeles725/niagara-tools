@@ -16,6 +16,7 @@ var FreshPkgs = map[string]string{
 	"internal/cisteps":           "runs git and bash over fixture repositories",
 	"internal/livewrite":         "runs the live-write check scripts (bash, jq, grep)",
 	"internal/prepush":           "runs git and the pre-push hook",
+	"internal/quickref":          "runs bash over the generated quick-reference check",
 	"internal/skillinstall":      "runs bash over the skill install scripts",
 }
 
