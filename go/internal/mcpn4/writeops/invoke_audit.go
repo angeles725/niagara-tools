@@ -10,7 +10,8 @@ import (
 // Whether the station writes an audit record for an invoked action (#1220). A synchronous invoke writes
 // Invoked when the Context has a user and the slot has no no-audit flag (ComponentSlotMap.java:1365-1367);
 // an async action is posted and the call returns before that line (:1328-1335), and the default post drops
-// the Context (BComponent.java:590-593; EngineManager.java:310), so what an async action leaves depends
+// the Context (BComponent.java:590-593, 4.15 :1259-1262; EngineManager.java:310), so what an async action leaves
+// depends
 // on its type. The flags are the action slot's own, read from the type registry; a slot that cannot be
 // read says unknown, never yes.
 const (

@@ -104,7 +104,7 @@ How it fits together, in the order things happen:
    framework calls `post(action, arg, cx)`, which the worker overrides to `offer(new Invocation(this, action, arg, cx))`
    and return null. `BWorker` has no `post` or `postAsync` of its own (`types/logic.md` § Off-engine blocking I/O); this
    `post` is `BComponent.post`, whose default sends the action to the engine manager and drops the Context.
-   `[ev: code BComponent.java:590-593]`
+   `[ev: code BComponent.java:590-593]` (4.14; :1259-1262 in 4.15.6.20)
 3. **The work item is the `Invocation`.** It holds the component, the action, the argument and the **Context** of the
    caller. The worker thread runs it, `Invocation.run()` calls `doInvoke`, and the do-method is entered with that
    Context: `doSubmit(BString payload, Context cx)`. A do-method that takes a parameter and a Context is a normal action

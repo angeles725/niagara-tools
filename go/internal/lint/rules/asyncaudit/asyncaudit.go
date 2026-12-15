@@ -1,6 +1,7 @@
 // Package asyncaudit is lint-async-audit (issue #1208, corpus B1471 §1471.3.4 item 2a, B1477 §1477.2): a visible
 // ASYNC action on the default post() leaves no audit record, even for a logged-in user. The default post() drops
-// the Context (javax/baja/sys/BComponent.java:590-593), the engine runs the queued action with a null Context
+// the Context (javax/baja/sys/BComponent.java:590-593; 4.15.6.20 :1259-1262), the engine runs the queued action with a
+// null Context
 // (com/tridium/sys/engine/EngineManager.java:310) and a record is written only when the Context has a user
 // (com/tridium/sys/engine/EngineUtil.java:33-35). A post() override that queues new Invocation(this, action, arg,
 // cx) keeps it: Invocation.run() invokes with the Context it was built with (javax/baja/util/Invocation.java:24-26),

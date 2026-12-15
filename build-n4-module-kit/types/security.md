@@ -196,12 +196,13 @@ Never rely on the framework to enforce RBAC across the `post()` boundary. This c
 
 **Gate:** `toolbelt/lint-post-permission.sh` FAILs a `post(` in a request, RPC or `do<Action>(…, Context)`
 handler with no `checkInvoke`/`checkWrite`/`getPermissionsFor`/`canInvoke`/`hasOperatorInvoke`/`hasAdminInvoke`
-before it (`BComponent.java:590-593` drops `cx`; `EngineManager.java:310` invokes with `null`). Waive one post
+before it (`BComponent.java:590-593`, 4.15.6.20 :1259-1262, drops `cx`; `EngineManager.java:310` invokes with `null`).
+Waive one post
 with `// post-permission: ok <reason>` on its line or the line above.
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159-175`: `set()`, `add()`,
 `remove()` and `invoke()` check permissions only when a non-null Context carries a non-null user; with none, nothing
 is checked. Not documented by Tridium (`lint-post-permission`): that `post()` drops the Context
-(`BComponent.java:590-593`); that part is read from the code.
+(`BComponent.java:590-593`, 4.15.6.20 :1259-1262); that part is read from the code.
 
 **Worker threads keep the caller's Context.** When an action hands work to its own thread or executor, capture
 the action's `Context` before the hand-off and pass it to every `BOrd.get/resolve`, BQL query and `toString(cx)`
