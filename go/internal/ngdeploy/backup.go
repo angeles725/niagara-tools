@@ -13,10 +13,16 @@ import (
 // before the copy, after the build and every check, so a run that stops before then leaves _backups as it
 // was; with --no-deploy it runs after the build, before the run keeps what gradle installed. The default is
 // lightweight: only this module's own rt, ux and wb jars that are deployed. --full-backup or FULL_BACKUP=1
-// archives the whole modules directory. After a backup the older ones are purged (purge.go); a purge that
+// archives the whole modules directory. When the station already holds the built jars byte for byte nothing is
+// replaced, and no archive is written (unchanged), so repeats do not purge the backup of an earlier state.
+// After a backup the older ones are purged (purge.go); a purge that
 // fails is exit 21 with the new backup in place, before anything is copied.
 func (d *deploy) backup() int {
 	if d.isOn(optNoBackup) {
+		return proceed
+	}
+	if names := d.unchanged(); names != "" {
+		d.say(msgBackupUnchanged, d.station, names)
 		return proceed
 	}
 	return d.archive()

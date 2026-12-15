@@ -36,13 +36,14 @@ const (
 	msgStationRead     = "INFO STATION_MODULES_DIR %s read as %s"
 
 	// backup
-	warnBackupSkipped = "WARN backup skipped (--no-backup); ensure the module jars are committed to git for rollback."
-	msgBackup         = "backup: %s"
-	msgBackupNothing  = "backup: no existing %s-{rt,ux,wb}.jar in %s; nothing to archive"
-	msgBackupOK       = "backup ok: %s"
-	msgBackupFailed   = "backup failed: %s"
-	msgPurgeFailed    = "backup written (%s), but an older backup could not be purged: %s: %s"
-	msgBackupCheck    = "backup failed: cannot check %s: %s"
+	warnBackupSkipped  = "WARN backup skipped (--no-backup); ensure the module jars are committed to git for rollback."
+	msgBackup          = "backup: %s"
+	msgBackupNothing   = "backup: no existing %s-{rt,ux,wb}.jar in %s; nothing to archive"
+	msgBackupUnchanged = "backup skipped: %s holds the jars of this build byte for byte (%s); the earlier backups are kept"
+	msgBackupOK        = "backup ok: %s"
+	msgBackupFailed    = "backup failed: %s"
+	msgPurgeFailed     = "backup written (%s), but an older backup could not be purged: %s: %s"
+	msgBackupCheck     = "backup failed: cannot check %s: %s"
 
 	// annotation detection and slotomatic
 	noticeNoGit         = "NOTICE: git not found; skipping annotation change detection"
