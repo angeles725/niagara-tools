@@ -32,6 +32,36 @@ var (
 	importedRE = regexp.MustCompile(`(?m)^import\s+(?:static\s+)?[\w.]*\.(\w+)\s*;`)
 )
 
+// WithoutJDK returns the index without the third-party stubs of a name the JDK packages of the preamble already
+// supply: a single-type import would shadow it (a stub library's own IOException or Arrays), where the guide means
+// java.io's. r.Probe asks javac which of the names the texts use it resolves with the JDK imports alone.
+func (ix NameIndex) WithoutJDK(r *Runner, texts []string) (NameIndex, error) {
+	seen := map[string]bool{}
+	var names []string
+	for _, t := range texts {
+		for _, w := range wordRE.FindAllString(t, -1) {
+			if len(ix[w]) > 0 && !seen[w] {
+				seen[w], names = true, append(names, w)
+			}
+		}
+	}
+	sort.Strings(names)
+	missing, err := r.Probe(names)
+	if err != nil {
+		return nil, err
+	}
+	out := NameIndex{}
+	for n, pkgs := range ix {
+		for _, p := range pkgs {
+			// a javax.baja class of the JDK's name (Queue) still wins: the preamble imports both packages on demand
+			if !seen[n] || missing[n] || strings.HasPrefix(p, "javax.baja.") {
+				out[n] = append(out[n], p)
+			}
+		}
+	}
+	return out, nil
+}
+
 // Imports returns the single-type imports a snippet needs and omits. Guides show code without its imports; the stubs
 // say where each Baja type lives. A name is imported when exactly one stub package has it, or exactly one of the
 // javax.baja packages does; a name the snippet declares or imports itself, one no stub has (an invented class) and an

@@ -52,7 +52,7 @@ paths are under `niagara-help/versions/4.15.6.20/devguide-clean/` and `niagara-h
 
 ## 3 · Runtime text in Java `[ev: retro n4-course-lexicon-logging-testing Δ2]` `[ev: retro devguide415-lexicons-ux-i18n Δ3]`
 
-```java
+```java-pseudo
 private static final LexiconModule LEX = LexiconModule.make(BWorkOrderService.class);   // 4.8+
 configFail(LEX.getText("workOrderService.badStatusCode", cx, statusCode));
 ```

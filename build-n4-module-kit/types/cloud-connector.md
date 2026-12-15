@@ -15,7 +15,7 @@ it has no transport, so § 9 MQTT or § 7 HTTP carries its `output`). `[ev: retr
 
 ## 1 · Core service — `BCloudConnectionService`
 
-```java
+```java-pseudo
 public final class BCloudConnectionService
         extends BAbstractService
         implements BIRestrictedComponent, LicenseLimit { ... }
@@ -60,7 +60,7 @@ store-and-forward queue, GZIP compression, retry logic, and send-metrics.
 
 ### 2.1 · HTTP transport — `BHttpTransport`
 
-```java
+```java-pseudo
 public class BHttpTransport extends BAbstractConnectionlessTransport { ... }
 ```
 
@@ -77,7 +77,7 @@ bundled Paho client bypasses the licence, the cap and the User Key Store; record
 
 ### 2.2 · AMQP transport — `BAmqpTransport`
 
-```java
+```java-pseudo
 public class BAmqpTransport extends BAbstractConnectedTransport
         implements IAmqpCallbacks { ... }
 ```
@@ -141,7 +141,7 @@ derived from abstract signature + call site in BHeartbeatChannel:112 (isRegister
 
 ## 4 · Channel SPI — `BAbstractClientChannel`
 
-```java
+```java-pseudo
 public abstract class BAbstractClientChannel
         extends BAbstractService
         implements BIRestrictedComponent {
@@ -194,7 +194,7 @@ dep `cloudLinkAzure-rt`; cloudLinkNcs-rt module.xml dep `cloudLinkForge-rt`; clo
 Each backend registers two handler factories (AMQP + HTTP), one channel-config factory,
 and optionally a file-upload manager:
 
-```java
+```java-pseudo
 // cloudLinkForge example — registered automatically via BAbstractCloudLinkHandlerFactory.TYPE
 public class BForgeAmqpHandlerFactory extends BAbstractCloudLinkHandlerFactory { ... }
 public class BForgeHttpHandlerFactory  extends BAbstractCloudLinkHandlerFactory { ... }
@@ -294,7 +294,7 @@ No exception reaches the caller. Same message and health call in the 4.15.6.20 j
 
 **Implementation via `BConnectorImpl`:**
 
-```java
+```java-pseudo
 public class BMyCloudConnector extends BConnectorImpl {
 
     @Override protected void doConnect() throws Exception {
@@ -387,7 +387,7 @@ names and add it there (or in an archive folder below it); `BHistoryExport.isPar
 whose nearest archive folder returns a non-null `getExportDescriptorType()` (vineflower driver-rt 4.14.0.162
 `javax/baja/driver/history/BHistoryExport.java:19-32`):
 
-```java
+```java-pseudo
 // db = the concrete database (BSqlServerDatabase, BMySQLDatabase, ...); getHistories() is declared there
 BHistoryExport e = (BHistoryExport) db.getHistories().getExportDescriptorType().getInstance();
 e.setHistoryId(BHistoryId.make("/" + stationName + "/" + historyName));

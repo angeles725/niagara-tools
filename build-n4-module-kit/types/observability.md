@@ -55,7 +55,7 @@ differs (`if (state != lastState) { LOG.info(...); lastState = state; }`); `FINE
 
 **Guard expensive strings** at `FINE`/`FINEST`:
 
-```java
+```java-pseudo
 if (LOG.isLoggable(Level.FINE)) {
     LOG.fine("poll: device=" + device.toPathString() + " bytes=" + Arrays.toString(data));
 }
@@ -84,7 +84,7 @@ admin read on top of that, which a super user has (4.14.0.162).
 `[ev: code baja javax/baja/spy/BSpyScheme.java:43-52]` `[ev: code baja javax/baja/spy/BSpySpace.java:94-96]`
 `[ev: corpus B1484 §1484.7]` Register in `started()`:
 
-```java
+```java-pseudo
 @Override
 public void started() throws Exception {
     super.started();
@@ -104,7 +104,7 @@ throws Exception` (docSource 4.14.0.162 `javax/baja/spy/Spy.java:45-46`). `Spy.R
 takes a `Spy`. `[ev: code baja javax/baja/spy/Spy.java:3-10]` `[ev: code baja javax/baja/spy/SpyDir.java:8,40]`
 `[ev: corpus B1484 §1484.2, §1484.4]`
 
-```java
+```java-pseudo
 private static class MyModuleSpy extends Spy {
     private final BMyNetwork net;
     MyModuleSpy(BMyNetwork net) { this.net = net; }
@@ -139,7 +139,7 @@ adds a "License Limits" table before it calls `super.spy(out)`; `BDevice` adds n
 `super.spy(out)` first, so the framework rows come before yours:
 `[ev: code baja javax/baja/sys/BComplex.java:475]` `[ev: code driver-rt javax/baja/driver/BDeviceNetwork.java:470-484]`
 
-```java
+```java-pseudo
 @Override
 public void spy(SpyWriter out) throws Exception {
     super.spy(out);      // framework rows first
@@ -231,7 +231,7 @@ station. `[ev: code baja javax/baja/spy/SpyDir.java:36-38]`
 | `configFail(cause)` | Yes, on config change | Invalid or missing configuration |
 | `configFatal(cause)` | **No** — stays faulted until reset/reconfigured | License missing, irrecoverable init |
 
-```java
+```java-pseudo
 try { readDevice(); statusOk(); }
 catch (IOException e) { appFail("read timeout: " + device.getAddress()); }
 
@@ -248,7 +248,7 @@ The `LexiconModule` idiom, MessageFormat quoting and `LocalizableRuntimeExceptio
 Pair `appFail`/`configFail` with `READONLY|TRANSIENT|SUMMARY` status and `faultCause` slots
 so the wire-sheet color-codes the component's health and operators see a one-line reason:
 
-```java
+```java-pseudo
 @NiagaraProperty(name="status",     type="BStatus", defaultValue="BStatus.ok",
                  flags=Flags.READONLY|Flags.TRANSIENT|Flags.SUMMARY)
 @NiagaraProperty(name="faultCause", type="String",  defaultValue="",
@@ -273,7 +273,7 @@ A custom servlet writing a slot out-of-band (not through a `@NiagaraAction`) mus
 `Sys.getAuditor().audit(...)` explicitly. **Fire-and-forget: a failed audit must NOT fail
 the write.**
 
-```java
+```java-pseudo
 Auditor a = Sys.getAuditor();
 if (a != null)
     a.audit(new AuditEvent("setpointChanged", component.toPathString(),
@@ -323,7 +323,7 @@ find "$SRC" -name "*.java" | xargs grep -l "System\.out\.print" \
 
 Redact `Authorization`, `X-Api-Key`, and similar credential headers **at every log level, including `FINEST`**. Cloud/HTTP connectors that log the full `HttpURLConnection` request properties at FINEST leak Bearer tokens to the station log history, where they are visible to anyone with `BLogHistoryService` read access.
 
-```java
+```java-pseudo
 private static final Set<String> REDACT_HEADERS = new HashSet<>(Arrays.asList(
     "Authorization", "X-Api-Key", "X-Auth-Token"));
 
@@ -344,7 +344,7 @@ Add this guard to any code that iterates HTTP headers or logs connection state �
 
 When a WB button or manager command launches a background job, use an `AtomicBoolean` to prevent duplicate submissions and log the guard firing at `WARNING` so duplicate triggers are visible in the log history:
 
-```java
+```java-pseudo
 if (!running.compareAndSet(false, true)) {
     LOG.warning("Job already running — ignoring duplicate trigger from user " +
                 (cx != null ? cx.getUser() : "unknown"));

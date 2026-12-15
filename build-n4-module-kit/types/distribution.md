@@ -280,7 +280,7 @@ Rule of thumb: **ADD, never retype.**
 
 **Complex migration recipe (the safe path):**
 
-```java
+```java-pseudo
 // In the NEW module:
 //  1. ADD the replacement slot with a new name.
 //  2. In started(), read the old slot (still present) and write the new one.

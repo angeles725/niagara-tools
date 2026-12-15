@@ -205,7 +205,7 @@ stand for the Baja-free codec you write (§ 12). The Tridium names here are `NMe
 `validateResponse`, `isResponse`, `fromInputStream`), `LinkMessage` and `BAddress`. `[CERT]`
 `ndriver/comm/NMessage.java:37,49,63,75,94`:
 
-```java
+```java-pseudo
 // PSEUDO-CODE for the module's own codec (XCodec is not a Tridium class). Request: encode, tag, timeout. Keep the byte layout in a Baja-free codec class (§ 12).
 public class XReadReq extends NMessage {
     public XReadReq(BIpAddress to, int seq, int reg) { super(to); this.seq = seq; this.reg = reg;
@@ -302,7 +302,7 @@ I/O on another thread and report each result with `readOk(value)` / `readFail(ca
 which has neither; cast to your network type, e.g. a `BBasicNetwork`); `BPollScheduler.subscribe(p)` / `unsubscribe(p)` are
 `util/BPollScheduler.java:1130,1154`. [ev: retro devguide415-nav-subscriptions-tags-ords Δ1] `[ev: corpus B1306 §1306.2 C1]`
 
-```java
+```java-pseudo
 // The point ENTERS the subscribed state (a watcher, a link, or permanent subscription — see
 // logic-authoring.md § Author-side SPIs): start polling or register a native COV subscription.
 @Override
@@ -323,7 +323,7 @@ point nobody reads. `toolbelt/lint-read-unsubscribed.sh` WARNs a `readUnsubscrib
 unregister. `[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/driverPoint.txt:40` `[ev: corpus B1306 §1306.1]`
 `[ev: issue #1558]`
 
-```java
+```java-pseudo
 // Called when our control logic BLinks a value into a proxy writable point.
 // NEVER block here — post to an async worker instead (§3 CoalesceQueue).
 @Override
@@ -390,7 +390,7 @@ on a `CommTransaction` → tries `retryCount+1` times in all (`comm/Comm.java:14
 
 Send API:
 
-```java
+```java-pseudo
 network.sendAsync(msg, listener);        // reads — never block; the MessageListener gets the response
 network.sendAsyncWrite(msg, listener);   // writes — routes through writeWorker
 ```
@@ -479,7 +479,7 @@ stand for the device's own address slots; a real slot cannot be named `host`, be
 generated `String getHost()` does not compile, so name it e.g. `ipAddress` `[ev: retro r10-dr2-driver-scaffold Δ3]`); the timeout bounds the
 connect on the `Ping:` thread (not a DNS lookup, below), and the module needs the station-scoped `NETWORK_COMMUNICATION` permission:
 
-```java
+```java-pseudo
 @Override
 public void doPing() throws Exception {
     try (Socket s = new Socket()) {
@@ -670,7 +670,7 @@ below; full paths in the citations). The guide says only that "Licensing failure
 Implement `BIPollable` (or `BIBasicPollable` for basicDriver networks) on your proxy ext and
 override `getPollFrequency()`:
 
-```java
+```java-pseudo
 @Override
 public BPollFrequency getPollFrequency() {
     return BPollFrequency.normal;   // fast=1000ms / normal=5000ms / slow=30000ms
@@ -881,7 +881,7 @@ No lint checks this yet (two lints are proposed in #1238).
 
 ### 8.1 · KNX (`eibnetIp` driver)
 
-```java
+```java-pseudo
 public class BEibnetIpNetwork extends BLoadableNetwork implements EibnetConst, BIService
 ```
 
@@ -896,7 +896,7 @@ is a KNXnet/IP device search. [ev: code eibnetIp-rt vineflower BEibnetIpNetwork.
 
 ### 8.2 · Z-Wave (`zwave` driver)
 
-```java
+```java-pseudo
 public class BZWaveNetwork extends BBasicNetwork implements ZWaveMessageConst
 ```
 
@@ -920,7 +920,7 @@ upgrade is for the Z-Wave option card: the `.hex` image ships in the jar and is 
 
 **Override `getDeviceManagerSubscribeDepth()` in a `BNNetwork` subclass to return >1 for deep slot trees (PD-20):** the default implementation is hardcoded to return `1` (`BNNetwork.java:174-183`, docSource). It is the subscribe depth of the auto device manager (`NDeviceModel.getSubscribeDepth()`, ndriver-wb `device/NDeviceModel.java:84-87`, docSource; also sent to the ux manager as `sd`). When the manager's columns must show values deeper in the device tree, return that depth (e.g. `3`). It does not drive discovery or polling: proxy points subscribe through their own exts `[INFER]`.
 
-```java
+```java-pseudo
 @Override
 public int getDeviceManagerSubscribeDepth() {
     return 3;  // levels below the network the device manager subscribes
@@ -943,7 +943,7 @@ Reference archetypes from obixDriver, lonworks, honBACnetUtilities, niagaraDrive
 
 **Local-export-discover idiom** (pushing local N4 data outward, e.g. oBIX export): resolve the `slot:/` ORD to the station component space, then filter children by `BIWritablePoint` to discover exportable points. Iterate the filtered set to build the export payload; no separate Network subclass is needed for a pure-export path `[INFER]`.
 
-```java
+```java-pseudo
 // Resolve the local station root and collect its writable points for export
 BOrd root = BOrd.make("slot:/");
 BComponent space = (BComponent) root.get(base, cx);   // base: any mounted component
@@ -1021,7 +1021,7 @@ OPC and similar protocol-adapter drivers expose three recurring WB patterns that
 
 **Action-slot bridge:** OPC items are proxy points (`OpcPointModel.newInstance()` auto-attaches a `BOpcProxyExt`); the WB→rt→COM bridge is action-slot invocation (`submitDeviceDiscoveryJob`, `discover()`, `invoke(BOpcDaClient.setSecurity)`). Keep the COM/native error handling inside the driver layer: the JNI bridge throws `HresultException` (an `OpcException`) whose `toString()` decodes the HRESULT with `OpcEnv.getDescription` (opc-rt vineflower `jni/HresultException.java:6-24`), and the point device ext turns a failure into `writeFail(msg)` on the points (`client/point/BOpcPointDeviceExt.java:668-681`).
 
-```java
+```java-pseudo
 // Inside the driver comm layer: a failed COM call through the JNI bridge (peer is an OpcGroup, opc-rt)
 try {
     syncIo = peer.getSyncIo();               // OpcGroup.getSyncIo() throws OpcException

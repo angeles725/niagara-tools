@@ -87,7 +87,7 @@ BFacets f = BFacets.makeEnum(range);
 slot, e.g. a proxy-ext slot whose range is set as a facet on the parent point [INFER].
 
 **At discovery**, set the facet on the proxy-ext point property:
-```java
+```java-pseudo
 point.setFacets(propSlot, BFacets.makeEnum(discoveredRange));
 ```
 Workbench then renders a dropdown automatically. [ev: code AaPhpAttributeConversion.java]
@@ -222,7 +222,7 @@ automatically [INFER]. [ev: code alarm-rt `BAlarmRecord` (a BStruct) is the `ack
 
 BFacets are UI hints. **The server does NOT validate min/max on writes** — clamp defensively in code.
 
-```java
+```java-pseudo
 // Numeric: unit, decimal precision, display min, display max
 BFacets f = BFacets.makeNumeric(BUnit.getUnit("celsius"), 1, -50.0, 100.0);
 
@@ -254,7 +254,7 @@ BFacets.DEFAULT
 `baja/javax/baja/sys/BFacets.java:65-129`; [ev: code AaPhpAttributeConversion.java (`BFacets.makeEnum` uses)]
 
 **Projection pattern** — declare facets once on a `facets` config slot and project onto outputs:
-```java
+```java-pseudo
 // in @NiagaraProperty annotation:
 facets = { @Facet(value = "BFacets.makeNumeric(BUnit.getUnit(\"celsius\"), 1, null, null)") }
 // in execute(): propagate to the output slot at runtime via getSlotFacets()
@@ -265,7 +265,7 @@ facets = { @Facet(value = "BFacets.makeNumeric(BUnit.getUnit(\"celsius\"), 1, nu
 
 ## 6 · BUnit — physical units
 
-```java
+```java-pseudo
 BUnit celsius     = BUnit.getUnit("celsius");     // from install units.xml
 BUnit dimensionless = BUnit.NULL;                 // no unit
 

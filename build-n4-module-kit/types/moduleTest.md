@@ -18,7 +18,7 @@ Exemplar to read before writing: `componentLinks-rt/srcTest/…/BLinkCheckTestTe
 
 ## Lifecycle (`@BeforeClass` / `@Test` / `@AfterClass`)
 
-```java
+```java-pseudo
 // srcTest/test/com/yourvendor/yourmod/BYourModuleTest.java   (4.14+ layout, § TEST-G8 File layout)
 package test.com.yourvendor.yourmod;    // the path and the package agree, both under the test root
 
@@ -191,7 +191,7 @@ stale since its first commit. `[ev: retro r10-client-gate-retro Δ3]`
 
 From `componentLinks-rt` (B958 §958.3):
 
-```java
+```java-pseudo
 @Test(enabled = true)
 public void ngTestLinkCheck1() {
     root.removeAll();
@@ -232,7 +232,7 @@ station would show: keep the override cheap and make it not throw. `[ev: code En
 package-private accessors for the test: the smallest accessor that serves the assertions. The test never reads a
 private field by reflection.
 
-```java
+```java-pseudo
 // The component under test: arms one absolute ticket and realigns it when the clock steps.
 public class BDailyJob extends BComponent
 {
@@ -483,6 +483,8 @@ Use `BTestNgStation` (extends `BTestNg`) when the test needs a station with real
 Override `configureTestStation()` to add module-specific services on top of the defaults.
 
 ```java
+import org.testng.annotations.Test;
+
 @NiagaraType
 @Test(groups = { "yourmod" })
 public class BYourIntegrationTest extends BTestNgStation {
@@ -513,7 +515,7 @@ public class BYourIntegrationTest extends BTestNgStation {
 
 Never use `Thread.sleep` for async component/station behaviour.  Use:
 
-```java
+```java-pseudo
 import javax.baja.test.TestHelper;
 
 // Polls every 10 ms for up to 5 000 ms (defaults):
@@ -541,13 +543,14 @@ cycle (a `holds`-style helper over `waitFor`). `[ev: retro r10-station-test-camp
 
 ```java
 import com.tridium.testng.BTridiumTestNg;
+import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 @DataProvider(name = "inputs")
 public Object[][] inputs() {
     // Simple: wrap an Iterable or varargs into Object[][]
-    return BTridiumTestNg.toDataProviderArray(List.of("a", "b", "c"));
+    return BTridiumTestNg.toDataProviderArray(Arrays.asList("a", "b", "c"));
 }
 
 @Test(dataProvider = "inputs")
@@ -558,7 +561,7 @@ public void testWithParam(String value) throws Exception {
 
 For richer cases (named parameters, multiple columns), use the `DataProviderResults` builder:
 
-```java
+```java-pseudo
 return StreamSupport.stream(cases.spliterator(), false)
     .collect(
         () -> new BTridiumTestNg.DataProviderResults(signature),
@@ -573,7 +576,7 @@ return StreamSupport.stream(cases.spliterator(), false)
 
 ## TEST-G4 — Flaky-test retry (`NRetryAnalyzer`)
 
-```java
+```java-pseudo
 import com.tridium.testng.NRetryAnalyzer;
 import org.testng.annotations.Test;
 
@@ -592,7 +595,7 @@ public void sometimesFlaky() throws Exception { ... }
 
 ## TEST-G5 — OS-conditional tests (`@Requires`)
 
-```java
+```java-pseudo
 import com.tridium.testng.annotation.Requires;
 
 // Skip the test on non-Linux platforms:
@@ -625,7 +628,7 @@ the cost is high (separate process + FOX handshake).
 import com.tridium.testng.StationRunner;
 
 StationRunner runner = StationRunner.make()
-    .withBogFile(Path.of("src/test/resources/test-station.bog"))
+    .withBogFile(Paths.get("src/test/resources/test-station.bog"))
     .start();   // blocks until "FOX server started on port [N]" appears in stdout
 
 // connect via FOX, run tests…
@@ -646,6 +649,8 @@ Verify that a palette entry is present and instantiable without a running statio
 ```java
 import javax.baja.test.TestHelper;
 import javax.baja.sys.BModule;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 @Test
 public void paletteEntryPresent() throws Exception {
@@ -805,6 +810,8 @@ role, user and category map: `BTestNgStation` already has the harness. It is a `
 
 ```java
 import static javax.baja.test.permissions.PermissionsScenario.withPermissions;
+import org.testng.Assert;
+import org.testng.annotations.Test;
 
 @NiagaraType @Test
 public class BYourPermissionTest extends BTestNgStation {

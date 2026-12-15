@@ -19,7 +19,7 @@ This is the most dangerous single-line mistake in a servlet handler.
 
 **Correct servlet pattern:**
 
-```java
+```java-pseudo
 // Servlet or @NiagaraRpc handler — attribute the write to the real user
 NiagaraSuperSession session = SessionManager.getCurrentNiagaraSuperSession();
 Subject subject = session.getSubject();
@@ -184,7 +184,7 @@ A missing mixin ≠ "unprotected"; it equals "no access". See `types/wb-widgets.
 
 **Security rule:** check the caller's permission yourself **before** calling `post()` for any action that requires `OPERATOR` or `ADMIN` authority. Pattern:
 
-```java
+```java-pseudo
 // Before posting a privileged action
 BUser user = cx.getUser();  // cx = the caller's Context
 if (user == null) throw new PermissionException("no user");
@@ -435,7 +435,7 @@ not a token-based proof. Migrate to `CsrfProtectedFilter` in new modules; keep t
 - A secret a component must keep is a `BPassword` **slot**: a private Java field is not saved to `config.bog`
   and is lost on restart. `[ev: corpus B1416 §1416.4 b]` `[ev: retro course-recordings Δ7]`
 
-```java
+```java-pseudo
 try (SecretChars sc = AccessController.doPrivileged(
          (PrivilegedAction<SecretChars>) myBPassword::getSecretChars)) {
     // use the chars; zeroed on close
@@ -450,7 +450,7 @@ try (SecretChars sc = AccessController.doPrivileged(
 
 Redact `Authorization`, `X-Api-Key`, and similar credential headers **at every log level, including `FINEST`**. A cloud/HTTP connector that logs the full `HttpURLConnection` request properties at FINEST leaks Bearer tokens to the station log history:
 
-```java
+```java-pseudo
 // WRONG — logs the Authorization header value at FINEST
 LOG.finest("request headers: " + conn.getRequestProperties());
 
@@ -494,7 +494,7 @@ values from the resolve Context — `BOrd.make("neql:childValue50 = {integerValu
 
 ### 4.1 Safe literal embedding
 
-```java
+```java-pseudo
 // SAFE: escape the value before embedding
 BSimple userVal = BString.make(req.getParameter("name"));
 String literal  = BqlQuery.toBqlLiteral(userVal);      // quotes and escapes
@@ -529,7 +529,7 @@ Paths are `bql-rt/…` (vineflower) unless named.
 `BOrd.make(clientOrdString)` executed without validation lets a caller reach any
 station resource, file, or remote host reachable from the server.
 
-```java
+```java-pseudo
 // Require a known-safe prefix before resolving
 String raw = req.getParameter("ord");
 if (raw == null || !raw.startsWith("slot:/MyModule/")) {
@@ -590,7 +590,7 @@ feature. Call `feature.check()` in `serviceStarted()` so the station reports a c
 fault immediately if the license is absent, rather than silently allowing unlicensed
 operation until the first use:
 
-```java
+```java-pseudo
 // In your BNetwork or BService subclass
 @Override
 public void serviceStarted() throws Exception {
@@ -621,7 +621,7 @@ acting is NOT — they still fire while the station displays a fault.
 
 A licensed service must therefore also gate its ONGOING work on `isOperational()`:
 
-```java
+```java-pseudo
 @Override
 public void changed(Property p, Context cx) {
     super.changed(p, cx);
@@ -711,7 +711,7 @@ is the easy one to test and the one most often left untested.
    overridable method (do not declare `getLicenseFeature()` `final` in a class you need to test), and in the test
    subclass return a stub:
 
-   ```java
+   ```java-pseudo
    // test-only subclass, registered as a type of the test module
    @Override
    public Feature getLicenseFeature() { return licensed ? new StubFeature() : expiredFeature(); }
@@ -827,7 +827,7 @@ CORS paths are: (a) the station BOG `BGenericHttpHeaderProvider` (static ACAO); 
 When a static `Access-Control-Allow-Origin` is insufficient — multiple allowed origins, preflight
 `OPTIONS` handling — implement the CORS logic in the servlet body:
 
-```java
+```java-pseudo
 String origin = req.getHeader("Origin");
 if (isAllowedOrigin(origin)) {            // your explicit allowlist check
     resp.setHeader("Access-Control-Allow-Origin", origin);
@@ -856,7 +856,7 @@ if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
 When a Niagara module stores a credential digest (e.g. a password hash, a PIN hash, or a device challenge-response seed) inside its own component slots or configuration files, use **SHA-256 or stronger**. MD5 is broken for collision resistance and must not be used for credential storage.
 
 **Observed pattern to avoid (honAdvWirelessCfg, corpus B1104):** the WB Platform-tab credential storage computes an MD5 digest of the provisioning password and stores the hex digest in the BLE config it pushes to the controller:
-```java
+```java-pseudo
 // WRONG — MD5 is not suitable for credential storage
 MessageDigest md = MessageDigest.getInstance("MD5");
 byte[] digest = md.digest(credential.getBytes(StandardCharsets.UTF_8));
@@ -864,7 +864,7 @@ byte[] digest = md.digest(credential.getBytes(StandardCharsets.UTF_8));
 ```
 
 **Correct pattern — SHA-256 with a random salt:**
-```java
+```java-pseudo
 // CORRECT — SHA-256 with a random 16-byte salt
 SecureRandom rng = new SecureRandom();
 byte[] salt = new byte[16];
@@ -972,7 +972,7 @@ throws `AccessControlException: access denied (<permission>)`. `[CERT-doc]`
   that does, then catch `PrivilegedActionException` and rethrow `getCause()`
   (`BWorkOrderService.java:221-239`, `[CERT-doc]`):
 
-  ```java
+  ```java-pseudo
   // 'order' was built above from slots; the block does one call and takes nothing a caller controls
   String json = AccessController.doPrivileged(
       (PrivilegedExceptionAction<String>) () -> mapper.writeValueAsString(order));
