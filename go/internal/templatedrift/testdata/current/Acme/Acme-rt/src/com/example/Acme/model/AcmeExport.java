@@ -34,7 +34,7 @@ public final class AcmeExport
 
   /**
    * One output line: the name as a quoted CSV field. A name an operator wrote may start with {@code = + - @}, a tab or
-   * a carriage return, which a spreadsheet runs as a formula (CSV injection); such a field gets a leading {@code '}.
+   * a carriage return, which a spreadsheet runs as a formula; such a field gets a leading {@code '}.
    * A plain number such as {@code -5} is left as it is.
    */
   public static String line(String name)
