@@ -96,6 +96,22 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   grep -q 'log().message(' "$job"
 }
 
+@test "TC-SVC6: the job writes the export power-safe (temp file, sync, move) and lint-power-safe-write is clean on it (#1614)" {
+  # Named mutation: write straight to the target again (drop the .tmp, the sync or the replace) -> the lint WARNs.
+  run "$SC" Acme "$OUT" --type service --vendor Example
+  [ "$status" -eq 0 ]
+  P="$OUT/Acme/Acme/Acme-rt/src/com/example/Acme"
+  job="$P/BAcmeExportJob.java"
+  grep -q 'file:^" + fileName + ".tmp"' "$job"
+  grep -q 'getFD().sync()' "$job"
+  grep -q 'AcmeExport.replace(' "$job"
+  run grep -c 'power-safe-ok' "$job"
+  [ "$output" -eq 0 ]   # a real fix, not a marker
+  run "$KIT/toolbelt/lint-power-safe-write.sh" --strict "$OUT/Acme/Acme/Acme-rt/src"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" != *"WARN"* ]]
+}
+
 # ---------------------------------------------------------------------------------------------------------
 # --with-doc: the -doc help part (types/structure.md § -doc help profile). [ev: course slides-doc, SDK envCtrlDriver-doc]
 # ---------------------------------------------------------------------------------------------------------

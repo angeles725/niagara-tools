@@ -3,6 +3,11 @@
  */
 package com.example.ModuleA.model;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -55,5 +60,69 @@ public class ModuleAExportTest
     assertTrue(ModuleAExport.isPlainFileName("export-1.csv"));
     for (String bad : new String[] { null, "", ".hidden", "../x.csv", "a/b.csv", "a b.csv", "x|y" })
       assertFalse("refused: " + bad, ModuleAExport.isPlainFileName(bad));
+  }
+
+  /** Windows rename semantics: a move onto an existing destination fails (a POSIX overwrite fake would hide the bug). */
+  private static final class FakeFiles implements ModuleAExport.FileOps
+  {
+    final Set<String> files = new HashSet<String>();
+    final List<String> calls = new ArrayList<String>();
+    String failMove;   // the first move onto this path throws (then the fault is gone)
+
+    FakeFiles(String... names) { for (String n : names) files.add(n); }
+
+    public boolean exists(String p) { return files.contains(p); }
+
+    public void delete(String p) { calls.add("delete " + p); files.remove(p); }
+
+    public void move(String from, String to) throws IOException
+    {
+      calls.add("move " + from + " " + to);
+      if (to.equals(failMove)) { failMove = null; throw new IOException("Move: " + from + " -> " + to); }
+      if (files.contains(to) || !files.contains(from)) throw new IOException("Move: " + from + " -> " + to);
+      files.remove(from);
+      files.add(to);
+    }
+  }
+
+  @Test
+  public void replaceSwapsTheSyncedFileInAndDropsTheBackup()
+    throws IOException
+  {
+    FakeFiles f = new FakeFiles("d.tmp", "d");
+    ModuleAExport.replace("d.tmp", "d", "d.bak", f);
+    assertEquals(new HashSet<String>(java.util.Arrays.asList("d")), f.files);
+    assertEquals(java.util.Arrays.asList("move d d.bak", "move d.tmp d", "delete d.bak"), f.calls);
+  }
+
+  @Test
+  public void replaceClearsAStaleBackupFirstAndNeedsNoBackupOnAFirstExport()
+    throws IOException
+  {
+    FakeFiles f = new FakeFiles("d.tmp", "d", "d.bak");
+    ModuleAExport.replace("d.tmp", "d", "d.bak", f);
+    assertEquals("delete d.bak", f.calls.get(0));
+    assertEquals(new HashSet<String>(java.util.Arrays.asList("d")), f.files);
+
+    FakeFiles first = new FakeFiles("d.tmp");
+    ModuleAExport.replace("d.tmp", "d", "d.bak", first);
+    assertEquals(new HashSet<String>(java.util.Arrays.asList("d")), first.files);
+    assertEquals(java.util.Arrays.asList("move d.tmp d"), first.calls);
+  }
+
+  @Test
+  public void aFailedMoveRestoresTheOldExportAndKeepsTheTempFile()
+  {
+    FakeFiles f = new FakeFiles("d.tmp", "d");
+    f.failMove = "d";
+    try
+    {
+      ModuleAExport.replace("d.tmp", "d", "d.bak", f);
+      fail("the move failure is rethrown");
+    }
+    catch (IOException expected)
+    {
+      assertEquals(new HashSet<String>(java.util.Arrays.asList("d", "d.tmp")), f.files);   // old d back, tmp kept
+    }
   }
 }

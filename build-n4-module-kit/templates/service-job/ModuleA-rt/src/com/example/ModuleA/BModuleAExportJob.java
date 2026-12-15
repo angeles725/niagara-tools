@@ -4,13 +4,17 @@
 package com.example.ModuleA;
 
 import java.io.BufferedWriter;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 
 import javax.baja.file.BIFile;
+import javax.baja.file.BFileSpace;
 import javax.baja.file.BajaFileUtil;
+import javax.baja.file.FilePath;
 import javax.baja.job.BSimpleJob;
 import javax.baja.job.JobCancelException;
 import javax.baja.naming.BOrd;
@@ -50,10 +54,11 @@ public final class BModuleAExportJob
     if (!ModuleAExport.isPlainFileName(fileName))
       throw new IllegalArgumentException("fileName must be a plain file name: " + fileName);
     // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
-    BIFile file = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName), cx);
-    // Rows go straight to the file through a buffered writer: the output is never held in memory whole. A cancel
-    // leaves the rows written so far.
-    try (OutputStream os = file.getOutputStream();
+    // Power-safe write (types/logic.md § Atomic file replace): the rows go to <name>.tmp, which is synced to storage
+    // and only then moved over <name>, so a power cut or a cancel leaves the previous export whole.
+    BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName + ".tmp"), cx);
+    // Rows go straight to the file through a buffered writer: the output is never held in memory whole.
+    try (OutputStream os = tmp.getOutputStream();
          Writer out = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8)))
     {
       for (int i = 0; i < names.length; i++)
@@ -64,7 +69,47 @@ public final class BModuleAExportJob
         if (ModuleAExport.logRow(i, names.length)) log().message((i + 1) + " of " + names.length + " rows");
         progress((int)((i + 1) * 100L / names.length));
       }
+      out.flush();
+      // A station file space hands out a FileOutputStream: force the bytes to storage before any rename.
+      if (os instanceof FileOutputStream) ((FileOutputStream)os).getFD().sync();
     }
+    String tmpPath = tmp.getFilePath().toString();
+    String destPath = tmpPath.substring(0, tmpPath.length() - ".tmp".length());
+    ModuleAExport.replace(tmpPath, destPath, destPath + ".bak", new StationFiles(tmp.getFileSpace(), cx));
+  }
+
+  /** The station file space as the pure {@link ModuleAExport.FileOps}: every call carries the submitter's Context. */
+  private static final class StationFiles
+    implements ModuleAExport.FileOps
+  {
+    StationFiles(BFileSpace space, Context cx)
+    {
+      this.space = space;
+      this.cx = cx;
+    }
+
+    @Override
+    public boolean exists(String path)
+    {
+      return space.findFile(new FilePath(path)) != null;
+    }
+
+    @Override
+    public void delete(String path)
+      throws IOException
+    {
+      space.delete(new FilePath(path), cx);
+    }
+
+    @Override
+    public void move(String from, String to)
+      throws IOException
+    {
+      space.move(new FilePath(from), new FilePath(to), cx);
+    }
+
+    private final BFileSpace space;
+    private final Context cx;
   }
 
   private String fileName = "";

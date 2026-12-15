@@ -1,0 +1,3 @@
+### Fixed — the service template's export job writes power-safe, so a fresh `--type service` scaffold lints clean
+
+- `scaffold-module --type service` emitted `BModuleAExportJob`, which wrote the export straight into the target file; `report-module --lint-only` gave a `lint-power-safe-write` WARN on it. The job now writes `<name>.tmp`, syncs it, and swaps it in through the pure, JUnit-tested `ModuleAExport.replace` (the Windows-safe `.bak` protocol of `types/logic.md` § Atomic file replace), so a power cut or a cancel leaves the previous export whole. A new bats case (TC-SVC6) pins it and runs the lint with `--strict` on the emitted source.
