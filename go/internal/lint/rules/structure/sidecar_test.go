@@ -7,13 +7,15 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // #1567 F4: a sidecar (gradle.properties, settings.gradle.kts, build.gradle.kts, BUILD-STATE.md) is read from disk
 // once per run, however many of L10-L16 look at it, and the rows are the same as with a read per rule.
 func TestSidecarsAreReadOnceAndTheRowsStayTheSame(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{
+	testutil.WriteTree(t, dir, map[string]string{
 		".git/HEAD": "x\n", "A/gradle.properties": "niagara_home=/opt/n4\norg.gradle.java.installations.auto-detect=false\n",
 		"A/settings.gradle.kts": "// root\n", "A/build.gradle.kts": `plugins { id("com.tridium.niagara-signing") }` + "\n",
 		"A/BUILD-STATE.md": "# state\n", "A/Foo-rt/module-include.xml": "<types/>\n",
@@ -39,7 +41,7 @@ func TestSidecarsAreReadOnceAndTheRowsStayTheSame(t *testing.T) {
 		}
 	}
 	// the cache lives for one run: a second run reads again, and sees an edit.
-	write(t, dir, map[string]string{"B/gradle.properties": "niagara_home=/opt/n4\n"})
+	testutil.WriteTree(t, dir, map[string]string{"B/gradle.properties": "niagara_home=/opt/n4\n"})
 	code, out, _ = run(dir + "/A")
 	if strings.Contains(out, "L13") || reads[dir+"/B/gradle.properties"] != 2 {
 		t.Errorf("second run: exit %d, B read %d times, out\n%s\nwant a fresh read and no L13 row", code, reads[dir+"/B/gradle.properties"], out)

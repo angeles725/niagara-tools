@@ -10,7 +10,7 @@ import (
 
 // classify reports the delay argument arg of the call on line lnum (1-based).
 func (r *file) classify(lnum int, arg string) {
-	arg = trimSpace(arg)
+	arg = strings.TrimSpace(arg)
 
 	// 1. An inline BRelTime literal.
 	if v := literalMs(arg); v >= 0 {
@@ -71,7 +71,7 @@ func (r *file) classify(lnum int, arg string) {
 		if k := strings.IndexByte(seg, ')'); k >= 0 {
 			seg = seg[:k]
 		}
-		v := trimSpace(seg)
+		v := strings.TrimSpace(seg)
 		if r.guarded(lnum, v) {
 			return
 		}

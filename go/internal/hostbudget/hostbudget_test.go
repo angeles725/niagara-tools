@@ -6,18 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-// writeFile creates path (and its parents) with content.
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
+)
 
 // cgroup writes <root>/<name>/pids.current and pids.max ("" omits the file).
 func cgroup(t *testing.T, root, name, cur, max string) {
@@ -26,18 +17,18 @@ func cgroup(t *testing.T, root, name, cur, max string) {
 		t.Fatal(err)
 	}
 	if cur != "" {
-		writeFile(t, filepath.Join(root, name, "pids.current"), cur+"\n")
+		testutil.WriteFile(t, filepath.Join(root, name, "pids.current"), cur+"\n")
 	}
 	if max != "" {
-		writeFile(t, filepath.Join(root, name, "pids.max"), max+"\n")
+		testutil.WriteFile(t, filepath.Join(root, name, "pids.max"), max+"\n")
 	}
 }
 
 // proc writes a fake /proc with threads-max and a loadavg whose 4th field is running/total.
 func proc(t *testing.T, root, threadsMax, total string) {
 	t.Helper()
-	writeFile(t, filepath.Join(root, "sys/kernel/threads-max"), threadsMax+"\n")
-	writeFile(t, filepath.Join(root, "loadavg"), "0.50 0.40 0.30 2/"+total+" 12345\n")
+	testutil.WriteFile(t, filepath.Join(root, "sys/kernel/threads-max"), threadsMax+"\n")
+	testutil.WriteFile(t, filepath.Join(root, "loadavg"), "0.50 0.40 0.30 2/"+total+" 12345\n")
 }
 
 // sparse creates a file of apparent size n bytes that uses (almost) no blocks.
@@ -146,7 +137,7 @@ func TestCheckCgroupWithoutPidsFilesIsSkipped(t *testing.T) {
 	t.Parallel()
 	c, p := healthy(t)
 	cgroup(t, c.CgroupRoot, "dev-mqueue.mount", "", "")
-	writeFile(t, filepath.Join(c.CgroupRoot, "cgroup.procs"), "1\n") // a root file, not a cgroup
+	testutil.WriteFile(t, filepath.Join(c.CgroupRoot, "cgroup.procs"), "1\n") // a root file, not a cgroup
 	rows, err := Check(c, p)
 	if err != nil {
 		t.Fatal(err)
@@ -262,7 +253,7 @@ func TestCheckGocacheWalkIsBounded(t *testing.T) {
 	c, p := healthy(t)
 	c.GocacheMaxEntries = 3
 	for _, n := range []string{"a", "b", "c", "d", "e"} {
-		writeFile(t, filepath.Join(c.GocacheDir, n), "x")
+		testutil.WriteFile(t, filepath.Join(c.GocacheDir, n), "x")
 	}
 	rows, err := Check(c, p)
 	if err != nil {

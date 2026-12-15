@@ -10,6 +10,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/golden"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // TestGolden: every tests/lint-structure.bats run and every edge tree, recorded from the bash lint.
@@ -21,24 +23,11 @@ func run(args ...string) (int, string, string) {
 	return code, o.String(), e.String()
 }
 
-func write(t *testing.T, root string, files map[string]string) {
-	t.Helper()
-	for p, text := range files {
-		full := filepath.Join(root, p)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
 // TestSymlinkedRoot (LS-symroot, issue #329): a symlinked module root is walked like find -H and prints
 // the directory's rows spelled from the link.
 func TestSymlinkedRoot(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "niagara_home=C:\\N\n", "M/Foo-rt/module-include.xml": "<types/>\n"})
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "niagara_home=C:\\N\n", "M/Foo-rt/module-include.xml": "<types/>\n"})
 	link := filepath.Join(dir, "L")
 	if err := os.Symlink(filepath.Join(dir, "M"), link); err != nil {
 		t.Fatal(err)
@@ -58,7 +47,7 @@ func TestUnreadable(t *testing.T) {
 		t.Skip("running as root: chmod 000 does not block reads")
 	}
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "settings.gradle.kts": "// root\n",
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "settings.gradle.kts": "// root\n",
 		"build.gradle.kts": `plugins { id("com.tridium.niagara-signing") }` + "\n", "M/A-rt/module-include.xml": "<types/>\n",
 		"M/A-rt/module.palette": "<p n=\"A\"/>\n", "M/A-rt/src/A.java": "class A {}\n"})
 	build, java, src := filepath.Join(dir, "build.gradle.kts"), filepath.Join(dir, "M/A-rt/src/A.java"), filepath.Join(dir, "M/A-rt/src")
@@ -96,7 +85,7 @@ func TestHostPathShapes(t *testing.T) {
 		`niagara_homeX=/opt`: false, `other=/opt/x`: false, `niagara_home=~/n`: false,
 	} {
 		dir := t.TempDir()
-		write(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "x=1\n" + text + "\n", "M/A-rt/module-include.xml": "<types/>\n"})
+		testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "x=1\n" + text + "\n", "M/A-rt/module-include.xml": "<types/>\n"})
 		_, out, _ := run(filepath.Join(dir, "M"))
 		if got := strings.Contains(out, "L10:"); got != want {
 			t.Errorf("%q: L10 row %v, want %v (out %q)", text, got, want, out)
@@ -109,7 +98,7 @@ func TestHostPathShapes(t *testing.T) {
 // The L10 text claims no git tracking: the lint is VCS-free and flags the file on disk either way.
 func TestRowLines(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "x=1\nuser_home=C:\\N\nnodeHome=/n\n",
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "M/gradle.properties": "x=1\nuser_home=C:\\N\nnodeHome=/n\n",
 		"M/settings.gradle.kts": "// root\nval gradlePluginVersion = \"7.6\"\n", "M/A-rt/module-include.xml": "<types/>\n"})
 	m := filepath.Join(dir, "M")
 	want := "FAIL  lint-structure  " + m + "/gradle.properties:2  L10: absolute host path in gradle.properties (tracked or not: pass host paths with -P, as build.sh does)\n" +
@@ -136,7 +125,7 @@ func l10Rows(t *testing.T, rel, text string) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
 	root := filepath.Join(dir, rel)
-	write(t, dir, map[string]string{".git/HEAD": "x\n", rel + "/gradle.properties": text, rel + "/A-rt/module-include.xml": "<types/>\n"})
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", rel + "/gradle.properties": text, rel + "/A-rt/module-include.xml": "<types/>\n"})
 	_, out, _ := run(root)
 	var rows []string
 	for _, ln := range strings.SplitAfter(out, "\n") {
@@ -168,7 +157,7 @@ func TestHostBuildKeys(t *testing.T) {
 	}
 	// WARN-only exits 0: a clean -doc profile, the keys in the module root.
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "M/A-doc/build.gradle.kts": "\n", "M/A-doc/module-include.xml": "<types/>\n",
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "M/A-doc/build.gradle.kts": "\n", "M/A-doc/module-include.xml": "<types/>\n",
 		"M/gradle.properties": "niagara_home=C:\\\\N\norg.gradle.java.installations.auto-detect=false\n"})
 	if code, out, _ := run(filepath.Join(dir, "M")); code != 0 || !strings.HasPrefix(out, "WARN") {
 		t.Errorf("WARN-only root: exit %d out %q, want 0 and the WARN row", code, out)
@@ -187,7 +176,7 @@ func TestJdkPin(t *testing.T) {
 		"#org.gradle.java.installations.auto-detect=false\n":                                        true,
 	} {
 		dir := t.TempDir()
-		write(t, dir, map[string]string{"M/gradle.properties": text, "M/A-doc/build.gradle.kts": "\n"})
+		testutil.WriteTree(t, dir, map[string]string{"M/gradle.properties": text, "M/A-doc/build.gradle.kts": "\n"})
 		_, out, _ := run(filepath.Join(dir, "M"))
 		if got := strings.Contains(out, "FAIL  lint-structure  gradle.properties  "+l12Msg+"\n"); got != want {
 			t.Errorf("%q: L12 row %v, want %v (out %q)", text, got, want, out)

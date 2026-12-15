@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // marginProfile is a java.util.Properties XML signing profile; an empty profileType leaves the entry out.
@@ -38,7 +40,7 @@ func marginTree(t *testing.T, dir, props string, extra map[string]string) string
 	for k, v := range extra {
 		files[k] = v
 	}
-	write(t, dir, files)
+	testutil.WriteTree(t, dir, files)
 	return filepath.Join(dir, "Group", "Mod")
 }
 

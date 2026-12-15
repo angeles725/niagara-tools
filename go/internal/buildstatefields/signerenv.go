@@ -37,9 +37,9 @@ func signerEnvelopes(text string) (found []signerEnv) {
 			}
 			switch {
 			case ok && key == "module" && cur.module == "":
-				cur.module = trimSpace(val)
+				cur.module = strings.TrimSpace(val)
 			case ok && key == SignerKey:
-				cur.values = append(cur.values, trimSpace(val))
+				cur.values = append(cur.values, strings.TrimSpace(val))
 			case strayKey.MatchString(line):
 				cur.strays = append(cur.strays, line)
 			}

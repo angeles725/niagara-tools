@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const goRoot = "../.."
@@ -16,7 +18,7 @@ const goRoot = "../.."
 func skipGlobs(t *testing.T) []string {
 	t.Helper()
 	var globs []string
-	for _, m := range regexp.MustCompile(`(?m)^  "([^|"]+)\|`).FindAllStringSubmatch(string(mustRead(t, "../../../scripts/ci-local.sh")), -1) {
+	for _, m := range regexp.MustCompile(`(?m)^  "([^|"]+)\|`).FindAllStringSubmatch(string(testutil.ReadBytes(t, "../../../scripts/ci-local.sh")), -1) {
 		globs = append(globs, m[1])
 	}
 	if len(globs) == 0 {
@@ -30,7 +32,7 @@ func skipGlobs(t *testing.T) []string {
 // by a relative-path literal in a *_test.go ("../../x", filepath.Join("..", "..", "x")): a reader that locates the
 // repository through runtime.Caller, os.Getwd or `git rev-parse` is not detected and needs its Gate row by hand.
 func TestEveryCIStepAndTreeGateHasALocalTwin(t *testing.T) {
-	steps, err := Parse("ci.yml", mustRead(t, "../../../.github/workflows/ci.yml"))
+	steps, err := Parse("ci.yml", testutil.ReadBytes(t, "../../../.github/workflows/ci.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +117,7 @@ func TestHooksCheckGateIsAdvisoryAndSkipsInCI(t *testing.T) {
 	if out, err := run("CI="); err != nil || out != "install-hooks: no scripts/install-hooks.sh in this tree\n" {
 		t.Errorf("no installer: %q, %v", out, err)
 	}
-	write(t, dir, "scripts/install-hooks.sh", "echo 'install-hooks: core.hooksPath is unset'; exit 1\n")
+	testutil.WriteIn(t, dir, "scripts/install-hooks.sh", "echo 'install-hooks: core.hooksPath is unset'; exit 1\n")
 	if out, err := run("CI="); err == nil || !strings.Contains(out, "core.hooksPath is unset") {
 		t.Errorf("a failing check: %q, %v, want its lines and a non-zero exit", out, err)
 	}
@@ -123,7 +125,7 @@ func TestHooksCheckGateIsAdvisoryAndSkipsInCI(t *testing.T) {
 
 func TestChangedPlansGateRowsOnlyWithTheGatesFlag(t *testing.T) {
 	dir, _ := gitRepo(t)
-	write(t, dir, "README.md", "x\n")
+	testutil.WriteIn(t, dir, "README.md", "x\n")
 	tree := filepath.Join(t.TempDir(), "tree")
 	code, out, errs := runChanged(t, dir, "--tree", tree, "--gates")
 	if code != 0 || errs != "" {
@@ -206,7 +208,7 @@ func TestGateTriggersAreValidPathPatterns(t *testing.T) {
 // Go file", so the gate runs for a delete as for an edit; a deleted file has nothing to format (issue #973 item 2).
 func TestChangedPlansTheFileSizeGateForADeletedGoFile(t *testing.T) {
 	dir, git := gitRepo(t)
-	write(t, dir, "go/internal/x/old.go", "package x\n")
+	testutil.WriteIn(t, dir, "go/internal/x/old.go", "package x\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "go file")
 	git("update-ref", "refs/remotes/origin/main", "HEAD")

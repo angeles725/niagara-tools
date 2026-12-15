@@ -12,6 +12,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/gen"
 	"github.com/angeles725/niagara-tools/go/internal/retroindex"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const hand = "| Retro file | review-status |\n|---|---|\n"
@@ -23,27 +25,13 @@ func newKit(t *testing.T, state, index string, retros map[string]string) fixture
 	t.Helper()
 	root := t.TempDir()
 	f := fixture{root, filepath.Join(root, "BUILD-STATE.md"), filepath.Join(root, "retros"), filepath.Join(root, "retros", "INDEX.md")}
-	mustMkdir(t, f.retros)
-	writeFile(t, f.state, state)
-	writeFile(t, f.index, index)
+	testutil.Mkdir(t, f.retros)
+	testutil.WriteFile(t, f.state, state)
+	testutil.WriteFile(t, f.index, index)
 	for name, text := range retros {
-		writeFile(t, filepath.Join(f.retros, name), text)
+		testutil.WriteFile(t, filepath.Join(f.retros, name), text)
 	}
 	return f
-}
-
-func mustMkdir(t *testing.T, dir string) {
-	t.Helper()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func writeFile(t *testing.T, path, text string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func run(args ...string) (code int, out, errs string) {
@@ -177,12 +165,12 @@ func TestMainGeneratedIndex(t *testing.T) {
 		t.Fatalf("GRI-sweep fresh: got (%d, %q, %q)", code, out, errs)
 	}
 	// Mutation: GRI-sweep -- skipping the freshness call lets a deltas header drift pass
-	writeFile(t, filepath.Join(f.retros, "2026-09-01-alpha.md"), "<!-- review-status: pending -->\n<!-- module: kit -->\n<!-- deltas: 2 -->\n# alpha\n")
+	testutil.WriteFile(t, filepath.Join(f.retros, "2026-09-01-alpha.md"), "<!-- review-status: pending -->\n<!-- module: kit -->\n<!-- deltas: 2 -->\n# alpha\n")
 	code, out, errs := f.sweep()
 	if code != ExitFail || out != "" || errs != "sweep: "+f.index+" is stale vs the retro headers; regenerate it with toolbelt/kit-state.sh retro-index\n" {
 		t.Errorf("GRI-sweep stale: got (%d, %q, %q)", code, out, errs)
 	}
-	writeFile(t, filepath.Join(f.retros, "2026-09-01-alpha.md"), "<!-- review-status: pending -->\n# alpha\n")
+	testutil.WriteFile(t, filepath.Join(f.retros, "2026-09-01-alpha.md"), "<!-- review-status: pending -->\n# alpha\n")
 	code, _, errs = f.sweep()
 	if code != ExitFail || !strings.HasSuffix(errs, "sweep: the retro headers under "+f.retros+" do not generate an INDEX\n") {
 		t.Errorf("GRI-sweep malformed header: got (%d, %q)", code, errs)
@@ -199,14 +187,14 @@ func TestMainGeneratedIndexFromATempDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, other, string(b))
+	testutil.WriteFile(t, other, string(b))
 	if err := os.Remove(f.index); err != nil {
 		t.Fatal(err)
 	}
 	if code, out, errs := run(f.state, f.retros, other); code != ExitOK || out != "" || errs != "" {
 		t.Errorf("fresh temp index: got (%d, %q, %q)", code, out, errs)
 	}
-	writeFile(t, other, string(b)+"| 2026-09-02-ghost.md | kit | 2026-09-02 | pending | 1 |\n")
+	testutil.WriteFile(t, other, string(b)+"| 2026-09-02-ghost.md | kit | 2026-09-02 | pending | 1 |\n")
 	if code, _, errs := run(f.state, f.retros, other); code != ExitFail || errs != "sweep: INDEX row points at a missing retro: 2026-09-02-ghost.md\n" {
 		t.Errorf("stale temp index: got (%d, %q)", code, errs)
 	}
@@ -218,10 +206,10 @@ const ledgerSource = "<!-- build-state.v1 -->\nmodule: kit\nlast_change: generat
 func ledgerKit(t *testing.T) fixture {
 	t.Helper()
 	f := newKit(t, "", hand, nil)
-	writeFile(t, filepath.Join(f.root, buildstate.SourceName), strings.Replace(ledgerSource, "last_change: generated", buildstate.LastChange(nil), 1))
-	mustMkdir(t, filepath.Join(f.root, "ledger.d"))
-	writeFile(t, filepath.Join(f.root, "ledger.d", "0000-archive-pre-2026-10-23.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-04 -->\nlog: 2026-09-04 · archived line\n")
-	writeFile(t, filepath.Join(f.root, "ledger.d", "2026-09-05-demo.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-05 -->\nlog: 2026-09-05 · demo change\nopen_issue: OWED demo half\n")
+	testutil.WriteFile(t, filepath.Join(f.root, buildstate.SourceName), strings.Replace(ledgerSource, "last_change: generated", buildstate.LastChange(nil), 1))
+	testutil.Mkdir(t, filepath.Join(f.root, "ledger.d"))
+	testutil.WriteFile(t, filepath.Join(f.root, "ledger.d", "0000-archive-pre-2026-10-23.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-04 -->\nlog: 2026-09-04 · archived line\n")
+	testutil.WriteFile(t, filepath.Join(f.root, "ledger.d", "2026-09-05-demo.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-05 -->\nlog: 2026-09-05 · demo change\nopen_issue: OWED demo half\n")
 	var o, e bytes.Buffer
 	if buildstate.Main([]string{f.root}, cli.Stdio{Out: &o, Err: &e}) != 0 {
 		t.Fatalf("gen-build-state: %s", e.String())
@@ -237,7 +225,7 @@ func ledgerKit(t *testing.T) fixture {
 func TestMainLedgerKitRefusesHandIndex(t *testing.T) {
 	t.Parallel()
 	f := ledgerKit(t)
-	writeFile(t, f.index, hand)
+	testutil.WriteFile(t, f.index, hand)
 	code, out, errs := f.sweep()
 	if code != ExitFail || out != "" ||
 		errs != "sweep: a ledger.d/ kit takes the GENERATED INDEX (toolbelt/kit-state.sh retro-index), not "+f.index+"\n" {
@@ -252,13 +240,13 @@ func TestMainLedger(t *testing.T) {
 		t.Fatalf("GBS-sweep fresh: got (%d, %q, %q)", code, out, errs)
 	}
 	// Mutation: GBS-sweep -- skipping this call lets a fragment land without its regenerated BUILD-STATE.md
-	writeFile(t, filepath.Join(f.root, "ledger.d", "2026-09-06-late.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-06 -->\nlog: 2026-09-06 · late\n")
+	testutil.WriteFile(t, filepath.Join(f.root, "ledger.d", "2026-09-06-late.md"), "<!-- ledger: kit -->\n<!-- date: 2026-09-06 -->\nlog: 2026-09-06 · late\n")
 	code, out, errs := f.sweep()
 	if code != ExitFail || out != "" ||
 		errs != "sweep: "+f.state+" is stale vs ledger.d/ and BUILD-STATE.src.md; regenerate it with toolbelt/kit-state.sh build-state\n" {
 		t.Errorf("GBS-sweep stale: got (%d, %q, %q)", code, out, errs)
 	}
-	writeFile(t, filepath.Join(f.root, "ledger.d", "2026-09-06-late.md"), "<!-- ledger: kit -->\n")
+	testutil.WriteFile(t, filepath.Join(f.root, "ledger.d", "2026-09-06-late.md"), "<!-- ledger: kit -->\n")
 	code, _, errs = f.sweep()
 	if code != ExitFail || !strings.HasPrefix(errs, "gen-build-state: 2026-09-06-late.md: ") ||
 		!strings.HasSuffix(errs, "sweep: ledger.d/ and BUILD-STATE.src.md under "+f.root+" do not generate a BUILD-STATE.md\n") {
@@ -276,12 +264,12 @@ func TestMainLedgerStateFromATempDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, moved, string(b))
+	testutil.WriteFile(t, moved, string(b))
 	if code, out, errs := run(moved, f.retros, f.index); code != ExitOK || out != "" || errs != "" {
 		t.Errorf("temp state: got (%d, %q, %q)", code, out, errs)
 	}
 	handState := strings.TrimPrefix(string(b), gen.GeneratedLine+"\n")
-	writeFile(t, moved, handState)
+	testutil.WriteFile(t, moved, handState)
 	if code, _, errs := run(moved, f.retros, f.index); code != ExitFail ||
 		errs != "sweep: a ledger.d/ kit takes the GENERATED BUILD-STATE.md (toolbelt/kit-state.sh build-state), not "+moved+"\n" {
 		t.Errorf("hand-written state: got (%d, %q)", code, errs)
@@ -300,8 +288,8 @@ func TestMainRealKit(t *testing.T) {
 	if c1 != 0 || c2 != 0 {
 		t.Fatalf("generate: %s", diag.String())
 	}
-	writeFile(t, filepath.Join(tmp, "BUILD-STATE.md"), state)
-	writeFile(t, filepath.Join(tmp, "INDEX.md"), index)
+	testutil.WriteFile(t, filepath.Join(tmp, "BUILD-STATE.md"), state)
+	testutil.WriteFile(t, filepath.Join(tmp, "INDEX.md"), index)
 	code, out, errs := run(filepath.Join(tmp, "BUILD-STATE.md"), filepath.Join(k, "retros"), filepath.Join(tmp, "INDEX.md"))
 	if code != ExitOK || out != "" || errs != "" {
 		t.Errorf("got (%d, %q, %q)", code, out, errs)
@@ -311,12 +299,12 @@ func TestMainRealKit(t *testing.T) {
 // addRow mirrors tests/retro-debt.bats add_row.
 func addRow(t *testing.T, f fixture, stem, status string) {
 	t.Helper()
-	writeFile(t, filepath.Join(f.retros, stem+".md"), "<!-- review-status: "+status+" -->\n\n# retro\n")
+	testutil.WriteFile(t, filepath.Join(f.retros, stem+".md"), "<!-- review-status: "+status+" -->\n\n# retro\n")
 	b, err := os.ReadFile(f.index)
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, f.index, string(b)+row(stem+".md", status))
+	testutil.WriteFile(t, f.index, string(b)+row(stem+".md", status))
 }
 
 func TestMainAge(t *testing.T) {
@@ -355,7 +343,7 @@ func TestMainAge(t *testing.T) {
 				addRow(t, f, r[0], r[1])
 			}
 			b, _ := os.ReadFile(f.index)
-			writeFile(t, f.index, string(b)+tt.extra)
+			testutil.WriteFile(t, f.index, string(b)+tt.extra)
 			code, out, errs := run("--age", "--today", "2026-09-05", f.retros, f.index)
 			if code != ExitOK || out != tt.want || errs != "" {
 				t.Errorf("got (%d, %q, %q), want %q", code, out, errs, tt.want)

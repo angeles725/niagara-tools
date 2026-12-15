@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const (
@@ -16,7 +18,7 @@ const (
 func kotlinRoot(t *testing.T, settings, build string) (int, string, string, string) {
 	t.Helper()
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "settings.gradle.kts": settings, "build.gradle.kts": build,
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "settings.gradle.kts": settings, "build.gradle.kts": build,
 		"M/A-doc/build.gradle.kts": "\n", "M/A-doc/module-include.xml": "<types/>\n"})
 	code, out, errs := run(filepath.Join(dir, "M"))
 	return code, out, errs, dir
