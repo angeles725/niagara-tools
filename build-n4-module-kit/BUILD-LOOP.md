@@ -198,10 +198,11 @@ non-skippable check floor (§5) applies to every tier.
   `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
   `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6) `[ev: retro doc-coverage-audit Δ10]`
   `[ev: retro doc-coverage-audit Δ23]`; exits 0 ok / 2 usage (also no `--vendor`, or a version of another shape, before
-  anything is written) / 3 env (skeleton missing). `--vendor` has no default: it is the module's vendor and, lowercased,
-  its Java package segment. [ev: retro campaign7-tool-integration] `[ev: retro build-kit-bench-session Δ11]` Option
-  values are literal text: `--vendor 'A&B'` is emitted as typed, and no option value is read as a sed replacement
-  (`go/internal/scaffoldmodule` `TestOptionValueIsLiteral`) `[ev: retro go-scaffold-module-port Δ1]`.
+  anything is written) / 3 env (skeleton missing). `--target-version` defaults to **4.14** (the plugin follows it, see
+  `PREREQS.md`): a 4.15 station needs `--target-version 4.15`. `--vendor` has no default: it is the module's vendor
+  and, lowercased, its Java package segment. [ev: retro campaign7-tool-integration]
+  `[ev: retro build-kit-bench-session Δ11]` Option values are literal text: `--vendor 'A&B'` is emitted as typed, and
+  no option value is read as a sed replacement (`go/internal/scaffoldmodule` `TestOptionValueIsLiteral`) `[ev: retro go-scaffold-module-port Δ1]`.
   `--with-offload` (logic only, else exit 2) adds the fixture's async-offload component (`BPanOffload`), its two
   station tests and their `moduleTest-include.xml` entries, the `MANAGE_EXECUTION` request, and the palette, lexicon,
   `module-include.xml` and module-map rows (`types/actions.md` § 2). `--vendor` is

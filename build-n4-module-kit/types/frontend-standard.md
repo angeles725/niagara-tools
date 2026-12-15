@@ -91,6 +91,10 @@ This section is the single definition of `ui_profile`; `BUILD-STATE.md` and `das
   anywhere else. Timeout and scheduling rules: `dashboard.md` § Poll loop reliability.
 - [both] No overlapping polls; poll scope follows the visible page; secondary data (alarms) at its
   own slower cadence.
+  The scaffold's `store.js` is the shape: a `setTimeout` scheduled after each read settles, one `inFlight` flag, and a
+  `visibilitychange` pause that clears the timer while the page is hidden and reads at once when it is shown again.
+  rc-scan `setinterval-async` flags `setInterval(<name>)` when `<name>` is `async` or starts a `.then` chain or a
+  `fetch(`. `[ev: issue #1563]`
 - [both] `apiFetch` tells an ended session (a redirect to `/login`, or HTML where JSON was expected) from a failure:
   it stops every poller, shows one message and goes to login once (`dashboard.md` § Poll loop reliability).
   `[ev: issue #1362]`
@@ -108,6 +112,15 @@ This section is the single definition of `ui_profile`; `BUILD-STATE.md` and `das
 - [both] A bundled `dist/*.js` over 300 KB ships a deterministic `.gz` twin that the servlet serves with
   `Content-Encoding: gzip` and `Vary: Accept-Encoding` (`dashboard.md` § Static serving).
   `[ev: retro kit-gzip-bundle-writer-briefs Δ2]`
+- [both] **When to bundle scripts:** the default is no bundler: classic scripts in `rc/js/` loaded one by one (the
+  fixture's six), because it needs no build step and the logic stays testable with Node. Bundle (one concatenated or
+  Vite output under `rc/dist/`) when ANY of these holds: more than 10 first-party script files load on first paint;
+  the first-party scripts of first paint add up to more than 300 KB; or a build step exists anyway (TypeScript, a
+  framework, § Technology choices). `[INFER: each file is one more request on a JACE web server, and a kiosk reloads
+  the shell on every recovery, so the count and the bytes of first paint are what to cap]` A bundle takes the same
+  `?v=<defaultModuleVersion>` as any asset (or a content hash in its name), gets the `.gz` twin above, never contains
+  `rc/vendor/` code (the vendor-floor lint reads that directory on its own), and its source stays in the repository.
+  `[ev: issue #1563]`
 - [both] The generated `dist/` bundle goes in its own commit (or out of the review candidate): a whole-feature
   review that includes it stops with `lens_context_budget_exceeded` (`BUILD-LOOP.md` §0.c).
   `[ev: issue #919]` (retro R11 ΔB4)

@@ -275,6 +275,20 @@ Optional:
   FULL_BACKUP=1        — same as --full-backup (whole modules dir)
   KEEP_N               — same as --keep N (backups to retain per module; default 3)
 
+Exit codes at a glance (the list after this table has every case):
+  stage                 code          meaning
+  done                  0             success, or --help / --version
+  configuration         10, 12        env file, path, option, lock or baseline missing; nothing was built or copied
+  backup                1, 20, 21     the _backups directory, the archive or the purge of older ones failed
+  build                 15, 30        slotomatic (15) or gradlew (30) failed
+  verify, before copy   50 to 55      a check on build/libs refused the jar; nothing reached the station
+  copy                  40, 41        the copy failed (undone), or it went through and the record failed
+  signal                130, 143      SIGINT or SIGTERM; the run put things back first
+  Code 50 is the verify stage and the same number build.sh gives when the verify-module gate or report-module
+  FAILs (build-verify.md, "Exit codes of build.sh"); here it also covers the type count, a module.xml that cannot
+  be read, BUILD_ID, and a gate binary that is missing (no gate is not a pass). The meaning is one: a verification
+  refused the jar. The number is not changed: tests pin it and the docs quote it.
+
 Exit codes:
   0   success (or --help)
   1   the backup directory (<module root>/_backups) could not be made (mkdir's own status, usually 1); nothing was copied
