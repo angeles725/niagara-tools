@@ -1,0 +1,27 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-unbounded-queue  @DIR@/src/A.java:4  Executors.newSingleThreadExecutor() queues its work in an unbounded LinkedBlockingQueue, so a blocked task lets the queue grow in the heap without limit; build the executor from new ThreadPoolExecutor(n, n, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(capacity), factory, new ThreadPoolExecutor.AbortPolicy()) and decide what a full queue does (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:5  Executors.newFixedThreadPool() queues its work in an unbounded LinkedBlockingQueue, so a blocked task lets the queue grow in the heap without limit; build the executor from new ThreadPoolExecutor(n, n, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(capacity), factory, new ThreadPoolExecutor.AbortPolicy()) and decide what a full queue does (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:6  new LinkedBlockingQueue() has no capacity, so it holds Integer.MAX_VALUE elements: a producer that outruns its consumer grows it in the heap without limit; use new ArrayBlockingQueue<>(capacity) or new LinkedBlockingQueue<>(capacity) and decide what a full queue does (offer returns false) (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:7  new ConcurrentLinkedQueue() has no bound at all: a producer that outruns its consumer grows it in the heap without limit; use new ArrayBlockingQueue<>(capacity) or new LinkedBlockingQueue<>(capacity) and decide what a full queue does (offer returns false) (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:10  new ConcurrentLinkedQueue() has no bound at all: a producer that outruns its consumer grows it in the heap without limit; use new ArrayBlockingQueue<>(capacity) or new LinkedBlockingQueue<>(capacity) and decide what a full queue does (offer returns false) (types/logic-authoring.md § Provider-in-service pattern)
+WARN  lint-unbounded-queue  @DIR@/src/A.java:11  new LinkedBlockingQueue() has no capacity, so it holds Integer.MAX_VALUE elements: a producer that outruns its consumer grows it in the heap without limit; use new ArrayBlockingQueue<>(capacity) or new LinkedBlockingQueue<>(capacity) and decide what a full queue does (offer returns false) (types/logic-authoring.md § Provider-in-service pattern)
+-- stderr --
+-- src/A.java --
+package com.x;
+import java.util.concurrent.*;
+class A {
+  ExecutorService a = Executors.newSingleThreadExecutor();
+  ExecutorService b = java.util.concurrent.Executors.newFixedThreadPool(4, f);
+  Object c = new LinkedBlockingQueue<Runnable>();
+  Object d = new java.util.concurrent.ConcurrentLinkedQueue<>();
+  Object e = new LinkedBlockingQueue<>(100);
+  Object g = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(100), f, new ThreadPoolExecutor.AbortPolicy());
+  Object h = new ConcurrentLinkedQueue<String>(list);
+  Object i = new LinkedBlockingQueue < Runnable > ( ) ;
+  // Executors.newSingleThreadExecutor(); new LinkedBlockingQueue()
+  String s = "new LinkedBlockingQueue() Executors.newFixedThreadPool(2)";
+  ExecutorService ok = Executors.newCachedThreadPool();
+}

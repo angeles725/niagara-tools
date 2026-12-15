@@ -2,6 +2,7 @@
 my mod/m-rt/src
 -- want --
 exit 0
+WARN  thread-name  @DIR@/my mod/m-rt/src/demo/BExec.java:4  BExec creates an executor with Executors.newSingleThreadExecutor() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
 WARN  jdk-thread  @DIR@/my mod/m-rt/src/demo/BExec.java:4  BExec uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION
 -- my mod/m-rt/module-permissions.xml --
 <permissions>

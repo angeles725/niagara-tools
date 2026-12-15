@@ -66,3 +66,15 @@ setup() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL  jdk-thread"*"BPanOffload.java"* ]]
 }
+
+@test "FO-bounded: the executor is a bounded ThreadPoolExecutor with a rejection policy and lint-unbounded-queue is clean" {
+  # Mutation: FO-bounded -- Executors.newSingleThreadExecutor(...) again queues work in an unbounded LinkedBlockingQueue
+  run "$KIT/toolbelt/lint-unbounded-queue.sh" --strict "$RT/src"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  grep -q 'new ThreadPoolExecutor(' "$SRC"
+  grep -q 'new ArrayBlockingQueue<>(QUEUE_CAPACITY)' "$SRC"
+  grep -q 'new ThreadPoolExecutor.AbortPolicy()' "$SRC"
+  run grep -c 'Executors\.new' "$SRC"
+  [ "$output" -eq 0 ]
+}

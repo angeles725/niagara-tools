@@ -25,6 +25,7 @@ func (r *run) threadPass(srcs []*source) error {
 		if t.jobLoop != 0 {
 			r.row(lint.Warn, "job-cancel", s, t.jobLoop, t.class+" run() loops with no isAlive() check -- cancel only interrupts the job thread; add if (!isAlive()) throw new JobCancelException(); (types/logic-authoring.md Job contract)")
 		}
+		r.threadNameRows(s, t.class)
 		if t.jdk == 0 {
 			continue
 		}

@@ -74,11 +74,10 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			out = append(out, directRows(toks, p)...)
 		}
 		out = append(out, callbackRows(toks, c, decls, len(posts) > 0)...)
-		if len(posts) > 0 {
-			continue
-		}
-		for _, a := range actionhandler.Actions(toks, c) {
-			if a.Name == "" || !a.HasFlag("ASYNC") {
+		actions := actionhandler.Actions(toks, c)
+		covered := handedOver(toks, posts, actions)
+		for _, a := range actions {
+			if a.Name == "" || !a.HasFlag("ASYNC") || covered[a.Name] {
 				continue
 			}
 			d, ok := handler(dos["do"+string(unicode.ToUpper(rune(a.Name[0])))+a.Name[1:]], a)
@@ -86,8 +85,12 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 				continue
 			}
 			if hits := blocking(toks, d.Body); len(hits) > 0 {
+				why := block
+				if len(posts) > 0 {
+					why = blockPost
+				}
 				out = append(out, lint.Finding{Severity: lint.Warn, Line: d.Line + 1,
-					Msg: fmt.Sprintf("ASYNC action \"%s\": %s "+block, a.Name, d.Name, strings.Join(hits, ", "), a.Name)})
+					Msg: fmt.Sprintf("ASYNC action \"%s\": %s "+why, a.Name, d.Name, strings.Join(hits, ", "), a.Name)})
 			}
 		}
 	}

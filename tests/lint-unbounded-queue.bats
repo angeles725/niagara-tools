@@ -65,3 +65,18 @@ $(_row worker/A.java 10 'new Queue()')" ]
   [ "$status" -eq 3 ]
   [ "$output" = "ERROR  lint-unbounded-queue  $BATS_TEST_TMPDIR/src  no *.java to scan (K20: wrong path or empty scaffold)" ]
 }
+
+@test "UQ5: the JDK executors and queues are WARNed in a file with no Worker; a bounded executor and queue are clean" {
+  # Mutation: UQ5 -- requiring a Worker for the JDK rows too misses Executors.newFixedThreadPool( in a file with no Worker
+  mkdir -p "$BATS_TEST_TMPDIR/jdk"
+  printf '%s\n' 'class A {' '  Object a = Executors.newFixedThreadPool(2, f);' '  Object b = new LinkedBlockingQueue<>(100);' \
+    '  Object c = new LinkedBlockingQueue<Runnable>();' \
+    '  Object d = new ThreadPoolExecutor(1, 1, 0L, MILLISECONDS, new ArrayBlockingQueue<>(8), f, new AbortPolicy());' '}' \
+    > "$BATS_TEST_TMPDIR/jdk/A.java"
+  run "$L" "$BATS_TEST_TMPDIR/jdk"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"A.java:2  Executors.newFixedThreadPool() queues its work in an unbounded LinkedBlockingQueue"* ]]
+  [[ "$output" == *"A.java:4  new LinkedBlockingQueue() has no capacity"* ]]
+  run grep -c . <<<"$output"
+  [ "$output" -eq 2 ]
+}

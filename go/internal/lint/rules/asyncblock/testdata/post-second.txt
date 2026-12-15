@@ -1,0 +1,46 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-async-blocking  @DIR@/src/com/acme/BPlain.java:5  ASYNC action "wait": doWait blocks the shared engine thread (Thread.sleep() line 5) and the class's post() override does not hand it to an executor: name the action in post() and pass new Invocation(this, wait, arg, cx) to your own executor, or keep a plain ASYNC handler to short bounded work only (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/src/com/acme/BTwo.java:7  ASYNC action "flush": doFlush blocks the shared engine thread (Thread.sleep() line 7) and the class's post() override does not hand it to an executor: name the action in post() and pass new Invocation(this, flush, arg, cx) to your own executor, or keep a plain ASYNC handler to short bounded work only (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BTwo.java --
+@NiagaraType
+@NiagaraAction(name = "submit", flags = Flags.ASYNC)
+@NiagaraAction(name = "flush", flags = Flags.ASYNC)
+public class BTwo extends BComponent
+{
+  public void doSubmit() { Thread.sleep(1L); }
+  public void doFlush() { Thread.sleep(2L); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    if (action == submit) { pool.execute(new Invocation(this, action, arg, cx)); return null; }
+    return super.post(action, arg, cx);
+  }
+}
+-- src/com/acme/BPlain.java --
+@NiagaraType
+@NiagaraAction(name = "wait", flags = Flags.ASYNC)
+public class BPlain extends BComponent
+{
+  public void doWait() { Thread.sleep(1L); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    return super.post(action, arg, cx);
+  }
+}
+-- src/com/acme/BBoth.java --
+@NiagaraType
+@NiagaraAction(name = "submit", flags = Flags.ASYNC)
+@NiagaraAction(name = "flush", flags = Flags.ASYNC)
+public class BBoth extends BComponent
+{
+  public void doSubmit() { Thread.sleep(1L); }
+  public void doFlush() { Thread.sleep(2L); }
+  public IFuture post(Action action, BValue arg, Context cx)
+  {
+    if (action == submit || action == flush) { pool.execute(new Invocation(this, action, arg, cx)); return null; }
+    return super.post(action, arg, cx);
+  }
+}

@@ -1,0 +1,29 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:5  IL4 blocking call while the lock is held (Thread.sleep() line 5): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:7  IL4 blocking call while the lock is held (Future.get() line 7): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:8  IL4 blocking call while the lock is held (join() line 8): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:10  IL4 blocking call while the lock is held (wait() line 10): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:12  IL4 blocking call while the lock is held (BQL .get() line 12): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:15  IL3 synchronized block nested in another lock: nested locks can deadlock; take one lock at a time (types/logic.md § Tridium rt idioms)
+WARN  lint-intrinsic-lock  @DIR@/src/Helper.java:15  IL4 blocking call while the lock is held (Future.get() line 15): every thread that needs the lock waits as long as this one does; wait or read first and take the lock only to update the state (types/logic.md § Tridium rt idioms)
+-- stderr --
+-- src/Helper.java --
+package com.acme;
+public class Helper {
+  private final Object lock = new Object();
+  void a() {
+    synchronized (lock) { Thread.sleep(5L); }
+  }
+  synchronized void b(Future<String> future) throws Exception { future.get(); }
+  void c(Thread t) { synchronized (lock) { t.join(); } }
+  void d() { synchronized (lock) { lock.wait(); } }
+  void e(Object other) { synchronized (lock) { other.wait(); } }
+  void f() { synchronized (lock) { pool.execute(() -> { Thread.sleep(1L); }); } }
+  void g() { synchronized (lock) { x = q.get("bql:select * from x"); } }
+  void h() { Thread.sleep(5L); }
+  void i() { synchronized (lock) { map.get(k); } }
+  void j(Future f) { synchronized (lock) { synchronized (other) { f.get(); } } }
+}

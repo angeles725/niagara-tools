@@ -88,3 +88,12 @@ teardown() { rm -rf "$TMPDIR_T"; }
 WARN  lint-subscribe-without-unsubscribe  $TMPDIR_T/Mod/src/com/x/C.java:2  void f() { sub.subscribe(c); }
 WARN  lint-subscribe-without-unsubscribe  $TMPDIR_T/Mod/src/com/x/D.java:2  void f() { sub.subscribe(c); }" ]
 }
+
+@test "SWU6: an unsubscribe of another receiver does not pair a subscriber that leaks; the paired one is clean" {
+  # Mutation: SWU6 -- pairing per file (any unsubscribe clears every receiver) passes a second subscriber that leaks
+  printf '%s\n' 'class A {' '  void started() { a.subscribe(x); b . subscribe (y); }' '  void stopped() { a.unsubscribe(x); }' '}' \
+    > "$TMPDIR_T/Mod/src/com/x/A.java"
+  run "$SWU" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-subscribe-without-unsubscribe  $TMPDIR_T/Mod/src/com/x/A.java:2  void started() { a.subscribe(x); b . subscribe (y); }" ]
+}

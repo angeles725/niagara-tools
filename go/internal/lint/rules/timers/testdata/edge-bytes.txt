@@ -6,6 +6,7 @@ FAIL  discarded-ticket  @DIR@/src/BCrlf.java:5  Clock.schedule result is discard
 PASS  timer-ticket  @DIR@/src/BCrlf.java:3  timer cancelled in stopped()
 FAIL  discarded-ticket  @DIR@/src/BLatin.java:5  Clock.schedule result is discarded — assign it to a Clock.Ticket field
 FAIL  timer-ticket  @DIR@/src/BLatin.java:4  schedules a Clock ticket but has no stopped() override to cancel it
+WARN  thread-name  @DIR@/src/BNoPerm.java:3  BNoPerm creates a thread with new Thread(r) -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
 FAIL  jdk-thread  @DIR@/src/BNoPerm.java:4  BNoPerm modifies a thread (interrupt()) but no module-permissions.xml above the file requests MANAGE_EXECUTION (type station/all) -- modifyThread is denied at stop and the thread outlives the component (types/logic.md Off-engine work)
 WARN  job-cancel  @DIR@/src/BTwoRuns.java:5  BTwoRuns run() loops with no isAlive() check -- cancel only interrupts the job thread; add if (!isAlive()) throw new JobCancelException(); (types/logic-authoring.md Job contract)
 -- src/BCrlf.java --

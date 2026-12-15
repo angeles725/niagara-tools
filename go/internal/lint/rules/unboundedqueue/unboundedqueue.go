@@ -1,5 +1,7 @@
-// Package unboundedqueue is lint-unbounded-queue (issue #1204): `new Queue()` or `new CoalesceQueue()` with no size,
-// in a file that also uses a Worker. Both no-argument constructors set a max size of Integer.MAX_VALUE
+// Package unboundedqueue is lint-unbounded-queue (issues #1204, #1565): `new Queue()` or `new CoalesceQueue()` with no
+// size, in a file that also uses a Worker, and the unbounded JDK equivalents in any file: Executors.newSingleThread-
+// Executor and newFixedThreadPool (a LinkedBlockingQueue with no capacity behind them), `new LinkedBlockingQueue()`
+// with no capacity, `new LinkedBlockingDeque()` with none, and any `new ConcurrentLinkedQueue`. Both no-argument constructors set a max size of Integer.MAX_VALUE
 // (javax/baja/util/Queue.java:35-37, CoalesceQueue.java:37-39), so a queue behind a blocked worker grows in the heap
 // without limit; the station's own alarm service fails that way (corpus B667 §667.2, §667.3). toolbelt/
 // lint-unbounded-queue.sh is the wrapper and its header is the user-facing contract.
@@ -12,6 +14,8 @@
 package unboundedqueue
 
 import (
+	"fmt"
+
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
@@ -42,24 +46,32 @@ const msg = " has no size, so its max size is Integer.MAX_VALUE: behind a Worker
 // queues are the two classes of javax.baja.util whose no-argument constructor is unbounded.
 var queues = map[string]bool{"Queue": true, "CoalesceQueue": true}
 
-// Check reports each empty-argument construction of a Queue or CoalesceQueue in a file that names a Worker.
+// Check reports each empty-argument construction of a Queue or CoalesceQueue in a file that names a Worker, and,
+// in any file, an unbounded JDK executor or queue (jdk.go).
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	toks := javasrc.Tokens(f.Stripped())
-	if !namesWorker(toks) {
-		return nil, nil
-	}
+	worker := namesWorker(toks)
 	var out []lint.Finding
 	for k, t := range toks {
-		if t.Kind != javasrc.TokIdent || t.Text != "new" || (k > 0 && toks[k-1].Text == ".") {
+		if t.Kind != javasrc.TokIdent {
 			continue
 		}
-		// new a.b.Queue ( ) : a dotted name, then an empty argument list.
-		j := k + 1
-		for j+2 < len(toks) && toks[j].Kind == javasrc.TokIdent && toks[j+1].Text == "." {
-			j += 2
+		if t.Text == "Executors" {
+			if m, ok := executorRow(toks, k); ok {
+				out = append(out, lint.Finding{Line: t.Line + 1, Msg: m})
+			}
+			continue
 		}
-		if j+2 < len(toks) && queues[toks[j].Text] && toks[j+1].Text == "(" && toks[j+2].Text == ")" {
-			out = append(out, lint.Finding{Line: t.Line + 1, Msg: "new " + toks[j].Text + "()" + msg})
+		if t.Text != "new" || (k > 0 && toks[k-1].Text == ".") {
+			continue
+		}
+		name, args, ok := construction(toks, k)
+		switch {
+		case !ok:
+		case queues[name] && args == 0 && worker:
+			out = append(out, lint.Finding{Line: t.Line + 1, Msg: "new " + name + "()" + msg})
+		case jdkQueues[name] != "" && (args == 0 || name == "ConcurrentLinkedQueue"):
+			out = append(out, lint.Finding{Line: t.Line + 1, Msg: fmt.Sprintf(jdkMsg, name, jdkQueues[name])})
 		}
 	}
 	return out, nil
