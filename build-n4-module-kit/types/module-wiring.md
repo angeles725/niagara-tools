@@ -334,6 +334,70 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   `nre`, the module's own types and a file with no build script above it are not judged.
   `lint-vendor-floor` is unrelated: it is the browser-API floor of vendored JavaScript. `[ev: issue #1557]`
 
+### 4.10 Watching another module's slot — a service, no polling `[ev: issue #1559]`
+
+Module B keeps a value in a slot of its service; module A has to react when it changes. A timer that reads the slot
+every few seconds costs a callback on the shared engine thread and is late by up to a period. Two ways need no timer:
+
+1. **A link, no code.** Link B's slot to a slot of A's component (the wire sheet, or a link the module adds). A
+   component with a link while it runs counts as subscribed, and the link carries each change; the link is dropped
+   when the component stops. This is the default whenever the value only has to reach a slot of A.
+   `[ev: code BComponent.java:408-414]` `[ev: corpus B802]`
+2. **A `Subscriber` on the service, when A has to run code.** Declare the dependency on B's rt part (§ 1:
+   `api(project(":moduleB-rt"))`), find the service once, subscribe it at depth 0, pick the slot out of the event,
+   and release it in `stopped()`:
+
+```java
+public class BModuleAFollower extends BComponent {
+  private static final String SERVICE = "moduleB:ModuleBService";   // § 4.1; or BModuleBService.TYPE
+  private static final String SLOT = "reading";
+
+  private Subscriber watch;                              // guarded by this
+  private volatile BValue lastSeen;
+
+  @Override public void started() throws Exception {
+    super.started();
+    if (Sys.atSteadyState()) attach();
+  }
+
+  @Override public void atSteadyState() throws Exception {
+    super.atSteadyState();
+    if (isRunning()) attach();
+  }
+
+  @Override public void stopped() throws Exception {
+    detach();
+    super.stopped();
+  }
+
+  private synchronized void attach() {
+    if (watch != null || !isRunning()) return;
+    BComponent service = Sys.getService(Sys.getType(SERVICE));   // ServiceNotFoundException when B is absent
+    watch = Subscriber.make(e -> {
+      if (e.getId() == BComponentEvent.PROPERTY_CHANGED && SLOT.equals(e.getSlotName())) lastSeen = e.getValue();
+    });
+    watch.subscribe(service, 0, null);
+  }
+
+  private synchronized void detach() {
+    if (watch != null) watch.unsubscribeAll();
+    watch = null;
+  }
+}
+```
+
+- `Sys.getService(Type)` throws `ServiceNotFoundException` when no service of the type is mounted, so a module that
+  can run without B catches it and tries again at steady state. `[ev: code javax/baja/sys/Sys.java:358-364]`
+- The lookup is the same call for a service of this module or of another (§ 4.2): a `Subscriber` never checks the
+  module of what it watches. `[ev: corpus B802]`
+- Attaching at both `started()` and `atSteadyState()` is the timer rule applied to a lookup: a component dropped on a
+  running station never sees `atSteadyState()`. That B's service may not be started yet while the station loads is
+  `[INFER]`; the guard makes the example safe either way.
+- `event()` runs on the thread that set B's slot, not on one of A's: keep it short, as above, and hand slow work to a
+  worker (`templates/background-worker`). A burst of sets is a burst of events; keep the last value, not a queue.
+- The pattern with a bounded set of rows and a batch subscribe is `templates/subscriber/`; a watch of every instance of
+  a type is a `TypeSubscriber` (`types/logic-authoring.md` § Author-side SPIs).
+
 ---
 
 ## 5 · Version pinning summary

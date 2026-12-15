@@ -1,0 +1,6 @@
+#
+# Lexicon for the ModuleA module.
+# Display names shown in Workbench. Key = <Type>.displayName for a type, else the slot name.
+#
+
+ModuleAExporter.displayName=ModuleA Exporter

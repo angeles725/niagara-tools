@@ -24,5 +24,6 @@ file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/Module
 file:build-n4-module-kit/templates/servlet-data/files/ModuleA-rt/src/com/example/ModuleA/BModuleADataServlet.java | cannot find symbol (method getScope())
 file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/srcTest/test/com/angeles/MinimalPan/BMinimalPanOffloadTest.java | unreported exception InterruptedException; must be caught or declared to be thrown
 file:build-n4-module-kit/templates/station-test/srcTest/test/com/example/ModuleA/BModuleALinkTest.java | <identifier> expected || illegal start of expression || package com.example.ModuleA does not exist || cannot find symbol (class BModuleA)
+file:build-n4-module-kit/templates/stopped-cleanup/ModuleA-rt/src/com/example/ModuleA/BModuleACleanup.java | cannot find symbol (variable tick)
 file:build-n4-module-kit/templates/ws-placement/station-test/BWsRelayoutLinkTest.java | cannot find symbol (class BModuleAStationTestBase) || cannot find symbol (method mount(String,BComponent)) || cannot find symbol (method await(()->((BDou[...] sent,long))
 snippet:build-n4-module-kit/types/issues-and-gotchas.md:853f6ccd | cannot find symbol (method getParent()) || cannot find symbol (variable UNITS_EXPONENT) || cannot find symbol (variable histImport)

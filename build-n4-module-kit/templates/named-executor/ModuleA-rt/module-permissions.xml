@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BModuleAExporter shuts its executor down in stopped(): ExecutorUtil.shutdown() calls shutdown() and
+     shutdownNow(), which modify threads and need MANAGE_EXECUTION (RuntimePermission "modifyThread"). Without the
+     request the stop-time denial is only logged and the thread outlives the component
+     (types/logic.md § Off-engine work). -->
+<permissions>
+  <niagara-permission-groups type="station">
+    <req-permission>
+      <name>MANAGE_EXECUTION</name>
+      <purposeKey>Shut down the module's own executor thread when the component stops</purposeKey>
+    </req-permission>
+  </niagara-permission-groups>
+</permissions>
