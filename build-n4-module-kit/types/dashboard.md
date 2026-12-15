@@ -968,8 +968,9 @@ fixes equipment, not one who commissions it. `[ev: issue #1361]`
   resolves by name (the rt part cannot import ux: `BTypeSpec.make("<Module>:<Module>Servlet")`, then
   `getResolvedType()`) and the slot name is free. The login's and the setup's results are OR-ed into one station
   save. Without it a first install answers 404 and sends its alarms to `defaultAlarmClass`. The rules are the pure
-  `setup/model/AutoSetup` (tests `AutoSetupTest`, `WsGridTest`); the activator uses Baja types and only the module's
-  build compiles it. A servlet added this way still mounts at the next station start, see the checklist rule above.
+  `setup/model/AutoSetup` (test `AutoSetupTest`; the grid is kit-common's `WsGrid`); the activator uses Baja
+  types and only the module's build compiles it. A servlet added this way still mounts at the next station start,
+  see the checklist rule above.
   `[ev: retro wymx-planta3-module Δ6]`
 - **A write made with the user's Context also needs `operatorInvoke` on every written POINT:** the gate above checks
   `OPERATOR_WRITE` on the service, but `BUser.checkInvoke` asks `operatorInvoke` on the target of an operator-flag

@@ -1,5 +1,7 @@
 package com.angeles.wsplacement;
 
+import com.example.kitCommon.model.WsGrid;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;

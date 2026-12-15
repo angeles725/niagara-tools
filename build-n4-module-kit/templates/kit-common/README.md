@@ -11,6 +11,7 @@ emitted.
 | `LoginScreen` | dashboard-login `SchemeChoice` | password page or Niagara's own page, from the station's schemes: the same first screen for every user name |
 | `SafePaths` | dashboard-login `LoginRedirect`, `LoginAssets` | the redirect stays on the application's own plain pages; asset paths with dot segments, backslash, percent escape or leading `//` are refused |
 | `CsvCell` | service-job `ModuleAExport.line` | formula-safe export cells (a leading `= + - @`, tab or CR gets an apostrophe; a plain number is kept) |
+| `WsGrid` | dashboard-login `AutoSetupActivator`, ws-placement `WsRelayout` / `BajaWsSheet` | the wire-sheet grid: a stable child index to its `wsAnnotation` cell, clamped inside the sheet (#1548) |
 | `BoundedExecutor` | none yet (the logic fixture's `BPanOffload` has the same shape inline) | a named single-thread executor, bounded queue, start/stop |
 
 ## Consuming it

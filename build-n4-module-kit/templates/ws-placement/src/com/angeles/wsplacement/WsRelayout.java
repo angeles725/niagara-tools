@@ -1,5 +1,7 @@
 package com.angeles.wsplacement;
 
+import com.example.kitCommon.model.WsGrid;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

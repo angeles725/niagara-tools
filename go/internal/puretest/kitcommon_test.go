@@ -37,3 +37,22 @@ func TestPartSeesTheKitCommonSources(t *testing.T) {
 	check("ux part", ux+"/src:"+ux+"/srcTest/test:"+rt+"/src:"+kit, "--all", ux)
 	check("kit-common itself", common+"/src:"+common+"/srcTest/test", "--all", common)
 }
+
+// TestKitTemplateSeesTheKitCommonTemplate (#1548 item 8): a kit template that is itself the part dir
+// (templates/ws-placement holds src/ and srcTest/) puts the sibling template's templates/kit-common/kitCommon/
+// kitCommon-rt/src on its source path, so its pure tests compile against the one WsGrid that lives there.
+func TestKitTemplateSeesTheKitCommonTemplate(t *testing.T) {
+	f := newFixture(t)
+	f.write("templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/WsGrid.java", "")
+	f.write("templates/ws-placement/src/com/angeles/wsplacement/WsRelayout.java", "")
+	f.write("templates/ws-placement/srcTest/com/angeles/wsplacement/WsRelayoutTest.java",
+		"package com.angeles.wsplacement;\n")
+	tpl, kit := f.dir+"/templates/ws-placement", f.dir+"/templates/kit-common/kitCommon/kitCommon-rt/src"
+	f.kitJava = ""
+	if code := f.run("--all", tpl); code != ExitOK {
+		t.Fatalf("exit %d stderr %q", code, f.err)
+	}
+	if got := f.call("javac"); !strings.Contains(got, "<-sourcepath> <"+tpl+"/src:"+tpl+"/srcTest:"+kit+"> ") {
+		t.Errorf("javac call\n%s\nwant the kit-common template sources last on the source path", got)
+	}
+}

@@ -14,7 +14,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import com.angeles.wsplacement.BajaWsSheet;
-import com.angeles.wsplacement.WsGrid;
+import com.example.kitCommon.model.WsGrid;
 import com.angeles.wsplacement.WsRelayout;
 import com.angeles.wsplacement.WsRelayoutRun;
 

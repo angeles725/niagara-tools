@@ -137,14 +137,3 @@ JSEOF
     [ -z "$dup" ] || { echo "$f imports twice: $dup"; false; }
   done < <(find "$FILES" -name '*.java')
 }
-
-@test "DLT9: the grid the setup copies is the code of templates/ws-placement (interim until one source is chosen, #1548 item 8)" {
-  # Two copies exist (dashboard-login/setup/model and ws-placement); until one source is chosen they must not drift:
-  # same code once comments, the package line and blank lines are dropped.
-  command -v perl >/dev/null 2>&1 || { echo "perl is not on PATH"; false; }
-  strip() { perl -0pe 's{/\*.*?\*/}{}gs; s{//[^\n]*}{}g; s{^package [^\n]*\n}{}m; s{\n\s*\n+}{\n}g; s{[ \t]+\n}{\n}g' "$1"; }
-  a="$(strip "$KIT/templates/ws-placement/src/com/angeles/wsplacement/WsGrid.java")"
-  b="$(strip "$FILES/src/com/example/ModuleA/setup/model/WsGrid.java")"
-  [ -n "$a" ]
-  [ "$a" = "$b" ] || { diff <(echo "$a") <(echo "$b"); false; }
-}
