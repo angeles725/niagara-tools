@@ -463,6 +463,24 @@ Distilled from a docSource survey of control-rt/kitControl-rt (BControlPoint, BQ
   `descendentsStarted()`, then `stationStarted()`, then `atSteadyState()`). Not documented by Tridium: that `changed`
   fires while the BOG decodes (the `isRunning()` guard) and that `stationStarted()` is not called for a component
   added to a running station.
+- **Keep `started()` and `stopped()` short, and know what `Flags.NO_RUN` skips** `[ev: corpus B1304 §1304.2 row 1]`
+  `[ev: corpus B1416 §1416.1]`: the devguide says the two callbacks "should be kept short; any lengthy tasks should be
+  spawned off on another thread". The engine calls them in line: `EngineManager.start` runs `started()` and then starts
+  each child in slot order on the same thread, and `stop` does the same, so a slow `started()` or `stopped()` holds up
+  every component after it (`com/tridium/sys/engine/EngineManager.java:74-90,115-127`, 4.14.0.162). Hand the slow work
+  to a worker, a job or a named executor ("Off-engine work" below); `toolbelt/lint-async-blocking.sh` WARNs a blocking
+  call in both. `Flags.NO_RUN` (0x20, `n`) on a property keeps its child out of that cascade: the start loop skips it
+  (`EngineManager.java:84`) and `ComponentSlotMap.start()` returns at once for a component whose property in the parent
+  has the flag, even for an explicit `child.start()` (`ComponentSlotMap.java:1386`). That child and its subtree get no
+  `started()`, their links are not activated, `isRunning()` stays false, `Clock.schedule` on them throws
+  `NotRunningException` (`EngineManager.java:321-322`), and a `stop()` of a component that never ran does nothing
+  (`ComponentSlotMap.java:1421-1422`). Set it only on a child that must stay inert; a module that adds the flag to
+  a child it still expects to run has a component that never starts and raises no error.
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:22,24` ("may be suppressed using the
+  Flags.NO_RUN flag on a property"; `started()`/`stopped()` "should be kept short"); the flag value is
+  `niagara-help/versions/4.15.6.20/source/baja/javax/baja/sys/Flags.java:188`. Not documented by Tridium: that a
+  slow callback delays the components after it, and what a `NO_RUN` subtree does when started; both rest on the
+  4.14 source cited above (4.15 not compared).
 - **A validator does not guard link-fed values** `[ev: retro n4-course-slots-components-contracts Δ4]` `[ev: corpus B1232 §1232.4]`: `IPropertyValidator.validateSet` runs only when `setRequiresValidation(cx)` is true — a context with a user, `forceValidate`, or a `username` facet (vineflower baja 4.14.0.162 `com/tridium/sys/schema/ComplexSlotMap.java:490,895,989`); link propagation passes a null Context, so clamp link-fed values in the logic as well. The veto message is a `LocalizableRuntimeException(module, key)` whose key exists in `module.lexicon`.
 - **Write a status value once** `[ev: retro n4-course-slots-components-contracts Δ6]` `[ev: corpus B1253 §1253.3 K1]`: `setOut(new BStatusNumeric(v, status))`, never `getOut().setValue(v)` then `getOut().setStatus(s)` — two propagations, and links fire between them. Run-state slots (`busy`, `submitting`) are TRANSIENT; generated ids are made in `started()` and persisted, never TRANSIENT. A single-flight action serialises on one executor or an `AtomicBoolean.compareAndSet`: two Workbench sessions invoke it on two dispatcher threads (`types/actions.md` § 2).
 - **Slot-API traps** `[ev: retro n4-course-slots-components-contracts Δ5]` `[ev: corpus B1231 §1231.6]`: test existence with `getSlot(name) != null` — `get(name)` returns null when absent but THROWS when the name is an action or topic (the javadoc says `NoSuchSlotException`, docSource 4.14.0.162 `javax/baja/sys/BComplex.java:686-697`; the 4.14.0.162 code casts the slot to `Property`, vineflower `com/tridium/sys/schema/ComplexSlotMap.java:371-373`, so the throw is a `ClassCastException` `[INFER]` not executed); `removeAll()` removes every non-frozen property (vineflower baja 4.14.0.162 `javax/baja/sys/BComponent.java:491-499`), which includes dynamic links, `wsAnnotation` and runtime-added children, so never call it on a component a user has wired.

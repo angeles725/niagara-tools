@@ -38,6 +38,29 @@ Bound what a loop subscribes by a constant or a checked limit, or state the boun
 comment. `toolbelt/lint-subscribe-in-loop.sh` WARNs a `subscribe(` inside a loop with neither; `report-module.sh` runs it
 on every artifact's `src/`. `[ev: issue #1207]` `[ev: corpus B1474 §1474.7 K10]` `[ev: corpus B1271 §1271.3.3]`
 
+**What a subscription costs, and how to find a leak or a flood** `[ev: corpus B1306 §1306.1 row 6, row 12]`
+`[ev: issue #1559]`: a proxy component is Unloaded, Loaded or Subscribed, and Subscribed is "an expensive state compared
+to just being loaded", so unsubscribe when the work is done. Diagnose in this order, before reading code:
+
+1. **The component's spy page** lists why it is subscribed: its knobs (links) and its registered `Subscriber`s. A
+   right-click on a proxy in Workbench takes a local lease, which changes what you measure; bookmark the spy page
+   instead of right-clicking.
+2. **The `LeaseManager` spy page** lists the leases outstanding in the VM: a lease you did not expect is a
+   `lease()` call somewhere that nobody repeats or lets run out (a lease is "typically for one minute").
+3. **The `fox.broker` log** (turn it on in the Log Setup spy page, `types/diagnostics.md` § 2) writes the network
+   calls of a Fox session: loads, `sub`, `unsub` and `syncToMaster`. Turn it on, repeat the action, count the calls;
+   many small calls instead of one batch is "the most common performance problem".
+4. **A `Subscriber` your module forgot to release** shows in item 1 as a registered Subscriber on a component nobody
+   should be watching; the fix is the symmetry rule above (`unsubscribeAll()` in `stopped()`).
+
+The number of subscribed points at which a station slows down is not in the devguide or the corpus (a course student
+saw a restart near 5000 and the cause is unconfirmed), and the cost per connected client is open: both need a lab run.
+`[ev: corpus B1420 §1420.7]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/remoteProgramming.txt:72` (Subscribed is the expensive state;
+unsubscribe when finished), `:76` (keeping components synchronized "is usually computationally expensive"), `:82-90`
+(the three causes of Subscribed, the first being a running component with an active link), `:96` (the lease),
+`:102` (network calls are "extremely expensive"), `:128-132` (spy pages, LeaseManager, `fox.broker`).
+
 - **`BEventService` routing — routing IS the Baja link graph, no imperative registry:** `BEventSource.routeTo(name, routable)` = `add(name, consumer)` + `linkTo(source.event → consumer.process)`. `BEventFilter` chains (consumer = process action, producer = event topic). `BEventRecipient` is terminal async delivery via `ThreadPoolWorker`. The event envelope is a uniform `BEvent` (uuid / timestamp / source ORD / open value). Cross-station delivery uses `BStationRecipient` (Fox `EventChannel`). `BComponentEventSource` wraps a `Subscriber.event(BComponentEvent)` into a `BEvent`; `BComponentTypeEventSource` uses `TypeSubscriber` internally — the event module is an OVERLAY on the B867 subscription primitives. **License required:** `tridium:eventService`. `[ev: corpus B873 §873.1-4]`
 - **EXCEPTION — analytics nodes register by TYPE, not by an agent:** a custom analytics node is a `@NiagaraType` subclass of `javax.bajax.analytics.algorithm.BOutputBlock` (implement `getValue`/`getTrend`, or `BFunctionBlock.apply` for single-input); inputs are `BBlockPin` `@NiagaraProperty` wired by `BLink` DAG edges; registered by a plain `module.xml <type>` with NO `@AgentOn`; external feed = the duck-typed `AnalyticDataSource.Provider`. `[ev: corpus B773]`
   **Documented scope** `[ev: retro devguide415-r2-security-tags-analytics Δ9]`: the 4.15.6.20 developer guide covers only

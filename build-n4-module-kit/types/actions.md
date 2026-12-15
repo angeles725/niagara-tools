@@ -56,10 +56,11 @@ WARNs an import or a fully qualified use of `ContextThread` with its own row tex
 
 - An **ordinary** action runs **synchronously on the invoker's thread** (the servlet thread,
   the linking component's thread, the Workbench Fox thread).
-- An **`ASYNC`** action is **queued for the single shared engine thread** and run there. The queue coalesces by
-  (component, action): the FIRST pending post wins and a later post of the same action, with another argument, is
-  dropped. On the default `post()` the queued run has a NULL Context, so it has no user. Both facts are spelled out
-  under "Which thread, exactly" below.
+- An **`ASYNC`** action is **queued for the single shared engine thread** and run there. The engine's own action
+  queue, which the default `post()` feeds, coalesces by (component, action): the FIRST pending post wins and a later
+  post of the same action, with another argument, is dropped. (A module's own `CoalesceQueue` of `Invocation`s keeps
+  the LAST one instead: that is the other queue, spelled out below.) On the default `post()` the queued run has a
+  NULL Context, so it has no user. Both facts are spelled out under "Which thread, exactly" below.
   `[ev: corpus B1316 §1316.1]` `[ev: code ActionQueue.java:28]` `[ev: code EngineManager.java:310]`
 
 **Gotcha:** every timer callback and every `ASYNC` action in the VM shares that one engine
@@ -90,11 +91,17 @@ short periods".
   thread, `:1315-1340`). A `do` method that blocks freezes every later request of that session; the client gives
   up after `Fox.requestTimeout` = 60 s (`fox/session/Fox.java:28`) while the station thread stays pinned.
 - An `ASYNC` action's default `post()` enqueues on `Nre:Engine`, returns nothing and only logs an exception.
-- **The two coalescing winners are opposite** `[ev: retro devguide415-r2-runtime-contracts-formats Δ1]` `[ev: corpus B1316 §1316.1]`:
-  the engine's `ActionQueue` keeps the FIRST pending entry per (component, action) and drops a later post with
-  another argument (`com/tridium/sys/engine/ActionQueue.java:26-28,80-88`: `equals` ignores the argument), so post a
-  no-argument "recalculate" and read the current slots inside it; a `CoalesceQueue` of `Invocation`s keeps the LAST
-  one (`Invocation.coalesce` returns the newcomer, `javax/baja/util/Invocation.java:49-50`).
+- **The two coalescing queues keep opposite winners**
+  `[ev: retro devguide415-r2-runtime-contracts-formats Δ1]` `[ev: corpus B1316 §1316.1]`:
+  the engine's `ActionQueue`, the one the default `post()` reaches, keeps the FIRST pending entry per (component,
+  action) and drops a later post with another argument (`com/tridium/sys/engine/ActionQueue.java:26-28,80-88`:
+  `enqueue` adds only when no equal entry is queued, and `equals` ignores the argument), so post a no-argument
+  "recalculate" and read the current slots inside it; a `CoalesceQueue` of `Invocation`s, a queue the module builds
+  and feeds from its own `post()`, keeps the LAST one: `Invocation.coalesce` returns the newcomer and `enqueue` stores
+  it in the old entry, which keeps its place in line (`javax/baja/util/Invocation.java:49-50`,
+  `javax/baja/util/CoalesceQueue.java:47-56`; the help source says "last Invocation wins"). The engine queue also
+  drops a post of the action that is running right now, made from the engine thread (`EngineManager.java:293-299`).
+  `[ev: code CoalesceQueue.java:47-56]` `[ev: code EngineManager.java:293-299]`
   `toolbelt/lint-async-arg-queue.sh` WARNs an action declared through `@NiagaraAction` with `Flags.ASYNC` and a
   `parameterType` in a class with no `post(Action, ...)` override: three calls with 21, 22 and 23 before the next engine
   pass run once, with 21, and a failure is only logged. A class that overrides `post()` has its own queue and is not a
