@@ -544,6 +544,12 @@ proves. `tests/corpus-index.bats` (CI-ALL) fails when a guide cites a block this
 | **B1463** | JACE-9000 flash budget for history capacity: bytes per numeric history `1664 + ceil(capacity / 340) x 4096`, the vendor's recommended limit of 10 000 histories of 8 640 records, and the storage layout (eMMC for the system and the station, the card for backups) | `types/platform.md` |
 | **B1515** | AX→N4 migration pages against the 4.15.6.20 toolchain: `BICollection`/`BIList` are gone (0 class entries); cast a BQL result to `BITable<BObject>` | `types/logic.md` |
 | **B1107** | The `BStatus` named-bit reference: the eight bits with their hex values, and the `isOk()` against `isValid()` distinction, the status vocabulary every point-touching module needs | `types/logic.md` |
+| **B315** | Synthesis of the Modbus driver focus: four slot defaults that are wrong out of the box (`usePresetMultipleRegister`, `criticalData`, the `hex` address format, `pointPoll`), one worker thread per network, and a driver that is configured on the client side and policed on the slave side | `types/drivers-modbus.md` |
+| **B620** | The Modbus TCP slave on :502: a plain `accept()` loop with no authentication and no Niagara principal, reaching the register map the engineer exported; the controls are the bind address and a connection cap | `types/drivers-modbus.md` |
+| **B626** | The platform daemon's auth model on :3011/:5011: a platform user name and password, a four-state TLS enum, and a reach of full host administration (18 commands) | `types/platform.md` |
+| **B660** | JACE-9000 platform accounts: every platform user has full equal privileges, there is no read-only or non-admin platform role (`Commissioning-30E1CE0B.txt:39`) | `types/platform.md` |
+| **B1454** | Service actions and their flags on a station: the platform service's `restartStation` is CONFIRM_REQUIRED and `reboot` is hidden, the flags that decide what a client asks before it invokes | `types/platform.md` |
+| **B1469** | Schedules across time and stations: a trigger inside the hour skipped at spring-forward fires neither `trigger` nor `triggerMissed`, an imported schedule is a copy pushed by its master, and chaining `out` to `in` gives the upstream schedule priority | `types/schedules.md` |
 
 ---
 

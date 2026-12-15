@@ -25,8 +25,10 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/nonexistentapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/outputimagedefault"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/platformcall"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/readunsubscribed"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/schedulewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setteraction"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/slotname"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
@@ -64,6 +66,9 @@ import (
 // Issue #1557 also adds lint-slot-name (a slot name the type does not have, a slot held as another kind, a
 // property that mirrors a Tridium default and does not; same needs).
 // Issue #1561 adds lint-web-static-state (a static field of a web class that every request shares).
+// Issue #1554 adds lint-schedule-write (a time range with no effectiveValue; a special event written with no station
+// save) and lint-platform-call (a host call or a daemon session with no permission check; a daemon connect in a
+// callback).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -101,6 +106,8 @@ func advisory() []lint.Spec {
 		unboundedthread.Spec(),
 		migrationreadiness.Spec(),
 		webstaticstate.Spec(),
+		schedulewrite.Spec(),
+		platformcall.Spec(),
 		apiinventory.Spec(),
 		thirdpartyjar.Spec(),
 		typespec.Spec(),

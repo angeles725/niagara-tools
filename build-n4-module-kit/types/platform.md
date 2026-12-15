@@ -118,3 +118,32 @@ A host can hold several Niagara installations side by side (one directory per ve
 - **A station started any other way: save first.** `n4_save_station` with persistence evidence (verdict
   `verified`, `config.bog` sha256 changed) comes before any forced stop (`mcp-n4-kit/METHODOLOGY.md` section 4,
   step 5).
+
+## 6 · Calling the platform from module code `[ev: issue #1554]`
+
+Station code can reach the host two ways: the platform service of the station (`BSystemPlatformService`) and a client
+session to the platform daemon (`PlatformDaemon.make`). Neither asks who is calling.
+
+- **The convenience methods invoke with a null Context.** `reboot()` and `restartStation()` are `invoke(action, null,
+  null)`, and a null Context has no user to check, so the action's permission is never tested. `restartStation` carries
+  CONFIRM_REQUIRED, which is a client prompt and not a gate; `reboot` is hidden in the property sheet. `[CERT]`
+  `[ev: code BSystemPlatformService.java:781-799]` `[ev: corpus B1454 §1454.3]` `[ev: corpus B1129 §2]`
+- **A daemon session acts as a platform user, and that user reaches the host.** `PlatformDaemon.make` takes the user
+  name and password, and `secure` is `port != 3011`. The daemon's reach is full host administration (18 commands), and
+  the JACE-9000 guide says every platform user has the same privileges. `[CERT]` `[ev: code PlatformDaemon.java:9-19]`
+  `[ev: corpus B626 §626.4]` `[ev: corpus B660 §660.2]`
+- **`make` connects before it returns, and waits.** It opens the session in the call, and each message waits up to
+  `niagara.daemonsession.timeout`, 60 000 ms unless the property or debug mode says otherwise. In `started()` or
+  `changed()` that holds the engine thread, which every timer of the station shares. `[CERT]`
+  `[ev: code NiagaraPlatformDaemon.java:44]` `[ev: code BDaemonSession.java:2851-2853]` `[ev: corpus B1470 §1470.4]`
+
+`toolbelt/lint-platform-call.sh <src-root>` WARNs a restart, reboot or daemon-session call in a method that has a caller
+(a servlet method, a `WebOp` or HTTP request handler, `@NiagaraRpc`, or a `do<Action>(…, Context)`) with no permission
+check before it: check `checkInvoke` or `hasAdminInvoke` on the caller's user first, as `lint-post-permission` reads
+them. It also WARNs a `PlatformDaemon.make(` in `changed()`, `started()`, `stopped()`, `atSteadyState()` or
+`onExecute()`; a lambda or anonymous class there is the hand-off to a worker and is not read. [CERT-doc]
+`niagara-help/versions/4.15.6.20/guides-clean/J9Startup/Commissioning-30E1CE0B.txt:39`: the extra platform users "all
+have full equal privileges". Not documented by Tridium (`lint-platform-call`): the rule that a handler checks its caller
+before it restarts the host, which is the kit's. A timer or a lifecycle callback that restarts the station has no caller
+to check and is not judged; a `-wb` part is the daemon's own client and is not read. A check made in a helper of another
+class is not seen: put `// platform-call-ok: <reason>` on the line above.

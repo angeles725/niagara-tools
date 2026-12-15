@@ -85,6 +85,12 @@ var perArtifact = []member{
 	{script: "lint-unbounded-thread", f: warnOnly},
 	// issue #1561: a static field of a web class that every request shares; advisory WARN rows, no verdict row.
 	{script: "lint-web-static-state", f: warnOnly, noSource: "no *.java to scan"},
+	// issue #1554: a BTimeSchedule built with no effectiveValue and a special event written with no station save;
+	// advisory WARN rows, no verdict row.
+	{script: "lint-schedule-write", f: warnOnly, noSource: "no *.java to scan"},
+	// issue #1554: a restart, reboot or daemon-session call with no permission check before it, and a daemon connect in a
+	// callback; advisory WARN rows, no verdict row.
+	{script: "lint-platform-call", f: warnOnly, noSource: "no *.java to scan"},
 	// issue #1324: a station file written in place, with no temp file, no sync or no atomic move; advisory WARN rows, no verdict row.
 	{script: "lint-power-safe-write", f: warnOnly},
 	// issue #1302: a literal historyName (Java, XML, bog, palette) and a BHistoryId built from a name; advisory WARN rows, no verdict row.

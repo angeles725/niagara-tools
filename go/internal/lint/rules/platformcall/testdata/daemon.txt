@@ -1,0 +1,39 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-platform-call  @DIR@/src/Daemon.java:4  PlatformDaemon.make() in doConnect() opens a platform session with no permission check before it in this method: it acts as the platform user whose credentials the module holds, and every platform user has full equal privileges; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Daemon.java:11  PlatformDaemon.make() in started() connects to the platform daemon on the thread that runs the callback: the session waits up to niagara.daemonsession.timeout (60000 ms by default) for each message, and one engine thread serves every timer of the station; make the call from a BSimpleJob or a BWorker, or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Daemon.java:14  PlatformDaemon.make() in changed() connects to the platform daemon on the thread that runs the callback: the session waits up to niagara.daemonsession.timeout (60000 ms by default) for each message, and one engine thread serves every timer of the station; make the call from a BSimpleJob or a BWorker, or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Daemon.java:21  PlatformDaemon.make() in stopped() connects to the platform daemon on the thread that runs the callback: the session waits up to niagara.daemonsession.timeout (60000 ms by default) for each message, and one engine thread serves every timer of the station; make the call from a BSimpleJob or a BWorker, or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+-- stderr --
+-- src/Daemon.java --
+import javax.baja.platform.PlatformDaemon;
+class Daemon extends BComponent {
+  public void doConnect(Context cx) throws Exception {
+    PlatformDaemon pd = PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+  public void doGuarded(Context cx) throws Exception {
+    cx.getUser().checkInvoke(this, connect);
+    PlatformDaemon pd = javax.baja.platform.PlatformDaemon.make(host, 5011, true, creds);
+  }
+  public void started() throws Exception {
+    PlatformDaemon pd = PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+  public void changed(Property p, Context cx) {
+    PlatformDaemon pd = PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+  public void atSteadyState() throws Exception {
+    executor.submit(() -> PlatformDaemon.make("10.0.0.5", 5011, "svc", "x"));
+    new Thread() { public void run() { PlatformDaemon.make("10.0.0.5", 5011, "svc", "x"); } }.start();
+  }
+  public void stopped() throws Exception {
+    PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+  public void doWork(BJob job) throws Exception {
+    PlatformDaemon pd = PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+  private void helper() throws Exception {
+    PlatformDaemon.make("10.0.0.5", 5011, "svc", "x");
+  }
+}

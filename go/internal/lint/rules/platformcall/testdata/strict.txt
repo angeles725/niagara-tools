@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-platform-call  @DIR@/src/A.java:1  restartStation() in doRestart() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+-- stderr --
+-- src/A.java --
+class A { public void doRestart(Context cx) { BSystemPlatformService s = null; s.restartStation(); } }
