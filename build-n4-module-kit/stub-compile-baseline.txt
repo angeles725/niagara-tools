@@ -14,10 +14,13 @@ file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/src/com/an
 file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/src/com/angeles/MinimalPan/BPanOffload.java | cannot find symbol (variable execute) || cannot find symbol (method setState(String)) || cannot find symbol (method setLastThread(String)) || cannot find symbol (method getRunCount())
 file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/srcTest/test/com/angeles/MinimalPan/BMinimalPanOffloadTest.java | cannot find symbol (method getRunCount()) || cannot find symbol (method getState()) || cannot find symbol (method getLastThread()) || unreported exception InterruptedException; must be caught or declared to be thrown
 file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/srcTest/test/com/angeles/MinimalPan/BMinimalPanPermissionsTest.java | cannot find symbol (method getSetpoint()) || cannot find symbol (method getRunCount()) || cannot find symbol (method getState())
+file:build-n4-module-kit/templates/bajascript-data/files/ModuleA-rt/src/com/example/ModuleA/BModuleADataPanel.java | cannot find symbol (method getPoints())
 file:build-n4-module-kit/templates/dashboard-login/files/src/com/example/ModuleA/BModuleAService.java | cannot find symbol (method getApplyLogin())
 file:build-n4-module-kit/templates/dashboard-login/files/src/com/example/ModuleA/setup/AutoSetupActivator.java | cannot find symbol (method getAutoSetup())
+file:build-n4-module-kit/templates/rpc-endpoint/files/ModuleA-rt/src/com/example/ModuleA/BModuleAEndpoint.java | cannot find symbol (method getScope())
 file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/ModuleA/BModuleAExportJob.java | cannot find symbol (method getFileName()) || cannot find symbol (method getPointNames())
 file:build-n4-module-kit/templates/service-job/ModuleA-rt/src/com/example/ModuleA/BModuleAService.java | reference to TYPE is ambiguous
+file:build-n4-module-kit/templates/servlet-data/files/ModuleA-rt/src/com/example/ModuleA/BModuleADataServlet.java | cannot find symbol (method getScope())
 file:build-n4-module-kit/templates/station-test/srcTest/test/com/example/ModuleA/BModuleALinkTest.java | <identifier> expected || illegal start of expression || package com.example.ModuleA does not exist || cannot find symbol (class BModuleA)
 file:build-n4-module-kit/templates/ws-placement/station-test/BWsRelayoutLinkTest.java | cannot find symbol (class BModuleAStationTestBase) || cannot find symbol (method mount(String,BComponent)) || cannot find symbol (method await(()->((BDou[...] sent,long))
 snippet:build-n4-module-kit/types/actions.md:2240271c | annotation interface not applicable to this kind of declaration || cannot find symbol (variable tick)
