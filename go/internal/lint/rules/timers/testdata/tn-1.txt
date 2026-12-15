@@ -1,0 +1,51 @@
+-- root --
+tn
+-- want --
+exit 0
+WARN  thread-name  @DIR@/tn/BThreads.java:5  BThreads creates a thread with new Thread(r) -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
+WARN  thread-name  @DIR@/tn/BThreads.java:6  BThreads creates a thread with new Thread() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
+WARN  thread-name  @DIR@/tn/BThreads.java:9  BThreads creates an executor with Executors.newSingleThreadExecutor() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
+WARN  thread-name  @DIR@/tn/BThreads.java:11  BThreads creates an executor with Executors.newFixedThreadPool() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
+WARN  thread-name  @DIR@/tn/BThreads.java:13  BThreads creates an executor with Executors.newScheduledThreadPool() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
+WARN  jdk-thread  @DIR@/tn/BThreads.java:5  BThreads uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION
+-- tn/BThreads.java --
+package demo;
+import javax.baja.sys.*;
+import java.util.concurrent.*;
+public class BThreads extends BComponent {
+  Thread a = new Thread(r);
+  Thread c = new Thread();
+  Thread b = new Thread(r, "demo-worker");
+  Thread t = new Thread(group, r, "demo-grouped");
+  ExecutorService d = Executors.newSingleThreadExecutor();
+  ExecutorService e = Executors.newSingleThreadExecutor(factory);
+  ExecutorService f = Executors.newFixedThreadPool(4);
+  ExecutorService g = Executors.newFixedThreadPool(4, factory);
+  ScheduledExecutorService h = Executors.newScheduledThreadPool(2);
+  ScheduledExecutorService i = Executors.newScheduledThreadPool(2, factory);
+  // Thread x = new Thread(r); Executors.newCachedThreadPool();
+  String s = "new Thread(r) Executors.newCachedThreadPool()";
+}
+-- src/Conformant.java --
+package demo;
+import javax.baja.sys.*;
+public final class Conformant extends BComponent {
+  private Clock.Ticket ticket;
+  public void arm() { ticket = Clock.schedule(this, BRelTime.makeSeconds(5), armed, null); }
+  public void stopped() throws Exception { super.stopped(); if (ticket != null) ticket.cancel(); }
+}
+-- src/NoTimer.java --
+package demo;
+import javax.baja.sys.*;
+public final class NoTimer extends BComponent {
+  private int count;
+  public void bump() { count++; }
+}
+-- src/Owner.java --
+package demo;
+import javax.baja.sys.*;
+public final class Owner extends BComponent {
+  private Clock.Ticket ticket;
+  public void arm() { ticket = Clock.schedule(this, BRelTime.makeSeconds(5), armed, null); }
+  // no stopped() override — the ticket leaks on station stop
+}

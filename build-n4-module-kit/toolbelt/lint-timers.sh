@@ -3,7 +3,7 @@
 #
 # Usage: lint-timers.sh <java-root>
 #   Scans all *.java files recursively under <java-root> (dot-dirs and sibling *-worktrees checkouts pruned).
-#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, jdk-thread,
+#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, jdk-thread, thread-name,
 #   atSteadyState-only-timer, orphan-flag, release-gate-parity, wall-clock-timer, tick-resolves-ord, wall-clock-age-purge,
 #   wall-elapsed).
 #   A class with no timers emits no FAIL (silently skipped).
@@ -12,8 +12,8 @@
 #   <line> is the line the row is about: discarded-ticket the call; timer-ticket the first Clock.Ticket /
 #   Clock.schedule* line (a missed field: its declaration); companion-flag the `flag = true` line;
 #   jdk-thread the modifying call (FAIL) or the first JDK concurrency use (WARN); job-cancel the loop;
-#   changed-sched the changed()/started() line; atSteadyState-only-timer its declaration; orphan-flag
-#   and release-gate-parity the opening brace of the method they name.
+#   thread-name the site; changed-sched the changed()/started() line; atSteadyState-only-timer its declaration;
+#   orphan-flag and release-gate-parity the opening brace of the method they name.
 # Every check reads code: comments stripped and literal contents blanked by the shared javasrc helpers
 # (Strip, BlankLine), so a call, a guard or a cancel inside a comment or a string is never code.
 # Exit: 0 no FAIL · 1 any FAIL · 2 usage · 3 env (incl. a sub-directory find cannot enter)
@@ -105,14 +105,14 @@
 #                     type="station" or type="all": the modifyThread check denies the
 #                     call at stop and the thread outlives the component.
 #                     Real shape: my-module BChiDashboardService :305/:455.
-#                     [ev: corpus B800 §800.3] [ev: corpus B806]
-#                     [ev: retro n4-course-threading-jobs-doctrine Δ2]
+#                     [ev: corpus B800 §800.3] [ev: corpus B806] [ev: retro n4-course-threading-jobs-doctrine Δ2]
 #                     [ev: retro n4-course-handson-services-history-threading Δ3]
 #
 #   job-cancel        WARN (advisory). A class extending BSimpleJob whose run(...) body
 #                     holds a for/while/do loop but no isAlive() call: cancel only
 #                     interrupts the job thread, so the loop must check isAlive() and
 #                     throw JobCancelException. [ev: retro n4-course-threading-jobs-doctrine Δ6]
+#   thread-name       WARN: new Thread() / new Thread(r), or an Executors factory with no ThreadFactory (#1565 D3).
 #
 #   changed-sched     A Clock.schedule* call reachable from changed() or started()
 #                     (directly or via one private callee, one level deep) without an

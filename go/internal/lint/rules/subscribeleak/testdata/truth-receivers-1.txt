@@ -1,0 +1,45 @@
+-- args --
+@DIR@/m
+-- want --
+exit 0
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/A.java:3  void started() { a.subscribe(x); b.subscribe(y); }
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/B.java:4  .subscribe (c);
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/C.java:2  void started() { subscribe(comp); }
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/D.java:2  void started() { sub.subscribe(c); }
+-- stderr --
+-- m/A.java --
+class A {
+  void stopped() { a.unsubscribe(x); }
+  void started() { a.subscribe(x); b.subscribe(y); }
+}
+-- m/B.java --
+class B {
+  void started() {
+    sub
+      .subscribe (c);
+  }
+}
+-- m/C.java --
+class C extends Subscriber {
+  void started() { subscribe(comp); }
+}
+-- m/D.java --
+class D {
+  void started() { sub.subscribe(c); }
+  void stopped() { other.unsubscribe(c); }
+}
+-- m/E.java --
+class E {
+  void started() { sub.subscribe(c); }
+  void stopped() { sub . unsubscribeAll ( ); }
+}
+-- m/F.java --
+class F extends Subscriber {
+  public void subscribe(BComponent c) { }
+  public void unsubscribe(BComponent c) { }
+}
+-- m/G.java --
+class G extends Subscriber {
+  void started() { this.sub.subscribe(c); subscribe(d); }
+  void stopped() { sub.unsubscribe(c); unsubscribe(d); }
+}

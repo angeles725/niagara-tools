@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# lint-unbounded-queue.sh — WARNs `new Queue()` and `new CoalesceQueue()` with no size in a file that uses a Worker.
+# lint-unbounded-queue.sh — WARNs `new Queue()` and `new CoalesceQueue()` with no size in a file that uses a Worker,
+# and the unbounded JDK executors and queues in any file.
 #
 # Both no-argument constructors give a max size of Integer.MAX_VALUE (javax/baja/util/Queue.java:35-37,
 # CoalesceQueue.java:37-39): a queue behind one blocked worker grows in the heap without limit. The station's own
@@ -13,8 +14,13 @@
 # lines (`new\n  Queue ( )`) is one call, reported at its `new`. A row is a `new Queue()` or `new CoalesceQueue()`
 # (a package-qualified name too) with an empty argument list, in a file that names Worker or BWorker as an identifier.
 # The queue is not followed to the worker: a file with a Worker and an unrelated no-argument queue gets a row, and a
-# queue handed to a worker defined in another file is not seen. Other collections used as queues and JDK executors
-# (lint-timers jdk-thread) are not read. Advisory: WARN, never FAIL.
+# queue handed to a worker defined in another file is not seen. The JDK has the same shape, and a row needs no Worker
+# there (issue #1565 D2): Executors.newSingleThreadExecutor( and Executors.newFixedThreadPool( (any arguments: the
+# pool queues in an unbounded LinkedBlockingQueue), `new LinkedBlockingQueue()` and `new LinkedBlockingDeque()` with no
+# capacity (`new LinkedBlockingQueue<>(100)` is clean), and any `new ConcurrentLinkedQueue`, which has no bound.
+# The fix is `new ThreadPoolExecutor(n, n, 0L, MILLISECONDS, new ArrayBlockingQueue<>(cap), factory, new AbortPolicy())`
+# (fixtures/MinimalPan BPanOffload). Other collections used as queues are not read; lint-timers jdk-thread reads thread
+# creation. Advisory: WARN, never FAIL.
 #
 # Implementation: rule package go/internal/lint/rules/unboundedqueue on the shared engine go/internal/lint
 # (go/README.md). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when
@@ -27,6 +33,7 @@
 # Mutation: UQ1 -- dropping the empty-argument test WARNs new Queue(100) and new CoalesceQueue(100) too
 # Mutation: UQ2 -- dropping the Worker condition WARNs a queue that feeds no worker
 # Mutation: UQ3 -- matching the raw line (no comment/literal blanking) WARNs the commented and string calls
+# Mutation: UQ5 -- requiring a Worker for the JDK rows too misses Executors.newFixedThreadPool( in a file with no Worker
 # Mutation: UQ4 -- dropping the srcTest/test/build prune WARNs the queues in test source
 # VCS-free by design.
 set -u

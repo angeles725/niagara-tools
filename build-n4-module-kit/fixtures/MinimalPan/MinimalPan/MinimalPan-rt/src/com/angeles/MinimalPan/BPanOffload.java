@@ -3,10 +3,12 @@
  */
 package com.angeles.MinimalPan;
 
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -26,7 +28,7 @@ import javax.baja.util.Invocation;
 
 /**
  * BPanOffload — the sanctioned way to run slow work for an ASYNC action: {@code post()} hands the invocation to
- * the module's own single-thread executor instead of the shared {@code Nre:Engine} thread (types/actions.md § 2).
+ * the module's own bounded single-thread executor instead of the shared {@code Nre:Engine} thread (types/actions.md § 2).
  *
  * <p>Shape of the course solution (Lab 9 {@code BExecutorServiceExecutor.java:46-70}: executor created in
  * {@code started()}, {@code shutdownNow()} in {@code stopped()}, {@code post()} override), with the three
@@ -38,7 +40,11 @@ import javax.baja.util.Invocation;
  *   <li>a not-running guard: a component that is not running refuses the post (the lab's {@code :66} throws a
  *       NullPointerException before {@code started()} and after {@code stopped()}, which {@code invoke} prints and
  *       swallows: {@code ComponentSlotMap.java:1328-1334});</li>
- *   <li>a named thread factory, so the thread is identifiable in a thread dump.</li>
+ *   <li>a named thread factory, so the thread is identifiable in a thread dump;</li>
+ *   <li>a bounded queue: the JDK's one-thread factory method queues in an unbounded {@code LinkedBlockingQueue}, so
+ *       a blocked task lets the queue grow in the heap without limit. The executor is a {@code ThreadPoolExecutor}
+ *       over an {@code ArrayBlockingQueue} of {@link #QUEUE_CAPACITY}, and a full queue rejects the post
+ *       ({@code AbortPolicy}), which {@code post()} logs.</li>
  * </ul>
  * <p>Creating the thread, {@code setDaemon} and {@code shutdownNow()} need {@code MANAGE_EXECUTION}
  * (module-permissions.xml, type="station"; Lab 9 {@code module-permissions.xml:25-28}).</p>
@@ -78,6 +84,9 @@ public class BPanOffload
   /** Prefix of the executor thread's name; the test reads it back from the {@code lastThread} slot. */
   public static final String THREAD_PREFIX = "MinimalPan-offload-";
 
+  /** How many invocations may wait for the executor thread; the next post is rejected, never queued. */
+  public static final int QUEUE_CAPACITY = 16;
+
   public BPanOffload() {}
 
   ////////////////////////////////////////////////////////////////
@@ -89,7 +98,8 @@ public class BPanOffload
   public void started() throws Exception
   {
     super.started();
-    executor = Executors.newSingleThreadExecutor(new NamedThreadFactory());
+    executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(QUEUE_CAPACITY),
+      new NamedThreadFactory(), new ThreadPoolExecutor.AbortPolicy());
   }
 
   /**
@@ -126,8 +136,8 @@ public class BPanOffload
     }
     catch (RejectedExecutionException e)
     {
-      // Shut down between the guard and the call: report it, never let it escape from post().
-      LOG.log(Level.WARNING, "execute refused: executor is shut down", e);
+      // Shut down between the guard and the call, or the queue is full: report it, never let it escape from post().
+      LOG.log(Level.WARNING, "execute refused: shut down, or the queue (" + QUEUE_CAPACITY + ") is full", e);
     }
     return null;
   }

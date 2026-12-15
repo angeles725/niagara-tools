@@ -77,3 +77,9 @@ func directRows(toks []javasrc.Token, p javasrc.Decl) []lint.Finding {
 	}
 	return out
 }
+
+// Blocking is blocking for another lint (intrinsiclock IL4): the blocking constructs in toks[body[0]:body[1]] as
+// "label line N", leaving out the token ranges skip, which run elsewhere.
+func Blocking(toks []javasrc.Token, body [2]int, skip [][2]int) []string {
+	return blockingOutside(toks, body, skip)
+}

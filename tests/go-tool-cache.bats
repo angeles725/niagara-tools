@@ -154,3 +154,26 @@ _hash() { cat "$1/go/bin/.hello.srchash"; }
   run find "$A/go/bin" -name '*.tmp.*'
   [ -z "$output" ]
 }
+
+@test "GC10b: a stale build never deletes or replaces the entry another worktree published for the same hash (#1565 D8)" {
+  # Mutation: GC10b -- building straight into the shared entry and rm -f on a hash mismatch dangles another worktree's link.
+  # shellcheck disable=SC2016  # $1 expands in the inner bash
+  H="$(bash -c '. "$1" && go_tool_srchash "$2"' _ "$A/go/go-tool.sh" "$A/go")"
+  mkdir -p "$BATS_TEST_TMPDIR/shim"
+  # The shim stands for the other worktree: it publishes its (valid) entry for hash H while this build runs, and the
+  # source edit makes this build stale.
+  # shellcheck disable=SC2016  # the shim's own "$@", expanded when the shim runs
+  printf '#!/usr/bin/env bash\nmkdir -p "%s/%s"\nprintf other-worktree > "%s/%s/hello"\nchmod +x "%s/%s/hello"\n' \
+    "$CB" "$H" "$CB" "$H" "$CB" "$H" > "$BATS_TEST_TMPDIR/shim/go"
+  # shellcheck disable=SC2016
+  printf 'echo "// edited during the build" >> "%s/go/cmd/hello/main.go"\nexec %s "$@"\n' "$A" "$(command -v go)" \
+    >> "$BATS_TEST_TMPDIR/shim/go"
+  chmod +x "$BATS_TEST_TMPDIR/shim/go"
+  _bin "$A" "$BATS_TEST_TMPDIR/shim:$PATH"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"hello: a source of $A/go changed during the build; run it again"* ]]
+  [ -x "$CB/$H/hello" ]
+  [ "$(cat "$CB/$H/hello")" = "other-worktree" ]
+  run find "$CB" -name '*.tmp.*' -o -name '*.new.*'
+  [ -z "$output" ]
+}

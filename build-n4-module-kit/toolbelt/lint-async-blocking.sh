@@ -7,9 +7,12 @@
 # `new Invocation(this, action, arg, cx)` to the module's own executor, which calls invoke() on it.
 # WARN rows only, never FAIL (a plain ASYNC handler is fine for short bounded work: the framework puts ASYNC on
 # control-output, history and alarm actions on purpose, and the course exam accepted an ASYNC history export):
-#   - an ASYNC action of a class with NO post(Action...) override whose do<Name> body calls Thread.sleep(,
-#     openConnection(, getOutputStream(, sendSync(, names HttpClient, or calls .get( with a "bql:" string literal
-#     in the body (a BQL ord resolved on the engine thread); one row per action, on the do method's line;
+#   - an ASYNC action whose do<Name> body calls Thread.sleep(, openConnection(, getOutputStream(, sendSync(, names
+#     HttpClient, or calls .get( with a "bql:" string literal in the body (a BQL ord resolved on the engine thread),
+#     unless a post(Action...) override of the class hands it to an executor: a post() that holds `Invocation` and
+#     names the action (`action == flush`), or names none (a generic hand-off). A class with a post() that names
+#     only some actions, or whose post() has no `Invocation`, is still judged for the others; one row per action,
+#     on the do method's line;
 #   - a post(Action...) override that runs the handler itself (`this::doX` or `-> doX(`), which skips the action
 #     pipeline: no links, no action event, no audit, no Context.
 # Only `flags = ... Flags.ASYNC` (or a static-imported ASYNC) is read, not a numeric flags value; a non-ASYNC action

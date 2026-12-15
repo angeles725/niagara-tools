@@ -5,6 +5,7 @@ exit 0
 WARN  lint-subscribe-without-unsubscribe  @DIR@/m/A.java:3  void f() { sub.subscribe(c); }
 WARN  lint-subscribe-without-unsubscribe  @DIR@/m/B.java:2  String u = "http://h"; void f() { sub.subscribe(c); }
 WARN  lint-subscribe-without-unsubscribe  @DIR@/m/C.java:2  void f() { sub.subscribe(c); }
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/E.java:2  void f() { s.subscribe (c); x.Subscribe(c); }
 -- stderr --
 -- m/A.java --
 class A {

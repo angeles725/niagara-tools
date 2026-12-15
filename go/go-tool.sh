@@ -78,10 +78,15 @@ _go_tool_publish() {
     if [ ! -x "$target" ]; then
       command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
       [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
-      _go_tool_build "$go_dir" "$tool" "$target" || return 3
+      # Build under a private name and rename it into the entry only once the hash still describes the sources: a
+      # stale build removes only its own file. The entry itself is never deleted here, because another worktree
+      # may have linked it already (a published entry that is rewritten in place stays valid for its links).
+      _go_tool_build "$go_dir" "$tool" "$target.new.$$" || return 3
       # Mutation: GC10 -- keeping the entry of a build that raced a source edit shares a binary no hash describes.
+      # Mutation: GC10b -- an rm -f of the shared entry on a mismatch dangles the link of another worktree.
       [ "$(go_tool_srchash "$go_dir")" = "$hash" ] \
-        || { rm -f "$target"; printf '%s: a source of %s changed during the build; run it again\n' "$tool" "$go_dir" >&2; return 3; }
+        || { rm -f "$target.new.$$"; printf '%s: a source of %s changed during the build; run it again\n' "$tool" "$go_dir" >&2; return 3; }
+      mv -f "$target.new.$$" "$target" || { rm -f "$target.new.$$"; return 3; }
     fi
     touch "$croot/$hash" 2>/dev/null
     if ! { mkdir -p "$go_dir/bin" && ln -s "$target" "$bin.tmp.$$" && mv -f "$bin.tmp.$$" "$bin"; }; then

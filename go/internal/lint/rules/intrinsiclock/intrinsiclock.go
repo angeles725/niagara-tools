@@ -10,8 +10,9 @@
 // synchronized (this) or synchronized (<Class>.this) block whose this is a Niagara class (an anonymous class's plain
 // this is its own object, not judged; <Class>.this inside it is judged); IL3 a synchronized block inside another
 // synchronized block or synchronized method, in any class (the course rule: never nest locks), unless a lambda body
-// or an anonymous class's method lies between them: that body runs later, not under the outer lock. A static
-// synchronized method locks the Class object and is not judged.
+// or an anonymous class's method lies between them: that body runs later, not under the outer lock; IL4 a blocking
+// call made while a lock is held, in any class (blocking.go; issue #1565 D4). A static synchronized method locks the
+// Class object and is not judged for IL1 and IL2.
 package intrinsiclock
 
 import (
@@ -69,9 +70,11 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	var held []region
+	var locks []lock
 	for _, d := range decls {
 		if k := syncModifier(toks, d); k >= 0 {
 			held = append(held, region{d.Body[0], d.Body[1]})
+			locks = append(locks, lock{k, region{d.Body[0], d.Body[1]}, "this"})
 			if !d.Static && !d.Anonymous && nb[d.Class] {
 				out = append(out, lint.Finding{Line: toks[k].Line + 1, Msg: il1})
 			}
@@ -95,6 +98,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		blocks = append(blocks, block{k, region{closeParen + 1, closeBrace}})
+		locks = append(locks, lock{k, region{closeParen + 1, closeBrace}, render(toks[k+2 : closeParen])})
 		if d, ok := enclosing(decls, k); thisOf(toks[k+2:closeParen], d, ok, nb) {
 			out = append(out, lint.Finding{Line: t.Line + 1, Msg: il2})
 		}
@@ -111,6 +115,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			}
 		}
 	}
+	out = append(out, blockingRows(toks, locks, deferred)...)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
 	return out, nil
 }
@@ -196,37 +201,6 @@ func thisOf(expr []javasrc.Token, d javasrc.Decl, inDecl bool, nb map[string]boo
 	case len(expr) == 3 && expr[1].Text == "." && expr[2].Text == "this":
 		// Mutation: IL2-outer-this-anon -- judging only non-anonymous bodies skips BFoo.this in an anonymous class
 		return nb[expr[0].Text]
-	}
-	return false
-}
-
-// deferredBodies are the bodies that run later, not where they are written: each block lambda body (its "{" after
-// "->") and each method body of an anonymous class. A lock taken inside one is not held under a lock around it.
-func deferredBodies(toks []javasrc.Token, decls []javasrc.Decl) []region {
-	var out []region
-	for _, d := range decls {
-		if d.Anonymous {
-			out = append(out, region{d.Body[0], d.Body[1]})
-		}
-	}
-	for k := 0; k+2 < len(toks); k++ {
-		if toks[k].Text == "-" && toks[k+1].Text == ">" && toks[k+2].Text == "{" && toks[k].Kind == javasrc.TokPunct {
-			if end := match(toks, k+2, "{", "}"); end >= 0 {
-				out = append(out, region{k + 2, end})
-			}
-		}
-	}
-	return out
-}
-
-// runsLater: a deferred body that starts inside lock region r holds token at, so the code at at does not run under r.
-// The strict r.from < d.from keeps an anonymous synchronized method's own lock: its body is both r and d.
-func runsLater(deferred []region, r region, at int) bool {
-	for _, d := range deferred {
-		// Mutation: IL3-deferred -- a lambda or anonymous method inside synchronized counts as a nested lock again
-		if r.from < d.from && d.to <= r.to && d.from <= at && at < d.to {
-			return true
-		}
 	}
 	return false
 }

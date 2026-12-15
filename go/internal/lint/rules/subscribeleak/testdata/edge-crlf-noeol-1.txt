@@ -3,6 +3,7 @@
 -- want --
 exit 0
 WARN  lint-subscribe-without-unsubscribe  @DIR@/m/A.java:2  void started() { sub.subscribe(c); }
+WARN  lint-subscribe-without-unsubscribe  @DIR@/m/A.java:3  void more() { other.subscribe(d); }
 -- stderr --
 -- m/A.java (noeol) --
 class A {
