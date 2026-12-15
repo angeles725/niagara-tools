@@ -4,6 +4,8 @@
 # file must land in exactly one shard (a new file can never be silently skipped), and the split must be
 # deterministic. These tests drive the script against a scratch tests dir plus a scratch weight table.
 
+bats_require_minimum_version 1.5.0 # run --separate-stderr (BS12)
+
 setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   SHARD="$REPO/scripts/bats-shard.sh"
@@ -57,7 +59,7 @@ all_shards() {
   [ "$(printf '%s\n' "$output" | grep -c '/zz-new\.bats$')" -eq 1 ]
 }
 
-@test "BS5: --check passes for the real tests dir and the built-in weight table" {
+@test "BS5: --check passes for the real tests dir and the generated weight table (tests/shard-weights.txt)" {
   run "$SHARD" --check 2
   [ "$status" -eq 0 ]
   [[ "$output" == PASS* ]]
@@ -124,5 +126,23 @@ all_shards() {
   [ "$status" -eq 1 ]
   [ "$output" = "FAIL bats-shard empty shard: 2" ]
   run "$SHARD" --dir "$T" --weights "$W" --check 1
+  [ "$status" -eq 0 ]
+}
+
+@test "BS12: with no --weights the table is DIR/shard-weights.txt: it decides the split, silently" {
+  cp "$W" "$T/shard-weights.txt"
+  run --separate-stderr "$SHARD" --dir "$T" 1 2
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf '%s\n' "$T/a.bats" "$T/d.bats" "$T/e.bats" "$T/g.bats")" ]
+  [ -z "$stderr" ]
+}
+
+@test "BS13: with no table at all every file goes round-robin, one NOTE on stderr, and the shards still partition" {
+  # Mutation: BS13 -- a missing table that is an error makes a fresh checkout unable to shard
+  run --separate-stderr "$SHARD" --dir "$T" 1 2
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf '%s\n' "$T/a.bats" "$T/c.bats" "$T/e.bats" "$T/g.bats")" ]
+  [ "$stderr" = "bats-shard: NOTE no weight table $T/shard-weights.txt: every file is placed round-robin; scripts/gen-shard-weights.sh writes one" ]
+  run "$SHARD" --dir "$T" --check 2
   [ "$status" -eq 0 ]
 }

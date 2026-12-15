@@ -1,60 +1,25 @@
 #!/usr/bin/env bash
 # bats-shard.sh — print one CI shard's share of tests/*.bats, balanced by measured duration.
 #
-# Files in the weight table (built in below, or --weights FILE) are placed longest-first onto the
-# currently lightest shard (ties: lower shard index, then file name). Files missing from the table go
-# round-robin by sorted name starting at shard 1, so a new test file always runs somewhere. Table rows
-# naming a file that no longer exists are ignored. The split is deterministic (C-locale sort). A shard
-# lists its weighted files heaviest first, then the rest by name: `bats -j` starts files in argument
+# Files in the weight table (tests/shard-weights.txt, generated from measured durations by scripts/gen-shard-weights.sh,
+# or --weights FILE) are placed longest-first onto the currently lightest shard (ties: lower shard index, then file
+# name). Files missing from the table go round-robin by sorted name starting at shard 1, so a new test file always
+# runs somewhere. Table rows naming a file that no longer exists are ignored. The split is deterministic (C-locale
+# sort). A shard lists its weighted files heaviest first, then the rest by name: `bats -j` starts files in argument
 # order, so the longest file starts at once instead of late in the alphabet (where it set the old wall).
 #
 # Usage:
 #   bats-shard.sh [--dir DIR] [--weights FILE] <index> <count>   print shard <index> of <count>, one path per line
 #   bats-shard.sh [--dir DIR] [--weights FILE] --check <count>   verify the shards partition DIR/*.bats exactly
 #     --dir DIR       tests directory (default: tests, relative to the repo root; output paths keep that prefix)
-#     --weights FILE  weight table "<seconds> <file.bats>" per line, # comments (default: the built-in table)
+#     --weights FILE  weight table "<seconds> <file.bats>" per line, # comments (default: DIR/shard-weights.txt;
+#                     without it every file goes round-robin, with a NOTE on stderr)
 #
 # Exit: 0 ok · 1 --check found a file in no shard or in two shards, or a shard with no file · 2 usage · 3 environment (no .bats files)
 set -u
 export LC_ALL=C
 
 usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
-
-# The slowest files, in seconds: timed one file at a time locally (bats 1.14, 2026-10-25), with the three
-# files whose local time is unrepresentative (report-module, ci-local, preflight) set from the CI TAP
-# stream of run 40173517342. Only the rough ordering of the heavy files matters; refresh when one shard
-# drifts well past the other.
-builtin_weights() {
-  cat <<'EOF'
-# seconds file
-70 report-module.bats
-25 ci-local.bats
-15 build-sh.bats
-14 preflight.bats
-9.2 scaffold-module.bats
-9.1 ng-deploy.bats
-9.1 kit-state-hooks.bats
-7.3 lint-timers.bats
-6.8 verify-module.bats
-6.6 run-pure-test.bats
-6.6 build-retro-sync.bats
-6.5 commissioning-verify.bats
-6.1 lint-empty-root.bats
-5.2 kit-links.bats
-4.7 go-tool.bats
-4.6 lint-size.bats
-4.3 permissions-root.bats
-4.2 rc-scan.bats
-4.2 lint-inert-coordination.bats
-4.1 kit-resolve.bats
-4.1 go-wrapper-symlink.bats
-3.9 demand-in-scope.bats
-3.9 bog-audit.bats
-3.6 triage-console.bats
-3.5 lint-write-path.bats
-3.2 gen-retro-index.bats
-EOF
-}
 
 dir="" weights="" check=0
 while [ $# -gt 0 ]; do
@@ -84,8 +49,12 @@ fi
 if [ -n "$weights" ]; then
   [ -r "$weights" ] || { printf 'bats-shard: cannot read weight table %s\n' "$weights" >&2; exit 3; }
   table="$(cat "$weights")"
+elif [ -r "$dir/shard-weights.txt" ]; then
+  table="$(cat "$dir/shard-weights.txt")"
 else
-  table="$(builtin_weights)"
+  table=""
+  printf 'bats-shard: NOTE no weight table %s/shard-weights.txt: every file is placed round-robin;' "$dir" >&2
+  printf ' scripts/gen-shard-weights.sh writes one\n' >&2
 fi
 
 files="$(find "$dir" -maxdepth 1 -type f -name '*.bats' -printf '%f\n' | sort)"
