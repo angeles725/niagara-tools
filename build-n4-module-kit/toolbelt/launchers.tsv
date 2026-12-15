@@ -1,0 +1,162 @@
+# launchers.tsv — the toolbelt launchers whose body toolbelt/gen-launchers.sh generates (issue #1551).
+#
+# One row per launcher, tab-separated: name, binary, args, lead.
+#   name    the script toolbelt/<name>.sh, without .sh; it also names the script in its "no Go module" message
+#   binary  the go/cmd tool that go_tool_bin builds and the launcher execs ("n4lint" for a lint rule)
+#   args    text between `exec "$BIN"` and "$@" (the n4lint rule name); "-" for none
+#   lead    the comment and blank lines between `set -u` and `here=`: plain (none) | blank | symlink | readlink |
+#           readlink-short. They are the hand-written variants the launchers already carried, so adopting the table
+#           changed no byte.
+#
+# The generator rewrites only the body of a listed launcher, from its first non-comment line (`set -u`) to the end of
+# the file. The leading `#` header stays hand-written: the lint index (gen-lint-index.sh) and the docs read it.
+# `gen-launchers.sh --check` exits 1 naming each listed launcher whose body differs from this table (ci-local runs it).
+# Not listed, still hand-written: the launchers with a -h block, those that pass --data or set an environment variable
+# for the tool, the scripts with their own logic, and scaffold-module.sh.
+#
+# name	binary	args	lead
+bog-audit	bog-audit	-	plain
+bql-lex	bql-lex	-	blank
+check-facets-card	check-facets-card	-	readlink
+check-target-version	check-target-version	-	plain
+count-retro-deltas	count-retro-deltas	-	plain
+dist-manifest-report	dist-manifest-report	-	blank
+generate-wiring-map	generate-wiring-map	-	symlink
+host-budget	host-budget	-	readlink
+kit-cite-resolve	kit-cite-resolve	-	readlink
+lab-station	lab-station	-	blank
+lint-absolute-claims	n4lint	lint-absolute-claims	symlink
+lint-adapter-cfg-default	n4lint	lint-adapter-cfg-default	symlink
+lint-agent-on-include-sync	n4lint	lint-agent-on-include-sync	symlink
+lint-agent-on-shape	n4lint	lint-agent-on-shape	symlink
+lint-alarm-recipient-swallow	n4lint	lint-alarm-recipient-swallow	symlink
+lint-arbitrary-ord	n4lint	lint-arbitrary-ord	symlink
+lint-auditor-tamper	n4lint	lint-auditor-tamper	symlink
+lint-backup-excluded-names	n4lint	lint-backup-excluded-names	symlink
+lint-bacnet-status-flags	n4lint	lint-bacnet-status-flags	symlink
+lint-bajascript-calls	n4lint	lint-bajascript-calls	symlink
+lint-bats-errexit	n4lint	lint-bats-errexit	symlink
+lint-bformat-call	n4lint	lint-bformat-call	symlink
+lint-bql-string-concat	n4lint	lint-bql-string-concat	symlink
+lint-bundled-jar-class-version	lint-bundled-jar-class-version	-	blank
+lint-cert-expiry-alarm	n4lint	lint-cert-expiry-alarm	symlink
+lint-changed-hot-write	n4lint	lint-changed-hot-write	symlink
+lint-changed-self-write	n4lint	lint-changed-self-write	symlink
+lint-charset-default	n4lint	lint-charset-default	symlink
+lint-clock-zero-floor	n4lint	lint-clock-zero-floor	symlink
+lint-code-link-check	n4lint	lint-code-link-check	symlink
+lint-config-sanity	n4lint	lint-config-sanity	symlink
+lint-confirm-required	n4lint	lint-confirm-required	symlink
+lint-context-unused	n4lint	lint-context-unused	symlink
+lint-cross-part-class	n4lint	lint-cross-part-class	symlink
+lint-dashboard-write-save	n4lint	lint-dashboard-write-save	symlink
+lint-delays	n4lint	lint-delays	symlink
+lint-demand-scope	n4lint	lint-demand-scope	symlink
+lint-driver-scaffold	n4lint	lint-driver-scaffold	symlink
+lint-duplicate-helper	n4lint	lint-duplicate-helper	symlink
+lint-dynamic-slot-store	n4lint	lint-dynamic-slot-store	symlink
+lint-edge-seed	n4lint	lint-edge-seed	symlink
+lint-ext-writable-shape	n4lint	lint-ext-writable-shape	symlink
+lint-failed-read-default	n4lint	lint-failed-read-default	symlink
+lint-gradle-userhome	n4lint	lint-gradle-userhome	symlink
+lint-guard-pins	lint-guard-pins	-	readlink
+lint-history-id-from-name	n4lint	lint-history-id-from-name	symlink
+lint-history-literal-name	n4lint	lint-history-literal-name	symlink
+lint-history-null-context	n4lint	lint-history-null-context	symlink
+lint-inert-coordination	n4lint	lint-inert-coordination	symlink
+lint-inline-site-literal	n4lint	lint-inline-site-literal	symlink
+lint-instance-type-order	n4lint	lint-instance-type-order	symlink
+lint-intrinsic-lock	n4lint	lint-intrinsic-lock	symlink
+lint-jasmine-ux	n4lint	lint-jasmine-ux	symlink
+lint-job-result-cap	n4lint	lint-job-result-cap	symlink
+lint-job-submit-in-callback	n4lint	lint-job-submit-in-callback	symlink
+lint-lexicon-apostrophe	n4lint	lint-lexicon-apostrophe	symlink
+lint-lexicon-ascii	n4lint	lint-lexicon-ascii	symlink
+lint-license-isoperational-gate	n4lint	lint-license-isoperational-gate	symlink
+lint-lifecycle-guard	n4lint	lint-lifecycle-guard	symlink
+lint-link-target-flags	n4lint	lint-link-target-flags	symlink
+lint-logger-name	n4lint	lint-logger-name	symlink
+lint-machine-default-path	n4lint	lint-machine-default-path	symlink
+lint-manual-labels	n4lint	lint-manual-labels	symlink
+lint-migration-readiness	n4lint	lint-migration-readiness	symlink
+lint-module-map	n4lint	lint-module-map	symlink
+lint-mqtt-tls-port	n4lint	lint-mqtt-tls-port	symlink
+lint-ndriver-static-collection	n4lint	lint-ndriver-static-collection	symlink
+lint-ndriver-tagless-correlation	n4lint	lint-ndriver-tagless-correlation	symlink
+lint-no-forced-gc	n4lint	lint-no-forced-gc	symlink
+lint-no-md5-credential-digest	n4lint	lint-no-md5-credential-digest	symlink
+lint-no-system-out	n4lint	lint-no-system-out	symlink
+lint-nonexistent-api	n4lint	lint-nonexistent-api	symlink
+lint-ntpl-manifest-deps	n4lint	lint-ntpl-manifest-deps	symlink
+lint-null-context-write	n4lint	lint-null-context-write	symlink
+lint-ord-target-context	n4lint	lint-ord-target-context	symlink
+lint-output-image-default	n4lint	lint-output-image-default	symlink
+lint-permissions-xml	n4lint	lint-permissions-xml	symlink
+lint-persist-hot-write	n4lint	lint-persist-hot-write	symlink
+lint-platform-call	n4lint	lint-platform-call	symlink
+lint-poll-no-ping	n4lint	lint-poll-no-ping	symlink
+lint-poll-scroll-restore	n4lint	lint-poll-scroll-restore	symlink
+lint-power-safe-write	n4lint	lint-power-safe-write	symlink
+lint-private-api-import	n4lint	lint-private-api-import	symlink
+lint-property-accessors	n4lint	lint-property-accessors	symlink
+lint-rdbms-dialect-descriptor	n4lint	lint-rdbms-dialect-descriptor	symlink
+lint-read-unsubscribed	n4lint	lint-read-unsubscribed	symlink
+lint-recoverable-recipient	n4lint	lint-recoverable-recipient	symlink
+lint-recovery-path	n4lint	lint-recovery-path	symlink
+lint-schedule-write	n4lint	lint-schedule-write	symlink
+lint-se-display	n4lint	lint-se-display	symlink
+lint-service-types	n4lint	lint-service-types	symlink
+lint-servlet-write-guards	n4lint	lint-servlet-write-guards	symlink
+lint-servlet	n4lint	lint-servlet	symlink
+lint-session-store-lazy-evict	n4lint	lint-session-store-lazy-evict	symlink
+lint-set-null-ord	n4lint	lint-set-null-ord	symlink
+lint-setter-action	n4lint	lint-setter-action	symlink
+lint-shell-subst-errexit	n4lint	lint-shell-subst-errexit	symlink
+lint-silent-protection	n4lint	lint-silent-protection	symlink
+lint-size	n4lint	lint-size	symlink
+lint-slot-default-type	n4lint	lint-slot-default-type	symlink
+lint-slot-name	n4lint	lint-slot-name	symlink
+lint-slotomatic-markers	n4lint	lint-slotomatic-markers	symlink
+lint-spa-poll-no-recovery	n4lint	lint-spa-poll-no-recovery	symlink
+lint-spy-page	n4lint	lint-spy-page	symlink
+lint-status-parity	n4lint	lint-status-parity	symlink
+lint-status-validity	n4lint	lint-status-validity	symlink
+lint-structural-tests	n4lint	lint-structural-tests	symlink
+lint-structure	n4lint	lint-structure	symlink
+lint-subscribe-js	n4lint	lint-subscribe-js	symlink
+lint-subscribe-without-unsubscribe	n4lint	lint-subscribe-without-unsubscribe	symlink
+lint-tag-rule-condition	n4lint	lint-tag-rule-condition	symlink
+lint-tags-hot-path	n4lint	lint-tags-hot-path	symlink
+lint-third-party-jar	n4lint	lint-third-party-jar	symlink
+lint-timers	n4lint	lint-timers	symlink
+lint-trust-all-tls	n4lint	lint-trust-all-tls	symlink
+lint-type-spec	n4lint	lint-type-spec	symlink
+lint-uberjar-api-conflict	n4lint	lint-uberjar-api-conflict	symlink
+lint-unbounded-queue	n4lint	lint-unbounded-queue	symlink
+lint-unbounded-thread	n4lint	lint-unbounded-thread	symlink
+lint-vacuous-tests	n4lint	lint-vacuous-tests	symlink
+lint-wb-external-ord-value	n4lint	lint-wb-external-ord-value	symlink
+lint-wb-file-chooser	n4lint	lint-wb-file-chooser	symlink
+lint-wb-threading	n4lint	lint-wb-threading	symlink
+lint-wb-usability	n4lint	lint-wb-usability	symlink
+lint-web-static-state	n4lint	lint-web-static-state	symlink
+lint-ws-placement	n4lint	lint-ws-placement	symlink
+mirror-niagara-home	mirror-niagara-home	-	readlink-short
+module-package-overlap	module-package-overlap	-	plain
+mstp-plan	mstp-plan	-	plain
+nre-tool	nre-tool	-	blank
+obix-link-audit	obix-link-audit	-	readlink
+orient-guard	orient-guard	-	readlink-short
+plat-read	plat-read	-	blank
+preflight	preflight	-	readlink
+preview-shot	preview-shot	-	blank
+rc-scan	rc-scan	-	symlink
+run-niagara-test	run-niagara-test	-	symlink
+signing-doctor	signing-doctor	-	plain
+slot-coverage	slot-coverage	-	blank
+split-package-check	n4lint	split-package-check	symlink
+station-pull	station-pull	-	blank
+sweep-build-state	sweep-build-state	-	blank
+sweep-fold-audit	sweep-fold-audit	-	readlink
+type-index	type-index	-	plain
+verify-module	verify-module	-	blank

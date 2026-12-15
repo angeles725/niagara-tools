@@ -61,7 +61,7 @@ var Gates = []Gate{
 		Triggers: []string{"tests/*.bats", "tests/helpers/*"}},
 	{Name: "go test (readers of build-n4-module-kit)", Twins: []string{goStep},
 		Pkgs: []string{"internal/buildstate", "internal/buildstatefields", "internal/facetscard", "internal/kitstate",
-			"internal/ledgercheck", "internal/lint/rules/structure", "internal/lintindex", "internal/retroindex",
+			"internal/launchergen", "internal/ledgercheck", "internal/lint/rules/structure", "internal/lintindex", "internal/retroindex",
 			"internal/scaffoldmodule", "internal/storedrepack", "internal/triageconsole", "internal/vendorfloor", "internal/verifymodule"},
 		Triggers: []string{kitTree, "tests/fixtures/facets-card/**", "tests/fixtures/triage-console/**"}},
 	{Name: "go test (readers of mcp-n4-kit)", Twins: []string{goStep},
