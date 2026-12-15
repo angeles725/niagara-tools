@@ -41,7 +41,7 @@ func archiveFixture(t *testing.T) *fixture {
 // archiveMembers is the sorted list of regular files in the one backup of the module the run left.
 func archiveMembers(f *fixture) []string {
 	f.t.Helper()
-	backups, _ := filepath.Glob(f.work + "/" + backupDir + "/demo-pre-*.tar.gz")
+	backups, _ := filepath.Glob(f.src + "/" + backupDir + "/demo-pre-*.tar.gz")
 	if len(backups) != 1 {
 		f.t.Fatalf("backups: %v, want one", backups)
 	}
@@ -89,7 +89,7 @@ func TestAFullBackupHoldsTheWholeModulesDirectory(t *testing.T) {
 	f.write(f.deployedJar("rt"), "old-rt")
 	f.write(f.modules+"/Other-rt.jar", "a sibling module")
 	t.Setenv("FULL_BACKUP", "1")
-	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: _backups/demo-pre-")
+	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-")
 	if got := strings.Join(archiveMembers(f), " "); got != "modules/Other-rt.jar modules/demo-rt.jar" || f.err != "" {
 		t.Errorf("archived %q, stderr %q", got, f.err)
 	}
@@ -98,7 +98,7 @@ func TestAFullBackupHoldsTheWholeModulesDirectory(t *testing.T) {
 func TestAFifthBackupLeavesTheThreeNewest(t *testing.T) {
 	f := archiveFixture(t)
 	f.write(f.deployedJar("rt"), "old-rt")
-	dir := f.work + "/" + backupDir
+	dir := f.src + "/" + backupDir
 	old := func(day string) string { return dir + "/demo-pre-2026010" + day + "-000000.tar.gz" }
 	for i, day := range []string{"1", "2", "3", "4"} {
 		f.write(old(day), "")
@@ -107,7 +107,7 @@ func TestAFifthBackupLeavesTheThreeNewest(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: _backups/demo-pre-")
+	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-")
 	left, _ := filepath.Glob(dir + "/demo-pre-*.tar.gz")
 	if len(left) != 3 || f.exists(old("1")) || f.exists(old("2")) || !f.exists(old("3")) || !f.exists(old("4")) {
 		t.Errorf("backups left: %v", left)

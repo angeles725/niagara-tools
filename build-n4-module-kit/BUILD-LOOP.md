@@ -1581,7 +1581,8 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   only when the pre-deploy full station backup above exists `[ev: retro station-backup-before-deploy Δ1]`),
   `--full-backup` / `FULL_BACKUP=1` restores the whole-dir backup.
   [ev: retro ng-deploy-backup-liviano-y-autopurga · B10] (as of niagara-tools 0.12.0) The archives are
-  `_backups/<MODULE_NAME>-pre-<YYYYMMDD-HHMMSS>.tar.gz` under the directory the deploy is run from; the step names an
+  `_backups/<MODULE_NAME>-pre-<YYYYMMDD-HHMMSS>.tar.gz` in the module root (the directory of `GRADLEW_PATH`, absolute in
+  every line that names one, never the directory the deploy is run from); the step names an
   archive only when it writes one (a module with no jar in the station gets
   `backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>; nothing to archive` and no `_backups/`). Restore, station
   stopped: `tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"` (lightweight) or

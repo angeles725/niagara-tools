@@ -32,7 +32,7 @@ func TestAnEnvFileKeyNamedLikeAnOptionSetsIt(t *testing.T) {
 	f.deployed()
 	oldBackups(f)
 	f.want(f.run("--no-deploy"), ExitOK)
-	kept, _ := filepath.Glob(f.work + "/_backups/demo-pre-*")
+	kept, _ := filepath.Glob(f.src + "/_backups/demo-pre-*")
 	if !strings.Contains(f.calls(), "<-C> <"+f.dir+"> <modules>\n") || len(kept) != 1 {
 		t.Errorf("FULL_BACKUP=1 and KEEP_N=1 of the env file: %d backups kept, calls:\n%s", len(kept), f.calls())
 	}

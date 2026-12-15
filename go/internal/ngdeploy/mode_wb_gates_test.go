@@ -23,7 +23,7 @@ func TestModeDGatesAndBacksUpTheWbJar(t *testing.T) {
 	f.write(f.deployedJar("rt"), "old-rt")
 	f.write(f.deployedJar("wb"), "old-wb")
 	f.want(f.run("--mode", "D"), ExitOK, "[ng-deploy] gate: verify-module on demo-rt.jar demo-wb.jar\n[ng-deploy] gate ok\n",
-		"[ng-deploy] backup ok: _backups/demo-pre-")
+		"[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-")
 	if want := "vm.sh <--src> <" + f.src + "/demo> <--expected-signer> <acmesigner> <" + f.builtJar("rt") + "> <" + f.builtJar("wb") + ">\n"; !strings.Contains(f.calls(), want) {
 		t.Errorf("the gate did not run on the -rt and the -wb jar; calls:\n%s", f.calls())
 	}

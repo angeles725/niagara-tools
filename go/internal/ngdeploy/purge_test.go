@@ -24,7 +24,8 @@ func TestAPurgeThatCannotRemoveABackupExits21BeforeTheCopy(t *testing.T) {
 	code := f.run()
 	want := "[ng-deploy] ERROR backup written (_backups/demo-pre-TS.tar.gz), but an older backup could not be purged: _backups/demo-pre-20260101-000000.tar.gz: Directory not empty\n"
 	written := backupWritten(f.out)
-	if code != ExitPurge || strings.Replace(f.err, written, "_backups/demo-pre-TS.tar.gz", 1) != want || !strings.HasSuffix(stamp(f.out), "[ng-deploy] gate ok\n[ng-deploy] backup: _backups/demo-pre-TS.tar.gz\n") {
+	shortened := strings.ReplaceAll(strings.Replace(f.err, written, "_backups/demo-pre-TS.tar.gz", 1), f.src+"/_backups/", "_backups/")
+	if code != ExitPurge || shortened != want || !strings.HasSuffix(stamp(f.out), "[ng-deploy] gate ok\n[ng-deploy] backup: _backups/demo-pre-TS.tar.gz\n") {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, f.out, f.err)
 	}
 	if strings.Count(f.calls(), "tar <-czf>") != 1 || strings.Contains(f.out, "copy ok") {
@@ -60,7 +61,7 @@ func TestThePurgeNeverRemovesTheBackupJustWritten(t *testing.T) {
 		}
 	}
 	code := f.run("--no-deploy")
-	written := f.work + "/" + backupWritten(f.out)
+	written := backupWritten(f.out)
 	kept, _ := filepath.Glob(dir + "/demo-pre-*")
 	if code != ExitOK || !f.exists(written) || len(kept) != 3 || f.exists(dir+"/demo-pre-20260101-000000.tar.gz") {
 		t.Errorf("exit %d, written %s, backups left: %v\nstdout %q stderr %q", code, written, kept, f.out, f.err)

@@ -17,17 +17,17 @@ func TestARunThatFailsBeforeTheCopyLeavesTheBackupsAsTheyWere(t *testing.T) {
 			before := ""
 			if seeded {
 				oldBackups(f)
-				before = tree(t, f.work+"/"+backupDir)
+				before = tree(t, f.src+"/"+backupDir)
 			}
 			t.Setenv(fail, "1")
 			code := f.run()
 			if code == ExitOK || strings.Contains(f.calls(), "tar") || strings.Contains(f.out, "backup") {
 				t.Errorf("%s, seeded %v: exit %d, stdout:\n%s", name, seeded, code, f.out)
 			}
-			if seeded && tree(t, f.work+"/"+backupDir) != before {
-				t.Errorf("%s: _backups changed:\n%s", name, tree(t, f.work+"/"+backupDir))
+			if seeded && tree(t, f.src+"/"+backupDir) != before {
+				t.Errorf("%s: _backups changed:\n%s", name, tree(t, f.src+"/"+backupDir))
 			}
-			if !seeded && f.exists(f.work+"/"+backupDir) {
+			if !seeded && f.exists(f.src+"/"+backupDir) {
 				t.Errorf("%s: a run that failed made _backups", name)
 			}
 		}

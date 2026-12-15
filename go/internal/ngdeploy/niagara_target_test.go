@@ -24,7 +24,7 @@ func TestAStationOfAnotherNiagaraVersionThanTheRecordIsRefused(t *testing.T) {
 		") but the target installation " + root + " is Niagara 4.14.0.162; nothing was built or copied: " +
 		"deploy into an installation of 4.15, or, if the station moved, update niagara_target there\n"
 	code := f.run()
-	if code != ExitTargetVersion || f.out != "" || f.err != want || f.calls() != "" || f.exists(f.work+"/_backups") {
+	if code != ExitTargetVersion || f.out != "" || f.err != want || f.calls() != "" || f.exists(f.src+"/_backups") {
 		t.Errorf("exit %d, stdout %q, stderr %q, calls %q; want exit %d and stderr %q", code, f.out, f.err, f.calls(), ExitTargetVersion, want)
 	}
 	if got := f.read(f.deployedJar("rt")); got != "old-rt" {

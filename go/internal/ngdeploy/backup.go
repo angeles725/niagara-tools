@@ -3,6 +3,7 @@ package ngdeploy
 import (
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -40,10 +41,21 @@ func (d *deploy) warnNoBackup() int {
 // clock is the time a backup is named after; a test replaces it.
 var clock = time.Now
 
-// backupName is _backups/<MODULE>-pre-<time>.tar.gz, or with -2, -3... before the suffix when a backup of
+// backupsDir is _backups in the module root (the directory of GRADLEW_PATH, where .gitignore lists it), as an
+// absolute path whatever directory the deploy was run from and however GRADLEW_PATH is spelled; every line that
+// names a backup prints it so.
+func (d *deploy) backupsDir() string {
+	root := d.moduleRoot()
+	if abs, err := filepath.Abs(root); err == nil {
+		root = abs
+	}
+	return root + "/" + backupDir
+}
+
+// backupName is <backupsDir>/<MODULE>-pre-<time>.tar.gz, or with -2, -3... before the suffix when a backup of
 // the same second is already there: tar would write over it.
 func (d *deploy) backupName() string {
-	base := backupDir + "/" + d.module + "-pre-" + clock().Format(backupStamp)
+	base := d.backupsDir() + "/" + d.module + "-pre-" + clock().Format(backupStamp)
 	name := base + backupSuffix
 	for n := 2; ; n++ {
 		if _, err := os.Lstat(name); err != nil {
@@ -53,7 +65,7 @@ func (d *deploy) backupName() string {
 	}
 }
 
-// archive writes the backup in the working directory, under backupDir. A tar that fails is exit 20. The
+// archive writes the backup under backupsDir. A tar that fails is exit 20. The
 // archive is named, and backupDir made, only once there is something to archive: a module with no jar in the
 // station gets one line that says so.
 //
@@ -85,7 +97,7 @@ func (d *deploy) archive() int {
 		}
 	}
 	name := d.backupName()
-	if code := d.show("mkdir", "-p", backupDir); code != 0 {
+	if code := d.show("mkdir", "-p", d.backupsDir()); code != 0 {
 		return code
 	}
 	d.say(msgBackup, name)
