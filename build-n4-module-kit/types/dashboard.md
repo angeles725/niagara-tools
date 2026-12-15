@@ -514,6 +514,10 @@ static handler picks it.
   `srcTest/rc/spec/<Module>SessionSpec.js` (node, mocked fetch) pins it, with a network failure and an HTTP error
   staying ordinary errors. `api.isSessionImportError(e)` is the `text/html` match for a lazy chunk's import error;
   its catch calls `store.endSession()`. `[ev: issue #1362]`
+- **Measured, not only linted:** `toolbelt/frontend-budget.sh <ux-rc-dir>` runs the page against a fake clock
+  and station, and fails over budget on requests a minute (visible, hidden), overlapping reads, `setInterval` polls
+  and leaked subscriptions; the MinimalDash fixture passes it on the kit defaults. A module that polls faster on
+  purpose records its numbers in `src/rc/frontend-budget.json`. `[ev: issue #1578]`
 
 ### Open detail view — what refreshes while it is open `[ev: issue #1356]`
 - **A chart queried once on open goes stale in minutes:** live tiles follow each snapshot, but a history chart fetched

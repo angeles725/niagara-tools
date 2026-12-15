@@ -1,0 +1,10 @@
+{
+  "requestsPerMinuteVisible": 15,
+  "requestsPerMinuteHidden": 0,
+  "overlappingPolls": 0,
+  "intervalPolls": 0,
+  "leakedSubscriptions": 0,
+  "jsBytes": 307200,
+  "scriptFiles": 10,
+  "timeToFirstDataMs": 1500
+}
