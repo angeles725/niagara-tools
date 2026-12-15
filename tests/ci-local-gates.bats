@@ -118,25 +118,30 @@ long_line() { local i; for ((i = 0; i < 40; i++)); do printf 'word '; done; prin
   [[ "$output" == *"SKIP gen-changelog --check (this workflow has no step gen-changelog*)"* ]]
 }
 
-@test "CG7: a pr-size that cannot measure (exit 3, exit 2) is a WARN with its exit code and --changed exits 0" {
+@test "CG7: a pr-size that cannot measure (exit 2, exit 3) is a WARN with its exit code and --changed exits 0" {
   # Mutation: CG7 -- downgrading only exit 1 lets any other pr-size exit block a push the soft gate promises never to block.
   printf 'x\n' > "$R/scripts/notes.txt"
   cd "$R"
+  # this work tree's pr-size.sh, committed to the base (the fixture's own is HEAD's), so that no .sh counts as changed
+  cp "$REPO/scripts/pr-size.sh" scripts/pr-size.sh
+  git add scripts/pr-size.sh
+  git commit -q --allow-empty -m "current pr-size"
+  git update-ref refs/remotes/origin/main HEAD
   PR_SIZE_LIMIT=abc run bash scripts/ci-local.sh --changed
   [ "$status" -eq 0 ]
   [[ "$output" == *"pr-size: PR_SIZE_LIMIT must be a positive integer"* ]]
-  [[ "$output" == *"WARN pr-size"*"(exit 3: the size was not measured, "*"s)"* ]]
+  [[ "$output" == *"WARN pr-size"*"(exit 2: the size was not measured, "*"s)"* ]]
   [[ "$output" != *"FAIL pr-size"* ]]
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed"* ]]
-  # a stub that exits 2, committed to the base so that no .sh counts as changed
-  printf '#!/usr/bin/env bash\necho "pr-size: stub cannot measure" >&2\nexit 2\n' > scripts/pr-size.sh
+  # a stub that exits 3 (the environment class), committed to the base so that no .sh counts as changed
+  printf '#!/usr/bin/env bash\necho "pr-size: stub cannot measure" >&2\nexit 3\n' > scripts/pr-size.sh
   git add scripts/pr-size.sh
   git commit -q -m "stub pr-size"
   git update-ref refs/remotes/origin/main HEAD
   run bash scripts/ci-local.sh --changed
   [ "$status" -eq 0 ]
   [[ "$output" == *"pr-size: stub cannot measure"* ]]
-  [[ "$output" == *"WARN pr-size"*"(exit 2: the size was not measured, "*"s)"* ]]
+  [[ "$output" == *"WARN pr-size"*"(exit 3: the size was not measured, "*"s)"* ]]
   [[ "$output" != *"FAIL pr-size"* ]]
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed"* ]]
 }

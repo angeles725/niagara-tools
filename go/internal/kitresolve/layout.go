@@ -25,7 +25,8 @@ const (
 const (
 	exitOK      = 0
 	exitRefused = 2 // stale, dirty, ahead, diverged, not a git work tree, origin unreachable, unreadable
-	exitUsage   = 3 // usage, or no candidate
+	exitUsage   = 2 // an unknown option (stderr starts `usage:`; a refusal's starts `kit-resolve: REFUSED`)
+	exitNoKit   = 3 // no candidate, a bad $BUILD_N4_KIT, or the usage text (the script header) unreadable
 )
 
 // The candidate that won; it selects the remedy printed with a refusal.

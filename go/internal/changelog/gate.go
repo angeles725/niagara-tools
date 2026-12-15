@@ -7,11 +7,12 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// Exit codes of changelog-gate (the kit's 0/1/3 contract).
+// Exit codes of changelog-gate (the kit's 0/1/2/3 contract).
 const (
-	ExitPass = 0 // an entry, a valid trailer, or a range that changes no kit behaviour
-	ExitFail = 1 // kit behaviour changed with no entry, or a malformed fragment or trailer
-	ExitEnv  = 3 // usage error, a malformed range, or git missing or failing
+	ExitPass  = 0 // an entry, a valid trailer, or a range that changes no kit behaviour
+	ExitFail  = 1 // kit behaviour changed with no entry, or a malformed fragment or trailer
+	ExitUsage = 2 // usage error or a malformed range (also gen-changelog's usage error, fold.go)
+	ExitEnv   = 3 // git missing or failing
 )
 
 const usage = "usage: changelog-gate --range <base>..<head>"
@@ -20,7 +21,7 @@ const usage = "usage: changelog-gate --range <base>..<head>"
 func Main(args []string, s cli.Stdio) int {
 	if len(args) != 2 || args[0] != "--range" {
 		fmt.Fprintln(s.Err, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	if _, err := exec.LookPath("git"); err != nil {
 		fmt.Fprintln(s.Err, "changelog-gate: git is not on PATH; refusing to pass the range unchecked")

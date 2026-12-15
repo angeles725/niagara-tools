@@ -13,7 +13,8 @@
 # Implementation: go/internal/changelog (fold.go), built on demand by go/go-tool.sh `go_tool_bin`.
 # Usage:  gen-changelog.sh --check|--write [<repo-root>]     (default root: this script's ../)
 # Exits:  0 valid / folded (or nothing to fold) · 1 a malformed fragment or no [Unreleased] header (nothing
-#         written or deleted) · 3 usage/env, including no CHANGELOG.md, no Go toolchain or a failed build
+#         written or deleted) · 2 usage (no mode, an unknown option, a second root) · 3 environment, including no
+#         CHANGELOG.md, no Go toolchain or a failed build
 # VCS-free.
 set -u
 

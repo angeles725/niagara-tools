@@ -50,7 +50,7 @@ func choose(s cli.Stdio) (candidate, *stop) {
 		case st != nil:
 			return c, st
 		case !is:
-			return c, &stop{exitUsage, fmt.Sprintf("%s (%s) has no %s; fix or unset it", envKit, env, kitMarker)}
+			return c, &stop{exitNoKit, fmt.Sprintf("%s (%s) has no %s; fix or unset it", envKit, env, kitMarker)}
 		}
 		c.kit, c.source = env, sourceEnv
 		if samePath(env, kitMain+"/"+kitDirName) { // build.sh names the kit-main kit: refresh it as kit-main (#1122)
@@ -68,7 +68,7 @@ func choose(s cli.Stdio) (candidate, *stop) {
 			}
 		}
 		if c.kit == "" {
-			return c, &stop{exitUsage, fmt.Sprintf("no kit found: tried $%s (unset), %s/%s, %s", envKit, kitMain, kitDirName, defaultKit)}
+			return c, &stop{exitNoKit, fmt.Sprintf("no kit found: tried $%s (unset), %s/%s, %s", envKit, kitMain, kitDirName, defaultKit)}
 		}
 	}
 	physical, err := filepath.Abs(c.kit)

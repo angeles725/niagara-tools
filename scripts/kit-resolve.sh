@@ -26,8 +26,8 @@
 # `kit-resolve: refreshed <old>→<new>`. $BUILD_N4_KIT and the default checkout are never touched.
 # Any candidate whose HEAD is not an ancestor of origin/main is refused: `ahead` (behind = 0) or
 # `diverged` (behind > 0) — the kit is origin/main, never unmerged commits.
-# Exit: 0 resolved · 2 refused (stale, dirty, ahead, diverged, not a git work tree, origin unreachable) ·
-#       3 usage or no candidate
+# Exit: 0 resolved · 2 refused (stale, dirty, ahead, diverged, not a git work tree, origin unreachable) or usage
+#       (an unknown option: its stderr starts `usage:`, a refusal's `kit-resolve: REFUSED`) · 3 no candidate
 #
 # Implementation: the Go module at <repo>/go (go/internal/kitresolve; -h prints the header above, read from this
 # file). This wrapper is the stable entry point: it is EXECUTED for its stdout line, never sourced.

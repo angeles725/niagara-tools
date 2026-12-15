@@ -16,19 +16,20 @@
 # Output: one line per file (`<added> <deleted> <path>`, or `excluded (+A -D) <path>`), then the total. A path is
 #         printed shell-quoted (bash printf %q: a space or a control character is escaped), so a file name with a
 #         newline cannot start a line of its own and inject a workflow command such as `::warning`.
-# Exits:  0 at or under the limit · 1 over the limit · 3 usage/env (bad arguments or limit, an unknown ref, not a repo)
+# Exits:  0 at or under the limit · 1 over the limit · 2 usage (bad arguments, a PR_SIZE_LIMIT that is no positive integer)
+#         · 3 environment (an unknown ref, not a repo, git diff failing)
 # The workflow waives exit 1 for a pull request that carries the `size:exception` label (scripts/pr-size-waiver.sh);
 # this script does not know labels.
 set -euo pipefail
 
-die() { printf 'pr-size: %s\n' "$1" >&2; exit 3; }
+die() { printf 'pr-size: %s\n' "$1" >&2; exit "${2:-3}"; }  # die <message> [<code>]: 3 (environment) unless a code is given
 
-[ "$#" -eq 2 ] || die "usage: pr-size.sh <base> <head>"
+[ "$#" -eq 2 ] || die "usage: pr-size.sh <base> <head>" 2
 base="$1"
 head="$2"
 
 limit="${PR_SIZE_LIMIT:-400}"
-[[ "$limit" =~ ^[1-9][0-9]*$ ]] || die "PR_SIZE_LIMIT must be a positive integer, got '$limit'"
+[[ "$limit" =~ ^[1-9][0-9]*$ ]] || die "PR_SIZE_LIMIT must be a positive integer, got '$limit'" 2
 
 git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
 for ref in "$base" "$head"; do

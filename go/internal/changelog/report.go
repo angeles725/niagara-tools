@@ -8,12 +8,12 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// refuseEnv reports a range the gate could not check: a malformed range (with the usage) or git failing.
+// refuseEnv reports a range the gate could not check: a malformed range (with the usage, a usage error) or git failing.
 func refuseEnv(s cli.Stdio, err error) int {
 	var m malformedRange
 	if errors.As(err, &m) {
 		fmt.Fprintf(s.Err, "changelog-gate: malformed range %q\n%s\n", m.rng, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	fmt.Fprintf(s.Err, "changelog-gate: %v; refusing to pass the range unchecked\n", err)
 	return ExitEnv

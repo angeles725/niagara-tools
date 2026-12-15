@@ -165,9 +165,9 @@ _resolve() { HOME="$H" run "$KR" "$@"; }
   [[ "${lines[0]}" == "KIT=$TMPDIR_T/elsewhere/build-n4-module-kit SHA="* ]]
 }
 
-@test "KR13: unknown flag -> usage, exit 3" {
+@test "KR13: unknown flag -> usage, exit 2 (the exit 3 of KR5/KR6 is no kit)" {
   _resolve --bogus
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"usage: kit-resolve.sh"* ]]
 }
 

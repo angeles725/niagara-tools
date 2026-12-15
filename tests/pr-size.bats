@@ -129,23 +129,23 @@ gate() { # gate [args...]: run the gate inside the repo, default BASE HEAD_SHA
   [ "$status" -eq 0 ]
 }
 
-@test "PS8: a limit that is not a positive integer is exit 3" {
+@test "PS8: a limit that is not a positive integer is usage, exit 2" {
   lines 5 > "$R/a.txt"
   head_commit
   PR_SIZE_LIMIT=abc gate
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"PR_SIZE_LIMIT"* ]]
   PR_SIZE_LIMIT=0 gate
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   PR_SIZE_LIMIT='' gate
   [ "$status" -eq 0 ]
 }
 
-@test "PS9: missing arguments, an unknown ref and a non-repository are exit 3" {
+@test "PS9: missing arguments are usage, exit 2; an unknown ref and a non-repository are environment, exit 3" {
   lines 5 > "$R/a.txt"
   head_commit
   gate "$BASE"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"usage: pr-size.sh <base> <head>"* ]]
   gate "$BASE" no-such-ref
   [ "$status" -eq 3 ]
@@ -227,10 +227,10 @@ waiver() {
   HAS_EXCEPTION="$2" run bash "$d/pr-size-waiver.sh" base head
 }
 
-@test "PS15: the size:exception label waives exit 1 only: 1 + label passes with a warning, 1 without it fails, 3 + label fails, 0 passes (issue #979)" {
-  # Mutation: PS15 -- waiving any non-zero exit lets a PR whose size could not be measured (3) through on the label
+@test "PS15: the size:exception label waives exit 1 only: 1 + label passes with a warning, 1 without it fails, 2 or 3 + label fails, 0 passes (issue #979)" {
+  # Mutation: PS15 -- waiving any non-zero exit lets a PR whose size could not be measured (2 or 3) through on the label
   local rc label want warned
-  for case in "1 true 0 yes" "1 false 1 no" "1 '' 1 no" "3 true 3 no" "0 true 0 no" "0 false 0 no"; do
+  for case in "1 true 0 yes" "1 false 1 no" "1 '' 1 no" "2 true 2 no" "3 true 3 no" "0 true 0 no" "0 false 0 no"; do
     eval "set -- $case"
     rc=$1 label=$2 want=$3 warned=$4
     waiver "$rc" "$label"
@@ -295,6 +295,14 @@ stub_gates() { # stub_gates <word>: pr-size.sh and pr-size-waiver.sh of the fixt
   [[ "$output" != *"::notice"* ]]
   [ "$(bash "$BASE_DEST/scripts/pr-size.sh")" = "base-gate" ]
   [ "$(bash "$BASE_DEST/scripts/pr-size-waiver.sh")" = "base-waiver" ]
+}
+
+@test "PS18a: pr-size-base.sh with a wrong argument count is usage, exit 2, and writes nothing" {
+  cd "$R" || return 1
+  run bash "$REPO/scripts/pr-size-base.sh" "$BASE"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"pr-size-base: usage: pr-size-base.sh <base> <dest-dir>"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/basegate" ]
 }
 
 @test "PS18: a script missing at base (a new gate) falls back to the head's with a notice; missing in both, or an unknown base, is exit 3 (issue #979)" {

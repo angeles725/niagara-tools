@@ -8,9 +8,12 @@
 # EXIT_USAGE (2) for a wrong argument and EXIT_PREREQ (3) for a missing prerequisite (a tool, a path, an input).
 # tests/cli-lib.bats pins each value to that table, so the two cannot drift.
 #
-# A script keeps the codes it already documents: this lib names them, it renumbers nothing. A script whose usage
-# error is 3 (pr-size.sh, pr-size-base.sh, issue-area.sh) or whose own codes are tool-specific (land.sh 124,
-# gocache-trim.sh 4) does not use it until the exit code is decided as a contract change.
+# A script keeps the codes it already documents: this lib names them, it renumbers nothing. A script whose own
+# codes are tool-specific (land.sh 124, gocache-trim.sh 4) does not use it. The tools whose usage error was 3
+# (issue-area.sh, pr-size.sh, pr-size-base.sh, the Go tools behind changelog-gate.sh, check-bats-skips.sh,
+# gen-changelog.sh and kit-resolve.sh) exit EXIT_USAGE since the contract change of
+# changelog.d/2026-12-15-usage-exit-2.md. pr-size.sh and pr-size-waiver.sh stay free of this lib: pr-size-base.sh
+# copies them out of the base revision, which has no lib beside them (tests/pr-size.bats PS19).
 #
 # cli_name <name> sets the prefix of die's message (`cli_name land`); it is a shell variable, never exported, so the
 # environment of a Go command the script execs is unchanged. Without it die prints the bare message. The prefix is

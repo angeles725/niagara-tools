@@ -39,7 +39,7 @@ func help(s cli.Stdio) int {
 		}
 	}
 	fmt.Fprintf(s.Err, "%s: usage text unavailable: %v\n", tool, err)
-	return exitUsage
+	return exitNoKit
 }
 
 // resolve applies the rules in the order of the script header and returns the KIT line, or why not.
