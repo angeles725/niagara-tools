@@ -1,0 +1,27 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BInt.java:3  jvm-internals: sun.misc.Unsafe is a JDK-internal API, closed to code on Java 17 and later (types/java-migration.md § 3)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BInt.java:4  jvm-internals: com.sun.org.apache.xerces.internal.dom.DocumentImpl is a JDK-internal API, closed to code on Java 17 and later (types/java-migration.md § 3)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BInt.java:13  jvm-internals: sun.reflect.Reflection.getCallerClass is a JDK-internal API, closed to code on Java 17 and later (types/java-migration.md § 3)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BInt.java:14  jvm-internals: sun.misc.Unsafe is a JDK-internal API, closed to code on Java 17 and later (types/java-migration.md § 3)
+ADVISORY  migration-summary  @DIR@/Mod: findings 4: security-manager 0, jvm-internals 4, reflection 0, javaee-removed 0, thread-stop 0, finalizer 0, java8-flags 0; effort S (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BInt.java --
+package com.x;
+
+import sun.misc.Unsafe;
+import com.sun.org.apache.xerces.internal.dom.DocumentImpl;
+import com.sun.jna.Native;
+import com.sun.net.httpserver.HttpServer;
+import com.sun.management.OperatingSystemMXBean;
+
+public class BInt
+{
+  Object c() throws Exception
+  {
+    sun.reflect.Reflection.getCallerClass();
+    return Class.forName("sun.misc.Unsafe");
+  }
+}

@@ -1,0 +1,19 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BEe.java:3  javaee-removed: javax.xml.bind.JAXBContext left the JDK in Java 11: bundle a library or drop the use (types/java-migration.md § 5)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BEe.java:4  javaee-removed: javax.activation.DataHandler left the JDK in Java 11: bundle a library or drop the use (types/java-migration.md § 5)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BEe.java:5  javaee-removed: javax.annotation.PostConstruct left the JDK in Java 11: bundle a library or drop the use (types/java-migration.md § 5)
+ADVISORY  migration-summary  @DIR@/Mod: findings 3: security-manager 0, jvm-internals 0, reflection 0, javaee-removed 3, thread-stop 0, finalizer 0, java8-flags 0; effort S (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BEe.java --
+package com.x;
+
+import javax.xml.bind.JAXBContext;
+import javax.activation.DataHandler;
+import javax.annotation.PostConstruct;
+import javax.annotation.Nullable;
+import javax.xml.parsers.DocumentBuilder;
+
+public class BEe {}

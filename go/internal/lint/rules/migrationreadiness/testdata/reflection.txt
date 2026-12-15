@@ -1,0 +1,34 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BRef.java:10  reflection: getDeclaredField( in a file that names "com.tridium.sys.Nre": a non-public javax.baja or com.tridium member is no API (types/java-migration.md § 4)
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BRef.java:11  reflection: setAccessible(true) opens a non-public member, which Java 17 and later refuse for a JDK class (types/java-migration.md § 4)
+ADVISORY  migration-summary  @DIR@/Mod: findings 2: security-manager 0, jvm-internals 0, reflection 2, javaee-removed 0, thread-stop 0, finalizer 0, java8-flags 0; effort S (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BRef.java --
+package com.x;
+
+import java.lang.reflect.Field;
+
+public class BRef
+{
+  Object a(Object o) throws Exception
+  {
+    Class<?> c = Class.forName("com.tridium.sys.Nre");
+    Field f = c.getDeclaredField("auditor");
+    f.setAccessible(true);
+    f.setAccessible(false);
+    return f.get(o);
+  }
+}
+-- Mod/Mod-rt/src/com/x/BOwn.java --
+package com.x;
+
+public class BOwn
+{
+  Object a(Object o) throws Exception
+  {
+    return o.getClass().getDeclaredField("x");
+  }
+}

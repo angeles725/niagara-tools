@@ -1,0 +1,10 @@
+-- args --
+@DIR@/Mod
+-- want --
+exit 0
+-- stderr --
+-- Mod/Mod-ux/build.gradle.kts --
+tasks.withType<JavaCompile> {
+  options.release.set(8)
+  options.compilerArgs.add("-source 8")
+}

@@ -1,0 +1,14 @@
+-- args --
+--strict
+@DIR@/Mod
+-- want --
+exit 1
+WARN  lint-migration-readiness  @DIR@/Mod/Mod-rt/src/com/x/BFin.java:4  finalizer: finalize() is deprecated for removal and may never run: free the resource in stopped() or with a Cleaner (types/java-migration.md § 6)
+ADVISORY  migration-summary  @DIR@/Mod: findings 1: security-manager 0, jvm-internals 0, reflection 0, javaee-removed 0, thread-stop 0, finalizer 1, java8-flags 0; effort S (S up to 5 rows, M up to 25, L more)
+-- stderr --
+-- Mod/Mod-rt/src/com/x/BFin.java --
+package com.x;
+
+public class BFin
+{ protected void finalize() {}
+}

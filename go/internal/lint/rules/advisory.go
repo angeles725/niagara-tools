@@ -20,6 +20,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobresultcap"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/jobsubmitcallback"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/logflood"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/migrationreadiness"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/noauditvisible"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/nonexistentapi"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/ordtargetcontext"
@@ -33,8 +34,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagrulecondition"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagshotpath"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedthread"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/thirdpartyjar"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedthread"
 )
 
 // advisory is the registry's second part, run after base by --all: the rules of issues #1205, #1207 and #1208 (a log
@@ -51,7 +52,7 @@ import (
 // #1324 (a station file written in place, with no temp file, sync or atomic move) and #1302 (a literal historyName; a
 // history id built from a name) and #1306 (a module file named or placed where the online backup leaves it out) and
 // #1325 (a tag rule with no or a costly condition; a tag read in a hot callback) and #1260 (a zero returned for a failed read) and #1267 (a setter action; a boolean command property set back to false) and #1249 (an output
-// image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state) and #1266 (api-inventory: the API surface of a module, rows that
+// image that starts at zero and is sent whole) and #1290 (a spy page that is never removed, uses the CSRF helpers or changes state) and #1574 (lint-migration-readiness: module code that breaks when the release leaves Java 8; a module root, left out of --all) and #1266 (api-inventory: the API surface of a module, rows that
 // never change the exit; it is no lint, runs by name and is left out of --all).
 // Issue #1558 adds lint-nonexistent-api (a FAIL: BJobs. and postAsync on a BWorker) and lint-read-unsubscribed.
 // Issue #1549 adds lint-unbounded-thread (new Thread( and the unbounded Executors factories).
@@ -90,6 +91,7 @@ func advisory() []lint.Spec {
 		nonexistentapi.Spec(),
 		readunsubscribed.Spec(),
 		unboundedthread.Spec(),
+		migrationreadiness.Spec(),
 		apiinventory.Spec(),
 		thirdpartyjar.Spec(),
 	}
