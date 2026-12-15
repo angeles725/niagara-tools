@@ -91,7 +91,9 @@ _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$s
   find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | grep -q . || { echo "junit-4.13.2.jar not in ~/.gradle"; false; }
   junit="$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | sort | head -n 1)"
   T="$KIT/templates/background-worker/ModuleA-rt"
-  run javac --release 8 -proc:none -Xlint:all,-options -cp "$junit" -d "$BATS_TEST_TMPDIR/cls" \
+  # --release 8 (JDK 9+) also refuses newer JDK APIs; a JDK 8 javac (CI) lacks the flag and is Java 8 already.
+  rel=(--release 8); javac --release 8 -version >/dev/null 2>&1 || rel=(-source 8 -target 8)
+  run javac "${rel[@]}" -proc:none -Xlint:all,-options -cp "$junit" -d "$BATS_TEST_TMPDIR/cls" \
     "$T/src/com/example/ModuleA/model/BoundedWorkQueue.java" "$T/srcTest/test/com/example/ModuleA/model/BoundedWorkQueueTest.java"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "$output" != *"warning:"* ]] || { echo "$output"; false; }
