@@ -119,13 +119,13 @@ hc_tools() {
   S="$UX/src/rc/js/chart-store.js"
   SPEC="$UX/srcTest/rc/spec/ColdBoxChartSpec.js"
   cp "$S" "$BATS_TEST_TMPDIR/store.orig"
-  sed -i 's/if (current !== null) { return current.promise; }//' "$S"
+  sed -i 's/if (c.current !== null) { return c.current.promise; }//' "$S"
   run node "$SPEC"
   [ "$status" -eq 1 ]
   [[ "$output" == *"two loads sent 2 requests"* ]]
   cp "$BATS_TEST_TMPDIR/store.orig" "$S"
-  sed -i 's/if (current) { current.ctl.abort(); current = null; }\(.*\)$/current = null;\1/' "$S"
-  sed -i '/generation += 1;/{n;s/.*/      current = null;/}' "$S"
+  sed -i 's/if (c.current) { c.current.ctl.abort(); c.current = null; }\(.*\)$/c.current = null;\1/' "$S"
+  sed -i '/generation += 1;/{n;s/.*/    c.current = null;/}' "$S"
   run node "$SPEC"
   [ "$status" -eq 1 ]
   [[ "$output" == *"the request in flight was not aborted"* ]]
@@ -135,12 +135,12 @@ hc_tools() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"points reached the chart"* ]]
   cp "$BATS_TEST_TMPDIR/store.orig" "$S"
-  sed -i 's/timer = setTimeout(tick, cfg.pollMs)/timer = setInterval(tick, cfg.pollMs)/' "$S"
+  sed -i 's/c.timer = setTimeout(function () { tick(c); }/c.timer = setInterval(function () { tick(c); }/' "$S"
   run node "$SPEC"
   [ "$status" -eq 1 ]
   [[ "$output" == *"setInterval"* ]]
   cp "$BATS_TEST_TMPDIR/store.orig" "$S"
-  sed -i 's/if (e \&\& e.sessionEnded) { endSession(); return; }//' "$S"
+  sed -i 's/if (e \&\& e.sessionEnded) { endSession(c); return; }//' "$S"
   run node "$SPEC"
   [ "$status" -eq 1 ]
   [[ "$output" == *"expected one go-to-login"* ]]

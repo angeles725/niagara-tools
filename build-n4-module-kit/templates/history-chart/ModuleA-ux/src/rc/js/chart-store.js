@@ -22,88 +22,94 @@ var ModuleAChartStore = (function () {
     }
     return out;
   }
+  /* One chart's mutable state; the functions below take it as c so create() stays a short wiring function. */
+  function context(api, cfg, goToLogin) {
+    return { api: api, cfg: cfg, goToLogin: goToLogin, subscribers: [], timer: null, ended: false, running: false,
+      current: null, generation: 0, onVisibility: null,
+      state: { range: cfg.defaultRange, points: [], rollupMs: 0, truncated: false, loading: false,
+        error: null, sessionEnded: false, message: null } };
+  }
+  function hidden() { return typeof document !== 'undefined' && document.hidden === true; }
+  function next(c, change) { return Object.assign({}, c.state, change); }
+  function publish(c, s) {
+    c.state = s;
+    c.subscribers.forEach(function (fn) { fn(c.state); });
+  }
+  function halt(c) {
+    c.running = false;
+    clearTimeout(c.timer);
+    c.timer = null;
+    if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', c.onVisibility); }
+  }
+  function endSession(c) {
+    if (c.ended) { return; }
+    c.ended = true;
+    halt(c);
+    if (c.current) { c.current.ctl.abort(); c.current = null; }
+    publish(c, next(c, { loading: false, error: null, sessionEnded: true, message: c.cfg.sessionEndedText }));
+    (c.goToLogin || function () { location.assign(c.cfg.loginUrl); })();
+  }
+  function schedule(c) {
+    if (c.running && c.timer === null && c.current === null && !hidden()) {
+      c.timer = setTimeout(function () { tick(c); }, c.cfg.pollMs);
+    }
+  }
+  function load(c) {
+    if (c.ended) { return Promise.resolve(); }
+    if (c.current !== null) { return c.current.promise; }
+    var gen = c.generation;
+    var cfg = c.cfg;
+    var req = { ctl: new AbortController(), promise: null };
+    req.promise = c.api.history(cfg, { id: cfg.id, range: c.state.range, max: cfg.budget }, req.ctl.signal)
+      .then(function (d) {
+        if (gen !== c.generation || c.ended) { return; }
+        publish(c, next(c, { points: thin(d.t, d.v, cfg.budget), rollupMs: d.rollupMs, truncated: d.truncated,
+          loading: false, error: null }));
+      }).catch(function (e) {
+        if (e && e.sessionEnded) { endSession(c); return; }
+        if (gen !== c.generation || c.ended) { return; }
+        publish(c, next(c, { loading: false, error: String(e) }));
+      }).then(function () {
+        if (c.current === req) { c.current = null; schedule(c); }
+      });
+    c.current = req;
+    return req.promise;
+  }
+  function tick(c) {
+    c.timer = null;
+    if (c.running && c.current === null && !hidden()) { load(c); }
+  }
+  function visibilityChanged(c) {
+    if (hidden()) {
+      clearTimeout(c.timer);
+      c.timer = null;
+    } else if (c.current === null && c.timer === null) {
+      tick(c);
+    }
+  }
+  function setRange(c, range) {
+    if (c.ended || c.cfg.ranges.indexOf(range) === -1 || range === c.state.range) { return; }
+    c.generation += 1;
+    if (c.current) { c.current.ctl.abort(); c.current = null; }
+    clearTimeout(c.timer);
+    c.timer = null;
+    publish(c, next(c, { range: range, points: [], rollupMs: 0, truncated: false, loading: true, error: null }));
+    load(c);
+  }
   function create(api, cfg, goToLogin) {
-    var state = { range: cfg.defaultRange, points: [], rollupMs: 0, truncated: false, loading: false,
-      error: null, sessionEnded: false, message: null };
-    var subscribers = [];
-    var timer = null;
-    var ended = false;
-    var running = false;
-    var current = null;
-    var generation = 0;
-    function hidden() { return typeof document !== 'undefined' && document.hidden === true; }
-    function next(change) { return Object.assign({}, state, change); }
-    function publish(s) {
-      state = s;
-      subscribers.forEach(function (fn) { fn(state); });
-    }
-    function unlisten() {
-      if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', onVisibility); }
-    }
-    function halt() {
-      running = false;
-      clearTimeout(timer);
-      timer = null;
-      unlisten();
-    }
-    function endSession() {
-      if (ended) { return; }
-      ended = true;
-      halt();
-      if (current) { current.ctl.abort(); current = null; }
-      publish(next({ loading: false, error: null, sessionEnded: true, message: cfg.sessionEndedText }));
-      (goToLogin || function () { location.assign(cfg.loginUrl); })();
-    }
-    function schedule() {
-      if (running && timer === null && current === null && !hidden()) { timer = setTimeout(tick, cfg.pollMs); }
-    }
-    function load() {
-      if (ended) { return Promise.resolve(); }
-      if (current !== null) { return current.promise; }
-      var gen = generation;
-      var req = { ctl: new AbortController(), promise: null };
-      req.promise = api.history(cfg, { id: cfg.id, range: state.range, max: cfg.budget }, req.ctl.signal)
-        .then(function (d) {
-          if (gen !== generation || ended) { return; }
-          publish(next({ points: thin(d.t, d.v, cfg.budget), rollupMs: d.rollupMs, truncated: d.truncated,
-            loading: false, error: null }));
-        }).catch(function (e) {
-          if (e && e.sessionEnded) { endSession(); return; }
-          if (gen !== generation || ended) { return; }
-          publish(next({ loading: false, error: String(e) }));
-        }).then(function () {
-          if (current === req) { current = null; schedule(); }
-        });
-      current = req;
-      return req.promise;
-    }
-    function tick() {
-      timer = null;
-      if (running && current === null && !hidden()) { load(); }
-    }
-    function onVisibility() {
-      if (hidden()) { clearTimeout(timer); timer = null; } else if (current === null && timer === null) { tick(); }
-    }
-    function setRange(range) {
-      if (ended || cfg.ranges.indexOf(range) === -1 || range === state.range) { return; }
-      generation += 1;
-      if (current) { current.ctl.abort(); current = null; }
-      clearTimeout(timer);
-      timer = null;
-      publish(next({ range: range, points: [], rollupMs: 0, truncated: false, loading: true, error: null }));
-      load();
-    }
+    var c = context(api, cfg, goToLogin);
+    c.onVisibility = function () { visibilityChanged(c); };
     return {
-      subscribe: function (fn) { subscribers.push(fn); fn(state); },
-      load: load,
-      setRange: setRange,
-      endSession: endSession,
+      subscribe: function (fn) { c.subscribers.push(fn); fn(c.state); },
+      load: function () { return load(c); },
+      setRange: function (range) { setRange(c, range); },
+      endSession: function () { endSession(c); },
       start: function () {
-        if (ended) { return function stop() {}; }
-        running = true;
-        if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', onVisibility); }
-        tick();
-        return halt;
+        if (c.ended) { return function stop() {}; }
+        c.running = true;
+        if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', c.onVisibility); }
+        tick(c);
+        return function stop() { halt(c); };
       }
     };
   }
