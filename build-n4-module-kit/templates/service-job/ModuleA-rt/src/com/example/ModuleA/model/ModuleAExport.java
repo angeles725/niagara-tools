@@ -11,7 +11,16 @@ import java.util.regex.Pattern;
  */
 public final class ModuleAExport
 {
+  /** The job logs one message per this many rows (and on the last), not one per row. */
+  public static final int LOG_EVERY = 100;
+
   private ModuleAExport() {}
+
+  /** True when row {@code i} (0-based) of {@code total} gets a log message: every {@link #LOG_EVERY}th and the last. */
+  public static boolean logRow(int i, int total)
+  {
+    return (i + 1) % LOG_EVERY == 0 || i + 1 == total;
+  }
 
   /** The names of a comma-separated list: each trimmed, empty entries dropped; null is an empty list. */
   public static String[] split(String csv)

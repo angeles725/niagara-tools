@@ -3,7 +3,10 @@
  */
 package com.example.ModuleA;
 
+import java.io.BufferedWriter;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 
 import javax.baja.file.BIFile;
@@ -19,7 +22,7 @@ import javax.baja.sys.Type;
 import com.example.ModuleA.model.ModuleAExport;
 
 /**
- * BModuleAExportJob — writes the service's names to a station file, one line per name (types/logic-authoring.md
+ * BModuleAExportJob — streams the service's names to a station file, one line per name (types/logic-authoring.md
  * § Job contract). {@code run} executes on the job's own thread; the job bar shows its progress and log.
  */
 @NiagaraType
@@ -46,19 +49,21 @@ public final class BModuleAExportJob
   {
     if (!ModuleAExport.isPlainFileName(fileName))
       throw new IllegalArgumentException("fileName must be a plain file name: " + fileName);
-    StringBuilder out = new StringBuilder();
-    for (int i = 0; i < names.length; i++)
-    {
-      if (!isAlive()) throw new JobCancelException();   // cancel is cooperative: check on every pass
-      out.append(ModuleAExport.line(names[i])).append('\n');
-      log().message(names[i]);
-      progress((int)((i + 1) * 100L / names.length));
-    }
     // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
     BIFile file = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName), cx);
-    try (OutputStream os = file.getOutputStream())
+    // Rows go straight to the file through a buffered writer: the output is never held in memory whole. A cancel
+    // leaves the rows written so far.
+    try (OutputStream os = file.getOutputStream();
+         Writer out = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8)))
     {
-      os.write(out.toString().getBytes(StandardCharsets.UTF_8));
+      for (int i = 0; i < names.length; i++)
+      {
+        if (!isAlive()) throw new JobCancelException();   // cancel is cooperative: check on every pass
+        out.write(ModuleAExport.line(names[i]));
+        out.write('\n');
+        if (ModuleAExport.logRow(i, names.length)) log().message((i + 1) + " of " + names.length + " rows");
+        progress((int)((i + 1) * 100L / names.length));
+      }
     }
   }
 
