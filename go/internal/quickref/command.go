@@ -1,0 +1,101 @@
+package quickref
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"github.com/angeles725/niagara-tools/go/internal/atomicfile"
+	"github.com/angeles725/niagara-tools/go/internal/cli"
+)
+
+// Exit codes of quickref (the generators' contract).
+const (
+	ExitOK    = 0 // cards written, or every committed card is current under --check
+	ExitStale = 1 // --check: a card is missing, differs from a fresh generation or has no kind
+	ExitEnv   = 3 // usage or environment error; nothing written
+)
+
+// generate is Generate; a test swaps in a cached result, as a generation reads the whole lint index (seconds).
+var generate = Generate
+
+const usage = "usage: quickref [--check] [<kit-root>]  (default root: build-n4-module-kit)\n"
+
+// Main implements `quickref [--check] [<kit-root>]`: it writes <kit-root>/quickref/<kind>.md for every kind, or with
+// --check writes nothing and lists each card that is missing, stale or has no kind.
+func Main(args []string, s cli.Stdio) int {
+	check, root, given := false, "build-n4-module-kit", false
+	for _, a := range args {
+		switch {
+		case a == "--check":
+			check = true
+		case a == "" || a[0] == '-' || given:
+			fmt.Fprint(s.Err, usage)
+			return ExitEnv
+		default:
+			root, given = a, true
+		}
+	}
+	cards, err := generate(root)
+	if err != nil {
+		fmt.Fprintf(s.Err, "quickref: %v\n", err)
+		return ExitEnv
+	}
+	if check {
+		return checkCards(root, cards, s)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "quickref"), 0o755); err != nil {
+		fmt.Fprintf(s.Err, "quickref: %v\n", err)
+		return ExitEnv
+	}
+	for _, k := range sortedKinds(cards) {
+		path := filepath.Join(root, "quickref", k+".md")
+		if err := atomicfile.Write(path, []byte(cards[k])); err != nil {
+			fmt.Fprintf(s.Err, "quickref: cannot write %s: %v\n", path, err)
+			return ExitEnv
+		}
+	}
+	fmt.Fprintf(s.Out, "quickref: wrote %d cards under %s/quickref\n", len(cards), root)
+	return ExitOK
+}
+
+func sortedKinds(cards map[string]string) []string {
+	var out []string
+	for k := range cards {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// checkCards compares the committed cards of root with cards; every difference is one line on stderr.
+func checkCards(root string, cards map[string]string, s cli.Stdio) int {
+	stale := 0
+	for _, k := range sortedKinds(cards) {
+		got, err := os.ReadFile(filepath.Join(root, "quickref", k+".md"))
+		switch {
+		case err != nil:
+			fmt.Fprintf(s.Err, "quickref: quickref/%s.md is missing\n", k)
+		case string(got) != cards[k]:
+			fmt.Fprintf(s.Err, "quickref: quickref/%s.md is stale: it differs from a fresh generation\n", k)
+		default:
+			continue
+		}
+		stale++
+	}
+	files, _ := filepath.Glob(filepath.Join(root, "quickref", "*.md"))
+	for _, f := range files {
+		base := filepath.Base(f)
+		if _, ok := cards[base[:len(base)-3]]; !ok {
+			fmt.Fprintf(s.Err, "quickref: quickref/%s has no module kind\n", base)
+			stale++
+		}
+	}
+	if stale > 0 {
+		fmt.Fprintf(s.Err, "quickref: %d card(s) out of date; regenerate: cd go && go run ./cmd/quickref\n", stale)
+		return ExitStale
+	}
+	fmt.Fprintf(s.Out, "quickref: the %d cards under %s/quickref are current\n", len(cards), root)
+	return ExitOK
+}
