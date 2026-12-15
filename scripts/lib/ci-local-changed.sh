@@ -22,11 +22,12 @@
 
 # changed_check <name> <cmd...> — run one check from the materialized tree and print PASS/FAIL like a step.
 changed_check() {
-  local name="$1" rc=0
+  local name="$1" rc=0 t0=$SECONDS
   shift
   printf '== %s\n' "$name"
   (cd "$WORK/tree" && "$@") || rc=$?
-  if [ "$rc" -eq 0 ]; then printf 'PASS %s\n' "$name"; else printf 'FAIL %s (exit %d)\n' "$name" "$rc"; CHANGED_FAILED=$((CHANGED_FAILED + 1)); fi
+  if [ "$rc" -eq 0 ]; then printf 'PASS %s (%ds)\n' "$name" "$((SECONDS - t0))"
+  else printf 'FAIL %s (exit %d, %ds)\n' "$name" "$rc" "$((SECONDS - t0))"; CHANGED_FAILED=$((CHANGED_FAILED + 1)); fi
 }
 
 # gofmt_clean <file...> — gofmt -l exits 0 on unformatted files, so a listed file is the failure; a syntax error is

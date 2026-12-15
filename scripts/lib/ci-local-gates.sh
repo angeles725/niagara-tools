@@ -20,7 +20,7 @@
 # exports them, and a gate's own git calls (the go test fixture repositories) would otherwise read and write the
 # pushing repository, failing where CI passes and committing fixtures into it.
 gate_run() {
-  local name="$1" mode="$2" cmd="$3" out="$WORK/gate.out" rc=0 i hit=0 base=origin/main head=HEAD v
+  local name="$1" mode="$2" cmd="$3" out="$WORK/gate.out" rc=0 i hit=0 base=origin/main head=HEAD v t0=$SECONDS secs
   local -a gitenv=()
   for v in $(git rev-parse --local-env-vars); do gitenv+=(-u "$v"); done
   [ -z "$RANGE" ] || { base="${RANGE%%..*}"; head="${RANGE#*..}"; }
@@ -42,15 +42,16 @@ gate_run() {
   if [ "$rc" -eq 0 ]; then
     [ "$mode" != soft ] || grep -m 1 '^pr-size: total' "$out" || true
     grep '^unchecked skip: ' "$out" || true # check-bats-skips: a reason built from variables is named, never a failure
-    printf 'PASS %s\n' "$name"
+    printf 'PASS %s (%ds)\n' "$name" "$((SECONDS - t0))"
     return 0
   fi
   cat "$out"
+  secs="$((SECONDS - t0))"
   if [ "$mode" = soft ]; then
     # A soft gate never blocks a push: exit 1 is its finding, any other exit (no origin/main, an unresolvable --range)
     # means the check did not run to a verdict.
-    if [ "$rc" -eq 1 ]; then printf 'WARN %s (exit %d)\n' "$name" "$rc"
-    else printf 'WARN %s (exit %d: the size was not measured)\n' "$name" "$rc"; fi
+    if [ "$rc" -eq 1 ]; then printf 'WARN %s (exit %d, %ds)\n' "$name" "$rc" "$secs"
+    else printf 'WARN %s (exit %d: the size was not measured, %ds)\n' "$name" "$rc" "$secs"; fi
     return 0
   fi
   # A missing command (127) or a go test that did not build or set up is no finding of the gate's rule: name the
@@ -58,8 +59,8 @@ gate_run() {
   local env_why=""
   if [ "$rc" -eq 127 ]; then env_why="command not found"
   else env_why=$(grep -o -m 1 '\[\(build\|setup\) failed\]' "$out" || true); [ -z "$env_why" ] || env_why="go test $env_why"; fi
-  if [ -n "$env_why" ]; then printf 'FAIL %s (environment: %s, exit %d)\n' "$name" "$env_why" "$rc"
-  else printf 'FAIL %s (exit %d)\n' "$name" "$rc"; fi
+  if [ -n "$env_why" ]; then printf 'FAIL %s (environment: %s, exit %d, %ds)\n' "$name" "$env_why" "$rc" "$secs"
+  else printf 'FAIL %s (exit %d, %ds)\n' "$name" "$rc" "$secs"; fi
   CHANGED_FAILED=$((CHANGED_FAILED + 1))
 }
 

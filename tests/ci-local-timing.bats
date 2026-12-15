@@ -24,3 +24,34 @@ teardown() { rm -rf "$TMPDIR_T"; }
   [ "$status" -eq 1 ]
   [[ "$output" =~ FAIL\ plain\ false\ \(exit\ 1,\ [0-9]+s\) ]]
 }
+
+# lib_probe <lib-dir> <body>: the --changed libs sourced on their own (a stand-in repo root and work dir).
+lib_probe() {
+  run bash -c '
+    set -u
+    ROOT="$1" WORK="$2" RANGE="" CHANGED_FAILED=0; NAMES=(); BODIES=()
+    mkdir -p "$WORK/tree"
+    . "$3/ci-local-changed.sh"; . "$3/ci-local-gates.sh"
+    eval "$4"
+    echo "failed=$CHANGED_FAILED"' _ "$TMPDIR_T/root" "$TMPDIR_T/w" "$1" "$2"
+}
+
+@test "CLT2: a gate line ends with its seconds: PASS (Ns), FAIL (exit N, Ns), WARN (exit N, Ns) (#1567 F2)" {
+  mkdir -p "$TMPDIR_T/root"
+  lib_probe "${LIBDIR:-$ROOT/scripts/lib}" 'gate_run "g ok" hard "sleep 1"; gate_run "g bad" hard "exit 3"; gate_run "g warn" soft "exit 1"; gate_run "g env" hard "no-such-cmd-1567"'
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ PASS\ g\ ok\ \([1-9][0-9]*s\) ]]
+  [[ "$output" =~ FAIL\ g\ bad\ \(exit\ 3,\ [0-9]+s\) ]]
+  [[ "$output" =~ WARN\ g\ warn\ \(exit\ 1,\ [0-9]+s\) ]]
+  [[ "$output" =~ FAIL\ g\ env\ \(environment:\ command\ not\ found,\ exit\ 127,\ [0-9]+s\) ]]
+  [[ "$output" == *"failed=2"* ]]
+}
+
+@test "CLT3: a lint check line (shellcheck, gofmt, bats lints) ends with its seconds too (#1567 F2)" {
+  mkdir -p "$TMPDIR_T/root"
+  lib_probe "${LIBDIR:-$ROOT/scripts/lib}" 'changed_check "c ok" sleep 1; changed_check "c bad" bash -c "exit 2"'
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ PASS\ c\ ok\ \([1-9][0-9]*s\) ]]
+  [[ "$output" =~ FAIL\ c\ bad\ \(exit\ 2,\ [0-9]+s\) ]]
+  [[ "$output" == *"failed=1"* ]]
+}
