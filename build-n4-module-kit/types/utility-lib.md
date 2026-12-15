@@ -131,7 +131,7 @@ yours at runtime. Both are required — see `types/module-wiring.md` for the api
 
 The kit's own shared module follows this shape: `templates/kit-common` (the `kitCommon` library module the
 dashboard and service scaffolds emit beside the module, `type: library`, consumers `api(project(":kitCommon-rt"))`,
-semantic `KitCommon.VERSION`, `CHANGELOG.md`, `UPGRADE.md`; issue #1572).
+semantic `KitCommon.VERSION`, a changelog and an upgrade note per release; issue #1572).
 
 ---
 

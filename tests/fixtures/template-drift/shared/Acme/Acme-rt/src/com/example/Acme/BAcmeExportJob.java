@@ -1,0 +1,72 @@
+/*
+ * Copyright 2026 Example. All Rights Reserved.
+ */
+package com.example.Acme;
+
+import java.io.BufferedWriter;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+
+import javax.baja.file.BIFile;
+import javax.baja.file.BajaFileUtil;
+import javax.baja.job.BSimpleJob;
+import javax.baja.job.JobCancelException;
+import javax.baja.naming.BOrd;
+import javax.baja.nre.annotations.NiagaraType;
+import javax.baja.sys.Context;
+import javax.baja.sys.Sys;
+import javax.baja.sys.Type;
+
+import com.example.Acme.model.AcmeExport;
+
+/**
+ * BAcmeExportJob — streams the service's names to a station file, one line per name (types/logic-authoring.md
+ * § Job contract). {@code run} executes on the job's own thread; the job bar shows its progress and log.
+ */
+@NiagaraType
+public final class BAcmeExportJob
+  extends BSimpleJob
+{
+  /*
+   * Pre-slotomatic state: the AUTO region is absent. The build runs :slotomatic before :jar.
+   */
+
+  /** Type loading needs the public no-arg constructor. */
+  public BAcmeExportJob() {}
+
+  /** Copies the service's slots now: the job thread never reads them live, so an edit mid-run changes nothing. */
+  public BAcmeExportJob(BAcmeService service)
+  {
+    this.fileName = service.getFileName();
+    this.names = AcmeExport.split(service.getPointNames());
+  }
+
+  @Override
+  public void run(Context cx)
+    throws Exception
+  {
+    if (!AcmeExport.isPlainFileName(fileName))
+      throw new IllegalArgumentException("fileName must be a plain file name: " + fileName);
+    // cx is the submitter's Context: pass it to every set and invoke, so each write has a user and an audit record.
+    BIFile file = BajaFileUtil.createFileToOverwrite(BOrd.make("file:^" + fileName), cx);
+    // Rows go straight to the file through a buffered writer: the output is never held in memory whole. A cancel
+    // leaves the rows written so far.
+    try (OutputStream os = file.getOutputStream();
+         Writer out = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8)))
+    {
+      for (int i = 0; i < names.length; i++)
+      {
+        if (!isAlive()) throw new JobCancelException();   // cancel is cooperative: check on every pass
+        out.write(AcmeExport.line(names[i]));
+        out.write('\n');
+        if (AcmeExport.logRow(i, names.length)) log().message((i + 1) + " of " + names.length + " rows");
+        progress((int)((i + 1) * 100L / names.length));
+      }
+    }
+  }
+
+  private String fileName = "";
+  private String[] names = new String[0];
+}
