@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest/boxstation"
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const (
@@ -169,9 +170,7 @@ func TestPollDiagnosticsWindowReadsTwiceAndReturnsTheDifference(t *testing.T) {
 	r, sv := pdRig(t)
 	done := make(chan map[string]any, 1)
 	go func() { done <- r.Srv.Call("n4_poll_diagnostics", Args{"network": pdModbus, "window_s": 1}).Structured }()
-	for deadline := time.Now().Add(20 * time.Second); len(shxSpyRequests(sv)) < 3 && time.Now().Before(deadline); {
-		time.Sleep(10 * time.Millisecond)
-	}
+	testutil.Wait(20*time.Second, func() bool { return len(shxSpyRequests(sv)) >= 3 })
 	shxServeSpy(sv, spyNav+pdModbus, pdNetworkPage("150", "9", []string{"Dev1", "7", "1", "0"}, []string{"Dev2", "0", "0", "0"}))
 	var out map[string]any
 	select {

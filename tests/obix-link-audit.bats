@@ -7,6 +7,8 @@
 # Live-mode tests talk only to a python stand-in station on 127.0.0.1 (_station), never a real host.
 # [ev: retro panccadia-commissioning-lessons Δ4]
 
+load helpers/wait
+
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   OLA="$KIT/toolbelt/obix-link-audit.sh"
@@ -58,8 +60,7 @@ os.rename(pf + ".tmp", pf)
 s.serve_forever()
 PY
   STATION_PID=$!
-  for _ in $(seq 1 100); do [ -s "$pf" ] && break; sleep 0.1; done
-  [ -s "$pf" ] || skip "local station did not start"
+  wait_for 10 test -s "$pf" || skip "local station did not start"
   PORT=$(cat "$pf")
 }
 

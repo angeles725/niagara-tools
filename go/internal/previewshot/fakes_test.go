@@ -33,8 +33,11 @@ esac
 exit "${FAKE_EXIT:-0}"
 `
 
-// serverScript is the fake preview server: the test binary itself, running TestHelperServer.
+// serverScript is the fake preview server: the test binary itself, running TestHelperServer. The shell records
+// its PID before the exec (the PID survives it): a Go test binary that starts late on a loaded host, or is
+// stopped before it starts, left no server.pid and the test read a missing file (#1550).
 const serverScript = `#!/bin/sh
+echo $$ > "$FAKE_DIR/server.pid"
 FAKE_SERVER_HELPER=1 exec "$TESTBIN" -test.run='^TestHelperServer$' -- "$@"
 `
 
