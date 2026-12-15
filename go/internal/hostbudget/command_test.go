@@ -95,7 +95,8 @@ func TestMainUnreadableRootExits3(t *testing.T) {
 	}
 }
 
-func TestMainUsageExits3(t *testing.T) {
+// TestMainUsageExits2: a bad flag or value is usage (2); the unreadable cgroup root above stays 3.
+func TestMainUsageExits2(t *testing.T) {
 	for _, args := range [][]string{
 		{"--bogus"},
 		{"positional"},
@@ -104,8 +105,8 @@ func TestMainUsageExits3(t *testing.T) {
 		{"--gocache-gb", "-2"},
 		{"--mount", ""},
 	} {
-		if code, _, _ := run(t, calm, args...); code != ExitEnv {
-			t.Errorf("Main(%q) exit %d, want 3", args, code)
+		if code, _, _ := run(t, calm, args...); code != ExitUsage {
+			t.Errorf("Main(%q) exit %d, want 2", args, code)
 		}
 	}
 }

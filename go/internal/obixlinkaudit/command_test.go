@@ -63,6 +63,9 @@ func TestBashGoldens(t *testing.T) {
 		} else if want.Exit == g.Exit && want.Stdout == g.Stdout && want.Stderr == g.Stderr {
 			t.Errorf("%s: declared difference matches bash; drop it from declared", g.Name)
 		}
+		if want.Exit == ExitEnv && strings.HasPrefix(want.Stderr, "usage: ") { // bash exited 3 here; usage is 2 now
+			want.Exit = ExitUsage
+		}
 		code, out, errs := run(nil, g.Args...)
 		if code != want.Exit || out != want.Stdout || errs != want.Stderr {
 			t.Errorf("%s %q:\n got %d\n%s%s\nwant %d\n%s%s", g.Name, g.Args, code, out, errs, want.Exit, want.Stdout, want.Stderr)

@@ -39,9 +39,9 @@ func TestMainExitCodes(t *testing.T) {
 		{"findings without --strict", rootArgs(t, mixed), 0, "\tBARE_ID\t", ""},
 		{"findings under --strict", rootArgs(t, "--strict", mixed), 1, "\tMISSING_DELTA\t", "MISSING_SECTION 1"},
 		{"row columns", rootArgs(t, mixed), 0, mixed + "\t3\tcorpus\tB1023\t§ND4\tMISSING_SECTION\tB1023 has no §ND4\n", ""},
-		{"no card", rootArgs(t), 3, "", "usage:"},
-		{"unknown format", rootArgs(t, "--format", "xml", ok), 3, "", "--format"},
-		{"unknown flag", rootArgs(t, "--nope", ok), 3, "", "usage:"},
+		{"no card", rootArgs(t), ExitUsage, "", "usage:"},
+		{"unknown format", rootArgs(t, "--format", "xml", ok), ExitUsage, "", "--format"},
+		{"unknown flag", rootArgs(t, "--nope", ok), ExitUsage, "", "usage:"},
 		{"missing research root", append(rootArgs(t), "--research", "testdata/none", ok), 3, "", "research root"},
 		{"unreadable card", rootArgs(t, "testdata/kit/types/none.md"), 3, "", "cannot read card"},
 	}

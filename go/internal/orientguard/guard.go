@@ -24,7 +24,7 @@ func Main(args []string, s cli.Stdio) int {
 	suffix, ok := rootSuffix(s.Env(SuffixEnv))
 	if !ok {
 		fmt.Fprintf(s.Err, msgDotDot, s.Env(SuffixEnv))
-		return ExitUsage
+		return ExitEnv
 	}
 	byDefault := defaultPrefix(s.Env("HOME"), suffix)
 	prefix := byDefault
@@ -33,7 +33,7 @@ func Main(args []string, s cli.Stdio) int {
 		row(warn, detailSeam, prefix) // the seam is never silent
 	} else if byDefault == "" {
 		fmt.Fprint(s.Err, msgNoHome) // a root without a home would be a guess
-		return ExitUsage
+		return ExitEnv
 	}
 	path, inside := locate(args[0], prefix)
 	switch {

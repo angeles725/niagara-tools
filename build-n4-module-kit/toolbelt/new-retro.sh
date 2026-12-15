@@ -4,7 +4,7 @@
 # Usage: new-retro.sh <module|kit> <slug> [--date YYYY-MM-DD] [--deltas N] [--no-issues]
 #   <slug>: [A-Za-z0-9][A-Za-z0-9._-]+, at least 6 chars, checked whole (the bash glob checked only the first 6)
 #   --date: a calendar date spelled YYYY-MM-DD (default today) · --deltas: an integer from 0 to 99, decimal digits (default 0);
-#   any other value is a usage error, exit 3 (the bash accepted any value)
+#   any other value is a usage error, exit 2 (the bash accepted any value, and exited 3)
 #   --no-issues: skip the hand-off to `retro-issues.sh --auto --if-filled` below (CONTRIBUTING.md § 6.3). Any non-empty
 #   RETRO_ISSUES_NO_AUTO opts the filing out too: a fresh stub still prints nothing (it has no row to file); a retro that
 #   already holds rows prints ONE line naming the command to run later
@@ -35,7 +35,7 @@
 # this script's exit code (the retro is already written); fill the stub, then run `retro-issues.sh --auto <retro>`.
 # No build-state.v1 section for the module, or one without a retro_pending line, is exit 3 before anything is written.
 #
-# Exit codes: 0 ok · 1 index regeneration failed (nothing landed) · 3 usage/env/file-already-exists (K20),
+# Exit codes: 0 ok · 1 index regeneration failed (nothing landed) · 2 usage · 3 environment, or the retro already exists (K20),
 #   including no Go toolchain or a failed build
 #
 # Implementation: go/internal/newretro (goldens recorded from the bash script at 15e792d1 by the shared

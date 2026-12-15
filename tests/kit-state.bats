@@ -62,11 +62,13 @@ _copy_kit() {
   [ ! -e "$TK/BUILD-STATE.md" ] && [ ! -e "$TK/retros/INDEX.md" ]
 }
 
-@test "KS5: no view and no --write, or an unknown flag, is a usage error (exit 3)" {
+@test "KS5: no view and no --write, or an unknown flag, is a usage error (exit 2)" {
   run bash "$KS"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"usage: kit-state.sh"* ]]
   run bash "$KS" --bogus build-state
+  [ "$status" -eq 2 ]
+  run bash "$KS" build-state "$BATS_TEST_TMPDIR/no-kit"   # an environment fault, not usage
   [ "$status" -eq 3 ]
 }
 

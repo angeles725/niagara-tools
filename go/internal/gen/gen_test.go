@@ -209,3 +209,10 @@ func TestShowDiff(t *testing.T) {
 		t.Errorf("ShowDiff printed no generated-vs-file diff: %q", e.String())
 	}
 }
+
+// TestExitClasses pins the shared codes: a usage error is 2 (EXIT-CODES.md), an environment error stays 3.
+func TestExitClasses(t *testing.T) {
+	if ExitOK != 0 || ExitStale != 1 || ExitUsage != 2 || ExitEnv != 3 {
+		t.Errorf("exit codes %d %d %d %d, want 0 1 2 3", ExitOK, ExitStale, ExitUsage, ExitEnv)
+	}
+}

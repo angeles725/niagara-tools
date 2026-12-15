@@ -16,7 +16,8 @@ import (
 const (
 	ExitOK     = 0 // no MISMATCH or MISSING row
 	ExitIssues = 1 // any MISMATCH or MISSING row
-	ExitEnv    = 3 // usage or environment error
+	ExitUsage  = 2 // usage: a missing or inconsistent option, a --table that is not 1 or 2
+	ExitEnv    = 3 // environment error: a missing map or xml, no credentials, a failed GET
 )
 
 const usage = "usage: obix-link-audit.sh --map <wiring-map.md> (--xml <component.xml> | --obix <base-url> --component <path>) [--table 1|2] [--insecure]\n"
@@ -88,7 +89,7 @@ func Main(args []string, s cli.Stdio) int {
 
 func usageExit(s cli.Stdio) int {
 	fmt.Fprint(s.Err, usage)
-	return ExitEnv
+	return ExitUsage
 }
 
 // liveURL is <base>/config/<component>/ (one leading and one trailing slash of the component trimmed, as

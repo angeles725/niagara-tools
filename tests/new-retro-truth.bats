@@ -13,19 +13,19 @@ nr() { run env -C "$TK" KIT="$TK" "$NR" "$@"; }
 # nothing_landed: no retro, no index, BUILD-STATE.src.md unchanged
 nothing_landed() { [ -z "$(ls -A "$TK/retros")" ] && cmp -s "$BATS_TEST_TMPDIR/state.before" "$TK/BUILD-STATE.src.md"; }
 
-@test "NRT1: a slug is checked whole: a space or a / after its 6th char is refused, exit 3, nothing lands" {
+@test "NRT1: a slug is checked whole: a space or a / after its 6th char is refused, exit 2, nothing lands" {
   # Mutation: NR-slug -- checking only the first 6 chars (the bash glob) writes "abcdef ghi" and exits 0
   # (golden truth-slug-space-after-six) and fails "abcdef/../../x" in the write, exit 1 (truth-slug-slash).
   local s
   for s in 'abcdef ghi' 'abcdef/../../x'; do
     nr kit "$s"
-    [ "$status" -eq 3 ]
+    [ "$status" -eq 2 ]
     [ "$output" = "new-retro: slug must be [A-Za-z0-9][A-Za-z0-9._-]+ and >= 6 chars: $s" ]
     nothing_landed
   done
 }
 
-@test "NRT2: --date must be a YYYY-MM-DD date and --deltas an integer from 0 to 99, else exit 3 and nothing lands" {
+@test "NRT2: --date must be a YYYY-MM-DD date and --deltas an integer from 0 to 99, else exit 2 and nothing lands" {
   # Mutation: NR-values -- accepting any value writes kit/x-slugabc.md outside retros/ for --date ../x
   # (golden truth-date-escapes-retros) and fails --deltas -1 late in the index generator, exit 1
   # (truth-deltas-negative); truth-date-not-a-date, truth-deltas-not-a-number and truth-deltas-over-cap pin the
@@ -33,7 +33,7 @@ nothing_landed() { [ -z "$(ls -A "$TK/retros")" ] && cmp -s "$BATS_TEST_TMPDIR/s
   local opt val
   while read -r opt val want; do
     nr kit slugabc "$opt" "$val"
-    [ "$status" -eq 3 ]
+    [ "$status" -eq 2 ]
     [ "$output" = "new-retro: $opt must be $want: $val" ]
     nothing_landed
     [ ! -e "$TK/x-slugabc.md" ]

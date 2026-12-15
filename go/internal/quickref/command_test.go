@@ -100,7 +100,7 @@ func TestUsageAndEnvErrors(t *testing.T) {
 	var out, errb bytes.Buffer
 	for _, args := range [][]string{{"--bogus"}, {"a", "b"}} {
 		errb.Reset()
-		if code := Main(args, cli.Stdio{Out: &out, Err: &errb}); code != ExitEnv || !strings.Contains(errb.String(), "usage: quickref") {
+		if code := Main(args, cli.Stdio{Out: &out, Err: &errb}); code != ExitUsage || !strings.Contains(errb.String(), "usage: quickref") {
 			t.Errorf("%v: exit %d err %q", args, code, errb.String())
 		}
 	}

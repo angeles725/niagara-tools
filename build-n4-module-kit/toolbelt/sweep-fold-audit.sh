@@ -8,7 +8,7 @@
 #
 # Usage: sweep-fold-audit.sh [--strict] [--exact-stems] [--no-research-probe] [--deltas-since <YYYY-MM-DD>] [--external-root <dir>]...
 #                           [--alias <stem>=<ALIAS>]... <INDEX.md> <kit-root>
-# exit:  0 clean or WARN-only · 1 uncited rows (or uncited Δ, or --exact-stems alias FAIL) AND --strict · 3 usage/env
+# exit:  0 clean or WARN-only · 1 uncited rows (or uncited Δ, or --exact-stems alias FAIL) AND --strict · 2 usage · 3 environment
 #
 # --deltas-since <date>: Δ-granular reconcile check. Every folded row whose filename date is on or
 # after <date> must account for EACH of its Δ1..Δn (n = the deltas cell after review-status): cited

@@ -17,7 +17,7 @@
 # Usage:  check-facets-card.sh <card.md> <BFacets.java | keys-file>
 # Output: one line per difference — `MISSING NAME=key` (in the source, not the card), `EXTRA NAME=key`
 #         (in the card, not the source), `ORDER card #n NAME=key != source NAME=key` — then a summary line.
-# Exit:   0 match · 1 any difference · 3 usage/env (unreadable file, no keys parsed on either side,
+# Exit:   0 match · 1 any difference · 2 usage (not two arguments) · 3 environment (unreadable file, no keys parsed on either side,
 #         or no Go toolchain / a failed build)
 # VCS-free by design (kit-links L2).
 set -u

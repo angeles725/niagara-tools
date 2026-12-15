@@ -118,8 +118,8 @@ func TestCheckUnlinkedUsageErrors(t *testing.T) {
 		"with --check": {"--check-unlinked", "--check"},
 		"with --auto":  {"--check-unlinked", "--auto", p},
 	} {
-		if code, _, errs := e.run(args...); code != 3 || !strings.HasPrefix(errs, "retro-issues: ") {
-			t.Errorf("%s: exit %d, stderr %q, want 3", name, code, errs)
+		if code, _, errs := e.run(args...); code != ExitUsage || !strings.HasPrefix(errs, "retro-issues: ") {
+			t.Errorf("%s: exit %d, stderr %q, want exit 2", name, code, errs)
 		}
 	}
 	e.kit = "" // no kit root: `all` has nothing to expand

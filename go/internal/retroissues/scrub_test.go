@@ -30,7 +30,7 @@ func TestAnAliasThatIsADeniedWordIsRefusedUnprinted(t *testing.T) {
 	e := newEnv(t)
 	p := e.outRetro("2026-02-01-sample.md", alphaRetro)
 	code, out, errs := e.run("--alias", "sample=SecretWord", p)
-	if code != 3 || strings.Contains(strings.ToLower(out+errs), "secretword") || !strings.Contains(errs, "--alias value matches denylist rule #2") {
+	if code != ExitUsage || strings.Contains(strings.ToLower(out+errs), "secretword") || !strings.Contains(errs, "--alias value matches denylist rule #2") {
 		t.Errorf("exit %d, out %q, stderr %q", code, out, errs)
 	}
 	if len(e.gh.calls) != 0 {
@@ -54,7 +54,7 @@ func TestTwoStemsCannotShareAnAlias(t *testing.T) {
 	p := e.outRetro("2026-02-01-sample.md", alphaRetro)
 	q := e.outRetro("2026-02-02-other.md", alphaRetro)
 	code, _, errs := e.run("--alias", "sample=ALPHA", "--alias", "other=ALPHA", p, q)
-	if code != 3 || !strings.Contains(errs, "--alias ALPHA names two retros") || len(e.gh.calls) != 0 {
+	if code != ExitUsage || !strings.Contains(errs, "--alias ALPHA names two retros") || len(e.gh.calls) != 0 {
 		t.Errorf("exit %d, stderr %q, calls %q", code, errs, e.gh.calls)
 	}
 }

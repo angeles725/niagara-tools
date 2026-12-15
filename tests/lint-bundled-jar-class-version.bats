@@ -22,8 +22,10 @@ setup() {
 
 teardown() { rm -rf "$TMPDIR_T"; }
 
-@test "BJCV-usage: no arg exits 3" {
+@test "BJCV-usage: no arg exits 2; a root that is not a directory exits 3" {
     run "$BJCV"
+    [ "$status" -eq 2 ]
+    run "$BJCV" "$BATS_TEST_TMPDIR/no-such-dir"
     [ "$status" -eq 3 ]
 }
 

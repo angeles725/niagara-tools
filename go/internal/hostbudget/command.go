@@ -16,9 +16,10 @@ import (
 
 // Exit codes of host-budget (ledger.d/2026-10-22-r8-t41-host-safety.md).
 const (
-	ExitOK   = 0 // every row PASS, or WARN rows without --strict
-	ExitFail = 1 // any FAIL row, or any WARN row under --strict
-	ExitEnv  = 3 // usage error or an unreadable cgroup root
+	ExitOK    = 0 // every row PASS, or WARN rows without --strict
+	ExitFail  = 1 // any FAIL row, or any WARN row under --strict
+	ExitUsage = 2 // usage: an unknown flag or argument, a percent or size out of range
+	ExitEnv   = 3 // an unreadable cgroup root or --git directory
 )
 
 // defaultMount is checked when no --mount is given and it exists: the Windows C: drive under WSL,
@@ -77,16 +78,16 @@ func Main(args []string, s cli.Stdio) int {
 		if errors.Is(err, flag.ErrHelp) {
 			return ExitOK
 		}
-		return ExitEnv
+		return ExitUsage
 	}
 	if fl.NArg() > 0 {
 		fmt.Fprintf(s.Err, "host-budget: unexpected argument %q\n%s", fl.Arg(0), usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	for name, v := range map[string]int{"--pids-pct": c.PidsPct, "--disk-pct": c.DiskPct} {
 		if v < 0 || v > 100 {
 			fmt.Fprintf(s.Err, "host-budget: %s %d is not a percent (0-100)\n", name, v)
-			return ExitEnv
+			return ExitUsage
 		}
 	}
 	if minFree != "" {
@@ -96,13 +97,13 @@ func Main(args []string, s cli.Stdio) int {
 		}
 		if err != nil {
 			fmt.Fprintf(s.Err, "host-budget: --disk-min-free %q: %v\n", minFree, err)
-			return ExitEnv
+			return ExitUsage
 		}
 		c.DiskMinFree = n
 	}
 	if c.GocacheGB < 0 {
 		fmt.Fprintf(s.Err, "host-budget: --gocache-gb %d is negative\n", c.GocacheGB)
-		return ExitEnv
+		return ExitUsage
 	}
 	if gitDir != "" {
 		objects, err := ResolveGitObjects(gitDir)

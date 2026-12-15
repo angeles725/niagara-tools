@@ -20,8 +20,10 @@ setup() {
   CV_FX="$BATS_TEST_DIRNAME/fixtures/commissioning"
 }
 
-@test "CV-usage: no argument -> exit 3 (usage)" {
+@test "CV-usage: no argument -> exit 2 (usage)" {
   run "$CV"
+  [ "$status" -eq 2 ]
+  run "$CV" "$BATS_TEST_TMPDIR/no-such-dir"   # an environment fault, not usage
   [ "$status" -eq 3 ]
 }
 

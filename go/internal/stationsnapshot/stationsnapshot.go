@@ -18,7 +18,8 @@ import (
 const (
 	ExitOK     = 0 // every listed file copied, manifest written
 	ExitFailed = 1 // config.bog missing, or a listed file unreadable or not copied
-	ExitUsage  = 3 // usage/env error (K20)
+	ExitUsage  = 2 // usage: fewer than two arguments
+	ExitEnv    = 3 // environment error: no station dir or sha256sum, an <out-dir> inside it or not creatable (K20)
 )
 
 // ScriptEnv names the script path the bash shell put in front of its own error messages; the toolbelt wrapper
@@ -50,11 +51,11 @@ func Command(h Host) cli.Main {
 		stationDir, outDir := args[0], args[1]
 		if !gen.IsDir(stationDir) {
 			fmt.Fprintf(s.Err, "station-snapshot: not a directory: %s\n", stationDir)
-			return ExitUsage
+			return ExitEnv
 		}
 		if !onPath("sha256sum", s.Env("PATH")) {
 			fmt.Fprint(s.Err, "station-snapshot: sha256sum not found in PATH\n")
-			return ExitUsage
+			return ExitEnv
 		}
 		r := run{s: s, script: s.Env(ScriptEnv), out: outDir}
 		if r.script == "" {
@@ -63,11 +64,11 @@ func Command(h Host) cli.Main {
 		r.station = r.cd(stationDir, lineCdStation)
 		if abs := r.outAbs(); abs == r.station || strings.HasPrefix(abs, r.station+"/") {
 			fmt.Fprint(s.Err, "station-snapshot: <out-dir> must not be inside <station-dir>\n")
-			return ExitUsage
+			return ExitEnv
 		}
 		if !mkdirP(outDir, s.Err) {
 			fmt.Fprintf(s.Err, "station-snapshot: cannot create out-dir: %s\n", outDir)
-			return ExitUsage
+			return ExitEnv
 		}
 		return r.snapshot(h.Now().UTC().Format("20060102T150405Z"))
 	}

@@ -13,8 +13,9 @@ import (
 
 // Exit codes: the report is not a verdict, so it is 0 whatever it finds.
 const (
-	ExitOK  = 0
-	ExitEnv = 3 // usage, a root that is not a directory or holds no jar, a jar that cannot be read
+	ExitOK    = 0
+	ExitUsage = 2 // usage: not one <modules-dir>, an unknown option
+	ExitEnv   = 3 // a root that is not a directory or holds no jar, a jar that cannot be read
 )
 
 const tool = "module-package-overlap"
@@ -31,7 +32,7 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
 		fmt.Fprint(s.Err, usage)
-		return ExitEnv
+		return ExitUsage
 	}
 	dir := args[0]
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {

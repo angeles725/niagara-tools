@@ -4,7 +4,7 @@ a title
 r.md
 --repo
 -- want --
-exit 3
+exit 2
 -- stderr --
 kit-ticket: --repo requires a value
 -- @kind --

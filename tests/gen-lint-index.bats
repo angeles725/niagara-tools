@@ -27,19 +27,19 @@ _mklint() {
   } > "$FK/toolbelt/$n"
 }
 
-@test "GLI-usage: an unknown flag or extra args exit 3" {
+@test "GLI-usage: an unknown flag or extra args exit 2" {
   run bash "$GEN" --bogus "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run bash "$GEN" "$FK" "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
 }
 
 @test "GLI-usage-guides: the usage line names --check-guides; the other generators keep theirs" {
   run bash "$GEN" --bogus "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [ "$output" = "usage: gen-lint-index.sh [--check] [--check-guides] [<kit-root>]" ]
   run bash "$KIT/toolbelt/gen-retro-index.sh" --bogus "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [ "$output" = "usage: gen-retro-index.sh [--check] [<kit-root>]" ]
 }
 

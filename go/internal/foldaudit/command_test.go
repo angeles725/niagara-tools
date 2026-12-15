@@ -142,18 +142,19 @@ func TestMainUsageAndEnv(t *testing.T) {
 	missing := filepath.Join(root, "nope")
 	cases := []struct {
 		args []string
+		code int
 		errs string
 	}{
-		{[]string{"--deltas-since", "2026-9-1", root + "/INDEX.md", root}, "fold-audit: --deltas-since needs a YYYY-MM-DD date\n" + usage + "\n"},
-		{[]string{root + "/INDEX.md"}, usage + "\n"},
-		{[]string{missing, root}, "fold-audit: INDEX not found: " + missing + "\n"},
-		{[]string{root, root}, "fold-audit: INDEX not found: " + root + "\n"},
-		{[]string{root + "/INDEX.md", missing}, "fold-audit: kit-root not found: " + missing + "\n"},
+		{[]string{"--deltas-since", "2026-9-1", root + "/INDEX.md", root}, ExitUsage, "fold-audit: --deltas-since needs a YYYY-MM-DD date\n" + usage + "\n"},
+		{[]string{root + "/INDEX.md"}, ExitUsage, usage + "\n"},
+		{[]string{missing, root}, ExitEnv, "fold-audit: INDEX not found: " + missing + "\n"},
+		{[]string{root, root}, ExitEnv, "fold-audit: INDEX not found: " + root + "\n"},
+		{[]string{root + "/INDEX.md", missing}, ExitEnv, "fold-audit: kit-root not found: " + missing + "\n"},
 	}
 	for _, c := range cases {
 		code, out, errs := run("", c.args...)
-		if code != ExitEnv || out != "" || errs != c.errs {
-			t.Errorf("%q: got (%d, %q, %q), want (3, \"\", %q)", c.args, code, out, errs, c.errs)
+		if code != c.code || out != "" || errs != c.errs {
+			t.Errorf("%q: got (%d, %q, %q), want (%d, \"\", %q)", c.args, code, out, errs, c.code, c.errs)
 		}
 	}
 }

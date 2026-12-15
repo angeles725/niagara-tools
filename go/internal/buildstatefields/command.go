@@ -18,13 +18,13 @@ import (
 
 // Exit codes of sweep-build-state (unchanged from the bash tool).
 const (
-	ExitOK   = 0 // clean (the --age report always exits 0)
-	ExitFail = 1 // a named integrity violation
-	ExitEnv  = 3 // usage or environment error
+	ExitOK    = 0 // clean (the --age report always exits 0)
+	ExitFail  = 1 // a named integrity violation
+	ExitUsage = 2 // usage: a wrong argument count, a missing --today, a --today or --max-age that is not valid
+	ExitEnv   = 3 // environment error: a missing or unreadable file or directory
 )
 
-// DefaultMaxAge is the --age escalation threshold in days.
-const DefaultMaxAge = 30
+const DefaultMaxAge = 30 // the --age escalation threshold in days
 
 const (
 	usageText    = "usage: sweep-build-state.sh <BUILD-STATE.md> <retros-dir> <INDEX.md>\n"
@@ -40,7 +40,7 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	if len(args) != 3 {
 		fmt.Fprint(s.Err, usageText)
-		return ExitEnv
+		return ExitUsage
 	}
 	state, retrodir, index := args[0], args[1], args[2]
 	switch {
@@ -277,15 +277,15 @@ func age(args []string, s cli.Stdio) int {
 	today, maxAge, strict, args, ok := parseAgeFlags(args)
 	if !ok {
 		fmt.Fprint(s.Err, ageUsageText)
-		return ExitEnv
+		return ExitUsage
 	}
 	if today == "" {
 		fmt.Fprint(s.Err, "sweep-build-state: --today <YYYY-MM-DD> is required\n")
-		return ExitEnv
+		return ExitUsage
 	}
 	if len(args) != 2 {
 		fmt.Fprint(s.Err, ageUsageText)
-		return ExitEnv
+		return ExitUsage
 	}
 	retrodir, index := args[0], args[1]
 	if !gen.IsDir(retrodir) {
@@ -299,12 +299,12 @@ func age(args []string, s cli.Stdio) int {
 	day, ok := parseDay(today)
 	if !ok {
 		fmt.Fprintf(s.Err, "sweep-build-state: --today is not a YYYY-MM-DD date: %s\n", today)
-		return ExitEnv
+		return ExitUsage
 	}
 	limit, err := strconv.Atoi(maxAge)
 	if err != nil {
 		fmt.Fprintf(s.Err, "sweep-build-state: --max-age is not a whole number: %s\n", maxAge)
-		return ExitEnv
+		return ExitUsage
 	}
 	text, err := os.ReadFile(index)
 	if err != nil {

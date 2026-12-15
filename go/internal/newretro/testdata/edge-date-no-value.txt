@@ -3,7 +3,7 @@ kit
 slugabc
 --date
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: --date requires a value
 -- @kind --

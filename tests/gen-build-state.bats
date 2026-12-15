@@ -5,7 +5,7 @@
 # added one ledger.d/ fragment but the regenerated BUILD-STATE.md was still committed, so parallel PRs
 # still conflicted on it. Now the file is not committed: the source keeps every hand-kept field with the
 # kit envelope's generated parts empty, and --check validates the inputs (fails closed).
-# Exits: 0 written / inputs valid · 1 ledger fragment or BUILD-STATE.src.md violation · 3 usage/env.
+# Exits: 0 written / inputs valid · 1 ledger fragment or BUILD-STATE.src.md violation · 2 usage · 3 environment.
 # [ev: retro ledger-fragments] [ev: retro ledger-generated-not-committed]
 
 setup() {
@@ -27,11 +27,11 @@ _frag() { # _frag <file> <date> <log text> [open_issue text]
   } > "$FK/ledger.d/$1"
 }
 
-@test "GBS-usage: an unknown flag or extra args exit 3" {
+@test "GBS-usage: an unknown flag or extra args exit 2, a kit that is not there exits 3" {
   run bash "$GEN" --bogus "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run bash "$GEN" "$FK" "$FK"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   run bash "$GEN" "$BATS_TEST_TMPDIR/nope"
   [ "$status" -eq 3 ]
 }

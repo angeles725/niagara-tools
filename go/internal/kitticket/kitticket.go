@@ -18,7 +18,8 @@ import (
 // Exit codes of kit-ticket (unchanged from the bash tool).
 const (
 	ExitOK    = 0 // issue opened, or gh absent and the ticket written
-	ExitUsage = 3 // usage/env error or any gh failure not typed as ExitLocal; the ticket file is kept
+	ExitUsage = 2 // usage: a wrong command line; nothing written
+	ExitEnv   = 3 // environment: an unwritable ticket file or dir, or a gh failure not typed ExitLocal; ticket kept
 	ExitLocal = 4 // gh has no host, no auth or no repository context; the ticket file is kept
 )
 
@@ -162,7 +163,7 @@ func (t ticket) bashErr(line int, path string, err error) {
 func (t ticket) offline() int {
 	if !mkdirP(t.dir, t.s.Err) {
 		fmt.Fprintf(t.s.Err, "kit-ticket: cannot create tickets dir: %s\n", t.dir)
-		return ExitUsage
+		return ExitEnv
 	}
 	retro := t.req.from
 	if retro == "" {
@@ -171,7 +172,7 @@ func (t ticket) offline() int {
 	if err := writeFile(t.file, placeholderBody(t.req.title, retro)); err != nil {
 		t.bashErr(117, t.file, err)
 		fmt.Fprintf(t.s.Err, "kit-ticket: cannot write ticket file: %s\n", t.file)
-		return ExitUsage
+		return ExitEnv
 	}
 	fmt.Fprintf(t.s.Out, "ticket  SKIP  %s  gh absent; wrote retros/tickets/%s.md\n", retro, t.name)
 	return ExitOK

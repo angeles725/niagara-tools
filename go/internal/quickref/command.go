@@ -14,7 +14,8 @@ import (
 const (
 	ExitOK    = 0 // cards written, or every committed card is current under --check
 	ExitStale = 1 // --check: a card is missing, differs from a fresh generation or has no kind
-	ExitEnv   = 3 // usage or environment error; nothing written
+	ExitUsage = 2 // a wrong command line; nothing written
+	ExitEnv   = 3 // an environment error (no BUILD-LOOP.md or toolbelt/, an unwritable card); nothing written
 )
 
 // DefaultRootEnv names the kit root used when no <kit-root> argument is given; toolbelt/gen-quickref.sh exports it as
@@ -36,7 +37,7 @@ func Main(args []string, s cli.Stdio) int {
 			check = true
 		case a == "" || a[0] == '-' || given:
 			fmt.Fprint(s.Err, usage)
-			return ExitEnv
+			return ExitUsage
 		default:
 			root, given = a, true
 		}

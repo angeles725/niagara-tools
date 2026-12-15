@@ -63,7 +63,7 @@ func TestAreaFlagOverridesDetection(t *testing.T) {
 	if strings.Contains(out, "create: mcp-n4:") || !strings.Contains(out, "create: build-n4-module: n4_read_slots drops a key") {
 		t.Errorf("--area did not override:\n%s", out)
 	}
-	if code, _, errs := e.run("--area", "other", p); code != 3 || !strings.Contains(errs, "--area") {
+	if code, _, errs := e.run("--area", "other", p); code != ExitUsage || !strings.Contains(errs, "--area") {
 		t.Errorf("a bad --area: exit %d, stderr %q", code, errs)
 	}
 }
@@ -94,7 +94,7 @@ func TestOutsideRetroNeedsAnAliasAndNeverShowsItsStem(t *testing.T) {
 	if !strings.Contains(out, "**Source:** retro ALPHA ΔB1") || !strings.Contains(out, "<!-- retro-delta: ALPHA ΔB1 -->") || strings.Contains(out+errs, "outsidestem") {
 		t.Errorf("the alias is not the only name shown:\n%s", out)
 	}
-	if code, _, errs := e.run("--alias", "outsidestem=bad alias", p); code != 3 || !strings.Contains(errs, "--alias") {
+	if code, _, errs := e.run("--alias", "outsidestem=bad alias", p); code != ExitUsage || !strings.Contains(errs, "--alias") {
 		t.Errorf("a bad alias: exit %d, stderr %q", code, errs)
 	}
 }
@@ -114,11 +114,15 @@ func TestUsageErrors(t *testing.T) {
 		"no retro":                 {},
 		"unknown flag":             {"--nope", "x.md"},
 		"write-back without apply": {"--write-back", e.kitRetro("2026-02-01-alpha.md", alphaRetro)},
-		"missing file":             {filepath.Join(e.kit, "retros", "none.md")},
 		"bad threshold":            {"--dup-threshold", "2", e.kitRetro("2026-02-01-alpha.md", alphaRetro)},
 	} {
-		if code, _, errs := e.run(args...); code != 3 || !strings.HasPrefix(errs, "retro-issues: ") {
-			t.Errorf("%s: exit %d, stderr %q, want 3 and a retro-issues: message", name, code, errs)
+		if code, _, errs := e.run(args...); code != ExitUsage || !strings.HasPrefix(errs, "retro-issues: ") {
+			t.Errorf("%s: exit %d, stderr %q, want exit 2 and a retro-issues: message", name, code, errs)
 		}
+	}
+	// An unreadable retro is the environment class (3), not usage (2).
+	none := filepath.Join(e.kit, "retros", "none.md")
+	if code, _, errs := e.run(none); code != ExitEnv || !strings.HasPrefix(errs, "retro-issues: cannot read") {
+		t.Errorf("missing file: exit %d, stderr %q, want exit 3", code, errs)
 	}
 }

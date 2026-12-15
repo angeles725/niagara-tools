@@ -85,22 +85,23 @@ func TestUsageAndRootErrors(t *testing.T) {
 	cases := []struct {
 		name string
 		args []string
+		code int // ExitUsage, or ExitEnv for a root that is not a directory
 		errs string
 	}{
-		{"no argument", nil, usageText},
-		{"only --strict", []string{"--strict"}, usageText},
-		{"an unknown flag", []string{d, "--bogus"}, usageText},
-		{"a lone dash", []string{d, "-"}, usageText},
-		{"a double dash", []string{"--", d}, usageText},
-		{"two directories", []string{d, d}, usageText},
-		{"an empty argument alone", []string{""}, usageText},
-		{"an empty argument after the directory", []string{d, ""}, usageText},
-		{"a missing directory", []string{d + "/none"}, "lint-vendor-floor: not a directory: " + d + "/none\n"},
-		{"a file", []string{file}, "lint-vendor-floor: not a directory: " + file + "\n"},
+		{"no argument", nil, ExitUsage, usageText},
+		{"only --strict", []string{"--strict"}, ExitUsage, usageText},
+		{"an unknown flag", []string{d, "--bogus"}, ExitUsage, usageText},
+		{"a lone dash", []string{d, "-"}, ExitUsage, usageText},
+		{"a double dash", []string{"--", d}, ExitUsage, usageText},
+		{"two directories", []string{d, d}, ExitUsage, usageText},
+		{"an empty argument alone", []string{""}, ExitUsage, usageText},
+		{"an empty argument after the directory", []string{d, ""}, ExitUsage, usageText},
+		{"a missing directory", []string{d + "/none"}, ExitEnv, "lint-vendor-floor: not a directory: " + d + "/none\n"},
+		{"a file", []string{file}, ExitEnv, "lint-vendor-floor: not a directory: " + file + "\n"},
 	}
 	for _, c := range cases {
 		code, out, errs := call(nil, c.args...)
-		check(t, c.name, code, out, errs, ExitEnv, "", c.errs)
+		check(t, c.name, code, out, errs, c.code, "", c.errs)
 	}
 }
 

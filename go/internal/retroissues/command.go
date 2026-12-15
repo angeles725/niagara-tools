@@ -20,7 +20,8 @@ import (
 const (
 	ExitOK    = 0 // planned, or every issue created / already there
 	ExitFail  = 1 // an issue refused by the scrub, a gh failure while applying, or open retro-delta issues under --check
-	ExitUsage = 3 // usage or environment error; nothing was created
+	ExitUsage = 2 // usage: a wrong command line, or an --alias that is refused or given twice; nothing was created
+	ExitEnv   = 3 // environment: an unreadable retro, no denylist for --apply, a failed gh listing; nothing was created
 )
 
 // KitRootEnv names the kit root (the toolbelt launcher exports its own ../ directory).
@@ -74,7 +75,7 @@ func Command(run retrogh.Runner) cli.Main {
 		rules, found, err := clientdenylist.Load(denylistPath(s))
 		if err != nil {
 			a.errf("%v", err)
-			return ExitUsage
+			return ExitEnv
 		}
 		if o.auto {
 			if code, stop := a.autoReady(found); stop {
@@ -84,7 +85,7 @@ func Command(run retrogh.Runner) cli.Main {
 		switch {
 		case !found && o.apply:
 			a.errf("no client denylist ($NIAGARA_CLIENT_DENYLIST, default ~/.config/niagara-private/client-denylist.txt): --apply cannot scrub, nothing was created")
-			return ExitUsage
+			return ExitEnv
 		}
 		a.rules, a.noRules = rules, !found
 		seen := map[string]bool{}
@@ -102,7 +103,7 @@ func Command(run retrogh.Runner) cli.Main {
 		ds, sk, err := collect(o)
 		if err != nil {
 			a.errf("%v", err)
-			return ExitUsage
+			return ExitEnv
 		}
 		return a.plan(ds, sk)
 	}
@@ -150,7 +151,7 @@ func (a *app) checkOpen() int {
 	issues, err := retrogh.ListLabeled(a.run, retrogh.Label)
 	if err != nil {
 		a.errf("cannot list the retro-delta issues: %v", err)
-		return ExitUsage
+		return ExitEnv
 	}
 	open := 0
 	for _, is := range issues {

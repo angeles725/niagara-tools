@@ -39,7 +39,7 @@ func TestMain(t *testing.T) {
 		code      int
 		out, errs string
 	}{
-		{"BJCV-usage: no argument", nil, ExitEnv, "", usageText},
+		{"BJCV-usage: no argument", nil, ExitUsage, "", usageText},
 		{"BJCV-nondir: not a directory", []string{filepath.Join(d, "nope")}, ExitEnv, "", "lint-bundled-jar-class-version: not a directory: " + d + "/nope\n"},
 		{"an empty argument is not a directory", []string{""}, ExitEnv, "", "lint-bundled-jar-class-version: not a directory: \n"},
 		{"BJCV1/BJCV4: Java 8 jars clean, build/ pruned", []string{clean}, ExitOK, "", ""},

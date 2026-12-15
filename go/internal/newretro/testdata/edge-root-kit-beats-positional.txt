@@ -3,7 +3,7 @@
 kitmod
 slugabc
 -- want --
-exit 3
+exit 2
 -- stderr --
 new-retro: unknown option: slugabc
 -- @kind --

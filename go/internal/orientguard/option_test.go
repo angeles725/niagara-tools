@@ -9,7 +9,7 @@ func TestOptionLikeArgument(t *testing.T) {
 	for _, arg := range []string{"-x", "--help", "-" + s.dir + "/Cliente/DemoPan"} {
 		want := "orient-guard: " + arg + " looks like an option, not a module root; spell a path that starts with - as ./" + arg + "\n"
 		if code, out, errs := s.guard(arg); code != ExitUsage || out != "" || errs != want {
-			t.Errorf("%q: exit %d stdout %q stderr %q, want 3 and %q", arg, code, out, errs, want)
+			t.Errorf("%q: exit %d stdout %q stderr %q, want 2 and %q", arg, code, out, errs, want)
 		}
 	}
 	t.Chdir(s.dir + "/Cliente")

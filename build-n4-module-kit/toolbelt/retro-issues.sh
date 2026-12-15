@@ -22,7 +22,7 @@
 #   A folded retro is history: the filer and --check-unlinked skip all its rows (counted as "skipped (history)") except
 #   the ones whose delta cell starts with OPEN, DEFERRED or PARTLY APPLIED (bold allowed): those are still open, so they
 #   are filed (and checked) like the rows of a pending retro. This holds for a folded retro named on the command line too.
-# exit:  0 planned / done · 1 an issue refused by the scrub, a gh failure under --apply, open issues under --check, or unlinked rows under --check-unlinked · 3 usage/env
+# exit:  0 planned / done · 1 an issue refused by the scrub, a gh failure under --apply, open issues under --check, or unlinked rows under --check-unlinked · 2 usage (a bad command line, a refused or doubled --alias) · 3 environment
 #
 # Implementation: the Go module at <repo>/go (go/internal/retroissues); go/go-tool.sh builds go/bin/retro-issues on demand.
 # This script is VCS-free by design — version control is never invoked (kit-links L2).

@@ -12,7 +12,8 @@ import (
 const (
 	ExitOK    = gen.ExitOK    // index written, or the retro headers are valid under --check
 	ExitStale = gen.ExitStale // a retro-header violation; nothing written
-	ExitEnv   = gen.ExitEnv   // usage or environment error; nothing written
+	ExitUsage = gen.ExitUsage // a wrong command line or no <kit-root>; nothing written
+	ExitEnv   = gen.ExitEnv   // an environment error (a missing dir or input, an unwritable target); nothing written
 )
 
 // DefaultRootEnv names the kit root used when no <kit-root> argument is given; the
@@ -27,7 +28,7 @@ const tool = "gen-retro-index"
 func Main(args []string, s cli.Stdio) int {
 	check, root, ok := gen.ParseArgs(tool, DefaultRootEnv, args, s)
 	if !ok {
-		return ExitEnv
+		return ExitUsage
 	}
 	content, code := Generate(root, s.Err)
 	if code != ExitOK {

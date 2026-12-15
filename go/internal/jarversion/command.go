@@ -9,9 +9,10 @@ import (
 
 // Exit codes of lint-bundled-jar-class-version (unchanged from the bash tool).
 const (
-	ExitOK   = 0 // no FAIL row
-	ExitFail = 1 // any FAIL row
-	ExitEnv  = 3 // usage, a root that is not a directory, a sub-directory the walk cannot enter, or a jar that cannot be read
+	ExitOK    = 0 // no FAIL row
+	ExitFail  = 1 // any FAIL row
+	ExitUsage = 2 // usage: no <module-root>
+	ExitEnv   = 3 // a root that is not a directory, a sub-directory the walk cannot enter, or a jar that cannot be read
 )
 
 const tool = "lint-bundled-jar-class-version"
@@ -22,7 +23,7 @@ const tool = "lint-bundled-jar-class-version"
 func Main(args []string, s cli.Stdio) int {
 	if len(args) < 1 {
 		fmt.Fprintf(s.Err, "usage: %s.sh <module-root>\n", tool)
-		return ExitEnv
+		return ExitUsage
 	}
 	root := args[0]
 	if st, err := os.Stat(root); err != nil || !st.IsDir() {

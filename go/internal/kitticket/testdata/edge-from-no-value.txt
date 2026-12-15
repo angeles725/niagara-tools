@@ -2,7 +2,7 @@
 a title
 --from
 -- want --
-exit 3
+exit 2
 -- stderr --
 kit-ticket: --from requires a value
 -- @kind --

@@ -9,6 +9,7 @@ package vendorfloor
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
@@ -20,7 +21,8 @@ import (
 const (
 	ExitOK          = 0 // no FAIL row (WARN-only is still 0)
 	ExitFail        = 1 // any FAIL row
-	ExitEnv         = 3 // usage, a root that is not a directory, a vendor/ that cannot be looked for or listed whole, or a run that could not finish
+	ExitUsage       = 2 // usage: no <rc-dir>, an unknown option or a second root
+	ExitEnv         = 3 // a root that is not a directory, a vendor/ that cannot be listed whole, or an unfinished run
 	ExitUnavailable = 4 // node or acorn is missing: one SKIP row, never a pass (K20)
 )
 
@@ -34,7 +36,10 @@ func run(args []string, s cli.Stdio, apis APIs) int {
 	a, err := lint.ParseValued(lint.Valued, tool, usage, lint.ValueOptions{Strict: true}, dropLeadingEmpty(args))
 	if err != nil {
 		fmt.Fprint(s.Err, err.Error())
-		return ExitEnv
+		if ue := new(lint.UsageError); errors.As(err, &ue) {
+			return ExitUsage
+		}
+		return ExitEnv // a root that is not a directory
 	}
 	rc := a.Roots[0]
 	vendor := rc + "/vendor"

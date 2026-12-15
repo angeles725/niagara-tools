@@ -36,8 +36,8 @@
 # Usage:  lint-vendor-floor.sh <rc-dir> [--strict]
 #   Row:   FAIL|WARN  vendor-floor  <path under rc-dir>:<line>  syntax|api: <reason>
 #          SKIP  vendor-floor  <rc-dir>  unavailable: <tool> (<hint>)
-# Exit:   0 no FAIL (WARN-only is still 0) · 1 any FAIL · 3 usage/env (a vendor/ that cannot be looked for or
-#         listed whole included) · 4 tool unavailable (K20)
+# Exit:   0 no FAIL (WARN-only is still 0) · 1 any FAIL · 2 usage (no <rc-dir>, an unknown option, a second root) · 3 environment (a vendor/ that cannot be
+#         looked for or listed whole, a root that is not a directory) · 4 tool unavailable (K20)
 #
 # Mutation: VF3 -- treat a missing node as a clean pass (exit 0) so VF3 no longer sees exit 4
 # Mutation: VF5 -- parse at ecmaVersion latest so the ??= fixture parses and VF5 exits 0

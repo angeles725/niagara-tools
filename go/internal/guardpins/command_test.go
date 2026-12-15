@@ -78,11 +78,11 @@ func TestMain(t *testing.T) {
 		code      int
 		out, errs string
 	}{
-		{"T4-usage: no kit-root", nil, ExitEnv, "", usageText},
-		{"--strict alone", []string{"--strict"}, ExitEnv, "", usageText},
-		{"two roots", []string{match, match}, ExitEnv, "", usageText},
-		{"--strict twice", []string{"--strict", "--strict", match}, ExitEnv, "", usageText},
-		{"--strict after the root", []string{match, "--strict"}, ExitEnv, "", usageText},
+		{"T4-usage: no kit-root", nil, ExitUsage, "", usageText},
+		{"--strict alone", []string{"--strict"}, ExitUsage, "", usageText},
+		{"two roots", []string{match, match}, ExitUsage, "", usageText},
+		{"--strict twice", []string{"--strict", "--strict", match}, ExitUsage, "", usageText},
+		{"--strict after the root", []string{match, "--strict"}, ExitUsage, "", usageText},
 		{"no toolbelt", []string{filepath.Join(d, "nope")}, ExitEnv, "", "lint-guard-pins: no toolbelt/ found under " + filepath.Join(d, "nope") + "\n"},
 		{"empty root", []string{""}, ExitEnv, "", "lint-guard-pins: no toolbelt/ found under \n"},
 		{"no tests", []string{notests}, ExitEnv, "", "lint-guard-pins: no tests/ found under " + notests + "\n"},

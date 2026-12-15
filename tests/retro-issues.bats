@@ -19,10 +19,12 @@ setup() {
     '| Δ1 | **n4_foo drops a key.** Longer text | `go/internal/mcpn4/x.go` | t |' > "$BATS_TEST_TMPDIR/2026-01-02-sample.md"
 }
 
-@test "RI1: no retro is a usage error, exit 3" {
+@test "RI1: no retro is a usage error, exit 2" {
   run "$T"
-  [ "$status" -eq 3 ]
+  [ "$status" -eq 2 ]
   [[ "$output" == *"usage: retro-issues.sh"* ]]
+  run "$T" --check-unlinked "$BATS_TEST_TMPDIR/none.md"   # an unreadable retro is environment, not usage
+  [ "$status" -eq 3 ]
 }
 
 @test "RI2: a dry run plans the issue and runs no gh command that writes" {

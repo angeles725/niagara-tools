@@ -3,7 +3,7 @@
 #
 # Orchestrates the Wave 3 lints and bog-audit checks into a single §6.b commissioning
 # punch-list. Emits rows STATUS  commissioning  <check>  <detail>; exits 0 clean (no FAIL)
-# or 1 any FAIL, 3 usage/env.
+# or 1 any FAIL, 2 usage, 3 environment.
 #
 # Usage:
 #   commissioning-verify.sh <module-root> [--bog <config.bog>] [--module <MOD>]
@@ -55,7 +55,7 @@
 #
 # Row format: STATUS  commissioning  <check>  <detail>
 # Summary:    commissioning-verify: P PASS · F FAIL · W WARN · S SKIP · M MANUAL  ->  CLEAN|ISSUES
-# Exit:       0 clean (zero FAIL) · 1 any FAIL · 3 usage/env
+# Exit:       0 clean (zero FAIL) · 1 any FAIL · 2 usage (an unknown option, a missing value or root, --bog without --module) · 3 environment
 # VCS-free by design (kit-links.bats L2). Named in BUILD-LOOP.md (kit-links.bats L5).
 # [ev: retro live-commissioning-verification-gaps]
 #

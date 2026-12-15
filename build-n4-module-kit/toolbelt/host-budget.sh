@@ -18,7 +18,7 @@
 #   (N% used, X.XGB free = N bytes, fail above P%)   or, with the floor, (..., fail below X.XGB free).
 # (retro 2026-11-15 coordination-stretch T2, T13)
 # Exits:  0 every row PASS, or WARN rows without --strict · 1 a FAIL row, or a WARN row under --strict ·
-#         3 usage error, an unreadable cgroup root, no Go toolchain or a failed build
+#         2 usage (an unknown flag or argument, a value out of range) · 3 an unreadable cgroup root or --git DIR, no Go toolchain or a failed build
 # VCS-free by design (kit-links L2).
 set -u
 
