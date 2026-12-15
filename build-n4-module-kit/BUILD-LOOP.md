@@ -31,10 +31,15 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
 
 ### 0.a Orient from BUILD-STATE (before touching anything)
 - Run **`toolbelt/orient-guard.sh <module-root>`** — asserts that the module root is under the sole legal build prefix
-  `<client-path>/`; exit 1 = wrong location, abort (the FAIL row names the prefix it
+  `<client-path>/` (defined below); exit 1 = wrong location, abort (the FAIL row names the prefix it
   compared); exit 3 = usage (an argument starting with `-` too: spell such a path `./-name`); exit 0 (PASS or WARN) =
   proceed. A module root that does not exist yet is judged by its longest existing ancestor plus the rest of its text.
-  Set `BUILD_N4_CLIENTE_OVERRIDE=1` to warn-and-pass on an exceptional path.
+  Set `BUILD_N4_CLIENT_OVERRIDE=1` (the old name `BUILD_N4_CLIENTE_OVERRIDE` still works; the English one decides
+  alone when it is set) to warn-and-pass on an exceptional path.
+  **`<client-path>`** is `$HOME/modulos_niagara_n4/Cliente` by default: the one folder under `$HOME` that holds every
+  module root. Set `BUILD_N4_LEGAL_ROOT_SUFFIX` to another folder below `$HOME` (for example `work/lab`; slashes at
+  either end are ignored, a `..` component is exit 3) when your modules live elsewhere. There is no kit config file,
+  only the environment.
   `[ev: retro module-worktree-location-retro]` `[ev: retro go-toolbelt-small-port Δ1]`
 - Run **`toolbelt/kit-state.sh build-state`** and read the module you are about to build in its output. `BUILD-STATE.md`
   is GENERATED from the committed `BUILD-STATE.src.md` + `ledger.d/` and NOT committed, so never trust a local copy you

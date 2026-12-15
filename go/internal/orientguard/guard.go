@@ -21,20 +21,25 @@ func Main(args []string, s cli.Stdio) int {
 	row := func(status, detail string, a ...any) {
 		fmt.Fprintf(s.Out, rowFormat, status, tool, fmt.Sprintf(detail, a...))
 	}
-	byDefault := defaultPrefix(s.Env("HOME"))
+	suffix, ok := rootSuffix(s.Env(SuffixEnv))
+	if !ok {
+		fmt.Fprintf(s.Err, msgDotDot, s.Env(SuffixEnv))
+		return ExitUsage
+	}
+	byDefault := defaultPrefix(s.Env("HOME"), suffix)
 	prefix := byDefault
 	if seam := s.Env(PrefixEnv); seam != "" {
 		prefix = withSlash(seam)
 		row(warn, detailSeam, prefix) // the seam is never silent
 	} else if byDefault == "" {
-		fmt.Fprint(s.Err, msgNoHome) // "/modulos_niagara_n4/Cliente/" would be a guess
+		fmt.Fprint(s.Err, msgNoHome) // a root without a home would be a guess
 		return ExitUsage
 	}
 	path, inside := locate(args[0], prefix)
 	switch {
 	case inside:
 		row(pass, "%s", path)
-	case s.Env(OverrideEnv) == OverrideOn:
+	case overridden(s):
 		row(warn, detailOther, path)
 	default:
 		row(fail, detailFail, path, prefix) // the prefix that was compared
@@ -45,11 +50,34 @@ func Main(args []string, s cli.Stdio) int {
 
 // defaultPrefix is the legal prefix below home ("" without one). Every final slash of home is dropped, so
 // a home of "/x//" gives "/x/modulos_niagara_n4/Cliente/" (the bash tool's ${HOME%/} dropped only one).
-func defaultPrefix(home string) string {
+func defaultPrefix(home, suffix string) string {
 	if home == "" {
 		return ""
 	}
-	return strings.TrimRight(home, "/") + legalSuffix
+	return strings.TrimRight(home, "/") + "/" + suffix + "/"
+}
+
+// rootSuffix is the legal folder below $HOME: the SuffixEnv value without its outer slashes, or the default
+// when that is empty. ok is false for a value with a .. component (it could leave $HOME).
+func rootSuffix(v string) (suffix string, ok bool) {
+	v = strings.Trim(v, "/")
+	if v == "" {
+		return legalSuffix, true
+	}
+	for _, part := range strings.Split(v, "/") {
+		if part == ".." {
+			return "", false
+		}
+	}
+	return v, true
+}
+
+// overridden reports the override: OverrideEnv when it is set, else LegacyOverrideEnv, exactly OverrideOn.
+func overridden(s cli.Stdio) bool {
+	if v := s.Env(OverrideEnv); v != "" {
+		return v == OverrideOn
+	}
+	return s.Env(LegacyOverrideEnv) == OverrideOn
 }
 
 // withSlash is p ending in a slash.

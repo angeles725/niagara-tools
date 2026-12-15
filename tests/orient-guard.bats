@@ -68,8 +68,8 @@ teardown() {
   [[ "$output" == *"FAIL"*"orient-guard"* ]]
   # Resolved path must appear in the FAIL detail
   [[ "$output" == *"$outside"* ]]
-  # Override var named verbatim in FAIL detail
-  [[ "$output" == *"BUILD_N4_CLIENTE_OVERRIDE=1"* ]]
+  # Override var named verbatim in FAIL detail (the English name; the old one still works, see OG13)
+  [[ "$output" == *"BUILD_N4_CLIENT_OVERRIDE=1"* ]]
 }
 
 # ---------------------------------------------------------------------------
@@ -251,4 +251,35 @@ teardown() {
   [ "$output" = "" ]
   # shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
   [[ "$stderr" == *"looks like an option"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# OG13 — BUILD_N4_CLIENT_OVERRIDE is the English name; BUILD_N4_CLIENTE_OVERRIDE keeps working
+# ---------------------------------------------------------------------------
+@test "OG13: BUILD_N4_CLIENT_OVERRIDE=1 and the legacy BUILD_N4_CLIENTE_OVERRIDE=1 both WARN + exit 0" {
+  outside="${TMPDIR_T}/alias_location"
+  mkdir -p "$outside"
+  run env BUILD_N4_LEGAL_ROOT_PREFIX="$PREFIX_DIR" BUILD_N4_CLIENT_OVERRIDE=1 "$SCRIPT" "$outside"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"*"non-standard path"* ]]
+  run env BUILD_N4_LEGAL_ROOT_PREFIX="$PREFIX_DIR" BUILD_N4_CLIENTE_OVERRIDE=1 "$SCRIPT" "$outside"
+  [ "$status" -eq 0 ]
+  # the English name decides alone when set: a 0 there is not undone by the old 1
+  run env BUILD_N4_LEGAL_ROOT_PREFIX="$PREFIX_DIR" BUILD_N4_CLIENT_OVERRIDE=0 BUILD_N4_CLIENTE_OVERRIDE=1 "$SCRIPT" "$outside"
+  [ "$status" -eq 1 ]
+}
+
+# ---------------------------------------------------------------------------
+# OG14 — BUILD_N4_LEGAL_ROOT_SUFFIX moves the legal root below $HOME; a .. component is exit 3
+# ---------------------------------------------------------------------------
+@test "OG14: BUILD_N4_LEGAL_ROOT_SUFFIX replaces the folder below HOME; .. is refused" {
+  mkdir -p "${TMPDIR_T}/work/lab/ModuleA" "${TMPDIR_T}/modulos_niagara_n4/Cliente/ModuleA"
+  run env HOME="$TMPDIR_T" BUILD_N4_LEGAL_ROOT_SUFFIX=work/lab "$SCRIPT" "${TMPDIR_T}/work/lab/ModuleA"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "PASS"* ]]
+  run env HOME="$TMPDIR_T" BUILD_N4_LEGAL_ROOT_SUFFIX=work/lab "$SCRIPT" "${TMPDIR_T}/modulos_niagara_n4/Cliente/ModuleA"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"must be under ${TMPDIR_T}/work/lab/;"* ]]
+  run env HOME="$TMPDIR_T" BUILD_N4_LEGAL_ROOT_SUFFIX=../x "$SCRIPT" "${TMPDIR_T}/work/lab/ModuleA"
+  [ "$status" -eq 3 ]
 }
