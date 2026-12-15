@@ -1,0 +1,4 @@
+### Fixed — ng-deploy ends with 130, not 30, when the build is ended by the same SIGINT or SIGTERM that reaches the run
+
+- A build that ended with 128 + SIGINT or SIGTERM could be seen to end before the Go runtime had passed the signal on to the run's watch, so the run reported a failed build (exit 30) instead of the interrupt (exit 130). It now waits up to 2 s for the signal when a command ends that way, then puts the jars of `<NIAGARA_HOME>/modules` back and ends with 128 + the signal as before. A command that exits 130 or 143 with no signal sent to the run costs that wait and is still a failed build.
+- The `NG-home-interrupt` test no longer paces the stub gradlew on `/proc/<pid>/status`; it signals and exits at once, which is the case the run now handles (#1617). A Go test pins both outcomes.

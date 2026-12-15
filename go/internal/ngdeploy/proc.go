@@ -21,6 +21,7 @@ func (d *deploy) run(out, errTo io.Writer, name string, args ...string) int {
 	cmd := exec.Command(name, args...)
 	cmd.Env, cmd.Stdin, cmd.Stdout, cmd.Stderr = d.environ(), os.Stdin, out, errTo
 	why, code := exitStatus(cmd.Run())
+	d.signals.settle(code)
 	if why != "" {
 		fmt.Fprintf(errTo, msgCannotRun+"\n", name, why)
 	}
