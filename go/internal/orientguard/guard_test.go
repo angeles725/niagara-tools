@@ -71,7 +71,7 @@ func (s *site) failRow(path string) string {
 	if seam := s.env[PrefixEnv]; seam != "" {
 		compared = withSlash(seam)
 	}
-	return "FAIL  orient-guard  " + path + " — must be under " + compared + "; set BUILD_N4_CLIENTE_OVERRIDE=1 to override\n"
+	return "FAIL  orient-guard  " + path + " — must be under " + compared + "; set BUILD_N4_CLIENT_OVERRIDE=1 to override\n"
 }
 
 // TestUsage: exactly one argument, else the usage line on stderr and exit 3.
@@ -159,7 +159,7 @@ func TestDefaultPrefix(t *testing.T) {
 	s.wants("the seam wins over HOME", s.dir+"/Cliente/DemoPan", ExitOK, s.seamRow()+"PASS  orient-guard  "+s.dir+"/Cliente/DemoPan\n")
 	s.env["HOME"] = ""
 	s.wants("the FAIL row names the seam prefix it compared, not the default", s.dir+"/other", ExitFail,
-		s.seamRow()+"FAIL  orient-guard  "+s.dir+"/other — must be under "+s.prefix+"; set BUILD_N4_CLIENTE_OVERRIDE=1 to override\n")
+		s.seamRow()+"FAIL  orient-guard  "+s.dir+"/other — must be under "+s.prefix+"; set BUILD_N4_CLIENT_OVERRIDE=1 to override\n")
 }
 
 // TestPathsThatDoNotExist: the longest existing ancestor is resolved and the rest is judged by its text, so

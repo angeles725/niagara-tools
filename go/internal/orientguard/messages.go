@@ -14,13 +14,19 @@ const (
 const (
 	// PrefixEnv replaces the legal prefix. It is a test seam: a WARN row always says it is in use.
 	PrefixEnv = "BUILD_N4_LEGAL_ROOT_PREFIX"
-	// OverrideEnv set to exactly OverrideOn turns a FAIL into a WARN; any other value changes nothing.
-	OverrideEnv = "BUILD_N4_CLIENTE_OVERRIDE"
-	OverrideOn  = "1"
+	// OverrideEnv set to exactly OverrideOn turns a FAIL into a WARN; any other value changes nothing. When it
+	// is set (non-empty) it decides alone; otherwise LegacyOverrideEnv, the original Spanish-named variable,
+	// is read the same way.
+	OverrideEnv       = "BUILD_N4_CLIENT_OVERRIDE"
+	LegacyOverrideEnv = "BUILD_N4_CLIENTE_OVERRIDE"
+	OverrideOn        = "1"
+	// SuffixEnv replaces the folder below $HOME that is the legal root (default legalSuffix); leading and
+	// trailing slashes are ignored, a .. component is a usage error.
+	SuffixEnv = "BUILD_N4_LEGAL_ROOT_SUFFIX"
 )
 
-// legalSuffix is the legal prefix below $HOME.
-const legalSuffix = "/modulos_niagara_n4/Cliente/"
+// legalSuffix is the default legal root below $HOME.
+const legalSuffix = "modulos_niagara_n4/Cliente"
 
 // Row statuses.
 const (
@@ -38,6 +44,7 @@ const tool = "orient-guard"
 const (
 	msgUsage    = "usage: orient-guard.sh <module-root>\n"
 	msgNoHome   = "orient-guard: HOME is not set; cannot derive the legal root\n"
+	msgDotDot   = "orient-guard: " + SuffixEnv + "=%s must not contain a .. component\n"
 	msgOption   = "orient-guard: %s looks like an option, not a module root; spell a path that starts with - as ./%s\n"
 	detailSeam  = "non-default legal root %s (test seam)"
 	detailOther = "non-standard path: %s"
