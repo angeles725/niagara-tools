@@ -4,6 +4,10 @@
 
 load lib/scaffold-setup
 
+# usage_types <usage text>: the --type names of the scaffold's own usage (the scaffold run with no arguments),
+# one per line, so no test lists them by hand: a new type is the Go table's one row (go/internal/scaffoldmodule/types.go).
+usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'; }
+
 # ---------------------------------------------------------------------------------------------------------
 # --type service: a library-fixture root with templates/service-job laid over its -rt part
 # (types/service.md; types/logic-authoring.md § Job contract). [ev: course Lab 10 + exam export service]
@@ -143,5 +147,6 @@ load lib/scaffold-setup
 @test "TC-DOC-D: the usage names --type service, --with-doc and --with-offload" {
   run "$SC"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party>] [--with-doc] [--with-offload]"* ]]
+  grep -qxF service <<<"$(usage_types "$output")"
+  [[ "$output" == *"--type <"*">] [--with-doc] [--with-offload]"* ]]
 }

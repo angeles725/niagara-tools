@@ -14,7 +14,7 @@ type options struct {
 // is taken as it is, even when it looks like an option.
 func parseArgs(args []string) (options, *failure) {
 	if len(args) < 2 {
-		return options{}, failf(ExitUsage, usageText)
+		return options{}, failf(ExitUsage, "%s", usageText)
 	}
 	o := options{
 		module: args[0], outDir: args[1],
@@ -35,10 +35,10 @@ func parseArgs(args []string) (options, *failure) {
 		}
 		target, known := valued[rest[0]]
 		if !known {
-			return options{}, failf(ExitUsage, unknownOption+usageText, rest[0])
+			return options{}, failf(ExitUsage, unknownOption+"%s", rest[0], usageText)
 		}
 		if len(rest) < 2 {
-			return options{}, failf(ExitUsage, usageText)
+			return options{}, failf(ExitUsage, "%s", usageText)
 		}
 		*target = rest[1]
 		o.vendorGiven = o.vendorGiven || rest[0] == optVendor

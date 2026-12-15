@@ -68,7 +68,7 @@ func scaffold(toolbelt string, args []string) (string, *failure) {
 	}
 	typ, ok := lookupType(o.typ)
 	if !ok {
-		return "", failf(ExitUsage, unknownType+usageText, o.typ)
+		return "", failf(ExitUsage, unknownType+"%s", o.typ, usageText)
 	}
 	if o.withDoc && typ.noDoc {
 		return "", failf(ExitUsage, docNeedsType, typ.name)

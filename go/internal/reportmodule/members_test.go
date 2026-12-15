@@ -12,8 +12,23 @@ import (
 func TestScriptsExist(t *testing.T) {
 	t.Parallel()
 	got := Scripts()
-	if len(got) != 117 || got[0] != "verify-module.sh" || got[len(got)-1] != "triage-console.sh" {
-		t.Errorf("Scripts() = %d entries %q...: want the 117 members, verify-module.sh first, triage-console.sh last", len(got), got[:1])
+	// The member count is counted from the tables Scripts() reads (each script once), not pinned as a literal: a new
+	// lint is a table row. The floor still fails an emptied table.
+	distinct := map[string]bool{"triage-console": true}
+	for _, list := range [][]member{perArtifact, perModule} {
+		for _, m := range list {
+			if m.script != "" {
+				distinct[m.script] = true
+			}
+		}
+	}
+	first, last := "", ""
+	if len(got) > 0 {
+		first, last = got[0], got[len(got)-1]
+	}
+	if len(got) != len(distinct) || len(got) <= 100 || first != "verify-module.sh" || last != "triage-console.sh" {
+		t.Errorf("Scripts() = %d entries, first %q, last %q: want the %d table members (over 100), "+
+			"verify-module.sh first, triage-console.sh last", len(got), first, last, len(distinct))
 	}
 	for _, s := range got {
 		if _, err := os.Stat(filepath.Join("..", "..", "..", "build-n4-module-kit", "toolbelt", s)); err != nil {
