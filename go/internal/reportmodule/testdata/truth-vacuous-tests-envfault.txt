@@ -82,12 +82,13 @@ A-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  INFO  modularity  mode=none concerns=- unlisted=- largest=-
 (module)  PASS  lint-write-path  clean
 (module)  PASS  lint-bundled-jar-class-version  clean
+(module)  PASS  lint-third-party-jar  clean
 (module)  ERROR  lint-vacuous-tests  env fault (exit 3): lint-vacuous-tests: cannot scan /x/m/A-rt/srcTest/a/ATest.java: unbalanced braces
 (module)  PASS  lint-permissions-xml  clean
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 9 PASS · 0 FAIL · 0 WARN · 73 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 1 artifact · 10 PASS · 0 FAIL · 0 WARN · 73 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

@@ -152,6 +152,10 @@ var perModule = []member{
 	{special: (*report).modularity},
 	{script: "lint-write-path", special: (*report).writePath},
 	{script: "lint-bundled-jar-class-version", in: inArtifact, f: filter{sel: "FAIL", mode: base}, v: rows},
+	// issue #1581: the built jars' embedded libraries (Java 9+ bytecode FAILs; a missing licence and an unrelocated
+	// common library WARN); a module with no built jar under build/libs SKIPs, never an env fault.
+	// Mutation: RM-third-party-jar-nosource -- dropping noSource turns an unbuilt module into an env fault
+	{script: "lint-third-party-jar", in: inArtifact, f: filter{sel: "FAIL|WARN", mode: whole}, v: failRows, noSource: "no *.jar found"},
 	{script: "lint-duplicate-helper", in: inArtifact, f: warnOnly, noSource: "no *.java under a -rt, -ux or -wb part's src/"},
 	{script: "lint-machine-default-path", in: inArtifact, f: warnOnly, noSource: "no *.java or *.js or *.properties sources found"},
 	{script: "lint-inline-site-literal", in: inArtifact, f: warnOnly, noSource: "no *.java under a -rt or -ux part's src/ and no *.js under an rc/"},

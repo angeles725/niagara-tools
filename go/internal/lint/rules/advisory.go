@@ -33,6 +33,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/subscribeloop"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagrulecondition"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagshotpath"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/thirdpartyjar"
 )
 
 // advisory is the registry's second part, run after base by --all: the rules of issues #1205, #1207 and #1208 (a log
@@ -87,5 +88,6 @@ func advisory() []lint.Spec {
 		nonexistentapi.Spec(),
 		readunsubscribed.Spec(),
 		apiinventory.Spec(),
+		thirdpartyjar.Spec(),
 	}
 }
