@@ -24,27 +24,21 @@ func (b *build) applyExpectedSigner() int {
 	if code != proceed {
 		return code
 	}
-	recorded := ""
-	if file != "" {
-		var err error
-		if recorded, err = buildstatefields.ExpectedSigner(text, b.opt.mod); err != nil {
-			b.warn(msgSignerInvalid, err.Error(), file)
-			return ExitEnv
-		}
+	in := buildstatefields.SignerInput{Text: text, File: file, Module: b.opt.mod,
+		Configured: func() string { return modjar.ConfiguredAlias(b.opt.gradleProps, b.s.Env, b.gradleRoot) }}
+	if b.block != nil {
+		in.BlockSigner, in.BlockLabel = b.block.Signer, b.blockLabel()
 	}
-	if b.block != nil && b.block.Signer != "" { // the block of --target replaces BUILD-STATE.md's record (#1486)
-		recorded, file = b.block.Signer, b.blockLabel()
-	}
-	if recorded == "" {
-		return proceed
-	}
-	switch alias := modjar.ConfiguredAlias(b.opt.gradleProps, b.s.Env, b.gradleRoot); alias {
-	case recorded:
-	case "":
-		b.opt.gradleProps = append(b.opt.gradleProps, "-P"+modjar.AliasProperty+"="+recorded)
-		b.say(msgSignerFromRecord, recorded, b.opt.mod, file)
-	default:
-		b.warn(msgSignerMismatch, alias, b.opt.mod, recorded, file)
+	dec, err := buildstatefields.ResolveSigner(in)
+	switch {
+	case err != nil:
+		b.warn(msgSignerInvalid, err.Error(), file)
+		return ExitEnv
+	case dec.Pick == buildstatefields.SignerAdopt:
+		b.opt.gradleProps = append(b.opt.gradleProps, "-P"+modjar.AliasProperty+"="+dec.Recorded)
+		b.say(msgSignerFromRecord, dec.Recorded, b.opt.mod, dec.From)
+	case dec.Pick == buildstatefields.SignerMismatch:
+		b.warn(msgSignerMismatch, dec.Configured, b.opt.mod, dec.Recorded, dec.From)
 		return ExitEnv
 	}
 	return proceed
