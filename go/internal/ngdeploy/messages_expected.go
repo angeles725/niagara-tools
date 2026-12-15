@@ -15,4 +15,12 @@ const (
 	msgStateUnreadable = "--build-state %[1]s cannot be read (%[2]s)"
 	// msgBuildStateEmpty: %s the flag.
 	msgBuildStateEmpty = "%s requires a file name, not an empty value"
+	// msgSignerRefused: %s the warning the gate would have printed, without its WARN. guardSigner is what
+	// ACCEPT_ANY_SIGNER switches off (msgEnvFileGuarded).
+	msgSignerRefused = "refused: no signer is expected for the verify-module gate, so any signature would pass: %s. " +
+		"Nothing was built or copied. Record the expected signer once (expected_signer: <alias> in the " +
+		"module's BUILD-STATE.md envelope, or in the [<target>] block of .build-targets, or " +
+		"niagaraSigningAlias=<alias> in gradle.properties), or give --accept-any-signer to deploy with any " +
+		"signature accepted"
+	guardSigner = "the signer check"
 )

@@ -97,7 +97,11 @@ func TestTheGateIsToldTheSignerBuildShExpects(t *testing.T) {
 		if tc.signer != "" {
 			option = " <--expected-signer> <" + tc.signer + ">"
 		}
-		f.want(f.run("--no-backup"), ExitOK, "[ng-deploy] gate ok\n", "[ng-deploy] copy ok\n")
+		args := []string{"--no-backup"}
+		if tc.signer == "" {
+			args = append(args, "--accept-any-signer") // the explicit confirmation signer_required.go asks for
+		}
+		f.want(f.run(args...), ExitOK, "[ng-deploy] gate ok\n", "[ng-deploy] copy ok\n")
 		if want := "vm.sh <--src> <" + f.src + "/demo>" + option + " <" + f.builtJar("rt") + "> <" + f.builtJar("ux") + ">\n"; !strings.Contains(f.calls(), want) {
 			t.Errorf("%s: the gate call is not %q:\n%s", tc.name, want, f.calls())
 		}
@@ -113,7 +117,7 @@ func TestTheSignerWarningKeepsTheExitCode(t *testing.T) {
 	f := newFixture(t)
 	f.remove(f.src + "/gradle.properties")
 	t.Setenv("FAKE_VM_EXIT", "1")
-	code := f.run("--no-backup")
+	code := f.run("--no-backup", "--accept-any-signer")
 	if want := warnNoBackup + noSignerWarn + "[ng-deploy] ERROR verify-module gate failed; jars not fit to deploy (use --no-gate to override)\n"; code != ExitVerify || f.err != want {
 		t.Errorf("exit %d, stderr %q", code, f.err)
 	}

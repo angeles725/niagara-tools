@@ -20,6 +20,7 @@ const (
 	optNoGate      = "NO_GATE"
 	optFirstDeploy = "FIRST_DEPLOY"
 	optAcceptLossy = "ACCEPT_LOSSY"
+	optAnySigner   = "ACCEPT_ANY_SIGNER"
 	optKeep        = "KEEP_N"
 	optFullBackup  = "FULL_BACKUP"
 	optVerifyBin   = "VERIFY_MODULE_BIN"

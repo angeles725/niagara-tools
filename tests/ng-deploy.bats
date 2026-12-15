@@ -988,7 +988,13 @@ _real_jar() {
     # The first run deployed the fake (empty) jars; a station jar that is not a zip has a signer that cannot
     # be told and WARNs on its own (TestAStationJarWhoseSignerCannotBeToldGivesNoSignerAndAWarning).
     rm "$TMPDIR_T/modules/test-rt.jar" "$TMPDIR_T/modules/test-ux.jar"
+    # No alias, no record and no jar that names a signer: refused before the build (C2, #1566) ...
     run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode A
+    [ "$status" -eq 10 ]
+    [[ "$output" == *"refused: no signer is expected for the verify-module gate"* ]]
+    [[ "$output" == *"give --accept-any-signer"* ]]
+    # ... unless the operator confirms it: the deploy then WARNs after the gate and the exit code is the same.
+    run bash "$SCRIPT" --env-file "$TMPDIR_T/env_gate" --no-backup --mode A --accept-any-signer
     [ "$status" -eq 0 ]
     [[ "$(cat "$TMPDIR_T/gate.args")" != *"--expected-signer"* ]]
     [[ "$output" == *"[ng-deploy] WARN no niagaraSigningAlias is configured and no deployed jar gives a signer, so the gate accepts any signature"* ]]
