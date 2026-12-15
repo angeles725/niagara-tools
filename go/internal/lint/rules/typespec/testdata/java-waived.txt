@@ -1,0 +1,20 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/W.java:7  alpha:Gone is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/W.java --
+package com.x;
+class W {
+  void f() {
+    // type-spec-ok: a type of the next release, read behind a feature test
+    Sys.getType("alpha:Next");
+    // type-spec-ok:
+    Sys.getType("alpha:Gone");
+  }
+}

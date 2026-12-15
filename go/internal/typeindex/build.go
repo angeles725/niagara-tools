@@ -12,8 +12,10 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
-// Sources are the inputs of Build. Home is the install (its modules/*.jar hold the module.xml registries). Bajadoc are directories of
-// .bajadoc files; with none, the .bajadoc entries of Home/modules/docDeveloper-doc.jar. Source is a docSource tree of Java files
+// Sources are the inputs of Build. Home is the install (its modules/*.jar hold the module.xml registries). Bajadoc are
+// directories of
+// .bajadoc files; with none, the .bajadoc entries of Home/modules/docDeveloper-doc.jar. Source is a docSource tree of
+// Java files
 // (optional: without it no default is indexed).
 type Sources struct {
 	Home    string
@@ -32,7 +34,8 @@ func Build(s Sources) (*Index, error) {
 	return x, err
 }
 
-// BuildStats is Build and the counts of what it read; Skipped is the number of bajadoc or source files that could not be parsed.
+// BuildStats is Build and the counts of what it read; Skipped is the number of bajadoc or source files that could not
+// be parsed.
 func BuildStats(s Sources) (*Index, Stats, error) {
 	var st Stats
 	x := &Index{Modules: map[string]Module{}, Types: map[string]string{}, Classes: map[string]Class{}}
@@ -48,9 +51,8 @@ func BuildStats(s Sources) (*Index, Stats, error) {
 		}
 	}
 	if len(s.Bajadoc) == 0 {
-		err := eachJarEntry(filepath.Join(s.Home, "modules", "docDeveloper-doc.jar"), ".bajadoc", func(_ string, data []byte) {
-			bad(parseBajadoc(data, x))
-		})
+		jar := filepath.Join(s.Home, "modules", "docDeveloper-doc.jar")
+		err := eachJarEntry(jar, ".bajadoc", func(_ string, data []byte) { bad(parseBajadoc(data, x)) })
 		if err != nil {
 			return nil, st, err
 		}
@@ -85,7 +87,8 @@ func BuildStats(s Sources) (*Index, Stats, error) {
 	return x, st, nil
 }
 
-// eachFile calls fn on every file under dir that ends in ext; a directory that cannot be read is an error (never an empty walk).
+// eachFile calls fn on every file under dir that ends in ext; a directory that cannot be read is an error (never an
+// empty walk).
 func eachFile(dir, ext string, fn func(path string, data []byte)) error {
 	return filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -103,7 +106,8 @@ func eachFile(dir, ext string, fn func(path string, data []byte)) error {
 	})
 }
 
-// eachJarEntry calls fn on every entry of a zip whose name ends in ext. A jar that is absent is not an error (the install has no
+// eachJarEntry calls fn on every entry of a zip whose name ends in ext. A jar that is absent is not an error (the
+// install has no
 // docDeveloper help part); a jar that is there and cannot be read is.
 func eachJarEntry(jar, ext string, fn func(name string, data []byte)) error {
 	zr, err := zip.OpenReader(jar)

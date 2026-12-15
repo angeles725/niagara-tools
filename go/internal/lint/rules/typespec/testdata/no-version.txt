@@ -1,0 +1,11 @@
+-- args --
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 3
+-- stderr --
+lint-type-spec: no --version <version>: the type index is per Niagara version
+usage: lint-type-spec.sh [--strict] --version <version> [--index-dir <dir>] <root>
+-- src/A.java --
+class A {}

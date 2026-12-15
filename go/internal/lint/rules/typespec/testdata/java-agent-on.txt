@@ -1,0 +1,15 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/B.java:2  alpha:Bse is not a type of module alpha in the 9.9.9.1 registry; did you mean alpha:Base? (types/module-wiring.md § 4.7)
+FAIL  lint-type-spec  @DIR@/src/B.java:2  core:Gone is not a type of module core in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/B.java --
+package com.x;
+@NiagaraType(agent = @AgentOn(types = { "alpha:Base", "alpha:Bse", "core:Gone" }))
+class B {}

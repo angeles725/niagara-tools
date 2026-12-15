@@ -30,7 +30,8 @@ func TestSlotLookup(t *testing.T) {
 	for _, tt := range tests {
 		s, from, res := x.Slot(tt.class, tt.slot)
 		if res != tt.res || s.Kind != tt.kind || from != tt.from {
-			t.Errorf("Slot(%s, %s) = %+v from %q, %v; want %v %q from %q", tt.class, tt.slot, s, from, res, tt.res, tt.kind, tt.from)
+			t.Errorf("Slot(%s, %s) = %+v from %q, %v; want %v %q from %q",
+				tt.class, tt.slot, s, from, res, tt.res, tt.kind, tt.from)
 		}
 	}
 	x.Classes["x.alpha.BBroken"] = Class{Super: "x.gone.BGone"}
@@ -69,7 +70,8 @@ func TestStoreRoundTripAndResolve(t *testing.T) {
 	}
 	for _, v := range []string{"9.9.9.1", "9.9", "9"} {
 		got, err := Open(dir, v)
-		if err != nil || got.Types["alpha:Point"] != "x.alpha.BPoint" || got.Classes["x.alpha.BBase"].Slots["reset"].Kind != Action {
+		if err != nil || got.Types["alpha:Point"] != "x.alpha.BPoint" ||
+			got.Classes["x.alpha.BBase"].Slots["reset"].Kind != Action {
 			t.Errorf("Open(%q) = %v", v, err)
 		}
 	}
@@ -86,7 +88,8 @@ func TestStoreRoundTripAndResolve(t *testing.T) {
 	}
 }
 
-// TestOpenPicksNewestPrefix: "9.9" with two versions indexed takes the greater one; a corrupt file is an error, not a skip.
+// TestOpenPicksNewestPrefix: "9.9" with two versions indexed takes the greater one; a corrupt file is an error, not a
+// skip.
 func TestOpenPicksNewestPrefix(t *testing.T) {
 	t.Parallel()
 	x := build(t)

@@ -35,6 +35,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagrulecondition"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/tagshotpath"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/thirdpartyjar"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/typespec"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/unboundedthread"
 )
 
@@ -56,6 +57,8 @@ import (
 // never change the exit; it is no lint, runs by name and is left out of --all).
 // Issue #1558 adds lint-nonexistent-api (a FAIL: BJobs. and postAsync on a BWorker) and lint-read-unsubscribed.
 // Issue #1549 adds lint-unbounded-thread (new Thread( and the unbounded Executors factories).
+// Issue #1557 adds lint-type-spec (a module:Type that is not in the type index of the target version; it
+// needs --version and an index, so --all leaves it out).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -94,5 +97,6 @@ func advisory() []lint.Spec {
 		migrationreadiness.Spec(),
 		apiinventory.Spec(),
 		thirdpartyjar.Spec(),
+		typespec.Spec(),
 	}
 }

@@ -1,0 +1,13 @@
+-- args --
+--strict
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-type-spec  @DIR@/src/A.java:1  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/A.java --
+class A { String a = "alpha:Nope"; }

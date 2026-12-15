@@ -1,0 +1,18 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src/rc
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/rc/app.js:3  alpha:Pointt is not a type of module alpha in the 9.9.9.1 registry; did you mean alpha:Point? (types/module-wiring.md § 4.7)
+WARN  lint-type-spec  @DIR@/src/rc/app.js:4  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/rc/app.js --
+define(["baja!"], function (baja) {
+  var ok = baja.$("alpha:Point");
+  var bad = baja.$("alpha:Pointt");
+  var weak = 'alpha:Nope';
+  // baja.$("alpha:Comment")
+});

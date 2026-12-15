@@ -170,7 +170,7 @@ func TestRootRulesOnAnEmptyRoot(t *testing.T) {
 			t.Errorf("%s: exit %d out %q err %q, want 3 and %q", sp.ID(), code, o.String(), e.String(), want)
 		}
 	}
-	if strings.Join(roots, " ") != "lint-structure lint-jasmine-ux split-package-check lint-write-path lint-ux-version lint-module-map lint-ntpl-manifest-deps lint-vendored lint-deprecated-api lint-migration-readiness api-inventory lint-third-party-jar" {
-		t.Errorf("RootRules %q, want lint-structure, lint-jasmine-ux, split-package-check, lint-write-path, lint-ux-version, lint-module-map, lint-ntpl-manifest-deps, lint-vendored, lint-deprecated-api, lint-migration-readiness, api-inventory and lint-third-party-jar", roots)
+	if strings.Join(roots, " ") != "lint-structure lint-jasmine-ux split-package-check lint-write-path lint-ux-version lint-module-map lint-ntpl-manifest-deps lint-vendored lint-deprecated-api lint-migration-readiness api-inventory lint-third-party-jar lint-type-spec" {
+		t.Errorf("RootRules %q, want lint-structure, lint-jasmine-ux, split-package-check, lint-write-path, lint-ux-version, lint-module-map, lint-ntpl-manifest-deps, lint-vendored, lint-deprecated-api, lint-migration-readiness, api-inventory, lint-third-party-jar and lint-type-spec", roots)
 	}
 }

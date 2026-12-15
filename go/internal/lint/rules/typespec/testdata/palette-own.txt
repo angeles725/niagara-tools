@@ -1,0 +1,22 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod/mod-rt
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/module.palette:5  mod:Bar is not declared in this module's module-include.xml (types/module-wiring.md § 4.7)
+-- stderr --
+-- mod/mod-rt/module-include.xml --
+<types>
+  <type class="com.x.BFoo" name="Foo"/>
+</types>
+-- mod/mod-rt/module.palette --
+<?xml version="1.0"?>
+<bajaObjectGraph version="4.0">
+<p m="b=alpha md=mod" t="b:Base">
+  <p n="Foo" t="md:Foo"/>
+  <p n="Bar" t="md:Bar"/>
+</p>
+</bajaObjectGraph>

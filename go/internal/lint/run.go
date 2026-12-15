@@ -390,7 +390,7 @@ func Command(specs ...Spec) cli.Main {
 				r, err := c.Configure(a)
 				if err != nil {
 					fmt.Fprint(s.Err, err)
-					return 3
+					return ExitCode(err, 3)
 				}
 				selected = []Spec{selected[0].withRule(r)}
 			}

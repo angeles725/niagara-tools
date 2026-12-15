@@ -1,0 +1,18 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-type-spec  @DIR@/src/A.java:4  nope:Thing: module nope is not in the 9.9.9.1 registry (not installed, or a misspelled module name) (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  void f() {
+    Sys.getType("nope:Thing");
+    String x = "nope:Thing";
+  }
+}

@@ -1,0 +1,13 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 3
+-- stderr --
+lint-type-spec: @DIR@/src/config.bog:2:1: element <p> opened at 1:1 closed by </q>
+-- src/config.bog --
+<p>
+</q>
