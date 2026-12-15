@@ -92,9 +92,10 @@ func TestEmittedMapDeclaresTheTypesKind(t *testing.T) {
 }
 
 // isLoginFile: a file of the login overlay in the dashboard's -rt part (the module's own name, MinimalDash): the
-// login package, the asset prefix, the service and the setup package its autoSetup slot runs.
+// login package, the asset prefix, the service and the setup package its autoSetup slot runs, and the kitCommon
+// module (templates/kit-common, pinned by TestKitCommonOverlay) emitted beside the module's root.
 func isLoginFile(rel string) bool {
-	return strings.Contains(rel, "/login/") || strings.Contains(rel, "-login/") || strings.Contains(rel, "/setup/") ||
+	return strings.HasPrefix(rel, "kitCommon/") || strings.Contains(rel, "/login/") || strings.Contains(rel, "-login/") || strings.Contains(rel, "/setup/") ||
 		strings.HasSuffix(rel, "/BMinimalDashService.java")
 }
 

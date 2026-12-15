@@ -29,6 +29,8 @@
 #                    dashboard — two-profile -rt facade + -ux servlet skeleton (MinimalDash fixture) + station-test overlay
 #                                + the module's own login in -rt (templates/dashboard-login; types/dashboard.md § The module
 #                                ships its own login)
+#                                + the shared kitCommon module beside the module's root (<out-dir>/<ModuleName>/kitCommon,
+#                                templates/kit-common) and api(project(":kitCommon-rt")) in the -rt gradle file
 #                                JS tests: run them by file, `node --test <Module>-ux/srcTest/rc/*.test.js`
 #                                (`node --test <dir>` fails on Node 22); report-module.sh row `js-tests` runs
 #                                that form, so name a node test `*.test.js` (types/frontend-standard.md § 11)
@@ -36,7 +38,8 @@
 #                                (MinimalDriver fixture; types/driver-authoring.md § 1.6-§ 1.11, § 5, § 12)
 #                    service   — a station service + a background export job (BSimpleJob) + the pure class and test, the
 #                                library fixture's root with templates/service-job laid over its -rt part
-#                                (types/service.md; types/logic-authoring.md § Job contract)
+#                                (types/service.md; types/logic-authoring.md § Job contract); also gets the kitCommon module
+#                                and the dependency on it, as the dashboard does (its export cells are kitCommon's CsvCell)
 #                    rpc-endpoint — a component with a read-only and a write @NiagaraRpc method, their pure payload bounds,
 #                                permission decisions and reply shape, and a BajaScript caller (baja.rpc); the library fixture's
 #                                root with templates/rpc-endpoint laid over its -rt part (types/security.md § 2.7;

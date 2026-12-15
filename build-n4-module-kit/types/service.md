@@ -152,6 +152,12 @@ Covered once in `types/security.md` § 5 and § 5.1; what a service author must 
 
 ## 6 · Testing
 
+- The scaffold (`--type service`) emits `<group>/kitCommon` beside the module's root and the `-rt` gradle file has
+  `api(project(":kitCommon-rt"))`: the export's formula-safe CSV cells are `CsvCell.quote` there, and
+  `ModuleAExport.line` is a thin adapter (`templates/kit-common`, issue #1572). Its cores have their own pure tests
+  (`run-pure-test.sh --all <group>/kitCommon/kitCommon-rt`); an older module's own copy is found by
+  `toolbelt/template-drift.sh`.
+
 - A service needs a station: use a `BTestNgStation` test (`types/moduleTest.md` § TEST-G1), add the service under
   `Services` in the test station's configuration, and assert through the public surface.
 - What to pin, one test each:

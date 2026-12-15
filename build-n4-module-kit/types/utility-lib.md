@@ -129,6 +129,10 @@ This is a **runtime classpath dep**. The Gradle `api(":<lib>-rt")` in `build.gra
 compile-time visibility; the `module.xml` `<dependency>` makes the NRE load the dep jar before
 yours at runtime. Both are required — see `types/module-wiring.md` for the api()/module.xml duality.
 
+The kit's own shared module follows this shape: `templates/kit-common` (the `kitCommon` library module the
+dashboard and service scaffolds emit beside the module, `type: library`, consumers `api(project(":kitCommon-rt"))`,
+semantic `KitCommon.VERSION`, `CHANGELOG.md`, `UPGRADE.md`; issue #1572).
+
 ---
 
 ## 5 · When to build a utility-lib vs. inlining

@@ -73,7 +73,8 @@ load lib/scaffold-setup
   run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$OUT/Acme/Acme/Acme-rt"
   [ "$status" -eq 0 ]
   [[ "$output" == *"1 classes, "*" tests, 0 failures"* ]]
-  grep -q "NUMBER.matcher" "$OUT/Acme/Acme/Acme-rt/src/com/example/Acme/model/AcmeExport.java"
+  # the rule is kitCommon's CsvCell (the export model is its thin adapter, KC5 in scaffold-module-kit-common.bats)
+  grep -q "NUMBER.matcher" "$OUT/Acme/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/CsvCell.java"
 }
 
 @test "TC-SVC5: the job streams its rows through a writer and logs every Nth row, not every row (#1567 F7)" {

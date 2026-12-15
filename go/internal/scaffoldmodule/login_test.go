@@ -50,7 +50,7 @@ func TestLoginOverlay(t *testing.T) {
 	wantFile(t, got, rt+"module-include.xml",
 		"<types>\n  <type class=\"com.acme.ColdBox.BColdBox\"/>\n  <type class=\"com.acme.ColdBox.login.BColdBoxLoginTemplate\"/>\n</types>\n")
 	wantFile(t, got, rt+"module.palette", "<p>\n  <p n=\"ColdBox\"/>\n  <p n=\"ColdBoxService\" t=\"cb:ColdBoxService\"/>\n</p>\n</bajaObjectGraph>\n")
-	wantFile(t, got, rt+"ColdBox-rt.gradle.kts", "deps {\n  api(\":baja\")\n  api(\":web-rt\")\n}\nbajadoc {\n  includePackage(\"com.acme.ColdBox\")\n"+
+	wantFile(t, got, rt+"ColdBox-rt.gradle.kts", "deps {\n  api(\":baja\")\n  api(project(\":kitCommon-rt\"))\n  api(\":web-rt\")\n}\nbajadoc {\n  includePackage(\"com.acme.ColdBox\")\n"+
 		"  includePackage(\"com.acme.ColdBox.login\")\n}\njar { include(\"coldbox-login/**\") }\n") // a file with no final newline gets one
 	wantFile(t, got, rt+"module.lexicon", "ColdBox.displayName=X\napplyLogin=A\n")
 	wantFile(t, got, "ColdBox/ColdBox-ux/Servlet.java", "getServletName() { return \"coldbox\"; }\n")

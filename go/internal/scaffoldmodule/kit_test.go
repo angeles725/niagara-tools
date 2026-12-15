@@ -59,7 +59,7 @@ func kitFiles() map[string]string {
 			files[root+fixture+"/"+fixture+"-"+second+"/"+fixture+"-"+second+".gradle.kts"] = "api(project(\":" + fixture + "-rt\")) // " + fixture + "-" + second + "\n"
 		}
 	}
-	for _, more := range []map[string]string{loginKitFiles(), serviceKitFiles(), docKitFiles()} {
+	for _, more := range []map[string]string{loginKitFiles(), serviceKitFiles(), docKitFiles(), kitCommonKitFiles()} {
 		for rel, content := range more {
 			files[rel] = content
 		}

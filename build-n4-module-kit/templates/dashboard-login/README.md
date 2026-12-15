@@ -5,6 +5,14 @@ classes behind it (`login/model/`), the service that applies it at station start
 `files/` is copied into the module; `fragments/` is merged into its plumbing files. This README is not emitted.
 The doctrine is in `types/dashboard.md` § The module ships its own login.
 
+## The rules are in kitCommon
+
+`SchemeChoice`, `LoginRedirect` and `LoginAssets` are thin adapters: the scheme rule, the redirect target and the
+asset path check are the cores `LoginScreen` and `SafePaths` of the `kitCommon` module (`templates/kit-common`), which
+the scaffold emits as `<group>/kitCommon` and the `-rt` gradle file depends on (`api(project(":kitCommon-rt"))`). The
+adapters' tests stay here; the cores' own tests are in `kitCommon-rt/srcTest`. `run-pure-test.sh` puts
+`kitCommon/kitCommon-rt/src` on the source path of the module's parts, so the tests below compile in the emitted module.
+
 ## Start never fails
 
 `BModuleAService.stationStarted()` calls `LoginActivator.apply` and the station-save scheduling through

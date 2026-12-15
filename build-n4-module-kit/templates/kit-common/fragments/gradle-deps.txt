@@ -1,0 +1,1 @@
+  api(project(":kitCommon-rt"))  // the kit-common cores; module.xml gets the floor (../kitCommon/kitCommon-rt/UPGRADE.md)

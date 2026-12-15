@@ -111,8 +111,8 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 }
 
 // sourcePath is the module's pure sources, its test roots, the sibling -rt part's sources for a -ux or -wb part
-// (siblingRtSources) and, when the launcher names it, the kit's Java helpers (toolbelt/java: n4kit.series), so a
-// module test uses them without copying them in.
+// (siblingRtSources), the module root's kitCommon-rt/src when it has one (kitCommonSources) and, when the launcher
+// names it, the kit's Java helpers (toolbelt/java: n4kit.series), so a module test uses them without copying them in.
 func sourcePath(rt string, roots []string, kitJava string) string {
 	path := rt + "/" + mainSources
 	for _, root := range roots {
@@ -120,6 +120,9 @@ func sourcePath(rt string, roots []string, kitJava string) string {
 	}
 	if sib := siblingRtSources(rt); sib != "" {
 		path += ":" + sib
+	}
+	if kit := kitCommonSources(rt); kit != "" {
+		path += ":" + kit
 	}
 	if kitJava != "" {
 		path += ":" + kitJava
