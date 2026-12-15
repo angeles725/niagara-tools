@@ -1,0 +1,8 @@
+#
+# Lexicon for the ModuleA module.
+# Display names shown in Workbench. Key = <Type>.displayName for a type, else the slot name.
+#
+
+ModuleADataServlet.displayName=ModuleA Data Servlet
+
+scope=Scope

@@ -180,4 +180,6 @@ last parameter is `Context`. `[CERT]` Permissions, `unrestricted` and the write 
 
 `scaffold-module.sh --type rpc-endpoint` emits this shape: a read-only method (`permissions = "r"`) and a write method
 (`"w"` plus a check on the target), the payload bounds and permission decisions as pure classes, and a `baja.rpc` caller
-that sends one call per 50 paths (`templates/rpc-endpoint/README.md`). [ev: issue #1547]
+that sends one call per 50 paths (`templates/rpc-endpoint/README.md`). `--type servlet-data` emits the servlet form: a
+`BWebServlet` JSON endpoint that takes the user from the `WebOp`, answers a lost session 401, bounds the query and caps
+the body (`templates/servlet-data/README.md`). [ev: issue #1547]

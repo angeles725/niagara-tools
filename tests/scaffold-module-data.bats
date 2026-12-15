@@ -6,7 +6,7 @@
 
 load lib/scaffold-setup
 
-DATA_TYPES="rpc-endpoint"
+DATA_TYPES="rpc-endpoint servlet-data"
 JS_TYPES="rpc-endpoint"   # the types whose roots hold *.js: the script lints exit 3 on a root with none
 
 # data_scaffold <type>: scaffold ColdBox (vendor Acme) of <type>; M is the module root, RT its -rt part.
@@ -194,4 +194,84 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   for f in rpcClient.js rpcShape.js rpcClient.test.js rpcShape.test.js; do
     grep -q "$f" "$M/MODULE-MAP.md" || { echo "map does not list $f"; false; }
   done
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# --type servlet-data: a BWebServlet JSON endpoint (types/dashboard.md § BWebServlet override contract)
+# ---------------------------------------------------------------------------------------------------------
+
+@test "TC-SRV1: the servlet is mounted by BWebServlet in started() and unmounted in stopped(); its override calls super first" {
+  # Named mutation: started() without super.started() -> the servlet is never registered; the check below fails.
+  data_scaffold servlet-data
+  S="$P/BColdBoxDataServlet.java"
+  grep -q 'extends BWebServlet' "$S"
+  grep -q 'public String getServletName() { return DataRoute.mount(getType().getModule().getModuleName()); }' "$S"
+  start="$(grep -n 'public void started()' "$S" | cut -d: -f1)"
+  sup="$(grep -n 'super.started();' "$S" | cut -d: -f1)"
+  [ -n "$start" ] && [ -n "$sup" ] && [ "$sup" -gt "$start" ] && [ "$sup" -le $((start + 3)) ]
+  # the servlet never registers itself: that is the framework's job
+  run grep -cE '\.register\(|\.unregister\(' "$S"
+  [ "$output" -eq 0 ]
+  # an override of stopped() would have to call super as well
+  if grep -q 'public void stopped()' "$S"; then grep -q 'super.stopped();' "$S"; fi
+}
+
+@test "TC-SRV2: the caller is the WebOp's user, a lost session is 401 with a JSON body, and the session check comes first" {
+  # Named mutation: op.getRequest().getRemoteUser() for the user -> lint-servlet WARNs identity-from-request.
+  data_scaffold servlet-data
+  S="$P/BColdBoxDataServlet.java"
+  grep -q 'BUser user = op.getUser();' "$S"
+  code="$(grep -vE '^[[:space:]]*(\*|/\*)' "$S" | sed 's#//.*##')"   # comments and Javadoc may name it
+  [[ "$code" != *getRemoteUser* ]]
+  user="$(grep -n 'user == null' "$S" | head -1 | cut -d: -f1)"
+  route="$(grep -n 'DataRoute.route(' "$S" | head -1 | cut -d: -f1)"
+  [ -n "$user" ] && [ -n "$route" ] && [ "$user" -lt "$route" ]
+  grep -q 'send(op, DataAccess.status(Verdict.NO_USER), DataReply.error(DataAccess.code(Verdict.NO_USER)));' "$S"
+  # every answer is a JSON body: no sendError (container HTML), no redirect
+  run grep -cE 'sendError\(|sendRedirect\(' "$S"
+  [ "$output" -eq 0 ]
+  run "$KIT/toolbelt/lint-servlet.sh" "$RT/src" --strict
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
+  sed -i 's/BUser user = op.getUser();/String user = op.getRequest().getRemoteUser();/' "$S"
+  run "$KIT/toolbelt/lint-servlet.sh" "$RT/src" --strict
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"identity-from-request"* ]]
+}
+
+@test "TC-SRV3: every answer has the JSON content type, Cache-Control no-store and the size cap, and a reply over the cap is 413" {
+  # Named mutation: MAX_BYTES 65536 -> 100000000 in JsonOut.java -> the pure test sees a reply that is not refused.
+  need_tool javac
+  data_scaffold servlet-data
+  S="$P/BColdBoxDataServlet.java"
+  grep -q 'rsp.setContentType(JsonOut.CONTENT_TYPE);' "$S"
+  grep -q 'rsp.setHeader("Cache-Control", "no-store");' "$S"
+  grep -q 'catch (JsonOut.TooLarge e)' "$S"
+  grep -q 'DataReply.TOO_LARGE_STATUS' "$S"
+  grep -q 'CONTENT_TYPE = "application/json;charset=UTF-8"' "$P/model/JsonOut.java"
+  sed -i 's/MAX_BYTES = 65536/MAX_BYTES = 100000000/' "$P/model/JsonOut.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"aReplyThatOutgrowsTheCapIsRefusedNotTruncated"* ]]
+}
+
+@test "TC-SRV4: the query is bounded, a refusal is 400, and a point the caller cannot read answers as a missing one" {
+  # Named mutation: a different verdict for an unreadable target in DataAccess.read -> the pure test fails.
+  need_tool javac
+  data_scaffold servlet-data
+  S="$P/BColdBoxDataServlet.java"
+  grep -q 'DataQuery.paths(op.getRequest().getParameterValues("path"))' "$S"
+  grep -q 'HttpServletResponse.SC_BAD_REQUEST' "$S"
+  grep -q '((BComponent) found).getPermissions(op).hasOperatorRead()' "$S"   # the permission on the TARGET, as the caller
+  sed -i 's/if (!found || !operatorRead) return Verdict.NOT_FOUND;/if (!found) return Verdict.NOT_FOUND;\n    if (!operatorRead) return Verdict.NO_USER;/' "$P/model/DataAccess.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"aTargetTheCallerCannotReadLooksLikeOneThatIsNotThere"* ]]
+}
+
+@test "TC-SRV5: the -rt build file brings web-rt and the servlet API as compileOnly, and the write-guard lint is clean" {
+  data_scaffold servlet-data
+  grep -q 'api(":web-rt")' "$RT/ColdBox-rt.gradle.kts"
+  grep -q 'compileOnly("javax.servlet:javax.servlet-api:3.1.0")' "$RT/ColdBox-rt.gradle.kts"
+  run "$KIT/toolbelt/lint-servlet-write-guards.sh" "$M"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
 }
