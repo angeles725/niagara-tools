@@ -79,6 +79,8 @@ type Config struct {
 	Mounts            []string // checked after "/", which is always checked
 	// GitObjects, when set, is a git objects directory: its zero-byte files are counted (gitobjects.go).
 	GitObjects string
+	// GitMaxEntries bounds the objects walk, as GocacheMaxEntries does the cache's; 0 means defaultGitMaxEntries.
+	GitMaxEntries int
 }
 
 // Probe holds the host calls that tests replace.
@@ -97,7 +99,7 @@ func Check(c Config, p Probe) ([]Row, error) {
 	rows = append(rows, gocacheRow(c))
 	rows = append(rows, diskRows(c, p)...)
 	if c.GitObjects != "" {
-		rows = append(rows, gitObjectsRow(c.GitObjects))
+		rows = append(rows, gitObjectsRow(c.GitObjects, c.GitMaxEntries))
 	}
 	return rows, nil
 }
