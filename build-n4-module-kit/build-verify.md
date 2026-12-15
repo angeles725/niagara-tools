@@ -273,6 +273,43 @@ sections are in `types/driver-authoring.md` § 12. A non-driver module prints no
 
 Reviewed false positives in the advisory source lints: `lint-arbitrary-ord.sh` WARNs on every `BOrd.make(<variable>)`; when the value is built from a code-controlled internal string (never client input), put `// lint-arbitrary-ord: reviewed <reason>` on the same line or the line directly above the call. The reason is mandatory — a bare marker still WARNs ("reviewed marker without a reason"). The marker records a review; it is not an allowlist for client-supplied ORDs (types/security.md §4). `[ev: retro panccadia-restart-seq-comp-lockout-hours Δ4]`
 
+## Compile against stubs: `stub-gen` and `stub-compile` `[ev: issue #1571]`
+CI has no Niagara install, so nothing that touches Baja used to compile there: an invented or misspelled API
+(`BJobs`, `BWorker.postAsync`) in a template, a fixture or a guide snippet reached main. Two Go tools close that gap.
+```
+# once per install (read only; ~7 min on a /mnt/c install, ~170 MB, never committed):
+go/bin/stub-gen --install /mnt/c/Niagara/Niagara-4.15.6.20     # -> ~/.cache/niagara-tools/stubs/4.15.6.20/
+# the gate, from the repository root (ci-local runs it when a template, fixture, guide or the baseline changes):
+go/bin/stub-compile            # exit 0 pass · 1 new failure · 2 usage · 3 no stubs · 4 no javac
+```
+- **`stub-gen`** reads the class files of `modules/*.jar` (and the Tridium jars of `bin/ext`, e.g. `nre.jar`) with a
+  small class-file parser and writes one Java source per type: public and protected signatures (generics, throws,
+  varargs), constants, enum constants, annotations and annotation defaults, nested types; every body is
+  `throw new UnsupportedOperationException()`. It reads no method body. A constructor calls a super constructor
+  the superclass has, so the stub compiles. The JDK is not stubbed (`javac --release 8` supplies it;
+  `jre/lib/rt.jar` is read only to pick super constructors). The install carries no TestNG, so a few hand-written
+  TestNG API stubs are added. `--compile` also builds `stubs.jar` (best effort; the gate reads the sources).
+  Tridium's code is not redistributable: the stubs live in the cache directory (`KIT_STUBS_ROOT` overrides it),
+  never in the repository.
+  Input choice: the class files, not the bajadoc XML. On 4.15.6.20 the bajadoc has 6573 types and no constant values
+  (`BFacets.MIN` has no value), no `javax.baja.nre.annotations` and no `com.tridium.testng`; the jars give 34389
+  top-level types, with their constants, and everything a module compiles against.
+- **`stub-compile`** runs `javac --release 8` (`-source 8 -target 8` on a javac 8) with the stubs as `-sourcepath`,
+  the install's libraries (`classpath.txt`, e.g. the servlet API) and JUnit 4.13.2 (`KIT_JUNIT_JAR`, else
+  `~/.gradle`) on the class path. It compiles the Java of each `templates/<t>` and `fixtures/<F>` as one group,
+  and every ` ```java ` fence of `types/*.md`. A fence that is not a compilation unit is wrapped (members first,
+  then the statements of a method) in a class with these imports: `java.util.*`, `javax.baja.sys`, `.util`,
+  `.nre.annotations`, `.naming`, `.status`; its own imports are kept.
+- **Sketches are skipped, and counted:** tag the fence `java-pseudo` (or `java pseudo`), or start its first line with
+  `// pseudo`. Use it for code that is not meant to compile (ellipses, invented helpers); a real API call stays `java`.
+- **The baseline** `stub-compile-baseline.txt` lists the units that fail today, each with its reason
+  (`file:<path>` or `snippet:<guide>:<hash of the text>`). A failure not in it fails the gate; an entry that compiles
+  now is reported `STALE` (remove it). Fix a snippet and delete its line; `stub-compile --update-baseline` rewrites it
+  (review the diff: a new entry is a new debt).
+- **No stubs is never a pass:** `stub-compile` exits 3 and says `stubs not available, run stub-gen`. `ci-local` prints
+  it as an `unchecked skip:` line and does not fail; with `KIT_REQUIRE_STUBS=1` (set it where the stubs are provided)
+  the same state fails. Stubs from another install version are read as they are: run `stub-gen` again after an upgrade.
+
 ## Pre-release real-jar smoke test
 Before shipping a kit or toolbelt change, run `toolbelt/verify-module.sh` over at least one known-good and one known-bad real module jar — the bats suites use generated fixtures, which only simulate a malformed jar; a real one proves the gate catches a live defect. Worked known-bad: `ModuleA-rt.jar` fails the `types` check because `module-include.xml` still declares `com.angeles.ModuleA.BHoaMode` after that class was deleted — the live "Missing class ModuleA:HoaMode" defect. ModuleB's jars pass `--src` clean. Usage: see §Verify above.
 
