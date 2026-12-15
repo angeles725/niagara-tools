@@ -23,7 +23,7 @@ type Sources struct {
 
 // Stats counts what Build read, for the command's report.
 type Stats struct {
-	Modules, Types, Classes, Properties, Actions, Topics, Defaults, Skipped int
+	Modules, Types, Classes, Properties, Actions, Topics, Defaults, Keys, Skipped int
 }
 
 // Build reads the sources into an index.
@@ -36,7 +36,8 @@ func Build(s Sources) (*Index, error) {
 // be parsed.
 func BuildStats(s Sources) (*Index, Stats, error) {
 	var st Stats
-	x := &Index{Modules: map[string]Module{}, Types: map[string]string{}, Classes: map[string]Class{}}
+	x := &Index{Modules: map[string]Module{}, Types: map[string]string{}, Classes: map[string]Class{},
+		Lexicon: map[string][]string{}}
 	if err := readModules(s.Home, x); err != nil {
 		return nil, st, err
 	}
@@ -70,6 +71,7 @@ func BuildStats(s Sources) (*Index, Stats, error) {
 		}
 	}
 	st.Modules, st.Types, st.Classes = len(x.Modules), len(x.Types), len(x.Classes)
+	st.Keys = sortKeys(x.Lexicon)
 	for _, c := range x.Classes {
 		for _, sl := range c.Slots {
 			switch sl.Kind {

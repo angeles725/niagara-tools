@@ -1,0 +1,19 @@
+{
+ "version": "9.9.9.1",
+ "modules": {
+  "alpha": {"vendor": "Tridium", "version": "9.9.9.1", "profile": "rt"},
+  "core": {"vendor": "Tridium", "version": "9.9.9.1", "profile": "rt"},
+  "baja": {"vendor": "Tridium", "version": "9.9.9.1", "profile": "rt"}
+ },
+ "types": {
+  "alpha:Base": "x.alpha.BBase",
+  "alpha:Point": "x.alpha.BPoint",
+  "core:Obj": "x.core.BObj",
+  "baja:Folder": "javax.baja.util.BFolder"
+ },
+ "classes": {},
+ "lexicon": {
+  "alpha": ["alpha.title", "enabled", "fanMode", "hello"],
+  "baja": ["true", "false"]
+ }
+}

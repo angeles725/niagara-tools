@@ -32,3 +32,18 @@ setup() {
   [[ "$output" == *"no META-INF/module.xml"* ]]
   [ ! -e "$NIAGARA_TYPEINDEX_DIR" ]
 }
+
+@test "TI-lexicon: build records each module's lexicon key names, never a value, and counts them" {
+  H="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$H/modules" "$BATS_TEST_TMPDIR/jar/META-INF"
+  printf '<module name="alpha-rt" vendor="V" vendorVersion="9.9.9.1" moduleName="alpha" runtimeProfile="rt"><types><type name="Base" class="x.BBase"/></types></module>\n' > "$BATS_TEST_TMPDIR/jar/META-INF/module.xml"
+  printf '# a comment\nhello=SECRET-VALUE-TEXT\nfoo.bar=more text\n' > "$BATS_TEST_TMPDIR/jar/alpha-rt.lexicon"
+  printf 'ignored=a language file of another module\n' > "$BATS_TEST_TMPDIR/jar/other.lexicon"
+  ( cd "$BATS_TEST_TMPDIR/jar" && zip -q "$H/modules/alpha-rt.jar" META-INF/module.xml alpha-rt.lexicon other.lexicon )
+  run "$T" --niagara-home "$H"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "type-index: 9.9.9.1: 1 types in 1 modules, 0 classes, 0 slots (0 properties, 0 actions, 0 topics), 0 defaults, 2 lexicon keys -> "* ]]
+  grep -q '"foo.bar"' "$NIAGARA_TYPEINDEX_DIR/9.9.9.1.json"
+  grep -q '"hello"' "$NIAGARA_TYPEINDEX_DIR/9.9.9.1.json"
+  if grep -q 'SECRET\|ignored\|more text' "$NIAGARA_TYPEINDEX_DIR/9.9.9.1.json"; then echo 'a lexicon value or text entered the index'; false; fi
+}

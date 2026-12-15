@@ -53,9 +53,9 @@ func (r rule) java(f *javasrc.File) []lint.Finding {
 			}
 		}
 		for _, s := range specs(t.Text[1:len(t.Text)-1], ctx) {
-			fd, bad := r.judge(s[0], s[1], s[2] != "", t.Line+1)
-			if bad && !linescan.WaivedAbove(f, t.Line, marker, false) {
-				out = append(out, fd)
+			fds := r.judgeAll(f.Path, s[0], s[1], s[2] != "", t.Line+1)
+			if len(fds) > 0 && !linescan.WaivedAbove(f, t.Line, marker, false) {
+				out = append(out, fds...)
 			}
 		}
 	}
@@ -78,9 +78,9 @@ func (r rule) script(f *javasrc.File) []lint.Finding {
 			}
 		}
 		for _, s := range specs(t.Text, ctx) {
-			fd, bad := r.judge(s[0], s[1], s[2] != "", t.Line+1)
-			if bad && !linescan.WaivedAbove(f, t.Line, marker, false) {
-				out = append(out, fd)
+			fds := r.judgeAll(f.Path, s[0], s[1], s[2] != "", t.Line+1)
+			if len(fds) > 0 && !linescan.WaivedAbove(f, t.Line, marker, false) {
+				out = append(out, fds...)
 			}
 		}
 	}

@@ -60,8 +60,9 @@ func fabricate(t *testing.T) (home, bajadoc, source string) {
 	t.Helper()
 	dir := t.TempDir()
 	home, bajadoc, source = filepath.Join(dir, "home"), filepath.Join(dir, "bajadoc"), filepath.Join(dir, "source")
-	writeJar(t, filepath.Join(home, "modules", "alpha-rt.jar"), alphaModuleXML)
-	writeJar(t, filepath.Join(home, "modules", "core-rt.jar"), coreModuleXML)
+	writeJar(t, filepath.Join(home, "modules", "alpha-rt.jar"), alphaModuleXML, "alpha-rt.lexicon", alphaLexicon,
+		"other.lexicon", "ignored=a language file of another module\n")
+	writeJar(t, filepath.Join(home, "modules", "core-rt.jar"), coreModuleXML, "module.lexicon", "Obj.displayName=Obj\n")
 	writeJar(t, filepath.Join(home, "modules", "noxml-doc.jar"), "")
 	for path, body := range map[string]string{
 		filepath.Join(bajadoc, "alpha-rt", "x", "alpha", "BBase.bajadoc"):  baseBajadoc,
@@ -84,8 +85,12 @@ func write(t *testing.T, path, body string) {
 	}
 }
 
-// writeJar writes a zip with META-INF/module.xml set to xml (a jar with no module.xml when xml is empty).
-func writeJar(t *testing.T, path, xml string) {
+// alphaLexicon is invented: a comment, a plain key, a key with a blank separator, a continued value and a ":" key.
+const alphaLexicon = "# lexicon\nhello=Hi\nfoo.bar = x\\\n second line=y\nbaz:v\nhello=again\n"
+
+// writeJar writes a zip with META-INF/module.xml set to xml (a jar with no module.xml when xml is empty) and the
+// extra entries given as name, body pairs.
+func writeJar(t *testing.T, path, xml string, extra ...string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
@@ -107,6 +112,14 @@ func writeJar(t *testing.T, path, xml string) {
 	}
 	if _, err := w.Write([]byte(body)); err != nil {
 		t.Fatal(err)
+	}
+	for i := 0; i+1 < len(extra); i += 2 {
+		if w, err = zw.Create(extra[i]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = w.Write([]byte(extra[i+1])); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)

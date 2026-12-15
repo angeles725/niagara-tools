@@ -1,0 +1,23 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/mod/mod-rt/mod-rt.gradle.kts:8  core floor 10.0.0 is above 9.9.9.1, the core version of the 9.9.9.1 install: the module cannot load there
+WARN  lint-type-spec  @DIR@/mod/mod-rt/mod-rt.gradle.kts:9  alpha-rt floor 9.8.0 is below 9.9.9.1, the alpha version of the 9.9.9.1 install: API added since 9.8.0 is not checked, pin the floor you built against
+-- stderr --
+-- mod/mod-rt/mod-rt.gradle.kts --
+moduleManifest {
+  moduleName.set("mod")
+}
+dependencies {
+  nre(":nre")
+  api(":baja")
+  api(":alpha-rt:9.9.9")
+  api(":core:10.0.0")
+  api("Tridium:alpha-rt:9.8.0")
+  api("com.google:guava:31.0")
+}

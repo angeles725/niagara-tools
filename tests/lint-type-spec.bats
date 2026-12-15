@@ -55,3 +55,44 @@ setup() {
   [ "$status" -eq 3 ]
   [[ "$output" == "ERROR  lint-type-spec  $BATS_TEST_TMPDIR/src  no *.java, *.js,"* ]]
 }
+
+# The lexicon key check and the dependency checks (issue #1557): the rule's golden cases are in go/internal/lint/rules/typespec/testdata/lexfloor.
+lex_index() {
+  printf '{"version":"9.9.9.1","modules":{"alpha":{"vendor":"Tridium","version":"9.9.9.1","profile":"rt"},"baja":{"version":"9.9.9.1"}},"types":{"alpha:Point":"x.alpha.BPoint"},"classes":{},"lexicon":{"alpha":["hello","alpha.title"]}}\n' > "$IDX/9.9.9.1.json"
+}
+
+@test "TS5: a lexicon key that neither the registry nor the module's own lexicon has is a FAIL; a present one is clean" {
+  # Mutation: TS5 -- judging a key absent from the index without reading the module's own module.lexicon FAILs every key the module declares itself
+  lex_index
+  mkdir -p "$BATS_TEST_TMPDIR/my/my-rt/src"
+  printf '<types><type class="com.x.BFoo" name="Foo"/></types>\n' > "$BATS_TEST_TMPDIR/my/my-rt/module-include.xml"
+  printf 'foo.title=Foo\n' > "$BATS_TEST_TMPDIR/my/my-rt/module.lexicon"
+  printf 'class A {\n  String a = Lexicon.make("alpha").getText("hello");\n  String b = Lexicon.make("alpha").getText("helo");\n  String c = Lexicon.make("my").getText("foo.title");\n  String d = "%%lexicon(alpha:alpha.title)%%";\n}\n' > "$BATS_TEST_TMPDIR/my/my-rt/src/A.java"
+  run "$L" --version 9.9 --index-dir "$IDX" "$BATS_TEST_TMPDIR/my/my-rt"
+  [ "$status" -eq 1 ]
+  [ "$output" = "FAIL  lint-type-spec  $BATS_TEST_TMPDIR/my/my-rt/src/A.java:3  alpha:helo is not a lexicon key of module alpha in the 9.9.9.1 registry; did you mean alpha:hello? (types/module-wiring.md § 4.9)" ]
+}
+
+@test "TS6: an index with no lexicon says so in a SKIP row with the command to rebuild it, never a pass" {
+  # Mutation: TS6 -- treating an index with no lexicon as 'every key is present' passes keys that were never checked
+  printf 'class A { String a = Lexicon.make("alpha").getText("hello"); }\n' > "$BATS_TEST_TMPDIR/src/A.java"
+  run "$L" --version 9.9 --index-dir "$IDX" "$BATS_TEST_TMPDIR/src"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "SKIP  lint-type-spec  $BATS_TEST_TMPDIR/src/A.java:1  lexicon keys not checked: the 9.9.9.1 index has no lexicon; rebuild it with toolbelt/type-index.sh --niagara-home <install>"* ]]
+}
+
+@test "TS7: a dependency floor above what the install provides is a FAIL; a type of an undeclared module is a WARN" {
+  # Mutation: TS7 -- reading a dependency floor of a root build script (no moduleManifest) judges a script that declares no part's dependencies
+  lex_index
+  mkdir -p "$BATS_TEST_TMPDIR/my/my-rt/src"
+  printf 'moduleManifest {\n  moduleName.set("my")\n}\ndependencies {\n  api(":baja")\n  api(":alpha-rt:9.9.9")\n  api(":alpha-rt:10.0.0")\n}\n' > "$BATS_TEST_TMPDIR/my/my-rt/my-rt.gradle.kts"
+  printf 'class A { Object a = Sys.getType("alpha:Point"); }\n' > "$BATS_TEST_TMPDIR/my/my-rt/src/A.java"
+  printf 'dependencies { api(":alpha:20.0") }\n' > "$BATS_TEST_TMPDIR/my/build.gradle.kts"
+  run "$L" --version 9.9 --index-dir "$IDX" "$BATS_TEST_TMPDIR/my"
+  [ "$status" -eq 1 ]
+  [ "$output" = "FAIL  lint-type-spec  $BATS_TEST_TMPDIR/my/my-rt/my-rt.gradle.kts:7  alpha-rt floor 10.0.0 is above 9.9.9.1, the alpha version of the 9.9.9.1 install: the module cannot load there" ]
+  printf 'moduleManifest {\n  moduleName.set("my")\n}\ndependencies {\n  api(":baja")\n}\n' > "$BATS_TEST_TMPDIR/my/my-rt/my-rt.gradle.kts"
+  run "$L" --version 9.9 --index-dir "$IDX" "$BATS_TEST_TMPDIR/my"
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-type-spec  $BATS_TEST_TMPDIR/my/my-rt/src/A.java:1  alpha:Point is a type of module alpha, which the build script of this part does not declare (api(\":alpha-rt\")) (types/module-wiring.md § 4.9)" ]
+}

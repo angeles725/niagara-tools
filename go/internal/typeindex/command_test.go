@@ -24,7 +24,7 @@ func TestCommandBuildThenCheckAndSlots(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "idx")
 	code, stdout, stderr := run(t, "--niagara-home", home, "--bajadoc", bajadoc, "--source", source, "--out", out)
 	counts := "type-index: 9.9.9.1: 3 types in 2 modules, 3 classes, 5 slots (3 properties, 1 actions, 1 topics), " +
-		"3 defaults -> "
+		"3 defaults, 4 lexicon keys -> "
 	if code != 0 || stderr != "" || !strings.HasPrefix(stdout, counts) {
 		t.Fatalf("build: exit %d\nstdout %q\nstderr %q", code, stdout, stderr)
 	}

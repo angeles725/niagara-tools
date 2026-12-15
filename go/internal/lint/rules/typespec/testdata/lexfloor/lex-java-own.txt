@@ -1,0 +1,23 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/mod
+-- want --
+exit 0
+WARN  lint-type-spec  @DIR@/mod/mod-rt/src/A.java:4  mod:foo.titel is not a key of this module's lexicon (types/module-wiring.md § 4.9)
+-- stderr --
+-- mod/mod-rt/module-include.xml --
+<types><type class="com.x.BFoo" name="Foo"/></types>
+-- mod/mod-rt/module.lexicon --
+# own keys
+foo.title=Foo
+fanMode=Fan
+-- mod/mod-rt/src/A.java --
+package com.x;
+class A {
+  String a = Lexicon.make("mod").getText("foo.title");
+  String b = Lexicon.make("mod").getText("foo.titel");
+  String c = Lexicon.make("alpha").getText("fanMode");
+}
