@@ -26,6 +26,8 @@
 # Scratch: one directory under the system temp directory ($TMPDIR, else /tmp), removed by a trap installed before it is created. No network, no version control.
 # Mutation: Q2 -- dropping `set -o pipefail` from the command records the last stage's exit (tests/probe-helpers.bats)
 # VCS-free by design.
+# Stays bash: its job is to run COMMAND as a shell command line (bash -c, under pipefail) and record the
+# pipeline's own exit code. A Go port would still exec bash for the command, so it would add nothing.
 set -euo pipefail
 
 LOG=""; STRICT=0; TRUNC=0; DIR=""

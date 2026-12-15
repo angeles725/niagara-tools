@@ -16,7 +16,7 @@
 # Exit:   0 IDENTICAL · 1 DIFFERENT · 2 MISSING-* (a class or jar absent on a side, named on stderr) · 3 error and NO verdict (usage, a root that is not a
 #         directory, an ambiguous glob, a javap failure that is not "class not found", output under --min-lines, a METHOD-REGEX that matches no member on either side)
 # Errors go to stderr and never print IDENTICAL. Needs javap and unzip on PATH and bash >= 4.4 (shopt -s inherit_errexit; exit 3 with a message otherwise).
-# No scratch files (the comparison reads process substitutions), no network, no version control. VCS-free by design.
+# No scratch files (the comparison reads process substitutions), no network, no version control. VCS-free by design. Stays bash: a by-hand probe over javap and unzip plus one awk normaliser; a port would only redo the awk.
 #
 # What IDENTICAL proves, for the members compared (the whole class, or those whose signature matches METHOD-REGEX): the same members with the same
 # signatures, modifiers, throws clauses and field constants; per method the same instruction sequence with the same operands, the same control-flow shape

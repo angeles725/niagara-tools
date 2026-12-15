@@ -24,6 +24,8 @@
 #         B: 9600, 19200, 38400, 57600, 76800 or 115200 · N: 1 to 128 · n: 1 to 511, default 70 · F: 1 to 100, default 20 · usage timeout default 20
 # Exit:   0 printed · 2 usage (an unsupported baud, a missing or bad value, an unknown option; the code mstp-plan uses)
 # VCS-free by design.
+# Stays bash: one awk formula over six validated arguments, no I/O and no state. A Go twin would copy the same
+# constants and share nothing with another tool.
 set -u
 usage() {
   printf 'usage: mstp-rotation.sh --baud B --masters N [--frame-bytes n] [--max-info-frames F] [--usage-timeout 20|35|85]\n' >&2

@@ -40,7 +40,7 @@
 #         the first shot, so a bad line never leaves half a manual.
 #
 # Thin by design: every browser and server concern is preview-shot's (Go module go/internal/previewshot); this
-# script only parses the spec and calls it. A basic-auth or session-cookie login is not one of preview-shot's
+# script only parses the spec and calls it, so it stays bash: nothing is left to port. A basic-auth or session-cookie login is not one of preview-shot's
 # options, so a shot behind a login needs the page served by dashboard-preview (--rc) or a URL preview-shot accepts.
 # VCS-free by design: version control is never invoked (kit-links L2).
 set -euo pipefail

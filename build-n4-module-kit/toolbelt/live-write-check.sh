@@ -67,6 +67,8 @@
 # `go_tool_bin` builds go/bin/live-write-check when it is missing or older than a Go source, then it execs it with these arguments; the Go
 # command makes mcp-n4 and n4call current the same way. Needs `go` on PATH to build (exit 3 otherwise). jq, curl and diff stay external tools.
 # This script is VCS-free by design — version control is never invoked (kit-links L2).
+# Stays bash as a launcher only: the suite is already Go (go/internal/livewrite); what is left here is the stable
+# entry point that builds and execs it (go_tool_bin), so there is nothing more to port.
 set -u
 # Resolve symlinks: a stubbed toolbelt (tests/live-write-check.bats) links or copies this script from another dir.
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
