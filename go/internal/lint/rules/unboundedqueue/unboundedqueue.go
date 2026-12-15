@@ -1,7 +1,8 @@
 // Package unboundedqueue is lint-unbounded-queue (issues #1204, #1565): `new Queue()` or `new CoalesceQueue()` with no
 // size, in a file that also uses a Worker, and the unbounded JDK equivalents in any file: Executors.newSingleThread-
 // Executor and newFixedThreadPool (a LinkedBlockingQueue with no capacity behind them), `new LinkedBlockingQueue()`
-// with no capacity, `new LinkedBlockingDeque()` with none, and any `new ConcurrentLinkedQueue`. Both no-argument constructors set a max size of Integer.MAX_VALUE
+// with no capacity, `new LinkedBlockingDeque()` with none, and any `new ConcurrentLinkedQueue`. Both no-argument
+// constructors of the Baja classes set a max size of Integer.MAX_VALUE
 // (javax/baja/util/Queue.java:35-37, CoalesceQueue.java:37-39), so a queue behind a blocked worker grows in the heap
 // without limit; the station's own alarm service fails that way (corpus B667 §667.2, §667.3). toolbelt/
 // lint-unbounded-queue.sh is the wrapper and its header is the user-facing contract.

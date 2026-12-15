@@ -135,7 +135,8 @@ func closeParen(toks []javasrc.Token, open int) int {
 	return len(toks)
 }
 
-// alwaysTrue: the argument tokens are a name of an always-true verifier declared in the file (n), a lambda whose body is `true` or `{ return true; }`, an anonymous class whose
+// alwaysTrue: the argument tokens are a name of an always-true verifier declared in the file (n), a lambda whose
+// body is `true` or `{ return true; }`, an anonymous class whose
 // only returns are `return true;`, or an ALLOW_ALL-style constant.
 func alwaysTrue(args []javasrc.Token, n named) bool {
 	if n.reference(args) {

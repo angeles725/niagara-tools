@@ -173,7 +173,8 @@ func TestUnreadablePermissions(t *testing.T) {
 	}
 	dir := writeTree(t, map[string]string{
 		"m/module-permissions.xml": "<permissions/>\n",
-		"m/src/BX.java":            "public class BX extends BComponent {\n  ExecutorService e = Executors.newSingleThreadExecutor(factory);\n}\n",
+		"m/src/BX.java": "public class BX extends BComponent {\n" +
+			"  ExecutorService e = Executors.newSingleThreadExecutor(factory);\n}\n",
 	})
 	perms := filepath.Join(dir, "m/module-permissions.xml")
 	if err := os.Chmod(perms, 0); err != nil {
