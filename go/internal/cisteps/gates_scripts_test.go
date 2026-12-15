@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const fileSizeGate = "go test ./internal/filesize"
@@ -47,7 +49,7 @@ func TestOtherFilesDoNotRunTheFileSizeGateForTheScriptTrees(t *testing.T) {
 // TestChangedPlansTheFileSizeGateForAScriptChange is the same through `--changed --gates`: one changed script is one hard row.
 func TestChangedPlansTheFileSizeGateForAScriptChange(t *testing.T) {
 	dir, _ := gitRepo(t)
-	write(t, dir, "scripts/tool.sh", "#!/usr/bin/env bash\n")
+	testutil.WriteIn(t, dir, "scripts/tool.sh", "#!/usr/bin/env bash\n")
 	code, out, errs := runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "tree"), "--gates")
 	if want := "gate\t" + fileSizeGate + "\thard\tcd go && go test ./internal/filesize\n"; code != 0 || errs != "" || !strings.Contains(out, want) {
 		t.Errorf("exit %d, rows %q (stderr %q), want the file-size gate row", code, out, errs)

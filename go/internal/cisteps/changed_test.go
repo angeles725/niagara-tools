@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const workflow = `jobs:
@@ -67,23 +69,12 @@ func gitRepo(t *testing.T) (dir string, git func(args ...string) string) {
 		return strings.TrimSpace(string(out))
 	}
 	git("init", "-q", "-b", "main")
-	write(t, dir, ".github/workflows/ci.yml", workflow)
-	write(t, dir, "scripts/old.sh", "echo old\n")
+	testutil.WriteIn(t, dir, ".github/workflows/ci.yml", workflow)
+	testutil.WriteIn(t, dir, "scripts/old.sh", "echo old\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "base")
 	git("update-ref", "refs/remotes/origin/main", "HEAD")
 	return dir, git
-}
-
-func write(t *testing.T, dir, rel, text string) {
-	t.Helper()
-	p := filepath.Join(dir, rel)
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func runChanged(t *testing.T, dir string, args ...string) (code int, out, errs string) {
@@ -97,14 +88,14 @@ func runChanged(t *testing.T, dir string, args ...string) (code int, out, errs s
 func TestChangedRangeMaterializesTheBytesOfTheRangeEnd(t *testing.T) {
 	dir, git := gitRepo(t)
 	base := git("rev-parse", "HEAD")
-	write(t, dir, "scripts/new.sh", "echo committed\n")
-	write(t, dir, "tests/t.bats", "@test \"a\" { :; }\n")
+	testutil.WriteIn(t, dir, "scripts/new.sh", "echo committed\n")
+	testutil.WriteIn(t, dir, "tests/t.bats", "@test \"a\" { :; }\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "change")
 	git("rm", "-q", "scripts/old.sh")
 	git("commit", "-q", "-m", "delete")
 	head := git("rev-parse", "HEAD")
-	write(t, dir, "scripts/new.sh", "echo work tree\n") // the push gates the commit, not the work tree
+	testutil.WriteIn(t, dir, "scripts/new.sh", "echo work tree\n") // the push gates the commit, not the work tree
 	tree := filepath.Join(t.TempDir(), "tree")
 	code, out, errs := runChanged(t, dir, "--tree", tree, "--range", base+".."+head)
 	if code != 0 {
@@ -120,8 +111,8 @@ func TestChangedRangeMaterializesTheBytesOfTheRangeEnd(t *testing.T) {
 
 func TestChangedWithoutARangeReadsTheWorkTreeAgainstOriginMain(t *testing.T) {
 	dir, _ := gitRepo(t)
-	write(t, dir, "scripts/old.sh", "echo edited\n")    // unstaged edit
-	write(t, dir, "scripts/untracked.sh", "echo new\n") // not yet added
+	testutil.WriteIn(t, dir, "scripts/old.sh", "echo edited\n")    // unstaged edit
+	testutil.WriteIn(t, dir, "scripts/untracked.sh", "echo new\n") // not yet added
 	tree := filepath.Join(t.TempDir(), "tree")
 	code, out, errs := runChanged(t, dir, "--tree", tree)
 	if code != 0 || out != "shellcheck\tscripts/old.sh\nshellcheck\tscripts/untracked.sh\n" {

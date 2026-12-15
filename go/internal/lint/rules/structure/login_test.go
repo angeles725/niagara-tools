@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const (
@@ -37,7 +39,7 @@ func merge(parts ...map[string]string) map[string]string {
 func l18Rows(t *testing.T, files map[string]string) (int, string) {
 	t.Helper()
 	dir := t.TempDir()
-	write(t, dir, files)
+	testutil.WriteTree(t, dir, files)
 	code, out, _ := run(filepath.Join(dir, "M"))
 	var rows []string
 	for _, ln := range strings.SplitAfter(out, "\n") {

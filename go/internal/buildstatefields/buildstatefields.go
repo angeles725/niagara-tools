@@ -34,17 +34,6 @@ func isSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
 }
 
-func trimSpace(s string) string {
-	i, j := 0, len(s)
-	for i < j && isSpace(s[i]) {
-		i++
-	}
-	for j > i && isSpace(s[j-1]) {
-		j--
-	}
-	return s[i:j]
-}
-
 // listItem is the shell pattern `[[:space:]]*-[[:space:]]*`: the line starts with whitespace and
 // holds a '-' followed by whitespace after that first character (an open_issues list item).
 func listItem(line string) bool {
@@ -106,7 +95,7 @@ func CheckEnvelopes(text string) string {
 			inside = false
 			continue
 		}
-		if !inside || trimSpace(line) == "" || listItem(line) {
+		if !inside || strings.TrimSpace(line) == "" || listItem(line) {
 			continue
 		}
 		key, val := line, line
@@ -116,7 +105,7 @@ func CheckEnvelopes(text string) string {
 		if i := strings.IndexByte(val, '#'); i >= 0 {
 			val = val[:i]
 		}
-		val = trimSpace(val)
+		val = strings.TrimSpace(val)
 		switch key {
 		case "module":
 			module = val
@@ -163,7 +152,7 @@ func EnvelopeWarnings(text string) []string {
 			inside = false
 			continue
 		}
-		if !inside || trimSpace(line) == "" || listItem(line) {
+		if !inside || strings.TrimSpace(line) == "" || listItem(line) {
 			continue
 		}
 		key, val, ok := strings.Cut(line, ":")
@@ -173,7 +162,7 @@ func EnvelopeWarnings(text string) []string {
 		if i := strings.IndexByte(val, '#'); i >= 0 {
 			val = val[:i]
 		}
-		fields[key] = trimSpace(val)
+		fields[key] = strings.TrimSpace(val)
 	}
 	return warns
 }

@@ -9,6 +9,8 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/buildstate"
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // regen regenerates the fixture's BUILD-STATE.md after a fragment edit, so only the check under test can fail.
@@ -50,7 +52,7 @@ func TestMainLedgerEvidenceTags(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			f := ledgerKit(t)
-			writeFile(t, filepath.Join(f.root, "ledger.d", "2026-09-07-tag.md"), head+tt.log)
+			testutil.WriteFile(t, filepath.Join(f.root, "ledger.d", "2026-09-07-tag.md"), head+tt.log)
 			regen(t, f)
 			if code, out, errs := f.sweep(); code != tt.code || out != "" || errs != tt.errs {
 				t.Errorf("got (%d, %q, %q)\nwant (%d, %q)", code, out, errs, tt.code, tt.errs)
@@ -117,9 +119,9 @@ func TestLedgerTagsEnv(t *testing.T) {
 	}
 	root := t.TempDir()
 	dir := filepath.Join(root, "ledger.d")
-	mustMkdir(t, dir)
+	testutil.Mkdir(t, dir)
 	frag := filepath.Join(dir, "2026-09-07-tag.md")
-	writeFile(t, frag, "log: x\n")
+	testutil.WriteFile(t, frag, "log: x\n")
 	if err := os.Chmod(frag, 0); err != nil {
 		t.Fatal(err)
 	}

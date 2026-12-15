@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 // A sourced file is read with its sourcer: a lone ci-local.sh read CACHE as unused without its libs. The
@@ -12,14 +14,14 @@ import (
 // whole set unless a source path cannot be resolved. (retro 2026-11-15 coordination-stretch C3, T14)
 func TestChangedShellcheckTakesTheChangedScriptWithWhatItSourcesNotTheWholeSet(t *testing.T) {
 	dir, git := gitRepo(t)
-	write(t, dir, "scripts/lib.sh", "LIBVAR=1\n")      // sourced by the changed script, unchanged by the range
-	write(t, dir, "scripts/other.sh", "echo other\n")  // in the set, unrelated: left out
-	write(t, dir, ".shellcheckrc", "disable=SC2002\n") // the project config CI's shellcheck reads
+	testutil.WriteIn(t, dir, "scripts/lib.sh", "LIBVAR=1\n")      // sourced by the changed script, unchanged by the range
+	testutil.WriteIn(t, dir, "scripts/other.sh", "echo other\n")  // in the set, unrelated: left out
+	testutil.WriteIn(t, dir, ".shellcheckrc", "disable=SC2002\n") // the project config CI's shellcheck reads
 	git("add", "-A")
 	git("commit", "-q", "-m", "lib")
 	base := git("rev-parse", "HEAD")
-	write(t, dir, "scripts/old.sh", "# shellcheck disable=SC1091\n. \"$ROOT/scripts/lib.sh\"\n")
-	write(t, dir, "tests/t.bats", "@test \"a\" { :; }\n")
+	testutil.WriteIn(t, dir, "scripts/old.sh", "# shellcheck disable=SC1091\n. \"$ROOT/scripts/lib.sh\"\n")
+	testutil.WriteIn(t, dir, "tests/t.bats", "@test \"a\" { :; }\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "change")
 	head := git("rev-parse", "HEAD")
@@ -35,11 +37,11 @@ func TestChangedShellcheckTakesTheChangedScriptWithWhatItSourcesNotTheWholeSet(t
 		t.Errorf("the project's .shellcheckrc was not materialized beside the set: %q", b)
 	}
 	// only a bats file changed, outside the shellcheck globs of this workflow: no shellcheck at all
-	write(t, dir, ".github/workflows/ci.yml", strings.Replace(workflow, " tests/*.bats", "", 1))
+	testutil.WriteIn(t, dir, ".github/workflows/ci.yml", strings.Replace(workflow, " tests/*.bats", "", 1))
 	git("add", "-A")
 	git("commit", "-q", "-m", "narrow")
 	mid := git("rev-parse", "HEAD")
-	write(t, dir, "tests/t.bats", "@test \"b\" { :; }\n")
+	testutil.WriteIn(t, dir, "tests/t.bats", "@test \"b\" { :; }\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "bats only")
 	code, out, _ = runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "t2"), "--range", mid+"..HEAD")
@@ -50,11 +52,11 @@ func TestChangedShellcheckTakesTheChangedScriptWithWhatItSourcesNotTheWholeSet(t
 
 func TestChangedShellcheckTakesTheWholeSetWithANoteWhenASourceCannotBeResolved(t *testing.T) {
 	dir, git := gitRepo(t)
-	write(t, dir, "scripts/other.sh", "echo other\n")
+	testutil.WriteIn(t, dir, "scripts/other.sh", "echo other\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "other")
 	base := git("rev-parse", "HEAD")
-	write(t, dir, "scripts/dyn.sh", ". \"$1\"\n")
+	testutil.WriteIn(t, dir, "scripts/dyn.sh", ". \"$1\"\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "dynamic source")
 	code, out, errs := runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "tree"), "--range", base+"..HEAD")
@@ -71,7 +73,7 @@ func TestChangedShellcheckSkipsAScriptTheRangeDeleted(t *testing.T) {
 	dir, git := gitRepo(t)
 	base := git("rev-parse", "HEAD")
 	git("rm", "-q", "scripts/old.sh")
-	write(t, dir, "scripts/new.sh", "echo new\n")
+	testutil.WriteIn(t, dir, "scripts/new.sh", "echo new\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "replace old.sh")
 	code, out, errs := runChanged(t, dir, "--tree", filepath.Join(t.TempDir(), "tree"), "--range", base+"..HEAD")

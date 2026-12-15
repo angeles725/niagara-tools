@@ -37,11 +37,11 @@ func fieldEnvelopes(text string, names ...string) (found []fieldEnv) {
 				val = val[:i]
 			}
 			if _, known := stray[name]; ok && known {
-				cur.values[name] = append(cur.values[name], trimSpace(val))
+				cur.values[name] = append(cur.values[name], strings.TrimSpace(val))
 				continue
 			}
 			if ok && name == "module" && cur.module == "" {
-				cur.module = trimSpace(val)
+				cur.module = strings.TrimSpace(val)
 				continue
 			}
 			for _, n := range names {

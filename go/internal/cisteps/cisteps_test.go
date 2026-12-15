@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const head = "name: CI\non: pull_request\njobs:\n  checks:\n    runs-on: ubuntu-latest\n    steps:\n"
@@ -112,7 +114,7 @@ func TestParseFixtures(t *testing.T) {
 		}
 		return steps
 	}
-	if _, err := Parse("folded.yml", mustRead(t, filepath.Join(root, "tests/fixtures/ci-local/folded.yml"))); err == nil ||
+	if _, err := Parse("folded.yml", testutil.ReadBytes(t, filepath.Join(root, "tests/fixtures/ci-local/folded.yml"))); err == nil ||
 		!strings.HasPrefix(err.Error(), "folded.yml:9: ") {
 		t.Errorf("folded.yml: err = %v, want folded.yml:9:", err)
 	}
@@ -138,13 +140,4 @@ func TestParseFixtures(t *testing.T) {
 			t.Errorf("ci.yml step %q is not replayable: %s", s.Name, s.Body)
 		}
 	}
-}
-
-func mustRead(t *testing.T, path string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
 }

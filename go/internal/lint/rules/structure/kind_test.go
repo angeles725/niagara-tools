@@ -9,6 +9,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/modulemap"
+
+	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
 const mapTable = "\n| Concern | Part | Files | Tests | Change here when |\n|---|---|---|---|---|\n"
@@ -41,7 +43,7 @@ func TestDeclaredKindHeader(t *testing.T) {
 		"modularity: strict\n" + mapTable + "\ntype: theme\n": false,
 	} {
 		dir := t.TempDir()
-		write(t, dir, themeTree(header))
+		testutil.WriteTree(t, dir, themeTree(header))
 		code, out, errs := run(filepath.Join(dir, "M"))
 		if got := code == 0 && out == ""; got != exempt || errs != "" || (!exempt && !strings.Contains(out, l9Empty+l9ThemeHint)) {
 			t.Errorf("header %q: exit %d out %q err %q, want exempt=%v", header, code, out, errs, exempt)
@@ -59,7 +61,7 @@ func TestDeclaredKindMapPassesModuleMap(t *testing.T) {
 		"M/acmeJdbc-rt/module-include.xml":     "<types/>\n"}
 	for name, tree := range map[string]map[string]string{"theme": themeTree("modularity: strict\ntype: theme\n"), "library": library} {
 		dir := t.TempDir()
-		write(t, dir, tree)
+		testutil.WriteTree(t, dir, tree)
 		root := filepath.Join(dir, "M")
 		if code, out, errs := run(root); code != 0 || out != "" || errs != "" {
 			t.Errorf("%s: lint-structure exit %d out %q err %q, want a clean pass", name, code, out, errs)
@@ -76,7 +78,7 @@ func TestDeclaredKindMapPassesModuleMap(t *testing.T) {
 // the hint is unchanged.
 func TestUndeclaredLibraryRowSaysHow(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{".git/HEAD": "x\n", "M/A-rt/module-include.xml": "<types/>\n"})
+	testutil.WriteTree(t, dir, map[string]string{".git/HEAD": "x\n", "M/A-rt/module-include.xml": "<types/>\n"})
 	want := "FAIL  lint-structure  A-rt  L5: module.palette missing for -rt profile" +
 		" (a library module declares `type: library` in its MODULE-MAP.md header, types/utility-lib.md § 6)\n"
 	if code, out, errs := run(filepath.Join(dir, "M")); code != 1 || out != want || errs != "" {

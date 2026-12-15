@@ -2,8 +2,6 @@ package delays
 
 import "strings"
 
-func trimSpace(s string) string { return strings.Trim(s, " \t\n\v\f\r") }
-
 // callClosed reports whether s (the text after a call's opening paren) holds its closing paren.
 func callClosed(s string) bool {
 	depth := 0
@@ -64,7 +62,7 @@ func helperName(s string) string {
 // firstLiteral is the digits of a Math.max first argument that is a bare integer literal (1, 1L), "" for
 // anything else (an expression such as 1 + x is no floor). Retro lint-dashboard-write-save Δ3.
 func firstLiteral(arg string) string {
-	if t := trimSpace(arg); bareLong.MatchString(t) {
+	if t := strings.TrimSpace(arg); bareLong.MatchString(t) {
 		return digits.FindString(t)
 	}
 	return ""
