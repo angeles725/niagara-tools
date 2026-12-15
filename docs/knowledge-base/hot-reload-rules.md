@@ -39,16 +39,22 @@ no restart. The same SDD's original apply included a new servlet handler
 
 ## Cache-buster rule (JS/CSS deploys)
 
-After deploying a ux jar that changed JS or CSS assets, bump the `?v=N` query
-string in `index.html` to invalidate the browser cache:
+One convention: every local `<script src>`, `<link href>` and image reference carries
+`?v=<defaultModuleVersion>`, the version the module declares in `build.gradle.kts`
+(`defaultModuleVersion("1.4.2")`), and the version is bumped on any `rc/` change.
+`toolbelt/lint-ux-version.sh <module-root>` FAILs a `?v=` that differs from it and WARNs one that is
+missing (`build-n4-module-kit/types/frontend-standard.md` § 11). A name that carries a content hash
+(`dist/main-18a30d6b12.js`) needs no `?v=`.
 ```html
-<!-- Before -->
-<script src="app/bundle.js?v=20260517"></script>
-<!-- After bump -->
-<script src="app/bundle.js?v=20260518"></script>
+<!-- defaultModuleVersion("1.4.2") -->
+<script src="js/main.js?v=1.4.2"></script>
+<!-- after a JS change: bump the module version, then every reference -->
+<script src="js/main.js?v=1.4.3"></script>
 ```
-Without the bump, browsers serve the cached old version (HTTP 304).
-`ng-deploy.sh` can verify this automatically when `BUILD_ID` is set in `.env.local`.
+Without the bump, browsers serve the cached old file (the servlet's `Cache-Control` allows 30 days).
+`ng-deploy.sh` verifies this when `BUILD_ID` is set in the env file: it checks that the `-ux` jar's
+`rc/index.html` carries `?v=$BUILD_ID`, so set `BUILD_ID` to the same module version. A hand-bumped date
+(`?v=20260518`) is not the convention: `lint-ux-version` FAILs it as soon as it differs from the module version.
 
 ---
 

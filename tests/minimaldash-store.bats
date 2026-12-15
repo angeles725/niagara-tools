@@ -9,7 +9,7 @@ setup() {
 }
 
 @test "SP1: the fixture store self-schedules, never overlaps, pauses while hidden (fake clock + document)" {
-  command -v node >/dev/null || skip "node not on PATH"
+  command -v node >/dev/null   # node is a kit prerequisite (PREREQS.md); a host without it fails here, never skips
   run node "$BATS_TEST_DIRNAME/fixtures/minimaldash-store/poll-behavior.js" "$STORE"
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL"* ]]
