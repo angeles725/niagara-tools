@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-schedule-write  @DIR@/src/Mod-rt/src/Rt.java:1  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+-- stderr --
+-- src/Saved.java --
+class Saved {
+  void go(BWeeklySchedule w, BDailySchedule e, BStation st) {
+    w.addSpecialEvent("holiday", e);
+    st.saveAsync(null);
+  }
+}
+-- src/Action.java --
+class Action {
+  void go(BWeeklySchedule w, BDailySchedule e, BStation st) {
+    w.addSpecialEvent("holiday", e);
+    Clock.schedule(st, BRelTime.makeSeconds(5), BStation.save, null);
+  }
+}
+-- src/Mod-ux/src/Ux.java --
+class Ux { void go(BWeeklySchedule w, BDailySchedule e) { w.addSpecialEvent("a", e); } }
+-- src/Mod-wb/src/Wb.java --
+class Wb { void go(BWeeklySchedule w, BDailySchedule e) { w.addSpecialEvent("a", e); } }
+-- src/Mod-rt/src/Rt.java --
+class Rt { void go(BWeeklySchedule w, BDailySchedule e) { w.addSpecialEvent("a", e); } }
+-- src/srcTest/T.java --
+class T { void go(BWeeklySchedule w, BDailySchedule e) { w.addSpecialEvent("a", e); } }

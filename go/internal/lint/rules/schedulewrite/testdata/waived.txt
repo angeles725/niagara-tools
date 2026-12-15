@@ -1,0 +1,30 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-schedule-write  @DIR@/src/A.java:8  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/A.java:10  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/A.java:13  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/A.java:14  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/A.java:17  new BTimeSchedule(start, finish) has no effectiveValue, and a control schedule takes its output from the first effective child that has one, so the station ignores this range; use BDaySchedule.add(start, finish, value) or the three-argument constructor, or set effectiveValue, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 1)
+-- stderr --
+-- src/A.java --
+class A {
+  void go(BWeeklySchedule w, BDailySchedule e) {
+    // schedule-write-ok: the caller saves the station after the batch
+    w.addSpecialEvent("a", e);
+    w.addSpecialEvent("b", e); // schedule-write-ok: the caller saves the station after the batch
+    // schedule-write-ok: a marker above a blank line
+
+    w.addSpecialEvent("far", e);
+    // schedule-write-ok:
+    w.addSpecialEvent("bare", e);
+    // schedule-write-ok: reason, but code between
+    int x = 1;
+    w.addSpecialEvent("gap", e);
+    String s = "schedule-write-ok: not a comment"; w.addSpecialEvent("str", e);
+    // schedule-write-ok: the values are set by the caller
+    BTimeSchedule t = new BTimeSchedule(a, b);
+    BTimeSchedule u = new BTimeSchedule(a, b);
+  }
+}

@@ -1,0 +1,53 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-schedule-write  @DIR@/src/Fires.java:3  new BTimeSchedule(start, finish) has no effectiveValue, and a control schedule takes its output from the first effective child that has one, so the station ignores this range; use BDaySchedule.add(start, finish, value) or the three-argument constructor, or set effectiveValue, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 1)
+WARN  lint-schedule-write  @DIR@/src/Fires.java:4  new BTimeSchedule(start, finish) has no effectiveValue, and a control schedule takes its output from the first effective child that has one, so the station ignores this range; use BDaySchedule.add(start, finish, value) or the three-argument constructor, or set effectiveValue, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 1)
+WARN  lint-schedule-write  @DIR@/src/Fires.java:5  new BTimeSchedule(start, finish) has no effectiveValue, and a control schedule takes its output from the first effective child that has one, so the station ignores this range; use BDaySchedule.add(start, finish, value) or the three-argument constructor, or set effectiveValue, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 1)
+-- stderr --
+-- src/Fires.java --
+class Fires {
+  void go(BDaySchedule day) {
+    day.add(new BTimeSchedule(BTime.make(8, 0, 0), BTime.make(17, 0, 0)));
+    BTimeSchedule empty = new BTimeSchedule();
+    BTimeSchedule q = new javax.baja.schedule.BTimeSchedule(a, b);
+  }
+}
+-- src/Valued.java --
+class Valued {
+  void go(BDaySchedule day) {
+    day.add(BTime.make(8, 0, 0), BTime.make(17, 0, 0), BStatusBoolean.make(true));
+    BTimeSchedule three = new BTimeSchedule(a, b, BStatusBoolean.make(true));
+    BTimeSchedule nested = new BTimeSchedule(BTime.make(8, 0, 0), BTime.make(9, 0, 0), v(1, 2));
+  }
+}
+-- src/Ident.java --
+class Ident {
+  void go() {
+    BTimeSchedule t = new BTimeSchedule(a, b);
+    t.setEffectiveValue(BStatusNumeric.make(1));
+  }
+}
+-- src/Literal.java --
+class Literal {
+  void go() {
+    BTimeSchedule t = new BTimeSchedule(a, b);
+    t.add("effectiveValue", BStatusNumeric.make(1));
+  }
+}
+-- src/Trigger.java --
+class Trigger {
+  void go(BTriggerSchedule s) {
+    s.getTimes().add(new BTimeSchedule(a, b));
+  }
+}
+-- src/Quiet.java --
+class Quiet {
+  // new BTimeSchedule(a, b) in a comment
+  String s = "new BTimeSchedule(a, b)";
+  Object o = new BTimeScheduleFactory(a, b);
+  Object p = BTimeSchedule.make(a, b);
+}
+-- src/srcTest/T.java --
+class T { Object o = new BTimeSchedule(a, b); }

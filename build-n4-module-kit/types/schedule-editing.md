@@ -1,5 +1,8 @@
 # Editing a schedule from a module: what the stock save does, and what to do instead
 
+Module code that builds a time range or edits special events is checked by `lint-schedule-write`; the rules and
+their evidence are in [schedules.md](schedules.md). `[ev: issue #1554]`
+
 A module that edits schedules (a dashboard, an integration, a scripted tool) chooses between writing slots one by one
 and calling the stock save of the HTML5 editor. The two differ in permission checks, audit records, validation,
 concurrency and durability, and the stock save does less than its button suggests. This page states what the save

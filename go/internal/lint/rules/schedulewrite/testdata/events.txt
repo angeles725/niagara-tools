@@ -1,0 +1,25 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-schedule-write  @DIR@/src/Events.java:3  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/Events.java:4  addSpecialEvent() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/Events.java:5  getSpecialEvents().add() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/Events.java:6  getSpecialEvents().remove() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+WARN  lint-schedule-write  @DIR@/src/Events.java:7  getSpecialEvents().set() changes the live schedule and nothing in this file saves the station: the auto-save loop runs every hour on a Windows host and every 24 hours on a controller by default, so the event can wait that long in memory and a power cut loses it; call the station save after the batch, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 2)
+-- stderr --
+-- src/Events.java --
+class Events {
+  void go(BWeeklySchedule w, BDailySchedule e) {
+    w.addSpecialEvent("holiday", e);
+    addSpecialEvent("local", e);
+    w.getSpecialEvents().add("x", e);
+    w.getSpecialEvents().remove("x");
+    w.getSpecialEvents().set("y", e);
+    w.getSpecialEvents().get("y");
+    w.getSpecialEvents().getSchedules();
+  }
+  void addSpecialEvent(String name, BDailySchedule s) { }
+  // w.addSpecialEvent("c", e);
+  String s = "w.addSpecialEvent(x, y)";
+}

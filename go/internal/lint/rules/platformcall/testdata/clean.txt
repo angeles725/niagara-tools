@@ -1,0 +1,23 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Mod-wb/src/Client.java --
+import javax.baja.platform.PlatformDaemon;
+class Client { public void doConnect(Context cx) throws Exception { PlatformDaemon.make(h, 5011, u, p); } }
+-- src/srcTest/T.java --
+import javax.baja.platform.PlatformDaemon;
+class T { public void doConnect(Context cx) throws Exception { PlatformDaemon.make(h, 5011, u, p); } }
+-- src/Quiet.java --
+import javax.baja.platform.PlatformDaemon;
+class Quiet {
+  // PlatformDaemon.make(h, 5011, u, p) and svc.restartStation() in a comment
+  String s = "PlatformDaemon.make(h, 5011, u, p)";
+  public void doGo(Context cx) {
+    String t = "svc.restartStation()";
+    restartStation();
+    svc.restartStationNow();
+    PlatformDaemon.close();
+  }
+}

@@ -1,0 +1,27 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-platform-call  @DIR@/src/A.java:9  restartStation() in doA() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/A.java:11  reboot() in doA() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/A.java:14  restartStation() in doA() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/A.java:15  reboot() in doA() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+-- stderr --
+-- src/A.java --
+class A {
+  public void doA(Context cx) {
+    BSystemPlatformService s = null;
+    // platform-call-ok: only an admin sees this action, set by its slot flags
+    s.restartStation();
+    s.reboot(); // platform-call-ok: only an admin sees this action
+    // platform-call-ok: a marker above a blank line
+
+    s.restartStation();
+    // platform-call-ok:
+    s.reboot();
+    // platform-call-ok: reason, but code between
+    int x = 1;
+    s.restartStation();
+    String t = "platform-call-ok: not a comment"; s.reboot();
+  }
+}

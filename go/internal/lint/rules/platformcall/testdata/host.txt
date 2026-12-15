@@ -1,0 +1,55 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-platform-call  @DIR@/src/Handler.java:5  restartStation() in doRestartNow() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Handler.java:9  doReboot() in doRebootNow() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Handler.java:12  rebootAsync() in doGet() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Handler.java:13  restartNiagaraEnvironment() in doGet() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Handler.java:14  stopAllStations() in doGet() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/src/Handler.java:29  restartStation() in doReadOnly() acts on the host with no permission check before it in this method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+-- stderr --
+-- src/Handler.java --
+import javax.baja.sys.Context;
+class Handler extends BComponent {
+  public void doRestartNow(Context cx) throws Exception {
+    BSystemPlatformService svc = null;
+    svc.restartStation();
+  }
+  public void doRebootNow(Context cx) throws Exception {
+    BSystemPlatformService svc = null;
+    svc.getFoo().doReboot();
+  }
+  public void doGet(WebOp op) throws Exception {
+    stationManager.rebootAsync();
+    LocalPlatform.make().restartNiagaraEnvironment();
+    mgr.stopAllStations(null);
+  }
+  public void doGuarded(Context cx) throws Exception {
+    BSystemPlatformService svc = null;
+    cx.getUser().checkInvoke(this, restartNow);
+    svc.restartStation();
+  }
+  public void doGuardedByPermission(Context cx) throws Exception {
+    BSystemPlatformService svc = null;
+    if (!cx.getUser().getPermissionsFor(this).has(BPermissions.adminInvoke)) throw new PermissionException("no");
+    svc.reboot();
+  }
+  public void doReadOnly(Context cx) throws Exception {
+    BSystemPlatformService svc = null;
+    cx.getUser().checkRead(this);
+    svc.restartStation();
+  }
+  public void started() throws Exception {
+    BSystemPlatformService svc = null;
+    svc.restartStation();
+  }
+  private void helper() {
+    BSystemPlatformService svc = null;
+    svc.reboot();
+  }
+}
+-- src/Other.java --
+class Other {
+  public void doReset(Context cx) { device.reboot(); device.restartStation(); }
+}

@@ -1,0 +1,9 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-schedule-write  @DIR@/src/A.java:1  new BTimeSchedule(start, finish) has no effectiveValue, and a control schedule takes its output from the first effective child that has one, so the station ignores this range; use BDaySchedule.add(start, finish, value) or the three-argument constructor, or set effectiveValue, or put "// schedule-write-ok: <reason>" on the line above (types/schedules.md § 1)
+-- stderr --
+-- src/A.java --
+class A { Object r = new BTimeSchedule(s, f); }
