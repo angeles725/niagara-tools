@@ -63,6 +63,8 @@ func inspect(p string, own []string) (*facts, error) {
 	for _, n := range names {
 		switch {
 		case strings.HasPrefix(n, "META-INF/versions/"):
+		case path.Base(n) == "module-info.class":
+			// a Java 9 module descriptor is never loaded as a class by a Java 8 VM
 		case strings.HasSuffix(n, ".class"):
 			f.addClass(n, first[n])
 		case isLicenceEntry(n):
