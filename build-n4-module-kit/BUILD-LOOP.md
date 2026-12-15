@@ -215,9 +215,10 @@ non-skippable check floor (§5) applies to every tier.
   `:<Mod>-ux:compileJava` on 4.14 and 4.15 (`types/dashboard.md` override contract; `tests/scaffold-module.bats`
   TC-DASH3). `[ev: retro r10-scaffold-station-test Δ6]`
 - **One-page card per module kind:** `quickref/<kind>.md` (logic, dashboard, driver, library, service,
-  background-worker, wb) lists the steps, commands, FAIL lints and files to touch of the kind. It is generated:
-  `toolbelt/gen-quickref.sh` rewrites the
-  cards and `toolbelt/gen-quickref.sh --check` lists the stale ones (advisory: `ci-local` WARNs, nothing fails).
+  background-worker, data-access, third-party, wb) lists the steps, commands, FAIL lints and files to touch of the
+  kind. It is generated: `toolbelt/gen-quickref.sh` rewrites the cards and `toolbelt/gen-quickref.sh --check` lists
+  the stale ones (advisory: `ci-local` WARNs, nothing fails). The data-access card shows the `rpc-endpoint` scaffold
+  tree (`servlet-data` and `bajascript-data` are the other two types of its guide).
   Never edit a card by hand. `[ev: issue #1575]`
 - **A dashboard ships its own login:** a `BLoginTemplate` subclass in its `-rt` part, selected through
   `Services/WebService.loginTemplate`; the dashboard scaffold emits it with its activation rule and tests

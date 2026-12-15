@@ -59,18 +59,30 @@ func placeholders(s string) string {
 	return strings.ReplaceAll(s, "/"+strings.ToLower(sampleVendor)+"/", "/<vendor>/")
 }
 
-// parts are the part suffixes (rt, ux, wb) the tree holds, in that order.
+// parts are the part suffixes (rt, ux, wb) the tree holds, in that order. A part is a directory of the module's
+// group named <Module>[<Suffix>]-<part>: a scaffold with a second module in the group (third-party's
+// <Module>Consumer-rt) adds no new part, but its parts count too.
 func (t tree) parts() []string {
 	var out []string
 	for _, p := range []string{"rt", "ux", "wb"} {
 		for _, f := range t {
-			if strings.HasPrefix(f, "<Module>/<Module>-"+p+"/") {
+			if hasPart(f, p) {
 				out = append(out, p)
 				break
 			}
 		}
 	}
 	return out
+}
+
+// hasPart reports whether f is a file of a <Module>*-<part> directory below <Module>/.
+func hasPart(f, part string) bool {
+	rest, ok := strings.CutPrefix(f, "<Module>/<Module>")
+	if !ok {
+		return false
+	}
+	dir, _, found := strings.Cut(rest, "/")
+	return found && strings.HasSuffix(dir, "-"+part)
 }
 
 // groups lists the files to touch, one line per directory; a station-test directory (srcTest) and the browser
@@ -98,15 +110,23 @@ func (t tree) groups(only string) []string {
 }
 
 // collapseRoot is the directory a file of dir is listed under: a Java package tree is one line, from its first
-// package below com/<vendor>/<Module>; srcTest and the browser assets are one line each.
+// package below com/<vendor> (the module's own: <Module>, or <Module>Consumer in a second module); srcTest and the
+// browser assets are one line each.
 func collapseRoot(dir string) string {
 	for _, m := range []string{"/srcTest", "/src/rc"} {
 		if i := strings.Index(dir, m); i >= 0 {
 			return dir[:i+len(m)]
 		}
 	}
-	if i := strings.Index(dir, "/src/com/<vendor>/<Module>"); i >= 0 {
-		return dir[:i+len("/src/com/<vendor>/<Module>")]
+	const pkg = "/src/com/<vendor>/<Module>"
+	if i := strings.Index(dir, pkg); i >= 0 {
+		end := i + len(pkg)
+		if j := strings.Index(dir[end:], "/"); j >= 0 {
+			end += j
+		} else {
+			end = len(dir)
+		}
+		return dir[:end]
 	}
 	return ""
 }
