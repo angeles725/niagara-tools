@@ -56,7 +56,11 @@ WARNs an import or a fully qualified use of `ContextThread` with its own row tex
 
 - An **ordinary** action runs **synchronously on the invoker's thread** (the servlet thread,
   the linking component's thread, the Workbench Fox thread).
-- An **`ASYNC`** action is **coalesced onto the single shared engine thread** and run there.
+- An **`ASYNC`** action is **queued for the single shared engine thread** and run there. The queue coalesces by
+  (component, action): the FIRST pending post wins and a later post of the same action, with another argument, is
+  dropped. On the default `post()` the queued run has a NULL Context, so it has no user. Both facts are spelled out
+  under "Which thread, exactly" below.
+  `[ev: corpus B1316 §1316.1]` `[ev: code ActionQueue.java:28]` `[ev: code EngineManager.java:310]`
 
 **Gotcha:** every timer callback and every `ASYNC` action in the VM shares that one engine
 thread. Blocking inside an `ASYNC` action (HTTP call, disk I/O, `Thread.sleep`, a lock) stalls
@@ -130,7 +134,7 @@ short periods".
 | Flag | Hex | Effect |
 |---|---|---|
 | `HIDDEN` | 0x04 | not shown in the Workbench Actions menu; not exported as an oBIX `<op>` |
-| `ASYNC` | 0x10 | coalesce + run on the shared engine thread (see §2) |
+| `ASYNC` | 0x10 | queue (first post wins) + run on the shared engine thread; null Context on the default `post()` (see §2) |
 | `OPERATOR` | 0x100 | invocable with operator-level permission (else admin-invoke is required) |
 | `CONFIRM_REQUIRED` | 0x80 | Workbench shows a confirmation dialog before invoking |
 | `NO_AUDIT` | 0x800 | no `Invoked` audit record for a caller with a user; a timer, link or queued call has none anyway (§ 3) |

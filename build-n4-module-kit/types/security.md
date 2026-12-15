@@ -328,6 +328,48 @@ The stock class fails rules 1 to 3 and 6. The write check of § 2.7 is needed an
 this yet (`lint-niagara-rpc` reads the permission check of one method body, § 2.7; `lint-null-context-write` an
 explicit null Context, § 1.1). `ORCHESTRATION.md` § 3.b item 13 asks the six at design time.
 
+### 2.9 One write, four channels — the same rules on every path `[ev: corpus B1477 §1477.5]`
+
+A slot is written from Workbench (Fox), from a browser (BOX), over oBIX and by your own servlet or RPC. All of them end
+in `set` and `invoke` on the component, so the permission check and the audit record are one gate when the Context
+carries the user. The channels differ in who supplies that Context, on which thread, and what the module has to add by
+hand. A user with a session passes through the slot map; a path the module writes passes only what the module passes.
+
+| Channel | Context the write carries | CSRF token | What the module must add |
+|---|---|---|---|
+| Fox / Workbench | the session's Context, with a user | not HTTP | nothing: the slot map checks and audits as that user |
+| BOX / browser | `BoxOp` over the request's `WebOp`, with a user | none on `/box` | nothing for a set; an RPC method checks by hand |
+| oBIX | the `BUser` is the Context | none | nothing for a PUT or a POST |
+| your servlet or RPC | the `WebOp`, only if the code passes it on | only if the code verifies | the Context, the target check, the token |
+
+`[CERT]` for the Context column, from the code paths of B1477 §1477.5 (`BComponentSpaceSessionHandler.java:763-771`,
+`ObixUtils.java:558`, `WebOp.java:37-39`). That the same operation can be accepted on one channel and refused on another,
+because a path passes a different Context or no validator runs, is `[INFER]` from those paths: no lab run has compared
+the four channels yet.
+
+**Parity checklist for a write path the module adds** (a servlet, an RPC, a call handler, a job):
+
+1. **The caller's Context on every `set` and `invoke`.** A null Context skips the audit record and every permission
+   check passes (§ 1.1, § 4.4).
+2. **The permission on the target**, asked of the target and not of the servlet or the user
+   (`types/servlet-write.md`). `toolbelt/lint-servlet-write-guards.sh` and `toolbelt/lint-niagara-rpc.sh` read it.
+3. **One validator for every path.** A range or enum rule lives in the component's property validator or in one pure
+   function that every write path calls. The framework runs a validator only when the Context has a user (or the set
+   forces it), so a link, a timer or a write with a null Context skips it: clamp in the logic as well
+   (`types/logic.md` § Tridium rt idioms, "A validator does not guard link-fed values").
+4. **The CSRF token on a browser write.** BOX and oBIX do not ask for one; a servlet asks for it only when its code
+   does (§ 3).
+5. **The audit record through the slot.** Write the slot with the caller's Context rather than a field or a side store
+   that no audit sees (§ 1.3, § 1.4).
+6. **A rule for two writers.** The last write wins on every channel; a servlet that must not overwrite a newer value
+   carries a version (`types/servlet-write.md` § Concurrency).
+
+A new write channel is not done until each item has a test that goes through that channel.
+`[ev: code ComplexSlotMap.java:490]` `[ev: corpus B1232 §1232.4]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159-173` (permissions are checked
+only "if a non-null Context is passed with a non-null BUser"). Not documented by Tridium: the per-channel Context
+and the validator condition; they rest on the source cited above.
+
 ---
 
 ## 3 · CSRF + secrets

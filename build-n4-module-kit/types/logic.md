@@ -496,6 +496,34 @@ Distilled from a docSource survey of control-rt/kitControl-rt (BControlPoint, BQ
   was open, so the dump settles neither the `Fox:Dispatcher:<hash>` of the table nor the `Fox:Circuit:` name that
   corpus B1470 expects for a Workbench edit; and no thread was inside a BOX or oBIX call, so the thread of `changed()`
   for a BOX write is still open (no session or call in flight).
+- **Which thread runs `changed()` — by who set the slot** `[ev: corpus B1470 §1470.4]` `[ev: corpus B1477 §1477.5]`:
+  `changed()` is a plain call on the thread that called `set`, so the answer depends on the channel. The Context column is
+  what the callback can read: a null Context carries no user, and every permission check passes for it
+  (`types/security.md` § 1.1).
+
+  | Who set the slot | Thread that runs `changed()` on the target | Context |
+  |---|---|---|
+  | a link | the thread that set the source slot, whatever it is | null |
+  | a timer (`Clock`) or an `ASYNC` action | `Nre:Engine` | null |
+  | a proxy point a driver updated | that driver's thread (poll, COV) `[INFER]` | null |
+  | a Workbench property edit | `Fox:Circuit:<session>` | the session's, with a user |
+  | a Workbench action | `Fox:Dispatcher:<session>` | the session's, with a user |
+  | a browser (BOX) set | a thread of the web server pool, named `Jetty:ThreadPool` in the code | the request's `BoxOp`, with a user |
+  | an oBIX PUT | the same web pool | the `BUser` |
+  | a servlet in your module | the pool thread that serves the request | the `WebOp` if the servlet passes it, else none |
+
+  Rows for the Fox, BOX and oBIX channels are code paths, not observed: the thread names exist in an idle dump of one lab
+  station (4.14.0.162), and no dump or log was taken while a BOX or Fox write was in flight (gap B1470-G3). Consequences:
+  a slow `changed()` blocks whoever called, which for a browser or servlet write is a pool thread holding that user's
+  HTTP request, and for a link is the thread of the source `[INFER]` (a mounted-station lab run is the open check); fields
+  shared by `changed()` and a timer action need their own protection; and `cx.getUser()` in `changed()` can be null, so
+  `cx == null` does not mean "internal". Cheapest correct shape: react by invoking one hidden `ASYNC` action and read the
+  current slots inside it (`types/actions.md` § 2). The unit test that runs one thread does not exercise any of this.
+  `[ev: code ComponentSlotMap.java:705-711]` `[ev: code BComponentSpaceSessionHandler.java:763-771]`
+  `[ev: code ObixUtils.java:558]` `[ev: code BJettyWebServer.java:513-515]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44,46` (an action runs "on the callers
+  thread"; the engine thread serves timer callbacks and async actions). Not documented by Tridium: which thread runs
+  `changed()` for each channel.
 - **Timer callbacks are `HIDDEN|ASYNC` actions; cancel-before-reschedule; cancel+null every ticket in `stopped()`.**
 - **Flags**: `TRANSIENT` runtime state · `READONLY` computed outputs (pair both for live outputs) · `SUMMARY`/`OPERATOR` tunables · `DEFAULT_ON_CLONE` for calc state (so a cloned room/evaporator doesn't inherit stale numbers; a copy/paste resets these slots and then runs `started()`, so an id slot flagged so — the course's component UUID — is new on every paste: never key persisted state on a pasted component's id `[ev: corpus B1417 §1417.3 o]` `[ev: retro course-coverage Δ12]`) · `REMOVE_ON_CLONE` for dynamic result slots (discarded by `newCopy()` on clone/export/import — use for runtime-populated search results, learn entries, and transient state bags that must NOT replicate to a copy) `[ev: corpus B4 §4.3.3]` · `ASYNC` timer actions · `FAN_IN` multi-link inputs.
   - **TRANSIENT trap:** never combine `TRANSIENT` with `OPERATOR` on the same slot — `TRANSIENT` means not persisted to the `.bog`; `OPERATOR` means operator-writable config. The operator sets a setpoint, the station restarts, the setpoint silently reverts to default. `verify-module.sh --src` WARN: `transient-operator`. `[ev: corpus B755 §755.5, B4 §4.1.2]`

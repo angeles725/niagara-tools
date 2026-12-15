@@ -672,6 +672,28 @@ template) is not flagged. Porting from a sibling: take `templates/dashboard-logi
   `src/` (zero-Baja, so it runs under `run-pure-test.sh` from the `-rt` directory, not by reflection, which would need
   the Baja classpath) and fails when any class declares `INSTANCE` after `TYPE`.
 
+## Concurrent sessions for one user — when a shared kiosk login is safe `[ev: corpus B1334]`
+`BUser.allowConcurrentSessions` decides what a second login of the same user does to the first. The default is true
+(`BUser.java:240`). `[ev: code BUser.java:240]`
+- **true (default): sessions coexist.** Two browsers logged in as the kiosk user each have a session, with the same
+  permissions and the same user in the audit. A shared kiosk login is not evicted by another login, and nothing tells the
+  screens apart in the audit or in the session list.
+- **false: the newest login wins.** When a session of that user authenticates, `SessionManager.checkConcurrentSession`
+  invalidates the user's earlier session with the cause `CONCURRENT_SESSION` and keeps the new one
+  (`SessionManager.java:223-237`, called from `setAuthenticated`, `:239-246`). Any later login of that name ends the
+  kiosk: an operator who borrows the credentials, a second tab, a second display that reuses the user.
+  `[ev: code com/tridium/session/SessionManager.java:223-246]`
+- **Turning it off is itself a logout.** Setting the property to false invalidates the user's other sessions at once,
+  except the session of whoever set it (`BUser.java:1057-1064`). `[ev: code BUser.java:1057-1064]`
+- **When a shared kiosk login is safe:** one dedicated user per display, never a person's name and never shared by two
+  displays; with `false` that guarantees one live session per display and makes a stray login visible as a logout,
+  with `true` it lets a second display of the same user run beside the first. Give writes to a separate named user,
+  so the audit names a person (recipe below, route 1). Whether a client that sends HTTP Basic on every request
+  (a service user) creates a session each time, and so evicts the kiosk when the flag is false, has not been run
+  `[INFER]` (B1278 lists it as an open check, `[ev: corpus B1278 §1278.5b]`).
+- The Tridium panel-user recipe sets the flag to false for the display user `[ev: corpus B1334]`; the code reading
+  above is why a second login by that user logs the display out.
+
 ## Session lifetime — the auto-logoff activity monitor `[ev: retro t9c-reference-gaps Δ1]`
 Full derivation: corpus B1344 (idle timer from source), B1334 (panel-user recipe), B1315 (the gap). Official
 pages: devguide `autoLogoff`, `autoLogoffWeb`, `autoLogoffWb`.
