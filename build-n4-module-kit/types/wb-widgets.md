@@ -151,7 +151,7 @@ Use `Prop` for direct slots; use `PropPath` for mixin or extension slots. The di
 
 **Boolean-flag column-switch template (PD-22):** when a manager must show entirely different column sets based on a runtime flag (e.g. client mode vs slave mode), hold two `MgrColumn[]` arrays as private static finals and dispatch in `makeColumns()` via an `isX()` hook:
 
-```java
+```java-pseudo
 private static final MgrColumn[] CLIENT_COLUMNS = { /* … */ };
 private static final MgrColumn[] SLAVE_COLUMNS  = { /* … */ };
 
@@ -231,7 +231,7 @@ Key constraints for a non-driver custom manager:
 - Do NOT override `makeLearn()`: the default returns `null`, so the final `isLearnable()` is false.
 - Transaction: the standard New flow is `MgrController.promptForNew()` → `MgrEdit.commit()` → `MgrModel.addInstances()` (`Mark.moveTo(container, null)`); a one-step programmatic add calls `container.add(...)` (Path A, §Create-point-from-wb).
 
-```java
+```java-pseudo
 // -wb profile only
 @NiagaraType(agent = @AgentOn(types = {"myMod:MyService"}, requiredPermissions = "r"))
 public class BMyServiceManager extends BAbstractManager {
@@ -290,7 +290,7 @@ public class BMyServiceManager extends BAbstractManager {
 
 For remembered WB state (visible columns, selected commands, last-used values) that is per-user and must survive a manager close/reopen, store a small JSON file under the Niagara user home, as Honeywell's `HonUserCommandUtil` does: `<userHome>/UserCmdPrefs/<username>/UserCmdPrefs.json`, written with Tridium's bundled `com.tridium.json`, directories created as needed. No rt slots are needed — the WB view reads/writes the file directly on load/save, keeping the slot schema clean.
 
-```java
+```java-pseudo
 // Persist per-user WB prefs — manager open → read; manager close → write
 File prefs = new File(Sys.getNiagaraUserHome(),      // Sys.java:63, the Niagara user home
                       "MyModulePrefs/" + userName + "/MyModulePrefs.json");
@@ -306,7 +306,7 @@ Add a `visibilityPin` (int, default `-1`) and an `actionPin` (int, default `-1`)
 - Mixin present → compare its `userPinLevel` with `visibilityPin` (fails → `setVisible(false)`) and with `actionPin` (fails → `setEnabled(false)`).
 - A pin of `-1` lets any level pass — it is NOT a closed default.
 
-```java
+```java-pseudo
 // Galileo-style pin check: an absent user mixin is the closed case
 BValue pin = user.get(SlotPath.escape("galileoSupervisor_GalileoUserPin"));
 if (pin == null) { widget.setVisible(false); widget.setEnabled(false); return; }
@@ -344,7 +344,7 @@ When a `-wb` view needs multiple sections (e.g. status tab + config tab + diagno
 
 **Recipe (`BTabbedPane` + one `createTPage*()` per tab):**
 
-```java
+```java-pseudo
 private BTabbedPane tabs;
 
 // in the view's constructor
@@ -451,7 +451,7 @@ This taxonomy extends B751's rung ladder with a second "target" axis — ladder 
 - **No station-space writes:** mutations go through the Platform daemon pathway, not through `BComponent.set()` with a station Context.
 - **Commissioning note:** the Platform tab is only accessible when connected to the Platform node (not the station node); views registered here are invisible when connected to the station node only.
 
-```java
+```java-pseudo
 // Skeleton — platform service view that polls the daemon for status
 @NiagaraType(agent = @AgentOn(types = {"platform:MyPlatformService"}, requiredPermissions = "r"))
 public class BMyPlatformServiceView extends BWbComponentView {
@@ -475,7 +475,7 @@ The `BDaemonSessionView` + `DaemonFileUtil` pair is the Niagara Platform pattern
 - **`DaemonFileUtil` + `FileTransferMessage` + `BDaemonFileSpace`** (the platform-daemon file channel, the same one firmware update and cert install use) carry config files to and from the host OS — the correct path for config that lives outside the station; the exemplar exchanges WiFi config as XML and BLE config as JSON. `DaemonFileUtil` has no `pushFile` method (its statics include `transfer`, `pipe`, `listFiles`, `findFile`).
 - **NRE-version-gated feature tabs:** when a feature requires a minimum NRE version, check `Sys.getBajaVersion()` (`Sys.java:272`) at tab-render time. The exemplar suppresses the BLE tab below its minimum version; the kit prefers disabling it and showing why `[INFER — kit doctrine]`.
 
-```java
+```java-pseudo
 // NRE-version gate on a Platform tab
 Version minVersion = new Version("4.14.0");
 if (Sys.getBajaVersion().compareTo(minVersion) < 0) {
@@ -511,7 +511,7 @@ Key structural rules:
 - Use `MgrColumn.Prop` only — no `MgrColumn.PropPath`, no discover columns.
 - Credential variant: add a `BPassword` prop column; in the inner `Edit`'s `MgrEdit.validate()` check the pass phrase against `BPasswordStrength.DEFAULT` — reject credentials that do not meet the minimum strength:
 
-```java
+```java-pseudo
 // Inside MgrEdit.validate() — credential strength check
 // isPasswordValid(char[], Consumer<Localizable>) — BPasswordStrength.java:392; there is no isSatisfiedBy
 if (!BPasswordStrength.DEFAULT.isPasswordValid(passPhrase, msg -> { /* collect the reason */ })) {
@@ -535,7 +535,7 @@ Key design rules for this pattern:
 - **Raw-payload byte FE:** for raw byte payloads (Z-Wave command-class data) the module ships its own `-wb` FE (`BZWaveBlobFE`, comma-delimited bytes). Keep the byte FE in the `-wb` profile; never decode raw command-class data in the rt `[INFER]`.
 - **Battery wake-up column:** `BZWavePointManager` adds a `BZWaveProxyExt.nextWakeUpIn` column (battery devices report their next scheduled wake-up) plus `age` (value staleness).
 
-```java
+```java-pseudo
 // Capability-gated option (the BZWaveDeviceManager inclusion pattern)
 boolean explorer = capability.getSupportsExplorerFrames();
 // open the inclusion options dialog; show its networkWide check box only when explorer is true
@@ -631,7 +631,7 @@ Development mode"; the toolchain itself is corpus B1132, the ES6/ES5 decision B1
 1. The module has a `BJsBuild` subtype, registered in `module-include.xml` like any type, whose singleton names the
    webdev ID and the built file, and each `BIJavaScript` widget type passes it to `JsInfo.make(...)`:
 
-   ```java
+   ```java-pseudo
    @NiagaraType
    public final class BMyModJsBuild extends BJsBuild {
      public static final BMyModJsBuild INSTANCE = new BMyModJsBuild(
@@ -674,7 +674,7 @@ small form is enough; (2) you extend a module that is already Hx. Hx needs no Ja
 
 **Minimal skeleton** (a form over one component; the framework's own Hx classes ship in a `-wb` part, `hx-wb`):
 
-```java
+```java-pseudo
 @NiagaraType(agent = @AgentOn(types = "myMod:Foo"))
 @NiagaraSingleton
 public final class BFooHxView extends BHxView {

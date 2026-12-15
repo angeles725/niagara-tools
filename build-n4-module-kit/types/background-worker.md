@@ -56,7 +56,7 @@ finds none idle, no upper limit) and `Executors.newFixedThreadPool()` / `newSing
 `LinkedBlockingQueue` with no capacity). The `new Thread(` inside a `ThreadFactory.newThread(Runnable)` is no row:
 that is how a bounded `ThreadPoolExecutor` names its threads. A bounded executor is clean:
 
-```java
+```java-pseudo
 new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(64), namedFactory,
   new ThreadPoolExecutor.AbortPolicy());
 ```

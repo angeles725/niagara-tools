@@ -11,12 +11,13 @@ setup() {
   mkdir -p "$W"
 }
 
-# java_block <n>: the n-th ```java block of "## 2 · Spy pages" (1 registration, 2 leaf page, 3 component page).
+# java_block <n>: the n-th ```java or ```java-pseudo block of "## 2 · Spy pages"
+# (1 registration, 2 leaf page, 3 component page).
 java_block() {
   awk -v want="$1" '
     /^## 2 · Spy pages/ { sec = 1; next }
     /^## 3 · / { sec = 0 }
-    sec && /^```java$/ { n++; inb = (n == want); next }
+    sec && /^```java(-pseudo)?$/ { n++; inb = (n == want); next }
     sec && /^```$/ { inb = 0; next }
     inb { print }' "$DOC"
 }

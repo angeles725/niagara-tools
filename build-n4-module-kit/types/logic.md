@@ -287,7 +287,7 @@ Six-point doctrine for any staged or modulated control component. Author the idl
 
 **The NaN setpoint hazard (B819 §819.3):** an unguarded numeric setpoint (`suctionSetpoint`, `tempSetpoint`) causes a silent modulation freeze. The demand gate still turns the rack off at zero demand, but with demand present every comparison against the NaN band (`suction > hi`, `suction < lo`) is false, so the modulation silently holds its stage count instead of falling back. Always guard before entering the staging / modulation path:
 
-```java
+```java-pseudo
 if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
     // → idle: turn off, clear demand, return
 }
@@ -319,7 +319,7 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
   [ev: retro devguide415-runtime-api-corrections Δ10] [ev: retro devguide415-r2-runtime-contracts-formats Δ3]
   [ev: retro r8-t9e-status-links Δ2]
 
-  ```java
+  ```java-pseudo
   @Override
   protected LinkCheck doCheckLink(BComponent source, Slot sourceSlot,
                                   Slot targetSlot, Context cx) {
@@ -340,7 +340,7 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
 - **A programmatically added reciprocal link is INDIRECT — built from a `BOrd`, from the source's handle ORD:**
   when `added()` creates a back-link (e.g. wiring the source's offset back into this component), use:
 
-  ```java
+  ```java-pseudo
   if (checkLink(sourceComponent, sourceSlot, mySlot, cx).isValid()) {
       BOrd srcOrd = sourceComponent.getHandleOrd();          // survives renames and moves
       add(null, new BLink(srcOrd, sourceSlot.getName(), mySlot.getName(), true));

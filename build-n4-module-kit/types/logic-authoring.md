@@ -121,7 +121,7 @@ the target keeps the source's last value (`types/dashboard.md` § Write path). `
 
 ### Call-site recipe
 
-```java
+```java-pseudo
 BOrd ord = BOrd.make(BOrd.make("station:|slot:/MyComp"), "slot:mySlot");  // compose, never concatenate
 OrdTarget target = ord.resolve(base, cx);         // narrowest base you have + the caller's Context
 if (!target.canRead()) throw new PermissionException("…");  // when the caller's permissions matter
@@ -185,7 +185,7 @@ There is no `analytic:` scheme: `BAnalyticOrdScheme` is registered without an `o
 
 `service:baja:AlarmManager` resolves the running service instance by type. Use this as a **configurable ORD pointer** stored in a `@NiagaraProperty` instead of a hardcoded `Sys.getService(Type)` call:
 
-```java
+```java-pseudo
 // property: BOrd serviceRef = "service:mymod:FooService"
 // at resolve time (null base OK — service: is a lookup scheme, hence absolute):
 BObject svc = serviceRef.resolve(null, cx).get();
@@ -251,7 +251,7 @@ never a bare `nav:` path. [CERT] `javax/baja/nav/BNavScheme.java:80-124` (corpus
 - **Categories:** author NOTHING — every `BComponent` is `BICategorizable`; categories are operator-runtime via `BCategoryService`. Emit NO category scaffold. `[ev: corpus B781]`
 - **Relations:** never subclass `BRelation` (a concrete carrier); define a relation type by registering a `RelationInfo`/`BCustomRelation` in a tag dictionary. Full `BCustomRelation` recipe — declare a `BCustomRelation extends BRelationInfo` with source scope (`entity` or `station`), target `BTypeSpec`, and inbound/outbound relation-id facet maps; override `addRelations(Entity entity, Collection<Relation> relations)` and add one `BasicRelation` per target. It gets no Context, so walk the tree from the entity, the way Tridium's own relation infos do, rather than run a station-wide query per entity:
 
-  ```java
+  ```java-pseudo
   public void addRelations(Entity entity, Collection<Relation> relations) {
       if (!(entity instanceof BMyEquip)) return;
       for (BMyPoint p : ((BComponent) entity).getChildren(BMyPoint.class))
@@ -275,7 +275,7 @@ never a bare `nav:` path. [CERT] `javax/baja/nav/BNavScheme.java:80-124` (corpus
 
 The CONSUMER side of BQL — used by a dashboard servlet or service method that runs a query from code:
 
-```java
+```java-pseudo
 BITable<?> t = (BITable<?>) BOrd.make("station:|slot:/|bql:select * from <module:Type> where …")
     .get(Sys.getStation(), cx);                 // the CALLER's Context: a Context-less get() makes BQL ignore the user's read permissions (corpus B1237 §1237.7)
 try (TableCursor<?> c = t.cursor()) {           // TableCursor is AutoCloseable
@@ -543,7 +543,7 @@ component per result.
 - **Worked example:** the course Lab 10 `BHistoriesToCsvJob.java:90-96,108` (`isAlive()` → `JobCancelException`, `progress()`, `log().message(...)` per history), run live on 4.15.6.20. [ev: retro n4-course-handson-services-history-threading Δ6]
 
 **Pattern:**
-```java
+```java-pseudo
 public final class BExportJob extends BSimpleJob {
   public BExportJob() {}                                  // Type loading needs the no-arg constructor
   public BExportJob(BExportService svc) { this.names = svc.getPointNames().split(","); }  // snapshot
@@ -573,7 +573,7 @@ Any operation whose RT side takes >1 s (firmware upload, device scan, mass confi
 When an RT component changes state in a way the WB view needs to reflect live (e.g. a device discovered, a scan completed, an alarm condition toggled), fire a typed `@NiagaraTopic` payload from the RT component rather than polling.
 
 **Pattern:**
-```java
+```java-pseudo
 // RT side — declare the topic; Slot-o-Matic generates `public static final Topic stateChanged`
 @NiagaraType
 @NiagaraTopic(name = "stateChanged", flags = Flags.HIDDEN)
@@ -603,7 +603,7 @@ registerForComponentEvents(network);
 
 A polling component (a service or rt component that calls a remote URL on a `Clock.Ticket`) MUST guard its outbound request on both a non-empty URL AND an `enabled` flag before attempting the poll:
 
-```java
+```java-pseudo
 // In the timer callback or poll() method
 if (!isEnabled()) return;                         // skip when component disabled
 String url = getUrl().trim();
@@ -762,7 +762,7 @@ with a few module-specific rules:
 
 ### BSimple boilerplate
 
-```java
+```java-pseudo
 public final class BMyValue extends BSimple {
     public static final BMyValue DEFAULT = new BMyValue(0);
     public static final Type TYPE = ...;  // Slot-o-matic emits this region
@@ -790,7 +790,7 @@ Rules: private constructor + static `make()` factory; must implement `encode`/`d
 
 ### BStruct boilerplate
 
-```java
+```java-pseudo
 public class BMyConfig extends BStruct {
     public static final Type TYPE = ...;
 
@@ -805,7 +805,7 @@ Rules: extend `BStruct`; frozen `@NiagaraProperty` slots only; `add(name, value)
 
 ### BFrozenEnum boilerplate
 
-```java
+```java-pseudo
 public final class BMyEnum extends BFrozenEnum {
     // EXPLICIT ordinals — never rely on auto-numbering; inserting a new value
     // later shifts subsequent ordinals and corrupts serialized .bog data.
@@ -878,7 +878,7 @@ When adding dynamic slots (`add(name, value)`) or forming `SlotPath` strings fro
 
 **Rule:** always call `SlotPath.escape(name)` on any name derived from external data before passing it to `add()` or embedding it in a `SlotPath`:
 
-```java
+```java-pseudo
 String escaped = SlotPath.escape(bacnetDeviceName);  // handles spaces, leading digits, special chars
 add(escaped, BDouble.DEFAULT);
 ```
@@ -997,7 +997,7 @@ held only units, precision, min and max in `facets`. `[ev: issue #902]` (retro R
 
 **`@Facet` syntax (slotomatic):** `name` is a Java constant expression and `value` is a Java expression, so a string value carries escaped quotes. [ev: retro n4-course-build-deps-permissions-signing Δ6]
 
-```java
+```java-pseudo
 @NiagaraProperty(name = "destinationFolder", type = "BOrd", defaultValue = "BOrd.make(\"file:^\")",
   facets = @Facet(name = "BFacets.TARGET_TYPE", value = "\"baja:IDirectory\""))     // folder-only picker
 @NiagaraProperty(name = "excludedHistoryIds", type = "BOrdList", defaultValue = "BOrdList.NULL",
@@ -1433,7 +1433,7 @@ resource purposes. **Use `icons/x16/` for component icons; use `rc/` for browser
 
 ### Raster icon recipe (two sizes)
 
-```java
+```java-pseudo
 // Cache in a static final field — NEVER construct per-call (BIcon is not free to build).
 private static final BIcon ICON = BIcon.std("myicon.png");
 // BIcon.std(fileName) resolves to module://icons/x16/<fileName> (BIcon.java:69-71).
@@ -1449,7 +1449,7 @@ framework automatically picks the appropriate size.
 
 When a single vector file is preferred over raster pairs:
 
-```java
+```java-pseudo
 private static final BIcon ICON =
     BIcon.make(BOrd.make("module://mymod/icons/myicon.svg"));
 
@@ -1467,7 +1467,7 @@ To compose a base icon with an overlay badge (e.g. a small lock for read-only, a
 
 ```java
 private static final BIcon ICON = BIcon.make(
-    new BOrdList(new BOrd[]{
+    BOrdList.make(new BOrd[]{
         BOrd.make("module://mymod/icons/x16/base.png"),
         BOrd.make("module://mymod/icons/x16/badge-alarm.png")
     })
@@ -1506,6 +1506,7 @@ public final class BLocalAlarmResolver extends BSingleton
     @Override
     public OrdTarget resolve(BISession session, OrdTarget base, AlarmQuery query) {
         // implementation …
+        return null;
     }
 }
 ```
@@ -1521,7 +1522,7 @@ Rules:
 
 Every `changed` / `added` / `removed` override in a `BComponent` subclass must follow the same guard contract:
 
-```java
+```java-pseudo
 @Override
 public void changed(Property p, Context cx) {
     super.changed(p, cx);       // (1) ALWAYS call super FIRST
@@ -1550,7 +1551,7 @@ public void removed(Property property, BValue oldValue, Context context) {
 
 `stopped()` inverts the order — cancel tickets FIRST, call super LAST:
 
-```java
+```java-pseudo
 @Override
 public void stopped() throws Exception {
     if (tickTicket != null) { tickTicket.cancel(); tickTicket = null; }
@@ -1628,7 +1629,7 @@ on the same diagonal and overlaps. Place it yourself:
   only when it is absent and otherwise `set`s it (`WsController.java:189-200`). A module does the add half
   only — an existing annotation is the user's layout and is never overwritten:
 
-  ```java
+  ```java-pseudo
   if (child.getProperty("wsAnnotation") == null)
     child.add("wsAnnotation", BWsAnnotation.make(GRID.p(i), GRID.q(i), GRID.width()), Flags.READONLY);
   if (parent.getProperty(name) == null) parent.add(name, child);
@@ -1648,7 +1649,7 @@ on the same diagonal and overlaps. Place it yourself:
   the same add-if-absent, READONLY, never-re-place rule, in slot order, and descend into the children that hold
   frozen children of their own:
 
-  ```java
+  ```java-pseudo
   // started() or stationStarted() of the type that holds the frozen children
   BComponent[] kids = getChildComponents();                  // slot order
   for (int i = 0; i < kids.length; i++)
@@ -1725,7 +1726,7 @@ warning.
 
 **Iteration API (safe snapshot):**
 
-```java
+```java-pseudo
 // getDynamicPropertiesArray() returns a snapshot — safe to remove during the loop
 for (Property p : getDynamicPropertiesArray()) {          // BComplex.java:606
     if (!isKnownSlot(p.getName())) {                      // your schema check
@@ -1753,7 +1754,7 @@ value)` without a corresponding orphan-prune loop in `started()`.
 To migrate a renamed or restructured dynamic slot across module versions — without an OUTAGE — use
 this pattern in `started()`:
 
-```java
+```java-pseudo
 @Override
 public void started() throws Exception {
     super.started();
@@ -1788,7 +1789,7 @@ that a renamed slot's value is safely copied before it is pruned as "unknown".
 
 `BProgram` is a `BComponent` that hosts a signed `BProgramCode` (which hosts `BRobotCode`). The execution entry point is `BProgramService`:
 
-```java
+```java-pseudo
 // Look up the service and run a robot synchronously (blocks until done):
 BProgramService svc = (BProgramService) Sys.getService(BProgramService.TYPE);
 BRobotResult result = svc.runRobot(myRobotCode);  // null Context: no super-user check
@@ -1816,7 +1817,7 @@ Security model:
 
 `BBatchRoutine` is the SPI for mass-edit operations that apply a transformation to a list of target components. Distinct from `BJobStep` (which is part of a sequenced job) — a batch routine is submitted as one atomic action against a `BOrdList` of targets.
 
-```java
+```java-pseudo
 // 1. Subclass BBatchRoutine — declare your config slots + implement run():
 public class BMyBatchRoutine extends BBatchRoutine {
     // @NiagaraProperty config slots here (e.g. String find, String replace)
@@ -1865,7 +1866,7 @@ Rules:
 
 Implement `BIRestrictedComponent` on any service or component that must only live in a specific parent context (e.g., directly under `/Services`). The framework calls `checkParentForRestrictedComponent(parent, cx)` on every `add` — a mis-drop fails with a diagnostic before the component is attached.
 
-```java
+```java-pseudo
 public class BMyRestrictedService extends BAbstractService
         implements BIRestrictedComponent {
 
@@ -1888,7 +1889,7 @@ Rules:
 
 When a service needs to manage a growable set of typed children that each perform periodic or on-demand work, use the provider-in-service shape: the service holds a `BFolder` of typed provider children and dispatches work to them via `CoalesceQueue` + `Worker` + a periodic `Clock.Ticket`.
 
-```java
+```java-pseudo
 public class BWeatherService extends BAbstractService {
     // slots: updatePeriod (BRelTime), provider children live in the default BFolder
     private final CoalesceQueue queue = new CoalesceQueue();
@@ -1982,7 +1983,7 @@ boolean offer(Invocation inv) {                              // policy: refuse t
 
 To stream large output (e.g., a backup archive) to a remote file space over an existing Fox session — without opening a new connection — use `BFileChannel.write(BFoxFileStore)`:
 
-```java
+```java-pseudo
 public class BFoxBackupJob extends BSimpleJob {
     // HIDDEN slots: postSessionId (String), postPath (String)
 
@@ -2040,7 +2041,7 @@ APPENDS the bytes to that file, answering `"SUCCESS"` (the WB loop stops at the 
 `firmwareUpdateHMI(fileName)` then installs. There is no terminal sentinel: each chunk is decoded when it arrives.
 `[ev: corpus B1080 §3.3]`
 
-```java
+```java-pseudo
 // WB side, after honPlantControllerHMI-wb BHonPlantControllerHMIMenuAgent.java:155-179 (vineflower)
 BString reply = device.initiateFileCopy(BString.make(fileName));
 for (int i = 0; i < bytes.length && "SUCCESS".equals(reply.getString()); i += 5000) {
@@ -2051,7 +2052,7 @@ for (int i = 0; i < bytes.length && "SUCCESS".equals(reply.getString()); i += 50
 if ("SUCCESS".equals(reply.getString())) device.firmwareUpdateHMI(BString.make(fileName));
 ```
 
-```java
+```java-pseudo
 // rt side, the chunk handler (honPlantControllerHMI-rt BHonHMIDevice.java:1828-1847, vineflower)
 public BString doCopyBinaryString(BHMIFirmwareDownloadConfig config) {
     try {
@@ -2076,7 +2077,7 @@ See also: `types/distribution.md §11` for the distribution-side note on this pa
 
 When a WB button or action triggers a background job (firmware upload, device discovery, OTA), guard entry with an `AtomicBoolean` to prevent duplicate submissions from rapid clicks or concurrent manager opens:
 
-```java
+```java-pseudo
 private final AtomicBoolean running = new AtomicBoolean(false);
 
 public void startJob(Context cx) throws Exception {
@@ -2121,7 +2122,7 @@ Reading a control point's current value/status from rt code (station-side, not `
 - **`BStatus.isValid()` vs `isOk()` — do not use them interchangeably:** `isValid()` passes when the DATA-QUALITY bits are clear (fails on DISABLED/FAULT/DOWN/STALE/NULL); `isOk()` passes only when ALL bits are zero, including ALARM/OVERRIDDEN/UNACKED_ALARM. A point in ALARM but otherwise communicating normally is `isValid()==true`, `isOk()==false`. **Rule for rt code:** use `isValid()` to decide whether a value is usable for control logic; reserve `isOk()` for a case that genuinely needs a fully clean status (no override, no alarm). `[ev: corpus B1141 §1141.3]`
 - **`BOrd.get()` and dangling resolution:** `ord.get()` resolves against `BLocalHost.INSTANCE` with a null Context (`javax/baja/naming/BOrd.java:201-212`, docSource), so use an absolute `station:|slot:` ORD; `ord.get(myComponent)` resolves relative to `myComponent`. A dangling ORD (deleted/moved slot) throws `UnresolvedException` — always wrap a resolve in `try/catch` and log-and-skip rather than letting the exception propagate out of a control callback. `[ev: corpus B1141 §1141.5–1141.6]`
 
-```java
+```java-pseudo
 // Canonical rt resolve + typed read + validity check
 // LOG = java.util.logging.Logger.getLogger("<module>") (types/observability.md)
 BOrd ord = BOrd.make("station:|slot:/Services/CompControl/setpointOut");

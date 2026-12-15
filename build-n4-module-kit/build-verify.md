@@ -301,12 +301,26 @@ go/bin/stub-compile            # exit 0 pass · 1 new failure · 2 usage · 3 no
   and every ` ```java ` fence of `types/*.md`. A fence that is not a compilation unit is wrapped (members first,
   then the statements of a method) in a class with these imports: `java.util.*`, `javax.baja.sys`, `.util`,
   `.nre.annotations`, `.naming`, `.status`; its own imports are kept.
+- **Slotomatic output is emulated.** The templates and fixtures are written before `:slotomatic` runs, so the AUTO
+  region (`getFoo()`, `setFoo(..)`, slot constants, `TYPE`) is absent. javac reads a COPY of each annotated source, in a
+  scratch directory (the kit tree is never written), with the members slotomatic generates: for `@NiagaraProperty` the
+  `Property` constant and `get<Name>()`/`set<Name>(..)` (a `boolean`/`int`/`long`/`float`/`double`/`String` property,
+  also written `BBoolean`..`BString` or `baja:Boolean`..`baja:String`, is that primitive or `String`; any other type
+  stays); for `@NiagaraAction` the `Action` constant and `BR name(BP parameter)`; for `@NiagaraTopic` the `Topic` and
+  `fire<Name>(BEvent)`; for `@NiagaraType` `TYPE` and `getType()`. Bodies throw like the stubs, a member the source
+  writes by hand is not added twice, and errors keep the lines of the original. Limits: only `class` declarations (an
+  enum or an interface gets nothing); `BSimple`/`BFrozenEnum` helpers are not emulated; the source must import the
+  types its slots name, as slotomatic's output needs them too; an action's parameter and return types are used as
+  written. A wrong accessor name or slot type still fails: the emulation adds only what slotomatic adds.
 - **Sketches are skipped, and counted:** tag the fence `java-pseudo` (or `java pseudo`), or start its first line with
   `// pseudo`. Use it for code that is not meant to compile (ellipses, invented helpers); a real API call stays `java`.
+  `bqllex` still reads a `java-pseudo` fence as `java`.
 - **The baseline** `stub-compile-baseline.txt` lists the units that fail today, each with its reason
   (`file:<path>` or `snippet:<guide>:<hash of the text>`). A failure not in it fails the gate; an entry that compiles
   now is reported `STALE` (remove it). Fix a snippet and delete its line; `stub-compile --update-baseline` rewrites it
-  (review the diff: a new entry is a new debt).
+  (review the diff: a new entry is a new debt). A snippet that declares its own class is a single shape; when it
+  fails it is in the baseline like any other. A name the JDK supplies is never auto-imported from a non-`javax.baja`
+  stub.
 - **No stubs is never a pass:** `stub-compile` exits 3 and says `stubs not available, run stub-gen`. `ci-local` prints
   it as an `unchecked skip:` line and does not fail; with `KIT_REQUIRE_STUBS=1` (set it where the stubs are provided)
   the same state fails. Stubs from another install version are read as they are: run `stub-gen` again after an upgrade.

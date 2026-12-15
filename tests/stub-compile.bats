@@ -104,3 +104,34 @@ JAVA
   run "$SC" --root "$T/repo" --javac "$T/no-such-javac"
   [ "$status" -eq 4 ]
 }
+
+@test "SC9: a template written before slotomatic ran compiles; a wrong accessor still fails; nothing is written" {
+  local src="$T/repo/build-n4-module-kit/templates/t/src/A.java" body c
+  for c in Property Type; do # named by the emulated members; the tiny install has BComponent only
+    printf 'package javax.baja.sys;\npublic class %s { }\n' "$c" > "$KIT_STUBS_ROOT/1.2.3.4/src/javax/baja/sys/$c.java"
+  done
+  body='double f() { setSetpoint(getSetpoint()); return getSetpoint(); }'
+  printf '%s\n' 'import javax.baja.sys.BComponent;' \
+    '@interface NiagaraProperty { String name(); String type(); String defaultValue(); }' \
+    '@NiagaraProperty(name = "setpoint", type = "double", defaultValue = "0d")' \
+    "public class A extends BComponent { $body }" > "$src"
+  before="$(find "$T/repo" -type f | sort | xargs ls -l --time-style=+%s)"
+  run "$SC" --root "$T/repo"
+  [ "$status" -eq 0 ]
+  [ "$before" = "$(find "$T/repo" -type f | sort | xargs ls -l --time-style=+%s)" ]
+  printf '%s\n' 'import javax.baja.sys.BComponent;' \
+    '@interface NiagaraProperty { String name(); String type(); String defaultValue(); }' \
+    '@NiagaraProperty(name = "setpoint", type = "double", defaultValue = "0d")' \
+    'public class A extends BComponent { double f() { return getSetpont(); } }' > "$src"
+  run "$SC" --root "$T/repo"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"A.java:4"* ]]
+  [[ "$output" == *"cannot find symbol (method getSetpont())"* ]]
+}
+
+@test "SC10: a snippet that declares its own class fails on a wrong API name, exit 1" {
+  _guide a.md java 'public class Mine extends BComponent { Object f() { return getNom(); } }'
+  run "$SC" --root "$T/repo"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cannot find symbol (method getNom())"* ]]
+}

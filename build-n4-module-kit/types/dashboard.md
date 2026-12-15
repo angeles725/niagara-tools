@@ -247,7 +247,7 @@ target at that value; re-enabling the link propagates the source value at once (
 
 Exemplar — a debounced save owned by the servlet component (anonymized from the 2.2.2 fix):
 
-```java
+```java-pseudo
 public final class BDashServlet extends BWebServlet {
   private final Object saveLock = new Object();          // never lock the component itself
   private Clock.Ticket saveTicket = Clock.expiredTicket;  // the pending save; expired = none

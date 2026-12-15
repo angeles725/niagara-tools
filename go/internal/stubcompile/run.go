@@ -41,33 +41,36 @@ func (r *Runner) Compile(files []string) (failed map[string]Failure, stubErrs in
 }
 
 // CompileWith is Compile with extra source directories after the stubs on the -sourcepath: the sources of a shared
-// module the files import, resolved the way the scaffold wires the dependency (sources, not a jar).
+// module the files import, resolved the way the scaffold wires the dependency (sources, not a jar). javac reads
+// copies of the files that carry the members slotomatic would generate (Emulate), and the errors come back under the
+// original paths.
 func (r *Runner) CompileWith(files, extra []string) (failed map[string]Failure, stubErrs int, err error) {
 	failed = map[string]Failure{}
 	if len(files) == 0 {
 		return failed, 0, nil
 	}
-	diags, out, err := r.run(files, extra)
+	staged, back, extra, err := r.stage(files, extra)
 	if err != nil {
 		return nil, 0, err
 	}
-	in := map[string]bool{}
-	for _, f := range files {
-		in[f] = true
+	diags, out, err := r.run(staged, extra)
+	if err != nil {
+		return nil, 0, err
 	}
 	for _, d := range diags {
-		if !in[d.File] {
+		file, ok := back[d.File]
+		if !ok {
 			stubErrs++
 			continue
 		}
-		f := failed[d.File]
+		f := failed[file]
 		if f.Line == 0 {
 			f.Line = d.Line
 		}
 		if !slices.Contains(f.Msgs, d.Msg) {
 			f.Msgs = append(f.Msgs, d.Msg)
 		}
-		failed[d.File] = f
+		failed[file] = f
 	}
 	if len(diags) == 0 && strings.Contains(out, "error") {
 		return nil, 0, fmt.Errorf("javac failed without naming a file:\n%s", out)

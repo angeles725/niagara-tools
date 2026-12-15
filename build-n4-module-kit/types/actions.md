@@ -11,7 +11,7 @@ A `@NiagaraAction(name = "myAction")` generates a public *invoke wrapper* `myAct
 calls `invoke(myAction, arg, cx)`. The framework then dispatches to a **handler method you
 write**, named `do` + Capitalized(action name):
 
-```java
+```java-pseudo
 @NiagaraAction(name = "tick", flags = Flags.HIDDEN)
 public void tick() { invoke(tick, null, null); }   // GENERATED wrapper — do not hand-write
 public void doTick(Context cx) { /* your logic */ }  // YOU write this — the handler: public, takes Context
@@ -222,7 +222,7 @@ Timer-callback actions are conventionally `HIDDEN|ASYNC` (+ `NO_AUDIT`). [ev: co
 
 Declare a parameter and/or return type on the annotation:
 
-```java
+```java-pseudo
 @NiagaraAction(
     name = "ackAlarm",
     parameterType = "BAlarmRecord",
@@ -260,7 +260,7 @@ An **action** is behavior invoked by a command or a link. A **topic** is an *eve
 no storage, no behavior — it is the SOURCE side of a trigger link, fired in code with
 `fire(topic, event, cx)`.
 
-```java
+```java-pseudo
 @NiagaraTopic(name = "defrostStarted", eventType = "BStatusBoolean", flags = Flags.SUMMARY)
 public Topic defrostStarted() { return defrostStarted; }
 // in your logic:

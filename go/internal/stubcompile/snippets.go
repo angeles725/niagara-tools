@@ -38,7 +38,15 @@ func checkSnippets(root string, r *Runner) (failed []result, n, pseudo int, err 
 // compileSnippets tries each snippet as its first variant, then the failures as the next, and returns the reason of
 // every snippet that fails as all of them (keyed by its index in sns).
 func compileSnippets(r *Runner, sns []Snippet) (map[int][]string, error) {
-	pre, names := Preamble(r.Src), IndexStubs(r.Src)
+	texts := make([]string, len(sns))
+	for i, sn := range sns {
+		texts[i] = sn.Text
+	}
+	names, err := IndexStubs(r.Src).WithoutJDK(r, texts)
+	if err != nil {
+		return nil, err
+	}
+	pre := Preamble(r.Src)
 	variants := make([][]Source, len(sns))
 	pending := make([]int, len(sns))
 	for i, sn := range sns {
@@ -51,6 +59,8 @@ func compileSnippets(r *Runner, sns []Snippet) (map[int][]string, error) {
 		for _, i := range pending {
 			if v < len(variants[i]) {
 				tried = append(tried, i)
+			} else {
+				next = append(next, i) // its only variant failed: a snippet that declares a type has no other shape
 			}
 		}
 		bs := batches(tried, variants, v)

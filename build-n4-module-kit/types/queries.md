@@ -29,7 +29,7 @@ snippets were checked against the signatures in the source, not compiled.
 
 ## 2. The safe recipe
 
-```java
+```java-pseudo
 // cx = the CALLER's Context (servlet request, action invoke). TOP bounds the rows; the try closes the cursor.
 BOrd q = BOrd.make("station:|slot:/Drivers|bql:select top 500 name, out.value from control:NumericPoint");
 BITable<?> t = (BITable<?>) q.get(Sys.getStation(), cx);
@@ -127,7 +127,7 @@ the decompiled copy. The bullets below give the other paths and lines.
 
 ## 4. History recipes
 
-```java
+```java-pseudo
 BHistoryService hs = (BHistoryService) Sys.getService(BHistoryService.TYPE);
 BAbsTime end = Clock.time();
 BAbsTime start = end.subtract(BRelTime.makeHours(6));
@@ -177,7 +177,7 @@ BQL has no `skip`, so a page is a new query from where the last one stopped. Rea
 last timestamp, and ask again from that timestamp plus 1 ms (the endpoints are inclusive, so the plus avoids a
 repeat):
 
-```java
+```java-pseudo
 BAbsTime from = start;
 while (true) {
   BAbsTime last = null; int n = 0;
@@ -197,7 +197,7 @@ while (true) {
 
 ## 6. Alarm recipes
 
-```java
+```java-pseudo
 BAlarmService svc = (BAlarmService) Sys.getService(BAlarmService.TYPE);
 try (AlarmDbConnection conn = svc.getAlarmDb().getDbConnection(cx);
      Cursor<BAlarmRecord> cur = conn.getOpenAlarms()) {        // getOpenAlarms declares IOException

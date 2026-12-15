@@ -143,7 +143,7 @@ data-egress review lists an optional compare-and-set on the old-value read, answ
 written component. The GET that fills the client's form returns it next to the value; the POST sends it back as
 `expectedVersion`; the servlet compares and writes under one private lock, and answers 409 when they differ:
 
-```java
+```java-pseudo
 private final Object writeLock = new Object();   // a private final Object, never `this` (types/logic.md)
 
 // in doPost, after requireTargetWrite(...) and in place of the bare set:

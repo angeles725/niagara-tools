@@ -111,7 +111,7 @@ Generated shape in `META-INF/module.xml`:
 
 **TYPE anchor in Java** (slot-o-matic generates this):
 
-```java
+```java-pseudo
 public class BMyService extends BComponent {
     public static final Type TYPE = Sys.loadType(BMyService.class); // bootstrap
     @Override public Type getType() { return TYPE; }
@@ -155,7 +155,7 @@ A ux view that opens on `ReflowService` uses the same pattern:
 
 ### Path B — `@AgentOn` annotation (the annotation processor writes the XML)
 
-```java
+```java-pseudo
 @NiagaraType(agent = @AgentOn(types = "mymod:MyService", requiredPermissions = "r"))
 public class BMyCommands extends BComponent { ... }
 ```
@@ -182,7 +182,7 @@ The `moduleName` comes from `niagara-module.xml`, not the jar name. `[ev: devgui
 
 ### 4.2 Service lookup — same call, cross-module transparent
 
-```java
+```java-pseudo
 // Works whether BMyService lives in this module or any api()-declared module
 BMyService svc = (BMyService) Sys.getService(BMyService.TYPE);
 ```
