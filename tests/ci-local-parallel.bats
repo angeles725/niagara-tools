@@ -12,6 +12,7 @@ setup() {
 
 # rendezvous <mine> <other>: write <mine>, wait up to 20 s for <other>; exit 1 when it never shows up.
 rendezvous() {
+  # shellcheck disable=SC2016  # the loop is the command a gate runs later: its $(seq) and $i expand there, not here
   printf 'touch %s/%s; for i in $(seq 1 100); do [ -f %s/%s ] && exit 0; sleep 0.2; done; echo never-met; exit 1' "$T" "$1" "$T" "$2"
 }
 
