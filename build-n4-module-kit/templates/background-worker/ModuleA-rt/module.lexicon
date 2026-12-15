@@ -1,0 +1,13 @@
+#
+# Lexicon for the ModuleA module.
+# Display names shown in Workbench. Key = <Type>.displayName for a type, else the slot name.
+#
+
+ModuleAWorker.displayName=ModuleA Worker
+
+capacity=Capacity
+queued=Queued
+dropped=Dropped
+processed=Processed
+lastResult=Last Result
+submit=Submit

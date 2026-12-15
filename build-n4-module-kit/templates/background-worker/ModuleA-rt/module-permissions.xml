@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BModuleAWorker owns a worker thread: BWorker.stopped() interrupts it, and interrupt() needs MANAGE_EXECUTION
+     (RuntimePermission "modifyThread"). Without the request the stop-time denial is only logged and the thread
+     outlives the component (types/background-worker.md § 3). -->
+<permissions>
+  <niagara-permission-groups type="station">
+    <req-permission>
+      <name>MANAGE_EXECUTION</name>
+      <purposeKey>Stop the module's own worker thread when the component stops</purposeKey>
+    </req-permission>
+  </niagara-permission-groups>
+</permissions>

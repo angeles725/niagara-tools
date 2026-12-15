@@ -51,6 +51,7 @@ A-dup  SKIP  lint-dynamic-slot-store  no src/
 A-dup  SKIP  lint-job-result-cap  no src/
 A-dup  SKIP  lint-nonexistent-api  no src/
 A-dup  SKIP  lint-read-unsubscribed  no src/
+A-dup  SKIP  lint-unbounded-thread  no src/
 A-dup  SKIP  lint-power-safe-write  no src/
 A-dup  SKIP  lint-history-literal-name  no src/
 A-dup  SKIP  lint-history-id-from-name  no src/
@@ -120,6 +121,7 @@ A-env  SKIP  lint-dynamic-slot-store  no src/
 A-env  SKIP  lint-job-result-cap  no src/
 A-env  SKIP  lint-nonexistent-api  no src/
 A-env  SKIP  lint-read-unsubscribed  no src/
+A-env  SKIP  lint-unbounded-thread  no src/
 A-env  SKIP  lint-power-safe-write  no src/
 A-env  SKIP  lint-history-literal-name  no src/
 A-env  SKIP  lint-history-id-from-name  no src/
@@ -191,6 +193,7 @@ A-facade  SKIP  lint-dynamic-slot-store  no src/
 A-facade  SKIP  lint-job-result-cap  no src/
 A-facade  SKIP  lint-nonexistent-api  no src/
 A-facade  SKIP  lint-read-unsubscribed  no src/
+A-facade  SKIP  lint-unbounded-thread  no src/
 A-facade  SKIP  lint-power-safe-write  no src/
 A-facade  SKIP  lint-history-literal-name  no src/
 A-facade  SKIP  lint-history-id-from-name  no src/
@@ -261,6 +264,7 @@ A-full  SKIP  lint-dynamic-slot-store  no src/
 A-full  SKIP  lint-job-result-cap  no src/
 A-full  SKIP  lint-nonexistent-api  no src/
 A-full  SKIP  lint-read-unsubscribed  no src/
+A-full  SKIP  lint-unbounded-thread  no src/
 A-full  SKIP  lint-power-safe-write  no src/
 A-full  SKIP  lint-history-literal-name  no src/
 A-full  SKIP  lint-history-id-from-name  no src/
@@ -331,6 +335,7 @@ A-na  SKIP  lint-dynamic-slot-store  no src/
 A-na  SKIP  lint-job-result-cap  no src/
 A-na  SKIP  lint-nonexistent-api  no src/
 A-na  SKIP  lint-read-unsubscribed  no src/
+A-na  SKIP  lint-unbounded-thread  no src/
 A-na  SKIP  lint-power-safe-write  no src/
 A-na  SKIP  lint-history-literal-name  no src/
 A-na  SKIP  lint-history-id-from-name  no src/
@@ -399,6 +404,7 @@ A-onlyxml  SKIP  lint-dynamic-slot-store  no src/
 A-onlyxml  SKIP  lint-job-result-cap  no src/
 A-onlyxml  SKIP  lint-nonexistent-api  no src/
 A-onlyxml  SKIP  lint-read-unsubscribed  no src/
+A-onlyxml  SKIP  lint-unbounded-thread  no src/
 A-onlyxml  SKIP  lint-power-safe-write  no src/
 A-onlyxml  SKIP  lint-history-literal-name  no src/
 A-onlyxml  SKIP  lint-history-id-from-name  no src/
@@ -469,6 +475,7 @@ A-part  SKIP  lint-dynamic-slot-store  no src/
 A-part  SKIP  lint-job-result-cap  no src/
 A-part  SKIP  lint-nonexistent-api  no src/
 A-part  SKIP  lint-read-unsubscribed  no src/
+A-part  SKIP  lint-unbounded-thread  no src/
 A-part  SKIP  lint-power-safe-write  no src/
 A-part  SKIP  lint-history-literal-name  no src/
 A-part  SKIP  lint-history-id-from-name  no src/
@@ -539,6 +546,7 @@ A-partnomiss  SKIP  lint-dynamic-slot-store  no src/
 A-partnomiss  SKIP  lint-job-result-cap  no src/
 A-partnomiss  SKIP  lint-nonexistent-api  no src/
 A-partnomiss  SKIP  lint-read-unsubscribed  no src/
+A-partnomiss  SKIP  lint-unbounded-thread  no src/
 A-partnomiss  SKIP  lint-power-safe-write  no src/
 A-partnomiss  SKIP  lint-history-literal-name  no src/
 A-partnomiss  SKIP  lint-history-id-from-name  no src/
@@ -573,7 +581,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 539 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 24 PASS · 2 FAIL · 3 WARN · 547 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

@@ -63,6 +63,7 @@ docs  SKIP  lint-dynamic-slot-store  no src/
 docs  SKIP  lint-job-result-cap  no src/
 docs  SKIP  lint-nonexistent-api  no src/
 docs  SKIP  lint-read-unsubscribed  no src/
+docs  SKIP  lint-unbounded-thread  no src/
 docs  SKIP  lint-power-safe-write  no src/
 docs  SKIP  lint-history-literal-name  no src/
 docs  SKIP  lint-history-id-from-name  no src/
@@ -97,7 +98,7 @@ docs  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 2 artifacts · 19 PASS · 1 FAIL · 1 WARN · 72 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 2 artifacts · 19 PASS · 1 FAIL · 1 WARN · 73 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

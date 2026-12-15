@@ -2,7 +2,7 @@ package scaffoldmodule
 
 import "strings"
 
-// typeOverlay lays templates/<overlay> over the fixture copy of a type that has one (the service): the
+// typeOverlay lays templates/<overlay> over the fixture copy of a type that has one (the service, the worker): the
 // template's files sit below <Module>/<Module> (the module directory, the one MODULE-MAP.md is in), carry the
 // template tokens and replace a fixture file of the same path, so the library fixture's plumbing (its
 // -rt gradle file, module-include.xml, `type: library` map) becomes the service's own.
@@ -11,7 +11,7 @@ func typeOverlay(toolbelt, dest string, n names, typ moduleType) *failure {
 		return nil
 	}
 	root := toolbelt + "/../templates/" + typ.overlay
-	if !isFile(root + "/" + serviceJobProbe) {
+	if !isFile(root + "/" + overlayProbe) {
 		name, _, _ := strings.Cut(typ.overlay, "/") // "rpc-endpoint/files": the template is the directory above files/
 		return failf(ExitEnv, overlayMissing, name, root)
 	}

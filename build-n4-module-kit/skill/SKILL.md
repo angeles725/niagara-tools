@@ -135,6 +135,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 | Pure logic (rt control) | `$KIT/types/logic.md` | `logic` |
 | Framework extension (service, ORD scheme, point ext, analytics node, job, watchdog, provider) | `$KIT/types/logic-authoring.md` | `logic` (then replace the component's base class) |
 | Station service (a `BAbstractService`: registration, lookup, lifecycle order, licence behaviour, tests) | `$KIT/types/service.md` `[ev: retro doc-coverage-audit Δ17]` | `logic` (then replace the component's base class) |
+| Background work off the engine thread (a blocking device, HTTP or database call per event; a worker, a job or a timer) | `$KIT/types/background-worker.md` `[ev: issue #1549]` | `logic` (a module that is only the worker: `--type background-worker`) |
 | Driver / device network (network, device, proxy ext, comm stack, discovery, licensing) | `$KIT/types/driver-authoring.md` (§ 1.8 picks the framework, § 12 testing and the gate's `driver-*` rows) `[ev: retro r10-dr1-driver-doctrine Δ1]` `[ev: retro r10-dr4-verify-driver Δ1]` | `driver` |
 | Dashboard (facade + servlet + SPA) | `$KIT/types/dashboard.md` (+ `$KIT/types/frontend-standard.md` for the SPA side) | `dashboard` |
 | Logic + dashboard | both | `logic` + `dashboard` (two modules) |

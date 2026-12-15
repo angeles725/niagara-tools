@@ -1,0 +1,18 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/A.java --
+import java.util.concurrent.*;
+class A {
+  static final class Named implements ThreadFactory {
+    @Override
+    public Thread newThread(Runnable r) {
+      Thread t = new Thread(r, "a-" + COUNTER.incrementAndGet());
+      t.setDaemon(true);
+      return t;
+    }
+  }
+}
