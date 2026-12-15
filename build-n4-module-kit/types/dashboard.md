@@ -581,6 +581,13 @@ dashboard. `scaffold-module.sh --type dashboard` emits it all (below); nothing e
 older sibling built and shipped unseen `[ev: issue #1120]`. A dashboard on Niagara's stock login (a servlet, no
 template) is not flagged. Porting from a sibling: take `templates/dashboard-login`
 (`scaffold-module.sh --type dashboard`), not its old login module.
+- **The rules are shared, not copied (`kitCommon`, issue #1572).** The scaffold emits `<group>/kitCommon` beside the
+  module's root (a library module, `templates/kit-common`) and the `-rt` gradle file has `api(project(":kitCommon-rt"))`.
+  The login's decisions live there as Baja-free cores: `LoginScreen` (which first screen), `SafePaths` (the redirect
+  target and the asset path check). `SchemeChoice`, `LoginRedirect` and `LoginAssets` are thin adapters that call them.
+  A fix is then a change of the shared part and its version (`KitCommon.VERSION`, `CHANGELOG.md`, `UPGRADE.md`), not an
+  edit of every module's copy. A module built from an older template carries its own copy of these rules:
+  `toolbelt/template-drift.sh <module-root>` names the kit fixes it lacks (BUILD-LOOP.md § kit-links L5).
 - **What the template does.** Niagara calls `write(req, resp)` for `/prelogin` and `/login` (content type already set)
   and `resourceToOrd(path)` for every `/login/<path>` file.
   - **Origin URI:** every rendering points the post-login redirect at the dashboard (`LoginRedirect`: a page of

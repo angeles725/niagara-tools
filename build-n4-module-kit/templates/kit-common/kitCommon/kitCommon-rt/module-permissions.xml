@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BoundedExecutor creates its thread, calls setDaemon and shutdownNow(): both need MANAGE_EXECUTION, requested by
+     this module because the calling code of the permission check is this module's (types/actions.md § 2). -->
+<permissions>
+  <niagara-permission-groups type="station">
+    <req-permission>
+      <name>MANAGE_EXECUTION</name>
+      <purposeKey>Run and stop the module's own bounded work thread</purposeKey>
+    </req-permission>
+  </niagara-permission-groups>
+</permissions>

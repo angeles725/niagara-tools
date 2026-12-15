@@ -83,7 +83,8 @@ fixture_without_markers() {
   # lines into five plumbing files: everything else is byte-equal, and an inserted file loses no fixture line.
   run "$SC" MinimalDash "$OUT" --type dashboard --vendor Angeles
   [ "$status" -eq 0 ]
-  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=MinimalDash-rt --exclude=MODULE-MAP.md "$OUT/MinimalDash" "$FIXTURE_DASH"
+  # the kitCommon module (templates/kit-common, tests/scaffold-module-kit-common.bats) sits beside the module root
+  run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=MinimalDash-rt --exclude=MODULE-MAP.md --exclude=kitCommon "$OUT/MinimalDash" "$FIXTURE_DASH"
   [ "$status" -eq 0 ]
   R=MinimalDash-rt
   run diff -r --exclude=build --exclude=.gradle $ST_EXCLUDE --exclude=login --exclude=setup --exclude=rc --exclude=BMinimalDashService.java \

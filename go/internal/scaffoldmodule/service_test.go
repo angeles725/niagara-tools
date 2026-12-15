@@ -18,6 +18,7 @@ func serviceKitFiles() map[string]string {
 		fx + "MinimalLibrary/MinimalLibrary-rt/module-include.xml":           "<types/>\n",
 		fx + "MinimalLibrary/MinimalLibrary-rt/MinimalLibrary-rt.gradle.kts": "// MinimalLibrary-rt Angeles\n",
 		tp + "MODULE-MAP.md":                                                 "# MODULE-MAP - ModuleA\n| service | rt | ModuleA-rt/src/com/example/ModuleA/BModuleAService.java |\n| plumbing | rt | y |\n",
+		tp + "ModuleA-rt/ModuleA-rt.gradle.kts":                              "deps {\n  api(\":baja\")\n}\n",
 		tp + "ModuleA-rt/module-include.xml":                                 "<type class=\"com.example.ModuleA.BModuleAService\" name=\"ModuleAService\"/>\n",
 		tp + "ModuleA-rt/module.palette":                                     "<p n=\"ModuleAService\" m=\"@SYM@=ModuleA\" t=\"@SYM@:ModuleAService\"/>\n",
 		tp + "ModuleA-rt/src/com/example/ModuleA/BModuleAService.java":       "package com.example.ModuleA; // Example ModuleA\n",

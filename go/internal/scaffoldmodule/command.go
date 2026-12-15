@@ -115,8 +115,8 @@ func scaffold(toolbelt string, args []string) (string, *failure) {
 }
 
 // emit fills the claimed dest: the fixture copy, the type's own overlay (service), the station-test overlay, the
-// login overlay, the -doc part (--with-doc), the version ledger; --with-offload keeps the fixture's offload files and
-// lines in the logic copy (offload.go).
+// login overlay, the kit-common part (kitcommon.go), the -doc part (--with-doc), the version ledger; --with-offload
+// keeps the fixture's offload files and lines in the logic copy (offload.go).
 func emit(toolbelt, fixture, dest string, n names, typ moduleType, o options) *failure {
 	if err := copyTree(fixture, dest, n.fixturePathRules(), n.fixtureTextRules(), verbatimFixtureFile, offloadShape(typ, o.withOffload)); err != nil {
 		return failf(ExitEnv, writeFault, err)
@@ -125,6 +125,7 @@ func emit(toolbelt, fixture, dest string, n names, typ moduleType, o options) *f
 		func() *failure { return typeOverlay(toolbelt, dest, n, typ) },
 		func() *failure { return stationTestOverlay(toolbelt, dest, n, typ, o.withOffload) },
 		func() *failure { return loginOverlay(toolbelt, dest, n, typ) },
+		func() *failure { return kitCommonOverlay(toolbelt, dest, n, typ) },
 		func() *failure { return docOverlay(toolbelt, dest, n, typ, o.withDoc) },
 	} {
 		if f := overlay(); f != nil {

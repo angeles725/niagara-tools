@@ -14,7 +14,13 @@ setup() {
   # The CI bats job installs Java and JUnit, so a missing one is a broken setup: fail, never skip.
   command -v javac >/dev/null 2>&1 || { echo "javac is not on PATH"; false; }
   [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || { echo "junit-4.13.2.jar not in ~/.gradle"; false; }
-  run env -u NIAGARA_HOME "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$FILES"
+  # The adapters call the kitCommon cores: lay the template out as an emitted group (<group>/ModuleA/ModuleA-rt and
+  # <group>/kitCommon) so the pure-test runner finds the shared sources, as it does in a scaffolded module.
+  GROUP="$BATS_TEST_TMPDIR/group"
+  mkdir -p "$GROUP/ModuleA" "$GROUP/kitCommon"
+  cp -R "$FILES" "$GROUP/ModuleA/ModuleA-rt"
+  cp -R "$KIT/templates/kit-common/kitCommon/kitCommon-rt" "$GROUP/kitCommon/kitCommon-rt"
+  run env -u NIAGARA_HOME "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$GROUP/ModuleA/ModuleA-rt"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "$output" == *"OK ("* ]]
   [[ "$output" == *"0 failures"* ]]
