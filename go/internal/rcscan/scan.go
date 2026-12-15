@@ -34,6 +34,7 @@ type fileScan struct {
 
 	gated   bool            // the file mentions a login / auth / step-up gate (any line, comments too)
 	isAsync map[string]bool // the async function and async const names of the file
+	isProm  map[string]bool // the function names of the file whose body starts a promise chain (promise.go)
 
 	fPend, fSig       bool // a fetch( whose argument list is being read, and whether it carries a signal
 	fNR, fDepth, fLns int  // its line, paren depth and lines read
@@ -44,7 +45,7 @@ type fileScan struct {
 
 // scanFile runs the per-file checks over src and returns its rows in report order.
 func scanFile(src *source, o options) []lint.Finding {
-	s := &fileScan{src: src, o: o, isAsync: map[string]bool{}}
+	s := &fileScan{src: src, o: o, isAsync: map[string]bool{}, isProm: promiseFuncs(src.lines)}
 	for _, line := range src.lines { // pass 1: file-wide facts
 		s.gated = s.gated || mentionsGate(line)
 		for t := line; ; {

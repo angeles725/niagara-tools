@@ -45,7 +45,8 @@ func (s *fileScan) fetchResolve() {
 	s.fPend = false
 }
 
-// interval reports setInterval over an inline async function or a name the file declares async.
+// interval reports setInterval over an inline async function, a name the file declares async, or a name whose
+// body starts a promise chain (.then or fetch): the next tick would overlap a slow read.
 func (s *fileScan) interval() {
 	if s.allowed("setinterval-async") {
 		return
@@ -53,8 +54,12 @@ func (s *fileScan) interval() {
 	if intervalAsync.MatchString(s.line) {
 		s.emit(s.o.sevW(), "setinterval-async", "setInterval over an async function"+pollMsg)
 	} else if m := intervalName.FindString(s.line); m != "" {
-		if nm := intervalS.ReplaceAllString(intervalP.ReplaceAllString(m, ""), ""); s.isAsync[nm] {
+		nm := intervalS.ReplaceAllString(intervalP.ReplaceAllString(m, ""), "")
+		if s.isAsync[nm] {
 			s.emit(s.o.sevW(), "setinterval-async", "setInterval("+nm+") where "+nm+" is async"+pollMsg)
+		} else if s.isProm[nm] {
+			s.emit(s.o.sevW(), "setinterval-async", "setInterval("+nm+") where "+nm+
+				" starts a promise chain (.then or fetch)"+pollMsg)
 		}
 	}
 }
