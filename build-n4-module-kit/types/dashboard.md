@@ -1116,6 +1116,9 @@ relations), B1177 (BOX and the space permission), B46 (oBIX vs BajaScript vs RPC
 | Cross-origin or off-station client, server-side aggregation, validated writes with audit, a classic-script SPA | servlet JSON (this guide's servlet-SPA) |
 | Off-station read-only consumer | oBIX Watch (`types/data-access.md` § 6) or OPC UA — `driver-authoring.md` § 10 |
 
+`scaffold-module.sh --type bajascript-data` emits this form: a bajaux widget that makes one server-side call, one batch resolve
+and holds one `Subscriber` it releases on destroy (`templates/bajascript-data/README.md`). `[ev: issue #1547]`
+
 ## Web-tier exemplars — where the Tridium pattern lives (DUX-WEB1)
 
 This section documents the web tier from OUR modules; the Tridium exemplar for each aspect is in the corpus — reach for it, do not re-derive: servlet routing (`BWebServlet`/`BServletView`) → B29; hx views (`BHxView`/`BHxProfile`/`HxOp`) → B433; module `rc/` web resources + `module://<mod>/rc/…` ORDs → B5/B752; `@AgentOn` web agents (`BIJavaScript`+`JsInfo`) → B752/B421; Tridium-servlet CSRF (`CsrfGuard`/`CsrfProtectedFilter`) → B58 (vs our hand-rolled `X-Requested-With` guard, B763); JSON/REST response shaping → B16/B66, B361–B364, B604, B509. `[ev: corpus B791]`

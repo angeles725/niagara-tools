@@ -145,7 +145,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
 | Hx view, Px graphic or Px widget (hx vs Px vs bajaux, binding ORDs and their audit, Hx theming, events, permissions) | `$KIT/types/hx-px.md` | no scaffold |
 | Reading data from module code (BQL, NEQL, history, alarm, lease) | `$KIT/types/queries.md` | no scaffold |
 | Editing a schedule from a module (dashboard, integration, script): the stock save against a per-slot write, validation, audit, concurrency, durability, 4.15 | `$KIT/types/schedule-editing.md` | no scaffold |
-| Data from a browser or off-station client (BOX limits, gzip, file cache, audio, oBIX Watch, `baja.rpc`) | `$KIT/types/data-access.md` | no scaffold (`--type rpc-endpoint` starts a `baja.rpc` endpoint, `--type servlet-data` a JSON servlet; `templates/*/README.md`) |
+| Data from a browser or off-station client (BOX limits, gzip, file cache, audio, oBIX Watch, `baja.rpc`) | `$KIT/types/data-access.md` | no scaffold (`--type rpc-endpoint` starts a `baja.rpc` endpoint, `--type servlet-data` a JSON servlet, `--type bajascript-data` a BajaScript watch widget; `templates/*/README.md`) |
 | New module scaffold / source layout audit | `$KIT/types/structure.md` | `logic` + `dashboard` + `driver` + `library` (the one of the module's row) |
 | Lexicons, translation modules, runtime and browser text | `$KIT/types/lexicon.md` | no scaffold |
 | Station diagnostics (engine stats, log levels, console messages, thread dumps, remote debugger, launcher flags) | `$KIT/types/diagnostics.md` | no scaffold |

@@ -6,8 +6,8 @@
 
 load lib/scaffold-setup
 
-DATA_TYPES="rpc-endpoint servlet-data"
-JS_TYPES="rpc-endpoint"   # the types whose roots hold *.js: the script lints exit 3 on a root with none
+DATA_TYPES="rpc-endpoint servlet-data bajascript-data"
+JS_TYPES="rpc-endpoint bajascript-data"   # the types whose roots hold *.js: the script lints exit 3 on a root with none
 
 # data_scaffold <type>: scaffold ColdBox (vendor Acme) of <type>; M is the module root, RT its -rt part.
 data_scaffold() {
@@ -83,8 +83,10 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   for t in $DATA_TYPES; do
     data_scaffold "$t"
     for part in "$RT" "$M/ColdBox-ux"; do
-      ls "$part"/srcTest/rc/*.test.js >/dev/null 2>&1 || continue
-      run node --test "$part"/srcTest/rc/*.test.js
+      files="$(find "$part/srcTest/rc" -name '*.test.js' 2>/dev/null | sort)"
+      [ -n "$files" ] || continue
+      # shellcheck disable=SC2086  # one argument per file; the paths hold no space
+      run node --test $files
       [ "$status" -eq 0 ] || { echo "$t $part:"; echo "$output"; false; }
     done
   done
@@ -142,8 +144,13 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   perm="$(grep -n 'hasOperatorWrite()' "$E" | head -1 | cut -d: -f1)"
   verdict="$(grep -n 'RpcAccess.isPermissionRefusal(verdict)' "$E" | head -1 | cut -d: -f1)"
   write="$(grep -n 'target.set(slot, BDouble.make(w.value), cx);' "$E" | head -1 | cut -d: -f1)"
-  [ -n "$payload" ] && [ -n "$perm" ] && [ -n "$verdict" ] && [ -n "$write" ]
-  [ "$payload" -lt "$perm" ] && [ "$perm" -lt "$verdict" ] && [ "$verdict" -lt "$write" ]
+  [ -n "$payload" ]
+  [ -n "$perm" ]
+  [ -n "$verdict" ]
+  [ -n "$write" ]
+  [ "$payload" -lt "$perm" ]
+  [ "$perm" -lt "$verdict" ]
+  [ "$verdict" -lt "$write" ]
   run grep -c 'cx)' "$E"
   [ "$output" -ge 4 ]   # the caller's Context goes to every permission read, the resolve and the write
   run grep -n 'set(.*, null)' "$E"
@@ -208,7 +215,10 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   grep -q 'public String getServletName() { return DataRoute.mount(getType().getModule().getModuleName()); }' "$S"
   start="$(grep -n 'public void started()' "$S" | cut -d: -f1)"
   sup="$(grep -n 'super.started();' "$S" | cut -d: -f1)"
-  [ -n "$start" ] && [ -n "$sup" ] && [ "$sup" -gt "$start" ] && [ "$sup" -le $((start + 3)) ]
+  [ -n "$start" ]
+  [ -n "$sup" ]
+  [ "$sup" -gt "$start" ]
+  [ "$sup" -le $((start + 3)) ]
   # the servlet never registers itself: that is the framework's job
   run grep -cE '\.register\(|\.unregister\(' "$S"
   [ "$output" -eq 0 ]
@@ -225,7 +235,9 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   [[ "$code" != *getRemoteUser* ]]
   user="$(grep -n 'user == null' "$S" | head -1 | cut -d: -f1)"
   route="$(grep -n 'DataRoute.route(' "$S" | head -1 | cut -d: -f1)"
-  [ -n "$user" ] && [ -n "$route" ] && [ "$user" -lt "$route" ]
+  [ -n "$user" ]
+  [ -n "$route" ]
+  [ "$user" -lt "$route" ]
   grep -q 'send(op, DataAccess.status(Verdict.NO_USER), DataReply.error(DataAccess.code(Verdict.NO_USER)));' "$S"
   # every answer is a JSON body: no sendError (container HTML), no redirect
   run grep -cE 'sendError\(|sendRedirect\(' "$S"
@@ -273,5 +285,99 @@ need_tool() { command -v "$1" >/dev/null 2>&1 || { echo "$1 is required: this te
   grep -q 'api(":web-rt")' "$RT/ColdBox-rt.gradle.kts"
   grep -q 'compileOnly("javax.servlet:javax.servlet-api:3.1.0")' "$RT/ColdBox-rt.gradle.kts"
   run "$KIT/toolbelt/lint-servlet-write-guards.sh" "$M"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# --type bajascript-data: a bajaux watch widget on BajaScript: a server-side call, one batch resolve, one
+# Subscriber released on destroy (docDeveloper examples/bajaScript: serverSideCall, batchResolve, subscription)
+# ---------------------------------------------------------------------------------------------------------
+
+# watch_scaffold: scaffold ColdBox as bajascript-data; UX is its -ux part, W the widget, J its scripts directory.
+watch_scaffold() {
+  data_scaffold bajascript-data
+  UX="$M/ColdBox-ux"
+  J="$UX/src/rc/js"
+  W="$J/ColdBoxWatch.js"
+}
+
+@test "TC-BSD1: the view is an agent on the panel type: the source, the include line and the script name agree" {
+  # Named mutation: drop the <agent> block from the -ux module-include.xml -> lint-agent-on-include-sync FAILs.
+  watch_scaffold
+  V="$UX/src/com/acme/ColdBox/ux/BColdBoxDataView.java"
+  grep -q '@AgentOn(types = "ColdBox:ColdBoxDataPanel"' "$V"
+  grep -q 'JsInfo.make(BOrd.make("module://ColdBox/rc/js/ColdBoxWatch.js"))' "$V"
+  [ -f "$W" ]
+  grep -q '<on type="ColdBox:ColdBoxDataPanel"/>' "$UX/module-include.xml"
+  run "$KIT/toolbelt/lint-agent-on-include-sync.sh" "$M"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  sed -i '/<agent /d; /<\/agent>/d' "$UX/module-include.xml"
+  run "$KIT/toolbelt/lint-agent-on-include-sync.sh" "$M"
+  [ "$status" -eq 1 ]
+}
+
+@test "TC-BSD2: the widget makes one server-side call and one batch resolve, never one resolve per point" {
+  # Named mutation: Ord.make(o).get() per ORD in doLoad -> the call count below fails and the node test sees N resolves.
+  need_tool node
+  watch_scaffold
+  grep -q "panel.rpc('pointList')" "$W"
+  run grep -c 'new baja.BatchResolve(' "$W"
+  [ "$output" -eq 1 ]
+  run grep -cE 'Ord\.make\(.*\)\.get\(|\.get\(\{ *subscriber' "$W"
+  [ "$output" -eq 0 ]
+  # shellcheck disable=SC2016  # the literal text of the script, not a shell variable
+  grep -q 'resolve({ subscriber: this.$sub })' "$W"
+  # the node spec pins the same: 3 ORDs are 1 BatchResolve of 3
+  # shellcheck disable=SC2016  # the literal text of the script, not a shell variable
+  sed -i 's/return new baja.BatchResolve(ords).resolve({ subscriber: this.$sub }).then((batch) => {/return Promise.all(ords.map((o) => new baja.BatchResolve([o]).resolve({ subscriber: this.$sub }))).then((batches) => { const batch = { getTargetObjects: () => batches.map((b) => b.getTargetObjects()[0]) };/' "$W"
+  run node --test "$UX"/srcTest/rc/spec/ColdBoxWatch.test.js
+  [ "$status" -ne 0 ]
+}
+
+@test "TC-BSD3: destroying the widget unsubscribes before it detaches, and the lint finds the teardown" {
+  # Named mutation: doDestroy detaches only -> the node spec fails; no unsubscribeAll anywhere -> lint-subscribe-js WARNs new-no-teardown.
+  need_tool node
+  watch_scaffold
+  grep -q 'return sub.unsubscribeAll().finally(() => sub.detach());' "$W"
+  grep -q 'new baja.Subscriber()' "$W"
+  run "$KIT/toolbelt/lint-subscribe-js.sh" --strict "$M"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
+  sed -i 's/return sub.unsubscribeAll().finally(() => sub.detach());/sub.detach(); return Promise.resolve();/' "$W"
+  run node --test "$UX"/srcTest/rc/spec/ColdBoxWatch.test.js
+  [ "$status" -ne 0 ]
+  sed -i 's/unsubscribeAll/detachAll/g' "$W"
+  run "$KIT/toolbelt/lint-subscribe-js.sh" --strict "$M"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"new-no-teardown"* ]]
+}
+
+@test "TC-BSD4: the point list is the server's call: read only, box, last parameter Context, and the rule is pure and bounded" {
+  # Named mutation: drop the BASE test in PanelPoints.valid -> the pure test accepts a query ORD.
+  need_tool javac
+  watch_scaffold
+  D="$P/BColdBoxDataPanel.java"
+  grep -q 'permissions = "r"' "$D"
+  grep -q 'transports = { @Transport(type = TransportType.box) }' "$D"
+  grep -q 'public Map<String, Object> pointList(Context cx)' "$D"
+  run "$KIT/toolbelt/lint-niagara-rpc.sh" --strict "$M"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
+  java_max="$(grep -o 'MAX_POINTS = [0-9]*' "$P/model/PanelPoints.java" | grep -o '[0-9]*$')"
+  js_max="$(grep -o 'var MAX_ORDS = [0-9]*' "$J/watchShape.js" | grep -o '[0-9]*$')"
+  [ "$java_max" = "$js_max" ] || { echo "java $java_max js $js_max"; false; }
+  sed -i 's/ || !ord.startsWith(BASE)//' "$P/model/PanelPoints.java"
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$RT"
+  [ "$status" -eq 1 ]
+}
+
+@test "TC-BSD5: the -ux part packages src/rc with no grunt, and the node specs sit where lint-jasmine-ux and the js-tests row look" {
+  watch_scaffold
+  grep -q 'from("src/rc")' "$UX/ColdBox-ux.gradle.kts"
+  grep -q 'into("rc")' "$UX/ColdBox-ux.gradle.kts"
+  run grep -c 'niagara-grunt\|GruntBuildTask\|gruntBuild' "$UX/ColdBox-ux.gradle.kts"
+  [ "$output" -eq 0 ]
+  for f in ColdBoxWatch.test.js watchShape.test.js; do
+    [ -f "$UX/srcTest/rc/spec/$f" ] || { echo "no $f"; false; }
+  done
+  run "$KIT/toolbelt/lint-jasmine-ux.sh" "$UX"
   [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; false; }
 }

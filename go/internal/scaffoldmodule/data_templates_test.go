@@ -35,6 +35,15 @@ var dataTypes = []dataType{
 		"ColdBox-rt/src/com/acme/ColdBox/model/JsonOut.java",
 		"ColdBox-rt/srcTest/test/com/acme/ColdBox/model/DataQueryTest.java",
 	}},
+	{"bajascript-data", []string{"ColdBoxDataPanel"}, []string{
+		"ColdBox-rt/src/com/acme/ColdBox/model/PanelPoints.java",
+		"ColdBox-rt/srcTest/test/com/acme/ColdBox/model/PanelPointsTest.java",
+		"ColdBox-ux/src/com/acme/ColdBox/ux/BColdBoxDataView.java",
+		"ColdBox-ux/src/rc/js/ColdBoxWatch.js",
+		"ColdBox-ux/src/rc/js/watchShape.js",
+		"ColdBox-ux/srcTest/rc/spec/watchShape.test.js",
+		"ColdBox-ux/srcTest/rc/spec/ColdBoxWatch.test.js",
+	}},
 }
 
 // leftover finds a template token or a fixture name in an emitted file.

@@ -1,0 +1,6 @@
+<types>
+  <!--com.example.ModuleA.ux-->
+  <type class="com.example.ModuleA.ux.BModuleADataView" name="ModuleADataView">
+    <agent requiredPermissions="r"><on type="ModuleA:ModuleADataPanel"/></agent>
+  </type>
+</types>
