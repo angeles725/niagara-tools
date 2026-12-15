@@ -7,7 +7,11 @@
 # each new clone runs this installer once to activate it.
 #
 # Usage:  scripts/install-client-hooks.sh [--force] <client-repo>
-#   --force  replace a DIFFERENT existing .githooks/pre-push and a custom core.hooksPath
+#   --force  replace a DIFFERENT existing .githooks/pre-push and a custom core.hooksPath. Nothing is lost: the hook it
+#            overwrites is copied to .githooks/pre-push.bak (.bak.2, .bak.3 ... when one is there; git never runs
+#            such a file), and the core.hooksPath it replaces (local, global or system) is recorded in the clone's
+#            local config as n4kit.previous-hookspath (it is not set back: unset the local core.hooksPath, or set
+#            it to that value). One stdout line says each.
 # Exit: 0 installed (or already installed: idempotent) · 2 usage, <client-repo> is not a git work tree, or the kit
 #       template is missing · 3 refused, nothing changed (re-run with --force): a different pre-push exists, a
 #       custom core.hooksPath is set (local, global or system), or the default hooks directory holds an active

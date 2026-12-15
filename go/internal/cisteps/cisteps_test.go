@@ -10,6 +10,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
 
+// checkoutPin is the ref of the first step of ci.yml: actions/checkout pinned by SHA (its tag is a comment).
+const checkoutPin = "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
+
 const head = "name: CI\non: pull_request\njobs:\n  checks:\n    runs-on: ubuntu-latest\n    steps:\n"
 
 func TestParse(t *testing.T) {
@@ -23,6 +26,11 @@ func TestParse(t *testing.T) {
 			[]Step{{"run", "a", "echo a"}}, ""},
 		{"uses step named by its ref", head + "      - uses: actions/checkout@v5\n",
 			[]Step{{"uses", "actions/checkout@v5", "actions/checkout@v5"}}, ""},
+		{"a trailing comment is not part of the uses: ref (a SHA pin names its tag there)",
+			head + "      - uses: " + checkoutPin + " # v5.1.0\n" +
+				"      - uses: 'a/b@v1'\t# quoted\n      - uses: c/d@v2#not-a-comment\n",
+			[]Step{{"uses", checkoutPin, checkoutPin}, {"uses", "a/b@v1", "a/b@v1"},
+				{"uses", "c/d@v2#not-a-comment", "c/d@v2#not-a-comment"}}, ""},
 		{"nameless run named by its first line", head + "      - run: |\n          echo one\n          echo two\n",
 			[]Step{{"run", "echo one", "echo one\necho two"}}, ""},
 		{"| block dedented, inner indent and blank lines kept, trailing blanks dropped",
@@ -132,7 +140,7 @@ func TestParseFixtures(t *testing.T) {
 		t.Errorf("semantics.yml = %q", sem)
 	}
 	ci := read(".github/workflows/ci.yml")
-	if len(ci) < 20 || ci[0] != (Step{"uses", "actions/checkout@v5", "actions/checkout@v5"}) {
+	if len(ci) < 20 || ci[0] != (Step{"uses", checkoutPin, checkoutPin}) {
 		t.Errorf("ci.yml: %d steps, first %q", len(ci), ci[0])
 	}
 	for _, s := range ci {
