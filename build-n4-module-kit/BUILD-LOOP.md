@@ -1516,9 +1516,10 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   those that were in `<NIAGARA_HOME>/modules` before the build; a station jar whose signer cannot be told (an
   interrupted copy) does not decide: the home's jars give the signer, with a WARN
   `[ev: retro build-kit-bench-session Δ24]`; a jar signed with another key is exit **50**. With neither, the deploy is
-  refused (exit **10**, before the build): record the signer (`expected_signer` in `BUILD-STATE.md`, or
-  `niagaraSigningAlias`), or confirm a deploy with no signer to expect with `--accept-any-signer`, which then prints
-  `WARN no niagaraSigningAlias is configured …` after the gate; the deploy only reads the record, it never writes it.
+  refused (exit **10**, before the build): record the signer (`expected_signer` in the module's build-state.v1
+  envelope, or `niagaraSigningAlias`), or confirm a deploy with no signer to expect with `--accept-any-signer`,
+  which then prints `WARN no niagaraSigningAlias is configured …` after the gate; the deploy only reads the record,
+  it never writes it.
   `[ev: code go/internal/ngdeploy/gate.go]`
   `[ev: retro build-kit-bench-session Δ2]`
 - **A second `ng-deploy.sh` run with no source change is not refused:** two builds of the same sources differ only in
