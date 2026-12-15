@@ -12,7 +12,8 @@
 #
 # Environment:
 #   BUILD_N4_LEGAL_ROOT_PREFIX   Override the legal prefix (test seam — ALWAYS emits WARN).
-#   BUILD_N4_CLIENTE_OVERRIDE    Set to exactly '1' to warn-and-pass on a non-legal path.
+#   BUILD_N4_CLIENT_OVERRIDE     Set to exactly '1' to warn-and-pass on a non-legal path.
+#                                (The old name BUILD_N4_CLIENTE_OVERRIDE is still read.)
 #                                Any other non-empty value is treated as unset (fail-closed).
 #
 # Row format:  PASS|FAIL|WARN  orient-guard  <detail>

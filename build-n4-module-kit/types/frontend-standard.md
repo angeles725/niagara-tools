@@ -116,8 +116,9 @@ This section is the single definition of `ui_profile`; `BUILD-STATE.md` and `das
   fixture's six), because it needs no build step and the logic stays testable with Node. Bundle (one concatenated or
   Vite output under `rc/dist/`) when ANY of these holds: more than 10 first-party script files load on first paint;
   the first-party scripts of first paint add up to more than 300 KB; or a build step exists anyway (TypeScript, a
-  framework, § Technology choices). `[INFER: each file is one more request on a JACE web server, and a kiosk reloads
-  the shell on every recovery, so the count and the bytes of first paint are what to cap]` A bundle takes the same
+  framework, § Technology choices). Thresholds confirmed by the kit maintainer (2026-12-14). `[INFER: each file is
+  one more request on a JACE web server, and a kiosk reloads the shell on every recovery, so the count and the bytes
+  of first paint are what to cap]` A bundle takes the same
   `?v=<defaultModuleVersion>` as any asset (or a content hash in its name), gets the `.gz` twin above, never contains
   `rc/vendor/` code (the vendor-floor lint reads that directory on its own), and its source stays in the repository.
   `[ev: issue #1563]`

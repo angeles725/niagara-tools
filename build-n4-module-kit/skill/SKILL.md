@@ -186,7 +186,8 @@ tuning policy); a non-null `fallback` with a linked `in16` on a prioritized BACn
 
 1. **Orient guard (FIRST):** run `$KIT/toolbelt/orient-guard.sh <module-root>` — asserts that the module root is under
    the sole legal build prefix `<client-path>/`; exit 1 = unauthorized location, stop; exit 0 =
-   proceed. Set `BUILD_N4_CLIENTE_OVERRIDE=1` only for an explicitly authorized exceptional path.
+   proceed. Set `BUILD_N4_CLIENT_OVERRIDE=1` only for an explicitly authorized exceptional path
+   (the old name `BUILD_N4_CLIENTE_OVERRIDE` is still read).
    `[ev: retro module-worktree-location-retro]` Then check this launcher is current: from the niagara-tools checkout run
    `scripts/check-skill-drift.sh --skill build-n4-module --all` (read-only). A `FAIL  skill-drift` row says it differs
    from the tracked copy: fix it with `scripts/install-skill.sh --skill build-n4-module --harness all --force` and start
