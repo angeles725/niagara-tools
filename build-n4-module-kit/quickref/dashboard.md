@@ -44,12 +44,14 @@ bash scripts/ng-deploy.sh --mode A
 - `lint-servlet.sh` — BWebServlet security lint for Niagara N4 Java modules
 - `lint-size.sh` — advisory size smell: a Java class whose hand-written code (slotomatic regions excluded) exceeds…
 - `lint-slot-default-type.sh` — FAILs an @NiagaraProperty whose defaultValue literal has another Java type than its slot
+- `lint-slot-name.sh` — WARNs a slot name used on a Niagara type that has no such slot, FAILs one held as another…
 - `lint-spa-poll-no-recovery.sh` — flags an rc/ SPA poll loop (setInterval/setTimeout) whose catch path has no…
 - `lint-structural-tests.sh` — WARNs a srcTest read of a .java source as text in a part whose srcTest has no…
 - `lint-structure.sh` — module-structure lint for Niagara N4 source trees
 - `lint-subscribe-js.sh*` — WARNs a `new baja.Subscriber()` in module JavaScript that the file never unsubscribes…
 - `lint-timers.sh` — timer-ticket conformance lint for Niagara N4 Java modules
 - `lint-trust-all-tls.sh` — FAILs module code that turns TLS checking off or carries its own key store
+- `lint-type-spec.sh` — FAILs a module:Type in code, a .bog, a palette, a .px or module-include.xml that is not in the…
 - `lint-ux-version.sh*` — FAILs a -ux resource reference whose ?v= differs from defaultModuleVersion
 - `lint-vacuous-tests.sh` — FAILs a srcTest/ @Test method that cannot fail or never runs
 - `lint-vendor-floor.sh` — parses every vendored browser library under <rc-dir>/vendor/**/*.js (and under each…
@@ -68,6 +70,10 @@ From `scaffold-module.sh --type dashboard`, under `<out-dir>/<Module>/`:
 - `<Module>/<Module>-ux/srcTest/` — 7 files
 - `<Module>/` — MODULE-MAP.md
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
+- `kitCommon/` — MODULE-MAP.md
+- `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
+- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+3 more)
+- `kitCommon/kitCommon-rt/srcTest/` — 5 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links

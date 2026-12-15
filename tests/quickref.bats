@@ -28,7 +28,7 @@ fake_kit() {
   [ "$status" -eq 0 ]
   run "$GEN" --check "$kit"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"the 6 cards under"*"are current"* ]]
+  [[ "$output" == *"the 7 cards under"*"are current"* ]]
 }
 
 @test "QR2: a hand-edited card is stale: --check exits 1 naming it and the fix, and rewrites nothing" {

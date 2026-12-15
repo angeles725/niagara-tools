@@ -24,6 +24,8 @@ var Kinds = []Kind{
 	{Name: "driver", Scaffold: "driver", Tree: "driver", Guides: []string{"driver-authoring.md", "actions.md", "moduleTest.md"}},
 	{Name: "library", Scaffold: "library", Tree: "library", Guides: []string{"utility-lib.md", "third-party-libraries.md"}},
 	{Name: "service", Scaffold: "service", Tree: "service", Guides: []string{"service.md", "actions.md"}},
+	{Name: "background-worker", Scaffold: "background-worker", Tree: "background-worker",
+		Guides: []string{"background-worker.md"}},
 	{Name: "wb", Tree: "driver", OnlyPart: "wb", Guides: []string{"wb-widgets.md"}},
 }
 
