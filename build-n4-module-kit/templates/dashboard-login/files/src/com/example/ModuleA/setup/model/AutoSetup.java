@@ -3,11 +3,15 @@
  */
 package com.example.ModuleA.setup.model;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * AutoSetup — the Baja-free rules of the commissioning BModuleAService does by itself at station start when its
@@ -60,6 +64,31 @@ public final class AutoSetup
   public static boolean addServlet(boolean enabled, boolean typeKnown, int instances, boolean nameTaken)
   {
     return enabled && typeKnown && instances == 0 && !nameTaken;
+  }
+
+  /**
+   * True when {@code root} or a node below it matches. The walk stops at the first match (a station that already
+   * has what is looked for is answered after a few nodes, not after the whole tree; children are read in order) and keeps its own stack, so a
+   * deep tree cannot overflow the thread's. A null root matches nothing.
+   *
+   * @param children the nodes directly below a node (null = none)
+   */
+  public static <T> boolean anyInTree(T root, Function<T, ? extends Iterable<? extends T>> children, Predicate<T> match)
+  {
+    if (root == null) return false;
+    Deque<T> todo = new ArrayDeque<T>();
+    todo.push(root);
+    while (!todo.isEmpty())
+    {
+      T node = todo.pop();
+      if (match.test(node)) return true;
+      Iterable<? extends T> kids = children.apply(node);
+      if (kids == null) continue;
+      List<T> ordered = new ArrayList<T>();
+      for (T kid : kids) ordered.add(kid);
+      for (int i = ordered.size() - 1; i >= 0; i--) todo.push(ordered.get(i));   // first child is read first
+    }
+    return false;
   }
 
   /**

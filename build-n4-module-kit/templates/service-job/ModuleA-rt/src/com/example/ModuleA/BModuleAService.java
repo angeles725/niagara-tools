@@ -8,6 +8,7 @@ import javax.baja.nre.annotations.NiagaraProperty;
 import javax.baja.nre.annotations.NiagaraType;
 import javax.baja.sys.Action;
 import javax.baja.sys.BAbstractService;
+import javax.baja.sys.Context;
 import javax.baja.sys.Flags;
 import javax.baja.sys.Property;
 import javax.baja.sys.Sys;
@@ -45,13 +46,16 @@ public final class BModuleAService
   }
 
   /**
-   * Starts one export. The job is submitted with a null Context: {@code submit(cx)} with a user context needs
-   * admin invoke on the JobService, which an operator lacks. The OPERATOR flag on this action is the permission
-   * check that applies.
+   * Starts one export. The job is submitted with the invoking {@code cx}, so the job's user and audit record are the
+   * caller's and every file write in {@link BModuleAExportJob#run} carries it (types/security.md § 2.4, worker
+   * threads keep the caller's Context). Submitting a job with a user Context invokes the JobService's hidden submit
+   * action, which may need more than OPERATOR on the JobService for the user who pressed the action
+   * (types/logic-authoring.md § BJob submission rule; that need is read from the code, not run on a station): if
+   * an operator is refused, grant the user the invoke on the JobService rather than submit with a null Context.
    */
-  public void doExportNow()
+  public void doExportNow(Context cx)
   {
     if (!getEnabled()) return;
-    new BModuleAExportJob(this).submit(null);
+    new BModuleAExportJob(this).submit(cx);
   }
 }

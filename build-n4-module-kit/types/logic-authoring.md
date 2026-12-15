@@ -302,20 +302,40 @@ folder is Protected Station Home, framework-only (devguide `directoryRestructure
 CSV without an exporter class (course certification exam `BHistoryExportService.doExport`, run live):
 
 ```java
+// pseudo: a sketch (the slots, cx and StationFiles are the caller's); the compiled copy is templates/service-job
 BOrd target = getOutputFile();                                  // e.g. BOrd.make("file:^export/history.csv")
 if (target.isNull()) throw new IllegalArgumentException("output file not set");
 BOrd src = BOrd.make("history:" + getHistoryId().encodeToString() + "|bql:select *");
 BITable<BHistoryRecord> table = (BITable<BHistoryRecord>) src.get(this, cx);   // caller's Context
-BIFile file = BajaFileUtil.createFileToOverwrite(target, cx);   // re-runnable
-try (PrintWriter w = new PrintWriter(new OutputStreamWriter(file.getOutputStream(), StandardCharsets.UTF_8));
+// Power-safe write: the rows go to <name>.tmp, which is synced and only then swapped over <name>
+BIFile tmp = BajaFileUtil.createFileToOverwrite(BOrd.make(target.toString() + ".tmp"), cx);   // re-runnable
+try (OutputStream os = tmp.getOutputStream();
+     Writer w = new BufferedWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8));
      TableCursor<BHistoryRecord> c = table.cursor()) {
   while (c.next()) {
     BHistoryRecord r = c.get();
-    w.println(r.getTimestamp() + "," + r.get("operation"));    // audit history: columns by name
+    w.write(r.getTimestamp() + "," + r.get("operation") + "\n");   // audit history: columns by name
   }
+  w.flush();
+  if (os instanceof FileOutputStream) ((FileOutputStream) os).getFD().sync();   // bytes on storage before any rename
 }
+String tmpPath = tmp.getFilePath().toString();
+String dest = tmpPath.substring(0, tmpPath.length() - ".tmp".length());
+replace(tmpPath, dest, dest + ".bak", new StationFiles(tmp.getFileSpace(), cx));   // Windows-safe, below
 ```
 
+- **Never write the export in place:** a power cut, a cancel or a full disk in the middle of
+  `createFileToOverwrite(target)` leaves a truncated `target` and no copy of the last good export
+  (`lint-power-safe-write.sh` WARNs it, `types/logic.md` § Restart & persistence, "Atomic file replace"). Write
+  `<name>.tmp`, flush and sync it, then replace `<name>` by the Windows-safe protocol of that bullet: clear a stale
+  `.bak`, move `<name>` to `.bak`, move `.tmp` to `<name>`, delete `.bak` last; on a failed move put `.bak` back and
+  keep `.tmp`. `BFileSpace.move` refuses an existing destination on Windows, so never "delete `<name>`, then move".
+- **The working copy is `templates/service-job`** (`ModuleA-rt/src/com/example/ModuleA/BModuleAExportJob.java` and
+  `…/model/ModuleAExport.java`): `BModuleAExportJob.run` writes the temp file through a buffered
+  writer and syncs it; `ModuleAExport.replace(tmp, dest, bak, FileOps)` is the pure protocol (no Baja class) and
+  `BModuleAExportJob.StationFiles` backs `FileOps` with the station's `BFileSpace`, every call carrying the
+  submitter's Context. `ModuleAExportTest` runs the protocol against a fake with Windows rename semantics, so a
+  failed move is proved to restore the old export and keep the temp file.
 - **`createFileToOverwrite`, not `createFile`:** `createFile` throws `FileAlreadyExistsException` when the file
   exists, so the second run fails; both throw `IllegalArgumentException("Filename required")` for a null or empty
   ORD (`baja/…/javax/baja/file/BajaFileUtil.java:82-121`, vineflower) — guard `isNull()` first.

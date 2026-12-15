@@ -151,19 +151,24 @@ login_scaffold() {
   done
 }
 
-@test "TC-LG13: the service has a boolean autoSetup slot (default true); stationStarted runs the activator guarded and one save covers login and setup" {
-  # Named mutation: call AutoSetupActivator.apply(this) outside LoginActivation.guarded -> the guarded grep fails.
+@test "TC-LG13: the service has a boolean autoSetup slot (default true); stationStarted only schedules the guarded activator, and a pending save is replaced, not doubled" {
+  # Named mutation: call AutoSetupActivator.apply(this) outside LoginActivation.guarded, or inside stationStarted -> a check fails.
   login_scaffold dashboard
   S="$P/BColdBoxService.java"
   grep -q 'name = "autoSetup"' "$S"
   run awk '/name = "autoSetup"/ { f = 1 } f && /type = "boolean"/ { t = 1 } f && /defaultValue = "true"/ { d = 1 } END { exit !(t && d) }' "$S"
   [ "$status" -eq 0 ]
   grep -q 'import com.acme.ColdBox.setup.AutoSetupActivator;' "$S"
+  [ "$(grep -c 'import com.acme.ColdBox.setup.AutoSetupActivator;' "$S")" -eq 1 ]
   grep -q 'LoginActivation.guarded(LOG,' "$S"
   grep -q 'AutoSetupActivator.apply(this)' "$S"
-  # the login result and the setup result are both computed, then one decision schedules the single save
-  [ "$(grep -c 'scheduleLoginSave();' "$S")" -eq 1 ]
-  grep -qE 'if \(login \|\| setup\) scheduleLoginSave\(\);' "$S"
+  # the activator runs from the deferred action, guarded, and its result asks for the one save
+  grep -q 'boolean setup = LoginActivation.guarded(LOG, "auto setup failed' "$S"
+  grep -qE 'if \(setup\) scheduleLoginSave\(\);' "$S"
+  grep -qE 'if \(login\) scheduleLoginSave\(\);' "$S"
+  [ "$(grep -c 'scheduleLoginSave();' "$S")" -eq 2 ]
+  # one save pending at a time: a later request cancels the earlier ticket
+  grep -q 'loginSaveTicket.cancel();   // a later request replaces' "$S"
 }
 
 @test "TC-LG14: the activator's steps are guarded apart, never destructive, and use the module's own neutral names" {

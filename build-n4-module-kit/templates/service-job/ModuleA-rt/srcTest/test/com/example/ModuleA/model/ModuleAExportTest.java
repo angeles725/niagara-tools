@@ -55,6 +55,23 @@ public class ModuleAExportTest
   }
 
   @Test
+  public void aListWithinTheCapPassesAndOneNamePastItIsRefusedWithBothNumbers()
+  {
+    ModuleAExport.requireWithinCap(0);
+    ModuleAExport.requireWithinCap(ModuleAExport.MAX_NAMES);   // the limit itself is allowed
+    try
+    {
+      ModuleAExport.requireWithinCap(ModuleAExport.MAX_NAMES + 1);
+      fail("one name past the cap is refused");
+    }
+    catch (IllegalArgumentException expected)
+    {
+      assertEquals("pointNames lists " + (ModuleAExport.MAX_NAMES + 1) + " names; the limit is " + ModuleAExport.MAX_NAMES
+          + ": export it in parts", expected.getMessage());
+    }
+  }
+
+  @Test
   public void plainFileNamesPassAndPathsAreRefused()
   {
     assertTrue(ModuleAExport.isPlainFileName("export-1.csv"));

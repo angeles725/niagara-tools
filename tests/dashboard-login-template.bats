@@ -60,3 +60,91 @@ setup() {
   grep -q 'The screen does not depend on the user name' "$KIT/types/dashboard.md"
   grep -q 'No login token on the forms' "$KIT/types/dashboard.md"
 }
+
+@test "DLT6: login.js gives the form back when the SCRAM exchange never answers, and a late answer still ends the sign-in (#1548)" {
+  # Named mutation: drop the win.setTimeout fallback -> the button stays disabled and no notice is shown.
+  command -v node >/dev/null 2>&1 || { echo "node is not on PATH"; false; }
+  JS="${LOGIN_JS:-$FILES/src/rc/modulea-login/login.js}"
+  cat > "$BATS_TEST_TMPDIR/login-timeout.js" <<'JSEOF'
+// login-timeout.js <login.js>: submits the password form against a SCRAM client that never answers.
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[2], 'utf8');
+const mk = (id) => ({
+  id, value: id === 'username' ? 'u' : 'p', disabled: false, className: '', textContent: '', attrs: {}, listeners: {},
+  addEventListener(t, f) { this.listeners[t] = f; },
+  setAttribute(n, v) { this.attrs[n] = v; },
+});
+const byId = {};
+['login-form', 'username', 'password', 'login-submit'].forEach((id) => { byId[id] = mk(id); });
+const page = { inserted: 0, removed: 0, insertBefore() { this.inserted++; }, removeChild() { this.removed++; } };
+byId['login-form'].parentNode = page;
+const doc = { getElementById: (id) => byId[id] || null, createElement: () => Object.assign(mk('x'), { parentNode: page }) };
+const timers = [], cleared = [], replaced = [];
+let cb = null;
+const win = {
+  location: { protocol: 'https:', replace: (u) => replaced.push(u) },
+  sjcl: { hash: { sha256: 1 } },
+  ScramShaClient: { authenticate: (a, u, p, h, c) => { cb = c; } },
+  setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
+  clearTimeout: (id) => cleared.push(id),
+};
+new Function('window', 'document', src)(win, doc);
+const submit = () => byId['login-form'].listeners.submit({ preventDefault() {} });
+const out = {};
+submit();
+out.afterSubmit = { disabled: byId['login-submit'].disabled, timers: timers.length, ms: timers[0] && timers[0].ms, notices: page.inserted };
+timers[0].f();
+out.afterTimeout = { disabled: byId['login-submit'].disabled, notices: page.inserted, replaced: replaced.length };
+submit();                                   // the user tries again: the old notice goes, a new timer starts
+out.afterRetry = { disabled: byId['login-submit'].disabled, removed: page.removed, timers: timers.length };
+cb.ok();                                    // the answer arrives: the sign-in goes on and the timer is cleared
+out.afterAnswer = { replaced: replaced, cleared: cleared };
+timers[1].f();                              // a stale timer after the answer does nothing
+out.afterStale = { notices: page.inserted, disabled: byId['login-submit'].disabled };
+console.log(JSON.stringify(out));
+JSEOF
+  run node "$BATS_TEST_TMPDIR/login-timeout.js" "$JS"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [ "$output" = '{"afterSubmit":{"disabled":true,"timers":1,"ms":20000,"notices":0},"afterTimeout":{"disabled":false,"notices":1,"replaced":0},"afterRetry":{"disabled":true,"removed":1,"timers":2},"afterAnswer":{"replaced":["/j_security_check/"],"cleared":[2]},"afterStale":{"notices":1,"disabled":true}}' ] || { echo "$output"; false; }
+}
+
+@test "DLT7: the service defers the auto setup with Clock.schedule; stationStarted does not walk the station (#1548)" {
+  # Named mutation: call AutoSetupActivator.apply(this) inside stationStarted() again -> the body check fails.
+  S="$FILES/src/com/example/ModuleA/BModuleAService.java"
+  body="$(sed -n '/public void stationStarted()/,/^  }/p' "$S")"
+  [ -n "$body" ]
+  [[ "$body" != *AutoSetupActivator* ]] || { echo "$body"; false; }
+  [[ "$body" == *scheduleAutoSetup* ]]
+  grep -q 'name = "runAutoSetup"' "$S"
+  grep -q 'public void doRunAutoSetup(Context cx)' "$S"
+  grep -q 'Clock.schedule(this, BRelTime.make(Math.max(SETUP_DELAY_MS, 1L)), getAction("runAutoSetup"), null)' "$S"
+  # the deferred action checks the service still runs (apply() checks autoSetup), and the service cancels it on stop
+  grep -q 'if (!isRunning()) return;' "$S"
+  grep -q 'setupTicket.cancel();' "$S"
+  # the servlet search stops at the first match instead of counting every instance of the whole tree
+  A="$FILES/src/com/example/ModuleA/setup/AutoSetupActivator.java"
+  grep -q 'AutoSetup.anyInTree(' "$A"
+  ! grep -q 'private static int count(' "$A" || return 1
+}
+
+@test "DLT8: the wsAnnotation add exists once and no java file of the template imports a class twice (#1548)" {
+  # Named mutation: inline BWsAnnotation.make(...) in a second place, or repeat an import line -> a check fails.
+  A="$FILES/src/com/example/ModuleA/setup/AutoSetupActivator.java"
+  [ "$(grep -c 'BWsAnnotation.make(' "$A")" -eq 1 ]
+  [ "$(grep -c 'placeOnWsGrid(' "$A")" -eq 4 ]   # the helper's declaration and its three uses
+  while IFS= read -r f; do
+    dup="$(grep '^import ' "$f" | sort | uniq -d)"
+    [ -z "$dup" ] || { echo "$f imports twice: $dup"; false; }
+  done < <(find "$FILES" -name '*.java')
+}
+
+@test "DLT9: the grid the setup copies is the code of templates/ws-placement (interim until one source is chosen, #1548 item 8)" {
+  # Two copies exist (dashboard-login/setup/model and ws-placement); until one source is chosen they must not drift:
+  # same code once comments, the package line and blank lines are dropped.
+  command -v perl >/dev/null 2>&1 || { echo "perl is not on PATH"; false; }
+  strip() { perl -0pe 's{/\*.*?\*/}{}gs; s{//[^\n]*}{}g; s{^package [^\n]*\n}{}m; s{\n\s*\n+}{\n}g; s{[ \t]+\n}{\n}g' "$1"; }
+  a="$(strip "$KIT/templates/ws-placement/src/com/angeles/wsplacement/WsGrid.java")"
+  b="$(strip "$FILES/src/com/example/ModuleA/setup/model/WsGrid.java")"
+  [ -n "$a" ]
+  [ "$a" = "$b" ] || { diff <(echo "$a") <(echo "$b"); false; }
+}

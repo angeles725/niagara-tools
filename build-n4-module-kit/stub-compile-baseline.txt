@@ -54,7 +54,6 @@ snippet:build-n4-module-kit/types/logic-authoring.md:744847ec | cannot find symb
 snippet:build-n4-module-kit/types/logic-authoring.md:84332c40 | cannot find symbol (variable child) || cannot find symbol (variable i) || cannot find symbol (variable GRID) || cannot find symbol (variable name) || cannot find symbol (variable parent)
 snippet:build-n4-module-kit/types/logic-authoring.md:92e657db | cannot find symbol (method isEnabled()) || cannot find symbol (method getUrl()) || cannot find symbol (variable BPollStatus) || cannot find symbol (method logWarning(String))
 snippet:build-n4-module-kit/types/logic-authoring.md:93c69a88 | cannot find symbol (variable bacnetDeviceName) || cannot find symbol (method add(String,BDouble))
-snippet:build-n4-module-kit/types/logic-authoring.md:b60d4b1a | cannot find symbol (method getOutputFile()) || cannot find symbol (method getHistoryId()) || cannot find symbol (variable cx)
 snippet:build-n4-module-kit/types/logic-authoring.md:bb25127d | cannot find symbol (variable base) || cannot find symbol (variable cx)
 snippet:build-n4-module-kit/types/logic-authoring.md:bf7635ec | method does not override or implement a method from a supertype
 snippet:build-n4-module-kit/types/logic-authoring.md:d924a243 | method does not override or implement a method from a supertype

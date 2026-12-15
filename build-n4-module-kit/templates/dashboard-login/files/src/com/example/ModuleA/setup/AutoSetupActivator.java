@@ -7,9 +7,12 @@ import com.example.ModuleA.BModuleAService;
 import com.example.ModuleA.login.model.LoginActivation;
 import com.example.ModuleA.setup.model.AutoSetup;
 import com.example.ModuleA.setup.model.WsGrid;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import javax.baja.alarm.BAlarmClass;
 import javax.baja.alarm.BAlarmClassFolder;
@@ -26,8 +29,9 @@ import javax.baja.util.BTypeSpec;
 import javax.baja.util.BWsAnnotation;
 
 /**
- * AutoSetupActivator — the Baja side of {@link AutoSetup}, run once at station start by BModuleAService when its
- * {@code autoSetup} slot is true. Three steps, each guarded on its own (a failure is logged on "ModuleA.setup" and
+ * AutoSetupActivator — the Baja side of {@link AutoSetup}, run once after station start by BModuleAService when its
+ * {@code autoSetup} slot is true (the service schedules it with Clock.schedule, so it never runs inside
+ * {@code stationStarted()}). Three steps, each guarded on its own (a failure is logged on "ModuleA.setup" and
  * the next step still runs; the station keeps starting), none of them ever changing or removing what exists:
  * <ol>
  *   <li>wire-sheet positions: every component below the service (recursively) that has no {@code wsAnnotation}
@@ -54,7 +58,7 @@ public final class AutoSetupActivator
   private AutoSetupActivator() {}
 
   /**
-   * Apply the three steps once, at station start.
+   * Apply the three steps once, after station start (BModuleAService runs it from its scheduled action).
    *
    * @return true when anything was added (the station needs a save)
    */
@@ -88,8 +92,17 @@ public final class AutoSetupActivator
   private static boolean place(BComponent c, int index)
   {
     if (c.getProperty(WS) != null) return false;
-    c.add(WS, BWsAnnotation.make(GRID.p(index), GRID.q(index), GRID.width()), Flags.READONLY);
+    placeOnWsGrid(c, index);
     return true;
+  }
+
+  /**
+   * The one place a position is added: grid cell {@code index}, READONLY like Workbench. The name says WsGrid so
+   * lint-ws-placement sees at each call that the component is placed.
+   */
+  private static void placeOnWsGrid(BComponent c, int index)
+  {
+    c.add(WS, BWsAnnotation.make(GRID.p(index), GRID.q(index), GRID.width()), Flags.READONLY);
   }
 
   // ---------------------------------------------------------------- alarm classes
@@ -115,7 +128,7 @@ public final class AutoSetupActivator
       }
       BAlarmClass ac = new BAlarmClass();
       int index = AutoSetup.appendIndex(alarms.getChildComponents().length);
-      ac.add(WS, BWsAnnotation.make(GRID.p(index), GRID.q(index), GRID.width()), Flags.READONLY);
+      placeOnWsGrid(ac, index);
       // slot-store-ok: name comes from AutoSetup.CLASSES, the module's fixed list of alarm class names, never from the station or a field
       alarms.add(name, ac);
       changed = true;
@@ -167,10 +180,10 @@ public final class AutoSetupActivator
   private static boolean servlet(BModuleAService service)
   {
     Type type = servletType();
-    int instances = type == null ? 0 : instances(type);
     BComplex parentComplex = service.getParent();
     if (!(parentComplex instanceof BComponent)) return false;
     BComponent parent = (BComponent)parentComplex;
+    int instances = type == null ? 0 : (servletExists(type, parent) ? 1 : 0);
     boolean nameTaken = parent.getProperty(AutoSetup.SERVLET_NAME) != null;
     if (!AutoSetup.addServlet(true, type != null, instances, nameTaken))
     {
@@ -183,7 +196,7 @@ public final class AutoSetupActivator
     if (!(o instanceof BComponent)) return false;
     BComponent servlet = (BComponent)o;
     int index = AutoSetup.appendIndex(parent.getChildComponents().length);
-    servlet.add(WS, BWsAnnotation.make(GRID.p(index), GRID.q(index), GRID.width()), Flags.READONLY);
+    placeOnWsGrid(servlet, index);
     parent.add(AutoSetup.SERVLET_NAME, servlet);
     LOG.info("dashboard servlet added under " + parent.getName() + " (/modulea/)");
     return true;
@@ -203,20 +216,19 @@ public final class AutoSetupActivator
   }
 
   /**
-   * Servlet instances anywhere in the station: a walk of the component tree, never Sys.getServices, which misses
-   * a servlet placed inside another component (a station test: one inside the module service was not counted and a
-   * second one was added, and the path stayed 404 until a restart).
+   * True when a servlet of {@code type} exists anywhere in the station: a walk of the component tree, never
+   * Sys.getServices, which misses a servlet placed inside another component (a station test: one inside the module
+   * service was not counted and a second one was added, and the path stayed 404 until a restart). The walk
+   * starts below the service's parent, where this module puts it, and stops at the first match
+   * ({@link AutoSetup#anyInTree}); only a station with none there is walked from its root, so the usual start
+   * (the servlet is already beside the service) reads a few components, not the whole tree.
    */
-  private static int instances(Type type)
+  private static boolean servletExists(Type type, BComponent parent)
   {
+    Predicate<BComponent> isServlet = c -> c.getType().is(type);
+    Function<BComponent, List<BComponent>> kids = c -> Arrays.asList(c.getChildComponents());
+    if (AutoSetup.anyInTree(parent, kids, isServlet)) return true;
     BComponent root = Sys.getStation();
-    return root == null ? 0 : count(root, type);
-  }
-
-  private static int count(BComponent c, Type type)
-  {
-    int n = c.getType().is(type) ? 1 : 0;
-    for (BComponent k : c.getChildComponents()) n += count(k, type);
-    return n;
+    return root != null && root != parent && AutoSetup.anyInTree(root, kids, isServlet);
   }
 }

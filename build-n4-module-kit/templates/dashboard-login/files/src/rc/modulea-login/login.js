@@ -1,7 +1,8 @@
 /* ModuleA login page script (no inline handlers). Mirrors Niagara's digestLoginN4.js and resetN4.js:
    the password never posts in clear: SCRAM runs through /login/core/auth.min.js (ScramShaClient), then the
    browser goes to /j_security_check/ whatever the outcome (the server decides and redirects); a forced change
-   sends only the base64 of the new password as resetToken, and only on a page loaded over https. */
+   sends only the base64 of the new password as resetToken, and only on a page loaded over https. A SCRAM
+   exchange that never answers is cut after LOGIN_TIMEOUT_MS: the button is enabled again and a notice says so. */
 (function (win, doc) {
   'use strict';
 
@@ -29,14 +30,37 @@
     return out;
   }
 
+  /** How long the SCRAM exchange may take before the form is given back to the user. */
+  var LOGIN_TIMEOUT_MS = 20000;
+
   function wireLogin() {
     var form = doc.getElementById('login-form');
     if (!form) return;
+    var button = function () { return doc.getElementById('login-submit'); };
+    var notice = null;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var go = function () { win.location.replace('/j_security_check/'); };
+      var timer = null;
+      var settled = false;
+      // the server decides, whatever the outcome; a late answer after the timeout still ends the sign-in
+      var go = function () {
+        settled = true;
+        if (timer !== null) win.clearTimeout(timer);
+        win.location.replace('/j_security_check/');
+      };
       if (typeof win.ScramShaClient === 'undefined' || typeof win.sjcl === 'undefined') { go(); return; }
-      doc.getElementById('login-submit').disabled = true;
+      button().disabled = true;
+      if (notice) { notice.parentNode.removeChild(notice); notice = null; }
+      // fallback: no answer in time (a stalled network, a hung exchange) must not leave the button dead
+      timer = win.setTimeout(function () {
+        if (settled) return;
+        button().disabled = false;
+        notice = doc.createElement('div');
+        notice.className = 'alert';
+        notice.setAttribute('role', 'alert');
+        notice.textContent = 'The sign-in is taking too long. Check the connection and try again.';
+        form.parentNode.insertBefore(notice, form);
+      }, LOGIN_TIMEOUT_MS);
       win.ScramShaClient.authenticate('/', doc.getElementById('username').value,
         doc.getElementById('password').value, win.sjcl.hash.sha256, { ok: go, fail: go });
     });

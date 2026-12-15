@@ -23,10 +23,14 @@ Request handling (`write`, `LoginRequest`) is not part of the start path and is 
 
 ## autoSetup: what the service adds at station start
 
-`BModuleAService` has a boolean `autoSetup` slot (default true). In `stationStarted()` it calls
-`setup.AutoSetupActivator.apply(this)` through the same `LoginActivation.guarded`, and ORs its result with the
-login's into the one `scheduleLoginSave()` decision (one station save). Three steps, each guarded on its own, none
-changing or removing what exists:
+`BModuleAService` has a boolean `autoSetup` slot (default true). `stationStarted()` does not run it: the setup walks
+components, and a start sequence must stay short (devguide `execution.html`: keep `started()` short, spawn the lengthy
+work). It schedules the hidden `runAutoSetup` action once with `Clock.schedule` (`SETUP_DELAY_MS`, 3 s), and that
+action calls `setup.AutoSetupActivator.apply(this)` through the same `LoginActivation.guarded`, skipped when the
+service stopped or `autoSetup` was switched off meanwhile. The login's change and the setup's change each ask for
+the station save; the second request replaces the pending ticket, so one save covers both. A scheduled callback
+still runs on the shared engine thread, after the start: its cost is the setup's walk, kept small below. Three
+steps, each guarded on its own, none changing or removing what exists:
 
 - wire-sheet positions: every component below the service (recursively) without a `wsAnnotation` gets a `WsGrid`
   cell in slot order, READONLY like Workbench;
@@ -34,10 +38,12 @@ changing or removing what exists:
   exists anywhere below it, linked alarm to routeAlarm to the ConsoleRecipient found by type;
 - the ux servlet (`<Module>:<Module>Servlet`): added beside the service only when a walk of the component tree (never
   `Sys.getServices`) finds none, the type resolves with `BTypeSpec.make(...).getResolvedType()` and the slot name is
-  free.
+  free. The walk starts below the service's parent and stops at the first servlet (`AutoSetup.anyInTree`), so a
+  station that already has it beside the service reads a few components; only a station with none there is walked
+  from its root.
 
-The decisions are the pure `setup/model/AutoSetup` (with `WsGrid`, copied from `templates/ws-placement`) and are
-pinned by `AutoSetupTest` and `WsGridTest`. `AutoSetupActivator` itself uses Baja types and has no pure test; it is
+The decisions are the pure `setup/model/AutoSetup` (with `WsGrid`, copied from `templates/ws-placement`; `DLT9` keeps
+the two copies equal) and are pinned by `AutoSetupTest` and `WsGridTest`. `AutoSetupActivator` itself uses Baja types and has no pure test; it is
 compiled by the module's build. Rename the two alarm classes (or add more) in `AutoSetup.CLASSES` to the names the
 module's points use. The `-rt` gradle file gains `api(":alarm-rt")`.
 
@@ -60,6 +66,8 @@ every account on digest and remove the other schemes; or set `applyLogin` false 
 
 - Asset paths with `..`, a backslash, `%` or a leading `//` are normalised away before lookup (`LoginAssets`).
 - A page hit with no web session creates none: the dashboard target goes in the `niagara_origin_uri` cookie.
+- A SCRAM exchange that gets no answer in 20 s (`LOGIN_TIMEOUT_MS` in `login.js`) enables the button again and shows a
+  notice; a late answer still goes on to `/j_security_check/`. `DLT6` pins it.
 - A forced password change over plain http shows a notice, not the form, and `login.js` refuses to submit it unless
   the page was loaded over `https:`.
 - Pure tests: `run-pure-test.sh --all <rt dir>`; `SchemeChoiceTest` pins the scheme rule.

@@ -136,6 +136,16 @@ public class WsRelayoutTest
     assertTrue(plan.moves().isEmpty());
     assertEquals(1, plan.unplaced().size());
     assertEquals("a", plan.unplaced().get(0));
+
+    // The search ends at the grid's own cell count (WsGrid.cells()), not at a fixed large number: every cell of the
+    // grid is still reachable (cells() stacked blocks all find one), and the one block more is reported, not lost.
+    int cells = GRID.cells();
+    List<WsRelayout.Block> stacked = new ArrayList<WsRelayout.Block>();
+    for (int i = 0; i <= cells; i++) stacked.add(WsRelayout.mine("s" + i, 2, 2, 8, 0));
+    WsRelayout.Plan full = WsRelayout.plan(stacked, GRID);
+    assertEquals(cells, full.moves().size());
+    assertEquals(1, full.unplaced().size());
+    assertEquals("s" + cells, full.unplaced().get(0));
   }
 
   @Test
