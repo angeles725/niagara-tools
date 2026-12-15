@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The lab components start no thread of their own and open no file or socket: the timer is a Clock ticket and
+     the waits are Thread.sleep on a station thread. No permission is requested. -->
+<permissions>
+</permissions>

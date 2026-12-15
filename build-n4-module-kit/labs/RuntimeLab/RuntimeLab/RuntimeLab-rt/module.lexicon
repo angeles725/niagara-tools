@@ -1,0 +1,19 @@
+#
+# Lexicon for the RuntimeLab module (lab station only; see labs/README.md).
+# Key = <Type>.displayName for a type, else the BARE slot name.
+#
+
+LabThreadProbe.displayName=Lab Thread Probe
+LabSlowChanged.displayName=Lab Slow Changed
+LabCoalesce.displayName=Lab Coalesce
+LabMonitorHold.displayName=Lab Monitor Hold
+
+trigger=Trigger
+threads=Threads
+record=Record
+sleepMs=Sleep (ms)
+request=Request
+received=Received
+holdMs=Hold (ms)
+probe=Probe
+state=State

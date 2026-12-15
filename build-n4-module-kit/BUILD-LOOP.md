@@ -478,6 +478,13 @@ about 9 s on a 4.14 lab station), so the loop is: `build.sh` installs the jar (t
 the plan. It stops only a station it started; a station run as a Windows service needs the platform daemon instead.
 (issue #848)
 
+**Observe a runtime behaviour on a lab station (no guess left in a guide):** `labs/README.md` has the `RuntimeLab` test
+module (four components, safe when idle) and `go/bin/runtime-lab`, which drives six experiments (two users on one slot,
+the thread of `changed()`, which queued ASYNC post wins, fan-out per browser, a monitor deadlock, `-doc` help in the web
+profile) through the mcp-n4 writes. It prints the plan by default; a real run needs `--run --station NAME --url URL
+--i-understand-this-writes` on a station named lab, test or prueba, and files one JSON report per experiment for the
+corpus as `[CERT-live]`. The fan-out and web-help experiments are an operator checklist. (issue #1577)
+
 **Read a platform daemon from the loop:** `toolbelt/plat-read.sh details|liststations|ipconfig` runs the plat verb
 (through `plat script`) over TLS (`-secure`, port 5011) with the daemon user and password of a mode-0600
 env file (`NIAGARA_PLAT_HOST`, `NIAGARA_PLAT_PORT`, `NIAGARA_PLAT_USER`, `NIAGARA_PLAT_PASSWORD`; default
