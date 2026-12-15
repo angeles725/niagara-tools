@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// TestSlotLookup: a slot is found on the class or a superclass; a name that is on none is Missing only when
-// the whole chain is indexed; a class or a chain link that is not indexed is Unknown (never Missing).
+// TestSlotLookup: a slot is found on the class or a superclass; a name that is on none is Missing only when the whole
+// chain is indexed; a class or a chain link that is not indexed is Unknown (never Missing).
 func TestSlotLookup(t *testing.T) {
 	t.Parallel()
 	x := build(t)

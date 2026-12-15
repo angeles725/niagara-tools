@@ -18,8 +18,6 @@
 #         slots   <name><TAB><kind><TAB><value class><TAB><default><TAB><declaring class>, the type and its superclasses, nearest first
 #   Exit: 0  done · 3  usage/env (no module.xml in the install, an unreadable jar or index, a type not in the index) · 4  no index for the version
 #         ("type-index: type index not available, run type-index"): never a pass, a lint that needs it exits 4 as well
-# Mutation: TI1 -- reading the type name from the jar's file name instead of moduleName registers a client module under a name nothing uses
-# Mutation: TI2 -- not following the superclass chain lists only the slots a class declares itself
 #
 # Implementation: the Go module at <repo>/go (go/internal/typeindex, go/cmd/type-index). This wrapper is the stable entry point: go/go-tool.sh
 # `go_tool_bin` builds go/bin/type-index when it is missing or older than a Go source, then this script execs it. Needs `go` on PATH to build

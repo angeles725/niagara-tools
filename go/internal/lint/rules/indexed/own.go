@@ -11,9 +11,8 @@ import (
 )
 
 // Own is the types the module being linted declares in its module-include.xml files, by module name. Found is false
-// when none was
-// read, and then nothing is judged about the module's own specs (its types may be registered by the annotation
-// processor alone).
+// when none was read, and then nothing is judged about the module's own specs (its types may be registered by the
+// annotation processor alone).
 type Own struct {
 	Types map[string]map[string]bool
 	Found bool
@@ -23,11 +22,9 @@ var skipDir = map[string]bool{"build": true, "node_modules": true}
 
 var part = regexp.MustCompile(`^(.+)-(rt|ux|wb|se|doc)$`)
 
-// ReadOwn reads every module-include.xml under root (three levels deep), in the directory that holds root and above it
-// up to three
-// levels (a root of <part>/src), and in the sibling parts of a part directory (<module>-rt next to <module>-wb). The
-// module of a file
-// is the name of its directory without the -rt/-ux/-wb/-se/-doc suffix.
+// ReadOwn reads every module-include.xml under root (three levels deep), in the directory that holds root and above
+// it up to three levels (a root of <part>/src), and in the sibling parts of a part directory (<module>-rt next to
+// <module>-wb). The module of a file is the name of its directory without the -rt/-ux/-wb/-se/-doc suffix.
 func ReadOwn(root string) Own {
 	own := Own{Types: map[string]map[string]bool{}}
 	seen := map[string]bool{}

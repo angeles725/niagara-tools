@@ -2,11 +2,10 @@ package lint
 
 import "errors"
 
-// ExitError is a Configure error that exits with its own code instead of 3: the rule needs data it cannot find and says
-// so
-// distinctly (lint-type-spec and lint-slot-name exit 4 for a missing type index, so a caller never reads it as an
-// environment
-// fault in the source, and never as a pass). Msg is printed verbatim on stderr, as any Configure error is.
+// ExitError is a Configure error that exits with its own code instead of 3: the rule needs data it cannot find and
+// says so distinctly (lint-type-spec and lint-slot-name exit 4 for a missing type index, so a caller never reads it
+// as an environment fault in the source, and never as a pass). Msg is printed verbatim on stderr, as any Configure
+// error is.
 type ExitError struct {
 	Code int
 	Msg  string

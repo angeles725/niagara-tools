@@ -1,8 +1,7 @@
 // Package indexed is what the lints that read the type index (typeindex, issue #1557) share: the --version and
-// --index-dir options and the
-// loading of the index with its distinct "not available" exit, the module:Type declarations of the module being linted,
-// and the reading
-// of a .bog, .px or palette as elements with the module each type prefix names.
+// --index-dir options and the loading of the index with its distinct "not available" exit, the module:Type
+// declarations of the module being linted, and the reading of a .bog, .px or palette as elements with the module each
+// type prefix names.
 package indexed
 
 import (
@@ -17,10 +16,9 @@ import (
 var Options = []string{"--version", "--index-dir"}
 
 // Load opens the index for --version (a version or its major.minor), in --index-dir or in typeindex.Dir. No --version
-// is a usage error
-// (exit 3); no index is an *lint.ExitError with typeindex.ExitNoIndex and the message "<id>: type index not available,
-// run type-index",
-// so a caller never takes the absence for a pass; an index that cannot be read is exit 3 with the reason.
+// is a usage error (exit 3); no index is an *lint.ExitError with typeindex.ExitNoIndex and the message "<id>: type
+// index not available, run type-index", so a caller never takes the absence for a pass; an index that cannot be read
+// is exit 3 with the reason.
 func Load(id, usage string, a lint.Args) (*typeindex.Index, error) {
 	v := last(a.Values["--version"])
 	if v == "" {

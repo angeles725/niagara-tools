@@ -1,0 +1,36 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-slot-name  @DIR@/src/D.java:4  @NiagaraProperty "ratio": defaultValue "BDouble.make(1)" differs from the docSource default "BDouble.make(0.5)" of alpha:Point.ratio, which "// tridium-default:" says it mirrors (types/module-wiring.md § 4.8)
+WARN  lint-slot-name  @DIR@/src/D.java:20  @NiagaraProperty "gone": alpha:Point has no slot "gone" to mirror (types/module-wiring.md § 4.8)
+ADVISORY  lint-slot-name  @DIR@/src/D.java:22  @NiagaraProperty "out": the index holds no docSource default for alpha:Point.out (build it with type-index.sh --source) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/D.java --
+package com.x;
+@NiagaraType
+// tridium-default: alpha:Point.ratio
+@NiagaraProperty(name = "ratio", type = "BDouble", defaultValue = "BDouble.make(1)")
+// tridium-default: alpha:Point.ratio
+@NiagaraProperty(
+  name = "ratio2",
+  type = "BDouble",
+  defaultValue = "BDouble.make(0.5)"
+)
+// tridium-default: alpha:Base.enabled
+@NiagaraProperty(name = "enabled", type = "BBoolean", defaultValue = "true")
+@NiagaraProperty(name = "free", type = "BDouble", defaultValue = "BDouble.make(7)")
+// tridium-default: alpha:Base.enabled
+@NiagaraProperty(
+  name = "enabled2", type = "BBoolean",
+  defaultValue = "true"
+)
+// tridium-default: alpha:Point.gone
+@NiagaraProperty(name = "gone", type = "BDouble", defaultValue = "BDouble.make(0)")
+// tridium-default: alpha:Point.out
+@NiagaraProperty(name = "out", type = "BDouble", defaultValue = "BDouble.make(0)")
+class BD {}

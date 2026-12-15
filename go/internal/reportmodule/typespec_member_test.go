@@ -17,10 +17,8 @@ const (
 )
 
 // TestTypeSpecMember (issue #1557): lint-type-spec runs with --target-version only, gets `--version <v> <artifact>`,
-// relays
-// its FAIL and WARN rows, and reports an absent type index (its exit 4) and an artifact with nothing to read (its exit
-// 3
-// "no ... to scan") as a SKIP row, never as an env fault, a PASS or a FAIL.
+// relays its FAIL and WARN rows, and reports an absent type index (its exit 4) and an artifact with nothing to read
+// (its exit 3 "no ... to scan") as a SKIP row, never as an env fault, a PASS or a FAIL.
 func TestTypeSpecMember(t *testing.T) {
 	// Not parallel: it writes an executable and runs it (ETXTBSY with a parallel fork, see
 	// TestTruncatedMemberIsAnEnvFault).

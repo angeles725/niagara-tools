@@ -1,0 +1,16 @@
+-- args --
+--strict
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-slot-name  @DIR@/src/A.java:3  getSlot("zz") on BPoint: no slot "zz" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/A.java --
+import x.alpha.BPoint;
+class A {
+  void f(BPoint p) { p.getSlot("zz"); }
+}

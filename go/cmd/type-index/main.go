@@ -1,6 +1,5 @@
 // Command type-index builds and queries the per-version index of an install's types and slots (issue #1557). Run it
-// through
-// toolbelt/type-index.sh, which builds this binary on demand.
+// through toolbelt/type-index.sh, which builds this binary on demand.
 package main
 
 import (

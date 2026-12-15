@@ -8,10 +8,8 @@ import (
 )
 
 // docSource Java files carry the slots of a BComponent subclass as annotations (@NiagaraProperty, @NiagaraAction,
-// @NiagaraTopic),
-// with the default as a Java expression in a string. Only the annotation attributes name, type, parameterType,
-// eventType and
-// defaultValue are read, as the strings they are.
+// @NiagaraTopic), with the default as a Java expression in a string. Only the annotation attributes name, type,
+// parameterType, eventType and defaultValue are read, as the strings they are.
 
 var (
 	pkgRe   = regexp.MustCompile(`(?m)^\s*package\s+([\w.]+)\s*;`)
@@ -20,9 +18,28 @@ var (
 	kinds   = map[string]string{"Property": Property, "Action": Action, "Topic": Topic}
 )
 
-// parseSource adds to x the slot declarations and defaults of one docSource file named name (BFoo.java); a slot that
-// has no
-// bajadoc entry is added, and one that has takes the default. It returns the number of defaults read.
+// Annotation is one @NiagaraProperty, @NiagaraAction or @NiagaraTopic of Java text: its kind, its attributes as
+// strings and the byte offset of its "@".
+type Annotation struct {
+	Kind   string
+	Attrs  map[string]string
+	Offset int
+}
+
+// Annotations lists the slot annotations of code (Java with its comments blanked, as javasrc.Strip leaves it), in
+// source order. An annotation whose parentheses never close is left out.
+func Annotations(code string) []Annotation {
+	var out []Annotation
+	for _, loc := range annoRe.FindAllStringSubmatchIndex(code, -1) {
+		if args, ok := balanced(code, loc[1]-1); ok {
+			out = append(out, Annotation{Kind: kinds[code[loc[2]:loc[3]]], Attrs: attrs(args), Offset: loc[0]})
+		}
+	}
+	return out
+}
+
+// parseSource adds to x the slot declarations and defaults of one docSource file named name (BFoo.java). A slot with
+// no bajadoc entry is added; one with an entry takes the default. It returns the number of defaults read.
 func parseSource(name string, lines []string, x *Index) int {
 	stripped, _ := javasrc.Strip(lines)
 	code := strings.Join(stripped, "\n")
@@ -32,14 +49,8 @@ func parseSource(name string, lines []string, x *Index) int {
 	}
 	class := m[1] + "." + strings.TrimSuffix(name, ".java")
 	n := 0
-	for _, loc := range annoRe.FindAllStringSubmatchIndex(code, -1) {
-		args, ok := balanced(code, loc[1]-1)
-		if !ok {
-			continue
-		}
-		kind := kinds[code[loc[2]:loc[3]]]
-		at := attrs(args)
-		slotName := at["name"]
+	for _, an := range Annotations(code) {
+		at, slotName := an.Attrs, an.Attrs["name"]
 		if slotName == "" {
 			continue
 		}
@@ -49,7 +60,7 @@ func parseSource(name string, lines []string, x *Index) int {
 		}
 		s, had := c.Slots[slotName]
 		if !had {
-			s.Kind = kind
+			s.Kind = an.Kind
 		}
 		if s.Type == "" {
 			s.Type = at["type"] + at["parameterType"] + at["eventType"]
@@ -86,9 +97,8 @@ func balanced(code string, open int) (string, bool) {
 	return "", false
 }
 
-// attrs splits an annotation's argument text at its top-level commas into key = value; a string literal value (or a "a"
-// + "b"
-// chain of them) is unquoted, anything else is kept as written.
+// attrs splits an annotation's argument text at its top-level commas into key = value; a string literal value (or a
+// "a" + "b" chain of them) is unquoted, anything else is kept as written.
 func attrs(args string) map[string]string {
 	out := map[string]string{}
 	for _, part := range splitTop(args) {

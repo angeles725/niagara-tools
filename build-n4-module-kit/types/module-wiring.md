@@ -257,23 +257,53 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
 
 ### 4.7 Type registry — a `module:Type` that does not exist `[ev: issue #1557]`
 
-- A type spec that names no type (an invented `module:TypeName`, a misspelt one, a type of another version) is found only when the
-  module runs: `Sys.getType` throws, an agent never registers, a bog or palette entry loads as an unresolved type. The registry is
-  the `META-INF/module.xml` of every module jar of the install (`<type name class>`, `module:Name` to class; 4.15.6.20 holds 8826
-  types in 552 modules), so it can be read before the build runs. `toolbelt/type-index.sh --niagara-home <home>` reads it once into
-  `~/.cache/niagara-tools/typeindex/<version>.json` (names, classes and slots only, outside the repository; a lint run with no index
-  exits 4 with "type index not available, run type-index" and never passes). [CERT-doc]
-  `niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:25` names the `module:Type` form in a query
-  (`slot:/a/b/c|bql:select name, toString from control:ControlPoint`), `devguide-clean/bog.txt:138-153` in a bog's `t=` attribute
-  with the module read from `m="prefix=module"`, and `devguide-clean/registry.txt:64-70` in an agent's `<on type>`.
-- `toolbelt/lint-type-spec.sh --version <target> [--index-dir <dir>] <root>` reads `*.java`, `*.js`, `*.bog`, `*.px`, `*.palette` and
-  `module-include.xml`. A spec in a type context (the argument of `Sys.getType` and the like, `@AgentOn`, a BQL `from` clause, a
-  `t=` attribute, `baja.$` in script) whose module is in the registry and whose type is not is a FAIL with the nearest type names;
-  a module the registry lacks is a WARN; the same text in any other string is a WARN only when its module is in the registry (a
-  string such as `"Mode:Auto"` is no type). A spec of the module's own name is checked against the `<type name>` lines of its
-  `module-include.xml` files. `// type-spec-ok: <reason>` on the line above a Java or script line waives it. `report-module.sh`
-  runs it with `--target-version` and prints a SKIP row when there is no index. A dependency floor is not checked yet (the
-  index holds each module's dependencies). `[ev: issue #1557]`
+- A type spec that names no type (an invented `module:TypeName`, a misspelt one, a type of another version) is found
+  only when the module runs: `Sys.getType` throws, an agent never registers, a bog or palette entry loads as an
+  unresolved type. The registry is the `META-INF/module.xml` of every module jar of the install (`<type name class>`,
+  `module:Name` to class; 4.15.6.20 holds 8826 types in 552 modules), so it can be read before the build runs.
+  `toolbelt/type-index.sh --niagara-home <home>` reads it once into `~/.cache/niagara-tools/typeindex/<version>.json`
+  (names, classes and slots only, outside the repository; a lint run with no index exits 4 with "type index not
+  available, run type-index" and never passes). [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:25`
+  names the `module:Type` form in a query (`slot:/a/b/c|bql:select name, toString from control:ControlPoint`),
+  `devguide-clean/bog.txt:138-153` in a bog's `t=` attribute with the module read from `m="prefix=module"`, and
+  `devguide-clean/registry.txt:64-70` in an agent's `<on type>`.
+- `toolbelt/lint-type-spec.sh --version <target> [--index-dir <dir>] <root>` reads `*.java`, `*.js`, `*.bog`, `*.px`,
+  `*.palette` and `module-include.xml`. A spec in a type context (the argument of `Sys.getType` and the like,
+  `@AgentOn`, a BQL `from` clause, a `t=` attribute, `baja.$` in script) whose module is in the registry and whose type
+  is not is a FAIL with the nearest type names; a module the registry lacks is a WARN; the same text in any other string
+  is a WARN only when its module is in the registry (a string such as `"Mode:Auto"` is no type). A spec of the module's
+  own name is checked against the `<type name>` lines of its `module-include.xml` files. `// type-spec-ok: <reason>` on
+  the line above a Java or script line waives it. `report-module.sh` runs it with `--target-version` and prints a SKIP
+  row when there is no index. A dependency floor is not checked yet (the index holds each module's dependencies).
+  `[ev: issue #1557]`
+
+### 4.8 Slot names and defaults — a slot the type does not have `[ev: issue #1557]`
+
+- A slot name that is not on the type (`getSlot("x")`, `set("x", ...)`, a BajaScript `get('x')`, an `n=` of a `.bog`)
+  fails when the code runs, at best with a null. Slots are frozen (compiled into the type's class) or dynamic (added at
+  run time); a frozen slot is the same on every instance, so the install's own list is complete for the frozen ones, and
+  a name that belongs to a frozen slot cannot also be a dynamic one (`[INFER]`: slot names are unique inside a
+  component). The bajadoc `<property>`, `<action>` and `<topic>` declarations of docDeveloper list them (4.15.6.20:
+  7025, 980 and 162), and `toolbelt/type-index.sh` keeps them with their `@NiagaraProperty` defaults. [CERT-doc]
+  `niagara-help/versions/4.15.6.20/devguide-clean/componentModel.txt:36` (frozen and dynamic slots) and
+  `devguide-clean/bog.txt:138-153`: a frozen property is saved as a bare `<p n="amplitude" v="35"/>`, a dynamic one
+  carries `t=` and flags (`<p n="description" f="o" ... t="b:String" v="hello"/>`).
+- `toolbelt/lint-slot-name.sh --version <target> [--index-dir <dir>] <root>` reads `*.java`, `*.js`, `*.bog` and
+  `*.palette`. It looks a name up only where it knows the receiver's class: a Java variable declared in the file with an
+  indexed class, `this`, or no receiver in a class that extends one (its own `@NiagaraProperty`, `@NiagaraAction` and
+  `@NiagaraTopic` names count); a BajaScript variable assigned from `baja.$("module:Type")`; the `<p>` with no `t=` and
+  no `h=`, and the `<a>`, of a `.bog` or palette. A name on no class of the chain is a WARN (a dynamic slot is not in
+  the index, and `BComponent`, `BComplex` and `BFolder` are not judged); a name that is a slot of another kind, such as
+  `getAction("enabled")` of a property, is a FAIL. `// slot-name-ok: <reason>` on the line above waives a Java or script
+  row. `type-index.sh slots --kind action <module:Type>` lists the action slots of a type and its supertypes (the check
+  a link into an action needs, #1271). `[ev: issue #1271]`
+- A property that copies a Tridium default says so with `// tridium-default: module:Type.slot` on the line above its
+  `@NiagaraProperty`; the lint then compares `defaultValue` with the docSource literal in the index (white space aside)
+  and WARNs a difference. A property with no marker is never compared: most defaults are the module's own choice. An
+  index built without `--source` holds no default, and the row is an ADVISORY one. `report-module.sh` runs the lint with
+  `--target-version` and prints a SKIP row when there is no index. Not documented by Tridium: that the saved form of a
+  frozen property has no `t=` in every case (the example above shows it for a simple value; the lint reads only the bare
+  `<p>`). `[ev: issue #1557]`
 
 ---
 

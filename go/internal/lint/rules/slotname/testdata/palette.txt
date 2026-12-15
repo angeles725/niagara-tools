@@ -1,0 +1,17 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-slot-name  @DIR@/src/module.palette:4  slot "outt" on alpha:Base: not a slot of x.alpha.BBase or its supertypes in the 9.9.9.1 index (a dynamic slot is saved with a t= attribute) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/module.palette --
+<bajaObjectGraph version="4.0">
+<p m="a=alpha" t="a:Base">
+  <p n="enabled" v="true"/>
+  <p n="outt" v="1"/>
+</p>
+</bajaObjectGraph>

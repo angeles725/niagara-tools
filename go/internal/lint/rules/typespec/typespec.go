@@ -1,42 +1,30 @@
 // Package typespec is lint-type-spec (issue #1557): a module:Type that is not in the type registry of the Niagara
-// version the module is
-// built for. A type name invented in code (by a person or a model) or misspelled was found only when the module ran:
-// Sys.getType threw,
-// an agent never registered, a bog or palette entry loaded as an unresolved type. The registry is the module.xml of
-// every module of the
-// install, indexed by toolbelt/type-index.sh (go/internal/typeindex); this rule reads that index, never the install.
-// toolbelt/lint-type-spec.sh is the wrapper and its header is the user-facing contract; the guide is
-// types/module-wiring.md § 4.7.
+// version the module is built for. A type name invented in code (by a person or a model) or misspelled was found only
+// when the module ran: Sys.getType threw, an agent never registered, a bog or palette entry loaded as an unresolved
+// type. The registry is the module.xml of every module of the install, indexed by toolbelt/type-index.sh
+// (go/internal/typeindex); this rule reads that index, never the install. toolbelt/lint-type-spec.sh is the wrapper
+// and its header is the user-facing contract; the guide is types/module-wiring.md § 4.7.
 //
-// A per-file rule over *.java, *.js, *.bog, *.px, *.palette and module-include.xml (srcTest/ and a part's own test/ and
-// build/ not
-// entered), run alone with --version and, to name another place than the cache, --index-dir. A spec is a whole string
-// literal of the form
-// module:Type (a Type starts upper-case), or the type of a BQL from clause inside a literal, or, in a .bog, .px or
-// palette, the t= and
-// media= attributes (the module read through the m="prefix=module" declarations), or the type= of an <on> of
-// module-include.xml.
-// A spec in a type context (an argument of Sys.getType and the like, an @AgentOn, a BQL from clause, an XML attribute,
-// baja.$ in script)
-// is judged firmly: a module of the registry and a type it does not have is a FAIL (the nearest type names are given),
-// a module the
-// registry lacks a WARN. A spec in any other string is a WARN, and only when its module is in the registry (a string
-// like "Mode:Auto"
-// is no type). A module's own types are the <type name> lines of its module-include.xml files (found beside, above or
-// among the
-// sources); a spec of the module's own name that none declares is a FAIL, and when no module-include.xml is found
-// nothing is judged
-// about the own module. A `// type-spec-ok: <reason>` comment line directly above a Java or script line waives it.
+// A RootRule over *.java, *.js, *.bog, *.px, *.palette and module-include.xml (srcTest/ and a part's own test/
+// and build/ not entered), run alone with --version and, to name another place than the cache, --index-dir. A spec is
+// a whole string literal of the form module:Type (a Type starts upper-case), or the type of a BQL from clause inside
+// a literal, or, in a .bog, .px or palette, the t= and media= attributes (the module read through the
+// m="prefix=module" declarations), or the type= of an <on> of module-include.xml. A spec in a type context (an
+// argument of Sys.getType and the like, an @AgentOn, a BQL from clause, an XML attribute, baja.$ in script) is judged
+// firmly: a module of the registry and a type it does not have is a FAIL (the nearest type names are given), a module
+// the registry lacks a WARN. A spec in any other string is a WARN, and only when its module is in the registry (a
+// string like "Mode:Auto" is no type). A module's own types are the <type name> lines of its module-include.xml files
+// (found beside, above or among the sources); a spec of the module's own name that none declares is a FAIL, and when
+// no module-include.xml is found nothing is judged about the own module. A `// type-spec-ok: <reason>` comment line
+// directly above a Java or script line waives it.
 //
-// Limits: a spec built at run time is not read; a dependency floor is not checked (the index holds the dependencies of
-// each module);
-// a .px element named by its type (<Label>) is not resolved. No index is exit 4: the lint never passes without one.
+// Limits: a spec built at run time is not read; a dependency floor is not checked (the index holds the dependencies
+// of each module); a .px element named by its type (<Label>) is not resolved. No index is exit 4: the lint never
+// passes without one.
 package typespec
 
 import (
-	"bytes"
 	"errors"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -63,8 +51,7 @@ var selection = lint.Selection{
 }
 
 // Spec registers the rule: [--strict] --version <v> [--index-dir <d>] <root>. It takes a module or part root (not a
-// source root), so
-// n4lint --all leaves it out; it runs by name.
+// source root), so n4lint --all leaves it out; it runs by name.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Root: rule{}, Mode: lint.Valued, Options: indexed.Options, ValuedStrict: true, ModuleRoot: true, Usage: usage,
@@ -81,9 +68,9 @@ type rule struct {
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Fail }
 
-// Configure loads the index of --version and reads the module's own types under the root. With no --version it returns
-// the rule
-// unconfigured: an empty root is still the K20 row, and a root with files is the usage error (CheckRoot).
+// Configure loads the index of --version and reads the module's own types under the root. With no --version it
+// returns the rule unconfigured: an empty root is still the K20 row, and a root with files is the usage error
+// (CheckRoot).
 func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	if len(a.Values["--version"]) == 0 {
 		return rule{}, nil
@@ -96,42 +83,14 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 }
 
 // CheckRoot reads every selected file under root. A file that cannot be read or parsed fails the scan closed (exit 3)
-// after the
-// others were read.
+// after the others were read.
 func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
-	paths, err := lint.Walk(root, selection)
-	if err != nil {
-		return nil, errors.New("cannot list every file under " + root + ": " + err.Error())
-	}
-	if len(paths) == 0 {
-		return nil, lint.ErrEmptyRoot
-	}
-	if r.x == nil {
-		return nil, errNone
-	}
-	var out []lint.Finding
-	var first error
-	for _, path := range paths {
-		fds, err := r.file(path)
-		for _, fd := range fds {
-			fd.Path = path
-			out = append(out, fd)
-		}
-		if err != nil && first == nil {
-			first = err
+	if r.x == nil { // an empty root is still the K20 row; a root with files is the usage error
+		if paths, err := lint.Walk(root, selection); err == nil && len(paths) > 0 {
+			return nil, errNone
 		}
 	}
-	return out, first
-}
-
-// file reads one file and returns its findings.
-func (r rule) file(path string) ([]lint.Finding, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, errors.New("cannot scan " + path + ": " + err.Error())
-	}
-	lines, _ := javasrc.Lines(bytes.NewReader(data))
-	return r.check(javasrc.NewFile(path, lines))
+	return indexed.Scan(root, selection, r.check)
 }
 
 var (
@@ -187,12 +146,21 @@ func severity(strong bool) lint.Severity {
 
 // suggest names the types of module nearest to typ: "; did you mean a, b or c?".
 func (r rule) suggest(module, typ string) string {
-	names := nearest(typ, r.x.Types, module+":")
-	if len(names) == 0 {
+	var names []string
+	for spec := range r.x.Types {
+		if strings.HasPrefix(spec, module+":") {
+			names = append(names, spec[len(module)+1:])
+		}
+	}
+	near := indexed.Nearest(typ, names)
+	for i := range near {
+		near[i] = module + ":" + near[i]
+	}
+	switch len(near) {
+	case 0:
 		return ""
+	case 1:
+		return "; did you mean " + near[0] + "?"
 	}
-	if len(names) == 1 {
-		return "; did you mean " + names[0] + "?"
-	}
-	return "; did you mean " + strings.Join(names[:len(names)-1], ", ") + " or " + names[len(names)-1] + "?"
+	return "; did you mean " + strings.Join(near[:len(near)-1], ", ") + " or " + near[len(near)-1] + "?"
 }

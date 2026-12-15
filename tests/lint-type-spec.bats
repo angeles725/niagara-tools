@@ -16,7 +16,7 @@ setup() {
   [ "$output" = "usage: lint-type-spec.sh [--strict] --version <version> [--index-dir <dir>] <root>" ]
 }
 
-@test "TS-none: with no index the wrapper exits 4 and never passes (TS3)" {
+@test "TS3: with no index the wrapper exits 4 and never passes" {
   # Mutation: TS3 -- treating a missing index as clean passes a build the lint never checked
   printf 'class A { Object o = Sys.getType("alpha:Gone"); }\n' > "$BATS_TEST_TMPDIR/src/A.java"
   run "$L" --version 9.9 --index-dir "$BATS_TEST_TMPDIR/none" "$BATS_TEST_TMPDIR/src"

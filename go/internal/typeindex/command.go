@@ -16,10 +16,9 @@ const usage = `usage: type-index [build] --niagara-home <dir> [--bajadoc <dir>].
 const exitEnv = 3
 
 // Main is the type-index command. build (the default) reads an install into <out>/<version>.json (<out> is Dir, the
-// cache outside
-// the repository); check says whether an index of a version exists (exit 4 when not); slots lists the slots of a type
-// with their
-// kind, type, default and declaring class, tab-separated, one per line (--kind action is the list #1271 needs).
+// cache outside the repository); check says whether an index of a version exists (exit 4 when not); slots lists the
+// slots of a type with their kind, type, default and declaring class, tab-separated, one per line (--kind action is
+// the list #1271 needs).
 func Main(args []string, s cli.Stdio) int {
 	cmd := "build"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {

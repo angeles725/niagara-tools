@@ -8,12 +8,11 @@ import (
 )
 
 // A .bajadoc file is XML: <bajadoc><class qualifiedName=...> with <extends><type class=.../></extends> and one
-// <property>, <action> or
-// <topic> element per frozen slot. Only names and classes are read; descriptions and tags are not.
+// <property>, <action> or <topic> element per frozen slot. Only names and classes are read; descriptions and tags are
+// not.
 
 // slotType is where a slot's value class sits under the class element: a property's <type>, the <type> of an action's
-// first
-// <parameter>, the <type> of a topic's <eventType>.
+// first <parameter>, the <type> of a topic's <eventType>.
 var slotType = map[string]string{
 	"property": "property/type", "action": "action/parameter/type", "topic": "topic/eventType/type",
 }

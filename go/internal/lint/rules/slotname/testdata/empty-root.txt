@@ -1,0 +1,12 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 3
+ERROR  lint-slot-name  @DIR@/src  no *.java, *.js, *.bog or *.palette to scan (K20: wrong path or empty scaffold)
+-- stderr --
+-- src/README.md --
+nothing

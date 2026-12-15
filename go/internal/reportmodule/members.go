@@ -109,6 +109,8 @@ var perArtifact = []member{
 	{script: "lint-deprecated-api", f: failWarn, target: true, noSource: "no deprecated list for Niagara"},
 	// issue #1557: a module:Type that is not in the type index of the target version (Java, script, .bog, .palette, module-include.xml); FAIL for a type of a registry module that does not exist, WARN for the rest; it runs only with --target-version, and no index is a SKIP row.
 	{script: "lint-type-spec", in: inArtifact, f: failWarn, v: failRows, target: true, noIndex: true, noSource: "no *.java, *.js, *.bog, *.px, *.palette or module-include.xml to scan"},
+	// issue #1557: a slot name used on a type that has no such slot (a WARN: a dynamic slot is not in the index) or holds it as another kind (a FAIL), a property that says it mirrors a Tridium default and does not; --target-version only, and no index is a SKIP row.
+	{script: "lint-slot-name", in: inArtifact, f: failWarn, v: failRows, target: true, noIndex: true, noSource: "no *.java, *.js, *.bog or *.palette to scan"},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

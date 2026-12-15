@@ -18,8 +18,8 @@ var ErrNotAvailable = errors.New("type index not available, run type-index")
 const ExitNoIndex = 4
 
 // Dir is the directory of the index files: $NIAGARA_TYPEINDEX_DIR, else
-// ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/typeindex (the
-// cache root go-tool.sh uses), outside every repository. "" when none can be named.
+// ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/typeindex (the cache root go-tool.sh uses), outside every repository.
+// "" when none can be named.
 func Dir(getenv func(string) string) string {
 	if d := getenv("NIAGARA_TYPEINDEX_DIR"); d != "" {
 		return d
@@ -56,10 +56,9 @@ func Save(dir string, x *Index) (string, error) {
 	return path, os.Rename(tmp, path)
 }
 
-// Open reads the index of a version: the file <dir>/<version>.json, or, for a prefix of whole components ("4.15"), the
-// greatest
-// indexed version it starts. No file is ErrNotAvailable; a file that cannot be read or parsed is an error that names
-// it.
+// Open reads the index of a version: the file <dir>/<version>.json, or, for a prefix of whole components ("4.15"),
+// the greatest indexed version it starts. No file is ErrNotAvailable; a file that cannot be read or parsed is an
+// error that names it.
 func Open(dir, version string) (*Index, error) {
 	if dir == "" || version == "" || strings.ContainsAny(version, `/\`) || strings.HasPrefix(version, ".") {
 		return nil, ErrNotAvailable

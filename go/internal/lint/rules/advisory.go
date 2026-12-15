@@ -28,6 +28,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/powersafewrite"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/readunsubscribed"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/setteraction"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/slotname"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spapollrate"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/spypage"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/statusvalidity"
@@ -59,6 +60,8 @@ import (
 // Issue #1549 adds lint-unbounded-thread (new Thread( and the unbounded Executors factories).
 // Issue #1557 adds lint-type-spec (a module:Type that is not in the type index of the target version; it
 // needs --version and an index, so --all leaves it out).
+// Issue #1557 also adds lint-slot-name (a slot name the type does not have, a slot held as another kind, a
+// property that mirrors a Tridium default and does not; same needs).
 // WARN-only rules go at the end.
 // Adding a rule here keeps rules.go under the 200-line ratchet.
 func advisory() []lint.Spec {
@@ -98,5 +101,6 @@ func advisory() []lint.Spec {
 		apiinventory.Spec(),
 		thirdpartyjar.Spec(),
 		typespec.Spec(),
+		slotname.Spec(),
 	}
 }

@@ -1,0 +1,26 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-slot-name  @DIR@/src/B.java:11  getSlot("zzz") on BMine: no slot "zzz" on BMine's own annotations or on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+FAIL  lint-slot-name  @DIR@/src/B.java:12  getAction("mine") on BMine: "mine" is a property of BMine, not an action (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/B.java --
+package com.x;
+import x.alpha.BPoint;
+@NiagaraType
+@NiagaraProperty(name = "mine", type = "BDouble", defaultValue = "BDouble.make(0)")
+public class BMine extends BPoint {
+  void f() {
+    get("mine");
+    this.get("enabled");
+    getAction("reset");
+    getSlot("out");
+    getSlot("zzz");
+    getAction("mine");
+  }
+}

@@ -18,8 +18,7 @@ var javaContext = map[string]bool{"getType": true, "loadType": true, "getTypeInf
 var scriptContext = map[string]bool{"$": true, "getType": true, "hasType": true, "isType": true}
 
 // specs are the module:Type pairs of one string literal's text: the whole text, or the type of each BQL from clause.
-// strong is true
-// for a from clause; a whole-string spec takes the strength of its context.
+// strong is true for a from clause; a whole-string spec takes the strength of its context.
 func specs(text string, ctx bool) (out [][3]string) {
 	if m := specRe.FindStringSubmatch(text); m != nil {
 		return [][3]string{{m[1], m[2], boolStr(ctx)}}

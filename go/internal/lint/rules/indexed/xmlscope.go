@@ -7,8 +7,7 @@ import (
 )
 
 // Scope is a .bog, .px or palette read as elements, each with the module prefixes in effect (the m="b=baja c=control"
-// attributes of
-// the element and of its ancestors).
+// attributes of the element and of its ancestors).
 type Scope struct {
 	Doc      *xmlsrc.Doc
 	prefixes []map[string]string
@@ -40,11 +39,10 @@ func Open(path string) (*Scope, error) {
 	return s, nil
 }
 
-// Spec splits a "prefix:Type" value at element i into the module its prefix names and the type. A prefix no m= declares
-// is not
-// resolvable (ok false: a fragment of a bog, cut from its header) unless direct is set, for a file that names the
-// module itself
-// (module-include.xml's <on type>, a .px media); ok is also false for a value that is not of that shape.
+// Spec splits a "prefix:Type" value at element i into the module its prefix names and the type. A prefix no m=
+// declares is not resolvable (ok false: a fragment of a bog, cut from its header) unless direct is set, for a file
+// that names the module itself (module-include.xml's <on type>, a .px media); ok is also false for a value that is
+// not of that shape.
 func (s *Scope) Spec(i int, value string, direct bool) (module, typ string, ok bool) {
 	pfx, typ, found := strings.Cut(value, ":")
 	if !found || pfx == "" || typ == "" || strings.ContainsAny(value, " |/") {

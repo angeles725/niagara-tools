@@ -15,9 +15,8 @@ type exitFake struct {
 func (r exitFake) Configure(Args) (Configured, error) { return nil, r.err }
 
 // TestConfigureExitCode: a Configure error that carries an exit code (ExitError) exits with it, its text printed
-// verbatim on
-// stderr, no row; any other Configure error stays exit 3 (issue #1557: "type index not available" is exit 4, never a
-// pass).
+// verbatim on stderr, no row; any other Configure error stays exit 3 (issue #1557: "type index not available" is exit
+// 4, never a pass).
 func TestConfigureExitCode(t *testing.T) {
 	root := tree(t, map[string]string{"A.java": "MARK\n"})
 	for _, tc := range []struct {
