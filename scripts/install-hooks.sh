@@ -58,9 +58,12 @@ clone="$(git -C "${sdir%/*}" rev-parse --show-toplevel 2>/dev/null)" \
   || { printf 'install-hooks: %s is not inside a git clone\n' "$sdir" >&2; exit 2; }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 GO_DIR="$(cd "$here/.." && pwd)/go"
-[ -f "$GO_DIR/go-tool.sh" ] || { printf 'install-hooks: no Go module at %s (go-tool.sh missing)\n' "$GO_DIR" >&2; exit 3; }
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via here
+. "$here/lib/cli.sh" || exit 3
+cli_name install-hooks
+[ -f "$GO_DIR/go-tool.sh" ] || die "$EXIT_PREREQ" "no Go module at $GO_DIR (go-tool.sh missing)"
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime via GO_DIR
 . "$GO_DIR/go-tool.sh"
-BIN="$(go_tool_bin "$GO_DIR" install-hooks)" || exit 3
+BIN="$(go_tool_bin "$GO_DIR" install-hooks)" || exit "$EXIT_PREREQ"
 cd "$clone" || exit 2
 exec "$BIN" "$@"

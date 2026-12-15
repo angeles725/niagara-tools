@@ -30,8 +30,11 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)/go"
-[ -f "$GO_DIR/go-tool.sh" ] || { printf 'install-client-hooks: no Go module at %s (go-tool.sh missing)\n' "$GO_DIR" >&2; exit 3; }
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via SCRIPT_DIR
+. "$SCRIPT_DIR/lib/cli.sh" || exit 3
+cli_name install-client-hooks
+[ -f "$GO_DIR/go-tool.sh" ] || die "$EXIT_PREREQ" "no Go module at $GO_DIR (go-tool.sh missing)"
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime via GO_DIR
 . "$GO_DIR/go-tool.sh"
-BIN="$(go_tool_bin "$GO_DIR" install-client-hooks)" || exit 3
+BIN="$(go_tool_bin "$GO_DIR" install-client-hooks)" || exit "$EXIT_PREREQ"
 INSTALL_TOOLS_LAUNCHER="$SCRIPT_DIR/install-client-hooks.sh" exec "$BIN" "$@"

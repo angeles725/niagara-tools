@@ -13,7 +13,12 @@
 #       2 usage · 3 no such local branch, or the remote could not be read after a timeout (the outcome is unknown).
 set -u
 
-usage() { echo "usage: land.sh <remote> <branch> [--timeout <seconds>]" >&2; exit 2; }
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091  # sibling lib, resolved at runtime via here
+. "$here/lib/cli.sh" || exit 3
+cli_name land
+
+usage() { usage_exit "usage: land.sh <remote> <branch> [--timeout <seconds>]"; }
 
 [ $# -ge 2 ] || usage
 remote="$1" branch="$2"
@@ -26,14 +31,14 @@ fi
 case "$limit" in '' | *[!0-9]*) usage ;; esac
 [ "$limit" -gt 0 ] || usage
 
-local_sha="$(git rev-parse --verify -q "refs/heads/$branch")" || { echo "land: no local branch $branch" >&2; exit 3; }
+local_sha="$(git rev-parse --verify -q "refs/heads/$branch")" || die "$EXIT_PREREQ" "no local branch $branch"
 
 rc=0
 timeout "$limit" git push "$remote" "$branch" || rc=$?
 [ "$rc" -eq 124 ] || exit "$rc"
 
 echo "push timed out after ${limit}s; reading the remote before any retry:" >&2
-remote_line="$(git ls-remote "$remote" "refs/heads/$branch")" || { echo "land: cannot read $remote; the outcome is unknown" >&2; exit 3; }
+remote_line="$(git ls-remote "$remote" "refs/heads/$branch")" || die "$EXIT_PREREQ" "cannot read $remote; the outcome is unknown"
 remote_sha="${remote_line%%[[:space:]]*}"
 echo "remote has: ${remote_sha:-nothing}" >&2
 echo "local $local_sha" >&2
