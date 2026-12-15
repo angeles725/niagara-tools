@@ -871,6 +871,35 @@ See also: `docs/how-to-create-an-n4-module.md` (end-to-end module build); corpus
   `organized/ndriver/ndriver-rt/vineflower/com/tridium/ndriver/BNNetwork.java:72,86-88`. The transcript's "I2Do" is
   the deck's `ITodo`.
 
+### Named executors — `ExecutorUtil` and `ConcurrencyUtil` `[ev: issue #1559]`
+
+Niagara ships the helpers for a named executor in `javax.baja.util` (4.15.6.20 source, `since 4.1`). Create the
+executor in `started()`, shut it down in `stopped()` before `super.stopped()`, and null-check it before use.
+
+- **`ConcurrencyUtil.defaultThreadFactory(prefix)`** is the JDK default factory with `prefix-` put in front of each
+  thread's name, so a thread dump says whose thread it is. A `Supplier<String>` form exists, and a null supplier gives
+  the plain JDK factory. `[ev: code javax/baja/util/ConcurrencyUtil.java:28-47]`
+- **`ExecutorUtil.newSingleThreadBackgroundExecutor(name, keepAlive, unit)`** is one thread that exits after
+  `keepAlive` idle and is made again by the next task, so its thread id changes over time. Its queue is an
+  **unbounded** `LinkedBlockingQueue`: a producer that outruns a blocked task grows the heap, the failure
+  `lint-unbounded-queue` names for `new Queue()`. Use it when the producer is bounded by construction (one operator
+  action at a time); otherwise build the executor over an `ArrayBlockingQueue` with `ConcurrencyUtil` for the name.
+  `[ev: code javax/baja/util/ExecutorUtil.java:70-100]`
+- **`ExecutorUtil.newSingleThreadBackgroundScheduledExecutor(name, keepAlive, unit[, isDaemon])`** is the scheduled
+  form; the `isDaemon` overload is since 4.13. A short timed callback is still `Clock.schedule`; reach for this when
+  the periodic work blocks. `[ev: code javax/baja/util/ExecutorUtil.java:102-165]`
+- **`ExecutorUtil.shutdown(service)`** is `shutdown()`, a wait of up to 10 s, `shutdownNow()` and a wait of up to 10 s
+  more, with the interrupt flag kept: up to **20 s inside `stopped()`**, a callback the devguide says "should be kept
+  short". Tasks must end when interrupted, or the module uses a shorter bound (`templates/stopped-cleanup`).
+  `[ev: code javax/baja/util/ExecutorUtil.java:33-67]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:24`
+- **Permission:** `shutdown()` and `shutdownNow()` modify threads, so the module requests `MANAGE_EXECUTION`
+  (§ Off-engine work above). `lint-timers` WARNs `jdk-thread` for every class that holds an executor; it is advisory.
+
+Template: `templates/named-executor/` (README, `BModuleAExporter`, a pure `BoundedExecutor` with a unit test and the
+permission request). The thread-name format of `ExecutorUtil`'s own factory (`NamedThreadFactory`) is in no source this
+kit holds, so no name format is stated for it. `[ev: issue #1559]`
+
 ## Liveness watchdog recipe `[ev: corpus B812]`
 
 An independent monitor on the producer's `lastTick` is the layer Tridium does NOT ship; the author must build it. This is timer defense-in-depth layer 4 (see §Safety fail-modes & timers above).

@@ -38,6 +38,13 @@ Bound what a loop subscribes by a constant or a checked limit, or state the boun
 comment. `toolbelt/lint-subscribe-in-loop.sh` WARNs a `subscribe(` inside a loop with neither; `report-module.sh` runs it
 on every artifact's `src/`. `[ev: issue #1207]` `[ev: corpus B1474 §1474.7 K10]` `[ev: corpus B1271 §1271.3.3]`
 
+**Template — subscribe what is visible:** `templates/subscriber/` (README, a component and a pure test) is the shape to
+copy when a view shows rows of components. `show(rows, cx)` subscribes the rows that are new, at depth 0, in one batch
+call, and unsubscribes the rows that left; `hide(cx)` and `stopped()` release all of it before `super.stopped()`. A
+bounded `VisibleSet` holds the rows and counts what its limit cut, so a long view never becomes a subscription on a
+whole tree: do not subscribe a parent at a depth to reach its points. A value that only has to reach a slot needs a
+`BLink`, not this. `[ev: issue #1559]` `[ev: code javax/baja/sys/Subscriber.java:215-220]`
+
 **What a subscription costs, and how to find a leak or a flood** `[ev: corpus B1306 §1306.1 row 6, row 12]`
 `[ev: issue #1559]`: a proxy component is Unloaded, Loaded or Subscribed, and Subscribed is "an expensive state compared
 to just being loaded", so unsubscribe when the work is done. Diagnose in this order, before reading code:
@@ -1585,6 +1592,11 @@ The full lifecycle callback contract for a `BComponent` subclass:
 - **`save` (bog serialize) does NOT fire `stopped()` / `started()`** — a save writes the component to disk without touching the lifecycle. There is no `saving()` / `saved()` callback.
 - **`started()` runs on EVERY start, so it must be IDEMPOTENT.** It may run several times per station session (unmount/remount, a parent's stop/start). Arm timers in exactly ONE place (`started()` only); do NOT use `atSteadyState()` as the sole arm point (see issues-and-gotchas.md §B1).
 - **Tear down in `stopped()` — match every acquire in `started()` with a release in `stopped()`:** cancel `Clock.Ticket`s, call `unsubscribeAll()`, release resources. If the acquire path in `started()` is conditional, make the release in `stopped()` unconditional (null-safe cancel).
+  - **Order of the release:** timers, then executors with a bounded wait, then subscriptions, every step run even if an
+    earlier one threw, `super.stopped()` last. The engine has already set `isRunning()` false and deactivated the
+    component's own links before it calls `stopped()`. The reasons, the bound (`ExecutorUtil.shutdown` can hold
+    `stopped()` for 20 s) and a tested sequence are in `templates/stopped-cleanup/`. `[ev: issue #1561]`
+    `[ev: code EngineManager.java:115-123]` `[ev: code javax/baja/util/ExecutorUtil.java:43-67]`
 - **super order:** `super.started()` FIRST; cancel resources BEFORE `super.stopped()` (super LAST in stopped).
 - **Veto illegal placement with `isParentLegal`/`isChildLegal`** (both default `true`): a palette drop under the wrong
   parent otherwise goes unnoticed for years. [CERT-a] corpus B1416 §1416.4 row e; `§ Child-tree containers` above.
@@ -1959,6 +1971,10 @@ Key decisions in this pattern:
   `types/platform.md` asks for the same ("bounded caches and queues"). `[ev: corpus B1474 §1474.7]` `toolbelt/lint-unbounded-queue.sh`
   WARNs a `new Queue()` or `new CoalesceQueue()` with no size in a file that uses a `Worker`; it does not follow the
   queue to the worker, so a queue handed to a worker in another file is not seen.
+  `templates/bounded-queue/` is the copy-in form: `IngestQueue.sized(n, policy)` builds the `Queue(n)` and a pure
+  `BoundedOffer` applies the policy (`DROP_NEW`, `DROP_OLDEST` or `REFUSE`) with the counters, so the `catch` block is
+  one tested piece of code. The racing producer is in its tests: after a drop the add can fail again, and both items
+  count as lost. `lint-unbounded-queue` passes on it. `[ev: issue #1561]`
 
 ```java
 private final Queue queue = new Queue(200);                  // plain FIFO, sized
