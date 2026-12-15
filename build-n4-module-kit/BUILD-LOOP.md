@@ -470,6 +470,19 @@ other exit is nre's own, passed through. Per tool:
   exit 1. Re-sign a bog you can restore from git.
 `[ev: corpus B1453 §1453.4]` `[ev: corpus B1453 §1453.5]` (issue #851)
 
+**Lex the BQL strings of a module, guides and dashboards (no station):** `toolbelt/bql-lex.sh [--niagara-home <dir>]
+[--query <bql>]... [<file|dir>...]` runs the install's own `com.tridium.bql.compiler.BqlTokenizer` on every BQL string
+literal of the `.java` and `.js` it reads, the `bql:` ORDs of `.bog` and `.px` files and the code of `.md` guides, in
+one JVM start (a helper class is compiled once into `${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/bql-lex/`, never
+into the repository). One row per query: `OK` or `FAIL <tokenizer error>: <query>`, each with `file:line`, then a
+`SUMMARY` (`skipped` counts a query built at run time and a guide's sketch with `…`, `...` or a `<placeholder>`:
+never lexed, never guessed). The install is `--niagara-home` or `NIAGARA_HOME` (`modules/bql-rt.jar`,
+`modules/baja.jar`, `bin/ext/nre.jar`); a JDK on `PATH` or `JAVA_HOME`. Exit: 0 all OK, 1 any FAIL, 2 usage, 3 no
+install or a jar missing (never a pass), 4 no `java`/`javac`. It is a lexer only (`types/queries.md` § 10). It is
+not a `report-module.sh` member: report-module runs on a bare checkout and this needs an install and a JDK, so run
+it beside `verify-module.sh`, on the module's `src/` and its dashboards. `[ev: code BqlLexHelper.java:24-36]`
+(issue #1556)
+
 **Restart a lab station from the loop (no console window):** `toolbelt/lab-station.sh start|stop|restart <station>`
 runs `<niagara_home>/bin/station.exe <station>` with its console on a named pipe the station holds, and waits for
 `*** Station Started`. `stop` writes `quit` to the pipe and waits for `*** Station shutdown ***` (an orderly shutdown,
