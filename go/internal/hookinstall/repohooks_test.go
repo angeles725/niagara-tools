@@ -58,7 +58,7 @@ func TestHooksRefuseACustomHooksPath(t *testing.T) {
 		t.Errorf("a custom core.hooksPath was changed to %q", got)
 	}
 	code, out, errText = f.hooks(f.repo, "--force")
-	expect(t, "--force", code, out, errText, 0, activated+undoLine, "")
+	expect(t, "--force", code, out, errText, 0, recordedNote("install-hooks", ".custom")+activated+undoLine, "")
 	if got := f.local("core.hooksPath"); got != ".githooks" {
 		t.Errorf("--force left core.hooksPath = %q", got)
 	}

@@ -132,6 +132,13 @@ func ClientMain(args []string, s cli.Stdio) int {
 	if err := os.MkdirAll(filepath.Dir(hook), 0o777); err != nil {
 		return fail(1, "cannot create %s: %s", filepath.Dir(hook), installtools.Reason(err))
 	}
+	if exists && !same { // --force: the hook it overwrites is kept beside it
+		backup, err := keepHook(hook)
+		if err != nil {
+			return fail(1, "cannot keep %s as %s: %s; nothing changed", hook, backup, installtools.Reason(err))
+		}
+		fmt.Fprintf(s.Out, "%s: the previous %s was kept as %s\n", clientTool, hook, backup)
+	}
 	if !same {
 		if err := installtools.Copy(template, hook); err != nil {
 			return fail(1, "cannot write %s: %s", hook, installtools.Reason(err))
@@ -139,6 +146,9 @@ func ClientMain(args []string, s cli.Stdio) int {
 	}
 	if err := installtools.AddExec(hook); err != nil {
 		return fail(1, "cannot make %s executable: %s", hook, installtools.Reason(err))
+	}
+	if status := recordHooksPath(clientTool, top, current, s); status != 0 {
+		return status
 	}
 	for _, kv := range [][2]string{{hooksPathKey, hooksDir}, {toolbeltKey, toolbelt}} {
 		if _, status := installtools.GitStatus(top, s.Err, "config", "--local", kv[0], kv[1]); status != 0 {

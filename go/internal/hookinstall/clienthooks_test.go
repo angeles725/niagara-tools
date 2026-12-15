@@ -72,7 +72,7 @@ func TestClientNeverOverwritesADifferentHook(t *testing.T) {
 		t.Errorf("refused, yet hook = %q, core.hooksPath = %q", data, f.local("core.hooksPath"))
 	}
 	code, out, errText = f.client("--force", f.repo)
-	expect(t, "--force", code, out, errText, 0, f.installedLines(), "")
+	expect(t, "--force", code, out, errText, 0, f.keptNote(f.hook()+".bak")+f.installedLines(), "")
 	if data, _ := os.ReadFile(f.hook()); string(data) != templateText {
 		t.Errorf("--force left hook = %q", data)
 	}
@@ -96,7 +96,7 @@ func TestClientNeverReplacesACustomHooksPath(t *testing.T) {
 	}
 	absent(t, f.hook())
 	code, out, errText = f.client(f.repo, "--force")
-	expect(t, "--force", code, out, errText, 0, f.installedLines(), "")
+	expect(t, "--force", code, out, errText, 0, recordedNote("install-client-hooks", "/global/hooks")+f.installedLines(), "")
 	if got := f.local("core.hooksPath"); got != ".githooks" {
 		t.Errorf("--force left the local core.hooksPath = %q", got)
 	}
