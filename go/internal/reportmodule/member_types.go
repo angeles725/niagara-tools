@@ -45,6 +45,9 @@ type member struct {
 	// target: the member takes the build's Niagara version, `--version <x.y>` before its input; without --target-version it does
 	// not run and prints no row (there is no version to judge against).
 	target bool
+	// noIndex: the member needs the type index of the target version (toolbelt/type-index.sh), and its exit 4 ("type index not
+	// available, run type-index") is a SKIP row, not an env fault: a module built where nothing indexed the install is still reported.
+	noIndex bool
 	// onDoc: the member also runs on a -doc artifact (help pages only: no Java, no rc, no types). Every other
 	// member without a suffix is skipped there, one SKIP row in all (docPartNote), not an env fault per lint.
 	onDoc   bool

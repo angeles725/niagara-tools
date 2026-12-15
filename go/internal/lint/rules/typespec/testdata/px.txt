@@ -1,0 +1,16 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/view.px:2  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/view.px --
+<?xml version="1.0"?>
+<px version="1.0" media="alpha:Nope">
+  <import><module name="alpha"/></import>
+  <content><Label name="t" text="alpha:Nope"/></content>
+</px>

@@ -107,6 +107,8 @@ var perArtifact = []member{
 	{script: "lint-auditor-tamper", f: failOnly},
 	// issue #1255: an import or a resolved call of an API the target version deprecates (the lists are kit data); FAIL rows; it runs only with --target-version, and a version with no list is a SKIP row.
 	{script: "lint-deprecated-api", f: failWarn, target: true, noSource: "no deprecated list for Niagara"},
+	// issue #1557: a module:Type that is not in the type index of the target version (Java, script, .bog, .palette, module-include.xml); FAIL for a type of a registry module that does not exist, WARN for the rest; it runs only with --target-version, and no index is a SKIP row.
+	{script: "lint-type-spec", in: inArtifact, f: failWarn, v: failRows, target: true, noIndex: true, noSource: "no *.java, *.js, *.bog, *.px, *.palette or module-include.xml to scan"},
 	{script: "lint-service-types", f: failWarn},
 	{script: "lint-driver-scaffold", f: failWarn},
 	{script: "lint-se-display", suffix: "-se", f: failOnly, v: rows},

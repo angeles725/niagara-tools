@@ -7,12 +7,16 @@ import (
 	"strings"
 )
 
-// A .bajadoc file is XML: <bajadoc><class qualifiedName=...> with <extends><type class=.../></extends> and one <property>, <action> or
+// A .bajadoc file is XML: <bajadoc><class qualifiedName=...> with <extends><type class=.../></extends> and one
+// <property>, <action> or
 // <topic> element per frozen slot. Only names and classes are read; descriptions and tags are not.
 
-// slotType is where a slot's value class sits under the class element: a property's <type>, the <type> of an action's first
+// slotType is where a slot's value class sits under the class element: a property's <type>, the <type> of an action's
+// first
 // <parameter>, the <type> of a topic's <eventType>.
-var slotType = map[string]string{"property": "property/type", "action": "action/parameter/type", "topic": "topic/eventType/type"}
+var slotType = map[string]string{
+	"property": "property/type", "action": "action/parameter/type", "topic": "topic/eventType/type",
+}
 
 func attr(t xml.StartElement, name string) string {
 	for _, a := range t.Attr {
@@ -56,7 +60,7 @@ func parseBajadoc(data []byte, x *Index) error {
 				if name != "" {
 					c.Slots[name] = Slot{Kind: kind}
 				}
-			case kind != "" && !typed && name != "" && (rel == slotType[kind] || strings.TrimSuffix(slotType[kind], "type")+"parameterizedType" == rel):
+			case kind != "" && !typed && name != "" && (rel == slotType[kind] || rel == parameterized(kind)):
 				c.Slots[name] = Slot{Kind: kind, Type: attr(t, "class")}
 				typed = true
 			}
@@ -74,4 +78,9 @@ func parseBajadoc(data []byte, x *Index) error {
 			path = path[:len(path)-1]
 		}
 	}
+}
+
+// parameterized is the path of a slot's value type when it is generic: the <type> element becomes <parameterizedType>.
+func parameterized(kind string) string {
+	return strings.TrimSuffix(slotType[kind], "type") + "parameterizedType"
 }

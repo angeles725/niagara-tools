@@ -1,0 +1,19 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/A.java:5  alpha:Pointt is not a type of module alpha in the 9.9.9.1 registry; did you mean alpha:Point? (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  void f() {
+    Type ok = Sys.getType("alpha:Point");
+    Type bad = Sys.getType("alpha:Pointt");
+    String note = "alpha:Base";
+  }
+}

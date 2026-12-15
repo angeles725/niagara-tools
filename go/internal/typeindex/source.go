@@ -7,8 +7,10 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
-// docSource Java files carry the slots of a BComponent subclass as annotations (@NiagaraProperty, @NiagaraAction, @NiagaraTopic),
-// with the default as a Java expression in a string. Only the annotation attributes name, type, parameterType, eventType and
+// docSource Java files carry the slots of a BComponent subclass as annotations (@NiagaraProperty, @NiagaraAction,
+// @NiagaraTopic),
+// with the default as a Java expression in a string. Only the annotation attributes name, type, parameterType,
+// eventType and
 // defaultValue are read, as the strings they are.
 
 var (
@@ -18,7 +20,8 @@ var (
 	kinds   = map[string]string{"Property": Property, "Action": Action, "Topic": Topic}
 )
 
-// parseSource adds to x the slot declarations and defaults of one docSource file named name (BFoo.java); a slot that has no
+// parseSource adds to x the slot declarations and defaults of one docSource file named name (BFoo.java); a slot that
+// has no
 // bajadoc entry is added, and one that has takes the default. It returns the number of defaults read.
 func parseSource(name string, lines []string, x *Index) int {
 	stripped, _ := javasrc.Strip(lines)
@@ -83,7 +86,8 @@ func balanced(code string, open int) (string, bool) {
 	return "", false
 }
 
-// attrs splits an annotation's argument text at its top-level commas into key = value; a string literal value (or a "a" + "b"
+// attrs splits an annotation's argument text at its top-level commas into key = value; a string literal value (or a "a"
+// + "b"
 // chain of them) is unquoted, anything else is kept as written.
 func attrs(args string) map[string]string {
 	out := map[string]string{}

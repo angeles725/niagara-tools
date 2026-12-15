@@ -1,0 +1,20 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-type-spec  @DIR@/src/A.java:4  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/A.java --
+package com.x;
+class A {
+  String a = "core:Obj";
+  String b = "alpha:Nope";
+  String c = "Mode:Auto";
+  String d = "station:|slot:/Drivers";
+  String e = "alpha:lower";
+  // the comment "alpha:Nope" is not code
+}

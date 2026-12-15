@@ -1,0 +1,16 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/Q.java:3  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/Q.java --
+package com.x;
+class Q {
+  String bad = "station:|slot:/Drivers|bql:select * from alpha:Nope";
+  String ok = "station:|slot:/Drivers|bql:select * from alpha:Point where out > 1";
+}

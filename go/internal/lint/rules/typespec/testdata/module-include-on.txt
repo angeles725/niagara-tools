@@ -1,0 +1,17 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/module-include.xml:3  alpha:Nope is not a type of module alpha in the 9.9.9.1 registry (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/module-include.xml --
+<types>
+  <type class="com.x.BFoo" name="Foo">
+    <agent><on type="alpha:Nope"/></agent>
+    <agent><on type="alpha:Base"/></agent>
+  </type>
+</types>

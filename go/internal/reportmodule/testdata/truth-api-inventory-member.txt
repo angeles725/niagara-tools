@@ -10,6 +10,7 @@ A-ux  SKIP  lint-lexicon-ascii  no *.lexicon under A-ux
 A-ux  PASS  lint-link-target-flags  clean (no wiring map)
 A-ux  PASS  lint-no-system-out  clean
 A-ux  PASS  lint-slotomatic-markers  clean
+A-ux  PASS  lint-type-spec  clean
 A-ux  SKIP  lint-servlet  no BWebServlet
 A-ux  PASS  rc-scan  clean
 A-ux  SKIP  eslint  no rc js
@@ -34,7 +35,7 @@ A-ux  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (module)  ADVISORY  api-inventory  imports=3 deprecated=1 (args --version 4.14 m)
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 21 PASS · 0 FAIL · 0 WARN · 6 SKIP · 1 ADVISORY  ->  CLEAN
+report-module: 1 artifact · 22 PASS · 0 FAIL · 0 WARN · 6 SKIP · 1 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

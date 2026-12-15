@@ -16,19 +16,23 @@ func run(t *testing.T, args ...string) (code int, out, errOut string) {
 	return code, o.String(), e.String()
 }
 
-// TestCommandBuildThenCheckAndSlots: build writes <out>/<version>.json and prints the counts; check and slots read it back.
+// TestCommandBuildThenCheckAndSlots: build writes <out>/<version>.json and prints the counts; check and slots read it
+// back.
 func TestCommandBuildThenCheckAndSlots(t *testing.T) {
 	t.Parallel()
 	home, bajadoc, source := fabricate(t)
 	out := filepath.Join(t.TempDir(), "idx")
 	code, stdout, stderr := run(t, "--niagara-home", home, "--bajadoc", bajadoc, "--source", source, "--out", out)
-	if code != 0 || stderr != "" || !strings.HasPrefix(stdout, "type-index: 9.9.9.1: 3 types in 2 modules, 3 classes, 5 slots (3 properties, 1 actions, 1 topics), 3 defaults -> ") {
+	counts := "type-index: 9.9.9.1: 3 types in 2 modules, 3 classes, 5 slots (3 properties, 1 actions, 1 topics), " +
+		"3 defaults -> "
+	if code != 0 || stderr != "" || !strings.HasPrefix(stdout, counts) {
 		t.Fatalf("build: exit %d\nstdout %q\nstderr %q", code, stdout, stderr)
 	}
 	if !strings.HasSuffix(strings.TrimSpace(stdout), filepath.Join("idx", "9.9.9.1.json")) {
 		t.Errorf("the path is not printed: %q", stdout)
 	}
-	if code, stdout, _ = run(t, "check", "--index-dir", out, "--version", "9.9"); code != 0 || stdout != "type-index: 9.9.9.1: 3 types in 2 modules\n" {
+	code, stdout, _ = run(t, "check", "--index-dir", out, "--version", "9.9")
+	if code != 0 || stdout != "type-index: 9.9.9.1: 3 types in 2 modules\n" {
 		t.Errorf("check: %d %q", code, stdout)
 	}
 	code, stdout, _ = run(t, "slots", "--index-dir", out, "--version", "9.9.9.1", "--kind", "action", "alpha:Point")
@@ -36,7 +40,8 @@ func TestCommandBuildThenCheckAndSlots(t *testing.T) {
 		t.Errorf("slots --kind action: %d %q", code, stdout)
 	}
 	code, stdout, _ = run(t, "slots", "--index-dir", out, "--version", "9.9", "alpha:Point")
-	if code != 0 || strings.Count(stdout, "\n") != 5 || !strings.HasPrefix(stdout, "out\tproperty\tx.core.BDouble\t\tx.alpha.BPoint\n") {
+	first := "out\tproperty\tx.core.BDouble\t\tx.alpha.BPoint\n"
+	if code != 0 || strings.Count(stdout, "\n") != 5 || !strings.HasPrefix(stdout, first) {
 		t.Errorf("slots: %d %q", code, stdout)
 	}
 }
@@ -45,7 +50,10 @@ func TestCommandBuildThenCheckAndSlots(t *testing.T) {
 func TestCommandNoIndex(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	for _, args := range [][]string{{"check", "--index-dir", dir, "--version", "9.9"}, {"slots", "--index-dir", dir, "--version", "9.9", "alpha:Point"}} {
+	for _, args := range [][]string{
+		{"check", "--index-dir", dir, "--version", "9.9"},
+		{"slots", "--index-dir", dir, "--version", "9.9", "alpha:Point"},
+	} {
 		code, out, errOut := run(t, args...)
 		if code != 4 || out != "" || errOut != "type-index: type index not available, run type-index\n" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, code, out, errOut)
@@ -78,7 +86,8 @@ func TestCommandErrors(t *testing.T) {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", tt.name, code, stdout, stderr)
 		}
 	}
-	if code, _, stderr := run(t, "slots", "--index-dir", out, "--version", "9.9", "alpha:Nope"); code != 3 || !strings.Contains(stderr, "not in the index") {
+	code, _, stderr := run(t, "slots", "--index-dir", out, "--version", "9.9", "alpha:Nope")
+	if code != 3 || !strings.Contains(stderr, "not in the index") {
 		t.Errorf("an unregistered spec: exit %d %q", code, stderr)
 	}
 }

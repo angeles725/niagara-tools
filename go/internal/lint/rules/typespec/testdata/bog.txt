@@ -1,0 +1,20 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-type-spec  @DIR@/src/config.bog:4  alpha:Pointt is not a type of module alpha in the 9.9.9.1 registry; did you mean alpha:Point? (types/module-wiring.md § 4.7)
+WARN  lint-type-spec  @DIR@/src/config.bog:5  nowhere:Obj: module nowhere is not in the 9.9.9.1 registry (not installed, or a misspelled module name) (types/module-wiring.md § 4.7)
+-- stderr --
+-- src/config.bog --
+<?xml version="1.0"?>
+<bajaObjectGraph version="4.0">
+ <p m="a=alpha c=core n=nowhere" t="a:Point">
+  <p n="x" t="a:Pointt"/>
+  <p n="y" t="n:Obj"/>
+  <p n="z" t="c:Folder"/>
+ </p>
+</bajaObjectGraph>

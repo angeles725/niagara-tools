@@ -8,6 +8,9 @@ import (
 // How the member table (members.go) is run: one step per member, the common lint and advisory row shapes and
 // the fail-closed rows.
 
+// noIndexExit is the exit of a member that needs the type index and found none (typeindex.ExitNoIndex).
+const noIndexExit = 4
+
 // step runs one member on a, when a's name carries the member's suffix and, for a -doc part, the member reads
 // help pages (onDoc).
 func (r *report) step(a artifact, m member) {
@@ -49,6 +52,8 @@ func (r *report) step(a artifact, m member) {
 	switch {
 	case m.advisory:
 		r.advisoryMember(a.name, m.script, code, out, m.modeAware)
+	case m.noIndex && code == noIndexExit:
+		r.emit(a.name, skip, m.script, "type index not available, run type-index")
 	case m.noSource != "" && code == 3 && strings.Contains(out, m.noSource):
 		r.emit(a.name, skip, m.script, m.noSource)
 	case m.unreadable != "" && code == 3 && strings.Contains(out, m.unreadable):

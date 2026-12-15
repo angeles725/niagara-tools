@@ -65,6 +65,7 @@ A-rt  SKIP  lint-spy-page  no src/
 A-rt  SKIP  lint-history-null-context  no src/
 A-rt  SKIP  lint-auditor-tamper  no src/
 A-rt  SKIP  lint-deprecated-api  no src/
+A-rt  PASS  lint-type-spec  clean
 A-rt  SKIP  lint-service-types  no src/
 A-rt  SKIP  lint-driver-scaffold  no src/
 A-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -139,6 +140,7 @@ B-rt  SKIP  lint-spy-page  no src/
 B-rt  SKIP  lint-history-null-context  no src/
 B-rt  SKIP  lint-auditor-tamper  no src/
 B-rt  SKIP  lint-deprecated-api  no src/
+B-rt  PASS  lint-type-spec  clean
 B-rt  SKIP  lint-service-types  no src/
 B-rt  SKIP  lint-driver-scaffold  no src/
 B-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -213,6 +215,7 @@ C-rt  SKIP  lint-spy-page  no src/
 C-rt  SKIP  lint-history-null-context  no src/
 C-rt  SKIP  lint-auditor-tamper  no src/
 C-rt  SKIP  lint-deprecated-api  no src/
+C-rt  PASS  lint-type-spec  clean
 C-rt  SKIP  lint-service-types  no src/
 C-rt  SKIP  lint-driver-scaffold  no src/
 C-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -287,6 +290,7 @@ D-rt  SKIP  lint-spy-page  no src/
 D-rt  SKIP  lint-history-null-context  no src/
 D-rt  SKIP  lint-auditor-tamper  no src/
 D-rt  SKIP  lint-deprecated-api  no src/
+D-rt  PASS  lint-type-spec  clean
 D-rt  SKIP  lint-service-types  no src/
 D-rt  SKIP  lint-driver-scaffold  no src/
 D-rt  SKIP  lint-subscribe-without-unsubscribe  no src/
@@ -314,7 +318,7 @@ D-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it fr
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 4 artifacts · 13 PASS · 0 FAIL · 0 WARN · 294 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
+report-module: 4 artifacts · 17 PASS · 0 FAIL · 0 WARN · 294 SKIP · 0 ADVISORY  ->  INCOMPLETE (environment)
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

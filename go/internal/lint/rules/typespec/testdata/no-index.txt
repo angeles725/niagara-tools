@@ -1,0 +1,13 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/empty
+@DIR@/src
+-- want --
+exit 4
+-- stderr --
+lint-type-spec: type index not available, run type-index (version 9.9)
+-- empty (dir) --
+-- src/A.java --
+class A { String a = "alpha:Nope"; }

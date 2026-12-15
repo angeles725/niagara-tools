@@ -18,7 +18,8 @@ const alphaModuleXML = `<?xml version="1.0"?>
  </types>
 </module>`
 
-const coreModuleXML = `<module name="core-rt" vendor="Tridium" vendorVersion="9.9.9.1" moduleName="core" runtimeProfile="rt">
+const coreModuleXML = `<module name="core-rt" vendor="Tridium" vendorVersion="9.9.9.1" moduleName="core"
+ runtimeProfile="rt">
  <types><type name="Obj" class="x.core.BObj"/></types>
 </module>`
 
@@ -26,7 +27,8 @@ const baseBajadoc = `<bajadoc version="2.0"><class qualifiedName="x.alpha.BBase"
 <extends><type class="x.core.BObj"/></extends>
 <method name="getEnabled"><return><type class="boolean"/></return></method>
 <property name="enabled" flags="s"><type class="x.core.BBoolean"/></property>
-<action name="reset" flags="o"><parameter name="p"><type class="x.core.BInt"/></parameter><return><type class="void"/></return></action>
+<action name="reset" flags="o"><parameter name="p"><type class="x.core.BInt"/></parameter>
+<return><type class="void"/></return></action>
 <topic name="fired" flags=""><eventType><type class="x.core.BString"/></eventType></topic>
 </class></bajadoc>`
 

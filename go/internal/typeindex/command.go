@@ -15,8 +15,10 @@ const usage = `usage: type-index [build] --niagara-home <dir> [--bajadoc <dir>].
 // Exit codes: 0 done, 3 usage or environment, ExitNoIndex (4) no index for the version asked.
 const exitEnv = 3
 
-// Main is the type-index command. build (the default) reads an install into <out>/<version>.json (<out> is Dir, the cache outside
-// the repository); check says whether an index of a version exists (exit 4 when not); slots lists the slots of a type with their
+// Main is the type-index command. build (the default) reads an install into <out>/<version>.json (<out> is Dir, the
+// cache outside
+// the repository); check says whether an index of a version exists (exit 4 when not); slots lists the slots of a type
+// with their
 // kind, type, default and declaring class, tab-separated, one per line (--kind action is the list #1271 needs).
 func Main(args []string, s cli.Stdio) int {
 	cmd := "build"
@@ -95,8 +97,10 @@ func runBuild(o flags, dir string, s cli.Stdio) int {
 	if st.Skipped > 0 {
 		fmt.Fprintf(s.Err, "type-index: %d bajadoc files could not be parsed and were left out\n", st.Skipped)
 	}
-	fmt.Fprintf(s.Out, "type-index: %s: %d types in %d modules, %d classes, %d slots (%d properties, %d actions, %d topics), %d defaults -> %s\n",
-		x.Version, st.Types, st.Modules, st.Classes, st.Properties+st.Actions+st.Topics, st.Properties, st.Actions, st.Topics, st.Defaults, path)
+	fmt.Fprintf(s.Out, "type-index: %s: %d types in %d modules, %d classes, %d slots "+
+		"(%d properties, %d actions, %d topics), %d defaults -> %s\n",
+		x.Version, st.Types, st.Modules, st.Classes, st.Properties+st.Actions+st.Topics,
+		st.Properties, st.Actions, st.Topics, st.Defaults, path)
 	return 0
 }
 
