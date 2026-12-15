@@ -25,8 +25,10 @@ setup() {
   fi
 }
 
-@test "WR1: WsGridTest passes on the template" {
-  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$KIT/templates/ws-placement" com.angeles.wsplacement.WsGridTest
+@test "WR1: WsGridTest passes on its one source, templates/kit-common (#1548 item 8)" {
+  [ ! -e "$KIT/templates/ws-placement/src/com/angeles/wsplacement/WsGrid.java" ] || { echo "a second WsGrid copy"; false; }
+  run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" \
+    "$KIT/templates/kit-common/kitCommon/kitCommon-rt" com.example.kitCommon.model.WsGridTest
   [ "$status" -eq 0 ]
   [[ "$output" == *"OK ("* ]]
 }

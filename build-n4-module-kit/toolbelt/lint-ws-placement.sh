@@ -6,7 +6,7 @@
 # 2, width 8), so every sibling a sync action or a seeding loop creates lands on the same diagonal and overlaps
 # (WsController.java:398-405). Workbench itself adds the slot only when absent, with flags 1 = Flags.READONLY,
 # and otherwise sets it (WsController.java:189-200). Fix: a grid position from
-# templates/ws-placement/src/com/angeles/wsplacement/WsGrid.java, added if absent with Flags.READONLY, never
+# templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/WsGrid.java, added if absent with Flags.READONLY, never
 # re-placed. Doctrine: types/logic-authoring.md §Wire-sheet placement, METHODOLOGY.md § rt (components).
 # [ev: corpus B1172] [ev: retro ws-placement]
 #

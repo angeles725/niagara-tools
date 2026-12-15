@@ -1,7 +1,4 @@
-/*
- * Copyright 2026 Example. All Rights Reserved.
- */
-package com.example.ModuleA.setup.model;
+package com.example.kitCommon.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -11,8 +8,9 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 /**
- * Pure test for {@link WsGrid} (Baja-free), copied with it from the kit's templates/ws-placement. Run it with
- *   toolbelt/run-pure-test.sh ModuleA-rt com.example.ModuleA.setup.model.WsGridTest
+ * Pure test for {@link WsGrid} (Baja-free). Run from the kit root:
+ *   toolbelt/run-pure-test.sh templates/kit-common/kitCommon/kitCommon-rt com.example.kitCommon.model.WsGridTest
+ * Evidence for the bounds and the default width: corpus B1172 §1172.1-§1172.3.
  */
 public class WsGridTest
 {

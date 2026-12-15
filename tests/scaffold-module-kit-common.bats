@@ -75,7 +75,7 @@ emit() { # emit <type> -> ColdBox under $OUT/<type>; M the module root, KC the k
     emit "$t"
     run env -u NIAGARA_HOME "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$KC/kitCommon-rt"
     [ "$status" -eq 0 ] || { echo "$t part: $output"; false; }
-    [[ "$output" == *"5 classes, "*" tests, 0 failures"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"6 classes, "*" tests, 0 failures"* ]] || { echo "$output"; false; }
     if [ "$t" = service ]; then
       run env -u NIAGARA_HOME "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$M/ColdBox-rt"
       [ "$status" -eq 0 ] || { echo "$t rt: $output"; false; }

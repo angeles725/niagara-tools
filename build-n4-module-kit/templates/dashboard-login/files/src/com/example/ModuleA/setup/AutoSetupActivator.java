@@ -6,7 +6,7 @@ package com.example.ModuleA.setup;
 import com.example.ModuleA.BModuleAService;
 import com.example.ModuleA.login.model.LoginActivation;
 import com.example.ModuleA.setup.model.AutoSetup;
-import com.example.ModuleA.setup.model.WsGrid;
+import com.example.kitCommon.model.WsGrid;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;

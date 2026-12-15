@@ -1,14 +1,9 @@
-/*
- * Copyright 2026 Example. All Rights Reserved.
- */
-package com.example.ModuleA.setup.model;
+package com.example.kitCommon.model;
 
 /**
- * Baja-free wire-sheet grid, copied from the kit's templates/ws-placement (types/logic-authoring.md § Wire-sheet
- * placement): maps a stable child index to the {@code p,q} cell (in wixels) of its
- * {@code wsAnnotation}, row-major, clamped inside the sheet. Copy it into the module's rt package
- * (rename the package) and test it with the module's pure tests; it needs no Niagara class. Here it places the
- * components the setup activator finds without a position.
+ * Baja-free wire-sheet grid: maps a stable child index to the {@code p,q} cell (in wixels) of its
+ * {@code wsAnnotation}, row-major, clamped inside the sheet. One source for the kit: templates/ws-placement and
+ * templates/dashboard-login (the setup activator) use it from kitCommon-rt; it needs no Niagara class.
  *
  * <p>Why: a component added from code with no {@code wsAnnotation} gets Workbench's in-memory
  * diagonal stagger ({@code +4}, wrap to 2, width 8), so every code-created sibling overlaps
@@ -87,7 +82,7 @@ public final class WsGrid
   }
 
   /**
-   * 8 columns, 14 x 10 wixel cells, 3 wixel margins, width 8, 600 x 600 sheet (the kit's standard grid). Fits
+   * 8 columns, 14 x 10 wixel cells, 3 wixel margins, width 8, 600 x 600 sheet (my-module's grid). Fits
    * children of up to 4 SUMMARY slots; a taller facade glyph takes {@link #forSummaryCount(int)}.
    */
   public static WsGrid standard()

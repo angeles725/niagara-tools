@@ -1586,8 +1586,9 @@ an inventory builder) has no `wsAnnotation` slot, so the wire sheet gives it an 
 stagger (`+4`, wrap to 2, width 8, `WsController.java:398-405`) — every sibling created that way lands
 on the same diagonal and overlaps. Place it yourself:
 
-- **Grid, stable index:** compute `p,q` with the Baja-free `templates/ws-placement/src/com/angeles/wsplacement/WsGrid.java` (copy it
-  into the module's rt package; `WsGrid.standard()` = 8 columns, 14×10 cells, margins 3, width 8). Index
+- **Grid, stable index:** compute `p,q` with the Baja-free `WsGrid` of `templates/kit-common` (kitCommon-rt,
+  the kit's one copy; a module that ships kit-common imports it, any other copies it into its rt package;
+  `WsGrid.standard()` = 8 columns, 14×10 cells, margins 3, width 8). Index
   by the child's row in the STABLE data order (seed table, inventory row), not the add order, so a
   re-sync that creates one missing child puts it in its own cell.
 - **Row spacing from the SUMMARY count, not a fixed 10:** a glyph is 2 + visible SUMMARY slot bars + 1

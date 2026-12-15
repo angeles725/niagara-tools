@@ -143,12 +143,17 @@ login_scaffold() {
 @test "TC-LG12: --type dashboard emits the autoSetup files (activator, pure rules, grid, their tests); no other type does" {
   # Named mutation: drop the setup/ directory from templates/dashboard-login/files -> every file below is missing.
   login_scaffold dashboard
-  for f in setup/AutoSetupActivator.java setup/model/AutoSetup.java setup/model/WsGrid.java; do
+  for f in setup/AutoSetupActivator.java setup/model/AutoSetup.java; do
     [ -f "$P/$f" ] || { echo "missing src/$f"; false; }
   done
-  for f in AutoSetupTest WsGridTest; do
-    [ -f "$RT/srcTest/test/com/acme/ColdBox/setup/model/$f.java" ] || { echo "missing $f"; false; }
-  done
+  # The grid has one source, kit-common (#1548 item 8): the module gets it from kitCommon-rt, never a copy of its own.
+  KC="$OUT/dashboard/ColdBox/kitCommon/kitCommon-rt"
+  [ -f "$KC/src/com/acme/kitCommon/model/WsGrid.java" ] || { echo "missing kitCommon WsGrid"; false; }
+  [ -f "$KC/srcTest/test/com/acme/kitCommon/model/WsGridTest.java" ] || { echo "missing kitCommon WsGridTest"; false; }
+  [ ! -e "$P/setup/model/WsGrid.java" ] || { echo "a second WsGrid copy in the module"; false; }
+  grep -q '^import com.acme.kitCommon.model.WsGrid;' "$P/setup/AutoSetupActivator.java"
+  f=AutoSetupTest
+  [ -f "$RT/srcTest/test/com/acme/ColdBox/setup/model/$f.java" ] || { echo "missing $f"; false; }
 }
 
 @test "TC-LG13: the service has a boolean autoSetup slot (default true); stationStarted only schedules the guarded activator, and a pending save is replaced, not doubled" {
@@ -197,8 +202,7 @@ login_scaffold() {
   M="$OUT/dashboard/ColdBox/ColdBox/MODULE-MAP.md"
   grep -q '^| auto-setup | rt |' "$M"
   for f in src/com/acme/ColdBox/setup/AutoSetupActivator.java src/com/acme/ColdBox/setup/model/AutoSetup.java \
-           src/com/acme/ColdBox/setup/model/WsGrid.java srcTest/test/com/acme/ColdBox/setup/model/AutoSetupTest.java \
-           srcTest/test/com/acme/ColdBox/setup/model/WsGridTest.java; do
+           srcTest/test/com/acme/ColdBox/setup/model/AutoSetupTest.java; do
     grep -q "ColdBox-rt/$f" "$M" || { echo "not in the map: $f"; false; }
   done
   run "$KIT/toolbelt/lint-module-map.sh" "$OUT/dashboard/ColdBox/ColdBox"
@@ -210,9 +214,10 @@ login_scaffold() {
   login_scaffold dashboard
   command -v javac >/dev/null 2>&1 || skip "no javac on PATH"
   [ -n "$(find "$HOME/.gradle" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)" ] || skip "junit-4.13.2.jar not in ~/.gradle"
-  for c in AutoSetupTest WsGridTest; do
-    run "$KIT/toolbelt/run-pure-test.sh" "$RT" "com.acme.ColdBox.setup.model.$c"
-    [ "$status" -eq 0 ] || { echo "$c: $output"; false; }
-    [[ "$output" == *"OK ("* ]]
-  done
+  run "$KIT/toolbelt/run-pure-test.sh" "$OUT/dashboard/ColdBox/kitCommon/kitCommon-rt" com.acme.kitCommon.model.WsGridTest
+  [ "$status" -eq 0 ] || { echo "WsGridTest: $output"; false; }
+  [[ "$output" == *"OK ("* ]]
+  run "$KIT/toolbelt/run-pure-test.sh" "$RT" com.acme.ColdBox.setup.model.AutoSetupTest
+  [ "$status" -eq 0 ] || { echo "AutoSetupTest: $output"; false; }
+  [[ "$output" == *"OK ("* ]]
 }

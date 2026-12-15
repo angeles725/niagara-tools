@@ -42,8 +42,8 @@ steps, each guarded on its own, none changing or removing what exists:
   station that already has it beside the service reads a few components; only a station with none there is walked
   from its root.
 
-The decisions are the pure `setup/model/AutoSetup` (with `WsGrid`, copied from `templates/ws-placement`; `DLT9` keeps
-the two copies equal) and are pinned by `AutoSetupTest` and `WsGridTest`. `AutoSetupActivator` itself uses Baja types and has no pure test; it is
+The decisions are the pure `setup/model/AutoSetup` (with `WsGrid`, the kit's one copy in `templates/kit-common`, shared
+with `templates/ws-placement`) and are pinned by `AutoSetupTest` and kit-common's `WsGridTest`. `AutoSetupActivator` itself uses Baja types and has no pure test; it is
 compiled by the module's build. Rename the two alarm classes (or add more) in `AutoSetup.CLASSES` to the names the
 module's points use. The `-rt` gradle file gains `api(":alarm-rt")`.
 
