@@ -58,7 +58,7 @@ func Main(args []string, s cli.Stdio) int {
 	fl := flag.NewFlagSet("host-budget", flag.ContinueOnError)
 	fl.SetOutput(s.Err)
 	fl.Usage = func() { fmt.Fprint(s.Err, usage) }
-	c := Config{GocacheMaxEntries: defaultMaxEntries}
+	c := Config{GocacheMaxEntries: defaultMaxEntries, GitMaxEntries: defaultGitMaxEntries}
 	var mounts mountList
 	var strict bool
 	fl.StringVar(&c.CgroupRoot, "cgroup-root", "/sys/fs/cgroup", "cgroup v2 root")

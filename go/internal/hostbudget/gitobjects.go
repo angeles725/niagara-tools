@@ -16,6 +16,10 @@ import (
 // gitNamed is how many empty files the row names; the count is always exact.
 const gitNamed = 5
 
+// defaultGitMaxEntries bounds the objects walk (#1567): a repository with more loose objects and pack files than this
+// wants `git gc`, and a pre-push or ci-local run should not spend its time counting them.
+const defaultGitMaxEntries = 200_000
+
 const gitWayOut = "way out: delete the named empty objects, run git fsck, re-add the files from the work tree"
 
 // ResolveGitObjects is the objects directory of the repository dir names: a work tree (its .git directory), a
@@ -53,10 +57,15 @@ func ResolveGitObjects(dir string) (string, error) {
 }
 
 // gitObjectsRow counts the zero-byte files under the objects directory: PASS at none, FAIL at one or more with the
-// first gitNamed named and the way out; WARN when the directory cannot be fully read (the count is a floor).
-func gitObjectsRow(objects string) Row {
+// first gitNamed named and the way out; WARN when the directory cannot be fully read or holds more than maxEntries
+// entries (the count is a floor; 0 means defaultGitMaxEntries).
+func gitObjectsRow(objects string, maxEntries int) Row {
+	if maxEntries <= 0 {
+		maxEntries = defaultGitMaxEntries
+	}
 	var empty []string
 	var walkErr error
+	entries, stopped := 0, false
 	err := filepath.WalkDir(objects, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			walkErr = err
@@ -64,6 +73,10 @@ func gitObjectsRow(objects string) Row {
 				return fs.SkipDir
 			}
 			return nil
+		}
+		if entries++; entries > maxEntries {
+			stopped = true
+			return fs.SkipAll
 		}
 		if d.Type().IsRegular() {
 			if info, err := d.Info(); err != nil {
@@ -78,6 +91,11 @@ func gitObjectsRow(objects string) Row {
 		walkErr = err
 	}
 	n := fmt.Sprint(len(empty))
+	capNote := ""
+	if stopped {
+		n = ">=" + n
+		capNote = fmt.Sprintf("walk stopped after %d entries; run git gc to pack the loose objects", maxEntries)
+	}
 	switch {
 	case len(empty) > 0:
 		shown := empty[:min(len(empty), gitNamed)]
@@ -85,7 +103,12 @@ func gitObjectsRow(objects string) Row {
 		if more := len(empty) - len(shown); more > 0 {
 			list += fmt.Sprintf(" (+%d more)", more)
 		}
-		return Row{Fail, "git-objects", n, "0", "(empty: " + list + "; " + gitWayOut + ")"}
+		if capNote != "" {
+			capNote += "; "
+		}
+		return Row{Fail, "git-objects", n, "0", "(empty: " + list + "; " + capNote + gitWayOut + ")"}
+	case stopped:
+		return Row{Warn, "git-objects", n, "0", "(" + capNote + "; " + objects + ")"}
 	case walkErr != nil && !errors.Is(walkErr, fs.ErrNotExist):
 		return Row{Warn, "git-objects", n, "0", "(" + objects + " could not be fully read: " + walkErr.Error() + ")"}
 	}
