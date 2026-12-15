@@ -4,7 +4,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/angeles725/niagara-tools/go/internal/prepush"
+	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
 )
 
 // Gate is one check `ci-local.sh --changed` runs when a changed file matches one of its Triggers. Pkgs (the
@@ -56,7 +56,7 @@ var Gates = []Gate{
 		Triggers: []string{"go/**/*.go", "go/internal/filesize/modularity-debt.txt",
 			toolbelt + "**/*.sh", toolbelt + "**/*.js", "scripts/**/*.sh", "scripts/**/*.js"}}, // the script ratchet, script-debt.txt (#1502)
 	{Name: "go test ./internal/cardwidth", Pkgs: []string{"internal/cardwidth"}, Twins: []string{goStep},
-		Match: prepush.IsLiveDoctrine, Triggers: []string{"go/internal/cardwidth/baseline.txt", "go/internal/prepush/paths.go"}},
+		Match: livedoctrine.Is, Triggers: []string{"go/internal/cardwidth/baseline.txt", "go/internal/livedoctrine/**"}},
 	{Name: "go test (the suites the bats files feed)", Pkgs: []string{"internal/batshome"}, Twins: []string{goStep},
 		Triggers: []string{"tests/*.bats", "tests/helpers/*"}},
 	{Name: "go test (readers of build-n4-module-kit)", Twins: []string{goStep},

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os/exec"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
 )
 
 // liveCiteGate is the live-doctrine citation gate: a range that changes a live card or the resolver
@@ -20,7 +22,7 @@ func (h hook) liveCiteGate(changed []string, localSha string) int {
 	}
 	var cards []string
 	for _, path := range lines(tree) {
-		if liveDoctrine.MatchString(path) {
+		if livedoctrine.Is(path) {
 			cards = append(cards, path)
 		}
 	}
@@ -58,7 +60,7 @@ func (h hook) liveCiteGate(changed []string, localSha string) int {
 // touchesLiveDoctrine reports whether a changed path is a live card or part of the resolver.
 func touchesLiveDoctrine(changed []string) bool {
 	for _, path := range changed {
-		if liveDoctrine.MatchString(path) || liveCiteTool.MatchString(path) {
+		if livedoctrine.Is(path) || liveCiteTool.MatchString(path) {
 			return true
 		}
 	}
