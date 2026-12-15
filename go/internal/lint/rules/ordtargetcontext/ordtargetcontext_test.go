@@ -13,4 +13,4 @@ import (
 // of the Context or of getUser() before it, is a WARN row; a "// ord-context-ok: <reason>" line directly above turns a row
 // into an ADVISORY row that prints the reason (it never counts under --strict; a bare marker does nothing); srcTest/ is not
 // read; usage and the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 8) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 9) }

@@ -1,0 +1,55 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-ord-target-context  @DIR@/src/BAsync.java:10  BAsync.doRun() reads cx.getUser() in the handler of ASYNC action "run", whose class has no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context, so this throws a NullPointerException; keep the Context in post() or read the user before posting (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/BAsync.java:14  BAsync.doTwo() reads ctx.getUser() in the handler of ASYNC action "two", whose class has no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context, so this throws a NullPointerException; keep the Context in post() or read the user before posting (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/BAsync.java:18  BAsync.doSync() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+ADVISORY  lint-ord-target-context  @DIR@/src/BAsync.java:22  waived (the caller checks the Context): BAsync.doWaived() reads cx.getUser() in the handler of ASYNC action "waived", whose class has no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context, so this throws a NullPointerException; keep the Context in post() or read the user before posting (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+WARN  lint-ord-target-context  @DIR@/src/BKeeps.java:9  BKeeps.doRun() reads cx.getUser() with no null test of the Context or of getUser() before it: a link or a timer reaches this code with a null Context, or one with no user; test it first (or put "// ord-context-ok: <reason>" on the line above) (types/security.md § 4.4)
+-- stderr --
+-- src/BAsync.java --
+package com.x;
+@NiagaraType
+@NiagaraAction(name = "run", flags = Flags.ASYNC)
+@NiagaraAction(name = "two", flags = Flags.HIDDEN | Flags.ASYNC)
+@NiagaraAction(name = "sync")
+@NiagaraAction(name = "waived", flags = Flags.ASYNC)
+@NiagaraAction(name = "tested", flags = Flags.ASYNC)
+public class BAsync extends BComponent {
+  public void doRun(Context cx) {
+    String n = cx.getUser().getUsername();
+  }
+  public void doTwo(Context ctx) {
+    log("a");
+    ctx.getUser().getName();
+  }
+  public void doSync(Context cx) {
+    log("b");
+    cx.getUser().getName();
+  }
+  public void doWaived(Context cx) {
+    // ord-context-ok: the caller checks the Context
+    cx.getUser().getName();
+  }
+  public void doTested(Context cx) {
+    if (cx != null && cx.getUser() != null) {
+      cx.getUser().getName();
+    }
+  }
+  public void doOther() {
+    log("no Context parameter, nothing to read");
+  }
+}
+-- src/BKeeps.java --
+package com.x;
+@NiagaraType
+@NiagaraAction(name = "run", flags = Flags.ASYNC)
+public class BKeeps extends BComponent {
+  public void post(Action action, BValue arg, Context cx) {
+    executor.execute(new Invocation(this, action, arg, cx));
+  }
+  public void doRun(Context cx) {
+    cx.getUser().getName();
+  }
+}

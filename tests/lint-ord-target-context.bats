@@ -82,3 +82,11 @@ $(_t waived/A.java 11 'an ORD target' 'resolve(base)' canRead)" ]
   [ "$status" -eq 3 ]
   [ "$output" = "ERROR  lint-ord-target-context  $BATS_TEST_TMPDIR/src  no *.java to scan (K20: wrong path or empty scaffold)" ]
 }
+
+@test "OTC6: cx.getUser() in the handler of an ASYNC action with the default post() is its own row; a sync action keeps the first message" {
+  # Mutation: OTC6 -- judging a non-ASYNC handler, or a class whose post() queues the Context, with the ASYNC message
+  run "$L" "$FX/async"
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-ord-target-context  $FX/async/A.java:5  A.doRun() reads cx.getUser() in the handler of ASYNC action \"run\", whose class has no post() override that queues new Invocation(this, action, arg, cx): a queued run has a null Context, so this throws a NullPointerException; keep the Context in post() or read the user before posting$H
+$(_u async/A.java 8 A.doSync 'cx.getUser()')" ]
+}

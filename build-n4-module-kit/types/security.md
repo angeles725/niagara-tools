@@ -565,6 +565,9 @@ encoded too. `[ev: corpus B1418 §1418.1]` `[ev: retro course-recordings Δ6]`
   (`no-target-permission`). The same lint WARNs `cx.getUser().x()` or a bare `getUser().x()` in a `do<Action>` or
   `changed` body with no `cx != null` or `getUser() != null` test before it: a link or a timer reaches that code with a
   null Context. `// ord-context-ok: <reason>` on the line above turns a row into an ADVISORY row that prints the reason.
+  In the handler of an `ASYNC` action of a class with no `post()` override that queues `new Invocation(this, action, arg,
+  cx)` the Context is null on every queued run, so the same lint names that case in its own row: read the caller before
+  posting, or keep the Context in `post()` (`types/actions.md` § 2). `[ev: issue #1561]`
   [CERT-doc] `niagara-help/devguide-clean/security/security.txt:159-173` (the methods check permissions only "if a
   non-null Context is passed with a non-null BUser"). `[ev: issue #1257]` `[ev: corpus B1470 §1470.4]`
 - **A custom `BOrdScheme`** (registered with `ordScheme="id"`, `types/module-wiring.md`) returns its own
