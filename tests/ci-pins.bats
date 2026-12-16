@@ -66,3 +66,27 @@ setup() {
   [ "$check" -gt "$java" ]
   awk '/name: Set up Java 8 check/{on=1;next} on&&/^      - /{exit} on' "$CI" | grep -q '"javac 1\.8\."\*'
 }
+
+@test "PIN-archives: cache only the two downloads and validate each copy before extraction" {
+  # Mutation: PIN-archives -- an unverified cache hit must not reach tar or sudo.
+  local step cache file pin line check extract
+  cache="$(awk '/- name: Cache Bats archives/{on=1;next} on&&/^      - /{exit} on' "$CI")"
+  step="$(awk '/- name: Install bats-core/{on=1;next} on&&/^      - /{exit} on' "$CI")"
+  [[ "$cache" == *"uses: actions/cache@"* ]]
+  [[ "$cache" == *"hashFiles('.github/workflows/ci.yml')"* ]]
+  [ "$(grep -c 'runner.temp' <<< "$cache")" -eq 2 ]
+  # Leave time for the fallback and the tests inside the 15-minute job.
+  [ "$(grep -cF 'curl -fsSL --proto =https --connect-timeout 20 --max-time 60 --retry 3 --retry-max-time 60' <<< "$step")" -eq 1 ]
+  [ "$(grep -cE '^[[:space:]]+download ' <<< "$step")" -eq 3 ]
+  for file in bats.tar.gz parallel.tar.bz2; do
+    pin=BATS_SHA256
+    if [ "$file" = parallel.tar.bz2 ]; then pin=PAR_SHA256; fi
+    grep -Fq "runner.temp }}/$file" <<< "$cache"
+    line="$(grep -nF 'restore_archive "'"$file"'"' <<< "$step" | cut -d: -f1)"
+    check="$(grep -nF "\${$pin}  \$T/$file" <<< "$step" | grep -F 'sha256sum -c' | cut -d: -f1)"
+    extract="$(grep -nF "\"\$T/$file\"" <<< "$step" | grep -F 'tar -x' | cut -d: -f1)"
+    [ -n "$line" ] && [ -n "$check" ] && [ -n "$extract" ] || return 1
+    [ "$line" -lt "$check" ]
+    [ "$check" -lt "$extract" ]
+  done
+}
