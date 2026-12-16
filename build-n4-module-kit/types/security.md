@@ -33,11 +33,11 @@ component.invoke(myAction, arg, cx);              // same rule for invoke()
 Both `set()` and `invoke()` must receive a real `Context`. Passing `null` to either
 skips the record and opens the permission gate. [ev: code BAlarmList.java `new BasicContext(user)`; corpus B1316 §1316.2; devguide security/security.txt:159-173,215]
 
-**A method that is handed the caller's Context and writes without it is the same hazard, with no `null` in sight.** A
-handler `do<X>(…, Context cx)`, an `@NiagaraRpc` method, a `BIServerSideCallHandler` method and the `run(Context cx)` of
-a job all receive the caller's Context. A generated one-argument setter, `other.setFoo(v)`, passes a null Context, and a
-set is checked for permission and audited only when its Context is not null and has a user (`ComplexSlotMap.java:662`);
-a job's changes are audited only where its code passes `cx` on. Write `other.set(prop, value, cx)` instead.
+**Pass the caller's Context.** [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:215`
+Auditing a component change requires a Context with a non-null `BUser` on the modifying call. This matters even
+when the caller's Context is available in `do<X>(…, Context cx)`, an `@NiagaraRpc` or `BIServerSideCallHandler`
+method, or a job's `run(Context cx)`. The generated `other.setFoo(v)` passes null (`ComplexSlotMap.java:662`).
+Use `other.set(prop, value, cx)` instead so the caller's identity reaches the permission check and the audit trail.
 `toolbelt/lint-context-unused.sh` WARNs a method of those four kinds that sets another component and never names its
 Context (one method body: a helper that writes is not seen, and naming `cx` anywhere clears the row; the literal-null
 case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`

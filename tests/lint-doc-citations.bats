@@ -92,6 +92,10 @@ check_contract() {
   check_contract lint-async-arg-queue types/actions.md 'devguide-clean/execution.txt:44-48'
 }
 
+@test "LDC-context-unused: the unused caller context check cites the audit requirement" {
+  check_contract lint-context-unused types/security.md 'devguide-clean/security/security.txt:215`'
+}
+
 @test "LDC-ord-context: the target check cites the user context contract" {
   check_contract lint-ord-target-context types/security.md 'devguide-clean/security/security.txt:159-173'
 }
