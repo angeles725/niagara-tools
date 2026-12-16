@@ -4,6 +4,9 @@ An MCP server plus a Claude Code skill that let an AI agent read and write
 Niagara N4 stations over the BOX JSON protocol (route R-A). No station module
 is needed: the client speaks to `POST <station>/box/` with HTTP Basic auth.
 
+Already have saved inventory exports? [Compare station changes offline](station-change-report.md)
+with `n4-report` to see the current tree, changes and optional links without a station session.
+
 ## Status
 
 T1: the stdlib-only BOX client library (then `mcp_n4/box.py`; since S17 the Go server's
