@@ -9,9 +9,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-const usage = `Usage: n4-report --before FILE --after FILE [--links FILE]
-Compare saved n4_inventory_snapshot exports offline. Optionally include the
-JSON result of n4_list_links for a component in the after inventory.
+const usage = `Usage: n4-report --before FILE --after FILE [--links FILE] [--users FILE] [--audit FILE]
+Compare saved n4_inventory_snapshot exports offline. Optional JSON results:
+n4_list_links, n4_users_audit with permissions_on, n4_read_audit (AuditHistory).
 Print JSON to stdout; null means missing or not comparable. Limit: 16 MiB per file.
 `
 
@@ -23,6 +23,8 @@ func Main(args []string, s cli.Stdio) int {
 	before := fs.String("before", "", "")
 	after := fs.String("after", "", "")
 	links := fs.String("links", "", "")
+	users := fs.String("users", "", "")
+	audit := fs.String("audit", "", "")
 	err := fs.Parse(args)
 	if err == flag.ErrHelp {
 		fmt.Fprint(s.Out, usage)
@@ -35,6 +37,16 @@ func Main(args []string, s cli.Stdio) int {
 	invalid := func(name string) int {
 		fmt.Fprintf(s.Err, "n4-report: unreadable, invalid or incompatible --%s file\n", name)
 		return 1
+	}
+	// A supplied but empty path must not silently remove an evidence section.
+	var empty string
+	fs.Visit(func(f *flag.Flag) {
+		if empty == "" && f.Value.String() == "" {
+			empty = f.Name
+		}
+	})
+	if empty != "" {
+		return invalid(empty)
 	}
 	pair, err := Load(*before, *after)
 	if err == ErrBefore {
@@ -49,6 +61,16 @@ func Main(args []string, s cli.Stdio) int {
 			return invalid("links")
 		}
 	}
+	if *users != "" {
+		if r.Permissions = readPermissions(*users, pair.after); r.Permissions == nil {
+			return invalid("users")
+		}
+	}
+	if *audit != "" {
+		if r.Audit = readAudit(*audit, pair.before, pair.after); r.Audit == nil {
+			return invalid("audit")
+		}
+	}
 	if err := json.NewEncoder(s.Out).Encode(r); err != nil {
 		fmt.Fprintln(s.Err, "n4-report: cannot write report")
 		return 1
@@ -58,5 +80,7 @@ func Main(args []string, s cli.Stdio) int {
 
 type report struct {
 	Comparison
-	Links *wiring `json:"links"`
+	Links       *wiring      `json:"links"`
+	Permissions *permissions `json:"permissions"`
+	Audit       *trail       `json:"audit"`
 }
