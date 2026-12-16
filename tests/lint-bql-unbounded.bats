@@ -56,6 +56,19 @@ summary() { printf 'SUMMARY  lint-bql-unbounded  checked=%s flagged=%s waived=%s
   [ "$output" = "ERROR  lint-bql-unbounded  $SRC  no *.java or *.js sources found (wrong path or empty source tree)" ]
 }
 
+@test "BQLU-later-empty: an empty second root discards earlier findings and the summary" {
+  stage BNoTop.java
+  local empty="$BATS_TEST_TMPDIR/empty"
+  mkdir "$empty"
+  printf 'notes\n' > "$empty/readme.txt"
+  run --separate-stderr "$L" "$SRC" "$empty"
+  [ "$status" -eq 3 ]
+  [ "$output" = "ERROR  lint-bql-unbounded  $empty  no *.java or *.js sources found (wrong path or empty source tree)" ]
+  [ -z "$stderr" ]
+  cmp "$FIX/BNoTop.java" "$SRC/BNoTop.java"
+  printf 'notes\n' | cmp - "$empty/readme.txt"
+}
+
 @test "BQLU-top: a top <n> (a number or a %d placeholder) bounds a query; only the unbounded ones are rows" {
   # Mutation: BQLU-top -- ignoring `top <n>` WARNs the bounded queries of BClean
   stage BClean.java
