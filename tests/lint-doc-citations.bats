@@ -173,6 +173,10 @@ INDEX
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }
 
+@test "LDC-null-ord: the mapping warning cites the null ORD sentinel" {
+  check_contract lint-set-null-ord types/issues-and-gotchas.md 'bajadoc-clean/javax/baja/naming/BOrd.txt:33-34'
+}
+
 @test "LDC-singleton: the field order check cites the singleton instance contract" {
   check_contract lint-instance-type-order types/issues-and-gotchas.md 'bajadoc-clean/javax/baja/sys/BSingleton.txt:9-12'
 }
