@@ -26,31 +26,34 @@ type vfile struct {
 func vendoredFiles(rc string) ([]vfile, error) {
 	var out []vfile
 	dir := rc + "/vendor"
-	if st, err := os.Stat(dir); err != nil && !os.IsNotExist(err) {
+	st, err := os.Stat(dir)
+	if err != nil && !os.IsNotExist(err) {
 		return nil, errors.New("cannot read " + dir + ": " + err.Error())
-	} else if err == nil && st.IsDir() {
-		files, err := lint.Walk(dir, lint.Selection{Names: []string{"*"}})
-		if err != nil {
-			return nil, errors.New("cannot list every file under " + dir + ": " + err.Error())
-		}
-		for _, f := range files {
-			if rel := strings.TrimPrefix(f, dir+"/"); !isNote(rel) {
-				out = append(out, vfile{row: rel, path: f})
-			}
-		}
 	}
-	for _, root := range thirdparty.Roots(rc) {
-		files, err := lint.Walk(rc+"/"+root, lint.Selection{Names: []string{"*"}})
-		if err != nil {
-			return nil, errors.New("cannot list every file under " + rc + "/" + root + ": " + err.Error())
+	for tree := range thirdparty.Files(rc).Walk(err == nil && st.IsDir(), listVisible) {
+		if len(tree.Errors) > 0 {
+			return nil, errors.New("cannot list every file under " + tree.Dir + ": " + tree.Errors[0].Error())
 		}
-		for _, f := range files {
-			if rel := strings.TrimPrefix(f, rc+"/"); !isNote(rel) {
-				out = append(out, vfile{row: rel, path: f, inRoot: true})
+		base := rc
+		if tree.Vendor {
+			base = tree.Dir
+		}
+		for _, f := range tree.Paths {
+			if rel := strings.TrimPrefix(f, base+"/"); !isNote(rel) {
+				out = append(out, vfile{row: rel, path: f, inRoot: !tree.Vendor})
 			}
 		}
 	}
 	return out, nil
+}
+
+// listVisible keeps the lint engine's dot and *-worktrees pruning and first-error policy.
+func listVisible(dir string) ([]string, []error) {
+	files, err := lint.Walk(dir, lint.Selection{Names: []string{"*"}})
+	if err != nil {
+		return nil, []error{err}
+	}
+	return files, nil
 }
 
 // rootsHint is the sentence a missing-ledger WARN adds when a file lies under a third-party root.
