@@ -52,13 +52,19 @@ func ReadGuides(root string) ([]Guide, error) {
 // nearest citation of the official help (`[CERT-doc`, a `niagara-help/` path or a devguide page) within docWindow
 // lines of each, both in guide order and without repeats.
 func GuideRefs(guides []Guide, script string) (guide, doc []string) {
-	name := regexp.QuoteMeta(strings.TrimSuffix(script, ".sh"))
+	literal := strings.TrimSuffix(script, ".sh")
+	name := regexp.QuoteMeta(literal)
 	named := regexp.MustCompile(`(^|[^A-Za-z0-9_-])` + name + `(\.sh)?($|[^A-Za-z0-9_-])`)
+	// Filter by literal bytes unless regexp could match malformed UTF-8 as U+FFFD.
+	prefilter := !strings.ContainsRune(literal, '\uFFFD')
 	for _, g := range guides {
+		if prefilter && !strings.Contains(g.Text, literal) {
+			continue
+		}
 		lines := strings.Split(g.Text, "\n")
 		seen := map[int]bool{}
 		for i, line := range lines {
-			if !named.MatchString(line) {
+			if (prefilter && !strings.Contains(line, literal)) || !named.MatchString(line) {
 				continue
 			}
 			guide = append(guide, fmt.Sprintf("%s:%d", g.Name, i+1))
