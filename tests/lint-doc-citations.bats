@@ -72,6 +72,10 @@ floor() {
   grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
 }
 
+@test "LDC-confirm: the web editor flag check stays linked from the browser widget guide" {
+  grep -Eq '^lint-confirm-required\.sh\|types/bajaux-widgets\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+}
+
 @test "LDC-silent: a rule the documentation does not state carries a 'Not documented by Tridium' note" {
   n=$(cat "$KIT"/types/*.md | grep -c 'Not documented by Tridium')
   [ "$n" -ge 24 ] || { echo "notes: $n"; false; }

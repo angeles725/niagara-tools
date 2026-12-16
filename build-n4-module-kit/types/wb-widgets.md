@@ -56,6 +56,14 @@ documented fact):
 - **DWB1 — `-wb` is off-station testable via a `model/` lambda-injection seam (HIGH):** keep the business logic in a Baja-free `model/` package; inject the slot-availability check as a `Predicate<String>` so the model has zero Baja imports. The `BWidget` view stays the thin adapter. `my-module-wb`'s `LinkSlotNameUtil` + 33 pure `@Test` cases are the proven pattern. **The `-wb` model layer is exemplar-backed.** [ev: corpus B762]
 - **Dual-surface `@AgentOn` registration:** write `@NiagaraType(agent={@AgentOn(types={"mod:Type"}, requiredPermissions="r")})` on the view/FE; javac's `@NiagaraType` annotation processor (not Slot-o-Matic) emits `<type><agent><on type=…/></agent></type>` (devguide `slot-o-matic.txt:193`); multi-type `types={…}` = one view over several source types. `[ev: corpus B780]`
 
+## Choose the widget host
+
+| Where the user works | Start here |
+|---|---|
+| Java Workbench view or field editor | Use the `-wb` ladder above. |
+| Niagara browser view, field editor or Px-hosted JS widget | Use the [bajaux lifecycle](bajaux-widgets.md). |
+| Standalone browser application | Choose a [dashboard delivery path](dashboard.md) before choosing a transport. |
+
 ## bajaux data-channel dialects
 
 > Applies only when you choose the **bajaux `@AgentOn` + `BIJavaScript`** recipe. Our servlet-SPA uses REST-poll and needs neither dialect — this section guides builders who pick the bajaux path. [ev: corpus B752 §752.2, §752.4]
