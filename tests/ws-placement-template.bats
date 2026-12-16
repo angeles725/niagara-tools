@@ -51,11 +51,29 @@ setup() {
   [[ "$output" == *"OK (5 tests)"* ]]
 }
 
+# Check the classes WR5 imports with the same compiler, without running cached
+# processors or implicitly compiling sources. Keep an empty result for WR5's skip.
+wr_testng_jar() {
+  local candidate probe="$BATS_TEST_TMPDIR/probe"
+  mkdir -p "$probe/empty"
+  printf '%s\n' 'import org.testng.Assert;' 'import org.testng.annotations.AfterMethod;' \
+    'import org.testng.annotations.Test;' 'class Probe {}' > "$probe/Probe.java"
+  while IFS= read -r -d '' candidate; do
+    if javac -proc:none -sourcepath "$probe/empty" -cp "$candidate" -d "$probe" \
+        "$probe/Probe.java" >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done < <(find "$1" -type f -name 'testng-*.jar' ! -name '*-sources.jar' \
+    ! -name '*-javadoc.jar' -print0 2>/dev/null | LC_ALL=C sort -z)
+  return 0
+}
+
 @test "WR5: the Baja adapter and the station test of the template compile against an installation (skipped without WS_TEMPLATE_N4_HOME)" {
   home="${WS_TEMPLATE_N4_HOME:-}"
   [ -n "$home" ] && [ -f "$home/modules/baja.jar" ] || skip "WS_TEMPLATE_N4_HOME is not set to an installation"
   nre="$(find "$home" -maxdepth 3 -name nre.jar | head -n 1)"
-  testng="$(find "$HOME/.gradle" -name 'testng-*.jar' 2>/dev/null | head -n 1)"
+  testng="$(wr_testng_jar "$HOME/.gradle")"
   [ -n "$nre" ] && [ -n "$testng" ] || skip "nre.jar or a testng jar was not found"
   T="$KIT/templates/ws-placement"
   # JDK 8 requires an existing destination directory for -d.
@@ -66,4 +84,28 @@ setup() {
     "$T"/src/com/angeles/wsplacement/*.java "$T/station-test/BWsRelayoutLinkTest.java" \
     "$KIT/templates/station-test/srcTest/test/com/example/ModuleA/BModuleAStationTestBase.java"
   [ "$status" -eq 0 ]
+}
+
+@test "WR6: WR5 selects a usable TestNG binary independently of cache order" {
+  local cache="$BATS_TEST_TMPDIR/mixed cache" src="$BATS_TEST_TMPDIR/src/org/testng"
+  mkdir -p "$cache/z" "$cache/a" "$src/annotations" "$BATS_TEST_TMPDIR/classes"
+  printf 'package org.testng; public class Assert {}\n' > "$src/Assert.java"
+  for annotation in Test AfterMethod; do
+    printf 'package org.testng.annotations; public @interface %s {}\n' "$annotation" > "$src/annotations/$annotation.java"
+  done
+  javac -proc:none -d "$BATS_TEST_TMPDIR/classes" "$src/Assert.java" "$src"/annotations/*.java
+  jar cf "$cache/a/testng-7.5-sources.jar" -C "$BATS_TEST_TMPDIR/src" .
+  cp "$cache/a/testng-7.5-sources.jar" "$cache/a/testng-7.5-javadoc.jar"
+  printf 'not a jar' > "$cache/a/testng-6.0.jar"
+  run wr_testng_jar "$cache"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  jar cf "$cache/z/testng-7.5.jar" -C "$BATS_TEST_TMPDIR/classes" .
+  run wr_testng_jar "$cache"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$cache/z/testng-7.5.jar" ]
+  cp "$cache/z/testng-7.5.jar" "$cache/a/testng-7.5.jar"
+  run wr_testng_jar "$cache"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$cache/a/testng-7.5.jar" ]
 }
