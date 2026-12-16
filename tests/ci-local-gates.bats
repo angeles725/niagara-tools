@@ -175,13 +175,13 @@ long_line() { local i; for ((i = 0; i < 40; i++)); do printf 'word '; done; prin
   [[ "$output" == *"== $gate"$'\n'"$hint"$'\n'"NOT AVAILABLE $gate ("*"s)"* ]]
   [[ "$output" != *"PASS stub-compile"* ]]
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed" ]]
-  [[ "$stderr" != *stub-compile* ]]
+  [[ "${stderr?run --separate-stderr must set stderr}" != *stub-compile* ]]
   KIT_REQUIRE_STUBS=1 run --separate-stderr bash scripts/ci-local.sh --changed
   [ "$status" -eq 1 ]
   [[ "$output" == *"$hint"$'\n'"stub-compile: KIT_REQUIRE_STUBS is set: the missing stubs fail the gate"$'\n'"FAIL $gate (exit 1, "*"s)"* ]]
   [[ "$output" != *"NOT AVAILABLE"* && "$output" != *"PASS stub-compile"* ]]
   [[ "$output" == *"ci-local: --changed: 1 check(s) failed" ]]
-  [[ "$stderr" != *stub-compile* ]]
+  [[ "${stderr?run --separate-stderr must set stderr}" != *stub-compile* ]]
 }
 
 # gate_probe <mode> <command>: gate_run of the sourced lib on its own (a stand-in repo root and work dir), then the
