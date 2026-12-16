@@ -90,3 +90,59 @@ setup() {
     [ "$check" -lt "$extract" ]
   done
 }
+
+@test "PIN-recovery: reuse verified archives, replace rejected copies and fail before extraction" {
+  # Mutation: PIN-recovery -- cp preserves mode 0444, so curl cannot overwrite an invalid private copy.
+  local d="$BATS_TEST_TMPDIR" name bs ps
+  mkdir -p "$d/bin" "$d/home" "$d/runner temp"
+  for name in cp sha256sum mktemp mkdir touch head rm; do
+    ln -s "$(command -v "$name")" "$d/bin/$name"
+  done
+  bs=$(printf bats.tar.gz | sha256sum | cut -d' ' -f1)
+  ps=$(printf parallel.tar.bz2 | sha256sum | cut -d' ' -f1)
+  # Run only the repository step, not a user-supplied CI_YML. No real curl, tar or sudo on PATH.
+  cat > "$d/install" <<'SH'
+curl() {
+  local url=${!#}
+  while [[ $# -gt 0 && $1 != -o ]]; do shift; done
+  echo "$url" >> "$HOME/urls"
+  [[ $url != https://ftpmirror.gnu.org/* ]] || return 60
+  if [[ $MODE == bad ]]; then printf wrong > "$2"; else printf %s "${2##*/}" > "$2"; fi
+}
+tar() { echo "extract ${2##*/}" >> "$HOME/log"; }
+sudo() { echo install >> "$HOME/log"; }
+bats() { :; }
+parallel() { :; }
+SH
+  awk '/- name: Install bats-core/{on=1;next} on&&/^      - /{exit} on&&/run: \|/{body=1;next} body' \
+    "$ROOT/.github/workflows/ci.yml" | sed -e 's/^          //' -e "s/^BATS_SHA256=.*/BATS_SHA256=$bs/" \
+    -e "s/^PAR_SHA256=.*/PAR_SHA256=$ps/" >> "$d/install"
+  local -a step=(env -i HOME="$d/home" RUNNER_TEMP="$d/runner temp" PATH="$d/bin")
+  local bash_path expected urls
+  bash_path=$(command -v bash)
+  expected=$'extract bats.tar.gz\ninstall\nextract parallel.tar.bz2\ninstall'
+  urls=$'https://ftpmirror.gnu.org/parallel/parallel-20240222.tar.bz2\nhttps://ftp.gnu.org/gnu/parallel/parallel-20240222.tar.bz2'
+  run "${step[@]}" MODE=cold "$bash_path" -e "$d/install"
+  [ "$status" -eq 0 ]
+  [ "$(<"$d/home/log")" = "$expected" ]
+  [ "$(<"$d/home/urls")" = "https://github.com/bats-core/bats-core/archive/refs/tags/v1.10.0.tar.gz"$'\n'"$urls" ]
+  rm "$d/home/urls" "$d/home/log"
+  run "${step[@]}" MODE=warm "$bash_path" -e "$d/install"
+  [ "$status" -eq 0 ]
+  [ "$(<"$d/home/log")" = "$expected" ]
+  [ ! -e "$d/home/urls" ]
+  rm "$d/home/log"
+  printf stale > "$d/runner temp/parallel.tar.bz2"
+  chmod 0444 "$d/runner temp/parallel.tar.bz2"
+  run "${step[@]}" MODE=restore "$bash_path" -e "$d/install"
+  [ "$status" -eq 0 ]
+  [[ $output == *'::warning::Rejected cached parallel.tar.bz2; downloading a fresh copy'* ]]
+  [ "$(<"$d/home/log")" = "$expected" ]
+  [ "$(<"$d/home/urls")" = "$urls" ]
+  rm "$d/home/urls" "$d/home/log" "$d/runner temp/parallel.tar.bz2"
+  run "${step[@]}" MODE=bad "$bash_path" -e "$d/install"
+  [ "$status" -eq 1 ]
+  [[ $output == *'sha256 mismatch: parallel-20240222' ]]
+  [ "$(<"$d/home/log")" = $'extract bats.tar.gz\ninstall' ]
+  [ ! -e "$d/runner temp/parallel.tar.bz2" ]
+}
