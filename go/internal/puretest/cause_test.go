@@ -70,8 +70,8 @@ func TestAllRunsEveryTestInOneJVM(t *testing.T) {
 	wantJavac := "<-sourcepath> <" + f.rt + "/src:" + f.rt + "/srcTest/test:" + f.rt + "/srcTest> <-d> <" + f.tempDir() + "> <" +
 		f.rt + "/srcTest/com/example/other/BetaTest.java> <" + f.rt + "/srcTest/test/Plain2Test.java> <" +
 		f.rt + "/srcTest/test/com/example/demo/AdderTest.java>\n"
-	if got := f.call("javac"); !strings.Contains(got, wantJavac) {
-		t.Errorf("javac call %s\nwant it to contain %s", got, wantJavac)
+	if got := f.call("javac"); !strings.Contains(got, "<-encoding> <UTF-8>") || !strings.Contains(got, wantJavac) {
+		t.Errorf("javac call %s\nwant it to contain <-encoding> <UTF-8> and %s", got, wantJavac)
 	}
 	if got := f.call("java"); strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "> <org.junit.runner.JUnitCore> <com.example.other.BetaTest> <Plain2Test> <com.example.demo.AdderTest>\n") {
 		t.Errorf("java call %s", got)

@@ -23,11 +23,11 @@ func hasRelease(banner string) bool {
 
 // compileFlags make javac emit Java 8 classes from the Java 8 API alone: --release 8 where javac has it, so a
 // Java 9+ API is a compile error on a JDK 21 as it is under the JDK 8 of CI, else -source 8 -target 8 (JDK 8's
-// javac has no --release), without the warnings a newer JDK adds about either. buildmodule has the same rule.
+// javac has no --release). Like buildmodule, read UTF-8 sources even when the host locale defaults to ASCII.
 func compileFlags(javac string) []string {
 	banner, _ := exec.Command(javac, "-version").CombinedOutput()
 	if hasRelease(string(banner)) {
-		return []string{"--release", "8", "-nowarn"}
+		return []string{"--release", "8", "-nowarn", "-encoding", "UTF-8"}
 	}
-	return []string{"-source", "8", "-target", "8", "-nowarn"}
+	return []string{"-source", "8", "-target", "8", "-nowarn", "-encoding", "UTF-8"}
 }

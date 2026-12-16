@@ -43,7 +43,7 @@ func TestPass(t *testing.T) {
 		t.Errorf("exit %d stdout %q stderr %q", code, f.out, f.err)
 	}
 	tmp := f.tempDir()
-	wantJavac := f.dir + "/tmp <-source> <8> <-target> <8> <-nowarn> <-cp> <" + f.junit + "> <-sourcepath> <" + f.rt + "/src:" + f.rt + "/srcTest/test> <-d> <" +
+	wantJavac := f.dir + "/tmp <-source> <8> <-target> <8> <-nowarn> <-encoding> <UTF-8> <-cp> <" + f.junit + "> <-sourcepath> <" + f.rt + "/src:" + f.rt + "/srcTest/test> <-d> <" +
 		tmp + "> <" + f.rt + "/srcTest/test/com/example/demo/AdderTest.java>\n"
 	if got := f.call("javac"); got != wantJavac {
 		t.Errorf("javac call\n%s\nwant\n%s", got, wantJavac)

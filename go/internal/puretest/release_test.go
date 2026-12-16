@@ -22,9 +22,9 @@ func TestCompileFlagsFollowTheJavacInUse(t *testing.T) {
 			t.Fatalf("%s: exit %d, stderr %q", tc.banner, code, f.err)
 		}
 		got := f.call("javac")
-		if !strings.Contains(got, " "+tc.want+" ") || strings.Contains(got, "<-version>") ||
+		if !strings.Contains(got, " "+tc.want+" <-encoding> <UTF-8> ") || strings.Contains(got, "<-version>") ||
 			(strings.Contains(tc.want, "--release") && strings.Contains(got, "<-source>")) {
-			t.Errorf("%s: javac call\n%s\nwant it to hold %s", tc.banner, got, tc.want)
+			t.Errorf("%s: javac call\n%s\nwant it to hold %s <-encoding> <UTF-8>", tc.banner, got, tc.want)
 		}
 	}
 }
@@ -35,9 +35,11 @@ func TestAdapterCompileTakesTheSameRelease(t *testing.T) {
 	f.jdk("javac 21.0.12.1")
 	f.write("nh/modules/baja.jar", "")
 	f.write("rt/src/com/example/demo/BAdapter.java", "")
-	f.runHome(f.dir+"/nh", f.rt, testClass)
+	if code := f.runHome(f.dir+"/nh", f.rt, testClass); code != ExitOK || len(f.javacCalls()) != 2 {
+		t.Fatalf("exit %d, calls %q, stderr %q", code, f.javacCalls(), f.err)
+	}
 	for _, call := range f.javacCalls() {
-		if !strings.Contains(call, "<--release> <8>") || strings.Contains(call, "<-source>") {
+		if !strings.Contains(call, "<--release> <8> <-nowarn> <-encoding> <UTF-8>") || strings.Contains(call, "<-source>") {
 			t.Errorf("javac call %s", call)
 		}
 	}
