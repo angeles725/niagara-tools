@@ -1,4 +1,4 @@
-# generated 2026-12-16 by scripts/gen-shard-weights.sh (328 retained + template-field-editor measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
+# generated 2026-12-16 by scripts/gen-shard-weights.sh (329 retained + template-visible-widget measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
 # scripts/bats-shard.sh balances the CI shards by it; scripts/gen-shard-weights.sh --check says when it drifts.
 185.533 ci-local-kitlinks.bats
 144.878 ci-local-gates.bats
@@ -300,6 +300,7 @@
 0.161 script-dir.bats
 0.154 module-package-overlap.bats
 0.153 kit-cite-resolve-corrected.bats
+0.152 template-visible-widget.bats
 0.140 fail-open-idioms.bats
 0.139 scaffold-module-driver-first-write.bats
 0.134 kit-nav-tag-pins.bats
