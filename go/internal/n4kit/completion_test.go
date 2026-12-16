@@ -7,8 +7,8 @@ import (
 )
 
 func TestCompletionBashListsVerbsAndIsValidBash(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	code, out, _ := run(t, kit, "completion", "bash")
 	if code != 0 || !strings.Contains(out, "complete -F _n4kit n4kit") {
 		t.Fatalf("completion bash: %d %q", code, out)

@@ -27,8 +27,8 @@ func TestTableRowsAreUniqueAndUseKnownClasses(t *testing.T) {
 }
 
 func TestExitCodesPrintsTheTableAndMarkdown(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	code, out, _ := run(t, kit, "exit-codes")
 	if code != 0 || !strings.Contains(out, "refused") || !strings.Contains(out, "build") {
 		t.Fatalf("exit-codes: %d %q", code, out)
