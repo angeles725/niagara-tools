@@ -96,6 +96,14 @@ check_contract() {
   ' "$KIT/$2"
 }
 
+@test "LDC-changed-write: the callback warning cites graph persistence" {
+  check_contract lint-changed-hot-write types/issues-and-gotchas.md 'bajadoc-clean/javax/baja/sys/Flags.txt:10-12'
+}
+
+@test "LDC-persist-write: the timer warning cites recovery recording" {
+  check_contract lint-persist-hot-write types/logic.md 'bajadoc-clean/javax/baja/sys/Flags.txt:47-52'
+}
+
 @test "LDC-wb-registration: the external ORD warning cites Workbench view subscriptions" {
   check_contract lint-wb-external-ord-value types/wb-widgets.md 'devguide-clean/workbench.txt:97`'
 }
