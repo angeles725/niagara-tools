@@ -35,6 +35,7 @@ fi
 rc=0
 "$BIN" --root "$here" ${KIT_JAVAC_HOST:+--javac "$KIT_JAVAC_HOST"} 2>&1 || rc=$?
 if [ "$rc" -eq 3 ]; then
+  # gate_run in ci-local-gates.sh matches this prefix and the gate name to distinguish NOT AVAILABLE from PASS.
   echo "unchecked skip: stub-compile: stubs not available, run stub-gen (no stub-compile verdict: nothing was compiled)"
   [ -z "${KIT_REQUIRE_STUBS:-}" ] || { echo "stub-compile: KIT_REQUIRE_STUBS is set: the missing stubs fail the gate"; exit 1; }
   exit 0

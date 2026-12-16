@@ -286,3 +286,39 @@ _bin() { run env PATH="${1:-$PATH}" bash -c '. "$1" && go_tool_bin "$2" hello' _
   [[ "$output" != *"No such file"* ]]
   [ -f "$MOD/bin/.hello.srchash" ]
 }
+
+@test "GT22: the exact start of a second counts as a timestamp tie" {
+  _bin
+  [ "$status" -eq 0 ]
+  _src v2
+  # Keep every other source strictly older so it cannot force the hash check.
+  touch -d @1699999999 "$MOD/go.mod"
+  touch -d @1700000000 "$MOD/bin/.hello.srchash" "$MOD/cmd/hello/main.go"
+  _bin
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  [ "$("$MOD/bin/hello")" = v2 ]
+}
+
+@test "GT23: find without -printf checks tied edits and still reuses unchanged content" {
+  _bin
+  [ "$status" -eq 0 ]
+  local shim="$BATS_TEST_TMPDIR/shim" src="$MOD/cmd/hello/main.go" stamp="$MOD/bin/.hello.srchash"
+  mkdir "$shim"
+  REAL_FIND="$(command -v find)"
+  export REAL_FIND
+  # shellcheck disable=SC2016  # expanded by the shim
+  printf '%s\n' '#!/bin/bash' 'for arg; do [[ $arg != -printf ]] || exit 1; done' 'exec "$REAL_FIND" "$@"' > "$shim/find"
+  chmod +x "$shim/find"
+  touch -r "$stamp" "$src"
+  _bin "$shim:$BATS_TEST_TMPDIR/nogo"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  [ "$("$MOD/bin/hello")" = v1 ]
+  _src v2
+  touch -r "$stamp" "$src"
+  _bin "$shim:$PATH"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  [ "$("$MOD/bin/hello")" = v2 ]
+}
