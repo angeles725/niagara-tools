@@ -76,21 +76,23 @@ reason BLoopPoint cannot meet the requirement. `[ev: corpus B539 §539.1–539.7
 
 ## Engine-thread / BWorker rule for heavy math `[ev: corpus B730 §730.8, B737, B31]`
 
-Keep each engine-thread callback **< 10 ms** (the HogsPage "normal" tier, B31 §31.1.5). Any computation that can
-take longer than ~2 ms [INFER — kit heuristic, no corpus source] must be posted off the engine thread.
+**Kit targets:** keep each engine-thread callback under 10 ms (based on the HogsPage "normal" tier, B31 §31.1.5).
+Offload computations likely to exceed about 2 ms [INFER — kit heuristic]. Neither number is an API guarantee.
 
 **What must go off-thread:** optimization loops (BOBYQA, CMA-ES, simplex),
 ODE integration, matrix inversion, state-observer updates, expression
 evaluation.
 
-**Mechanism:** a `BWorker` child component (single named thread, framework-managed
-lifetime). `BWorker` has no `post(Runnable)`/`postAsync()` method: the subclass
-returns a `Worker` over a `Queue` from `getWorker()` and adds its own enqueue
-method; an `ASYNC` action's `post()` override hands it
-`new Invocation(this, action, arg, cx)`. Without a `BWorker`, use
-`ExecutorUtil.newSingleThreadBackgroundExecutor(name, keepAlive, unit)` and
-`ExecutorUtil.shutdown(svc)` in `stopped()`. Deliver results back to the
-engine-thread component via a slot write or an action.
+**Worker component:** `BWorker` wraps a `Worker` and exposes `getWorker()`, `startWorker()` and `stopWorker()`.
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/util/BWorker.txt:8-27`
+In this recipe the subclass returns a worker over a queue and supplies the enqueue method. The `ASYNC` action's
+`post()` override enqueues `new Invocation(this, action, arg, cx)`. The component starts the worker at startup
+or steady state and stops it in `stopped()`. [CERT] `javax/baja/util/BWorker.java:43-78` (docSource).
+
+**Executor alternative:** create a named executor with
+`ExecutorUtil.newSingleThreadBackgroundExecutor(name, keepAlive, unit)`. The kit recommends calling
+`ExecutorUtil.shutdown(svc)` in `stopped()` and delivering results via a slot write or an action.
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/util/ExecutorUtil.txt:12-15` (API signatures).
 [ev: retro devguide415-runtime-api-corrections Δ1]
 
 **JDK threads are allowed, thread modification needs a grant:**
@@ -103,6 +105,8 @@ by the `MANAGE_EXECUTION` permission group (`module-permissions.xml`,
 the component. Still prefer `Clock.schedule` / `Clock.schedulePeriodically`
 for time-triggered callbacks and a `BWorker` for blocking or compute-heavy
 off-thread work. [ev: retro n4-course-threading-jobs-doctrine Δ1]
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/requestingPermissions.txt:272-279`
+lists `modifyThread` in `MANAGE_EXECUTION`. This describes group membership, not a grant to a particular module.
 
 > Full engine-thread and BWorker recipe: see `types/logic.md` §Off-engine
 > blocking I/O (BWORKER-OFFTHREAD1) and §Engine-thread cost — HogsPage

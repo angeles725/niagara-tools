@@ -948,12 +948,18 @@ rows 4-8). `[ev: retro devguide415-r2-security-tags-analytics Δ7]`
 a `BTagRule` (Java, or a `TagRule` element of a palette or XML file) with no condition (the condition defaults to
 `BNever`, so the rule implies nothing, `BTagRule.java:51`), a `HasAncestor` or `HasRelation` condition in a rule that is
 not a `ScopedTagRule`, and an `Or` of more than `--max-or` terms (default 6).
-`toolbelt/lint-tags-hot-path.sh <src-root>` WARNs `.tags().get(`, `.tags().contains(` and `.relations()` inside
-`changed()`, a timer callback or a loop body: each call builds a new tag set and a miss scans every property and inbound
-relation (`BComponent.java:101-153`, `ComponentRelations.java:121-168`); read a slot, or cache the answer in
-`started()`. Both are advisory, as no timing was taken (gap B1488-G1). `tag-rule-ok: <reason>` and
-`// tags-hot-path-ok: <reason>` on the line above waive a row. `[ev: corpus B1488 §1488.2]`
-`[ev: corpus B1488 §1488.3]`
+
+`toolbelt/lint-tags-hot-path.sh <src-root>` warns about `.tags().get(`, `.tags().contains(` and `.relations()`
+in paths such as `changed()`, timer callbacks and loop bodies. **Preserve the lookup semantics:** a slot read
+sees direct tags only. Use the Entity API when implied tags count too. Cache a result at startup only if it
+stays valid or you refresh it when the inputs change.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/entityModel.txt:114-124`
+
+The warning identifies a call site, not a measured delay (B1488-G1). `BComponent` builds separate views for
+tags and relations. With a dictionary service, a tag miss can reach a tag-group search that scans properties and
+inbound relations. Not every read takes that path. [CERT] `javax/baja/sys/BComponent.java:201-224` (docSource).
+Both checks are advisory. Comment the preceding line with `tag-rule-ok: <reason>` for a rule or
+`// tags-hot-path-ok: <reason>` for a read. `[ev: corpus B1488 §1488.2]` `[ev: corpus B1488 §1488.3]`
 
 **`hs` against `h4`: which dictionary the station runs** `[ev: corpus B1488 §1488.5]`: a query or a tag list written
 for one does not carry to the other. The data files of both are identical in 4.14.0.162 and 4.15.6.20

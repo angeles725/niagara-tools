@@ -173,6 +173,10 @@ INDEX
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }
 
+@test "LDC-tag-lookup: the hot path warning cites direct and implied tag semantics" {
+  check_contract lint-tags-hot-path types/logic.md 'devguide-clean/entityModel.txt:114-124'
+}
+
 @test "LDC-null-ord: the mapping warning cites the null ORD sentinel" {
   check_contract lint-set-null-ord types/issues-and-gotchas.md 'bajadoc-clean/javax/baja/naming/BOrd.txt:33-34'
 }
