@@ -1,0 +1,38 @@
+-- args --
+@DIR@/f1/s.bog
+--module
+MyModule
+-- want --
+exit 0
+CHECK1  PASS  MyModule  components=1
+CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK25  WARN  Receiver  link Probe.out -> request through StatusNumericToDouble: status bits are dropped here: set propagateFlags or keep the status type end to end
+# bog-audit: parse time 0.003s
+-- stderr --
+-- f1/s.bog (zip) --
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n="Probe" h="a1" m="m=MyModule" t="m:Probe"/>
+ <p n="Receiver" h="b2" t="b:Component">
+  <a n="request" f="o"/>
+  <p n="Strip" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="request"/><p n="converter" t="conv:StatusNumericToDouble"/></p>
+  <p n="Keep" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="request"/><p n="converter" t="conv:StatusNumericToStatusBoolean"/></p>
+  <p n="Other" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="reset"/><p n="converter" t="conv:StatusNumericToDouble"/></p>
+  <p n="nested" t="b:Struct">
+   <a n="reset" f="h"/>
+   <p n="Nested" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+    <p n="targetSlotName" v="request"/><p n="converter" t="conv:StatusNumericToDouble"/></p>
+  </p>
+ </p>
+ <p n="Display" h="c3" t="b:Component">
+  <p n="Show" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="request"/><p n="converter" t="conv:StatusNumericToDouble"/></p>
+ </p>
+</bajaObjectGraph>

@@ -31,6 +31,7 @@ func (c *comp) className() string  { return "B" + c.simpleType() }
 type link struct {
 	container            string
 	hasContainer         bool
+	nestedTarget         bool // a composite, not the component itself, contains this link
 	srcH, srcSlot, tgtSl string
 	conv                 string // a ConversionLink's converter, as its simple type ("StatusNumericToDouble")
 }
@@ -38,9 +39,10 @@ type link struct {
 // graph is what the scan of the bog builds: components by handle (dict order), the count of each handle
 // and every link in document order.
 type graph struct {
-	comps  omap[*comp]
-	counts omap[int]
-	links  []link
+	comps        omap[*comp]
+	counts       omap[int]
+	links        []link
+	savedActions map[actionTarget]bool // direct action flag overrides, for CHECK25 only
 }
 
 func (g *graph) comp(h string) *comp { c, _ := g.comps.get(h); return c }
@@ -73,7 +75,14 @@ func build(doc *xmlsrc.Doc) *graph {
 	}
 	for i, e := range elems {
 		closeTo(e.Depth)
+		wasLink := b.inLink
 		b.start(e)
+		if !wasLink && b.inLink && e.Parent >= 0 {
+			b.cur.nestedTarget = attr(elems[e.Parent], "h") != b.cur.container
+		}
+		if e.Name == "a" && e.Parent >= 0 {
+			b.g.recordAction(elems[e.Parent], e)
+		}
 		if !e.Empty {
 			open = append(open, i)
 		}

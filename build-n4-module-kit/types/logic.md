@@ -377,8 +377,12 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
 - **Enum → double bridge is ordinal-only (lossy):** an enum→double converter returns the enum's ordinal. The semantic tag is lost; a round-trip through a `double` destroys enum identity. `[ev: corpus B871 §871.2-3, B928]`
 - **`BConversionLink` stale-converter rule — delete and re-create the link after retyping a source slot:** the converter is persisted at link-creation and chosen ONCE by the `@Adapter(from, to)` registry; when the source slot's type later changes, `propagate()` applies the OLD converter with no try/catch — the result is either a SEVERE-abort (throwing converter) or a silently wrong value (coercing converter). The framework does NOT re-select the converter on retype. Fix: after retyping the source, delete the link and create a new one so the registry picks the correct converter. `[ev: retro module-hardening-failure-modes-deltas Δ8]`
 - **`bog-audit.sh` reads a saved station file for the STRIP pattern** `[ev: issue #1271]`: CHECK25 WARNs a conversion link
-  whose converter is `Status<Numeric|Boolean|Enum>To<plain>` into a writable's `in<N>` or into a component that feeds a
-  writable (a plain status-to-status link and a strip link into a display slot are clean); CHECK26 WARNs a link from a
+  whose converter is `Status<Numeric|Boolean|Enum>To<plain>` into a writable's `in<N>` or a saved action, or one hop
+  before a writable or saved action. A direct `<a n="..." f="..."/>` flag override identifies the action on that
+  component. Each link on the action path must be directly on a component and both handles must be unique.
+  Default flags may leave no marker: silence does not rule out an action. This file-only check cannot
+  establish whether a command ran. A status-to-status link and a strip link used only for display stay clean.
+  CHECK26 WARNs a link from a
   point or proxy point into a kitControl math, logic or switch object that saves no `propagateFlags`, since the default
   mask lets a faulted, down or stale input give an ok output. Both rows say "status bits are dropped here: set
   `propagateFlags` or keep the status type end to end". The converter returns the unchanged target for a null source

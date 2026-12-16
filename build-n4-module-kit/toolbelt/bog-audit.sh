@@ -40,10 +40,11 @@
 #   CHECK25-26 status strip (issue #1271; WARN, file only, never fail the run). A link from a status value to a plain number or boolean runs a converter
 #           that tests only for null: a down, stale, disabled or faulted source delivers its last value as if it were good and its status bits do not reach
 #           the target. CHECK25 status-strip-link: a ConversionLink whose converter is Status<Numeric|Boolean|Enum>To<plain> (not ...ToStatus<X>) into a
-#           writable's in<N> or into a component that feeds a writable. A plain b:Link (PROPAGATE) and a strip link into a display slot are clean.
+#           writable's in<N>, a saved action, or a component feeding a writable or saved action. A plain b:Link and a display-only strip link are clean.
 #           CHECK26 propagate-flags-default: a link from a point or proxy point (a type ending Point or Writable) into a kitControl math, logic or switch
 #           object that saves no propagateFlags (a slot absent from the file is at its default). Row: link, source, target, "status bits are dropped here:
-#           set propagateFlags or keep the status type end to end". Limits: converter and type names only; a link into a command action is not read.
+#           set propagateFlags or keep the status type end to end". CHECK25 recognizes an action only by a direct <a n="..." f="..."/> override on the
+#           target component. Default flags may leave no marker. This is not a registry lookup and does not prove a command ran.
 #           [ev: issue #1271] [ev: corpus B1468 §1468.2] [ev: corpus B1468 §1468.3] [ev: code BStatusNumericToBoolean.java:49]
 #   CHECK27-29 Modbus configuration (issue #1621; station settings, not module source: decision #1554, types/drivers-modbus.md; WARN, file only,
 #           never fail the run; a slot absent from the file is read as its code default). Run over every modbus* component of the station, not only
