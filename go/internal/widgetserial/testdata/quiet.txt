@@ -1,0 +1,38 @@
+-- args --
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Batch.js --
+define(['baja!', 'bajaux/Widget'], function (baja, Widget) {
+  return class List extends Widget {
+    async doLoad(ords) {
+      await new baja.BatchResolve(ords).resolve();
+      for (const ord of ords) {
+        // await baja.Ord.make(ord).resolve();
+        const text = 'await baja.Ord.make(ord).resolve();';
+        const formatted = `await baja.Ord.make(ord).resolve();`;
+        const task = async () => { await baja.Ord.make(ord).resolve(); };
+        const factory = baja.Ord;
+        await factory.make(ord).resolve();
+        await this.baja.Ord.make(ord).resolve();
+        await baja.Ord.make(ord).resolve({ subscriber: this.sub });
+        await baja.Ord.make(this.other).resolve();
+      }
+    }
+    async refresh(ords, baja) {
+      for (const ord of ords) {
+        await baja.Ord.make(ord).resolve();
+      }
+    }
+  };
+});
+-- src/Other.js --
+define(['other', 'bajaux/Widget'], function (baja, Widget) {
+  return class Other extends Widget {
+    async doLoad(ords) {
+      for (const ord of ords) { await baja.Ord.make(ord).resolve(); }
+    }
+  };
+});
