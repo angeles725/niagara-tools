@@ -25,6 +25,8 @@ var tools = []string{
 }
 
 // fakeRepo makes a repository root holding the fake tools; extra are more fake scripts to add.
+// Call it before t.Parallel: a concurrent fork can inherit a script's open writer
+// and make another test's exec fail with ETXTBSY. The tools can run in parallel.
 func fakeRepo(t *testing.T, extra ...string) (repo, kit string) {
 	t.Helper()
 	repo = t.TempDir()

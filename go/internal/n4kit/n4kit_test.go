@@ -6,8 +6,8 @@ import (
 )
 
 func TestVerbsPassArgumentsUnchanged(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	for verb, tool := range map[string]string{
 		"new": "scaffold-module.sh", "build": "build.sh", "deploy": "ng-deploy.sh",
 		"lint": "report-module.sh", "state": "kit-state.sh",
@@ -21,18 +21,18 @@ func TestVerbsPassArgumentsUnchanged(t *testing.T) {
 }
 
 func TestVerbsKeepTheToolExitCode(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	for _, verb := range []string{"new", "build", "deploy", "lint", "state"} {
-		if code, _, _ := run(t, kit, verb, "--exit=50"); code != 50 {
-			t.Errorf("%s: exit %d, want the tool's 50", verb, code)
+		if code, out, errs := run(t, kit, verb, "--exit=50"); code != 50 {
+			t.Errorf("%s: exit %d out %q err %q, want the tool's 50", verb, code, out, errs)
 		}
 	}
 }
 
 func TestSharedExitMapsThroughTheTable(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	for _, c := range []struct {
 		verb string
 		tool int
@@ -42,16 +42,16 @@ func TestSharedExitMapsThroughTheTable(t *testing.T) {
 		{"deploy", 40, 7}, {"lint", 4, 4}, {"new", 3, 3}, {"deploy", 143, 130}, {"build", 77, 1},
 		{"state", 0, 0},
 	} {
-		code, out, _ := run(t, kit, "--shared-exit", c.verb, "--exit="+itoa(c.tool))
+		code, out, errs := run(t, kit, "--shared-exit", c.verb, "--exit="+itoa(c.tool))
 		if code != c.want || !strings.HasPrefix(out, "ran ") {
-			t.Errorf("%s %d: exit %d out %q, want %d", c.verb, c.tool, code, out, c.want)
+			t.Errorf("%s %d: exit %d out %q err %q, want %d", c.verb, c.tool, code, out, errs, c.want)
 		}
 	}
 }
 
 func TestUnknownVerbAndNoVerbAreUsage(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	code, out, errs := run(t, kit, "frobnicate")
 	if code != 2 || out != "" || !strings.Contains(errs, `unknown verb "frobnicate"`) ||
 		!strings.Contains(errs, "n4kit --help") {
@@ -64,8 +64,8 @@ func TestUnknownVerbAndNoVerbAreUsage(t *testing.T) {
 }
 
 func TestHelpListsVerbsAndPointsToToolHelp(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	for _, args := range [][]string{{"--help"}, {"help"}, {"-h"}} {
 		code, out, errs := run(t, kit, args...)
 		if code != 0 || errs != "" {
@@ -90,8 +90,8 @@ func TestHelpListsVerbsAndPointsToToolHelp(t *testing.T) {
 }
 
 func TestDoctorRunsTheCommandWhenItExists(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t, "scripts/doctor.sh")
+	t.Parallel()
 	code, out, _ := run(t, kit, "doctor", "--exit=9", "--json")
 	if code != 9 || out != "ran doctor.sh [--exit=9 --json]\n" {
 		t.Errorf("doctor: %d %q", code, out)
@@ -99,8 +99,8 @@ func TestDoctorRunsTheCommandWhenItExists(t *testing.T) {
 }
 
 func TestDoctorIsNotYetAvailable(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t)
+	t.Parallel()
 	code, out, errs := run(t, kit, "doctor", "--x")
 	if code != 69 || out != "" || errs != "n4kit: doctor: not yet available (#1552)\n" {
 		t.Errorf("doctor: %d %q %q", code, out, errs)
@@ -110,8 +110,8 @@ func TestDoctorIsNotYetAvailable(t *testing.T) {
 // Rule (#1573): verify runs toolbelt/verify-live.sh with the arguments unchanged and keeps its exit code; under
 // --shared-exit the codes of that tool map through the table: 1 failed, 2 usage, 3 prerequisite, 4 incomplete.
 func TestVerifyRunsVerifyLive(t *testing.T) {
-	t.Parallel()
 	_, kit := fakeRepo(t, "build-n4-module-kit/toolbelt/verify-live.sh")
+	t.Parallel()
 	code, out, _ := run(t, kit, "verify", "--exit=4", "--module", "MyModule")
 	if code != 4 || out != "ran verify-live.sh [--exit=4 --module MyModule]\n" {
 		t.Errorf("verify: %d %q", code, out)
