@@ -92,6 +92,16 @@ func TestRootsDeclaredInThirdPartyMd(t *testing.T) {
 	}
 }
 
+func TestRootsDropNestedDeclarationAcrossSibling(t *testing.T) {
+	t.Parallel()
+	rc := tree(t, "lib/LICENSE", "lib-addon/LICENSE", "lib/js/app.js",
+		"vendor/THIRD-PARTY.md=vendored-root: lib/js\n")
+	want := []string{"lib", "lib-addon"}
+	if got := Roots(rc); !reflect.DeepEqual(got, want) {
+		t.Errorf("Roots = %q, want %q", got, want)
+	}
+}
+
 func TestRootsIgnoreAThirdPartyMdThatIsNoFile(t *testing.T) {
 	t.Parallel()
 	rc := tree(t, "vendor/THIRD-PARTY.md/", "lib/a/x.js")
