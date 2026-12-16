@@ -184,5 +184,5 @@ private lock. `toolbelt/lint-web-static-state.sh` WARNs, in a class that extends
 BSingleton. Therefore, there's only ever one instance of a View." `[INFER]` for the pool: the code names the web pool
 `Jetty:ThreadPool` (`BJettyWebServer.java:513-515`), and no dump has caught two requests inside one servlet.
 Not documented by Tridium: the threading of a `BWebServlet`; the rule rests on the source cited above.
-`[ev: issue #1561]` There is no concurrent-request test for a servlet in the kit yet: a test that runs N threads
-against one servlet and checks that no user's data reaches another's answer is the check this rule needs.
+`[ev: issue #1561]` See `templates/request-isolation/` for a pure test: eight callers share one servlet stand-in.
+The test overlaps their lookups and checks each complete reply. It does not exercise the station's web pool.
