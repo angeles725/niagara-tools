@@ -75,7 +75,9 @@ func report(root string, r rule, scans []fileScan, dep depRows) []lint.Finding {
 	if r.version == "" {
 		out = append(out, lint.Finding{Check: "api-deprecated", Severity: lint.Info, Msg: "not checked: no --version"})
 	}
-	if r.next != "" {
+	if r.pages != nil {
+		out = append(out, r.pages.findings(scans)...)
+	} else if r.next != "" {
 		out = append(out, lint.Finding{Check: "api-no-page-in-next", Severity: lint.Info,
 			Msg: "not checked for Niagara " + r.next + ": the kit holds no class list per version"})
 	}

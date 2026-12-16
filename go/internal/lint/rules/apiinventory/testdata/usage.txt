@@ -3,4 +3,4 @@ truth: no root is a usage error, exit 3 (the usage line on stderr).
 -- want --
 exit 3
 -- stderr --
-usage: api-inventory.sh [--version <v>] [--next <w>] [--data <dir>] [--state-line] <module-root>
+usage: api-inventory.sh [--version <v>] [--next <w>] [--next-pages <file>] [--data <dir>] [--state-line] <module-root>

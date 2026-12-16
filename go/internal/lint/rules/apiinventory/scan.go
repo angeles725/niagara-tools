@@ -21,6 +21,7 @@ type site struct {
 type fileScan struct {
 	path    string
 	imports []site
+	classes []site // explicit import targets; static imports name the owner, not the member
 	tridium []site
 	reflect []site
 }
@@ -34,7 +35,7 @@ var (
 )
 
 // scan reads one file's tokens.
-func scan(f *javasrc.File) fileScan {
+func scan(f *javasrc.File, checkPages bool) fileScan {
 	toks := javasrc.Tokens(f.Stripped())
 	out := fileScan{path: f.Path}
 	seen := map[site]bool{}
@@ -43,7 +44,8 @@ func scan(f *javasrc.File) fileScan {
 		switch {
 		case t.Kind == javasrc.TokIdent && t.Text == "import" && (k == 0 || toks[k-1].Text == ";" || toks[k-1].Text == "}"):
 			j := k + 1
-			if j < len(toks) && toks[j].Text == "static" {
+			static := j < len(toks) && toks[j].Text == "static"
+			if static {
 				j++
 			}
 			var b strings.Builder
@@ -52,6 +54,11 @@ func scan(f *javasrc.File) fileScan {
 			}
 			s := site{b.String(), t.Line + 1}
 			out.imports = append(out.imports, s)
+			if checkPages {
+				if name := pageClass(s.name, static); name != "" {
+					out.classes = append(out.classes, site{name, s.line})
+				}
+			}
 			if strings.HasPrefix(s.name, "com.tridium.") {
 				out.tridium = append(out.tridium, s)
 			}

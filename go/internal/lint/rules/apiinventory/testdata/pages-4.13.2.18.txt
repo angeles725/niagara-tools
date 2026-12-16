@@ -1,0 +1,40 @@
+truth: compare explicit javax.baja class imports to the resolved 4.13.2.18 catalog, including nested and static owners.
+-- args --
+--data
+@DIR@/data
+--version
+4.15.6.20
+--next
+4.13
+--next-pages
+@DIR@/classes.html
+--state-line
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  javax.baja.test  6 imports
+INFO  api-package  java.util  1 import
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:2  javax.baja.test.BSecond has no entry in the Niagara 4.13.2.18 bajadoc index
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:6  javax.baja.test.BSecond has no entry in the Niagara 4.13.2.18 bajadoc index
+INFO  api-no-page-in-next  checked 5 javax.baja imports against Niagara 4.13.2.18
+SUMMARY  api-inventory  imports=7 packages=2 tridium=0 deprecated=0 next=0 reflection=0
+INFO  api-state  api_inventory: imports=7 packages=2 tridium=0 deprecated=0 next=0 reflection=0
+-- stderr --
+-- data/4.15.6.20.tsv --
+# synthetic
+-- data/4.13.2.18.tsv --
+# synthetic
+-- data/4.13.2.18.pages.sha256 --
+4cf4d46ea6cee06bc2dd83d821a4ba43b55d5e4eee02245917d646397ed522aa
+-- m/m-rt/src/A.java --
+import javax.baja.test.BFirst;
+import javax.baja.test.BSecond;
+import javax.baja.test.BOuter.Nested;
+import javax.baja.test.*;
+import static javax.baja.test.BFirst.CONSTANT;
+import static javax.baja.test.BSecond.*;
+import java.util.List;
+class A {}
+-- classes.html --
+<li><a href="javax/baja/test/BFirst.html">BFirst</a></li>
+<li><a href="javax/baja/test/BOuter.Nested.html">Nested</a></li>
