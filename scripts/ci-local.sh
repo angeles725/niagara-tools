@@ -4,7 +4,7 @@
 # Usage: scripts/ci-local.sh [--list] [--only <substring>] [-j N] [--ci-file <path>] [--cache-dir <path>]
 #        scripts/ci-local.sh --changed [--range <from>..<to>] [--ci-file <path>] [--cache-dir <path>]
 #
-# go/go-tool.sh builds go/cmd/ci-steps on demand to read the steps directly from ci.yml:
+# Read ci.yml with go/cmd/ci-steps (built on demand by go/go-tool.sh) so the replay cannot drift from CI:
 #   - every `run:` step runs as GitHub runs it: `bash -e -c` (errexit, NO pipefail) from the repo root,
 #     with CI=true and RUNNER_TEMP set; a failure is reported and the next step still runs;
 #   - steps with a local equivalent are skipped by the SKIP_RULES below (shellcheck install -> the pinned

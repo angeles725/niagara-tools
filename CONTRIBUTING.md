@@ -322,7 +322,9 @@ Before `git commit`:
       archives for this install step, keyed by the workflow file. Each archive is checked against its pinned SHA-256
       before extraction, even on a cache hit. A missing or corrupt archive triggers a fresh download. A bad download
       fails the job. HTTPS transfers and the window to start retries each have a 60-second limit per source.
-      Locally, GNU Parallel still comes from PATH. Bats 1.10 refuses a here-document line that starts with
+      A rejected cache hit emits a warning. Exact hits are immutable: if the warning repeats, evict the bad entry
+      in Actions or wait for a workflow change to rotate the key. Locally, GNU Parallel still comes from PATH.
+      Bats 1.10 refuses a here-document line that starts with
       the test keyword (`Duplicate test name(s)`), which 1.14 accepts. Its host-budget gate fails `/` or `/mnt/c`
       above 95% used (`--disk-pct 95`; the user's rule of 2026-11-16); each disk row names the percent, the free
       bytes and the limit. host-budget also takes a free-space floor, `--disk-min-free <size>`, unused by default.
