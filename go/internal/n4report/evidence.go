@@ -25,7 +25,7 @@ type account struct {
 	User    string
 	Enabled *bool
 	Locked  *bool `json:"locked_out"`
-	Flags   []string
+	Flags   []*string
 	Bits    *string `json:"permissions_on_target"`
 }
 
@@ -55,7 +55,7 @@ func readPermissions(file string, b snapshot) *permissions {
 	}
 	accounts := make([]right, len(in.Users))
 	for i, u := range in.Users {
-		if !operatorID.MatchString(u.User) {
+		if !operatorID.MatchString(u.User) || slices.Contains(u.Flags, nil) {
 			return nil
 		}
 		accounts[i] = right{u.User, u.write(len(in.Target.Mask) > 0)}
@@ -65,13 +65,18 @@ func readPermissions(file string, b snapshot) *permissions {
 
 var permissionBits = regexp.MustCompile(`^r?w?i?R?W?I?$`)
 
+// readPermissions rejects null elements before classifying the account.
+func (u account) hasFlag(name string) bool {
+	return slices.ContainsFunc(u.Flags, func(flag *string) bool { return *flag == name })
+}
+
 func (u account) write(maskKnown bool) string {
 	switch {
-	case u.Enabled != nil && !*u.Enabled || slices.Contains(u.Flags, "disabled"):
+	case (u.Enabled != nil && !*u.Enabled) || u.hasFlag("disabled"):
 		return "disabled"
-	case u.Locked != nil && *u.Locked || slices.Contains(u.Flags, "locked"):
+	case (u.Locked != nil && *u.Locked) || u.hasFlag("locked"):
 		return "locked"
-	case slices.Contains(u.Flags, "expired"):
+	case u.hasFlag("expired"):
 		return "expired"
 	case !maskKnown || u.Enabled == nil || u.Locked == nil || u.Flags == nil || u.Bits == nil || !permissionBits.MatchString(*u.Bits):
 		return "unknown"
