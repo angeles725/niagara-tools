@@ -96,6 +96,10 @@ check_contract() {
   ' "$KIT/$2"
 }
 
+@test "LDC-link-activation: the code-built link warning cites the activation lifecycle" {
+  check_contract lint-code-link-check types/logic.md 'devguide-clean/links.txt:80-84'
+}
+
 @test "LDC-clock: the zero-floor warning links to the timer API" {
   check_contract lint-clock-zero-floor types/issues-and-gotchas.md 'devguide-clean/execution.txt:36-38'
 }
