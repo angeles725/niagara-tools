@@ -86,14 +86,28 @@ floor() {
 # Follow the generated link: a numeric line in the right guide can still point at the wrong contract.
 check_contract() {
   local row line
-  row=$(grep -F "$1.sh|$2:" "$BATS_TEST_TMPDIR/docs")
+  row=$(awk -F'|' -v name="$1.sh" '$1 == name { print }' "$BATS_TEST_TMPDIR/docs") || return 1
   line=${row##*:}
-  [[ "$line" =~ ^[1-9][0-9]*$ ]]
-  [ "$row" = "$1.sh|$2:$line" ]
+  [[ "$line" =~ ^[1-9][0-9]*$ ]] || return 1
+  [ "$row" = "$1.sh|$2:$line" ] || return 1
+  # Match the full line number, not a prefix. The closing Markdown backtick is optional.
   awk -v n="$line" -v ref="$3" '
-    NR == n { found = index($0, "[CERT-doc]") && index($0, ref) }
+    NR == n && index($0, "[CERT-doc]") {
+      p = index($0, ref)
+      found = p && substr($0, p + length(ref), 1) !~ /[[:alnum:]_-]/
+    }
     END { exit !found }
   ' "$KIT/$2"
+}
+
+@test "LDC-boundary: a range ending at line 12 must not match line 120" {
+  echo 'lint-example.sh|example.md:1' > "$BATS_TEST_TMPDIR/docs"
+  echo '[CERT-doc] guide.txt:10-120' > "$BATS_TEST_TMPDIR/example.md"
+  KIT=$BATS_TEST_TMPDIR run check_contract lint-example example.md 'guide.txt:10-12'
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  echo '[CERT-doc] guide.txt:10-12' > "$BATS_TEST_TMPDIR/example.md"
+  KIT=$BATS_TEST_TMPDIR check_contract lint-example example.md 'guide.txt:10-12'
 }
 
 @test "LDC-changed-write: the callback warning cites graph persistence" {
@@ -105,11 +119,11 @@ check_contract() {
 }
 
 @test "LDC-wb-registration: the external ORD warning cites Workbench view subscriptions" {
-  check_contract lint-wb-external-ord-value types/wb-widgets.md 'devguide-clean/workbench.txt:97`'
+  check_contract lint-wb-external-ord-value types/wb-widgets.md 'devguide-clean/workbench.txt:97'
 }
 
 @test "LDC-subscription-scope: the loop warning cites the cost of keeping proxies subscribed" {
-  check_contract lint-subscribe-in-loop types/logic-authoring.md 'devguide-clean/remoteProgramming.txt:72`'
+  check_contract lint-subscribe-in-loop types/logic-authoring.md 'devguide-clean/remoteProgramming.txt:72'
 }
 
 @test "LDC-link-activation: the code-built link warning cites the activation lifecycle" {
@@ -125,7 +139,7 @@ check_contract() {
 }
 
 @test "LDC-context-unused: the unused caller context check cites the audit requirement" {
-  check_contract lint-context-unused types/security.md 'devguide-clean/security/security.txt:215`'
+  check_contract lint-context-unused types/security.md 'devguide-clean/security/security.txt:215'
 }
 
 @test "LDC-ord-context: the target check cites the user context contract" {
