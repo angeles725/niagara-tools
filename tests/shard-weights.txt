@@ -1,4 +1,4 @@
-# generated 2026-12-16 by scripts/gen-shard-weights.sh (321 retained from 2026-12-14/16 + 5 remeasured after GuideRefs, bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
+# generated 2026-12-16 by scripts/gen-shard-weights.sh (326 retained from 2026-12-14/16 + stub-reminder measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
 # scripts/bats-shard.sh balances the CI shards by it; scripts/gen-shard-weights.sh --check says when it drifts.
 185.533 ci-local-kitlinks.bats
 144.878 ci-local-gates.bats
@@ -243,6 +243,7 @@
 0.407 lint-no-forced-gc.bats
 0.406 lint-rdbms-dialect-descriptor.bats
 0.404 lint-setter-action.bats
+0.397 stub-reminder.bats
 0.396 gradle-checklist.bats
 0.395 pre-push-client-guard.bats
 0.386 lint-adapter-cfg-default.bats
