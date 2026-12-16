@@ -14,11 +14,13 @@ adminRead), **fault slot** (wire-sheet visible), **audit trail** (attributed use
 private static final Logger LOG = Logger.getLogger("modbusCore");
 ```
 
-**Logger name = the exact `moduleName`**, so the DebugService (Logger Configuration) shows one row per module and an
-integrator can raise one module to FINE. The course follows it in shipped code even where a slide does not:
-`Logger.getLogger("slides")` (`Slide Code/…/BLoggingExample.java:89`) and `Logger.getLogger("training")` (Lab 7
-`BWorkOrderService.java:271`) (corpus B1236). `toolbelt/lint-logger-name.sh <module-root>` WARNs a `Logger.getLogger("<x>")` that is neither the
-`moduleName` nor a `<moduleName>.<child>` logger, and a `Logger.getLogger(X.class.getName())`. `[ev: retro n4-course-parity-observability-horizons Δ3]`
+**Kit convention:** name the logger after `moduleName` so an integrator can tune a module as one category.
+The course examples use `Logger.getLogger("slides")` (`Slide Code/…/BLoggingExample.java:89`) and
+`Logger.getLogger("training")` (Lab 7 `BWorkOrderService.java:271`) (corpus B1236).
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Platform/workbench-LoggerConfiguration.txt:7-13`
+shows how to configure a category such as `bacnet.client` at `FINE` in DebugService. The name check is ours:
+`toolbelt/lint-logger-name.sh <module-root>` WARNs on a literal outside `moduleName` or `<moduleName>.<child>`
+and on `Logger.getLogger(X.class.getName())`. `[ev: retro n4-course-parity-observability-horizons Δ3]`
 
 Default level, raising one category at FINE, and the console's localized level names: `types/diagnostics.md` § 2.
 
@@ -40,18 +42,20 @@ do not construct a separate one in the device class. [ev: code modbusCore-rt `BM
 (`LOG.log(Level.FINE, msg, ex)`) only from `FINE` down, so a production station shows the reason without the trace.
 `[ev: corpus B1418 §1418.2 a]`
 
-**Ops note — `LogHistoryService` has one master level:** its single `minimumSeverity` property (default `info`)
-decides which log records the station's log history keeps, for every logger, so `FINE` records never reach it by
-default. Lowering it to `fine` while the history capacity is Unlimited can fill the disk; restore `info` after the
-trace.
-`[ev: corpus B1418 §1418.2 b]` `[ev: code com/tridium/history/log/BLogHistoryService.java:78]`
+**Check the station's `LogHistoryService.minimumSeverity`.** This single threshold filters history for all
+loggers. Lowering it to `fine` with Unlimited capacity can fill the disk. Restore the previous level after tracing.
+The 4.15.6.20 guides disagree on the default:
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Histories/history-LogHistoryService.txt:27` lists Error;
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Platform/ConfiguringStationLogHistory-291ACA42.txt:16`
+lists Info. For 4.14.0.162 the code establishes `info` [CERT] `com/tridium/history/log/BLogHistoryService.java:78`
+(corpus B1418 §1418.2 b). That does not establish the 4.15 runtime default or a station's configured level.
 
-**Log a state change, not every call.** A message at `INFO` or above in `changed()`, in a periodic tick or in a
-per-message driver handler repeats on every call, and the history keeps it (one message was 214 of 456 system-log
-lines on a station; a controller writes the log history to flash). Remember the last state and log when it
-differs (`if (state != lastState) { LOG.info(...); lastState = state; }`); `FINE` is below the kept level.
-`toolbelt/lint-log-flood.sh` WARNs the unguarded call. `[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K4]`
-`[ev: corpus B1295 §1295.1]`
+**Kit convention: log a state change, not every call.** `toolbelt/lint-log-flood.sh` WARNs on an unguarded call.
+At an `info` threshold, repeated `INFO` messages from `changed()`, a periodic tick or a driver handler can flood
+history. One message accounted for 214 of 456 system-log lines on a station. On a controller, that history writes
+to flash. Remember the last state and log only when it changes
+(`if (state != lastState) { LOG.info(...); lastState = state; }`).
+`[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K4]` `[ev: corpus B1295 §1295.1]`
 
 **Guard expensive strings** at `FINE`/`FINEST`:
 
@@ -210,7 +214,9 @@ written (`[INFER]`) `[ev: corpus B1484 §1484.6]` `[ev: corpus B1484 §1484.8]`.
 `Spy.ROOT.add(name, ...)` with no `Spy.ROOT.remove(name)` in `stopped()` or `serviceStopped()`), `spy-csrf-helper` (a call
 of the three helpers) and `spy-mutation` (a `set...` call, `.invoke(`, `.post(`, `System.gc()` or a file writer inside
 `write(SpyWriter)` of a `Spy` or inside `spy(SpyWriter)`). `// spy-page-ok: <reason>` on the line above waives a row.
-The rows are judgement. `[ev: issue #1290]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/spy/SpyDir.txt:8-19` documents adding a
+child and removing it by name. Pairing those calls at start and stop, avoiding old helpers and keeping the page
+read-only are kit policies, not requirements of the directory API. `[ev: issue #1290]`
 
 **HogsPage:** `/spy/sysManagers/engineManager/hogs` (a child page `hogs` of the engine manager,
 `com/tridium/sys/engine/EngineManager.java:441`; live check 2026-11-30, lab station 4.14.0.162: the path
