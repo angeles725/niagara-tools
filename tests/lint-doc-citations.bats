@@ -75,6 +75,27 @@ floor() {
   grep -Eq '^lint-bql-unbounded\.sh\|types/queries\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
 }
 
+# Follow the generated link: a numeric line in the right guide can still point at the wrong contract.
+check_contract() {
+  local row line
+  row=$(grep -F "$1.sh|$2:" "$BATS_TEST_TMPDIR/docs")
+  line=${row##*:}
+  [[ "$line" =~ ^[1-9][0-9]*$ ]]
+  [ "$row" = "$1.sh|$2:$line" ]
+  awk -v n="$line" -v ref="$3" '
+    NR == n { found = index($0, "[CERT-doc]") && index($0, ref) }
+    END { exit !found }
+  ' "$KIT/$2"
+}
+
+@test "LDC-async-queue: the argument check cites the engine scheduling contract" {
+  check_contract lint-async-arg-queue types/actions.md 'devguide-clean/execution.txt:44-48'
+}
+
+@test "LDC-ord-context: the target check cites the user context contract" {
+  check_contract lint-ord-target-context types/security.md 'devguide-clean/security/security.txt:159-173'
+}
+
 @test "LDC-runtime: service lookup and failed reads cite their own guides" {
   grep -Eq '^lint-service-types\.sh\|types/service\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
   grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"

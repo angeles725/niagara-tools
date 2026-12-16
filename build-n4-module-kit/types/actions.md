@@ -102,10 +102,12 @@ short periods".
   `javax/baja/util/CoalesceQueue.java:47-56`; the help source says "last Invocation wins"). The engine queue also
   drops a post of the action that is running right now, made from the engine thread (`EngineManager.java:293-299`).
   `[ev: code CoalesceQueue.java:47-56]` `[ev: code EngineManager.java:293-299]`
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44-48`: the default engine combines
+  pending calls into one execution per cycle. A subclass can override `post()` to schedule its own work.
   `toolbelt/lint-async-arg-queue.sh` WARNs an action declared through `@NiagaraAction` with `Flags.ASYNC` and a
   `parameterType` in a class with no `post(Action, ...)` override: three calls with 21, 22 and 23 before the next engine
-  pass run once, with 21, and a failure is only logged. A class that overrides `post()` has its own queue and is not a
-  row. Not documented by Tridium: the first-wins rule is read from the code, not stated in the help. `[ev: issue #1251]`
+  pass run once, with 21, and a failure is only logged. The lint skips overrides; it cannot infer their queue policy.
+  Not documented by Tridium: the first-wins rule is read from the code, not stated in the help. `[ev: issue #1251]`
   `[ev: code ActionQueue.java:26-43,76-87; ComponentSlotMap.java:1328-1335; EngineUtil.java:33-41]`
   `[ev: corpus B1238 §1238.4]` (`EngineManager` is byte-identical in 4.15.6.20, B1468 §1468.6; `ActionQueue` was not
   compared there.)
