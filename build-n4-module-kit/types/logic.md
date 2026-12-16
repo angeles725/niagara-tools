@@ -595,7 +595,7 @@ Typed factory family (`BStatus.java:51-140`) — build from bits with `BStatus.m
   above silences one row (a history sample judged by `isOk()` is a reason). [CERT-doc]
   `niagara-help/bajadoc/javax/baja/status/BStatus.html` (`isValid()`: "not disabled, fault, down, stale or null";
   `isOk()`: "true if the bits are equal to 0"). [ev: issue #1259] [ev: code BStatus.java:287-294,299]
-- **A control decision never treats a not-ok input as a number** `[ev: issue #1260]`: a read helper returns an explicit
+- **A control decision never treats an invalid input as a number** `[ev: issue #1260]`: a read helper returns an explicit
   invalid marker (`Double.NaN`, an `Optional`, or the status itself), and each caller says what invalid means before it
   compares: hold the last good value, go to the safe state, or skip the step and surface a reason. `0.0` is not a safe
   default for a failed read: it is below every positive limit and above every negative one, and it carries no status (a
@@ -607,6 +607,8 @@ Typed factory family (`BStatus.java:51-140`) — build from bits with `BStatus.m
   `!isValid()`, in a method that returns a number and reads a status value; the callers are not judged.
   `// failed-read-ok: <reason>` on the line above turns the row into an INFO row that prints the reason (a documented
   "unset" sentinel is one). Wire-sheet logic has its own null contract (fail-safe checklist LC4).
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:259-264` checks `isValid()` before adding a
+  sample to the aggregate. Rejecting a silent zero fallback in a control helper is kit policy, not a BQL rule.
   `[ev: code BStatus.java:287-294]` `[ev: corpus B1107]` `[ev: corpus B1141]`
 
 ## Propagation — `propagateFlags` on custom components `[ev: corpus B738 §738.3]`
