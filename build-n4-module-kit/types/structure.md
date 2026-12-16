@@ -528,9 +528,9 @@ module is also legitimate. Its sole job is to ship HTML help pages that Workbenc
 the module's own `doc/` directory. `[ev: corpus B1313 §1313.3 C4]` `[ev: retro devguide415-horizons-authoring-security Δ7]`
 
 Our modules ship none by default — that is architecturally correct. `scaffold-module.sh <Mod> <out> --vendor <v>
---with-doc` emits the part below (any type but `library`, which registers no type): the gradle file, `toc.xml`,
-`index.html` and one Guide-on-Target page named after the module's main registered type. Without the flag, this
-recipe is the path for any later help investment.
+--with-doc` emits the Gradle file, `toc.xml`, `index.html` and one Guide-on-Target page for the main registered
+component. It does not generate a page for every palette entry. The `library`, `history-chart` and `third-party`
+scaffolds register no component type for that page, so `--with-doc` exits 2 before creating the project.
 
 ### File layout
 
@@ -576,8 +576,21 @@ Example: help for the type `ModuleA` (class `BModuleA`) in module `roomrt` →
 Guide on Target looks for the HTML file in the `doc/` directory of the type's own module when the lexicon
 defines no `help.guide.base` (`deployingHelp.txt:28`), so a vendor module omits the key. Set it only to point at
 ANOTHER module that holds the help; core Tridium modules point it at `docUser`, which a vendor module must never
-copy (its types would open Tridium's guide, not ours). The type name is appended to the base to form the
-full HTML path.
+copy (its types would open Tridium's guide, not ours). Moving the help changes the directory, not the filename:
+with `help.guide.base=module://roomHelp/doc`, the example above still needs `roomrt-ModuleA.html` in that
+module's `doc/` directory. Match the module name's case. `[ev: code ObjectUtil.java:174-191]`
+
+### Before packaging help
+
+1. Configure `docCopy` explicitly. Applying the plugin alone stages no pages. The scaffold copies from `src`
+   with `include("doc/**/*.*")`, preserving the `doc/` directory in the archive.
+2. Save HTML as UTF-8. Start `<head>`, `<body>` and `</body>` on separate lines so the help processor can
+   insert the stylesheet and navigation links in the right places. Avoid minifying the whole page onto one line.
+3. Check each local `toc.xml` target against the staged files, including `index.html`. A copied page that is
+   not in the TOC is not covered by the documented stylesheet and navigation behavior.
+
+`[CERT-doc]` Niagara 4.15.6.20, `deployingHelp.txt:58-82`. Verify Guide on Target and On View in Workbench
+separately: a matching file in the archive does not establish how a web profile displays help.
 
 ### Build plugins
 
