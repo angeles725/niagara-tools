@@ -28,6 +28,8 @@ input error, as is a selected event timestamp that cannot be encoded as JSON.
   only to that target, not its descendants or the user's own object. A missing,
   null or empty category mask gives no evidence of write access. A supplied mask
   containing a null or negative category is invalid and rejects the file.
+  A null element in an account's `flags` array also rejects the file. An empty
+  array is valid; a missing or null array provides no evidence of write access.
 - `--audit`: `n4_read_audit` for `/<station>/AuditHistory`. Check the original
   filters, time window, warnings, retention and clock alignment. An empty result
   does not prove nothing happened.

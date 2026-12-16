@@ -20,6 +20,8 @@ func TestRejectIncompatibleUsersAndAudit(t *testing.T) {
 		{"null category", "users", strings.Replace(users, `"applied_category_mask":[2]`, `"applied_category_mask":[null]`, 1)},
 		{"mixed categories", "users", strings.Replace(users, `"applied_category_mask":[2]`, `"applied_category_mask":[2,null]`, 1)},
 		{"negative category", "users", strings.Replace(users, `"applied_category_mask":[2]`, `"applied_category_mask":[-1]`, 1)},
+		{"null flag", "users", strings.Replace(users, `"flags":[]`, `"flags":[null]`, 1)},
+		{"mixed flags", "users", strings.Replace(users, `"flags":[]`, `"flags":["admin",null]`, 1)},
 		{"no target", "users", `{"truncated":false,"users":[]}`},
 		{"absent target", "users", strings.Replace(users, "/Plant/A", "/Plant/C", 1)},
 		{"unencodable timestamp", "audit", strings.Replace(audit, "2026-12-01T10:30:00+01:00", "2026-11-30T09:30:00-24:00", 1)},
