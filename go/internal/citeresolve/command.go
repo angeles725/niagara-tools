@@ -1,7 +1,6 @@
 package citeresolve
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -26,18 +25,6 @@ const usage = "usage: kit-cite-resolve [--kit <dir>] [--research <dir>] [--modul
 // order is the status order of the summary line.
 var order = []Status{Resolved, MissingFile, MissingSection, MissingDelta, LineOutOfRange, Drift, BareID, Unparsed, Ambiguous, OutsideRepo, StaleLauncher, TokenAbsent, ToolError,
 	HistoricalDrift, UnverifiableKind, SkippedTemplate, CorrectedBlock}
-
-// Row is one output row.
-type Row struct {
-	Card    string `json:"card"`
-	Line    int    `json:"line"`
-	Kind    string `json:"kind"`
-	Target  string `json:"target"`
-	Locator string `json:"locator"`
-	Status  Status `json:"status"`
-	Detail  string `json:"detail"`
-	Scope   Scope  `json:"scope"`
-}
 
 // Main is kit-cite-resolve (a pre-filter): a row per pointer, then a stderr summary; RESOLVED means the place exists.
 func Main(args []string, s cli.Stdio) int {
@@ -114,26 +101,6 @@ func resolveAll(e *Engine, classify Classifier, cards, texts []string) []Row {
 		}
 	}
 	return flagCorrected(e, rows)
-}
-
-func write(w io.Writer, rows []Row, format string) {
-	if format == "json" {
-		fmt.Fprint(w, "[")
-		for i, r := range rows {
-			b, _ := json.Marshal(r)
-			if i > 0 {
-				fmt.Fprint(w, ",")
-			}
-			fmt.Fprintf(w, "\n%s", b)
-		}
-		fmt.Fprint(w, "\n]\n")
-		return
-	}
-	cell := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ")
-	for _, r := range rows {
-		fmt.Fprintf(w, "%s\t%d\t%s\t%s\t%s\t%s\t%s\n", cell.Replace(r.Card), r.Line, r.Kind, cell.Replace(r.Target),
-			cell.Replace(r.Locator), r.Status, cell.Replace(r.Detail))
-	}
 }
 
 // summarize prints the per-status counts of all rows, then of the LIVE and of the HISTORY rows, then the
