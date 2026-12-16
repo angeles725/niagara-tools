@@ -169,6 +169,57 @@ Tool-authoring rules for a Go tool or port (what to port and the lint stack: `bu
 - **A row's free-text note never contains a status word** (PASS/WARN/FAIL), so a caller can grep the status
   column; write thresholds as prose (`fail above 50%`). `[ev: retro r8-t47-host-budget Δ2]`
 
+### 2.3 Limit local builds across parallel worktrees (optional)
+
+Start with one build, then compare elapsed time and total memory use with two running together.
+If the host starts swapping, run fewer builds at once. Each worktree can start its own compilers,
+JVMs and test processes; their memory use adds up. These examples affect one invocation, not
+CI (`.github/workflows/ci.yml`) or your global settings. Keep the same checks.
+
+**Java.** Compare the reported maximum heap with and without a limit on the JDK you plan to use:
+
+```bash
+java -XshowSettings:vm -version
+java -Xmx512m -XshowSettings:vm -version
+```
+
+Read `Max. Heap Size` on stderr. `-Xmx` limits that JVM's heap, not native memory, process size
+or a separate Gradle daemon. CI may use a different JDK.
+
+**Go.** From `go/`, limit build parallelism before running the tests in §2.2:
+
+```bash
+GOMAXPROCS=2 GOMEMLIMIT=512MiB go build -p 2 ./cmd/...
+```
+
+`-p 2` runs at most two build programs in parallel. `GOMAXPROCS` controls parallel Go execution
+within each process. `GOMEMLIMIT` is a **soft** target for Go-managed memory per process, not a
+hard cap or a shared budget. These settings aren't baked into the binaries.
+
+For repeated local checks of a pure package, try `go test -trimpath ./internal/livedoctrine` in
+both worktrees. With the same Go toolchain, inputs and `GOCACHE`, look for `(cached)` on the
+second run. The first build with different flags can cost more. Don't set `GOFLAGS` globally:
+removing source paths can affect tests that locate fixtures through those paths. Keep `-count=1`
+for checks that run external tools and keep the normal pre-push checks.
+
+**Gradle.** Use an installed Gradle in an empty temporary directory.
+Skip this probe if none is installed: `--offline` doesn't prevent a wrapper distribution download.
+
+```bash
+scratch=$(mktemp -d) && (
+  cd "$scratch" && GRADLE_USER_HOME="$scratch/home" gradle --offline --no-daemon \
+    --max-workers=2 -Dorg.gradle.jvmargs=-Xmx512m --info help
+)
+```
+
+Check `--info` for worker leases and the JVM launch arguments. `--max-workers` limits workers
+per build; `org.gradle.jvmargs` sets the build JVM's heap, not the client's or forked tests'.
+Even `--no-daemon` can start a single-use daemon. Discard the scratch directory when done.
+
+Don't pass these switches through `build.sh` or `ng-deploy.sh`: `--gradle-prop` forwards `-P`
+project properties. `run-niagara-test.sh` already requests `--max-workers=4 --no-daemon`.
+Check those argument contracts from `go/` with `go test ./internal/gradleenv ./internal/niagaratest`.
+
 ---
 
 ## 3. KB topic authoring rules
