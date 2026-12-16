@@ -32,11 +32,11 @@ Every `subscribe()` call in `started()` MUST have a matching `unsubscribe()` (or
 while "There are one or more active Subscribers"; `Subscriber` keeps the list of components and `unsubscribeAll()`
 cleans it up.
 
-**Size:** each BOX session is a broker with its own subscribers, so N sessions are N subscribers per watched component;
-a servlet or reader that subscribes every component it finds costs a load that grows with the data and the users.
-Bound what a loop subscribes by a constant or a checked limit, or state the bound in a `// subscribe-bound: <reason>`
-comment. `toolbelt/lint-subscribe-in-loop.sh` WARNs a `subscribe(` inside a loop with neither; `report-module.sh` runs it
-on every artifact's `src/`. `[ev: issue #1207]` `[ev: corpus B1474 §1474.7 K10]` `[ev: corpus B1271 §1271.3.3]`
+**Size:** a subscribed proxy costs more than a loaded one. Unsubscribe when done.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/remoteProgramming.txt:72` `[ev: issue #1207]`
+Each BOX session has its own subscribers. The kit recommends a constant or checked limit for `subscribe(` in a loop.
+`toolbelt/lint-subscribe-in-loop.sh` WARNs if it sees no bound. Note other bounds with `// subscribe-bound: <reason>`.
+`report-module.sh` runs it on each artifact's `src/`. `[ev: corpus B1474 §1474.7 K10]` `[ev: corpus B1271 §1271.3.3]`
 
 **Template — subscribe what is visible:** `templates/subscriber/` (README, a component and a pure test) is the shape to
 copy when a view shows rows of components. `show(rows, cx)` subscribes the rows that are new, at depth 0, in one batch
