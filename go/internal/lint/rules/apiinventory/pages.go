@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -32,10 +31,7 @@ func pageClass(name string, static bool) string {
 	return name
 }
 
-// Only the catalog of public class names is pinned. Ignore differences in prose and line endings.
-// The digest also rejects partial parses, duplicate entries and indexes for another release.
-var pageLink = regexp.MustCompile(`<li><a href="(javax/baja/[A-Za-z0-9_./]+)\.html"`)
-
+// readPageData reads only regular files, enforcing the size limit even if the file grows.
 func readPageData(path string, limit int64) ([]byte, bool) {
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
@@ -50,10 +46,12 @@ func readPageData(path string, limit int64) ([]byte, bool) {
 	return data, err == nil && int64(len(data)) <= limit
 }
 
+// loadPages checks the full class list, independently of prose and line endings.
+// Missing, duplicate or extra links cannot establish the absence of any class.
 func loadPages(path, dir string, c lint.Configured) (*pageIndex, error) {
 	version := deprecatedapi.NextVersion(c)
 	invalid := fmt.Errorf("api-inventory: cannot verify --next-pages against Niagara %s\n", version)
-	pin, ok := readPageData(filepath.Join(dir, version+".pages.sha256"), 128)
+	pin, ok := readPageData(filepath.Join(dir, version+".pages.sha256"), 128) // 64 hex digits plus whitespace
 	if !ok || version == "" {
 		return nil, invalid
 	}
@@ -62,15 +60,16 @@ func loadPages(path, dir string, c lint.Configured) (*pageIndex, error) {
 		return nil, invalid
 	}
 	index := &pageIndex{version, make(map[string]bool)}
-	var names []string
-	for _, match := range pageLink.FindAllSubmatch(data, -1) {
-		name := strings.ReplaceAll(string(match[1]), "/", ".")
-		names = append(names, name)
+	names, ok := pageNames(data)
+	if !ok || len(names) == 0 {
+		return nil, invalid
+	}
+	for _, name := range names {
 		index.names[name] = true
 	}
 	sort.Strings(names)
 	digest := sha256.Sum256([]byte(strings.Join(names, "\n") + "\n"))
-	if len(names) == 0 || len(index.names) != len(names) || fmt.Sprintf("%x", digest) != strings.TrimSpace(string(pin)) {
+	if len(index.names) != len(names) || fmt.Sprintf("%x", digest) != strings.TrimSpace(string(pin)) {
 		return nil, invalid
 	}
 	return index, nil

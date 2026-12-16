@@ -1,0 +1,49 @@
+truth: ten explicit sites, five missing, nine distinct imports including one package wildcard.
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+--next
+4.15
+--next-pages
+@DIR@/classes.html
+--state-line
+@DIR@/m
+-- want --
+exit 0
+INFO  api-package  javax.baja.test  9 imports
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:2  javax.baja.test.BGone has no entry in the Niagara 4.15.6.20 bajadoc index
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:4  javax.baja.test.BOuter.Missing has no entry in the Niagara 4.15.6.20 bajadoc index
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:5  javax.baja.test.BRemoved has no entry in the Niagara 4.15.6.20 bajadoc index
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/A.java:7  javax.baja.test.BStaticGone has no entry in the Niagara 4.15.6.20 bajadoc index
+ADVISORY  api-no-page-in-next  @DIR@/m/m-rt/src/B.java:1  javax.baja.test.BGone has no entry in the Niagara 4.15.6.20 bajadoc index
+INFO  api-no-page-in-next  checked 10 javax.baja imports against Niagara 4.15.6.20
+SUMMARY  api-inventory  imports=9 packages=1 tridium=0 deprecated=0 next=0 reflection=0
+INFO  api-state  api_inventory: imports=9 packages=1 tridium=0 deprecated=0 next=0 reflection=0
+-- stderr --
+-- data/4.14.0.162.tsv --
+# synthetic
+-- data/4.15.6.20.tsv --
+# synthetic
+-- data/4.15.6.20.pages.sha256 --
+d4cb0d34f46c86736574b532446e8deabb61ebc39a5efbb305f680ada81ec900
+-- m/m-rt/src/A.java --
+import javax.baja.test.BThird;
+import javax.baja.test.BGone;
+import javax.baja.test.BOuter.Nested;
+import javax.baja.test.BOuter.Missing;
+import static javax.baja.test.BRemoved.FOO;
+import static javax.baja.test.BThird.*;
+import static javax.baja.test.BStaticGone.*;
+import javax.baja.test.*;
+// import javax.baja.test.BComment;
+class A { String s = "import javax.baja.test.BString;"; }
+-- m/m-rt/src/B.java --
+import javax.baja.test.BGone;
+import javax.baja.test.BThird;
+import static javax.baja.test.BOuter.Nested.FIELD;
+class B {}
+-- classes.html --
+<li><a href='javax/baja/test/BThird.html'>BThird</a></li>
+<li><a href='javax/baja/test/BOuter.Nested.html'>Nested</a></li>
