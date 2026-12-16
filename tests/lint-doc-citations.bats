@@ -59,6 +59,14 @@ floor() {
   done
 }
 
+@test "LDC-observability: each diagnostic rule keeps its own Doc entry" {
+  for lint in lint-logger-name lint-log-flood lint-spy-page; do
+    row=$(grep "^${lint}\.sh|" "$BATS_TEST_TMPDIR/docs")
+    [ -n "${row#*|}" ]
+    [ "${row#*|}" != "—" ] || { echo "$lint has no Doc citation"; false; }
+  done
+}
+
 @test "LDC-silent: a rule the documentation does not state carries a 'Not documented by Tridium' note" {
   n=$(cat "$KIT"/types/*.md | grep -c 'Not documented by Tridium')
   [ "$n" -ge 24 ] || { echo "notes: $n"; false; }
