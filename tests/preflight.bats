@@ -263,6 +263,29 @@ ledger_tree() {  # ledger_tree <ws> <row-cells-after-Version...>: a gradle root 
   [[ "$output" != *"ledger-niagara"* ]]
 }
 
+@test "build-target: a stale block warns without blocking a different installation" {
+  local gr="$TMPDIR_T/gr" other="$TMPDIR_T/other" baseline targets
+  cp -r "$GR" "$gr"
+  make_niagara_home "$other" 7.6.17
+  add_manifest "$TMPDIR_T/baja"
+  printf '<module name="baja" vendorVersion="4.14.0.162"/>\n' > "$TMPDIR_T/baja/META-INF/module.xml"
+  make_jar "$other/modules/baja.jar" "$TMPDIR_T/baja"
+
+  run --separate-stderr "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH" "$gr"
+  [ "$status" -eq 0 ]
+  [ -z "$stderr" ]
+  baseline="$output"
+  targets="[other]
+niagara_home = $other
+niagara_target = 4.15"
+  printf '%s\n' "$targets" > "$gr/.build-targets"
+  run --separate-stderr "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH" "$gr"
+  [ "$status" -eq 0 ]
+  [ -z "$stderr" ]
+  [ "$output" = "$baseline"$'\n'"WARN  build-target  $gr/.build-targets [other] records niagara_target 4.15, but niagara_home $other is Niagara 4.14.0.162 — correct niagara_home or niagara_target in this block" ]
+  [ "$(<"$gr/.build-targets")" = "$targets" ]
+}
+
 @test "PF5: JDK 8 with no release file but bin/java reports 1.8 -> PASS jdk8 (WSL fallback)" {
   JVM_NO_RELEASE="$FIXDIR/jvm-no-release"
   run "$PREFLIGHT" --jvm-dir "$JVM_NO_RELEASE" "$NH" "$GR"
