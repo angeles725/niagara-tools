@@ -49,6 +49,9 @@ type Spec struct {
 	// ValuedStrict accepts --strict in Mode Valued.
 	Options      []string
 	ValuedStrict bool
+	// RawOptionUsage opts a Raw rule into Valued parsing with this usage line only when the first
+	// argument names one of Options. Otherwise it keeps its raw roots and original usage verbatim.
+	RawOptionUsage string
 	// Flags are Mode Valued boolean flags (e.g. "--no-default-allow"), anywhere in the arguments; the rule
 	// reads Args.Flags by implementing Configurer.
 	Flags []string

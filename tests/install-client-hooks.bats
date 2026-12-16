@@ -278,7 +278,7 @@ _sg_module() {
 _push_head() {
   bash "$INSTALLER" "$CR"
   sha=$(git -C "$CR" rev-parse HEAD)
-  run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  run "$@" bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
 }
 
 @test "CPH-SG1: a root that applies niagara-signing with no signing block, in a module that records an expected_signer, blocks the push (exit 1)" {
@@ -316,9 +316,48 @@ _push_head() {
   local tb="$BATS_TEST_TMPDIR/tb" f
   mkdir -p "$tb"
   for f in "$KIT/toolbelt"/*; do [ "$(basename "$f")" = lint-structure.sh ] || ln -s "$f" "$tb/"; done
-  bash "$INSTALLER" "$CR"
-  sha=$(git -C "$CR" rev-parse HEAD)
-  N4_KIT_TOOLBELT="$tb" run bash -c "cd '$CR' && printf 'refs/heads/main %s refs/heads/main %s\n' $sha $_zero | .githooks/pre-push origin /remote"
+  N4_KIT_TOOLBELT="$tb" _push_head
   [ "$status" -eq 0 ]
   [[ "$output" == *"lint-structure.sh not found"* ]]
+}
+
+# Exercise the hook's protocol independently of the wording of the Go diagnostics.
+_sg_checker() {
+  bats_require_minimum_version 1.5.0
+  _sg_module 0 'expected_signer: CodeSigning'
+  export N4_KIT_TOOLBELT="$BATS_TEST_TMPDIR/toolbelt"
+  mkdir -p "$N4_KIT_TOOLBELT"
+  printf 'exit 0\n' > "$N4_KIT_TOOLBELT/split-package-check.sh"
+  printf 'exit 0\n' > "$N4_KIT_TOOLBELT/lint-agent-on-include-sync.sh"
+  printf '%s\n' "[[ \$# == 3 && \$1 == --rule && \$2 == L15 && \$3 == */Group/Mod ]] || exit 2" "$1" > "$N4_KIT_TOOLBELT/lint-structure.sh"
+  _push_head --separate-stderr
+  [ "$(git -C "$CR" rev-parse HEAD)" = "$sha" ]
+  [ -z "$(git -C "$CR" status --porcelain --untracked-files=no)" ]
+}
+
+# shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
+@test "CPH-SG5: a selected unchecked WARN still blocks without parsing its message" {
+  _sg_checker 'echo "WARN  L15  Group/build.gradle.kts  unchecked"'
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [ "$stderr" = "WARN  L15  Group/build.gradle.kts  unchecked
+pre-push: a root that signs with the development key in $sha (Group/Mod/BUILD-STATE.md records an expected_signer): append templates/signing-root.gradle.kts to that build.gradle.kts and set niagaraSigningAlias and niagaraSigningProfile; never hand off jars of a direct gradlew build.
+pre-push: fix the rows above (split packages, test types in module-include.xml, a signing root without its block), or push with --no-verify as an explicit operator decision
+pre-push: push blocked." ]
+}
+
+@test "CPH-SG6: stderr mentioning L15 is not a selected finding" {
+  _sg_checker 'echo "note: L15: running" >&2'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$stderr" = 'note: L15: running' ]
+}
+
+@test "CPH-SG7: a checker that cannot run is not a clean signing check" {
+  _sg_checker 'exit 3'
+  [ "$status" -eq 3 ]
+  [ -z "$output" ]
+  [ "$stderr" = "pre-push: cannot verify $sha: lint-structure.sh --rule L15 exited 3 for Group/Mod/BUILD-STATE.md.
+pre-push: a pushed commit could not be verified (reason above); fix the cause and push again (or --no-verify as an explicit operator decision)
+pre-push: push blocked." ]
 }
