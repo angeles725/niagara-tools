@@ -123,7 +123,8 @@ over shared `go/internal/` packages (`internal/cli` holds the injectable stdio).
   never from its own copy of the rebuild logic; `tests/go-tool.bats` pins the rebuild paths. The first call after
   a source change pays one `go build`; staleness is the content of the sources (`go/bin/.<tool>.srchash` holds their
   sha256), not their mtime, so a rebase or checkout that rewrites files with the same content never rebuilds
-  `[ev: issue #1541]`; the binary itself is built once per source hash into
+  `[ev: issue #1541]`. A source as recent as the stamp triggers a hash check, including an exact timestamp tie.
+  Without a precise timestamp from `find`, stamped binaries take the hash path on every call. The binary is built once per source hash into
   `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/bin/<hash>/` and `go/bin/<tool>` is a link to it, so worktrees on the same
   sources share it (`tests/go-tool-cache.bats`; `scripts/gocache-trim.sh` ages the cache out, README § Build cache and
   disk) `[ev: issue #1542]`. `go/go-tool.sh` sits in `go/` so a fixture that symlinks `go/` next to a

@@ -26,7 +26,7 @@
 # n4_rollback for the cleanup (mcp-n4-kit/README.md § Bench client). The server runs with --allow-writes and one
 # --write-scope per scratch folder and per link target, nothing else; tier opt-ins (--allow-tier-b NAME), station homes
 # and the like are the operator's, passed as --server-arg ARG (repeatable), never added here. Both binaries come from
-# go/go-tool.sh `go_tool_bin` (go/bin/mcp-n4, go/bin/n4call, rebuilt when a Go source is newer; needs `go` on PATH)
+# go/go-tool.sh `go_tool_bin` (go/bin/mcp-n4, go/bin/n4call, rebuilt on source content changes; needs `go` on PATH)
 # unless --n4call / --mcp-n4 names one; a dry run only notes a build that failed.
 # The checks are HTTP requests to <station URL><api_base><path> by curl (no kit tool sends an arbitrary request yet);
 # curl gets the user and password of --env-file (N4_PROBE_USER, N4_PROBE_PASSWORD, mode 0600) on its stdin config, never
@@ -64,7 +64,7 @@
 #        4 refused target (no --i-own-this-station) · 130/143/129 interrupted (the cleanup still ran). A run that
 #        leaves anything behind keeps its work dir and prints it.
 # Implementation: go/internal/livewrite (the logic, unit-tested; cmd/live-write-check). This script is the stable entry point: go/go-tool.sh
-# `go_tool_bin` builds go/bin/live-write-check when it is missing or older than a Go source, then it execs it with these arguments; the Go
+# `go_tool_bin` builds go/bin/live-write-check when missing or its source hash changes, then execs it with these arguments; the Go
 # command makes mcp-n4 and n4call current the same way. Needs `go` on PATH to build (exit 3 otherwise). jq, curl and diff stay external tools.
 # This script is VCS-free by design — version control is never invoked (kit-links L2).
 # Stays bash as a launcher only: the suite is already Go (go/internal/livewrite); what is left here is the stable

@@ -13,8 +13,8 @@
 #   STALENESS IS CONTENT, NOT MTIME (#1541). bin/.<tool>.srchash, next to the binary, holds the sha256 of the sources
 #   the binary was built from. The binary is rebuilt when it is missing or that hash differs from the sources now. A
 #   rebase or a checkout rewrites files with new mtimes and the same content, and used to rebuild the binary for every
-#   replayed commit; now mtime only decides whether hashing is worth it: when no source is newer than the stamp the
-#   answer is "current" after one `find` (~10 ms here; the hash of all ~1900 sources costs ~50 ms), and a hash that
+#   replayed commit; now mtime only decides whether hashing is worth it: when all sources are strictly older than
+#   the stamp the answer is "current" after a timestamp lookup and a single source walk, and a hash that
 #   matches rewrites the stamp so the next call is that cheap again. The stamp is written with the mtime of the moment
 #   the hash was taken, so a source edited during the build is newer than it and rebuilds on the next call.
 #   A binary with no stamp (built before stamps, or copied into a fixture) is current while no source is newer than the
@@ -124,13 +124,35 @@ _go_tool_publish() {
   _go_tool_build "$go_dir" "$tool" "$bin"
 }
 
+# find's -newer is strict. An edit in the same filesystem tick as a stamp must also
+# trigger a hash check (GT20). Use the instant one nanosecond before the stamp.
+# Without GNU find's fractional timestamps, take the conservative hash path.
+_go_tool_cutoff() {
+  local time seconds nanos
+  time="$(LC_ALL=C find -H "$1" -printf '%T@' 2>/dev/null)" || return 1
+  [[ $time =~ ^([0-9]+)\.([0-9]{9})[0-9]*$ ]] || return 1
+  seconds=${BASH_REMATCH[1]} nanos=$((10#${BASH_REMATCH[2]}))
+  if (( nanos == 0 )); then
+    (( seconds > 0 )) || return 1
+    seconds=$((seconds - 1)); nanos=1000000000
+  fi
+  printf '@%s.%09d' "$seconds" "$((nanos - 1))"
+}
+
 go_tool_bin() {
-  local go_dir="$1" tool="$2" bin="$1/bin/$2" stamp="$1/bin/.$2.srchash" ref newer="" hash="" stored="" stampnew="" rc
+  local go_dir="$1" tool="$2" bin="$1/bin/$2" stamp="$1/bin/.$2.srchash" cutoff newer="" hash="" stored="" stampnew="" rc
+  local -a changed=(-newer "$bin") # Keep the legacy check for unstamped binaries.
   if [ -x "$bin" ]; then
-    ref="$stamp"; [ -f "$stamp" ] || ref="$bin"
+    if [ -f "$stamp" ]; then
+      if cutoff="$(_go_tool_cutoff "$stamp")"; then
+        changed=(-newermt "$cutoff")
+      else
+        changed=(-name '*') # No precise cutoff: any source warrants hashing.
+      fi
+    fi
     # Fail closed: a find error (an unreadable source dir) must never pass as "nothing newer".
     # Mutation: GT9 -- piping this find into `head` (or `2>/dev/null || true`) hides its exit status and reuses a stale binary.
-    newer="$(find -H "$go_dir" \( -path "$go_dir/bin" -o -name testdata \) -prune -o ! -type d ! -name '*_test.go' -newer "$ref" -print -quit)" \
+    newer="$(find -H "$go_dir" \( -path "$go_dir/bin" -o -name testdata \) -prune -o ! -type d ! -name '*_test.go' "${changed[@]}" -print -quit)" \
       || { printf '%s: cannot check whether %s is current (find failed under %s)\n' "$tool" "$bin" "$go_dir" >&2; return 3; }
     [ -n "$newer" ] || { printf '%s\n' "$bin"; return 0; }
   fi

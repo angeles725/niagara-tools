@@ -223,6 +223,31 @@ _bin() { run env PATH="${1:-$PATH}" bash -c '. "$1" && go_tool_bin "$2" hello' _
   [ "$(cat "$MOD/bin/.hello.srchash")" != "$one" ]
 }
 
+@test "GT20: an edit at the stamp's exact timestamp must not run the old binary" {
+  _bin
+  [ "$status" -eq 0 ]
+  local src="$MOD/cmd/hello/main.go" stamp="$MOD/bin/.hello.srchash"
+  _src v2
+  touch -r "$stamp" "$src"
+  bats_require_minimum_version 1.5.0
+  # shellcheck disable=SC2016  # $1/$2 expand in the inner bash
+  run --separate-stderr bash -c '. "$1" && go_tool_bin "$2" hello' _ "$H" "$MOD"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  [ -z "$stderr" ]
+  [ "$("$MOD/bin/hello")" = v2 ]
+}
+
+@test "GT21: equal timestamps with unchanged content reuse the binary without Go" {
+  _bin
+  [ "$status" -eq 0 ]
+  touch -r "$MOD/bin/.hello.srchash" "$MOD/cmd/hello/main.go"
+  _bin "$BATS_TEST_TMPDIR/nogo"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$MOD/bin/hello" ]
+  [ "$("$MOD/bin/hello")" = v1 ]
+}
+
 @test "GT17: an edit that is reverted before the next call is not a rebuild either" {
   _bin
   [ "$status" -eq 0 ]
