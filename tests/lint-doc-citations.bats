@@ -88,6 +88,10 @@ check_contract() {
   ' "$KIT/$2"
 }
 
+@test "LDC-clock: the zero-floor warning links to the timer API" {
+  check_contract lint-clock-zero-floor types/issues-and-gotchas.md 'devguide-clean/execution.txt:36-38'
+}
+
 @test "LDC-async-queue: the argument check cites the engine scheduling contract" {
   check_contract lint-async-arg-queue types/actions.md 'devguide-clean/execution.txt:44-48'
 }
