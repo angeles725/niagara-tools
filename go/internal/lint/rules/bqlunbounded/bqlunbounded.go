@@ -81,16 +81,32 @@ type stats struct{ checked, flagged, waived, skipped int }
 // CheckTree reports the flagged queries of every file in walk order, then the SUMMARY row (none when the tree
 // holds no query and no built string).
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	var out []lint.Finding
-	var total stats
+	var run report
 	for _, f := range files {
-		fds, st := scan(f)
-		out = append(out, fds...)
-		total.checked += st.checked
-		total.flagged += st.flagged
-		total.waived += st.waived
-		total.skipped += st.skipped
+		run.Add(f)
 	}
+	return run.Finish()
+}
+
+// Retain findings, not files. A later empty root can still cancel the whole report.
+type report struct {
+	out   []lint.Finding
+	total stats
+}
+
+func (rule) NewJoinedScan() lint.JoinedScan { return &report{} }
+
+func (r *report) Add(f *javasrc.File) {
+	fds, st := scan(f)
+	r.out = append(r.out, fds...)
+	r.total.checked += st.checked
+	r.total.flagged += st.flagged
+	r.total.waived += st.waived
+	r.total.skipped += st.skipped
+}
+
+func (r *report) Finish() ([]lint.Finding, error) {
+	out, total := r.out, r.total
 	if total.checked == 0 && total.skipped == 0 {
 		return out, nil // no query at all: no SUMMARY row, so n4lint --all stays quiet on a tree without BQL
 	}

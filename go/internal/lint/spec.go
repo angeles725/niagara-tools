@@ -22,8 +22,8 @@ type Spec struct {
 	// CheckFirst prints a finding's check column before its severity (`<check>  <SEV>  <path>:<line>  <msg>`),
 	// the row of lint-wb-threading; the empty-root ERROR row keeps the standard shape.
 	CheckFirst bool
-	// Joined gives a TreeRule the files of every root in one CheckTree call, after the last root, for a lint
-	// whose report spans its roots (lint-manual-labels: one UI haystack and one SUMMARY row over every <ui-dir>).
+	// Joined reports once after the last root. A TreeRule gets all files in one CheckTree call
+	// unless it supplies a fresh NewJoinedScan accumulator to consume files as they are read.
 	Joined bool
 	// EmptyOK opts a rule out of the empty-root error for a root where it selects no file: no ERROR row,
 	// exit 0. Only for a lint whose contract says so (lint-lexicon-ascii LA5: a module with no *.lexicon
