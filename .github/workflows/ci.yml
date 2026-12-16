@@ -166,6 +166,13 @@ jobs:
       # Pinned like shellcheck, no apt-get update: bats-core 1.10.0 (the version the ubuntu-latest apt package
       # gave) and GNU parallel, which `bats -j` needs (without it bats runs no test; the bats step counts them).
       # A sha256 mismatch is a hard stop, never a silent re-pin.
+      - name: Cache Bats archives (downloads only)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ runner.temp }}/bats.tar.gz
+            ${{ runner.temp }}/parallel.tar.bz2
+          key: bats-archives-${{ hashFiles('.github/workflows/ci.yml') }}
       - name: Install bats-core 1.10.0 + GNU parallel 20240222 (pinned sha256)
         run: |
           BATS_VER=1.10.0
@@ -174,18 +181,38 @@ jobs:
           PAR_SHA256=eba09b6a7e238f622293f7d461597f35075cb56f170d0a73148f53d259ec8556
           T="$(mktemp -d "${RUNNER_TEMP:-/tmp}/bats-install.XXXXXX")"
 
-          curl -fsSL --connect-timeout 20 --max-time 300 --retry 3 -o "$T/bats.tar.gz" \
-            "https://github.com/bats-core/bats-core/archive/refs/tags/v${BATS_VER}.tar.gz"
+          # Do not extract into the cache. Verify a private copy even on a cache hit.
+          restore_archive() {
+            local file=$1 pin=$2
+            [[ -f "$RUNNER_TEMP/$file" && ! -L "$RUNNER_TEMP/$file" ]] &&
+              cp -- "$RUNNER_TEMP/$file" "$T/$file" &&
+              echo "$pin  $T/$file" | sha256sum -c - >/dev/null 2>&1
+          }
+          save_archive() {
+            if [[ ! -e "$RUNNER_TEMP/$1" && ! -L "$RUNNER_TEMP/$1" ]]; then
+              cp -- "$T/$1" "$RUNNER_TEMP/$1"
+            fi
+          }
+          # A retry can finish after retry-max-time. Bound each transfer too.
+          download() {
+            curl -fsSL --proto =https --connect-timeout 20 --max-time 60 --retry 3 --retry-max-time 60 -o "$1" "$2"
+          }
+          restore_archive "bats.tar.gz" "$BATS_SHA256" ||
+            download "$T/bats.tar.gz" \
+              "https://github.com/bats-core/bats-core/archive/refs/tags/v${BATS_VER}.tar.gz"
           echo "${BATS_SHA256}  $T/bats.tar.gz" | sha256sum -c - \
             || { printf 'sha256 mismatch: bats-core v%s\n' "$BATS_VER" >&2; exit 1; }
+          save_archive bats.tar.gz
           tar -xzf "$T/bats.tar.gz" -C "$T"
           sudo "$T/bats-core-${BATS_VER}/install.sh" /usr/local
 
           # ftpmirror.gnu.org redirects to a nearby mirror; ftp.gnu.org is the fallback. The sha256 pins the bytes.
-          curl -fsSL --connect-timeout 20 --max-time 300 --retry 3 -o "$T/parallel.tar.bz2" "https://ftpmirror.gnu.org/parallel/parallel-${PAR_VER}.tar.bz2" \
-            || curl -fsSL --connect-timeout 20 --max-time 300 --retry 3 -o "$T/parallel.tar.bz2" "https://ftp.gnu.org/gnu/parallel/parallel-${PAR_VER}.tar.bz2"
+          restore_archive "parallel.tar.bz2" "$PAR_SHA256" ||
+            download "$T/parallel.tar.bz2" "https://ftpmirror.gnu.org/parallel/parallel-${PAR_VER}.tar.bz2" ||
+            download "$T/parallel.tar.bz2" "https://ftp.gnu.org/gnu/parallel/parallel-${PAR_VER}.tar.bz2"
           echo "${PAR_SHA256}  $T/parallel.tar.bz2" | sha256sum -c - \
             || { printf 'sha256 mismatch: parallel-%s\n' "$PAR_VER" >&2; exit 1; }
+          save_archive parallel.tar.bz2
           tar -xjf "$T/parallel.tar.bz2" -C "$T" "parallel-${PAR_VER}/src/parallel"
           sudo install "$T/parallel-${PAR_VER}/src/parallel" /usr/local/bin/parallel
           mkdir -p "$HOME/.parallel" && touch "$HOME/.parallel/will-cite"

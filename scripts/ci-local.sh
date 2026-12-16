@@ -4,8 +4,7 @@
 # Usage: scripts/ci-local.sh [--list] [--only <substring>] [-j N] [--ci-file <path>] [--cache-dir <path>]
 #        scripts/ci-local.sh --changed [--range <from>..<to>] [--ci-file <path>] [--cache-dir <path>]
 #
-# The steps come from ci.yml itself (go/cmd/ci-steps, built on demand by go/go-tool.sh), so the replay
-# cannot drift from CI:
+# go/go-tool.sh builds go/cmd/ci-steps on demand to read the steps directly from ci.yml:
 #   - every `run:` step runs as GitHub runs it: `bash -e -c` (errexit, NO pipefail) from the repo root,
 #     with CI=true and RUNNER_TEMP set; a failure is reported and the next step still runs;
 #   - steps with a local equivalent are skipped by the SKIP_RULES below (shellcheck install -> the pinned
@@ -71,6 +70,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SKIP_RULES=(
   "actions/checkout@*|the working tree is already checked out"
   "Cache the two pinned test jars*|a CI cache of downloads; the local run uses what is already on disk"
+  "Cache Bats archives (downloads only)|hosted archive cache; local Bats uses the pinned tool cache and Parallel comes from PATH"
   "Set up Java 8*|uses the JDK on PATH (CI pins Temurin 8)"
   "Pre-fetch JUnit*|network download into ~/.gradle; run-pure-test.bats needs junit-4.13.2 there (one gradle build fetches it)"
   "Install bats*|uses bats (and GNU parallel, when on PATH, for -j) on PATH"

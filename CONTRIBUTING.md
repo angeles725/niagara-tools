@@ -318,7 +318,11 @@ Before `git commit`:
       pipefail) with the pinned shellcheck v0.10.0 from a sha256-checked cache; a newer local shellcheck misses or
       adds findings (0.11 missed SC2015, adds SC2329). `--list` shows each step as RUN or SKIP. `[ev: retro ci-local-replay]`
       A step that runs bats runs the bats-core version ci.yml's install step pins (1.10.0; fetched sha256-checked into
-      the same cache when the bats on PATH is another version): 1.10 refuses a here-document line that starts with
+      the same cache when the bats on PATH is another version). Hosted shards cache only the Bats and GNU Parallel
+      archives for this install step, keyed by the workflow file. Each archive is checked against its pinned SHA-256
+      before extraction, even on a cache hit. A missing or corrupt archive triggers a fresh download. A bad download
+      fails the job. HTTPS transfers and the window to start retries each have a 60-second limit per source.
+      Locally, GNU Parallel still comes from PATH. Bats 1.10 refuses a here-document line that starts with
       the test keyword (`Duplicate test name(s)`), which 1.14 accepts. Its host-budget gate fails `/` or `/mnt/c`
       above 95% used (`--disk-pct 95`; the user's rule of 2026-11-16); each disk row names the percent, the free
       bytes and the limit. host-budget also takes a free-space floor, `--disk-min-free <size>`, unused by default.
