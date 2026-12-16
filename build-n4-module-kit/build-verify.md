@@ -344,8 +344,11 @@ The public runner has no installation. Do not upload installation jars.
 Run `bats --print-output-on-failure --filter '^WR5:' tests/ws-placement-template.bats`
 to check the compiler directly. Check for one pass, not a skip. WR5 needs `javac`,
 the installation's `baja.jar`, `test-wb.jar` and `nre.jar`, and cached JUnit 4.13.2
-and TestNG jars under `~/.gradle`. It compiles the adapter and test without
-connecting to a station or executing the Java test.
+and TestNG jars under `~/.gradle`. WR5 checks TestNG paths in byte order, excluding
+sources and Javadoc jars. It uses the first binary whose `Assert`, `Test` and
+`AfterMethod` imports compile with the current `javac`. WR6 checks this selection
+with a synthetic cache and the JDK `jar` tool. Neither test connects to a station
+or executes the compiled Java code.
 
 ## Pre-release real-jar smoke test
 Before shipping a kit or toolbelt change, run `toolbelt/verify-module.sh` over at least one known-good and one known-bad real module jar — the bats suites use generated fixtures, which only simulate a malformed jar; a real one proves the gate catches a live defect. Worked known-bad: `ModuleA-rt.jar` fails the `types` check because `module-include.xml` still declares `com.angeles.ModuleA.BHoaMode` after that class was deleted — the live "Missing class ModuleA:HoaMode" defect. ModuleB's jars pass `--src` clean. Usage: see §Verify above.
