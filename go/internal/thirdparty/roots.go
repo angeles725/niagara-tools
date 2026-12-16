@@ -6,7 +6,8 @@
 //
 // A root is a directory below rc, outside vendor/, ext/ and dot entries, that either holds a licence file of its
 // own (LICENSE, LICENCE, COPYING or NOTICE, any extension) or is named by a `vendored-root: <path>` line of
-// rc/vendor/THIRD-PARTY.md (declared.go). The rc root itself is the module's own and never a root; the
+// rc/vendor/THIRD-PARTY.md (declared.go) or the module's vendored_roots field (state.go).
+// The rc root itself is the module's own and never a root; the
 // outermost root wins and is not entered; a path with a glob character is left out because ESLint would read
 // it as a pattern.
 package thirdparty
@@ -47,6 +48,7 @@ const globMeta = `*?[]{}()!\`
 // Roots are the third-party roots below rc: slash paths relative to rc, sorted, none inside another.
 func Roots(rc string) []string {
 	roots := append(licenceRoots(rc), declaredRoots(rc)...)
+	roots = append(roots, stateRoots(rc)...)
 	sort.Strings(roots)
 	// A sibling such as lib-addon sorts between lib and lib/js. Check all ancestors,
 	// not just the preceding root, without scanning the entire result for every path.

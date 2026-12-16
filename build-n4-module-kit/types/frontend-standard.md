@@ -317,7 +317,13 @@ rc/
   instead of one FAIL per upstream style rule; `lint-vendor-floor.sh` parses its `*.js`, `*.mjs` and `*.cjs` files at
   the ES floor, and `lint-vendored.sh` checks them against `rc/vendor/VENDORED.md` and the known-defects table, where
   the ledger row names the file by its path below `rc/` (`| app/lib/three/OrbitControls.js | three.js | r160 | <url> |`).
-  Not read yet: a `vendored_roots:` list in the BUILD-STATE envelope. `[ev: issue #1354]`
+  `[ev: issue #1354]`
+- [both] For `Demo-ux/src/rc`, the module's `BUILD-STATE.md` beside `Demo-ux/` can also declare roots in its
+  single `module: Demo` envelope. Write `vendored_roots: app/lib/three, lib/charts` at column zero. Paths are
+  relative to `src/rc`, comma-separated, and must name existing directories without symlinks, glob characters,
+  dot segments, `vendor/` or `ext/`. Unsafe or missing paths are ignored. Omit the field or use `unknown` to
+  declare nothing. A repeated field or ambiguous envelope adds no roots. Licence files and `THIRD-PARTY.md`
+  still count independently. `[ev: issue #1568]`
 
 ## Vendor catalog `[ev: retro dashboard-frontend-standard Δ15]`
 
