@@ -181,6 +181,14 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
   and the env file. `expected_signer` of a block replaces the one of `BUILD-STATE.md` (the signer of that
   install's jars, as a station of each version may trust another alias; a configured alias that differs is
   exit 10 naming the block).
+  To check the blocks before the loop, run `toolbelt/preflight.sh <niagara_home> <gradle-root>`. Its
+  `build-target` row checks each block of `<gradle-root>/.build-targets` against that block's own `niagara_home`,
+  not the command-line home. A different major.minor in `modules/baja.jar` (also checked at a mirror's source)
+  gives one WARN per mismatching block, in file order. Correct the home or `niagara_target` in the named block.
+  A match, missing field, `unknown` target or unreadable version gives no row. This advisory does not change the
+  exit code; `build.sh --target` still validates the selected block at the module root, even when that root is
+  below the Gradle root.
+
   Each run ends with the install's modules path, so the loop shows where each jar goes: a passing `build.sh` prints
   `==> install into: <modules_dir>` and a deploy that went through `target <name>: the install's modules path is <dir>`
   (only for a block with `modules_dir`; the build delivers nothing, `ng-deploy.sh` copies). `[ev: issue #1486]`
