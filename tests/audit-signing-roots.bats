@@ -7,6 +7,9 @@
 # silent, exit 0. AS3 a root shared by two modules is listed once. AS4 no module under the directory is exit 3
 # (an empty root audits nothing). AS5 usage and a missing directory. AS6 the audit writes nothing.
 
+# shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
+bats_require_minimum_version 1.5.0
+
 setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   AUDIT="$REPO/scripts/audit-signing-roots.sh"
@@ -94,4 +97,67 @@ $BLOCK"; _mod Lab/B ModB 'expected_signer: CodeSigning'
   run "$AUDIT" "$T"
   after=$(cd "$T" && find . -type f | sort | xargs cksum)
   [ "$before" = "$after" ]
+}
+
+@test "AS7: argument order, sorted states, first signer and clean module counts survive overlapping roots" {
+  _root 'Z Lab' "$SIGN"
+  _mod 'Z Lab' ModZ 'expected_signer: other'
+  _mod 'Z Lab' ModA $' expected_signer: skip\nexpected_signer:\tFirst.A_2-x!note\nexpected_signer: later'
+  _root A "$SIGN"; _mod A ModA ''
+  _root B 'plugins { id("java") }'; _mod B One ''; _mod B Two ''
+  cd "$T"
+  run --separate-stderr "$AUDIT" './Z Lab/' . .
+  [ "$status" -eq 1 ]
+  [ "$stderr" = '' ]
+  [ "$output" = 'NO-SIGNING-BLOCK  ./Z Lab/build.gradle.kts  (expected_signer: First.A_2-x)
+NO-SIGNING-BLOCK  ./A/build.gradle.kts  (expected_signer: not recorded)
+audit-signing-roots: 2 gradle roots without the niagaraSigning block, of 4 audited' ]
+}
+
+@test "AS8: prune only below each argument; never follow symlinks or skip *-worktrees" {
+  local name
+  for name in .hidden node_modules build sample-worktrees; do
+    _root "$name" "$SIGN"; _mod "$name" Mod ''
+  done
+  ln -s "$T/.hidden" "$T/link"
+  run --separate-stderr "$AUDIT" "$T" "$T/build"
+  [ "$status" -eq 1 ]
+  [ "$stderr" = '' ]
+  [ "$output" = "NO-SIGNING-BLOCK  $T/sample-worktrees/build.gradle.kts  (expected_signer: not recorded)
+NO-SIGNING-BLOCK  $T/build/build.gradle.kts  (expected_signer: not recorded)
+audit-signing-roots: 2 gradle roots without the niagaraSigning block, of 2 audited" ]
+}
+
+@test "AS9: all directories validated up front; a later lint error preserves prior rows but no summary" {
+  _root A "$SIGN"; _mod A Mod ''
+  mkdir -p "$T/bad"; touch "$T/bad/BUILD-STATE.md"
+  run --separate-stderr "$AUDIT" "$T/A" "$T/missing"
+  [ "$status" -eq 3 ]
+  [ "$output" = '' ]
+  [ "$stderr" = "audit-signing-roots: not a directory: $T/missing" ]
+  run --separate-stderr "$AUDIT" "$T/A" "$T/bad"
+  [ "$status" -eq 3 ]
+  [ "$output" = "NO-SIGNING-BLOCK  $T/A/build.gradle.kts  (expected_signer: not recorded)" ]
+  [ "$stderr" = "audit-signing-roots: lint-structure could not run on $T/bad:
+ERROR  lint-structure  $T/bad  no module profiles found (no *-rt/-ux/-wb/-se/-doc or build-file sub-directory: wrong path or not a module root)" ]
+}
+
+@test "AS10: launcher checks usage, kit lint and Go helper in order" {
+  local kit="$BATS_TEST_TMPDIR/kit" script=scripts/audit-signing-roots.sh
+  mkdir -p "$kit/scripts/lib" "$kit/build-n4-module-kit/toolbelt" "$T"
+  cp "$AUDIT" "$kit/$script"
+  cp "$REPO/scripts/lib/cli.sh" "$kit/scripts/lib/"
+  run --separate-stderr "$kit/$script"
+  [ "$status" -eq 2 ]
+  [ "$output" = '' ]
+  [ "$stderr" = 'usage: audit-signing-roots.sh <client-dir>...' ]
+  run --separate-stderr "$kit/$script" "$T"
+  [ "$status" -eq 3 ]
+  [ "$output" = '' ]
+  [ "$stderr" = "audit-signing-roots: lint-structure.sh not found at $kit/scripts/../build-n4-module-kit/toolbelt/lint-structure.sh" ]
+  cp "$REPO/build-n4-module-kit/toolbelt/lint-structure.sh" "$kit/build-n4-module-kit/toolbelt/"
+  run --separate-stderr "$kit/$script" "$T"
+  [ "$status" -eq 3 ]
+  [ "$output" = '' ]
+  [ "$stderr" = "audit-signing-roots: no Go module at $kit/go (go-tool.sh missing)" ]
 }
