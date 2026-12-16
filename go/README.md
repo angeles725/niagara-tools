@@ -155,6 +155,19 @@ The debt-list model of research-sdd, for production Go files under `go/`:
   a file of 207 lines that sheds 28 lines into a file that belongs with it
   spreads related code without improving the design.
 
+## Check a staged help directory
+
+From `go/`, run `go run ./cmd/doc-html-shape /path/to/src/doc` on the generated tree, or point it at the
+staged `doc` directory after `docCopy`. Check the staged copy when the build transforms or excludes files.
+
+- Supply one directory with `toc.xml` and at least one `.html` or `.htm` page. Use regular files only.
+- The check matches decoded local `tocitem` targets to files, not fragments or query parameters. External
+  targets get a warning, never a network request. It does not infer help coverage from the palette.
+- It checks HTML bytes for UTF-8 and looks for `<head>`, `<body>` and `</body>` at the start of a line
+  after optional indentation. This is a layout check, not a browser parser or a Gradle configuration check.
+- The built command exits 0 for a clean tree, 1 for findings, 2 for usage or 3 for incomplete checks
+  (including malformed TOC, nonregular entries or an HTML/TOC file over 4 MiB). `go run` wraps nonzero exits.
+
 ## Find help passages to review
 
 Run `doc-note-audit <guide-dir> <help-dir>` offline from `go/`. Point it at one local version's extracted help text,
