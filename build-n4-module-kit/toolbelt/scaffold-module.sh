@@ -14,7 +14,7 @@
 #                    4.14 7.6.17, 4.15 7.6.22; another release 7.6.17)
 #   --with-doc       also emit a <ModuleName>-doc help part (templates/doc: gradle file, TOC, index and one Guide-on-Target
 #                    page named doc/<ModuleName>-<TypeName>.html after the registered type, no B; types/structure.md
-#                    § -doc help profile); a library registers no type, so with it the flag is exit 2
+#                    § -doc help profile); exit 2 for library, history-chart and third-party (no registered component)
 #   --with-offload   logic only: also emit the fixture's async-offload component (BPanOffload: an ASYNC action whose post()
 #                    hands new Invocation(...) to a module-owned named executor, a not-running guard, shutdownNow() in
 #                    stopped()), its two station tests (BxxxOffloadTest, BxxxPermissionsTest: userPermissionsScenario RBAC)
