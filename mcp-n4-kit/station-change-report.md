@@ -15,6 +15,8 @@ Only `--before` and `--after` are required. Use the **export files** from
 `n4_inventory_snapshot`, not the receipts containing their paths. Both must be
 `mcp-n4.inventory-snapshot/v1` for the same station, slot base, depth, contract
 availability and slot selection. Put the earlier export first; ties are allowed.
+Both `taken_at` timestamps must be valid for JSON output. An invalid time zone
+offset such as `-24:00` is an input error, not a failure to write the report.
 
 For each optional file, save the JSON result itself, not an MCP envelope or CSV.
 Omit a flag to leave its section `null`. An explicitly empty file path is an

@@ -67,10 +67,11 @@ func TestInventoryChanges(t *testing.T) {
 }
 
 func TestPartialReport(t *testing.T) {
-	cut := strings.Replace(header, `"truncated":false`, `"truncated":true`, 1) + `"2026-12-01T10:00:00Z","components":[` + root + `]}`
+	cut := strings.Replace(header, `"truncated":false`, `"truncated":true`, 1) + `"2026-12-01T10:00:00Z","components":[` + root + `,
+		{"path":"slot:/Plant/D","type":"demo:Point","handle":"7","slots":{}}]}`
 	want := `{"station":"Demo","base":"/Plant","depth":2,"contracts":true,"explicit_slots":false,
 		"before":"2026-12-01T09:00:00Z","after":"2026-12-01T10:00:00Z","before_truncated":false,"after_truncated":true,
-		"inventory":[{"path":"/Plant","type":"baja:Folder"}],
+		"inventory":[{"path":"/Plant","type":"baja:Folder"},{"path":"/Plant/D","type":"demo:Point"}],
 		"changes":{"added":null,"removed":null,"type_changed":[],"handle_changed":[],"slots_changed":[]}}`
 	checkInventory(t, map[string]string{"before": before, "after": cut}, want, nil)
 }
@@ -80,6 +81,9 @@ func TestExplicitSlots(t *testing.T) {
 	point := strings.Replace(root, `"slots":{}`, `"slots":{"out":null,"mode":null}`, 1)
 	a := input + `"2026-12-01T09:00:00Z","components":[` + point + `]}`
 	b := strings.NewReplacer(`"out":null`, `"out":"private"`, `["out","mode"]`, `["mode","out"]`).Replace(a)
+	checkInventory(t, map[string]string{
+		"before": a, "after": strings.ReplaceAll(b, `"mode"`, `"state"`),
+	}, "", n4report.ErrAfter)
 	want := `{"station":"Demo","base":"/Plant","depth":2,"contracts":false,"explicit_slots":true,
 		"before":"2026-12-01T09:00:00Z","after":"2026-12-01T09:00:00Z","before_truncated":true,"after_truncated":false,
 		"inventory":[{"path":"/Plant","type":"baja:Folder"}],
@@ -87,6 +91,12 @@ func TestExplicitSlots(t *testing.T) {
 	checkInventory(t, map[string]string{
 		"before": strings.Replace(a, `"truncated":false`, `"truncated":true`, 1), "after": b,
 	}, want, nil)
+}
+
+func TestUnencodableSnapshotTime(t *testing.T) {
+	files := map[string]string{"before": before, "after": strings.Replace(after, "10:00:00Z", "10:00:00-24:00", 1)}
+	checkInventory(t, files, "", n4report.ErrAfter)
+	check(t, files, nil, 1, "", "n4-report: unreadable, invalid or incompatible --after file\n")
 }
 
 func TestRejectIncompatibleInventory(t *testing.T) {
@@ -97,7 +107,8 @@ func TestRejectIncompatibleInventory(t *testing.T) {
 		{"other subtree", "after", strings.ReplaceAll(after, "Plant", "Plant2")},
 		{"different depth", "after", strings.Replace(after, `"depth":2`, `"depth":1`, 1)},
 		{"different contracts", "after", strings.Replace(after, `"contracts":true`, `"contracts":false`, 1)},
-		{"different selection", "after", strings.Replace(before, `"slots":null`, `"slots":[]`, 1)},
+		{"missing selected slots", "after", strings.Replace(before, `"slots":null`, `"slots":[]`, 1)},
+		{"implicit vs explicit", "after", strings.Replace(header, `"slots":null`, `"slots":[]`, 1) + `"2026-12-01T10:00:00Z","components":[` + root + `]}`},
 		{"reversed interval", "after", strings.Replace(after, "10:00", "08:00", 1)},
 		{"unknown truncation", "before", strings.Replace(before, `"truncated":false,`, "", 1)},
 		{"ambiguous truncation", "after", strings.Replace(after, `"truncated":false`, `"truncated":true,"truncated":false`, 1)},
