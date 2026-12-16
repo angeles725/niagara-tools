@@ -40,6 +40,9 @@
 #               when the shorter is a leading part of the longer). Silent with no ledger, no Niagara column, or
 #               an empty, — or malformed cell. Names the ledger, the row and both versions; the exit code is
 #               unchanged. (#1026)
+#   build-target  WARN for each block of <gradle-root>/.build-targets whose own niagara_home (or its mirror
+#               source) has a modules/baja.jar of a different major.minor than that block's niagara_target.
+#               Silent without a verified mismatch; does not block builds of other targets. (#1568)
 #   remote-backup  WARN only when the gradle root's checkout has no VCS remote, or its branch no upstream
 #               (commits on this disk only; pushing or backing up is the operator's call); silent otherwise
 #               [ev: retro delivery-guards-and-ui-contrast Δ3]
