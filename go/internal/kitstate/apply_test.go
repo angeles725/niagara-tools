@@ -68,6 +68,21 @@ func TestApplyRefusesUnsafeState(t *testing.T) {
 	checkPreview(t, root, moduleState, 2, "", previewHelp, "set-field", "--apply", root, "plugin_version", "7.6\nmodule: Other")
 }
 
+func TestApplySameReadOnlyValue(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "BUILD-STATE.md")
+	if err := os.WriteFile(path, []byte(moduleState), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errs := run(root, "set-field", "--apply", root, "niagara_target", "4.14")
+	if code != 0 || out != "" || errs != "" {
+		t.Fatalf("got (%d, %q, %q)", code, out, errs)
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != moduleState {
+		t.Fatalf("ledger changed: %v", err)
+	}
+}
+
 func TestApplyRefusesBusyLedger(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
