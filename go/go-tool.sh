@@ -68,6 +68,40 @@ _go_tool_build() {
   mv -f "$tmp" "$3"
 }
 
+# _go_tool_fill <go-dir> <tool> <hash> <target> — recheck a cold miss after a possible wait. A winner's
+# entry is safe to link only if our worktree still has the sources we hashed before waiting.
+_go_tool_fill() {
+  local go_dir="$1" tool="$2" hash="$3" target="$4" bin="$1/bin/$2" built=""
+  if [ ! -x "$target" ]; then
+    command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
+    [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
+    # Sibling subshells share $$ but may build independently if locking fails.
+    built="$target.new.${BASHPID:-$$}"
+    _go_tool_build "$go_dir" "$tool" "$built" || return 3
+  fi
+  # Mutation: GC10/GC12 -- neither a build nor a wait may publish stale sources.
+  # Mutation: GC10b -- remove only our own private file, never another worktree's entry.
+  if [ "$(go_tool_srchash "$go_dir")" != "$hash" ]; then
+    [ -z "$built" ] || rm -f "$built"
+    printf '%s: a source of %s changed during the build; run it again\n' "$tool" "$go_dir" >&2; return 3
+  fi
+  [ -z "$built" ] || mv -f "$built" "$target" || { rm -f "$built"; return 3; }
+}
+
+# A subshell owns the descriptor only until publication. Close it for the entire fill so even
+# long-lived children of go cannot pin it. Leave the lock inode for other waiters and cache trim.
+_go_tool_miss() (
+  local lockfd
+  if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 1) )) &&
+     command -v flock >/dev/null 2>&1 && { exec {lockfd}>>"${4%/*}/.$2.lock"; } 2>/dev/null; then
+    # Contention timeout or unsupported flock: the original atomic build is still safe.
+    flock -w 30 "$lockfd" >/dev/null 2>&1 || :
+    _go_tool_fill "$@" {lockfd}>&-
+  else
+    _go_tool_fill "$@"
+  fi
+)
+
 # _go_tool_publish <go-dir> <tool> <hash> — make <go-dir>/bin/<tool> the binary of the current sources: a link to the
 # shared entry (built first when no worktree has), or, with no cache, a binary built in place. Exit 3 on failure.
 _go_tool_publish() {
@@ -76,17 +110,7 @@ _go_tool_publish() {
   if [ -n "$croot" ] && mkdir -p "$croot/$hash" 2>/dev/null; then
     target="$croot/$hash/$tool"
     if [ ! -x "$target" ]; then
-      command -v go >/dev/null 2>&1 || { printf '%s: go is not on PATH; it is needed to build %s\n' "$tool" "$bin" >&2; return 3; }
-      [ -z "${GO_TOOL_ANNOUNCE_FD:-}" ] || printf '%s: rebuilding %s…\n' "$tool" "$bin" >&"$GO_TOOL_ANNOUNCE_FD"
-      # Build under a private name and rename it into the entry only once the hash still describes the sources: a
-      # stale build removes only its own file. The entry itself is never deleted here, because another worktree
-      # may have linked it already (a published entry that is rewritten in place stays valid for its links).
-      _go_tool_build "$go_dir" "$tool" "$target.new.$$" || return 3
-      # Mutation: GC10 -- keeping the entry of a build that raced a source edit shares a binary no hash describes.
-      # Mutation: GC10b -- an rm -f of the shared entry on a mismatch dangles the link of another worktree.
-      [ "$(go_tool_srchash "$go_dir")" = "$hash" ] \
-        || { rm -f "$target.new.$$"; printf '%s: a source of %s changed during the build; run it again\n' "$tool" "$go_dir" >&2; return 3; }
-      mv -f "$target.new.$$" "$target" || { rm -f "$target.new.$$"; return 3; }
+      _go_tool_miss "$go_dir" "$tool" "$hash" "$target" || return 3
     fi
     touch "$croot/$hash" 2>/dev/null
     if ! { mkdir -p "$go_dir/bin" && ln -s "$target" "$bin.tmp.$$" && mv -f "$bin.tmp.$$" "$bin"; }; then
