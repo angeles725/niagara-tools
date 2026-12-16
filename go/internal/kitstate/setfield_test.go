@@ -1,11 +1,13 @@
 package kitstate
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/gen"
 	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
@@ -106,6 +108,43 @@ func TestGeneratedStateUsageUnchanged(t *testing.T) {
 				t.Errorf("got (%d, %q, %q), want usage", code, out, errs)
 			}
 		})
+	}
+}
+
+func TestSetFieldResolvesLinkBeforeParent(t *testing.T) {
+	root, actual := t.TempDir(), t.TempDir()
+	testutil.WriteIn(t, root, "BUILD-STATE.md", strings.Replace(moduleState, "4.14", "4.12", 1))
+	testutil.WriteIn(t, actual, "BUILD-STATE.md", moduleState)
+	child := filepath.Join(actual, "child")
+	if err := os.Mkdir(child, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(child, link); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errs := run("", "set-field", link+"/..", "niagara_target", "4.15")
+	if code != 0 || out != "dry run: niagara_target: 4.14 -> 4.15\n" || errs != "" {
+		t.Fatalf("got (%d, %q, %q)", code, out, errs)
+	}
+}
+
+type failedOutput struct{}
+
+func (failedOutput) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestSetFieldOutputFailure(t *testing.T) {
+	root := t.TempDir()
+	testutil.WriteIn(t, root, "BUILD-STATE.md", moduleState)
+	for _, args := range [][]string{{"set-field", "--help"}, {"set-field", root, "niagara_target", "4.15"}} {
+		var errs strings.Builder
+		code := Main(args, cli.Stdio{Out: failedOutput{}, Err: &errs})
+		if code != 3 || errs.String() != "kit-state: set-field cannot write output\n" {
+			t.Errorf("%q: got (%d, %q)", args, code, errs.String())
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "BUILD-STATE.md")); err != nil || string(b) != moduleState {
+		t.Fatalf("input changed: %v", err)
 	}
 }
 

@@ -22,6 +22,7 @@
 #         (default kit root: this script's ../)
 #         kit-state.sh set-field <module-root> niagara_target|plugin_version <value>
 #         Preview only: a module BUILD-STATE.md field, never a generated file. Use 2–4 dotted numbers or unknown.
+#         Resolve module directory links before ..; reject a symlinked BUILD-STATE.md. Output errors exit 3.
 #         Do not combine with --write. Use ./set-field for a kit root literally named set-field.
 # Exits:  0 ok · 1 a ledger fragment, BUILD-STATE.src.md, retro- or lint-header violation (nothing written)
 #         · 2 usage (no or an unknown view, an unknown option, no root) · 3 environment, including no Go toolchain or a failed build

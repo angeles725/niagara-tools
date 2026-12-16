@@ -23,8 +23,7 @@ const (
 // no --write path, and no output other than the requested field and values.
 func setField(args []string, s cli.Stdio) int {
 	if len(args) == 2 && args[0] == "set-field" && args[1] == "--help" {
-		fmt.Fprint(s.Out, setFieldUsage)
-		return gen.ExitOK
+		return writePreview(s, setFieldUsage)
 	}
 	if len(args) != 4 || args[0] != "set-field" || args[1] == "" || strings.HasPrefix(args[1], "-") ||
 		(args[2] != buildstatefields.TargetField && args[2] != buildstatefields.PluginField) ||
@@ -32,7 +31,13 @@ func setField(args []string, s cli.Stdio) int {
 		fmt.Fprint(s.Err, setFieldUsage)
 		return gen.ExitUsage
 	}
-	root, field, value := args[1], args[2], args[3]
+	// Joining first would collapse link/.. before the filesystem follows link.
+	root, err := filepath.EvalSymlinks(args[1])
+	if err != nil {
+		fmt.Fprintln(s.Err, unreadableState)
+		return gen.ExitEnv
+	}
+	field, value := args[2], args[3]
 	for _, name := range []string{buildstate.SourceName, "ledger.d"} {
 		if _, err := os.Lstat(filepath.Join(root, name)); err == nil {
 			fmt.Fprintln(s.Err, invalidState)
@@ -61,6 +66,13 @@ func setField(args []string, s cli.Stdio) int {
 	if old == "" {
 		old = "(absent)"
 	}
-	fmt.Fprintf(s.Out, "dry run: %s: %s -> %s\n", field, old, value)
+	return writePreview(s, fmt.Sprintf("dry run: %s: %s -> %s\n", field, old, value))
+}
+
+func writePreview(s cli.Stdio, text string) int {
+	if _, err := fmt.Fprint(s.Out, text); err != nil {
+		fmt.Fprintln(s.Err, "kit-state: set-field cannot write output")
+		return gen.ExitEnv
+	}
 	return gen.ExitOK
 }
