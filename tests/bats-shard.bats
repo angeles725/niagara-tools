@@ -156,8 +156,18 @@ all_shards() {
   [ "$status" -eq 0 ]
   [ "$output" = $'bats-suite-seconds 1.201 a.bats\nbats-suite-seconds 0.054 b.bats' ]
   local names
-  for names in 'tests/a.bats' $'tests/b.bats\ntests/a.bats' $'tests/a.bats\ntests/b.bats\ntests/c.bats'; do
+  for names in 'tests/a.bats' $'tests/a.bats\r\ntests/b.bats\r' $'tests/b.bats\ntests/a.bats' $'tests/a.bats\ntests/b.bats\ntests/c.bats'; do
     run awk -f "$formatter" "$log" - <<< "$names"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+  done
+  # Malformed scheduler rows must not yield even the valid prefix of a report.
+  local change
+  for change in '1d' '2,3d' '2s/^2/3/' '2s/^2/1/' '2s/0[.]054/-1/' \
+      $'2s/0\t0\tbats/1\t0\tbats/' $'2s/0\t0\tbats/0\t15\tbats/' $'2s/\t0\tbats.*//'; do
+    sed "$change" "$log" > "$log.bad"
+    if cmp -s "$log" "$log.bad"; then echo "no mutation: $change"; return 1; fi
+    run awk -f "$formatter" "$log.bad" - <<< $'tests/a.bats\ntests/b.bats'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
   done
@@ -165,6 +175,7 @@ all_shards() {
 
 @test "BS15: hosted timing wraps only the outer scheduler and preserves its status and arguments" {
   local d="$BATS_TEST_TMPDIR" adapter="$REPO/scripts/lib/bats-timed-parallel.sh"
+  # Keep the adapter wired into the hosted step, with reporting after the skip gate.
   local log="$d/raw jobs" job
   job=$(awk '/- name: bats \(all unit tests\)/{on=1;next} on&&/^      - /{exit} on' "$REPO/.github/workflows/ci.yml")
   [[ $job == *"BATS_PARALLEL_BINARY_NAME=\"\$PWD/scripts/lib/bats-timed-parallel.sh\""* ]]
@@ -176,4 +187,32 @@ all_shards() {
     run "$adapter" --keep-order --jobs 4 -- 'two words'
   [ "$status" -eq 7 ]
   [ "$output" = $'--joblog\n'"$log"$'\n--keep-order\n--jobs\n4\n--\ntwo words' ]
+}
+
+@test "BS16: real Bats files retain TAP and yield one duration per file with GNU Parallel" {
+  local log="$BATS_TEST_TMPDIR/times" script="$REPO/scripts/lib/bats-times.awk"
+  local files=("$T/b.bats" "$T/a.bats")
+  printf '%s\n' '@test "first" { true; }' > "$T/b.bats"
+  printf '%s\n' '@test "second" { true; }' > "$T/a.bats"
+  run --separate-stderr bats --formatter tap "${files[@]}"
+  [ "$status" -eq 0 ]
+  [ "$output" = $'1..2\nok 1 first\nok 2 second' ]
+  [ -z "$stderr" ]
+  # Serial local installs do not require GNU Parallel. CI must exercise both paths.
+  if ! command -v parallel >/dev/null; then
+    [ "${GITHUB_ACTIONS:-}" != true ]
+    return
+  fi
+  local tap="$output"
+  BATS_PARALLEL_BINARY_NAME="$REPO/scripts/lib/bats-timed-parallel.sh" BATS_SUITE_JOBLOG="$log" \
+    run --separate-stderr bats -j 2 --no-parallelize-within-files --formatter tap "${files[@]}"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$tap" ]
+  [ -z "$stderr" ]
+  run --separate-stderr awk -f "$script" "$log" - <<< $'tests/b.bats\ntests/a.bats'
+  [ "$status" -eq 0 ]
+  [ -z "$stderr" ]
+  [ "${#lines[@]}" -eq 2 ]
+  [[ ${lines[0]} =~ ^bats-suite-seconds\ [0-9]+([.][0-9]+)?\ b[.]bats$ ]]
+  [[ ${lines[1]} =~ ^bats-suite-seconds\ [0-9]+([.][0-9]+)?\ a[.]bats$ ]]
 }
