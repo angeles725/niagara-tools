@@ -1,0 +1,7 @@
+-- args --
+--help
+-- want --
+exit 0
+usage: widget-serial-resolve [--strict] <src-root>
+Warn on direct serial ORD lookups in AMD Widget methods. --strict exits 1 on warnings.
+-- stderr --

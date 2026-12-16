@@ -1,0 +1,17 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  widget-serial-resolve  @DIR@/src/List.js:5  awaiting one ORD per iteration; consider baja.BatchResolve for independent points
+-- stderr --
+-- src/List.js --
+define(['baja!', 'bajaux/Widget'], function (baja, Widget) {
+  return class ReadingList extends Widget {
+    async doLoad(ords) {
+      for (const ord of ords) {
+        const target = await baja.Ord.make(ord).resolve();
+        this.append(target);
+      }
+    }
+  };
+});

@@ -168,6 +168,28 @@ staged `doc` directory after `docCopy`. Check the staged copy when the build tra
 - The built command exits 0 for a clean tree, 1 for findings, 2 for usage or 3 for incomplete checks
   (including malformed TOC, nonregular entries or an HTML/TOC file over 4 MiB). `go run` wraps nonzero exits.
 
+## Check a widget for serial lookups
+
+From `go/`, build the optional `widget-serial-resolve` command and pass the JavaScript source root:
+
+```sh
+go build -o ./bin/widget-serial-resolve ./cmd/widget-serial-resolve
+./bin/widget-serial-resolve path/to/ModuleA-ux/src/rc
+```
+
+A warning means the next iteration waits for the previous point. If the points are independent, consider
+`baja.BatchResolve`. Keep an ordered loop if a later step needs an earlier result. The check does not run
+JavaScript or infer dependencies. It is separate from `n4lint --all` and `report-module`.
+
+The scanner recognizes files starting with an anonymous AMD `define` with literal dependencies `baja!` and
+`bajaux/Widget` bound to `baja` and `Widget`. In a class extending `Widget`, it looks for a direct braced
+`for (const ord of ords)` in an async method, with `await baja.Ord.make(ord).resolve()` as a statement or a
+`const` initializer. The loop variable can have any name. Aliases, nested blocks, callbacks and calls with
+resolve options are outside the check. It skips ambiguous `baja` references rather than inferring types.
+Minified `*.min.js` files and `build`, `node_modules`, `vendor` and `dist` directories are excluded.
+
+Warnings exit 0 by default or 1 with `--strict`. Usage and environment errors exit 3. Use `--help` for syntax.
+
 ## Find help passages to review
 
 Run `doc-note-audit <guide-dir> <help-dir>` offline from `go/`. Point it at one local version's extracted help text,
