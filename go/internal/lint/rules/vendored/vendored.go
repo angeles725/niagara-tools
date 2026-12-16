@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
 // ID is the lint name printed in every row.
@@ -88,13 +89,7 @@ func isNote(rel string) bool {
 	if rel == LedgerName || rel == "THIRD-PARTY.md" {
 		return true
 	}
-	base := strings.ToUpper(rel[strings.LastIndex(rel, "/")+1:])
-	for _, p := range []string{"LICENSE", "LICENCE", "COPYING", "NOTICE"} {
-		if strings.HasPrefix(base, p) {
-			return true
-		}
-	}
-	return false
+	return thirdparty.LicenceNote(rel[strings.LastIndex(rel, "/")+1:])
 }
 
 // defectRows is the WARN of every known defect that e's library and version carry.
