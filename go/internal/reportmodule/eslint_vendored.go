@@ -5,9 +5,8 @@ import "github.com/angeles725/niagara-tools/go/internal/thirdparty"
 // A third-party library kept under another directory than src/rc/vendor (a 3D app's lib/three/ holding its
 // addons and their LICENSE) is not the module's own code, and ESLint's style rules (no-console, eqeqeq) then
 // FAIL once per upstream line (issue #1354). A third-party root (package thirdparty: a directory below src/rc
-// with a licence file, or one rc/vendor/THIRD-PARTY.md declares) is told to ESLint as an ignore pattern and one
-// WARN row names it; lint-vendor-floor and lint-vendored read it where it is. Not read: a BUILD-STATE
-// `vendored_roots:` list.
+// with a licence file, or one declared by rc/vendor/THIRD-PARTY.md or BUILD-STATE.md) is passed to ESLint
+// as an ignore pattern. One WARN names it; lint-vendor-floor and lint-vendored read it where it is.
 
 // ignoreArgs are the ESLint arguments that skip the roots.
 func ignoreArgs(roots []string) []string {
