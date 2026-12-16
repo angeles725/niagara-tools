@@ -3,14 +3,17 @@
 // headers). Run it through toolbelt/kit-state.sh, which builds this binary on demand and passes the
 // default kit root.
 //
-// # Preview a module version
+// # Preview a module field
 //
 //	kit-state.sh set-field ./Demo niagara_target 4.15.6.20
 //	kit-state.sh set-field ./Demo plugin_version 7.6.22
+//	kit-state.sh set-field ./Demo api_inventory 'imports=2 packages=1 tridium=0 deprecated=not checked reflection=0'
 //
 // This command uses only the named module's hand-kept BUILD-STATE.md. The file must contain one
-// build-state.v1 envelope with a module name, retro_required and retro_pending. Supply two to four
-// dotted numbers or unknown. The preview shows the old value (or “(absent)”) and the proposed value.
+// build-state.v1 envelope with a module name, retro_required and retro_pending. For versions supply
+// two to four dotted numbers or unknown. For api_inventory use the summary after the field name
+// from api-inventory.sh --state-line; handwritten notes must be edited manually. The preview
+// shows the old value (or “(absent)”) and the proposed value.
 // Nothing is written. Neither --write nor --apply is accepted.
 //
 // Exit codes: 0 preview or set-field --help, 1 invalid or generated ledger, 2 invalid arguments,

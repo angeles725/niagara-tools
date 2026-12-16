@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	previewHelp = "usage: kit-state.sh set-field <module-root> niagara_target|plugin_version <value>\n" +
-		"Dry run only: preview one field in the module's BUILD-STATE.md. Use 2 to 4 dotted numbers or unknown.\n"
+	previewHelp = "usage: kit-state.sh set-field <module-root> niagara_target|plugin_version|api_inventory <value>\n" +
+		"Dry run only: preview one field in the module's BUILD-STATE.md. Versions: 2 to 4 dotted numbers or unknown.\n" +
+		"For api_inventory, quote the summary after 'api_inventory:' from api-inventory.sh --state-line.\n"
 	badState    = "kit-state: set-field requires one valid, non-generated module envelope in BUILD-STATE.md\n"
 	noState     = "kit-state: set-field cannot read a regular module BUILD-STATE.md\n"
 	moduleState = "<!-- build-state.v1 -->\nmodule: Demo\nretro_required: true\nretro_pending: false\n" +

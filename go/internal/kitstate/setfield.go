@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	setFieldUsage = "usage: kit-state.sh set-field <module-root> niagara_target|plugin_version <value>\n" +
-		"Dry run only: preview one field in the module's BUILD-STATE.md. Use 2 to 4 dotted numbers or unknown.\n"
+	setFieldUsage = "usage: kit-state.sh set-field <module-root> niagara_target|plugin_version|api_inventory <value>\n" +
+		"Dry run only: preview one field in the module's BUILD-STATE.md. Versions: 2 to 4 dotted numbers or unknown.\n" +
+		"For api_inventory, quote the summary after 'api_inventory:' from api-inventory.sh --state-line.\n"
 	invalidState    = "kit-state: set-field requires one valid, non-generated module envelope in BUILD-STATE.md"
 	unreadableState = "kit-state: set-field cannot read a regular module BUILD-STATE.md"
 )
@@ -26,8 +27,7 @@ func setField(args []string, s cli.Stdio) int {
 		return writePreview(s, setFieldUsage)
 	}
 	if len(args) != 4 || args[0] != "set-field" || args[1] == "" || strings.HasPrefix(args[1], "-") ||
-		(args[2] != buildstatefields.TargetField && args[2] != buildstatefields.PluginField) ||
-		(args[3] != buildstatefields.SignerUnknown && !buildstatefields.ValidVersion(args[3])) {
+		!buildstatefields.ValidPreviewValue(args[2], args[3]) {
 		fmt.Fprint(s.Err, setFieldUsage)
 		return gen.ExitUsage
 	}
