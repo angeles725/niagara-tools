@@ -20,7 +20,7 @@ func applyField(path string, original os.FileInfo, text, field, old, value strin
 		return errors.New("kit-state: BUILD-STATE.md.lock exists; check for an active writer")
 	}
 	if err != nil {
-		return errors.New("kit-state: cannot create BUILD-STATE.md.lock")
+		return errors.New("kit-state: set-field cannot update module BUILD-STATE.md")
 	}
 	ok := f.Close() == nil && updateLocked(path, original, text, field, old, value)
 	if err := os.Remove(lock); err != nil {
@@ -37,12 +37,16 @@ func applyField(path string, original os.FileInfo, text, field, old, value strin
 
 func updateLocked(path string, original os.FileInfo, text, field, old, value string) bool {
 	info, err := os.Lstat(path)
-	if err != nil || !os.SameFile(info, original) || info.Mode().Perm()&0o222 == 0 {
+	if err != nil || !os.SameFile(info, original) || (old != value && info.Mode().Perm()&0o222 == 0) {
 		return false
 	}
 	// Rename needs directory permissions, so also require permission to edit
 	// the ledger itself. Do not create or truncate it here.
-	ledger, err := os.OpenFile(path, os.O_RDWR, 0)
+	flags := os.O_RDONLY
+	if old != value {
+		flags = os.O_RDWR
+	}
+	ledger, err := os.OpenFile(path, flags, 0)
 	if err != nil {
 		return false
 	}
