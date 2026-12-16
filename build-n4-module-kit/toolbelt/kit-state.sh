@@ -20,11 +20,14 @@
 # Usage:  kit-state.sh build-state|retro-index|lint-index [<kit-root>]            print to stdout
 #         kit-state.sh --write [build-state|retro-index|lint-index] [<kit-root>]  write (default: all)
 #         (default kit root: this script's ../)
-#         kit-state.sh set-field <module-root> niagara_target|plugin_version|api_inventory <value>
-#         Preview only: a module BUILD-STATE.md field, never a generated file. Versions: 2–4 dotted numbers or unknown.
+#         kit-state.sh set-field [--apply] <module-root> niagara_target|plugin_version|api_inventory <value>
+#         Preview by default. Use --apply before the root to update one module field silently, never a generated file.
+#         Versions: 2–4 dotted numbers. Supply unknown for any field to record no value.
 #         For api_inventory, quote the summary after 'api_inventory:' from api-inventory.sh --state-line.
 #         A handwritten inventory note cannot be previewed or replaced here. It does not block other fields.
 #         Resolve module directory links before ..; reject a symlinked BUILD-STATE.md.
+#         Use a trusted checkout without concurrent editors. --apply uses BUILD-STATE.md.lock while replacing the file;
+#         a busy or stale lock returns 3. Check for an active writer before removing a stale lock.
 #         A returned output error exits 3. A closed pipe can terminate the process via SIGPIPE on Unix.
 #         Do not combine with --write. Use ./set-field for a kit root literally named set-field.
 # Exits:  0 ok · 1 a ledger fragment, BUILD-STATE.src.md, retro- or lint-header violation (nothing written)

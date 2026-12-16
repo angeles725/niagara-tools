@@ -16,7 +16,7 @@
 #   INFO      api-no-page-in-next  with --next: the imported classes with no bajadoc page in that version are NOT checked (the kit holds no class list per version)
 #   SUMMARY   api-inventory   imports=N packages=N tridium=N (not in README: N) deprecated=N [next=N] reflection=N   the line report-module relays (ADVISORY) with --target-version
 #   INFO      api-state       with --state-line: `api_inventory: <the summary>`, the optional DECLARED field of the module's BUILD-STATE envelope (BUILD-STATE.src.md
-#                             § How to read); the run prints it, the author pastes it: nothing writes a module's BUILD-STATE.md. [ev: issue #1266]
+#                             § How to read); this command only prints it. Paste it or pass the quoted summary to kit-state.sh set-field. [ev: issue #1266]
 # Every row is INFO, ADVISORY or SUMMARY: it reads, it fixes nothing, and the verdict of a run never depends on it. Not done: the imported classes with no page in the next version.
 #
 # Implementation: rule package go/internal/lint/rules/apiinventory on the shared engine go/internal/lint (go/README.md); the deprecated rows are lint-deprecated-api's own.

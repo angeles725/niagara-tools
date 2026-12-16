@@ -6,6 +6,9 @@ import (
 	"unicode/utf8"
 )
 
+// InventoryField records the API summary, not a build gate.
+const InventoryField = "api_inventory"
+
 // ValidPreviewValue accepts versions and the summary shapes produced by
 // api-inventory.sh --state-line. This is not a sweep rule: module authors
 // can still keep a free-text inventory note outside the editor.
@@ -13,12 +16,13 @@ func ValidPreviewValue(field, value string) bool {
 	switch field {
 	case TargetField, PluginField:
 		return value == SignerUnknown || ValidVersion(value)
-	case "api_inventory":
-		return inventorySummary.MatchString(value)
+	case InventoryField:
+		return value == SignerUnknown || inventorySummary.MatchString(value)
 	}
 	return false
 }
 
+// Keep in sync with the summary in lint/rules/apiinventory/report.go.
 var inventorySummary = regexp.MustCompile(`^imports=[0-9]+ packages=[0-9]+ tridium=` +
 	`(0|[1-9][0-9]* \(not in README: [0-9]+\)) ` +
 	`deprecated=(not checked|[0-9]+( next=[0-9]+)?) reflection=[0-9]+$`)
@@ -28,7 +32,7 @@ var inventorySummary = regexp.MustCompile(`^imports=[0-9]+ packages=[0-9]+ tridi
 // unambiguous module in the entire file. Never return a diagnostic containing
 // another field's value or a malformed line from the input.
 func PreviewTargetValue(text, field string) (string, bool) {
-	if field != TargetField && field != PluginField && field != "api_inventory" {
+	if field != TargetField && field != PluginField && field != InventoryField {
 		return "", false
 	}
 	text = strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n")
@@ -59,7 +63,7 @@ func PreviewTargetValue(text, field string) (string, bool) {
 }
 
 var (
-	inventoryKey  = regexp.MustCompile(`^api_inventory\b`)
+	inventoryKey  = regexp.MustCompile(`^` + InventoryField + `\b`)
 	previewModule = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	previewKey    = regexp.MustCompile(`^(module|retro_required|retro_pending|` + TargetField + `|` + PluginField + `|` + SignerKey + `)\b`)
 )
@@ -86,7 +90,7 @@ func singleEnvelope(text, field string) bool {
 				return false
 			}
 			if opened && !closed {
-				if field == "api_inventory" && inventoryKey.MatchString(trimmed) && !strings.HasPrefix(line, field+":") {
+				if field == InventoryField && inventoryKey.MatchString(trimmed) && !strings.HasPrefix(line, field+":") {
 					return false
 				}
 				if key := previewKey.FindString(trimmed); key != "" && !strings.HasPrefix(line, key+":") {
