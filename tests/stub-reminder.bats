@@ -1,5 +1,14 @@
 #!/usr/bin/env bats
-# Exercise the real ci-local entry point without a Go build, a Java compilation or a download.
+# Prepare launcher dependencies before isolating HOME. The test copies use local
+# stand-ins so invoking ci-local cannot compile Java or download dependencies.
+load helpers/prebuild
+
+setup_file() {
+  local repo
+  repo="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  go_tool_bin_once "$repo/go" ci-steps host-budget
+}
+
 setup() {
   local root="$BATS_TEST_DIRNAME/.."
   cd "$BATS_TEST_TMPDIR" || return 1
