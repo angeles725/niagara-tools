@@ -30,6 +30,7 @@
 # without a hand-extended class path; no sibling src/, or any other part dir, changes nothing.
 # [ev: retro wymx-planta3-module Δ2]
 #
+# Reads Java sources as UTF-8 for both test and adapter compilation, independent of the host locale.
 # Compiles the test + any pure sources it references (via -sourcepath) into a TEMP dir
 # — never writes into the module tree (a parallel session's working tree is off-limits)
 # — then runs JUnitCore.

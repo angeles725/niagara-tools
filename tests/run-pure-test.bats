@@ -56,6 +56,13 @@ JAVA
   [[ "$output" == *"OK (1 test)"* ]]
 }
 
+@test "P1b: javac reads UTF-8 source text under an ASCII locale" {
+  make_test "'§' == 0xA7"
+  run env LC_ALL=C LANG=C "$RUN" "$RT" com.example.demo.AdderTest
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"OK (1 test)"* ]]
+}
+
 @test "P2: a FAILING pure test exits NON-ZERO (the runner must not swallow it)" {
   make_test "Adder.add(2,2) == 5"
   run "$RUN" "$RT" com.example.demo.AdderTest
