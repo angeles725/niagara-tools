@@ -14,7 +14,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
 // Exit codes of lint-vendor-floor (unchanged from the bash tool).
@@ -48,12 +47,11 @@ func run(args []string, s cli.Stdio, apis APIs) int {
 		fmt.Fprintf(s.Err, envFaultLine, fault)
 		return ExitEnv
 	}
-	roots := thirdparty.Roots(rc)
-	if !present && len(roots) == 0 {
+	files, faults, hasRoots := listAll(rc, present)
+	if !present && !hasRoots {
 		fmt.Fprintf(s.Err, noVendorNote, rc)
 		return ExitOK
 	}
-	files, faults := listAll(rc, present, roots)
 	for _, f := range faults {
 		fmt.Fprintf(s.Err, envFaultLine, f)
 	}
@@ -63,7 +61,7 @@ func run(args []string, s cli.Stdio, apis APIs) int {
 	}
 	if len(files) == 0 {
 		note := noFilesNote
-		if len(roots) > 0 {
+		if hasRoots {
 			note = noRootFilesNote
 		}
 		fmt.Fprintf(s.Err, note, rc)

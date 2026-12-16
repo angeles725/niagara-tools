@@ -21,12 +21,23 @@ import (
 // NOTICE, with any extension or suffix after it (LICENSE.md, LICENSE-MIT, COPYING.txt), in any letter case.
 func LicenceFile(name string) bool {
 	up := strings.ToUpper(name)
+	n := licencePrefixLen(up)
+	return n > 0 && (len(up) == n || strings.ContainsRune(".-_", rune(up[n])))
+}
+
+// LicenceNote is the ledger's broader LICENSE* rule. For example, licenses.js
+// is a note, but not a LicenceFile that would make its directory a root.
+func LicenceNote(name string) bool {
+	return licencePrefixLen(strings.ToUpper(name)) > 0
+}
+
+func licencePrefixLen(up string) int {
 	for _, p := range []string{"LICENSE", "LICENCE", "COPYING", "NOTICE"} {
-		if strings.HasPrefix(up, p) && (len(up) == len(p) || strings.ContainsRune(".-_", rune(up[len(p)]))) {
-			return true
+		if strings.HasPrefix(up, p) {
+			return len(p)
 		}
 	}
-	return false
+	return 0
 }
 
 // globMeta are the bytes of a path that an --ignore-pattern would read as a glob; such a root is not listed.
