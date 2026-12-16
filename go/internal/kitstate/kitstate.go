@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/buildstate"
@@ -47,8 +48,13 @@ var order = []string{"build-state", "retro-index", "lint-index"}
 // and `kit-state --write [build-state|retro-index|lint-index] [<kit-root>]` (write it, or all, into the kit and
 // print each path written). Every selected file is generated before any is written, so a violation
 // writes nothing, and a failed write removes the whole set (writeAll). Exits: 0 ok · 1 a fragment / source /
-// retro-header violation · 2 usage · 3 environment.
+// retro-header violation · 2 usage · 3 environment. The separate set-field command only previews
+// a module field; it never generates or writes kit state.
 func Main(args []string, s cli.Stdio) int {
+	// --write takes a root in any position. Never interpret set-field as that root.
+	if len(args) > 0 && (args[0] == "set-field" || (slices.Contains(args, "--write") && slices.Contains(args, "set-field"))) {
+		return setField(args, s)
+	}
 	write, names, root, ok := parse(args)
 	if !ok {
 		fmt.Fprint(s.Err, usage)
