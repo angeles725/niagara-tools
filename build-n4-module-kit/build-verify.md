@@ -333,6 +333,20 @@ go/bin/stub-compile            # exit 0 pass · 1 new failure · 2 usage · 3 no
   it as an `unchecked skip:` line and does not fail; with `KIT_REQUIRE_STUBS=1` (set it where the stubs are provided)
   the same state fails. Stubs from another install version are read as they are: run `stub-gen` again after an upgrade.
 
+## Compile the ws-placement station test (WR5)
+
+Set `WS_TEMPLATE_N4_HOME` to a licensed installation on a trusted local runner.
+`scripts/ci-local.sh --changed` selects WR5 for changes to ws-placement Java,
+its shared grid or station test base, or the gate itself. Without that variable
+it reports an unchecked skip. With it set, a failure or a skipped test fails the gate.
+The public runner has no installation. Do not upload installation jars.
+
+Run `bats --print-output-on-failure --filter '^WR5:' tests/ws-placement-template.bats`
+to check the compiler directly. Check for one pass, not a skip. WR5 needs `javac`,
+the installation's `baja.jar`, `test-wb.jar` and `nre.jar`, and cached JUnit 4.13.2
+and TestNG jars under `~/.gradle`. It compiles the adapter and test without
+connecting to a station or executing the Java test.
+
 ## Pre-release real-jar smoke test
 Before shipping a kit or toolbelt change, run `toolbelt/verify-module.sh` over at least one known-good and one known-bad real module jar — the bats suites use generated fixtures, which only simulate a malformed jar; a real one proves the gate catches a live defect. Worked known-bad: `ModuleA-rt.jar` fails the `types` check because `module-include.xml` still declares `com.angeles.ModuleA.BHoaMode` after that class was deleted — the live "Missing class ModuleA:HoaMode" defect. ModuleB's jars pass `--src` clean. Usage: see §Verify above.
 
