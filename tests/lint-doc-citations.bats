@@ -96,6 +96,10 @@ check_contract() {
   ' "$KIT/$2"
 }
 
+@test "LDC-subscription-scope: the loop warning cites the cost of keeping proxies subscribed" {
+  check_contract lint-subscribe-in-loop types/logic-authoring.md 'devguide-clean/remoteProgramming.txt:72`'
+}
+
 @test "LDC-link-activation: the code-built link warning cites the activation lifecycle" {
   check_contract lint-code-link-check types/logic.md 'devguide-clean/links.txt:80-84'
 }
