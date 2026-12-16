@@ -57,7 +57,7 @@ func load(path string, v any) bool {
 
 // A repeated key can silently turn truncated:true into false in encoding/json.
 // Bound collections before decoding typed slices too: millions of null records
-// fit in a small file. Slot maps, unlike struct fields, are case sensitive.
+// fit in a small file. Require ASCII after lowering fields; slot keys stay exact.
 func unambiguous(d *json.Decoder, depth int, slots bool) bool {
 	token, err := d.Token()
 	if err != nil || depth > 32 {
@@ -82,7 +82,7 @@ func unambiguous(d *json.Decoder, depth int, slots bool) bool {
 			if !slots {
 				key = strings.ToLower(key)
 			}
-			if seen[key] {
+			if seen[key] || (!slots && utf8.RuneCountInString(key) != len(key)) {
 				return false
 			}
 			seen[key] = true

@@ -92,6 +92,7 @@ func TestExplicitSlots(t *testing.T) {
 func TestRejectIncompatibleInventory(t *testing.T) {
 	for _, tt := range []struct{ name, flag, input string }{
 		{"wrong version", "after", strings.Replace(after, "/v1", "/v2", 1)},
+		{"folded duplicate", "after", strings.Replace(after, `"station":`, `"ſtation":"Other","station":`, 1)},
 		{"foreign station", "after", strings.Replace(after, "Demo", "Elsewhere", 1)},
 		{"other subtree", "after", strings.ReplaceAll(after, "Plant", "Plant2")},
 		{"different depth", "after", strings.Replace(after, `"depth":2`, `"depth":1`, 1)},
