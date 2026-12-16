@@ -10,6 +10,7 @@ package timers
 
 import (
 	"regexp"
+	"slices"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
@@ -35,27 +36,39 @@ type rule struct{}
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Fail }
 
-// CheckTree runs the check passes in the order the bash lint ran them. A module-permissions.xml that
-// cannot be read stops the run there (the bash lint exited 3 at that file).
+// CheckTree scans one file at a time but reports in the bash lint's pass order.
+// Copies of shared start with separate, empty outputs and share both cache maps.
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	r := &run{rx: rxCache{}, perms: map[string]grant{}}
-	srcs := make([]*source, len(files))
-	for i, f := range files {
-		srcs[i] = &source{File: f}
+	shared := run{rx: rxCache{}, perms: map[string]grant{}}
+	tickets, companions, threads := shared, shared, shared
+	changed, steady, lifecycle, wall := shared, shared, shared, shared
+	var err error
+	for _, f := range files {
+		// Reuse already cached views, but keep any new Stripped cache local too.
+		local := *f
+		srcs := []*source{{File: &local}}
+		tickets.ticketPass(srcs)
+		companions.companionPass(srcs)
+		if err != nil {
+			continue
+		}
+		if err = threads.threadPass(srcs); err != nil {
+			continue
+		}
+		changed.changedSchedPass(srcs)
+		steady.steadyStatePass(srcs)
+		lifecycle.lifecyclePass(srcs)
+		wall.wallTickPass(srcs)
 	}
-	r.ticketPass(srcs)
-	r.companionPass(srcs)
-	if err := r.threadPass(srcs); err != nil {
-		return r.out, err
+	// A permissions error ends the thread pass mid-file. The two earlier
+	// passes still cover the whole root; discard even earlier files' later rows.
+	if err != nil {
+		return slices.Concat(tickets.out, companions.out, threads.out), err
 	}
-	r.changedSchedPass(srcs)
-	r.steadyStatePass(srcs)
-	r.lifecyclePass(srcs)
-	r.wallTickPass(srcs)
-	return r.out, nil
+	return slices.Concat(tickets.out, companions.out, threads.out, changed.out, steady.out, lifecycle.out, wall.out), nil
 }
 
-// run is one CheckTree call: the rows so far and the caches shared by the passes.
+// run holds one pass's rows and the caches shared by the passes.
 type run struct {
 	out   []lint.Finding
 	rx    rxCache
