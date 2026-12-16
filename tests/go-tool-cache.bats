@@ -182,8 +182,11 @@ _hash() { cat "$1/go/bin/.hello.srchash"; }
 # unlocked implementation). For independent keys B must reach go before A finishes.
 _race() {
   local pid rc=0 i tool=hello
-  if ! command -v flock >/dev/null || ! flock -w 1 9 9>>"$BATS_TEST_TMPDIR/probe"; then
-    skip "needs flock with timed descriptor locks"
+  # Require the real locking path here. GC15–17 cover the optional runtime fallback.
+  if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 1) )) ||
+     ! command -v flock >/dev/null || ! flock -w 1 9 9>>"$BATS_TEST_TMPDIR/probe"; then
+    printf 'Cache race tests require Bash 4.1+ and flock with timed descriptor locks\n' >&2
+    return 1
   fi
   export RACE="$1" SYNC="$BATS_TEST_TMPDIR" REAL_FLOCK REAL_GO
   REAL_FLOCK="$(command -v flock)" REAL_GO="$(command -v go)"
@@ -327,7 +330,12 @@ SH
   _src v2 "$B"
   for tree in "$A" "$B"; do
     if [ "$tree" = "$B" ]; then
-      printf '#!/usr/bin/env bash\necho failed >&2\nexit 1\n' > "$p/flock"
+      cat > "$p/flock" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/lock-args"
+echo failed >&2
+exit 1
+SH
       chmod +x "$p/flock"
     fi
     _bin "$tree" "$p"
@@ -335,4 +343,8 @@ SH
     [ "$output" = "hello: rebuilding $tree/go/bin/hello…"$'\n'"$tree/go/bin/hello" ]
     [ "$("$tree/go/bin/hello")" = ok ]
   done
+  # A stalled owner must not block a consumer indefinitely.
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/lock-args")" -eq 3 ]
+  [ "$(head -n 2 "$BATS_TEST_TMPDIR/lock-args")" = $'-w\n30' ]
+  [[ $(tail -n 1 "$BATS_TEST_TMPDIR/lock-args") =~ ^[0-9]+$ ]]
 }
