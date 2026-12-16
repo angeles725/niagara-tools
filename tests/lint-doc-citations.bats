@@ -7,10 +7,18 @@
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   BASELINE="$KIT/doc-citations-baseline.txt"
-  # name|Doc cell of every lint row of the generated index
-  bash "$KIT/toolbelt/kit-state.sh" lint-index \
-    | awk -F'|' '/^\| `toolbelt\/lint-/ { n=$2; d=$9; gsub(/[ `]/, "", n); gsub(/^ +| +$/, "", d); sub(/^toolbelt\//, "", n); print n "|" d }' \
-    > "$BATS_TEST_TMPDIR/docs"
+  bash "$KIT/toolbelt/kit-state.sh" lint-index | doc_rows > "$BATS_TEST_TMPDIR/docs"
+}
+
+# name|Doc cell of every lint row of the generated index
+doc_rows() {
+  # Doc is last, before the closing pipe. Earlier cells can contain escaped pipes.
+  awk -F'|' '/^\| `toolbelt\/lint-/ {
+    n=$2; d=$(NF-1)
+    gsub(/[ `]/, "", n); sub(/^toolbelt\//, "", n)
+    gsub(/^ +| +$/, "", d)
+    print n "|" d
+  }'
 }
 
 # floor <key>: the number the baseline file holds for key (lints, cited); the test fails if it is missing.
@@ -116,4 +124,21 @@ check_contract() {
 @test "LDC-silent: a rule the documentation does not state carries a 'Not documented by Tridium' note" {
   n=$(cat "$KIT"/types/*.md | grep -c 'Not documented by Tridium')
   [ "$n" -ge 24 ] || { echo "notes: $n"; false; }
+}
+
+@test "LDC-pipes: escaped pipes must not turn Guide or Evidence into a Doc citation" {
+  run doc_rows <<'INDEX'
+| `toolbelt/lint-one.sh` | test | a\|b | 0 | yes | evidence | types/a.md:1 | — |
+| `toolbelt/lint-two.sh` | a\|b | test | 0\|1 | no | evidence | types/b.md:2 | types/b.md:3 |
+INDEX
+  [ "$status" -eq 0 ]
+  [ "$output" = $'lint-one.sh|—\nlint-two.sh|types/b.md:3' ]
+}
+
+@test "LDC-java-profiles: the bundled JAR check cites the runtime profile table" {
+  check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
+}
+
+@test "LDC-part-dependency: reflective class loading cites allowed runtime profile dependencies" {
+  check_contract lint-cross-part-class types/structure.md 'devguide-clean/modules.txt:147-151'
 }

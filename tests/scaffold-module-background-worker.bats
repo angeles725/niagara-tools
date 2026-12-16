@@ -110,7 +110,7 @@ _emit() { run "$SC" Acme "$OUT" --type background-worker --vendor Example; [ "$s
   [ "$status" -eq 0 ]
   row="$(grep -F "| \`toolbelt/lint-unbounded-thread.sh\`" <<<"$output")"
   [ -n "$row" ]
-  doc="$(awk -F'|' '{ d=$9; gsub(/^ +| +$/, "", d); print d }' <<<"$row")"
+  doc="$(awk -F'|' '{ d=$(NF-1); gsub(/^ +| +$/, "", d); print d }' <<<"$row")"
   [ "$doc" != "—" ]
   [ -n "$doc" ]
   g="$KIT/types/background-worker.md"

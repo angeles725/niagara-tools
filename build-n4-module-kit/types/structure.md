@@ -673,12 +673,12 @@ check, or move the wb-dependent code into the `-wb` part and keep `-se` wb-free.
 
 ### A class of another part loaded by name
 
-Each part is its own jar and its own class loader and sees only the modules its `module.xml` declares; an `-rt` part
-must not depend on `-ux` (`[ev: corpus B617]` `[ev: corpus B630]`). An `-rt` class that calls
-`Class.forName("com.acme.mod.ux.Helper")` (or `loadClass`) names a class its jar does not depend on: the call fails at
-run time and a `catch` turns that into a warning at every start, or it works only on a station where both parts are
-loaded and hides the missing dependency. A comment that calls the cross-module `forName` "safe" does not make it so
-`[INFER]`. Move what `-rt` needs into `-rt`, or have the `-ux` part register itself with an `-rt` service.
+A manifest dependency names a module part. An `rt` part can declare dependencies on other `rt` parts,
+not on `ux` or `wb`. [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:147-151`
+Calling `Class.forName("com.acme.mod.ux.Helper")` or `loadClass` in `rt` does not create that dependency.
+Each part has its own class loader. A lookup that works on one station may fail on another. `[INFER]`
+Move what `rt` needs into `rt`, or have the `ux` part register itself with an `rt` service.
+The kit checks package names, not the runtime class path. `[ev: corpus B617]` `[ev: corpus B630]`
 
 `toolbelt/lint-cross-part-class.sh <module-root>` WARNs a `Class.forName("<literal>")` or `.loadClass("<literal>")` in an
 `-rt` part whose literal is in a package that a `-ux` or `-wb` part of the same module declares and `-rt` does not. A JDBC
