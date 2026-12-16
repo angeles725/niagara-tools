@@ -23,6 +23,15 @@ const (
 	FileFirst             // [--strict] <file> <root>...: only a first --strict is a flag; the file (Spec.Option names it in its error) must be a regular file, then every root is checked; Args.Option is the file
 )
 
+// withRawOptions switches a raw command to its opt-in valued syntax only for a leading
+// registered option. All other invocations keep the original raw roots and usage line.
+func (sp Spec) withRawOptions(args []string) Spec {
+	if sp.Mode == Raw && sp.RawOptionUsage != "" && len(args) > 0 && slices.Contains(sp.Options, args[0]) {
+		sp.Mode, sp.Usage = Valued, sp.RawOptionUsage
+	}
+	return sp
+}
+
 // Args is a parsed command line.
 type Args struct {
 	Strict bool
