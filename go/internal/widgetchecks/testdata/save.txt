@@ -1,0 +1,19 @@
+-- args --
+widget-save-without-modified
+--strict
+@DIR@/src
+-- want --
+exit 1
+WARN  widget-save-without-modified  @DIR@/src/Editor.js:8  check whether this.save() should be gated by this.isModified()
+-- stderr --
+-- src/Editor.js --
+define(['baja!', 'bajaux/Widget'], function (baja, Widget) {
+  return class Editor extends Widget {
+    doInitialize(dom) {
+      window.addEventListener('resize', this.layout);
+      document.addEventListener('click', this.clicked);
+    }
+    doDestroy() { document.removeEventListener('click', this.clicked); }
+    async commit() { await this.save(); }
+  };
+});
