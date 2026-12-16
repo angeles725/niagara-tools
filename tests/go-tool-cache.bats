@@ -177,3 +177,143 @@ _hash() { cat "$1/go/bin/.hello.srchash"; }
   run find "$CB" -name '*.tmp.*' -o -name '*.new.*'
   [ -z "$output" ]
 }
+
+# Hold A inside go build until B reaches the same cold miss (flock, or go on an
+# unlocked implementation). For independent keys B must reach go before A finishes.
+_race() {
+  local pid rc=0 i tool=hello
+  if ! command -v flock >/dev/null || ! flock -w 1 9 9>>"$BATS_TEST_TMPDIR/probe"; then
+    skip "needs flock with timed descriptor locks"
+  fi
+  export RACE="$1" SYNC="$BATS_TEST_TMPDIR" REAL_FLOCK REAL_GO
+  REAL_FLOCK="$(command -v flock)" REAL_GO="$(command -v go)"
+  if [ "$RACE" = tool ]; then
+    tool=other
+    cp -R "$A/go/cmd/hello" "$A/go/cmd/other"
+    cp -R "$B/go/cmd/hello" "$B/go/cmd/other"
+  elif [ "$RACE" = hash ]; then _src v2 "$B"; fi
+  mkdir "$SYNC/shim"
+  cat > "$SYNC/shim/flock" <<'SH'
+#!/usr/bin/env bash
+if [ "$SIDE" = b ]; then
+  if [ "$RACE" = edit ]; then echo '// edited while waiting' >> "$SYNC/b/go/cmd/hello/main.go"; fi
+  case "$RACE" in same|edit) touch "$SYNC/ready" ;; esac
+fi
+exec "$REAL_FLOCK" "$@"
+SH
+  cat > "$SYNC/shim/go" <<'SH'
+#!/usr/bin/env bash
+echo "$SIDE" >> "$SYNC/builds"
+if [ "$SIDE" = a ]; then
+  for ((i=0; i<500; i++)); do [ ! -e "$SYNC/ready" ] || break; sleep .01; done
+  [ -e "$SYNC/ready" ] || exit 1
+else
+  touch "$SYNC/ready"
+fi
+exec "$REAL_GO" "$@"
+SH
+  chmod +x "$SYNC/shim/"*
+  export PATH="$SYNC/shim:$PATH" GO_TOOL_ANNOUNCE_FD=9
+  # shellcheck disable=SC2016  # positional parameters belong to the inner bash
+  local call='. "$1/go/go-tool.sh" && go_tool_bin "$1/go" "$2"'
+  SIDE=a bash -c "$call" _ "$A" hello > "$A/out" 2> "$A/err" 9>&2 &
+  pid=$!
+  for ((i=0; i<500; i++)); do [ ! -s "$SYNC/builds" ] || break; sleep .01; done
+  SIDE=b bash -c "$call" _ "$B" "$tool" > "$B/out" 2> "$B/err" 9>&2 || rc=$?
+  wait "$pid"
+  printf 'go build calls: %s\n' "$(wc -l < "$SYNC/builds")"
+  [ "$(cat "$A/out")" = "$A/go/bin/hello" ]
+  [ "$(cat "$A/err")" = "hello: rebuilding $A/go/bin/hello…" ]
+  [ "$("$A/go/bin/hello")" = v1 ]
+  if [ "$RACE" = edit ]; then
+    [ "$rc" -eq 3 ]
+    [ ! -s "$B/out" ]
+    [ "$(cat "$B/err")" = "hello: a source of $B/go changed during the build; run it again" ]
+    [ ! -L "$B/go/bin/hello" ]
+    [ ! -e "$B/go/bin/.hello.srchash" ]
+  else
+    [ "$rc" -eq 0 ]
+    [ "$(cat "$B/out")" = "$B/go/bin/$tool" ]
+  fi
+  [ -z "$(find "$CB" "$B/go/bin" -name '*.tmp.*' -o -name '*.new.*')" ]
+}
+
+@test "GC11: concurrent cold misses for one tool and hash build and announce only once" {
+  _race same
+  [ "$(cat "$SYNC/builds")" = a ]
+  [ ! -s "$B/err" ]
+  [ "$(readlink "$A/go/bin/hello")" = "$(readlink "$B/go/bin/hello")" ]
+  [ "$("$B/go/bin/hello")" = v1 ]
+}
+
+@test "GC12: a waiter whose sources changed must not link the winner's binary" {
+  _race edit
+  [ "$(cat "$SYNC/builds")" = a ]
+}
+
+@test "GC13: different tools with the same sources can build concurrently" {
+  _race tool
+  [ "$(cat "$B/err")" = "other: rebuilding $B/go/bin/other…" ]
+  [ "$("$B/go/bin/other")" = v1 ]
+}
+
+@test "GC14: different sources for the same tool can build concurrently" {
+  _race hash
+  [ "$(cat "$B/err")" = "hello: rebuilding $B/go/bin/hello…" ]
+  [ "$("$B/go/bin/hello")" = v2 ]
+}
+
+@test "GC16: two worktrees in sibling subshells use distinct output files when locking fails" {
+  local pid rc=0
+  export SYNC="$BATS_TEST_TMPDIR"
+  mkdir "$SYNC/shim"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$SYNC/shim/flock"
+  cat > "$SYNC/shim/go" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$4" >> "$SYNC/outputs"
+for ((i=0; i<500; i++)); do
+  if [ "$(wc -l < "$SYNC/outputs")" -eq 2 ]; then
+    printf '#!/usr/bin/env bash\necho v1\n' > "$4" && chmod +x "$4"
+    exit $?
+  fi
+  sleep .01
+done
+exit 1
+SH
+  chmod +x "$SYNC/shim/"*
+  export PATH="$SYNC/shim:$PATH"
+  # shellcheck source=/dev/null
+  . "$A/go/go-tool.sh"
+  (go_tool_bin "$A/go" hello) > "$A/out" 2> "$A/err" &
+  pid=$!
+  (go_tool_bin "$B/go" hello) > "$B/out" 2> "$B/err" || rc=$?
+  wait "$pid" || rc=$?
+  [ "$(sort -u "$SYNC/outputs" | wc -l)" -eq 2 ]
+  [ "$rc" -eq 0 ]
+  local tree
+  for tree in "$A" "$B"; do
+    [ ! -s "$tree/err" ]
+    [ "$(cat "$tree/out")" = "$tree/go/bin/hello" ]
+    [ "$("$tree/go/bin/hello")" = v1 ]
+  done
+  [ -z "$(find "$CB" -name '*.tmp.*' -o -name '*.new.*')" ]
+}
+
+@test "GC15: a missing or failing flock still allows cold builds with no lock diagnostics" {
+  local p="$BATS_TEST_TMPDIR/nogo" tree
+  ln -s "$(command -v chmod)" "$p/chmod"
+  # shellcheck disable=SC2016  # $4 is the go build output path
+  printf '%s\n' '#!/usr/bin/env bash' 'printf "#!/usr/bin/env bash\\necho ok\\n" > "$4"; chmod +x "$4"' > "$p/go"
+  chmod +x "$p/go"
+  _src v2 "$B"
+  for tree in "$A" "$B"; do
+    if [ "$tree" = "$B" ]; then
+      printf '#!/usr/bin/env bash\necho failed >&2\nexit 1\n' > "$p/flock"
+      chmod +x "$p/flock"
+    fi
+    _bin "$tree" "$p"
+    [ "$status" -eq 0 ]
+    [ "$output" = "hello: rebuilding $tree/go/bin/hello…"$'\n'"$tree/go/bin/hello" ]
+    [ "$("$tree/go/bin/hello")" = ok ]
+  done
+}
