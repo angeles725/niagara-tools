@@ -36,7 +36,7 @@
 # and the summary counts every failed check, gates included; lib/ci-local-gates.sh.
 # The tarballs are cached under ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/shellcheck-v0.10.0/ (--cache-dir)
 # and their sha256 is checked on every use; never installed system-wide, never sudo.
-#
+# Interactive stderr only: CI_LOCAL_STUB_REMINDER=off silences the weekly note, never the --changed gate.
 # Exit: 0 every run step (or --changed check) passed; 1 a step or check failed; 2 usage error or an UNCOVERED /
 #       unparsable step;
 #       3 the pinned shellcheck could not be provisioned (sha256 mismatch, download failed, no sha256 tool),
@@ -89,6 +89,7 @@ usage() {
 CHANGED=0 RANGE="" LIST=0 ONLY="" JOBS=3 CI_FILE="$ROOT/.github/workflows/ci.yml"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/shellcheck-${SC_VER}"
 while [ $# -gt 0 ]; do
+  # shellcheck disable=SC2034  # ci-local-tools.sh reads CACHE for tarballs, not the weekly reminder
   case "$1" in
     --list) LIST=1 ;;
     --changed) CHANGED=1 ;;
@@ -152,7 +153,7 @@ fi
 [ "$uncovered" -eq 0 ] || exit 2
 [ "$LIST" -eq 0 ] || exit 0
 
-check_host_budget; javac8_provision
+check_host_budget; remind_stub_compile "$ROOT"; javac8_provision
 
 # --changed runs no workflow step: the lints and tree gates of the change, after the same host-budget gate, then
 # kit-links.
