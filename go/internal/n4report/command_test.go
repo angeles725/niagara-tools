@@ -57,7 +57,7 @@ func TestStationReport(t *testing.T) {
 		"slots_changed":[{"path":"/Plant/A","slots":["a","z"]}]},
 		"links":{"base":"/Plant","scope":"station, time and depth unverified","edges":[
 		{"source_path":"/Plant/A","source_slot":"out","target_path":"/Plant/B","target_slot":"in1"},
-		{"source_path":null,"source_slot":"out","target_path":"/Plant/A","target_slot":"in2"}]}}`
+		{"source_path":null,"source_slot":"out","target_path":"/Plant/A","target_slot":"in2"}]},"permissions":null,"audit":null}`
 	check(t, files, nil, 0, compact(t, want), "")
 }
 
@@ -67,7 +67,7 @@ func TestReportWithoutLinks(t *testing.T) {
 		"before":"2026-12-01T09:00:00Z","after":"2026-12-01T10:00:00Z","before_truncated":false,"after_truncated":true,
 		"inventory":[{"path":"/Plant","type":"baja:Folder"}],
 		"changes":{"added":null,"removed":null,"type_changed":[],"handle_changed":[],"slots_changed":[]},
-		"links":null}`
+		"links":null,"permissions":null,"audit":null}`
 	check(t, map[string]string{"before": before, "after": cut}, nil, 0, compact(t, want), "")
 }
 
@@ -80,7 +80,7 @@ func TestReportWithEmptyLinks(t *testing.T) {
 		"before":"2026-12-01T09:00:00Z","after":"2026-12-01T09:00:00Z","before_truncated":true,"after_truncated":false,
 		"inventory":[{"path":"/Plant","type":"baja:Folder"}],
 		"changes":{"added":null,"removed":null,"type_changed":[],"handle_changed":[],"slots_changed":[{"path":"/Plant","slots":["out"]}]},
-		"links":{"base":"/Plant","scope":"station, time and depth unverified","edges":[]}}`
+		"links":{"base":"/Plant","scope":"station, time and depth unverified","edges":[]},"permissions":null,"audit":null}`
 	check(t, map[string]string{
 		"before": strings.Replace(a, `"truncated":false`, `"truncated":true`, 1), "after": b,
 		"links": `{"ord":"station:|slot:/Plant","links":[]}`,
@@ -88,9 +88,9 @@ func TestReportWithEmptyLinks(t *testing.T) {
 }
 
 func TestUsage(t *testing.T) {
-	const help = `Usage: n4-report --before FILE --after FILE [--links FILE]
-Compare saved n4_inventory_snapshot exports offline. Optionally include the
-JSON result of n4_list_links for a component in the after inventory.
+	const help = `Usage: n4-report --before FILE --after FILE [--links FILE] [--users FILE] [--audit FILE]
+Compare saved n4_inventory_snapshot exports offline. Optional JSON results:
+n4_list_links, n4_users_audit with permissions_on, n4_read_audit (AuditHistory).
 Print JSON to stdout; null means missing or not comparable. Limit: 16 MiB per file.
 `
 	check(t, nil, []string{"--help"}, 0, help, "")
