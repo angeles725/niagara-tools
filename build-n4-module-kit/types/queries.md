@@ -64,7 +64,10 @@ try (TableCursor<?> c = t.cursor()) {
   `execute()`, `atSteadyState()` or an `ASYNC` action, which runs on the engine thread (`types/actions.md` § 2).
   For BQL and history the same advice is `[INFER]` (nothing in the code names the engine thread).
   `[ev: corpus B806 §806.1]`
-- **Do not build the query text from user input** (`lint-bql-string-concat.sh`, `types/security.md` § 4).
+- **Keep user input out of query syntax** (`lint-bql-string-concat.sh`, `types/security.md` § 4).
+  `BqlQuery.make` accepts query text. For a value, use `BqlQuery.toBqlLiteral(BSimple)`, not raw text.
+  `[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/bql/BqlQuery.txt:22-27` lists the
+  signatures. The concatenation warning is kit policy. A literal is not a column name or a query fragment.
 
 ## 3. Cost table: what is indexed, what scans
 
@@ -92,7 +95,10 @@ Rows are `[CERT]`: `bql-rt` `com/tridium/bql/SelectQuery.java` and `collection/B
 `javax/baja/alarm/AlarmDbConnection.java`, the source Tridium ships with the docs, whose line numbers differ from
 the decompiled copy. The bullets below give the other paths and lines.
 
-`lint-bql-unbounded.sh` WARNs on a `bql:` literal with no `top` or window (rows follow this table).
+**Check the scope before choosing a limit.** A `slot:` base sets the subtree to search. A `history:` query
+can select every record in the named history. `[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:25-34`.
+The `lint-bql-unbounded.sh` warning about a missing `top` or time window is kit policy, not a requirement
+in those examples. The cost estimates above come from the implementation.
 
 - **Tree BQL:** `BogCursor` walks properties depth-first and `depth` is its only counter, so the work is the number of
   components visited, whatever the `where`; with a user in the ORD target it is wrapped in `AccessSlotCursor`.

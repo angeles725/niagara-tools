@@ -67,6 +67,14 @@ floor() {
   done
 }
 
+@test "LDC-bql-literal: the concatenation check cites the query guide" {
+  grep -Eq '^lint-bql-string-concat\.sh\|types/queries\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+}
+
+@test "LDC-bql-scope: the unbounded query check cites the query guide" {
+  grep -Eq '^lint-bql-unbounded\.sh\|types/queries\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+}
+
 @test "LDC-runtime: service lookup and failed reads cite their own guides" {
   grep -Eq '^lint-service-types\.sh\|types/service\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
   grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
