@@ -25,7 +25,9 @@ input error, as is a selected event timestamp that cannot be encoded as JSON.
   station, capture time and scan depth separately.
 - `--users`: `n4_users_audit` with `permissions_on` naming one component in the
   after inventory. Verify station and capture time separately. The bits apply
-  only to that target, not its descendants or the user's own object.
+  only to that target, not its descendants or the user's own object. A missing,
+  null or empty category mask gives no evidence of write access. A supplied mask
+  containing a null or negative category is invalid and rejects the file.
 - `--audit`: `n4_read_audit` for `/<station>/AuditHistory`. Check the original
   filters, time window, warnings, retention and clock alignment. An empty result
   does not prove nothing happened.

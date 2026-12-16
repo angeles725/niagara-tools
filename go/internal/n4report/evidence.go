@@ -35,13 +35,19 @@ func readPermissions(file string, b snapshot) *permissions {
 	var in struct {
 		Target struct {
 			Ord  string
-			Mask []int `json:"applied_category_mask"`
+			Mask []*int `json:"applied_category_mask"`
 		} `json:"permissions_on"`
 		Truncated *bool
 		Users     []account
 	}
 	if !load(file, &in) || in.Users == nil || in.Truncated == nil {
 		return nil
+	}
+	// A null mask means unknown. A null element must never decode as category zero.
+	for _, category := range in.Target.Mask {
+		if category == nil || *category < 0 {
+			return nil
+		}
 	}
 	target, err := bql.BaseSlot(in.Target.Ord)
 	if err != nil || b.byPath[target] == nil {
