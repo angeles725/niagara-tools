@@ -247,3 +247,43 @@ test('partial failure releases points; destroy also releases a late retry', asyn
   assert.equal(requests[1].subscriber.active, false);
   assert.equal(live.value, '');
 });
+
+test('two failed releases share the first error and both retry on teardown', async () => {
+  const { widget, target, requests } = setup();
+  await widget.doLoad(target);
+  const late = widget.setHostVisible(true);
+  await tick();
+  await widget.setHostVisible(false);
+  const current = widget.setHostVisible(true);
+  await tick();
+  requests[1].finish('live');
+  await current;
+
+  const [old, live] = requests.map(r => r.subscriber);
+  const first = new Error('late release');
+  const second = new Error('live release');
+  const calls = [];
+  let rejectOld;
+  old.unsubscribeAll = () => {
+    calls.push('old');
+    return new Promise((_, reject) => { rejectOld = reject; });
+  };
+  live.unsubscribeAll = async () => { calls.push('live'); throw second; };
+  requests[0].finish('late');
+  await tick();
+  const destroying = widget.doDestroy();
+  const failures = [late, destroying].map(p => assert.rejects(p, error => error === first));
+  rejectOld(first);
+  await Promise.all(failures);
+  assert.deepEqual(calls, ['old', 'live']);
+  assert.equal(old.active, true);
+  assert.equal(live.active, true);
+
+  old.unsubscribeAll = async () => { calls.push('old'); old.active = false; };
+  live.unsubscribeAll = async () => { calls.push('live'); live.active = false; };
+  await widget.doDestroy();
+  await widget.doDestroy();
+  assert.deepEqual(calls, ['old', 'live', 'old', 'live']);
+  assert.equal(old.active, false);
+  assert.equal(live.active, false);
+});

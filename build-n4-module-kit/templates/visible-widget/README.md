@@ -20,7 +20,8 @@ await widget.setHostVisible(true);
   `getOutDisplay()`. One batch owns one subscriber. Hiding releases it; late results release
   their own subscriptions again. A failed batch rejects while current; show again to retry.
   If one release fails, cleanup still attempts every other retired subscriber before reporting
-  the first error. The next visibility or teardown call retries failed releases before any new batch.
+  the first error to everyone waiting on that cleanup. A later cleanup retries failed releases
+  before a new batch starts. A visibility change, teardown or late batch result can trigger it.
 - **Notes:** the ordered ORDs identify the target. Refreshing it preserves dirty text;
   changing it while dirty rejects. Serialize saves and navigation: await `widget.saveNote()`
   and check `widget.isModified()` before switching or leaving. The callback receives the
