@@ -44,7 +44,10 @@ function setup() {
         requests.push({ ords: this.ords, subscriber, finish(value, error) {
           subscriber.active = true; // even a failed batch may have subscribed some points
           if (error) reject(error);
-          else resolve({ getTargetObjects: () => this.ords.map(ord => ({ getOutDisplay: () => ord + value })) });
+          else {
+            this.value = value;
+            resolve({ getTargetObjects: () => this.ords.map(ord => ({ getOutDisplay: () => ord + this.value })) });
+          }
         } });
       });
     }
@@ -108,6 +111,9 @@ test('a failed hide waits for the next reveal to retry cleanup before subscribin
 test('updates preserve the draft; only a successful dirty save allows a new target', async () => {
   const { widget, target, input, requests, live } = setup();
   await widget.setHostVisible(true);
+  const render = widget.doChanged.bind(widget);
+  let renders = 0;
+  widget.doChanged = () => { renders++; render(); };
   const loading = widget.doLoad(target);
   await tick();
   requests[0].finish('live');
@@ -116,9 +122,11 @@ test('updates preserve the draft; only a successful dirty save allows a new targ
   assert.equal(target.saved, undefined);
   input.val('draft');
   input.input();
-  live.value = '';
+  requests[0].value = 'updated';
   requests[0].subscriber.changed();
-  assert.equal(live.value, 'alive, blive');
+  assert.equal(live.value, 'aupdated, bupdated');
+  assert.equal(renders, 2);
+  assert.equal(widget.doRead(), 'draft');
   const fail = { ...target, async save() { throw new Error('not saved'); } };
   await widget.doLoad(fail);
   assert.equal(requests.length, 1);
@@ -132,8 +140,15 @@ test('updates preserve the draft; only a successful dirty save allows a new targ
   await widget.save();
   assert.equal(target.saved, 'newer');
   assert.equal(widget.isModified(), false);
-  await widget.setHostVisible(false);
-  await widget.doLoad({ ords: ['c'], note: 'new' });
+  const switching = widget.doLoad({ ords: ['c'], note: 'new' });
+  await tick();
+  assert.equal(requests[0].subscriber.active, false);
+  assert.equal(requests[0].subscriber.changed, null);
+  assert.equal(live.value, '');
+  assert.deepEqual(requests[1].ords, ['c']);
+  requests[1].finish('fresh');
+  await switching;
+  assert.equal(live.value, 'cfresh');
   assert.equal(widget.doRead(), 'new');
 });
 
@@ -183,6 +198,36 @@ for (const error of [null, new Error('partial')]) {
     assert.equal(requests[1].subscriber.changed, null);
   });
 }
+
+test('a failed late release does not strand another subscriber during destroy', async () => {
+  const { widget, target, requests } = setup();
+  await widget.doLoad(target);
+  const old = widget.setHostVisible(true);
+  await tick();
+  await widget.setHostVisible(false);
+  const current = widget.setHostVisible(true);
+  await tick();
+  requests[1].finish('current');
+  await current;
+
+  let rejectRelease;
+  const retired = requests[0].subscriber;
+  const original = retired.unsubscribeAll.bind(retired);
+  retired.unsubscribeAll = () => new Promise((_, reject) => { rejectRelease = reject; });
+  requests[0].finish('late');
+  await tick();
+  const destroying = widget.doDestroy();
+  const errors = [old, destroying].map(promise => assert.rejects(promise, /offline/));
+  rejectRelease(new Error('offline'));
+  await Promise.all(errors);
+  assert.equal(requests[1].subscriber.active, false);
+  assert.equal(requests[1].subscriber.changed, null);
+  assert.equal(retired.active, true);
+  retired.unsubscribeAll = original;
+  await widget.doDestroy();
+  assert.equal(retired.active, false);
+  assert.equal(requests.length, 2);
+});
 
 test('partial failure releases points; destroy also releases a late retry', async () => {
   const { widget, target, requests, live } = setup();

@@ -19,7 +19,8 @@ await widget.setHostVisible(true);
 - **Points:** supply a nonempty, immutable ordered list of ORD strings for points with
   `getOutDisplay()`. One batch owns one subscriber. Hiding releases it; late results release
   their own subscriptions again. A failed batch rejects while current; show again to retry.
-  If cleanup rejects, the next visibility or teardown call retries it before any new batch.
+  If one release fails, cleanup still attempts every other retired subscriber before reporting
+  the first error. The next visibility or teardown call retries failed releases before any new batch.
 - **Notes:** the ordered ORDs identify the target. Refreshing it preserves dirty text;
   changing it while dirty rejects. Serialize saves and navigation: await `widget.saveNote()`
   and check `widget.isModified()` before switching or leaving. The callback receives the

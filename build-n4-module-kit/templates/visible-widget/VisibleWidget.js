@@ -99,14 +99,19 @@ define(['baja!', 'bajaux/Widget'], function (baja, Widget) {
       if (sub) this.$retired.push(sub);
       if (this.$closing) return this.$closing;
       this.$closing = Promise.resolve().then(async () => {
-        try {
-          while (this.$retired.length) {
-            await this.$retired[0].unsubscribeAll();
-            this.$retired.shift();
+        const failed = new Map();
+        while (this.$retired.length) {
+          const owner = this.$retired.shift();
+          if (failed.has(owner)) continue; // Retry only on a later explicit call.
+          try {
+            await owner.unsubscribeAll();
+          } catch (error) {
+            failed.set(owner, error);
           }
-        } finally {
-          this.$closing = null;
         }
+        this.$retired = Array.from(failed.keys());
+        this.$closing = null;
+        if (failed.size) throw failed.values().next().value;
       });
       return this.$closing;
     }
