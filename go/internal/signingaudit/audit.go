@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
@@ -39,7 +39,10 @@ func Main(args []string, s cli.Stdio) int {
 	seen := make(map[string]bool)
 	missing := 0
 	for _, dir := range args {
-		states := moduleStates(dir, s)
+		states, err := moduleStates(dir, s)
+		if err != nil {
+			return fail("cannot sort module paths under %s: %v", dir, err)
+		}
 		if len(states) == 0 {
 			return fail("no module (BUILD-STATE.md) under %s", dir)
 		}
@@ -76,10 +79,10 @@ func Main(args []string, s cli.Stdio) int {
 
 // Unlike lint.Walk, the audit includes *-worktrees and doesn't follow a symlink
 // argument. Preserve the spelling of relative paths and sort full state paths.
-func moduleStates(root string, s cli.Stdio) []string {
+func moduleStates(root string, s cli.Stdio) ([]string, error) {
 	st, err := os.Lstat(root)
 	if err != nil || !st.IsDir() {
-		return nil
+		return nil, nil
 	}
 	var paths []string
 	var walk func(string)
@@ -106,8 +109,19 @@ func moduleStates(root string, s cli.Stdio) []string {
 		}
 	}
 	walk(root)
-	slices.Sort(paths)
-	return paths
+	if len(paths) < 2 {
+		return paths, nil
+	}
+	// The first module supplies the shared root's signer. Use the original system
+	// sort and its inherited collation, not Go's byte order. NUL keeps paths intact.
+	cmd := exec.Command("sort", "-z")
+	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
+	cmd.Stderr = s.Err
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	return strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00"), nil
 }
 
 var (
