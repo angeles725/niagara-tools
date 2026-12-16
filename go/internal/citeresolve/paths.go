@@ -1,10 +1,7 @@
 package citeresolve
 
 import (
-	"fmt"
-	"io/fs"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/citeparse"
@@ -85,72 +82,6 @@ func (e *Engine) hit(p citeparse.Pointer, path string) Result {
 		}
 	}
 	return Result{Status: Resolved, File: path, Detail: strings.Join(ex, " | ")}
-}
-
-// headingMatcher matches a kit heading by number (`## 2. Software`, `### 2.2 Go`, `## 1 · How`) or by
-// title (a heading or the bold lead of a bullet): the title's words and the heading's words (each cut at its first `—`, `(`, `[`, `:` or backtick,
-// numbering dropped) agree until one of them ends, so a title that runs on into prose still matches.
-func headingMatcher(s string) func(string) bool {
-	tw := titleWords(s)
-	return func(l string) bool {
-		h, ok := headingText(l)
-		if numeric.MatchString(s) {
-			return ok && numbered(h, s)
-		}
-		if !ok {
-			if h, ok = boldBullet(l); !ok {
-				return false
-			}
-		}
-		hw := titleWords(h)
-		n := 0
-		for n < len(tw) && n < len(hw) && tw[n] == hw[n] {
-			n++
-		}
-		return n > 0 && (n == len(tw) || n == len(hw))
-	}
-}
-
-var boldLead = regexp.MustCompile(`^\s*[-*]\s+\*\*([^*]+)\*\*`)
-
-// boldBullet is the bold lead of a `- **Title:** text` bullet, which kit cards cite like a heading.
-func boldBullet(l string) (string, bool) {
-	m := boldLead.FindStringSubmatch(l)
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
-}
-
-var titleCut = regexp.MustCompile("\\s[—–]\\s|\\(|\\[|:\\s|`")
-
-// titleWords lowercases the words of a title up to its first cut, numbering and punctuation dropped. A
-// title that opens with a code span (`module-include.xml` vs …) keeps that span's text as its first word.
-func titleWords(s string) []string {
-	s = unwrapLeadingCode(s)
-	if loc := titleCut.FindStringIndex(s); loc != nil {
-		s = s[:loc[0]]
-	}
-	var out []string
-	for _, w := range strings.Fields(strings.ToLower(s)) {
-		if w = strings.Trim(w, "\"'*,.;:·"); w != "" && !(len(out) == 0 && numeric.MatchString(w)) {
-			out = append(out, w)
-		}
-	}
-	return out
-}
-
-// unwrapLeadingCode drops the backticks of a code span that opens s, so the backtick cut of titleWords
-// ends the title after it, not before it.
-func unwrapLeadingCode(s string) string {
-	rest, ok := strings.CutPrefix(strings.TrimSpace(s), "`")
-	if !ok {
-		return s
-	}
-	if code, after, closed := strings.Cut(rest, "`"); closed {
-		return code + after
-	}
-	return s
 }
 
 type pathResolver struct{ e *Engine }
@@ -252,37 +183,4 @@ func (e *Engine) inTrees(file string, dirs []string) (string, error) {
 		}
 	}
 	return "", nil
-}
-
-// index maps each base name below dir to its paths, in walk order, entering no directory named in skip and
-// no other tree root (cached; a missing dir is empty).
-func (f *files) index(dir string, skip, roots map[string]bool) (map[string][]string, error) {
-	if f.idx == nil {
-		f.idx = map[string]map[string][]string{}
-	}
-	if m, ok := f.idx[dir]; ok {
-		return m, nil
-	}
-	m := map[string][]string{}
-	if k, err := kind(dir); err != nil || k != "dir" {
-		f.idx[dir] = m
-		return m, err
-	}
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() && path != dir && (skip[d.Name()] || roots[path]) {
-			return filepath.SkipDir
-		}
-		if !d.IsDir() {
-			m[d.Name()] = append(m[d.Name()], path)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("cannot list every file under %s: %w", dir, err)
-	}
-	f.idx[dir] = m
-	return m, nil
 }
