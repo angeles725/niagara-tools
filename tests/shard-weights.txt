@@ -1,17 +1,15 @@
-# generated 2026-12-16 by scripts/gen-shard-weights.sh (286 prior measurements from 2026-12-14 + 40 measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
+# generated 2026-12-16 by scripts/gen-shard-weights.sh (321 retained from 2026-12-14/16 + 5 remeasured after GuideRefs, bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
 # scripts/bats-shard.sh balances the CI shards by it; scripts/gen-shard-weights.sh --check says when it drifts.
-611.845 ci-local-kitlinks.bats
-441.704 ci-local-gates.bats
+185.533 ci-local-kitlinks.bats
+144.878 ci-local-gates.bats
 105.776 ci-local-skips.bats
 104.409 check-skill-drift.bats
-83.497 quickref.bats
 75.017 lint-doc-citations.bats
 72.158 build-retro-sync.bats
 71.300 skill-drift-reinstall.bats
 54.111 ci-local.bats
 53.928 report-module.bats
 47.334 logic-series.bats
-46.808 gen-lint-index.bats
 39.365 stub-compile.bats
 34.390 live-write-check.bats
 34.266 scaffold-module-login.bats
@@ -95,6 +93,7 @@
 2.124 pre-push-ci-lints.bats
 2.111 obix-link-audit.bats
 2.106 lint-servlet.bats
+2.093 gen-lint-index.bats
 2.070 lint-delays.bats
 2.068 lint-confirm-required.bats
 1.900 lint-permissions-xml.bats
@@ -104,6 +103,7 @@
 1.830 lint-niagara-rpc.bats
 1.769 count-retro-deltas.bats
 1.717 split-package-check.bats
+1.653 quickref.bats
 1.624 hmi-sweep.bats
 1.619 scaffold-module.bats
 1.601 wait-helper.bats
@@ -172,13 +172,13 @@
 0.766 lint-async-audit.bats
 0.752 lint-poll-no-ping.bats
 0.741 lint-private-api-import.bats
+0.739 kit-state.bats
 0.735 lint-wb-usability.bats
 0.707 lint-post-permission.bats
 0.700 lint-changed-self-write.bats
 0.688 template-drift.bats
 0.685 lint-history-null-context.bats
 0.683 audit-signing-roots.bats
-0.683 kit-state.bats
 0.676 lint-absolute-claims.bats
 0.666 lint-async-arg-queue.bats
 0.646 lint-shell-subst-errexit.bats
