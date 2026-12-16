@@ -299,6 +299,25 @@ SH
   [ -z "$(find "$CB" -name '*.tmp.*' -o -name '*.new.*')" ]
 }
 
+@test "GC17: an unopenable lock still allows a cold build in POSIX mode" {
+  # A directory at the lock path makes redirection fail even when the test runs as root.
+  # shellcheck disable=SC1091
+  . "$A/go/go-tool.sh"
+  local hash
+  hash="$(go_tool_srchash "$A/go")"
+  mkdir -p "$CB/$hash/.hello.lock"
+  # shellcheck disable=SC2016  # expand the tool arguments in the POSIX-mode shell
+  run --separate-stderr env GO_TOOL_ANNOUNCE_FD=2 bash --posix -ec \
+    '. "$1/go-tool.sh"; go_tool_bin "$1" hello' _ "$A/go"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$A/go/bin/hello" ]
+  # shellcheck disable=SC2154  # run --separate-stderr sets stderr
+  [ "$stderr" = "hello: rebuilding $A/go/bin/hello…" ]
+  [ "$(readlink "$A/go/bin/hello")" = "$CB/$hash/hello" ]
+  [ "$("$A/go/bin/hello")" = v1 ]
+  [ -d "$CB/$hash/.hello.lock" ]
+}
+
 @test "GC15: a missing or failing flock still allows cold builds with no lock diagnostics" {
   local p="$BATS_TEST_TMPDIR/nogo" tree
   ln -s "$(command -v chmod)" "$p/chmod"

@@ -92,8 +92,9 @@ _go_tool_fill() {
 # long-lived children of go cannot pin it. Leave the lock inode for other waiters and cache trim.
 _go_tool_miss() (
   local lockfd
+  # In POSIX mode a failed redirection on bare exec exits the shell. `command` lets us fall back.
   if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 1) )) &&
-     command -v flock >/dev/null 2>&1 && { exec {lockfd}>>"${4%/*}/.$2.lock"; } 2>/dev/null; then
+     command -v flock >/dev/null 2>&1 && { command exec {lockfd}>>"${4%/*}/.$2.lock"; } 2>/dev/null; then
     # Contention timeout or unsupported flock: the original atomic build is still safe.
     flock -w 30 "$lockfd" >/dev/null 2>&1 || :
     _go_tool_fill "$@" {lockfd}>&-
