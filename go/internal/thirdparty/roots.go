@@ -13,6 +13,7 @@ package thirdparty
 
 import (
 	"os"
+	"path"
 	"sort"
 	"strings"
 )
@@ -47,11 +48,19 @@ const globMeta = `*?[]{}()!\`
 func Roots(rc string) []string {
 	roots := append(licenceRoots(rc), declaredRoots(rc)...)
 	sort.Strings(roots)
+	// A sibling such as lib-addon sorts between lib and lib/js. Check all ancestors,
+	// not just the preceding root, without scanning the entire result for every path.
+	seen := make(map[string]bool, len(roots))
 	var out []string
+nextRoot:
 	for _, r := range roots {
-		if len(out) == 0 || !Below(out[len(out)-1:], r) {
-			out = append(out, r)
+		for dir := r; dir != "."; dir = path.Dir(dir) {
+			if seen[dir] {
+				continue nextRoot
+			}
 		}
+		seen[r] = true
+		out = append(out, r)
 	}
 	return out
 }
