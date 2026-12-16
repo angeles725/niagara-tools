@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -22,6 +23,22 @@ func TestModuleStateAddsRoots(t *testing.T) {
 	for _, rc := range []string{"Demo/Demo-ux/src/rc", filepath.Join(base, "Demo/Demo-ux/src/rc")} {
 		if got := Roots(rc); !slices.Equal(got, want) {
 			t.Errorf("Roots(%q) = %q, want %q", rc, got, want)
+		}
+	}
+}
+
+func TestStateUsesPhysicalModuleFromLinkedWorkingDirectory(t *testing.T) {
+	aliasState := strings.NewReplacer("Demo", "Alias", "lib/a", "own").Replace(moduleState)
+	base := tree(t, "Demo/BUILD-STATE.md="+moduleState, "Alias/BUILD-STATE.md="+aliasState,
+		"Demo/Demo-ux/src/rc/lib/a/app.js", "Demo/Demo-ux/src/rc/own/app.js")
+	physical := filepath.Join(base, "Demo/Demo-ux")
+	alias := filepath.Join(base, "Alias/Alias-ux")
+	must(t, os.Symlink(physical, alias))
+	t.Chdir(alias)
+	t.Setenv("PWD", alias)
+	for _, rc := range []string{"src/rc", alias + "/src/rc", physical + "/src/rc"} {
+		if got := Roots(rc); !slices.Equal(got, []string{"lib/a"}) {
+			t.Errorf("Roots(%q) = %q, want physical module's lib/a", rc, got)
 		}
 	}
 }
