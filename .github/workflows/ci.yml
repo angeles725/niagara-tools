@@ -284,6 +284,13 @@ jobs:
           [ "${#files[@]}" -gt 0 ] || { printf 'ERROR: no bats files to run\n' >&2; exit 1; }
           printf 'bats: shard %s/%s runs %d files\n' "${SHARD:-all}" "${SHARDS:-all}" "${#files[@]}"
           TAP="$RUNNER_TEMP/bats.tap"
+          # JUnit adds timings to TAP. Time whole files at the scheduler instead.
+          joblog=
+          if [[ ${GITHUB_ACTIONS:-} == true && -n ${SHARD:-} ]]; then
+            joblog=$(mktemp "$RUNNER_TEMP/bats-jobs.XXXXXX")
+            trap 'rm -f -- "$joblog"' EXIT
+            export BATS_SUITE_JOBLOG="$joblog" BATS_PARALLEL_BINARY_NAME="$PWD/scripts/lib/bats-timed-parallel.sh"
+          fi
           bats -j 4 --no-parallelize-within-files --formatter tap "${files[@]}" | tee "$TAP"
           plan="$(grep -m 1 -E '^1\.\.[0-9]+$' "$TAP" || true)"; plan="${plan#1..}"
           got="$(grep -cE '^(not )?ok ' "$TAP" || true)"
@@ -295,6 +302,10 @@ jobs:
           # Global SKIP allowlist (audit A6): every `# skip <reason>` must match a line of tests/bats-skip-allowlist.txt,
           # so no suite can start skipping for a new, unreviewed reason and still read green.
           bash scripts/check-bats-skips.sh "$TAP" tests/bats-skip-allowlist.txt
+          if [[ -n $joblog ]]; then
+            printf '%s\n' "${files[@]}" | LC_ALL=C awk -f scripts/lib/bats-times.awk "$joblog" - ||
+              echo '::warning::Bats suite timings unavailable; ignoring incomplete data'
+          fi
 
       - name: run-pure-test.bats — confirm P1-P6 executed with zero SKIPs in CI
         run: |

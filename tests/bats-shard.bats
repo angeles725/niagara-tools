@@ -146,3 +146,34 @@ all_shards() {
   run "$SHARD" --dir "$T" --check 2
   [ "$status" -eq 0 ]
 }
+
+@test "BS14: hosted suite times keep completion order and raw command text out of the summary" {
+  local log="$BATS_TEST_TMPDIR/jobs" formatter="$REPO/scripts/lib/bats-times.awk"
+  printf 'Seq\tHost\tStarttime\tJobRuntime\tSend\tReceive\tExitval\tSignal\tCommand\n' > "$log"
+  printf '2\t:\t100\t 0.054\t0\t0\t0\t0\tbats-exec-file -x /repo/tests/b.bats /tmp/list\n' >> "$log"
+  printf '1\t:\t100\t 1.201\t0\t0\t0\t0\tbats-exec-file -x /repo/tests/a.bats /tmp/list\n' >> "$log"
+  run awk -f "$formatter" "$log" - <<< $'tests/a.bats\ntests/b.bats'
+  [ "$status" -eq 0 ]
+  [ "$output" = $'bats-suite-seconds 1.201 a.bats\nbats-suite-seconds 0.054 b.bats' ]
+  local names
+  for names in 'tests/a.bats' $'tests/b.bats\ntests/a.bats' $'tests/a.bats\ntests/b.bats\ntests/c.bats'; do
+    run awk -f "$formatter" "$log" - <<< "$names"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+  done
+}
+
+@test "BS15: hosted timing wraps only the outer scheduler and preserves its status and arguments" {
+  local d="$BATS_TEST_TMPDIR" adapter="$REPO/scripts/lib/bats-timed-parallel.sh"
+  local log="$d/raw jobs" job
+  job=$(awk '/- name: bats \(all unit tests\)/{on=1;next} on&&/^      - /{exit} on' "$REPO/.github/workflows/ci.yml")
+  [[ $job == *"BATS_PARALLEL_BINARY_NAME=\"\$PWD/scripts/lib/bats-timed-parallel.sh\""* ]]
+  [[ $job == *'check-bats-skips.sh'*'awk -f scripts/lib/bats-times.awk'* ]]
+  printf '%s\n' '#!/usr/bin/env bash' '[[ ! -v BATS_PARALLEL_BINARY_NAME && ! -v BATS_SUITE_JOBLOG ]] || exit 2' \
+    'printf "%s\n" "$@"' 'exit 7' > "$d/parallel"
+  chmod +x "$d/parallel"
+  PATH="$d:$PATH" BATS_PARALLEL_BINARY_NAME="$adapter" BATS_SUITE_JOBLOG="$log" \
+    run "$adapter" --keep-order --jobs 4 -- 'two words'
+  [ "$status" -eq 7 ]
+  [ "$output" = $'--joblog\n'"$log"$'\n--keep-order\n--jobs\n4\n--\ntwo words' ]
+}

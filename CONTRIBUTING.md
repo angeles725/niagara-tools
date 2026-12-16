@@ -329,6 +329,10 @@ Before `git commit`:
       the test keyword (`Duplicate test name(s)`), which 1.14 accepts. Its host-budget gate fails `/` or `/mnt/c`
       above 95% used (`--disk-pct 95`; the user's rule of 2026-11-16); each disk row names the percent, the free
       bytes and the limit. host-budget also takes a free-space floor, `--disk-min-free <size>`, unused by default.
+      To diagnose shard imbalance, search a successful hosted Bats step for `bats-suite-seconds`. Each row gives
+      elapsed seconds and a suite basename in shard order. This includes file setup and teardown, not runner setup.
+      Four files can overlap, so the sum is not wall time. Compare several first attempts before changing weights.
+      An incomplete timing report is discarded as a whole. The TAP plan and skip checks run first.
 - [ ] Before a push, `scripts/ci-local.sh --changed` runs the pinned shellcheck (over the changed files of CI's
       shellcheck set together with the files they source and the files that source them, transitively, as the
       change leaves them, so a sourced lib is read with its sourcer; CI's whole set, with a stderr line naming
