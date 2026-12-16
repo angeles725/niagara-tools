@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -356,6 +357,9 @@ func Command(specs ...Spec) cli.Main {
 		if len(selected) == 1 && args[0] != "--all" {
 			sp := selected[0]
 			mode, name, use, usageExit, bare = sp.Mode, sp.ID(), sp.Usage, sp.usageExit(), sp.BareUsage
+			if mode == Raw && sp.RawOptionUsage != "" && len(rest) > 0 && slices.Contains(sp.Options, rest[0]) {
+				mode, use = Valued, sp.RawOptionUsage
+			}
 			if len(sp.IntFlags) > 0 {
 				vals, left, err := intFlags(sp, rest)
 				if err != nil {

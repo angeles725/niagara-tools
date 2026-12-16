@@ -22,6 +22,8 @@ type scan struct {
 	kind     string          // the kind the module map declares ("" for none): kind.go
 	out      []lint.Finding
 	err      error
+
+	signingOnly bool // --rule L15 skips every other check and names L15 in the check column
 }
 
 // row adds a finding; sev Unset takes the rule's FAIL.

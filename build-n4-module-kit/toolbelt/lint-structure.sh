@@ -69,9 +69,17 @@
 # Mutation: LS17b -- comparing every repeated m= instead of a different module WARNs the identical repeat
 #
 # Usage:  lint-structure.sh <module-root>
+#         lint-structure.sh --rule L15 <module-root>
 #
-#   Row format:  FAIL|WARN  lint-structure  <path>  L<n>: <reason>
+#   Default row: FAIL|WARN  lint-structure  <path>  L<n>: <reason>
 #   Exits:       0  no FAIL (WARN-only is still 0) · 1  any FAIL · 3  usage/env (K20) or an unreadable file/dir
+#
+#   Machine interface for client-pre-push: a leading --rule L15 checks only the root signing block.
+#   On exit 0 or 1 stdout is empty (clean) or one finding: FAIL|WARN  L15  <path>  <reason>.
+#   Only the severity and check columns are machine fields; do not parse the diagnostic tail. In
+#   particular an unchecked script is WARN (exit 0 with a row). Exit 3 is not a signing result.
+#   The selector takes one module root and accepts only L15. Without it the first argument is
+#   still the root and later arguments are ignored.
 #
 # A file or directory it cannot read prints `lint-structure: cannot scan|list ...` on stderr (the rows still
 # print); an unreadable root build.gradle.kts stays the visible L15 WARN. Sub-directories named .* or
