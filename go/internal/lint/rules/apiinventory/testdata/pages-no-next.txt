@@ -1,0 +1,11 @@
+truth: a page index alone cannot select a next version.
+-- args --
+--next-pages
+@DIR@/classes.html
+@DIR@/m
+-- want --
+exit 3
+-- stderr --
+api-inventory: --next-pages needs --next
+-- m/m-rt/src/A.java --
+class A {}

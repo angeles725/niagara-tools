@@ -1,0 +1,33 @@
+truth: truncated class index is not evidence of missing pages and produces no inventory.
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+--next
+4.15
+--next-pages
+@DIR@/classes.html
+--state-line
+@DIR@/m
+-- want --
+exit 3
+-- stderr --
+api-inventory: cannot verify --next-pages against Niagara 4.15.6.20
+-- data/4.14.0.162.tsv --
+# synthetic
+-- data/4.15.6.20.tsv --
+# synthetic
+-- data/4.15.6.20.pages.sha256 --
+d4cb0d34f46c86736574b532446e8deabb61ebc39a5efbb305f680ada81ec900
+-- m/m-rt/src/A.java --
+import javax.baja.test.BThird;
+import javax.baja.test.BFirst;
+import javax.baja.test.BOuter.Nested;
+import javax.baja.test.*;
+import static javax.baja.test.BThird.CONSTANT;
+import static javax.baja.test.BFirst.*;
+import java.util.List;
+class A {}
+-- classes.html --
+<li><a href="javax/baja/test/BThird.html">BThird</a></li>

@@ -11,8 +11,7 @@
 // --state-line ends the report with one more row, INFO api-state, whose message is the api_inventory field of the module's BUILD-STATE
 // envelope (`api_inventory: <the summary>`): the tool prints it, the author pastes it (the run stays read-only).
 //
-// Not done: the imported classes with no bajadoc page in the next version (the kit holds no class list per version; the report says so
-// with --next).
+// --next-pages checks imported javax.baja classes against a local, version-pinned bajadoc class index.
 package apiinventory
 
 import (
@@ -27,16 +26,17 @@ import (
 // api-inventory (the summary).
 const ID = "api-inventory"
 
-const usage = "usage: api-inventory.sh [--version <v>] [--next <w>] [--data <dir>] [--state-line] <module-root>"
+const usage = "usage: api-inventory.sh [--version <v>] [--next <w>] [--next-pages <file>] [--data <dir>] [--state-line] <module-root>"
 
-// Spec registers the rule: [--version <v>] [--next <w>] [--data <dir>] <module-root>, left out of n4lint --all (a module root).
+// Spec registers the rule: [--version <v>] [--next <w>] [--next-pages <file>] [--data <dir>] <module-root>, left out of n4lint --all (a module root).
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{"--data", "--version", "--next"}, Flags: []string{"--state-line"}, ModuleRoot: true, Usage: usage,
+	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{"--data", "--version", "--next", "--next-pages"}, Flags: []string{"--state-line"}, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a part's src/ (wrong path: pass the module root)"}}
 }
 
 // rule is the registered rule (no deprecated lists), or the one Configure builds.
 type rule struct {
+	pages         *pageIndex
 	dep           lint.RootRule // lint-deprecated-api configured for --version and --next, nil with no --version
 	version, next string
 	stateLine     bool // --state-line: end with the api_inventory row (the field of the module's BUILD-STATE envelope)
@@ -52,10 +52,14 @@ func last(vals []string) string {
 	return vals[len(vals)-1]
 }
 
-// Configure reads the three options and the flag and configures lint-deprecated-api with them (its errors, an unknown version, are printed
+// Configure reads the options and the flag and configures lint-deprecated-api with them (its errors, an unknown version, are printed
 // as they are).
 func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	r := rule{version: last(a.Values["--version"]), next: last(a.Values["--next"]), stateLine: a.Flags["--state-line"]}
+	pages := a.Values["--next-pages"]
+	if len(pages) != 0 && r.next == "" {
+		return nil, errors.New("api-inventory: --next-pages needs --next\n")
+	}
 	if r.version == "" {
 		if r.next != "" {
 			return nil, errors.New("api-inventory: --next needs --version\n")
@@ -67,6 +71,12 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 		return nil, err
 	}
 	r.dep = c.(lint.RootRule)
+	if len(pages) != 0 {
+		r.pages, err = loadPages(last(pages), last(a.Values["--data"]), c)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return r, nil
 }
 
@@ -86,7 +96,7 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 			return nil, errors.New("cannot scan " + path + ": " + err.Error())
 		}
 		lines, _ := javasrc.Lines(bytesReader(data))
-		scans = append(scans, scan(javasrc.NewFile(path, lines)))
+		scans = append(scans, scan(javasrc.NewFile(path, lines), r.pages != nil))
 	}
 	dep, err := r.deprecated(root)
 	if err != nil {

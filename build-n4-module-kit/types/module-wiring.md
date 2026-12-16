@@ -253,7 +253,22 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   0; a root with no `*.java` is exit 3. `--state-line` adds one last row, `INFO  api-state  api_inventory: <the
   summary>`: the optional `api_inventory` field of the module's `BUILD-STATE.md` envelope. Paste it or preview with
   `kit-state.sh set-field <module-root> api_inventory '<summary>'`. Put `--apply` before the root to save it.
-  Not yet: imported classes with no bajadoc page in the next version (no class list per version). `[ev: issue #1266]`
+  To check public class pages too, supply the next release's local index. For example:
+
+  ```bash
+  toolbelt/api-inventory.sh --version 4.14 --next 4.15 \
+    --next-pages "$next_bajadoc/allclasses-noframe.html" "$module_root"
+  ```
+
+  `api-no-page-in-next` identifies each explicit `javax.baja` import missing from that index. It checks the owner
+  of a static import (including `.*`) but does not expand package wildcards. A missing entry is a reason to review
+  the import, not proof the class was removed. Without `--next-pages`, the page check stays `not checked`.
+  A supplied index that cannot be verified exits 3 without a report. The summary and state field stay unchanged.
+
+  The kit stores only a digest per release. To reproduce `data/deprecated-api/<version>.pages.sha256`, take each
+  `javax/baja/` class link from the official `allclasses-noframe.html`, remove `.html`, replace `/` with `.`,
+  sort the qualified names bytewise and hash the list with SHA-256 (one LF per name, including the last).
+  Check the links against the local pages before registering a release. `[ev: issue #1639]`
 
 ### 4.7 Type registry — a `module:Type` that does not exist `[ev: issue #1557]`
 

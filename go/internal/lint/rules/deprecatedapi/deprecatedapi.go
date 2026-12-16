@@ -81,6 +81,16 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	return r, nil
 }
 
+// NextVersion returns the exact release selected by Configure, including for a major.minor alias.
+// An inventory must use that same release for its page list, not resolve the directory a second time.
+func NextVersion(c lint.Configured) string {
+	r, ok := c.(rule)
+	if !ok || r.next == nil {
+		return ""
+	}
+	return r.next.version
+}
+
 // CheckRoot checks every Java file under root against the lists.
 func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	files, err := lint.Walk(root, lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()})
