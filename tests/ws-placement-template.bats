@@ -58,6 +58,8 @@ setup() {
   testng="$(find "$HOME/.gradle" -name 'testng-*.jar' 2>/dev/null | head -n 1)"
   [ -n "$nre" ] && [ -n "$testng" ] || skip "nre.jar or a testng jar was not found"
   T="$KIT/templates/ws-placement"
+  # JDK 8 requires an existing destination directory for -d.
+  mkdir -p "$BATS_TEST_TMPDIR/out"
   run javac -proc:none -d "$BATS_TEST_TMPDIR/out" \
     -cp "$home/modules/baja.jar:$home/modules/test-wb.jar:$nre:$testng" \
     "$KIT/templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/WsGrid.java" \
