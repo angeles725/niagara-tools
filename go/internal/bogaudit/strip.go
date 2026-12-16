@@ -3,6 +3,8 @@ package bogaudit
 import (
 	"regexp"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
 // The status-strip checks CHECK25 and CHECK26 (issue #1271, corpus B1468 §1468.2, §1468.3): a link from a status value to a plain number or
@@ -35,12 +37,42 @@ func (a *audit) srcName(l link) string {
 	return "h:" + l.srcH + "." + none(l.srcSlot)
 }
 
-// statusStrip is CHECK25: a stripping converter link whose target component is a writable (a command input in<N>), or feeds a writable.
+type actionTarget struct{ handle, name string }
+
+// A saved flag override is positive evidence, not an inventory of the class's actions.
+// CHECK2 uses the scanner's nearest component, which also sees nested markers. Here
+// the XML parent itself must be the component named by the link.
+func (g *graph) recordAction(parent, e xmlsrc.Element) {
+	h, name := attr(parent, "h"), attr(e, "n")
+	_, flags := e.Attr("f")
+	if parent.Name != "p" || h == "" || name == "" || !e.Empty || !flags || attr(e, "t") != "" {
+		return
+	}
+	if g.savedActions == nil {
+		g.savedActions = make(map[actionTarget]bool)
+	}
+	g.savedActions[actionTarget{h, name}] = true
+}
+
+// CHECK10 already reports duplicate handles. Do not attribute an action path
+// to whichever component happened to be the last one saved under that handle.
+func (g *graph) actionEdge(l link) bool {
+	sources, _ := g.counts.get(l.srcH)
+	targets, _ := g.counts.get(l.container)
+	return !l.nestedTarget && sources == 1 && targets == 1
+}
+
+// statusStrip is CHECK25: a stripping link into a writable input or saved action,
+// or one hop upstream. Multiple destinations still yield only one warning per link.
 func (a *audit) statusStrip() {
-	feeds := map[string]bool{} // handle of a component that is the source of a link held by a writable
+	feeds := map[string]bool{}
+	feedsAction := map[string]bool{}
 	for _, l := range a.g.links {
 		if c := a.g.comp(l.container); c != nil && c.writable && l.srcH != "" {
 			feeds[l.srcH] = true
+		}
+		if a.g.savedActions[actionTarget{l.container, l.tgtSl}] && a.g.actionEdge(l) {
+			feedsAction[l.srcH] = true
 		}
 	}
 	for _, l := range a.g.links {
@@ -48,7 +80,8 @@ func (a *audit) statusStrip() {
 		if c == nil || !stripsStatus(l.conv) || l.srcH == "" {
 			continue
 		}
-		if c.writable && strings.HasPrefix(l.tgtSl, "in") || feeds[c.handle] {
+		action := a.g.savedActions[actionTarget{l.container, l.tgtSl}] || feedsAction[c.handle]
+		if c.writable && strings.HasPrefix(l.tgtSl, "in") || feeds[c.handle] || (action && a.g.actionEdge(l)) {
 			a.emit("CHECK25", "WARN", c.path, "link "+a.srcName(l)+" -> "+none(l.tgtSl)+" through "+l.conv+": "+stripAdvice)
 		}
 	}
