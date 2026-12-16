@@ -73,9 +73,11 @@ func TestApplyRefusesBusyLedger(t *testing.T) {
 	root := t.TempDir()
 	testutil.WriteIn(t, root, "BUILD-STATE.md", moduleState)
 	testutil.WriteIn(t, root, "BUILD-STATE.md.lock", "held")
-	code, out, errs := run(root, "set-field", "--apply", root, "niagara_target", "4.15")
-	if code != 3 || out != "" || errs != "kit-state: set-field cannot update module BUILD-STATE.md\n" {
-		t.Fatalf("got (%d, %q, %q)", code, out, errs)
+	for _, value := range []string{"4.14", "4.15"} {
+		code, out, errs := run(root, "set-field", "--apply", root, "niagara_target", value)
+		if code != 3 || out != "" || errs != "kit-state: BUILD-STATE.md.lock exists; check for an active writer\n" {
+			t.Errorf("%s: got (%d, %q, %q)", value, code, out, errs)
+		}
 	}
 	for file, want := range map[string]string{"BUILD-STATE.md": moduleState, "BUILD-STATE.md.lock": "held"} {
 		if b, err := os.ReadFile(filepath.Join(root, file)); err != nil || string(b) != want {

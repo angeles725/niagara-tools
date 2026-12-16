@@ -75,8 +75,8 @@ func setField(args []string, s cli.Stdio) int {
 		return gen.ExitStale
 	}
 	if apply {
-		if !applyField(path, info, text, field, old, value) {
-			fmt.Fprintln(s.Err, "kit-state: set-field cannot update module BUILD-STATE.md")
+		if err := applyField(path, info, text, field, old, value); err != nil {
+			fmt.Fprintln(s.Err, err)
 			return gen.ExitEnv
 		}
 		return gen.ExitOK

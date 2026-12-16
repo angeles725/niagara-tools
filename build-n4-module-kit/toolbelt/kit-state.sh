@@ -27,7 +27,8 @@
 #         A handwritten inventory note cannot be previewed or replaced here. It does not block other fields.
 #         Resolve module directory links before ..; reject a symlinked BUILD-STATE.md.
 #         Use a trusted checkout without concurrent editors. --apply uses BUILD-STATE.md.lock while replacing the file;
-#         a busy or stale lock returns 3. Check for an active writer before removing a stale lock.
+#         a busy or stale lock returns 3 even for the current value. Check for an active writer before removing a lock.
+#         If cleanup fails, exit 3 reports whether the value was saved. Do not use with hard-linked ledgers.
 #         A returned output error exits 3. A closed pipe can terminate the process via SIGPIPE on Unix.
 #         Do not combine with --write. Use ./set-field for a kit root literally named set-field.
 # Exits:  0 ok · 1 a ledger fragment, BUILD-STATE.src.md, retro- or lint-header violation (nothing written)
