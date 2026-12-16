@@ -324,7 +324,7 @@ rc/
   dot segments, `vendor/` or `ext/`. Unsafe or missing paths are ignored. Omit the field or use `unknown` to
   declare nothing. An empty list item, repeated field or ambiguous envelope invalidates the entire declaration.
   The physical UX directory determines which module ledger applies, even when entered through a symlink.
-  Licence files and `THIRD-PARTY.md` still count independently. `[ev: issue #1568]`
+  Licence files and `rc/vendor/THIRD-PARTY.md` still count independently. `[ev: issue #1568]`
 
 ## Vendor catalog `[ev: retro dashboard-frontend-standard Δ15]`
 
