@@ -173,6 +173,10 @@ INDEX
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }
 
+@test "LDC-singleton: the field order check cites the singleton instance contract" {
+  check_contract lint-instance-type-order types/issues-and-gotchas.md 'bajadoc-clean/javax/baja/sys/BSingleton.txt:9-12'
+}
+
 @test "LDC-jasmine: the browser spec warning cites the framework configuration" {
   check_contract lint-jasmine-ux types/dashboard.md 'devguide-clean/js/buildingJS.txt:177-183'
 }

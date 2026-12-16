@@ -274,14 +274,20 @@ there.
 [ev: gradle URISyntaxException 2026-09-21; structure.md §L10] — **Kit coverage: this entry
 (FOLDED); fix already in types/structure.md §L10**
 
-### D6 · A `@NiagaraType` class declares `static INSTANCE` after `static Type TYPE` → the station refuses the type `[ev: issue #847]`
+### D6 · Initialize the singleton before loading its type
 
-**Symptom:** pure tests, build, verify and report all pass, but the station will not load the type:
-`INSTANCE field is null; insure getType() comes last` (seen on a 4.14 lab station, 2026-11-23).
-**Fix:** declare `INSTANCE` before `TYPE`, so `TYPE` (the Slot-o-Matic `Sys.loadType(...)` field) is the last
-static of the class. `lint-instance-type-order` (`go/internal/lint/rules/instancetypeorder`) FAILs a `@NiagaraType`
-class, or one holding a `TYPE = Sys.loadType(...)` field, whose `INSTANCE` comes after its `TYPE`. A class with no
-`INSTANCE`, or `INSTANCE` first, is not flagged; comments and string literals are not read.
+**Symptom:** pure tests, build, verify and report passed, but a 4.14 lab station refused the type:
+`INSTANCE field is null; insure getType() comes last` (2026-11-23). [ev: issue #847]
+
+**Fix:** declare `INSTANCE` before `TYPE = Sys.loadType(...)`. A `BSingleton` must provide a static final
+`INSTANCE`. That is the documented field requirement, not a general ordering rule for every `@NiagaraType`.
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/BSingleton.txt:9-12`
+The 4.15.6.20 singleton introspector reads `INSTANCE` and rejects a null value on a concrete class.
+[CERT] `com/tridium/sys/schema/SingletonIntrospector.java:12-13`, `com/tridium/sys/schema/Introspector.java:102-114`.
+
+**Kit check:** `lint-instance-type-order` FAILs on `INSTANCE` after `TYPE` in a class with `@NiagaraType` or a
+`TYPE = Sys.loadType(...)` field. It checks source order, not inheritance. It ignores comments and string literals
+and does not flag a missing `INSTANCE` or one declared before `TYPE`. [ev: go/internal/lint/rules/instancetypeorder]
 
 ---
 
