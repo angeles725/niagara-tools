@@ -256,3 +256,20 @@ gate_probe() {
   run bash scripts/ci-local.sh --changed
   [[ "$output" != *"shell-hygiene"* ]]
 }
+
+@test "CG14: #1571 only a complete unchecked marker on a successful stub gate changes its verdict" {
+  local gate='stub-compile (fixture)' marker='unchecked skip: stub-compile: unavailable'
+  local other='unchecked skip: bats: unrelated' partial='unchecked skip: stub-compile:'
+  gate_probe hard "echo '$other'" "$gate"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "== $gate"$'\n'"$other"$'\n'"PASS $gate ("*'s)'$'\nfailed=0' ]]
+  gate_probe hard "echo '$marker' >&2" "$gate"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "== $gate"$'\n'"$marker"$'\n'"NOT AVAILABLE $gate ("*'s)'$'\nfailed=0' ]]
+  gate_probe hard "echo '$partial'" "$gate"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "== $gate"$'\n'"$partial"$'\n'"PASS $gate ("*'s)'$'\nfailed=0' ]]
+  gate_probe hard "echo '$marker' >&2; echo 'compiler failed'; exit 2" "$gate"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "== $gate"$'\n'"$marker"$'\ncompiler failed\n'"FAIL $gate (exit 2, "*'s)'$'\nfailed=1' ]]
+}

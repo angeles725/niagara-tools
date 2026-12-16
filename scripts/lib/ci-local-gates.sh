@@ -16,7 +16,7 @@
 # argument, "" for the work tree) and CI_STEPS (the ci-steps binary): check-bats-skips runs `ci-steps bats-skips` (#1533).
 
 # gate_run <name> <soft|hard> <command> — print PASS, WARN or FAIL, or NOT AVAILABLE for an unchecked stub compile.
-# Every gate runs without git's local environment (GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE...): the pre-push hook
+# Every gate runs from the repository root without git's local environment (GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE...): the pre-push hook
 # exports them, and a gate's own git calls (the go test fixture repositories) would otherwise read and write the
 # pushing repository, failing where CI passes and committing fixtures into it.
 gate_run() {
@@ -41,8 +41,9 @@ gate_run() {
   fi
   if [ "$rc" -eq 0 ]; then
     [ "$mode" != soft ] || grep -m 1 '^pr-size: total' "$out" || true
+    # check-bats-skips also names unchecked, variable-built reasons. Keep those hints without changing PASS.
     grep '^unchecked skip: ' "$out" || true
-    # Only the stub wrapper's unchecked skip means the entire compile did not run (#1571).
+    # Match both the gate name and the prefix emitted by ci-local-stubs.sh for an unavailable compile (#1571).
     local verdict=PASS
     if [ "${name%% *}" = stub-compile ] && grep -q '^unchecked skip: stub-compile: ' "$out"; then
       verdict='NOT AVAILABLE'
