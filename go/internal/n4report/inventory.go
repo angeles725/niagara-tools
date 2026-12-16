@@ -41,6 +41,10 @@ func (s *snapshot) load(file string) bool {
 		len(s.Components) == 0 || len(s.Components) > 200000 || json.Unmarshal(s.Slots, &s.chosen) != nil {
 		return false
 	}
+	// Go can parse offsets such as -24:00 that cannot appear in a JSON report.
+	if _, err := s.Taken.MarshalJSON(); err != nil {
+		return false
+	}
 	base, err := bql.BaseSlot(s.Base)
 	if err != nil || !strings.HasPrefix(s.Base, bql.StationSlot) {
 		return false
