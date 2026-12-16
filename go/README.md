@@ -137,6 +137,30 @@ The debt-list model of research-sdd, for production Go files under `go/`:
   a file of 207 lines that sheds 28 lines into a file that belongs with it
   spreads related code without improving the design.
 
+## Find help passages to review
+
+Run `doc-note-audit <guide-dir> <help-dir>` offline from `go/`. Point it at one local version's extracted help text,
+not a mixed tree of source, course notes and help. For example:
+
+```sh
+go run ./cmd/doc-note-audit ../build-n4-module-kit/types /path/to/devguide-clean
+go run ./cmd/doc-note-audit ../build-n4-module-kit/types /path/to/bajadoc-clean
+```
+
+Open each `REVIEW` location and compare the passage with the **specific claim**. For example,
+`REVIEW actions.md:39 doX buildingComplexes.txt:107` would point from a guide note to a possible help passage
+(paths relative to their respective roots). A symbol alone cannot establish what the passage says.
+
+- In regular `.md` files, the command looks for “Not documented by Tridium” across wrapped lines. It takes up to
+  four distinct backticked symbols from the following text in that paragraph or bullet, falling back to preceding
+  text for a trailing note. Calls, annotations and qualified names contribute the final identifier (at least three
+  ASCII word characters), not arguments or qualifiers. This is a heuristic, not a Markdown parser.
+- Each regular `.txt` file is read once. A row shows the first three matching lines per symbol at most (case-sensitive,
+  whole ASCII words). `NO_HIT` means only that the literal didn't match; `UNSEARCHABLE` means no usable symbol.
+  Review both manually too: different wording or formatting can hide relevant passages.
+- The binary exits 0 for a completed search, 2 for usage and 3 for input errors (including no notes or no nonblank
+  help text). Both trees are read recursively as UTF-8 without NULs; symlink entries are skipped.
+
 ## Adding a lint rule
 
 1. Create `internal/lint/rules/<name>/` with a type that implements `lint.Rule` (`ID`, `Severity`,
