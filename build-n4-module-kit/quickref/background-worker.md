@@ -45,6 +45,7 @@ bash scripts/ng-deploy.sh --mode C
 - `lint-timers.sh` — timer-ticket conformance lint for Niagara N4 Java modules
 - `lint-trust-all-tls.sh` — FAILs module code that turns TLS checking off or carries its own key store
 - `lint-type-spec.sh` — FAILs a module:Type in code, a .bog, a palette, a .px or module-include.xml that is not in the…
+- `lint-vendor-floor.sh` — parses every vendored browser library under <rc-dir>/vendor/**/*.js (and under each…
 
 ## Files to touch
 

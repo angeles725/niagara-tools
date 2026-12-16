@@ -56,6 +56,7 @@ bash scripts/ng-deploy.sh --mode C
 - `lint-trust-all-tls.sh` — FAILs module code that turns TLS checking off or carries its own key store
 - `lint-type-spec.sh` — FAILs a module:Type in code, a .bog, a palette, a .px or module-include.xml that is not in the…
 - `lint-vacuous-tests.sh` — FAILs a srcTest/ @Test method that cannot fail or never runs
+- `lint-vendor-floor.sh` — parses every vendored browser library under <rc-dir>/vendor/**/*.js (and under each…
 
 ## Files to touch
 
