@@ -6,16 +6,33 @@ import (
 	"unicode/utf8"
 )
 
-// PreviewTargetValue returns the current literal version (including unknown),
+// ValidPreviewValue accepts versions and the summary shapes produced by
+// api-inventory.sh --state-line. This is not a sweep rule: module authors
+// can still keep a free-text inventory note outside the editor.
+func ValidPreviewValue(field, value string) bool {
+	switch field {
+	case TargetField, PluginField:
+		return value == SignerUnknown || ValidVersion(value)
+	case "api_inventory":
+		return inventorySummary.MatchString(value)
+	}
+	return false
+}
+
+var inventorySummary = regexp.MustCompile(`^imports=[0-9]+ packages=[0-9]+ tridium=` +
+	`(0|[1-9][0-9]* \(not in README: [0-9]+\)) ` +
+	`deprecated=(not checked|[0-9]+( next=[0-9]+)?) reflection=[0-9]+$`)
+
+// PreviewTargetValue returns the current version or inventory summary,
 // or "" for an absent field. Unlike ModuleTarget, a preview must identify one
 // unambiguous module in the entire file. Never return a diagnostic containing
 // another field's value or a malformed line from the input.
 func PreviewTargetValue(text, field string) (string, bool) {
-	if field != TargetField && field != PluginField {
+	if field != TargetField && field != PluginField && field != "api_inventory" {
 		return "", false
 	}
 	text = strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n")
-	if !utf8.ValidString(text) || strings.ContainsAny(text, "\r\x00\ufeff") || !singleEnvelope(text) || CheckState(text) != "" {
+	if !utf8.ValidString(text) || strings.ContainsAny(text, "\r\x00\ufeff") || !singleEnvelope(text, field) || CheckState(text) != "" {
 		return "", false
 	}
 	envs := fieldEnvelopes(text, "module", "retro_required", "retro_pending", field)
@@ -35,17 +52,21 @@ func PreviewTargetValue(text, field string) (string, bool) {
 	if len(values[field]) == 0 {
 		return "", true
 	}
+	if len(values[field]) != 1 || !ValidPreviewValue(field, values[field][0]) {
+		return "", false
+	}
 	return values[field][0], true
 }
 
 var (
+	inventoryKey  = regexp.MustCompile(`^api_inventory\b`)
 	previewModule = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	previewKey    = regexp.MustCompile(`^(module|retro_required|retro_pending|` + TargetField + `|` + PluginField + `|` + SignerKey + `)\b`)
 )
 
 // CheckState permits multiple envelopes and ignores lines without a colon.
 // Don't mistake a broken declaration for an invitation to add a second one.
-func singleEnvelope(text string) bool {
+func singleEnvelope(text, field string) bool {
 	opened, closed := false, false
 	for _, line := range Lines(text) {
 		switch line {
@@ -65,6 +86,9 @@ func singleEnvelope(text string) bool {
 				return false
 			}
 			if opened && !closed {
+				if field == "api_inventory" && inventoryKey.MatchString(trimmed) && !strings.HasPrefix(line, field+":") {
+					return false
+				}
 				if key := previewKey.FindString(trimmed); key != "" && !strings.HasPrefix(line, key+":") {
 					return false
 				}

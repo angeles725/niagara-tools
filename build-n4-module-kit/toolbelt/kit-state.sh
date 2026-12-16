@@ -20,8 +20,10 @@
 # Usage:  kit-state.sh build-state|retro-index|lint-index [<kit-root>]            print to stdout
 #         kit-state.sh --write [build-state|retro-index|lint-index] [<kit-root>]  write (default: all)
 #         (default kit root: this script's ../)
-#         kit-state.sh set-field <module-root> niagara_target|plugin_version <value>
-#         Preview only: a module BUILD-STATE.md field, never a generated file. Use 2–4 dotted numbers or unknown.
+#         kit-state.sh set-field <module-root> niagara_target|plugin_version|api_inventory <value>
+#         Preview only: a module BUILD-STATE.md field, never a generated file. Versions: 2–4 dotted numbers or unknown.
+#         For api_inventory, quote the summary after 'api_inventory:' from api-inventory.sh --state-line.
+#         A handwritten inventory note cannot be previewed or replaced here. It does not block other fields.
 #         Resolve module directory links before ..; reject a symlinked BUILD-STATE.md.
 #         A returned output error exits 3. A closed pipe can terminate the process via SIGPIPE on Unix.
 #         Do not combine with --write. Use ./set-field for a kit root literally named set-field.
