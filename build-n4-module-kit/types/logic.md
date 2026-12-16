@@ -301,20 +301,20 @@ if (!Double.isFinite(setpoint) || !setpointSlot.getStatus().isValid()) {
 
 ### Link lifecycle — gating and reacting `[ev: corpus B958 §958.1–958.2]` `[ev: corpus B1309 §1309.2]` `[ev: corpus B1316 §1316.3]`
 
-- **`doCheckLink` is a tooling gate, not a runtime invariant:** override
-  `doCheckLink(BComponent source, Slot sourceSlot, Slot targetSlot, Context cx)` to declare which links are legal;
-  return `LinkCheck.makeInvalid("reason")` to refuse one, `LinkCheck.makeValid()` to allow it. Only the public
-  `checkLink(...)` runs it, after the standard `LinkCheck.make` rules, and only tools call `checkLink` (Workbench link
-  pads, BOX `checkLink`) `[CERT]` `organized/docSource/docSource-doc/extracted/baja/javax/baja/sys/BComponent.java:1580-1585`,
-  `:1596`. **Code-built links are never checked:** `linkTo(...)` builds a direct link, adds it `Flags.TRANSIENT` and
-  activates it (`BComponent.java:1776-1782`); `add(name, new BLink(...))` and `makeLink(...)` skip `checkLink` too — on a
-  running component the slot map runs only a user-permission check, skipped for a null Context or a super user
-  (`organized/baja/baja/vineflower/com/tridium/sys/schema/ComponentSlotMap.java:1684-1685`). Code that adds a link calls
-  `target.checkLink(source, sourceSlot, targetSlot, cx)` itself and adds the link only when the result `isValid()`.
+- **Check before linking.** Call `target.checkLink(source, sourceSlot, targetSlot, cx)` and require `isValid()`.
+  After standard checks pass, `checkLink` calls `doCheckLink(BComponent src, Slot from, Slot to, Context cx)`.
+  Override it to return `LinkCheck.makeInvalid("reason")` or `LinkCheck.makeValid()`.
+  `[CERT]` `organized/docSource/docSource-doc/extracted/baja/javax/baja/sys/BComponent.java:1580-1585`, `:1596`.
+  **Activation is separate.** `linkTo` activates direct links automatically. Adding a `BLink` as a dynamic property
+  on a running component activates it. `[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/links.txt:80-84`
+  `[CERT]` `BComponent.java:1776-1782`: `linkTo` adds a transient link and activates it without calling `checkLink`.
+  Unlike Workbench link pads and BOX `checkLink`, `add(name, new BLink(...))` and `makeLink(...)` skip that check.
+  The running component's slot map checks permissions instead, except for a null Context or a super user
+  (`organized/baja/baja/vineflower/com/tridium/sys/schema/ComponentSlotMap.java:1684-1685`).
   `toolbelt/lint-code-link-check.sh <src-root>` WARNs a method that calls `.linkTo(` or `new BLink(` and never calls
-  `checkLink(` (a `-wb` part is not read; `// link-check-ok: <reason>` directly above the method waives it). The check
-  matters because the checked route refuses a second link into the same slot ("Target property is already linked", live,
-  4.14.0.162), while an unchecked one is accepted and the slot holds the last source that changed `[INFER]`.
+  `checkLink(`. It cannot tell if you used the result. It skips `-wb`; `// link-check-ok: <reason>` above a method
+  waives it. The checked route refused a second link into the same slot ("Target property is already linked", live,
+  4.14.0.162). With unchecked links the target may hold the value of whichever source changed last `[INFER]`.
   [ev: issue #1253] [ev: corpus B1468 §1468.1]
   [ev: retro devguide415-runtime-api-corrections Δ10] [ev: retro devguide415-r2-runtime-contracts-formats Δ3]
   [ev: retro r8-t9e-status-links Δ2]
