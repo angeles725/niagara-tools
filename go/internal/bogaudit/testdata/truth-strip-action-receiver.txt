@@ -1,0 +1,30 @@
+-- args --
+@DIR@/f1/s.bog
+--module
+MyModule
+-- want --
+exit 1
+CHECK10  FAIL  ReceiverCopy  handle h:c3 appears 2 times (duplicate)
+CHECK1  PASS  MyModule  components=1
+CHECK2  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK3  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK4  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK5  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK6  SKIP  --source-dir  not provided; skipping source-dependent check
+CHECK7  SKIP  --source-dir  not provided; skipping source-dependent check
+# bog-audit: parse time 0.003s
+-- stderr --
+-- f1/s.bog (zip) --
+<?xml version='1.0'?><bajaObjectGraph version='4.0'>
+ <p n="Probe" h="a1" m="m=MyModule" t="m:Probe"/>
+ <p n="Calc" h="b2" t="b:Component">
+  <p n="Strip" t="b:ConversionLink"><p n="sourceOrd" v="h:a1"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="inA"/><p n="converter" t="conv:StatusNumericToDouble"/></p>
+ </p>
+ <p n="Receiver" h="c3" t="b:Component">
+  <p n="Send" t="b:Link"><p n="sourceOrd" v="h:b2"/><p n="sourceSlotName" v="out"/>
+   <p n="targetSlotName" v="request"/></p>
+  <a n="request" f="o"/>
+ </p>
+ <p n="ReceiverCopy" h="c3" t="b:Component"/>
+</bajaObjectGraph>
