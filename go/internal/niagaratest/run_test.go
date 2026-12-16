@@ -33,6 +33,7 @@ type fake struct {
 	fx    *fixture
 	mu    sync.Mutex
 	calls []Cmd
+	boots int
 	on    map[string]func(context.Context, Cmd) (int, error)
 }
 
@@ -198,8 +199,14 @@ func (f *fake) robocopy(args []string) {
 // useNUH is a test.exe that honours the niagara_user_home its environment carries: the NRE creates its etc\
 // and security\ there.
 func (f *fake) useNUH(c Cmd) {
+	// Reused homes can see two boots in one filesystem tick. Make each fake
+	// write observable by size even when the modification time is identical.
+	f.mu.Lock()
+	f.boots++
+	boot := f.boots
+	f.mu.Unlock()
 	for _, p := range []string{"etc/nre.properties", "security/keystore.jceks"} {
-		write(f.t, filepath.Join(f.wsl(argValue(c.Env, "niagara_user_home=")), p), "x")
+		write(f.t, filepath.Join(f.wsl(argValue(c.Env, "niagara_user_home=")), p), strings.Repeat("x", boot))
 	}
 }
 
