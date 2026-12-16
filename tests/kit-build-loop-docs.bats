@@ -25,6 +25,13 @@ KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
 
 flat() { tr '\n' ' ' | tr -s ' '; }
 
+@test "#1571: BUILD-LOOP § 5 routes the local stub gate to its setup and verdicts" {
+  verify="$(awk '/^## 5\./{f=1;next} /^## /{f=0} f' "$KIT/BUILD-LOOP.md" | flat)"
+  [[ "$verify" == *'`stub-compile`'*'`build-verify.md` § Compile against stubs'* ]]
+  stubs="$(awk '/^## Compile against stubs:/{f=1;next} /^## /{f=0} f' "$KIT/build-verify.md" | flat)"
+  [[ "$stubs" == *'`ci-local --changed`'*'`unchecked skip:`'*'`NOT AVAILABLE`'*'`KIT_REQUIRE_STUBS=1`'* ]]
+}
+
 raw_gradle() { awk '/^## Raw gradle/{f=1;next} /^## /{f=0} f' "$KIT/build-verify.md" | flat; }
 
 @test "#1488: the raw gradle block runs from <gradle-root>, names the install write and the ungated status" {

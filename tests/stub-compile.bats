@@ -91,8 +91,8 @@ JAVA
   [[ "$output" != *"PASS"* ]]
 }
 
-@test "SC7: the ci-local wrapper names the missing stubs on a pass, and fails with KIT_REQUIRE_STUBS" {
-  KIT_STUBS_ROOT="$T/none" run bash "$ROOT/scripts/lib/ci-local-stubs.sh"
+@test "SC7: the ci-local wrapper reports missing stubs without failing unless KIT_REQUIRE_STUBS is set" {
+  KIT_STUBS_ROOT="$T/none" KIT_REQUIRE_STUBS='' run bash "$ROOT/scripts/lib/ci-local-stubs.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"unchecked skip: stub-compile: stubs not available, run stub-gen"* ]]
   KIT_STUBS_ROOT="$T/none" KIT_REQUIRE_STUBS=1 run bash "$ROOT/scripts/lib/ci-local-stubs.sh"
