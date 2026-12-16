@@ -8,6 +8,7 @@ bats_require_minimum_version 1.5.0
 # files on top; its workflow shellchecks scripts/*.sh only and no case changes a .sh, so nothing is downloaded.
 
 load helpers/ci-local-golinks
+load helpers/ci-local-test-go
 
 load helpers/prebuild
 
@@ -41,6 +42,7 @@ setup() {
   git -C "$R" commit -q -m base
   git -C "$R" update-ref refs/remotes/origin/main HEAD
   BASE="$(git -C "$R" rev-parse HEAD)"
+  ci_local_test_go "$R"
 }
 
 # dangling_fragment — a valid ledger.d fragment whose log line names a bare nothere.md (the #706 form).
