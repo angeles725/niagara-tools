@@ -169,12 +169,16 @@ func (s *scan) pluginPin() {
 	if settings == "" {
 		return
 	}
-	s.lineRows(settings, s.kotlinLines(settings), pluginLit, `L14: hardcoded gradlePluginVersion literal (use providers.gradleProperty("niagaraPluginVersion").getOrElse(...) so -PniagaraPluginVersion applies)`)
+	if !s.signingOnly {
+		s.lineRows(settings, s.kotlinLines(settings), pluginLit, `L14: hardcoded gradlePluginVersion literal (use providers.gradleProperty("niagaraPluginVersion").getOrElse(...) so -PniagaraPluginVersion applies)`)
+	}
 	gradleRoot := strings.TrimSuffix(settings, "/settings.gradle.kts")
 	if build := gradleRoot + "/build.gradle.kts"; lint.IsFile(build) {
 		s.signing(build)
 	}
-	s.signingMargin(gradleRoot)
+	if !s.signingOnly {
+		s.signingMargin(gradleRoot)
+	}
 }
 
 // signingMargin is L16 on the gradle root: its gradle.properties names, through niagaraSigningProfile, a
@@ -218,19 +222,29 @@ func (s *scan) signingMargin(gradleRoot string) {
 	}
 }
 
+// signingRow keeps the human row unchanged. In the selected check's report the first two
+// columns are stable even if the path or explanation contains spaces or looks like a rule name.
+func (s *scan) signingRow(sev lint.Severity, build, reason string) {
+	if !s.signingOnly {
+		s.row(sev, build, "L15: "+reason)
+		return
+	}
+	s.out = append(s.out, lint.Finding{Severity: sev, Check: "L15", Path: build, Msg: reason})
+}
+
 // signing is L15 on one root build file, read as Kotlin (go/internal/ktssrc): it applies the signing plugin when
 // an id("com.tridium.niagara-signing") call is code, and the block's names are matched on the code lines, comments
 // dropped and literal contents removed. A file it cannot read or scan leaves a visible row, never a silent skip.
 func (s *scan) signing(build string) {
 	data, err := lint.ReadSidecar(build)
 	if err != nil {
-		s.row(lint.Warn, build, "L15: could not scan the root for the signing block (awk exit 2: awk: fatal: cannot open file `"+
+		s.signingRow(lint.Warn, build, "could not scan the root for the signing block (awk exit 2: awk: fatal: cannot open file `"+
 			build+"' for reading: "+strerror.Text(err)+") — signing block unchecked")
 		return
 	}
 	toks, err := ktssrc.Tokens(string(data))
 	if err != nil {
-		s.row(lint.Warn, build, "L15: could not scan the root for the signing block ("+err.Error()+") — signing block unchecked")
+		s.signingRow(lint.Warn, build, "could not scan the root for the signing block ("+err.Error()+") — signing block unchecked")
 		return
 	}
 	if !AppliesSigning(toks) {
@@ -242,7 +256,7 @@ func (s *scan) signing(build string) {
 		if s.recordsSigner() {
 			sev = lint.Unset // a module that records its signer must not sign with the development key (#1481)
 		}
-		s.row(sev, build, "L15: applies com.tridium.niagara-signing without (uncommented) "+strings.Join(miss, ", ")+
+		s.signingRow(sev, build, "applies com.tridium.niagara-signing without (uncommented) "+strings.Join(miss, ", ")+
 			" — add signingServices { signingProfileFactory { allowDefaultProfile.set(false) } } + niagaraSigning { aliases; signingProfileFile } (templates/signing-root.gradle.kts)")
 	}
 }
