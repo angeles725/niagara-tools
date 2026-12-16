@@ -1,0 +1,18 @@
+-- args --
+bajaux-destroy-leak
+@DIR@/src
+-- want --
+exit 0
+WARN  bajaux-destroy-leak  @DIR@/src/Editor.js:4  check teardown: no matching window.removeEventListener found in this class
+-- stderr --
+-- src/Editor.js --
+define(['baja!', 'bajaux/Widget'], function (baja, Widget) {
+  return class Editor extends Widget {
+    doInitialize(dom) {
+      window.addEventListener('resize', this.layout);
+      document.addEventListener('click', this.clicked);
+    }
+    doDestroy() { document.removeEventListener('click', this.clicked); }
+    async commit() { await this.save(); }
+  };
+});

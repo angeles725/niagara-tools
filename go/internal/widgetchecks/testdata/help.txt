@@ -1,0 +1,6 @@
+-- args --
+--help
+-- want --
+exit 0
+usage: widget-checks <bajaux-destroy-leak|widget-save-without-modified> [--strict] <src-root>
+-- stderr --

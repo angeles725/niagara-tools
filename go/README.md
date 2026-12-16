@@ -408,6 +408,29 @@ header and the bytes streamed from `zip.File.Open`, which fails at EOF when they
 always sets the data-descriptor flag, and `java.util.zip.ZipInputStream` rejects a STORED entry that has one.
 `[ev: retro r10-stored-repack-go Δ2]`
 
+## Review widget listeners and saves
+
+From `go/`, choose one optional check and supply the JavaScript source root:
+
+```sh
+go build -o ./bin/widget-checks ./cmd/widget-checks
+./bin/widget-checks bajaux-destroy-leak path/to/demo-ux/src/rc
+./bin/widget-checks widget-save-without-modified --strict path/to/demo-ux/src/rc
+```
+
+- `bajaux-destroy-leak` looks for direct `window` or `document` calls in `doInitialize` such as
+  `window.addEventListener('resize', this.resize)`. Check teardown if the same class has no matching
+  two-argument removal with that receiver, literal event and handler. A match does not prove it runs.
+  Local DOM handlers, subscriptions, aliases and registrations with options are outside this check.
+- `widget-save-without-modified` asks whether a direct `this.save()` statement (including `return` or
+  `await`) needs a dirty check. It skips `save` and `doSave`, and suppresses the hint after any earlier
+  `this.isModified()` in the method, even in a condition. A caller can deliberately save clean values.
+
+Both checks look for direct statements in classes extending `Widget` inside an anonymous AMD factory
+with a literal `bajaux/Widget` dependency bound to `Widget`. They use tokens, not type or control flow
+analysis. Review shadowed names and cleanup in helpers manually. Neither check runs in `n4lint --all`.
+Warnings exit 0 by default, 1 with `--strict`. Usage and environment errors exit 3.
+
 ## XML rules
 
 R8-D12: an XML or `.bog` lint is ported only onto `internal/xmlsrc`, never onto its own regexes or a second

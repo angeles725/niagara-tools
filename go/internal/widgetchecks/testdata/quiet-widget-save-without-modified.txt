@@ -1,0 +1,27 @@
+-- args --
+widget-save-without-modified
+--strict
+@DIR@/src
+-- want --
+exit 0
+-- stderr --
+-- src/Editor.js --
+define(['bajaux/Widget'], function (Widget) {
+  window.addEventListener('keyup', outside);
+  class Other { doInitialize() { window.addEventListener('click', this.clicked); } }
+  return class extends Widget {
+    doInitialize(dom) {
+      dom.on('click', this.clicked);
+      // window.addEventListener('resize', this.layout);
+      const text = "this.save();";
+      document.addEventListener('click', this.clicked, {once: true});
+      window.addEventListener('resize', this.layout);
+    }
+    doDestroy() { this.release(); }
+    release() { window.removeEventListener('resize', this.layout); }
+    async commit() { if (!this.isModified()) return; await this.save(); }
+    click() { if (this.isModified()) { this.save(); } }
+    callback() { return () => { this.save(); }; }
+    doSave(value) { return this.model.save(value); }
+  };
+});
