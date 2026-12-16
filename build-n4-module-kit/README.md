@@ -5,8 +5,7 @@
    code each tool gives when one is missing).
 2. **Learn the model:** [`docs/how-to-create-an-n4-module.md`](docs/how-to-create-an-n4-module.md), the end-to-end guide
    from the Baja object model to a signed jar on a station. Read it before any corpus block.
-3. **Generate a project:** `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--type logic|dashboard|driver|library|service]`
-   (target Niagara 4.14 unless `--target-version 4.15`).
+3. **Generate a project:** [choose a scaffold](#quick-reference) and run the example with its `--type` value.
 4. **Follow the loop:** [`BUILD-LOOP.md`](BUILD-LOOP.md), then the guide of your module kind under [`types/`](types/):
    `logic.md` (rt), `dashboard.md` and `frontend-standard.md` (browser dashboard), `wb-widgets.md` (Workbench).
 5. **Verify and deploy:** [`build-verify.md`](build-verify.md) (`build.sh`, the verify gate, the exit-code tables).
@@ -32,13 +31,36 @@ Building a Niagara N4 module — control logic (rt), a browser dashboard for an 
 - `retros/` — proposed kit deltas from real builds (propose-never-apply). This is how the kit grows.
 
 ## Quick reference
-One page per module kind: the steps in order, the commands, the rules that FAIL, the files to touch and the links.
-Generated from `BUILD-LOOP.md`, the lint headers, the `types/` guides and the scaffold output; never edit by hand.
-Regenerate with `toolbelt/gen-quickref.sh`; `toolbelt/gen-quickref.sh --check` lists stale cards (a `ci-local` WARN).
-[logic](quickref/logic.md) · [dashboard](quickref/dashboard.md) · [driver](quickref/driver.md) ·
-[library](quickref/library.md) · [service](quickref/service.md) ·
-[background-worker](quickref/background-worker.md) · [data-access](quickref/data-access.md) ·
-[third-party](quickref/third-party.md) · [wb](quickref/wb.md)
+
+From the kit directory, try a Workbench field editor in a temporary directory:
+
+```bash
+out=$(mktemp -d)
+toolbelt/scaffold-module.sh SampleRange "$out" --vendor Example --type wb --target-version 4.15
+```
+
+Open `"$out/SampleRange/"`. For a real project, use a permanent output directory outside the kit,
+set the name and vendor, and replace `wb` with a value from the table.
+Omitting `--type` selects `logic`. Omitting `--target-version` targets Niagara 4.14.
+
+| `--type` | What to look for in the new project | First steps |
+|---|---|---|
+| `logic` | Runtime component and station tests | [Logic card](quickref/logic.md) |
+| `dashboard` | Runtime facade and browser dashboard | [Dashboard card](quickref/dashboard.md) |
+| `driver` | NDriver codec and Workbench point manager | [Driver card](quickref/driver.md) |
+| `library` | Classpath carrier with no registered types | [Library card](quickref/library.md) |
+| `service` | Station service and export job | [Service card](quickref/service.md) |
+| `background-worker` | Worker with a bounded queue | [Worker card](quickref/background-worker.md) |
+| `rpc-endpoint` | RPC methods and a BajaScript caller | [Data access card](quickref/data-access.md) |
+| `servlet-data` | JSON endpoint for point data | [Servlet template](templates/servlet-data/README.md) |
+| `bajascript-data` | Data panel and watch widget | [Widget template](templates/bajascript-data/README.md) |
+| `history-chart` | History reader, servlet and chart client | [Queries §10](types/queries.md) |
+| `third-party` | Library wrapper and consumer | [Third-party card](quickref/third-party.md) |
+| `wb` | Runtime struct and Workbench field editor | [Workbench card](quickref/wb.md) |
+
+The nine cards are generated from `BUILD-LOOP.md`, lint headers, `types/` guides and scaffold output.
+Regenerate them with `toolbelt/gen-quickref.sh` rather than editing them by hand.
+`toolbelt/gen-quickref.sh --check` lists stale cards (a `ci-local` WARN).
 
 ## Status
 v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path: `types/wb-widgets.md` is an evidence-backed guide, and `scaffold-module.sh --type wb` emits its rung-1 field editor (an `-rt` struct and a `-wb` editor), compile-checked against the 4.15.6.20 stubs and linted, but not yet built into a jar or run in Workbench; a manager or a view has no scaffold. Feed it from real builds via retros/.
