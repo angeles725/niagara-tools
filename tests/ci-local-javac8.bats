@@ -85,8 +85,10 @@ teardown() { rm -rf "$TMPDIR_T"; }
     --ci-file "$ROOT/tests/fixtures/ci-local/semantics.yml" --cache-dir "$TMPDIR_T/cache" --only 'runs after'
   [ "$status" -eq 0 ]
   [[ "$output" == *"ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1)"* ]]
-  run env -u KIT_JAVAC8_KIND JAVA8_HOME= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" KIT_STUBS_ROOT="$TMPDIR_T/none" \
-    bash "$ROOT/scripts/lib/ci-local-stubs.sh"
-  [[ "$output" == *"ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1)"* ]]
-  [[ "$output" == *"unchecked skip: stub-compile: stubs not available"* ]]
+  run env -u KIT_JAVAC8_KIND -u KIT_REQUIRE_STUBS JAVA8_HOME= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" \
+    KIT_STUBS_ROOT="$TMPDIR_T/none" bash "$ROOT/scripts/lib/ci-local-stubs.sh"
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1)"* ]]
+  [ "${lines[2]}" = 'unchecked skip: stub-compile: stubs not available, run stub-gen (no stub-compile verdict: nothing was compiled)' ]
+  [[ "$output" != *'PASS stub-compile'* && "$output" != *'NOT AVAILABLE'* ]]
 }

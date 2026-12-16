@@ -15,7 +15,7 @@
 # `FAIL <gate> (environment: ...)` and still counts as failed. A gate command sees CI_BASE, CI_HEAD, CI_RANGE (the --range
 # argument, "" for the work tree) and CI_STEPS (the ci-steps binary): check-bats-skips runs `ci-steps bats-skips` (#1533).
 
-# gate_run <name> <soft|hard> <command> — run one gate from the repo root and print PASS, WARN or FAIL like a step.
+# gate_run <name> <soft|hard> <command> — print PASS, WARN or FAIL, or NOT AVAILABLE for an unchecked stub compile.
 # Every gate runs without git's local environment (GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE...): the pre-push hook
 # exports them, and a gate's own git calls (the go test fixture repositories) would otherwise read and write the
 # pushing repository, failing where CI passes and committing fixtures into it.
@@ -41,8 +41,13 @@ gate_run() {
   fi
   if [ "$rc" -eq 0 ]; then
     [ "$mode" != soft ] || grep -m 1 '^pr-size: total' "$out" || true
-    grep '^unchecked skip: ' "$out" || true # check-bats-skips: a reason built from variables is named, never a failure
-    printf 'PASS %s (%ds)\n' "$name" "$((SECONDS - t0))"
+    grep '^unchecked skip: ' "$out" || true
+    # Only the stub wrapper's unchecked skip means the entire compile did not run (#1571).
+    local verdict=PASS
+    if [ "${name%% *}" = stub-compile ] && grep -q '^unchecked skip: stub-compile: ' "$out"; then
+      verdict='NOT AVAILABLE'
+    fi
+    printf '%s %s (%ds)\n' "$verdict" "$name" "$((SECONDS - t0))"
     return 0
   fi
   cat "$out"

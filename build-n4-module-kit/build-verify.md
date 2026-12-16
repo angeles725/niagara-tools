@@ -329,9 +329,10 @@ go/bin/stub-compile            # exit 0 pass · 1 new failure · 2 usage · 3 no
   (review the diff: a new entry is a new debt). A snippet that declares its own class is a single shape; when it
   fails it is in the baseline like any other. A name the JDK supplies is never auto-imported from a non-`javax.baja`
   stub.
-- **No stubs is never a pass:** `stub-compile` exits 3 and says `stubs not available, run stub-gen`. `ci-local` prints
-  it as an `unchecked skip:` line and does not fail; with `KIT_REQUIRE_STUBS=1` (set it where the stubs are provided)
-  the same state fails. Stubs from another install version are read as they are: run `stub-gen` again after an upgrade.
+- **No stubs is never a pass:** `stub-compile` exits 3 and says `stubs not available, run stub-gen`. If the stubs or
+  JUnit jar are missing, `ci-local --changed` prints the `unchecked skip:` line followed by `NOT AVAILABLE` instead of
+  `PASS`. Nothing compiled. This does not block the push unless `KIT_REQUIRE_STUBS=1` is set, in which case the gate
+  fails. Stubs from another install version are read as they are: run `stub-gen` again after an upgrade.
 
 ## Compile the ws-placement station test (WR5)
 

@@ -164,6 +164,26 @@ long_line() { local i; for ((i = 0; i < 40; i++)); do printf 'word '; done; prin
   [[ "$output" == *"ci-local: --changed: 0 check(s) failed"* ]]
 }
 
+@test "CG12: #1571 --changed keeps the unchecked stub hint but reports NOT AVAILABLE, or FAIL in strict mode" {
+  cd "$R"
+  printf '\n' >> build-n4-module-kit/stub-compile-baseline.txt
+  export KIT_STUBS_ROOT="$BATS_TEST_TMPDIR/none" KIT_STUB_VERSION=1
+  local gate='stub-compile (templates, fixtures and guide snippets against the Niagara stubs)'
+  local hint='unchecked skip: stub-compile: stubs not available, run stub-gen (no stub-compile verdict: nothing was compiled)'
+  run --separate-stderr env -u KIT_REQUIRE_STUBS bash scripts/ci-local.sh --changed
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"== $gate"$'\n'"$hint"$'\n'"NOT AVAILABLE $gate ("*"s)"* ]]
+  [[ "$output" != *"PASS stub-compile"* ]]
+  [[ "$output" == *"ci-local: --changed: 0 check(s) failed" ]]
+  [[ "$stderr" != *stub-compile* ]]
+  KIT_REQUIRE_STUBS=1 run --separate-stderr bash scripts/ci-local.sh --changed
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"$hint"$'\n'"stub-compile: KIT_REQUIRE_STUBS is set: the missing stubs fail the gate"$'\n'"FAIL $gate (exit 1, "*"s)"* ]]
+  [[ "$output" != *"NOT AVAILABLE"* && "$output" != *"PASS stub-compile"* ]]
+  [[ "$output" == *"ci-local: --changed: 1 check(s) failed" ]]
+  [[ "$stderr" != *stub-compile* ]]
+}
+
 # gate_probe <mode> <command>: gate_run of the sourced lib on its own (a stand-in repo root and work dir), then the
 # failed-gate count; the lib is sourced in a child so the counter survives `run`.
 gate_probe() {
@@ -171,8 +191,17 @@ gate_probe() {
     set -u
     ROOT="$1" WORK="$2" RANGE="" CHANGED_FAILED=0; NAMES=(); BODIES=()
     . "$3/scripts/lib/ci-local-gates.sh"
-    gate_run "probe gate" "$4" "$5"
-    echo "failed=$CHANGED_FAILED"' _ "$R" "$BATS_TEST_TMPDIR/w" "$REPO" "$1" "$2"
+    gate_run "$6" "$4" "$5"
+    echo "failed=$CHANGED_FAILED"' _ "$R" "$BATS_TEST_TMPDIR/w" "$REPO" "$1" "$2" "${3:-probe gate}"
+}
+
+@test "CG13: #1571 successful compilation and unrelated unchecked skips keep their PASS rows" {
+  gate_probe hard 'echo "stub-compile: PASS"' 'stub-compile (fixture)'
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'== stub-compile (fixture)\nPASS stub-compile (fixture) ('*'s)'$'\nfailed=0' ]]
+  gate_probe hard 'echo "unchecked skip: stub-compile: unrelated"'
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'== probe gate\nunchecked skip: stub-compile: unrelated\nPASS probe gate ('*'s)'$'\nfailed=0' ]]
 }
 
 @test "CG9: a hard gate whose command is missing or whose go test did not build says environment, not a size finding, and still counts (issue #973)" {

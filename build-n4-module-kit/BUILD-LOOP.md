@@ -760,6 +760,8 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
 
 ## 5. Verify gate (before "done")
 - Run `METHODOLOGY.md` (common) + the `types/<type>.md` checklist against the built module. Every item pass, or fix it.
+- For kit templates, fixtures and Java guide snippets, check the local `stub-compile` verdict. `NOT AVAILABLE` means
+  nothing compiled. See `build-verify.md` § Compile against stubs for `stub-gen` setup and how to rerun the gate.
 - **Non-skippable floor — survives an explicit request for maximum speed:** the build (`toolbelt/build.sh`),
   `toolbelt/verify-module.sh`, `toolbelt/schema-risk.sh`, one focused RED/GREEN on the changed behavior (a P0 change
   with no behavior — copy, CSS, a comment — records `RED/GREEN: n/a (no behavior change)` instead), and — before

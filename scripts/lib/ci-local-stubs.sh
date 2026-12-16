@@ -9,8 +9,8 @@
 # ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/stubs/<version>/ and never committed. Without them nothing was compiled,
 # so the gate says so and never reports a pass:
 #   stub-compile exit 3 (stubs, or the JUnit jar, not available) -> prints `unchecked skip: stub-compile: stubs not
-#     available, run stub-gen`, which ci-local shows even on a pass, and exits 0; with KIT_REQUIRE_STUBS=1 it exits 1
-#     instead (set it where the stubs are provided: a missing cache must then fail).
+#     available, run stub-gen` and exits 0. gate_run shows that line and NOT AVAILABLE instead of PASS.
+#     With KIT_REQUIRE_STUBS=1 it exits 1 instead (set it where the stubs are provided: a missing cache must then fail).
 #   any other exit (0 pass, 1 a failure beyond build-n4-module-kit/stub-compile-baseline.txt, 2 usage, 4 no javac) is
 #     passed through.
 # The JDK 8 javac contract (lib/ci-local-javac8.sh, #1626) holds here by the flags, not by the javac: stub-compile compiles
@@ -25,6 +25,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$here/go/go-tool.sh" || exit 3
 BIN="$(go_tool_bin "$here/go" stub-compile)" || exit 3
 if [ -z "${KIT_JAVAC8_KIND:-}" ]; then
+  # shellcheck disable=SC2034  # javac8_provision uses ROOT to locate ci-local-javac8-shim.sh
   ROOT="$here" WORK="$(mktemp -d)"
   trap 'rm -rf "$WORK"' EXIT
   # shellcheck disable=SC1091  # sibling lib, resolved at runtime via here
