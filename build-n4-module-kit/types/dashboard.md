@@ -150,10 +150,9 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
   the punch-list. The dashboard scaffold's `srcTest/rc/spec/*Spec.js` files (Jasmine specs, the contract script)
   are not matched: name a new node test `*.test.js` to have the row run it. `[ev: issue #1124]`
 - **Splitting an existing SPA is its own behavior-neutral work unit:** the same commit retargets every source-structural test that reads `rc/index.html` as text to the new files; neutrality is proved with `toolbelt/hmi-sweep.js` (same views, same verdicts before and after) plus `node --check` on every new file; no feature change rides in that commit. `[ev: retro dashboard-rc-file-split Δ5]`
-- **DUX-TEST1 — browser test harness (Jasmine + Karma + grunt-niagara):** the first-party pattern for
-  executable browser-side assertions on ux code — entirely absent from our kit until now; `dashboard-preview` (the niagara-research Go binary)
-  runs a layout preview but asserts nothing. Pattern from `typeExtensionDemo-ux` (B957 §957.5):
-  Async spec helper `promiseUtils` (`srcTest` only): `types/horizons.md` § 2.
+- **DUX-TEST1 — browser tests:** use a browser runner for assertions on `ux` code. `dashboard-preview`
+  shows the layout but runs no assertions. This recipe follows `typeExtensionDemo-ux` (B957 §957.5).
+  For the async helper `promiseUtils` (`srcTest` only), see `types/horizons.md` § 2.
   - **Specs:** `srcTest/rc/spec/DemoSizeSpec.js` — Jasmine `describe/it` blocks; `require` the type under
     test via `baja!` so the type-extension registration fires, then assert codec + type resolution.
   - **Aggregator:** `srcTest/rc/spec/allSpecs.js` — a plain AMD module listing every spec as a dep; add
@@ -165,10 +164,11 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
   - **Test station:** `srcTest/rc/stations/<name>/config.bog` — a minimal bog deployed by `grunt-niagara`
     so `baja!` can authenticate and resolve types against a real NRE.
   - **Gruntfile.js:** wire `niagara.station { stationName: '<name>', sourceStationFolder: './srcTest/rc/stations/…' }`.
-  - **`package.json` devDeps:** `grunt-niagara` (provides karma/requirejs/babel/eslint tasks),
-    `babel`, `babel-plugin-istanbul` (coverage).
-  `[ev: corpus B957 §957.5–957.6]`
-- `lint-jasmine-ux.sh` WARNs on a `-ux` part that ships `src/rc` but no `srcTest/rc/spec/*.js` (DUX-TEST1).
+  - **`package.json` devDeps:** `grunt-niagara`, `babel`, `babel-plugin-istanbul`. `[ev: corpus B957 §957.5–957.6]`
+  - `grunt-niagara` configures Jasmine automatically. Other frameworks need manual setup. Karma runs the tests.
+    [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/js/buildingJS.txt:177-183`
+- **Kit policy:** `lint-jasmine-ux.sh` WARNs when `src/rc` exists but it finds no `.js` file under
+  `srcTest/rc/spec/`. A matching file clears the warning even if it contains no assertions. Run the suite separately.
 - **Reader**: walk the facade → flat JSON keyed by slot-path, each value `{"v":num|bool|null,"st":"<status>"}`, fault-aware, `Locale.ROOT` doubles, escaped strings.
 - **The reader emits an unlinked numeric slot as `{"v":null}`, never `0.0` with `"st":"ok"`:** a link-in numeric slot
   nobody linked holds its type default, and a reader that copies it reports a healthy zero; an average or a "valid

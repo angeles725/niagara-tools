@@ -173,6 +173,10 @@ INDEX
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }
 
+@test "LDC-jasmine: the browser spec warning cites the framework configuration" {
+  check_contract lint-jasmine-ux types/dashboard.md 'devguide-clean/js/buildingJS.txt:177-183'
+}
+
 @test "LDC-link-flags: the dashboard distinguishes transient link inputs from persisted settings" {
   check_contract lint-link-target-flags types/dashboard.md 'bajadoc-clean/javax/baja/sys/Flags.txt:9-13'
 }
