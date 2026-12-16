@@ -60,7 +60,7 @@ setup() {
   T="$KIT/templates/ws-placement"
   # JDK 8 requires an existing destination directory for -d.
   mkdir -p "$BATS_TEST_TMPDIR/out"
-  run javac -proc:none -d "$BATS_TEST_TMPDIR/out" \
+  run javac -encoding UTF-8 -proc:none -d "$BATS_TEST_TMPDIR/out" \
     -cp "$home/modules/baja.jar:$home/modules/test-wb.jar:$nre:$testng" \
     "$KIT/templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/WsGrid.java" \
     "$T"/src/com/angeles/wsplacement/*.java "$T/station-test/BWsRelayoutLinkTest.java" \
