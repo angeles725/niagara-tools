@@ -92,8 +92,8 @@ next-fire target after an NTP or manual clock step of 1 s or more (a daylight-sa
 ### B2 · Clock.schedule/schedulePeriodically with delay ≤ 0 → IllegalArgumentException
 **Symptom:** a timer silently fails to arm; the action never fires; no startup error visible
 unless debug logging is enabled.  The component appears healthy (running, no fault).
-**Root cause:** `Clock.java:223` — `schedulePeriodically` throws `IllegalArgumentException`
-if `period <= 0`.  A user config value of 0 (default before commissioning) reaches this code.
+**Root cause:** a nonpositive relative delay or period raises `IllegalArgumentException`.
+[ev: docSource `javax/baja/sys/Clock.java:168-169,220-221` (relative overloads)]
 **Fix:** validate `delay > 0` before every `Clock.schedule`/`schedulePeriodically` call;
 set the property's `min` facet > 0 so the UI enforces the constraint.
 [ev: corpus B801] — **Kit coverage: METHODOLOGY.md § Kit maintenance + lint-delays.sh FAIL check (FOLDED)**
@@ -112,15 +112,15 @@ the display anchor slot (e.g., `nextDefrostTime`) remains null/uninitialized per
 ### B4 · Clock.schedule zero-delay: Math.max(0L, delay) floor at 0 is still rejected
 **Symptom:** a self-firing timer silently never arms despite a `Math.max(0L, delay)` guard;
 the component appears healthy (running, no fault) and logs nothing.
-**Root cause:** the Niagara EngineManager rejects `time <= 0` the same as a negative delay;
-`Math.max(0L, delay)` floors at 0, which the engine still rejects.  A naive zero-floor is
-NOT equivalent to "validate delay > 0" (B2): the safe minimum is 1 ms, not 0.
-**Fix:** replace `Math.max(0L, delay)` with `Math.max(1L, delay)` before every
-`Clock.schedule` / `schedulePeriodically` call.  Enforce at the property level with a
-`min >= 1` facet so the UI prevents zero entry.
-[ev: mem coldroompan-defrost-time-le-0-bug] — **Kit coverage: METHODOLOGY.md § Kit maintenance +
-lint-delays.sh FAIL check (B2 sibling; FOLDED)**
-`lint-clock-zero-floor.sh` WARNs on `Math.max(0…)` in a file that calls `Clock.schedule`.
+**Root cause:** `Math.max(0L, delay)` can still yield zero. See B2 for the `lint-delays.sh` FAIL check.
+[CERT] `com/tridium/sys/engine/EngineManager.java:327-328,365-366` rejects nonpositive relative delays and periods.
+**Fix:** validate the setting and set its `min` facet to at least 1 ms. If clamping is appropriate for this timer,
+use `Math.max(1L, delay)` for a delay in milliseconds. This is not a guarantee of when the action will run.
+[ev: mem coldroompan-defrost-time-le-0-bug] — **Kit coverage: METHODOLOGY.md § Kit maintenance (FOLDED)**
+
+**Timer API:** `Clock.schedule` and `Clock.schedulePeriodically` require a mounted, running component.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:36-38`
+`lint-clock-zero-floor.sh` WARNs on `Math.max(0…)` and `Clock.schedule` in one file. Check whether the delay uses it.
 
 ---
 
