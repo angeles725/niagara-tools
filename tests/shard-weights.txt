@@ -1,4 +1,4 @@
-# generated 2026-12-16 by scripts/gen-shard-weights.sh (327 retained from 2026-12-14/16 + template-request-isolation measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
+# generated 2026-12-16 by scripts/gen-shard-weights.sh (328 retained + template-field-editor measured with bats 1.14.0 -j 4): <seconds> <file.bats>, heaviest first.
 # scripts/bats-shard.sh balances the CI shards by it; scripts/gen-shard-weights.sh --check says when it drifts.
 185.533 ci-local-kitlinks.bats
 144.878 ci-local-gates.bats
@@ -315,6 +315,7 @@
 0.066 kit-p1-tests-pins.bats
 0.063 runtime-lab.bats
 0.060 kit-driver-pins.bats
+0.060 template-field-editor.bats
 0.057 minimaldash-store.bats
 0.056 kit-doc-api-names.bats
 0.046 kit-p1-web-pins.bats
