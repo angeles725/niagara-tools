@@ -331,6 +331,17 @@ Before `git commit`:
       tree's reasons when the allowlist changes; a reason built from a variable is named as unchecked, never a
       failure). The pre-push gate runs it on every pushed range (§ 6.1). A fixture written through a here-document
       spells its cases with a placeholder: `sed 's/^%test /@test /' > f <<'SH'`.
+- [ ] **Weekly local stub check (#1626).** From the repository root, run `bash scripts/lib/ci-local-stubs.sh`
+      to compile templates, fixtures and guide snippets. Hosted CI has no Niagara install. An `unchecked skip`
+      is not a pass: generate stubs with `go/bin/stub-gen --install <niagara-dir>` and check the JUnit jar;
+      see [Compile against stubs](build-n4-module-kit/build-verify.md#compile-against-stubs-stub-gen-and-stub-compile-ev-issue-1571).
+      Set `KIT_REQUIRE_STUBS=1` to fail on missing inputs.
+      After the host check, the first interactive `scripts/ci-local.sh` run (including pre-push's `--changed`)
+      reminds you on stderr, then again on the first run at least seven days later. The timestamp in
+      `${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/stub-compile.stamp` is shared across worktrees and records
+      a reminder, not a compilation. No scheduler or extra compile runs. CI, redirected stderr, `--list` and
+      unavailable caches stay silent. Export `CI_LOCAL_STUB_REMINDER=off` to disable just the reminder;
+      the change-triggered gate still runs.
 - [ ] `tests/preflight.bats` puts a stub `lsof` first on PATH in `setup()`: the host `lsof -Fn` takes about 25 s per
       call on WSL and put the file over 600 s serially (now about 15 s). Only the jar-lock cases script an `lsof`,
       each with its own narrowed PATH. `bats -j <n>` spreads the rest (GNU parallel needed, see above).

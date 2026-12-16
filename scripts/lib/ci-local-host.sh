@@ -24,6 +24,36 @@ report_cache_housekeeping() {
   return 0
 }
 
+# As with gocache-trim --if-due, the stamp dates the notification, not a successful compilation.
+# Lock the cache directory without waiting when flock is available (concurrent worktrees).
+stamp_stub_reminder() (
+  local croot nt repo stamp
+  croot="$(go_tool_cache_root)" || return 1
+  [[ "$croot" == /* ]] || return 1
+  nt="$(realpath -m -- "${croot%/bin}")" || return 1
+  repo="$(realpath -- "$1")" || return 1
+  [[ "$nt/" != "$repo/"* ]] || return 1
+  mkdir -p "$nt" || return 1
+  if command -v flock >/dev/null; then
+    exec 9< "$nt" || return 1
+    flock -n 9 || return 1
+  fi
+  stamp="$nt/stub-compile.stamp"
+  [ ! -L "$stamp" ] || return 1
+  if [ -e "$stamp" ]; then
+    [ -f "$stamp" ] && [ -n "$(find "$stamp" -mmin +10080 -print)" ] || return 1
+  fi
+  touch "$stamp"
+)
+
+remind_stub_compile() {
+  # Pre-push feeds refs on stdin, but its stderr still goes to the terminal.
+  [ -t 2 ] && [ -z "${CI:-}${GITHUB_ACTIONS:-}" ] && [ "${CI_LOCAL_STUB_REMINDER:-}" != off ] || return 0
+  if stamp_stub_reminder "$1" 2>/dev/null; then
+    printf 'ci-local: weekly stub-compile reminder: run bash scripts/lib/ci-local-stubs.sh\n' >&2 || :
+  fi
+}
+
 # check_host_budget — refuse to start the steps while go/cmd/host-budget reports a FAIL row: a cgroup above
 # 50% of a numeric pids.max (or the system thread count above 50% of threads-max), or / or /mnt/c above DISK_PCT
 # (95%) used. WARN rows (pids above 40%, disk above 80%, GOCACHE above 20 GB) are printed and do not block.
