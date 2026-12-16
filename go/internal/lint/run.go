@@ -35,8 +35,8 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 	r := &report{name: name, out: bufio.NewWriter(s.Out), err: s.Err, held: make([][]event, len(specs)), strict: a.Strict}
 	defer r.flushAnd(beginSidecars())
 	sel, walks := union(specs)
-	stopped := make([]bool, len(specs))           // rules a walk error has stopped (Spec.ContinueOnWalkError unset)
-	joined := make([][]*javasrc.File, len(specs)) // a Spec.Joined rule's files over every root
+	stopped := make([]bool, len(specs)) // rules a walk error has stopped (Spec.ContinueOnWalkError unset)
+	joined := joinedScans(specs)
 	live := len(specs)
 	for _, root := range a.Roots {
 		var files []string
@@ -79,6 +79,10 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 				if stopped[i] || sp.Root != nil || !sp.Select.keeps(root, p) {
 					continue
 				}
+				if sp.Joined {
+					joined[i].Add(f)
+					continue
+				}
 				if sp.Tree != nil {
 					trees[i] = append(trees[i], f)
 					continue
@@ -100,11 +104,7 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 			}
 		}
 		for i, sp := range specs {
-			if sp.Tree == nil || stopped[i] {
-				continue
-			}
-			if sp.Joined {
-				joined[i] = append(joined[i], trees[i]...)
+			if sp.Tree == nil || sp.Joined || stopped[i] {
 				continue
 			}
 			fds, err := sp.Tree.CheckTree(trees[i])
@@ -132,7 +132,7 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 	}
 	for i, sp := range specs {
 		if sp.Joined && !stopped[i] {
-			fds, err := sp.Tree.CheckTree(joined[i])
+			fds, err := joined[i].Finish()
 			if errors.Is(err, ErrEmptyRoot) { // nothing it checks over every root: each root's ERROR row only
 				for _, root := range a.Roots {
 					r.empty(i, sp, root)
