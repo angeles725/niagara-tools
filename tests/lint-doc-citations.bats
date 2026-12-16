@@ -67,6 +67,11 @@ floor() {
   done
 }
 
+@test "LDC-runtime: service lookup and failed reads cite their own guides" {
+  grep -Eq '^lint-service-types\.sh\|types/service\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+  grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+}
+
 @test "LDC-silent: a rule the documentation does not state carries a 'Not documented by Tridium' note" {
   n=$(cat "$KIT"/types/*.md | grep -c 'Not documented by Tridium')
   [ "$n" -ge 24 ] || { echo "notes: $n"; false; }

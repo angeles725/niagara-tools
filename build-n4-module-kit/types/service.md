@@ -42,14 +42,15 @@ public final class BFooService extends BAbstractService {
 
 - `BAbstractService` is a `BComponent` that implements `BIService`, `BIStatus` and `BILicensed` and brings three
   frozen slots: `status`, `faultCause`, `enabled`. `[ev: corpus B757 §757.1]`
-- **`getServiceTypes()` is mandatory and must return the service's own type.** It is abstract; an IDE-generated body
-  returns an empty array, and then the service registers under nothing and no lookup ever finds it. A type the
-  service is not an instance of is rejected with a SEVERE `not instanceof` log line. Return a base type or an
-  interface type as well when callers should find the service by that abstraction. `[ev: corpus B1419 §1419.1]`
-- Verify-gate read: every service class has a `getServiceTypes` that returns a non-empty array containing `TYPE`.
-- `lint-service-types.sh` FAILs an empty or `null` `getServiceTypes()`; WARNs when `TYPE` is absent.
-- Not documented by Tridium: no developer-guide page states the `getServiceTypes()` contract; it rests on
-  `ServiceManager` behaviour (source above).
+- [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/station.txt:22` describes service registration
+  and lookup through `Sys.getService()` and `Sys.getServices()`.
+  [CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/BIService.txt:7-17` lists
+  `getServiceTypes()`. Return only types the component extends or implements. The list must remain stable
+  across instances and over time. [CERT] `javax/baja/sys/BIService.java:45-52` (4.14.0.162 docSource).
+- `lint-service-types.sh` FAILs an empty or `null` result. An empty array leaves no registration key.
+  `ServiceManager` rejects an incompatible type with a SEVERE `not instanceof` log. `[ev: corpus B1419 §1419.1]`
+- **Kit convention:** include the service's own `TYPE` so callers can find it by concrete type. The lint WARNs
+  if it is missing. Include a base or interface type too when callers look up that abstraction.
 
 ## 2 · Where it lives and how it registers
 
