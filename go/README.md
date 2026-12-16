@@ -100,6 +100,24 @@ The engine walks each root once and reads and scans each file once for every sel
 file-level finding (`Line` 0). With `--all` or a rule list, rules run in registry or requested order and each
 rule's rows stay contiguous.
 
+### Preview a guide card at 120 characters
+
+From `go/`, pipe one Markdown card through `card-reflow` and review the diff:
+
+```sh
+card=../build-n4-module-kit/types/logic.md
+go run ./cmd/card-reflow < "$card" | diff -u "$card" -
+```
+
+A diff exits 1 when it finds changes. The tool reads stdin and writes stdout only. Never redirect output
+to the input file: the shell would truncate it. Use `-h` or `--help` for usage (exit 2 for invalid arguments,
+3 for I/O errors).
+
+The filter wraps prose and simple list items at single spaces, without joining lines or splitting code spans,
+links or evidence tags. It preserves hard breaks and skips headings, tables, code blocks and ambiguous markup.
+Like `internal/cardwidth`, it leaves a final token that alone crosses the limit. This is a preview, not a full
+Markdown parser: review remaining long lines by hand. It never updates `internal/cardwidth/baseline.txt`.
+
 ### filesize
 
 The debt-list model of research-sdd, for production Go files under `go/`:
