@@ -114,6 +114,24 @@ NO-SIGNING-BLOCK  ./A/build.gradle.kts  (expected_signer: not recorded)
 audit-signing-roots: 2 gradle roots without the niagaraSigning block, of 4 audited' ]
 }
 
+@test "AS11: the shared root keeps the locale's first signer for mixed-case modules" {
+  _root Lab "$SIGN"
+  _mod Lab alpha 'expected_signer: AlphaKey'
+  _mod Lab Zulu 'expected_signer: ZuluKey'
+  local first
+  first=$(printf '%s\n' alpha/BUILD-STATE.md Zulu/BUILD-STATE.md | sort | head -1)
+  case "$first" in
+    alpha/*) first=AlphaKey ;;
+    Zulu/*) first=ZuluKey ;;
+    *) return 1 ;;
+  esac
+  run --separate-stderr "$AUDIT" "$T"
+  [ "$status" -eq 1 ]
+  [ "$stderr" = '' ]
+  [ "$output" = "NO-SIGNING-BLOCK  $T/Lab/build.gradle.kts  (expected_signer: $first)
+audit-signing-roots: 1 gradle root without the niagaraSigning block, of 1 audited" ]
+}
+
 @test "AS8: prune only below each argument; never follow symlinks or skip *-worktrees" {
   local name
   for name in .hidden node_modules build sample-worktrees; do
