@@ -251,9 +251,9 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   reflection use (`Class.forName(`, `loadClass(`, `getDeclaredMethod(`, `setAccessible(`), and one SUMMARY line that
   `report-module.sh` relays as an ADVISORY row when it has a `--target-version`. It reads and fixes nothing and exits
   0; a root with no `*.java` is exit 3. `--state-line` adds one last row, `INFO  api-state  api_inventory: <the
-  summary>`: the optional `api_inventory` field of the module's `BUILD-STATE.md` envelope, printed for you to paste
-  (nothing writes that file). Not yet: the imported classes with no bajadoc page in the next version (the kit holds no
-  class list per version). `[ev: issue #1266]`
+  summary>`: the optional `api_inventory` field of the module's `BUILD-STATE.md` envelope. Paste it or preview with
+  `kit-state.sh set-field <module-root> api_inventory '<summary>'`. Put `--apply` before the root to save it.
+  Not yet: imported classes with no bajadoc page in the next version (no class list per version). `[ev: issue #1266]`
 
 ### 4.7 Type registry — a `module:Type` that does not exist `[ev: issue #1557]`
 
