@@ -6,6 +6,7 @@
 # XDG_CACHE_HOME is the test's own temp directory: nothing here reads or writes the real ~/.cache.
 # git is REAL: a throwaway repository and a second worktree of it on the same commit.
 bats_require_minimum_version 1.5.0
+load helpers/ci-local-test-go
 
 setup_file() {
   # Go's own build cache lives under XDG_CACHE_HOME too: keep the host's, setup() points XDG_CACHE_HOME elsewhere.
@@ -39,6 +40,36 @@ _src() { printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("%s")
 # shellcheck disable=SC2016  # $1/$2 expand in the inner bash
 _bin() { run env PATH="${2:-$PATH}" GO_TOOL_ANNOUNCE_FD=2 bash -c '. "$1" && go_tool_bin "$2" hello' _ "$1/go/go-tool.sh" "$1/go"; }
 _hash() { cat "$1/go/bin/.hello.srchash"; }
+
+_recording_go() {
+  local bin="$BATS_TEST_TMPDIR/recording-go"
+  mkdir "$bin"
+  tee "$bin/go" >/dev/null <<'GO'
+#!/usr/bin/env bash
+printf '<%s>\n' "$@"
+exit 7
+GO
+  chmod +x "$bin/go"
+  export PATH="$bin:$PATH"
+}
+
+@test "GC18: only fixture-local go test reuses compilation without caching test results" {
+  _recording_go
+  ci_local_test_go "$A"
+
+  cd "$A/go"
+  run go test -run 'case name' ./...
+  [ "$status" -eq 7 ]
+  [ "$output" = $'<test>\n<-trimpath>\n<-count=1>\n<-run>\n<case name>\n<./...>' ]
+  run go build -o 'my tool' ./cmd/hello
+  [ "$status" -eq 7 ]
+  [ "$output" = $'<build>\n<-o>\n<my tool>\n<./cmd/hello>' ]
+
+  cd "$B/go"
+  run go test ./...
+  [ "$status" -eq 7 ]
+  [ "$output" = $'<test>\n<./...>' ]
+}
 
 @test "GC1: a build lands in <cache>/niagara-tools/bin/<srchash>/<tool> and go/bin/<tool> is a symlink to it" {
   # Mutation: GC1 -- building straight into go/bin keeps one binary per worktree.
