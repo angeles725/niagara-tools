@@ -1082,3 +1082,43 @@ _vf_module() {
   [[ "$output" == *"(module)  ADVISORY  feature-doc  feature doc not readable: $BATS_TEST_TMPDIR/absent.md"* ]]
   [[ "$output" == *" · 1 ADVISORY  ->  CLEAN"* ]]
 }
+
+@test "RM-stub-batch: a fresh toolbelt links everything in one call and only replaces the stub" {
+  local dest="$BATS_TEST_TMPDIR/new copy" calls="$BATS_TEST_TMPDIR/calls"
+  KIT="$BATS_TEST_TMPDIR/test kit"
+  mkdir -p "$KIT/toolbelt/a directory"
+  printf 'original\n' > "$KIT/toolbelt/member.sh"
+  touch "$KIT/toolbelt/literal [1].sh"
+  ln() { printf 'x' >> "$calls"; command ln "$@"; }
+
+  stub_toolbelt "$dest" member.sh 'echo replaced'
+  [ "$(<"$calls")" = x ]
+  [ "$(readlink "$dest/a directory")" = "$KIT/toolbelt/a directory" ]
+  [ "$(readlink "$dest/literal [1].sh")" = "$KIT/toolbelt/literal [1].sh" ]
+  [ ! -L "$dest/member.sh" ]
+  run "$dest/member.sh"
+  [ "$status" -eq 0 ]
+  [ "$output" = replaced ]
+  [ "$(<"$KIT/toolbelt/member.sh")" = original ]
+}
+
+@test "RM-stub-collision: an existing copy stops at the first conflicting entry" {
+  local dest="$BATS_TEST_TMPDIR/copy" kit="$BATS_TEST_TMPDIR/kit"
+  mkdir -p "$dest" "$kit/toolbelt"
+  touch "$kit/toolbelt/a" "$kit/toolbelt/b" "$kit/toolbelt/c"
+  printf 'keep\n' > "$dest/b"
+  # Use the host's exact diagnostic: ln implementations can format the destination differently.
+  run env LC_ALL=C ln -s "$kit/toolbelt/b" "$dest/"
+  [ "$status" -eq 1 ]
+  [ -n "$output" ]
+  local conflict="$output"
+  run env LC_ALL=C KIT="$kit" bash -e -s -- "$BATS_TEST_DIRNAME/helpers/stub-toolbelt.bash" "$dest" <<'SH'
+source "$1"
+stub_toolbelt "$2" c true
+SH
+  [ "$status" -eq 1 ]
+  [ "$output" = "$conflict" ]
+  [ "$(readlink "$dest/a")" = "$kit/toolbelt/a" ]
+  [ "$(<"$dest/b")" = keep ]
+  [ ! -e "$dest/c" ]
+}
