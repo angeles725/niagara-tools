@@ -214,6 +214,29 @@ Open each `REVIEW` location and compare the passage with the **specific claim**.
 - The binary exits 0 for a completed search, 2 for usage and 3 for input errors (including no notes or no nonblank
   help text). Both trees are read recursively as UTF-8 without NULs; symlink entries are skipped.
 
+## Check palette entries against staged help
+
+From `go/`, pass the owning module name, its generated XML palette and the directory containing the help files:
+
+```sh
+go build -o ./bin/help-page-missing ./cmd/help-page-missing
+./bin/help-page-missing demo path/to/demo-rt/module.palette path/to/demo-doc/src/doc
+```
+
+For `demo:Fan`, the exact filename is `demo-Fan.html`. If `help.guide.base` redirects the guide to another
+module, pass that destination directory instead. The command does not read lexicons, follow a TOC or query a
+station. A warning only means the file was absent from the directory checked. It does not test page contents,
+Workbench navigation or view types not listed in the palette.
+
+This optional check accepts a regular XML palette up to 4 MiB. Use `m="d=demo"` before or on the first
+`t="d:Fan"`. Names use ASCII letters, digits and underscores and cannot start with a digit. Repeating an
+identical mapping is fine. The check visits direct `p` entries under `bajaObjectGraph` and nested `baja:Folder`
+or `baja:UnrestrictedFolder` containers, not properties inside an entry. It reports each distinct type once,
+at its first line. Types owned by other modules are counted separately and not checked.
+
+Exit 0 means all checked filenames exist as regular files, 1 means missing pages, 2 means bad arguments and
+3 means the check was incomplete (including unknown aliases, no matching entries or a nonregular page).
+
 ## Adding a lint rule
 
 1. Create `internal/lint/rules/<name>/` with a type that implements `lint.Rule` (`ID`, `Severity`,
