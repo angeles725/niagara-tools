@@ -60,6 +60,7 @@ setup() {
   T="$KIT/templates/ws-placement"
   run javac -proc:none -d "$BATS_TEST_TMPDIR/out" \
     -cp "$home/modules/baja.jar:$home/modules/test-wb.jar:$nre:$testng" \
+    "$KIT/templates/kit-common/kitCommon/kitCommon-rt/src/com/example/kitCommon/model/WsGrid.java" \
     "$T"/src/com/angeles/wsplacement/*.java "$T/station-test/BWsRelayoutLinkTest.java" \
     "$KIT/templates/station-test/srcTest/test/com/example/ModuleA/BModuleAStationTestBase.java"
   [ "$status" -eq 0 ]
