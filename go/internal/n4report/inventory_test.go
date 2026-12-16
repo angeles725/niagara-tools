@@ -64,6 +64,12 @@ func TestInventoryChanges(t *testing.T) {
 		"changes":{"added":["/Plant/D"],"removed":["/Plant/C"],"type_changed":["/Plant/B"],"handle_changed":["/Plant/A"],
 		"slots_changed":[{"path":"/Plant/A","slots":["a","z"]}]}}`
 	checkInventory(t, map[string]string{"before": before, "after": after}, want, nil)
+
+	// Only recorded values count: absent to null is not a change.
+	old := strings.Replace(before, `"same":"x"`, `"same":"x","removed":"old","cleared":"old"`, 1)
+	now := strings.Replace(after, `"same":"x"`, `"same":"x","newNull":null,"cleared":null`, 1)
+	want = strings.Replace(want, `["a","z"]`, `["a","cleared","removed","z"]`, 1)
+	checkInventory(t, map[string]string{"before": old, "after": now}, want, nil)
 }
 
 func TestPartialReport(t *testing.T) {
@@ -97,6 +103,9 @@ func TestUnencodableSnapshotTime(t *testing.T) {
 	files := map[string]string{"before": before, "after": strings.Replace(after, "10:00:00Z", "10:00:00-24:00", 1)}
 	checkInventory(t, files, "", n4report.ErrAfter)
 	check(t, files, nil, 1, "", "n4-report: unreadable, invalid or incompatible --after file\n")
+	files = map[string]string{"before": strings.Replace(before, "09:00:00Z", "09:00:00+24:00", 1), "after": after}
+	checkInventory(t, files, "", n4report.ErrBefore)
+	check(t, files, nil, 1, "", "n4-report: unreadable, invalid or incompatible --before file\n")
 }
 
 func TestRejectIncompatibleInventory(t *testing.T) {
