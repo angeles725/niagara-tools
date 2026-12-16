@@ -21,6 +21,9 @@ subshells with BASHPID have distinct temporary output names even though they sha
 - With a failing lock command, the baseline sometimes lost a temporary file. The updated helper passed
   all twelve independent sibling probes on Bash 5.2. [ev: GC15, GC16]
 
+- In Bash POSIX mode, a redirection error on bare `exec` exited the subshell before fallback. Using
+  `command exec` makes that error recoverable. [ev: GC17]
+
 ## Proposed kit deltas (propose-never-apply)
 
 | Δ | Delta | Target file / § | Token |
