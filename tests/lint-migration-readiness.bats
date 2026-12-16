@@ -99,6 +99,6 @@ JAVA
   [ "$status" -eq 0 ]
   row="$(printf '%s\n' "$output" | grep -F 'toolbelt/lint-migration-readiness.sh' | head -n 1)"
   [[ "$row" == *"types/java-migration.md:"* ]]
-  doc="$(printf '%s\n' "$row" | awk -F'|' '{ gsub(/ /, "", $9); print $9 }')"   # the Doc column
+  doc="$(printf '%s\n' "$row" | awk -F'|' '{ d=$(NF-1); gsub(/ /, "", d); print d }')"   # the Doc column
   [[ "$doc" == types/java-migration.md:* ]] || { echo "Doc column: $doc"; false; }
 }

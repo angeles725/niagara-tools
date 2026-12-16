@@ -313,20 +313,20 @@ references; the viability table below calls out the libraries that trigger this.
 
 ### Java 8 bytecode (class file major version at most 52)
 
-The JACE JVM is Java 8 only. A library JAR compiled for Java 9+ (class file
-major ≥ 53) will throw `UnsupportedClassVersionError` at load time. Always
-verify with `javap -verbose`, check the library's release notes, or run `lint-third-party-jar.sh` on the built jar
-(FAIL on any embedded class above major 52). Most popular
-libraries still ship a Java 8–compatible artifact; look for a `-jre8` or
-`-android` classifier, or check `Automatic-Module-Name` in the manifest.
+**Check the base classes.** A Java 8 VM cannot load a class with major version 53 or higher
+(`UnsupportedClassVersionError`). Check the release notes and inspect the class with `javap -verbose`.
+Run `lint-third-party-jar.sh` on the built JAR. A `-jre8` classifier or `Automatic-Module-Name` is not proof.
+For a multi-release JAR, Java 8 uses the base classes, not the alternatives under `META-INF/versions/<N>/`.
+Path 0 ran `uberjar("com.fasterxml.jackson.core:jackson-databind:2.21.2")` live with core and annotations
+(1107 classes, +2.5 MB), despite major-55 entries under that directory.
 
-**Multi-release jars are fine:** a library may ship Java 9+ classes under
-`META-INF/versions/<N>/` (Jackson 2.21.2 ships major-55 ones) — a Java 8 runtime
-never loads them, so the base classes decide. Path 0's `uberjar("com.fasterxml.jackson.core:jackson-databind:2.21.2")`
-embedded databind and its transitive core + annotations (1107 classes, +2.5 MB) and ran live; "pin to Java-8
-builds" means a Java-8 BASE, not a jar without `META-INF/versions/`.
-`verify-module.sh`'s bytecode check and `lint-bundled-jar-class-version.sh` both
-skip `META-INF/versions/**` (the bytecode row counts them).
+**Check the APIs separately.** The control module example lists Java 8 Compact 3 for `rt` and `ux`
+and Java 8 SE for `wb` and `se`. A class at major 52 can still call an API that Compact 3 lacks.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:44-50` (runtime profiles only).
+
+**Kit checks:** Both skip `META-INF/versions/`. For bundled JARs in the source tree,
+`lint-bundled-jar-class-version.sh` checks up to 20 base classes per JAR in archive order and fails above major 52.
+The bytecode check in `verify-module.sh` requires exactly 52 for each base class it checks, without that sample cap.
 `[ev: retro n4-course-signed-jars-gate-fix Δ3]` `[ev: retro n4-course-handson-services-history-threading Δ5]`
 
 ### Native JNI caveat `[ev: corpus B26 §26.7, §26.4]`
