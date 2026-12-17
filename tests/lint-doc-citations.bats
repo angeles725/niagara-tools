@@ -96,6 +96,10 @@ check_contract() {
   ' "$KIT/$2"
 }
 
+@test "LDC-wb-registration: the external ORD warning cites Workbench view subscriptions" {
+  check_contract lint-wb-external-ord-value types/wb-widgets.md 'devguide-clean/workbench.txt:97`'
+}
+
 @test "LDC-subscription-scope: the loop warning cites the cost of keeping proxies subscribed" {
   check_contract lint-subscribe-in-loop types/logic-authoring.md 'devguide-clean/remoteProgramming.txt:72`'
 }

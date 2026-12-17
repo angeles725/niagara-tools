@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
-# lint-wb-external-ord-value.sh — flags a -wb manager/view method that resolves a per-row
-# ORD to a target OUTSIDE the view's subscribed subtree, reads that target's live
-# value/status, but never leases a refresh for that specific external target.
+# lint-wb-external-ord-value.sh — flags a -wb method with an ORD resolve and a live
+# value/status read but no registerForComponentEvents call.
 #
-# Shape (Δ3, corpus B1140-G1): subject-subtree `registerForComponentEvents(subject, depth)`
-# only ever reaches DESCENDANTS of `subject`. A manager column that resolves a per-row
-# `BOrd` property to an ARBITRARY external station component (e.g.
-# `BApillmImportMap.targetOrd` -> any point outside the importer subtree, or
-# `BApillmExport.ord` -> any export target) and then reads that resolved target's live
-# value/status is reading a component the subject-subtree subscription never covers.
-# It stays at its resolve-time snapshot (or shows "unresolved" on the first, async,
-# resolve) no matter how the subject-subtree depth is tuned. Fix: for each resolved
-# external target, call `target.loadSlots()` once (forces the synchronous first read)
-# and `registerForComponentEvents(target, 0)` (leases future refreshes for that target
-# specifically) -- guard repeat resolves with `isRegisteredForComponentEvents(target)`.
+# A target outside the subject's subtree needs its own refresh path. For live
+# updates, register the resolved target at depth 0. Check for an existing
+# registration first. The warning calls this a lease, not a timed lease() call.
+# Whether loadSlots() gives a synchronous first proxy read is open (B1140-G1).
+# The method scan cannot establish the target's location or trace the read.
 # See types/wb-widgets.md "view refresh rules" (Δ3 bullet) for the full rule and the
 # depth rule it pairs with (Δ2).
 # [ev: retro apillm-wb-subscription-refresh-and-points-deltas Δ3]
@@ -31,8 +24,8 @@
 #     1. a candidate ORD-resolve line: `<ident>Ord()<opt-space>.get(` (e.g.
 #        `getTargetOrd().get(`) or `<ident>Ord<opt-space>.get(` / a bare `ord.get(` (e.g.
 #        `folderOrd.get(`; `record.get(` is not an ORD);
-#     2. AND, anywhere in the SAME method, a live-value/status read off the resolved
-#        object: `.get("out")`, `getOutStatusValue(`, or `BStatusValue`;
+#     2. AND, anywhere in the SAME method, a live-value/status marker:
+#        `.get("out")`, `getOutStatusValue(`, or `BStatusValue`;
 #     3. AND the SAME method has NO `registerForComponentEvents(` call anywhere in its
 #        body.
 #   All three true -> WARN at the resolve line.
