@@ -50,7 +50,7 @@ _n4() { N4KIT_ROOT="$KIT" run bash "$N4" "$@"; }
   [ "$status" -eq 4 ]
 }
 
-@test "N3: doctor is not yet available (exit 69) until scripts/doctor.sh exists; verify runs verify-live.sh (#1573)" {
+@test "N3: doctor exits 69 when both candidates are missing; verify runs verify-live.sh (#1573)" {
   _n4 doctor
   [ "$status" -eq 69 ]
   [ "$output" = "n4kit: doctor: not yet available (#1552)" ]
@@ -131,4 +131,34 @@ _n4() { N4KIT_ROOT="$KIT" run bash "$N4" "$@"; }
   run bash "$N4" deploy --help
   [ "$status" -eq 0 ]
   [[ "$output" == *"ng-deploy.sh"* ]]
+}
+
+@test "N10: doctor and verify are available in the real kit, and the header, skill and EXIT-CODES.md say so (no tool runs)" {
+  [ -x "$REPO/scripts/doctor.sh" ]
+  [ -x "$REPO/build-n4-module-kit/toolbelt/verify-live.sh" ]
+  run bash "$N4" help doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"scripts/doctor.sh"* ]]
+  run grep -c 'not yet available' "$N4"
+  [ "$status" -eq 1 ]
+  run grep -c '^#   doctor   scripts/doctor.sh .*69' "$N4"
+  [ "$output" = 1 ]
+  run grep -c '^#   verify   toolbelt/verify-live.sh .*exit 3' "$N4"
+  [ "$output" = 1 ]
+  # shellcheck disable=SC2016  # the backticks are the skill's literal markdown
+  run grep -c '`state`, `doctor`, `verify`)' "$REPO/build-n4-module-kit/skill/SKILL.md"
+  [ "$output" = 1 ]
+  run grep -c 'no doctor command yet' "$REPO/build-n4-module-kit/EXIT-CODES.md"
+  [ "$status" -eq 1 ]
+  # shellcheck disable=SC2016  # the backticks are the table's literal markdown
+  run grep -c '^| `doctor` | `doctor.sh` | 69 | unavailable | n4kit only: doctor.sh absent from both scripts and the optional toolbelt location' \
+    "$REPO/build-n4-module-kit/EXIT-CODES.md"
+  [ "$output" = 1 ]
+  cp "$FAKE/scripts/ng-deploy.sh" "$KIT/toolbelt/doctor.sh"
+  _n4 doctor --exit=9
+  [ "$status" -eq 9 ]
+  [ "$output" = "ran doctor.sh [--exit=9]" ]
+  _n4 verify --module M
+  [ "$status" -eq 3 ]
+  [ "$output" = "n4kit: verify: tool not found: $FAKE/build-n4-module-kit/toolbelt/verify-live.sh" ]
 }

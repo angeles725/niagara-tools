@@ -6,8 +6,8 @@
 #   deploy   scripts/ng-deploy.sh               build, back up and copy a module to a station
 #   lint     toolbelt/report-module.sh          the aggregated conformance report of a module
 #   state    toolbelt/kit-state.sh              the kit's generated state
-#   doctor   (not yet available, #1552; runs scripts/doctor.sh once it exists)
-#   verify   (not yet available, #1573)
+#   doctor   scripts/doctor.sh                  check the developer environment (exit 69 if neither path exists, #1552)
+#   verify   toolbelt/verify-live.sh            read-only live check of a deployed module (exit 3 if it is missing)
 # Arguments pass through unchanged and the tool's exit code is kept; --shared-exit maps it to the shared table.
 # The tools keep working on their own. `n4kit help [verb]`, `n4kit exit-codes [--markdown]` (the one exit-code table,
 # EXIT-CODES.md is generated from it) and `n4kit completion bash` (source <(n4kit.sh completion bash)).
@@ -16,7 +16,7 @@
 # (as kit-state.sh). Needs `go` on PATH.
 # Usage:  n4kit.sh [--shared-exit] <verb> [args...] | help [verb] | exit-codes [--markdown] | completion bash
 # Exits:  the tool's own code · 2 usage or unknown verb · 3 usage/env (no Go toolchain, a failed build, a tool missing)
-#         · 69 the verb has no command yet
+#         · 69 doctor missing from both scripts/ and toolbelt/
 # VCS-free by design (kit-links L2).
 set -u
 
