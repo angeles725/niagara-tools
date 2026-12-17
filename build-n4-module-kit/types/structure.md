@@ -658,7 +658,10 @@ A `-wb` part is **invisible** to any station daemon regardless of `-rp` flags. K
 the JACE row is doc-proven, not run on a JACE) `[ev: retro devguide415-r2-packaging-platform-signing Δ8]`
 `[ev: retro r8-t9i-packaging Δ2]`
 
-`lint-se-display.sh` FAILs a `-se` source using a display class (JFrame, JDialog, JWindow, `java.awt.Frame`).
+`se` targets Java 8 SE and can depend on AWT or Swing. That does not guarantee a display on the host.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:44-50`
+`lint-se-display.sh` is a kit check for headless deployment. It FAILs selected import and constructor patterns
+such as `import javax.swing.JFrame` and `new JDialog`. It does not ban all AWT or test the host's graphics environment.
 
 ### Dependency trap — `-wb` deps in a `-se` module.xml
 

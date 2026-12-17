@@ -37,7 +37,7 @@ The JDBC driver for Niagara's `rdbMySQL`/`rdbOracle` is not bundled this way: it
 
 | Rule | Reason |
 |------|--------|
-| `autoload='true'` | NRE loads it before any consumer so `Class.forName(...)` resolves |
+| `autoload='true'` | Observed in this manifest; do not rely on it to establish consumer visibility (§ 4) |
 | `<types/>` empty | No `@NiagaraType`, no palette, no lexicon needed |
 | Only `baja` dep | The wrapped lib has no Niagara API dependency |
 | `getClassLoader` RuntimePermission | JDBC `DriverManager.getConnection` triggers class loading |
@@ -119,15 +119,14 @@ ships only where the matching driver is installed.
 
 ## 4 · Consumer wiring
 
-In the consumer's `module-include.xml`:
-
-```xml
-<dependency name="clUtils-rt" vendor="Tridium" vendorVersion="4.15"/>
-```
-
-This is a **runtime classpath dep**. The Gradle `api(":<lib>-rt")` in `build.gradle.kts` covers
-compile-time visibility; the `module.xml` `<dependency>` makes the NRE load the dep jar before
-yours at runtime. Both are required — see `types/module-wiring.md` for the api()/module.xml duality.
+1. Declare the dependency in the consumer's Gradle `dependencies` block. Use `api(":clUtils-rt")` for an
+   installed module part or `api(project(":kitCommon-rt"))` for a sibling project. Do not hand-edit
+   `module-include.xml` to add the dependency.
+   [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/build.txt:195-197,591-593`
+2. Inspect the built JAR's `META-INF/module.xml`. The dependency names the **part**, not the JAR file.
+   Check the minimum `vendorVersion` if present. An `rt` part can depend only on other `rt` parts, and the
+   framework must resolve dependencies before the module can be used. See `types/module-wiring.md`.
+   [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:147-155`
 
 The kit's own shared module follows this shape: `templates/kit-common` (the `kitCommon` library module the
 dashboard and service scaffolds emit beside the module, `type: library`, consumers `api(project(":kitCommon-rt"))`,
@@ -144,9 +143,8 @@ semantic `KitCommon.VERSION`, a changelog and an upgrade note per release; issue
 | Protocol-agnostic helpers | Shape B base + optional protocol split |
 | Logic used only in one module | Inline — separate module adds install/version friction |
 
-**Gotcha:** `autoload='true'` loads the module at station startup regardless of whether any
-station component currently uses it. Keep utility-libs free of heavy static initialisers — they
-run on every station start even on platforms that have no active consumer.
+**Startup cost:** keep heavy work out of static initializers. Do not infer when a particular class is initialized
+from the module's `autoload` flag alone.
 
 ---
 

@@ -435,13 +435,13 @@ named `mod` (either in the same `module-include.xml` or in a declared `<dependen
 A typo produces a **silent UI failure** — the agent simply never appears in Workbench,
 with no error at build or deploy time. `[ev: odd/tasks/kit-improvement-candidates-2026-09-19.md § Part 1d (WIR-G6)]`
 
-**`uberjar-vs-api-dep-conflict`** (proposed lint WIR-G7): a library declared both as
-`uberjar("group:artifact:ver")` and `api("group:artifact:ver")` creates a
-**classloader conflict**: the `api()` path emits a `<dependency>` entry that the NRE
-tries to satisfy with an external module, while the bundled copy is already present in
-your jar. The module's own classes load before a declared dependency's (B617 §617.2), so the `api()` copy is
-shadowed silently [INFER]; always choose one path. `[ev: odd/tasks/kit-improvement-candidates-2026-09-19.md § Part 1d (WIR-G7); corpus B617 §617.2]`
-Shipped as `lint-uberjar-api-conflict.sh` (WARN).
+**Choose one dependency path.** Use `api` for a Niagara module part. Use `uberjar` to include an external
+library in the generated module. [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/build.txt:195-203`
+
+`lint-uberjar-api-conflict.sh` warns when one `*.gradle.kts` declares the same `group:artifact` under both
+`uberjar` and either `api` or `implementation`, even with different versions. The kit compares coordinates,
+not the resolved dependency graph. Check the generated manifest and bundled classes before concluding that
+two copies were loaded or that one shadows the other. `[ev: corpus B617 §617.2]`
 
 ---
 
