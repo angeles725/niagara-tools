@@ -45,7 +45,8 @@ resolver, never by hand:
   BUILD-STATE.md, retros/INDEX.md and toolbelt/INDEX.md are not tracked.
 - One entry command: `$KIT/toolbelt/n4kit.sh <verb>` (`new`, `build`, `deploy`, `lint`, `state`, `doctor`, `verify`)
   runs the existing tool with the arguments unchanged and keeps its exit code (`doctor` missing from both paths is exit 69,
-  a missing `toolbelt/verify-live.sh` exit 3). `doctor` checks `scripts/doctor.sh` then looks for an optional `doctor.sh` in the toolbelt.
+  a missing `toolbelt/verify-live.sh` exit 3).
+  `doctor` checks `scripts/doctor.sh` then looks for an optional `doctor.sh` in the toolbelt.
   See `$KIT/EXIT-CODES.md` (`n4kit.sh exit-codes`).
 - A clean kit-main strictly behind origin/main is fast-forwarded automatically (stderr
   `kit-resolve: refreshed <old>→<new>`, then exit 0); `--refresh` is no longer needed.
