@@ -8,6 +8,7 @@ load helpers/wait
 load helpers/prebuild
 
 setup() {
+  unset PB_TRACE # Only PB2 may write traces, under its own temporary directory.
   GD="$BATS_TEST_TMPDIR/go"
   LOG="$BATS_TEST_TMPDIR/calls.log"
   FAIL="$BATS_TEST_TMPDIR/fail"
@@ -16,6 +17,7 @@ setup() {
   cat >"$GD/go-tool.sh" <<'FAKE'
 go_tool_bin() {
   printf 'build %s\n' "$2" >>"$LOG"
+  [ -z "${PB_TRACE:-}" ] || printf '%s build %s\n' "$BASHPID" "$2" >>"$PB_TRACE"
   [ -z "${BUILD_SLEEP:-}" ] || sleep "$BUILD_SLEEP"
   if [ -e "$FAIL" ]; then printf '%s: go build failed in %s\n' "$2" "$1" >&2; return 3; fi
   printf '%s/bin/%s\n' "$1" "$2"
@@ -30,6 +32,34 @@ _gap_closed() {
   compgen -G "$BATS_RUN_TMPDIR/prebuild/*.done" >/dev/null && ! compgen -G "$BATS_RUN_TMPDIR/prebuild/*.lock" >/dev/null
 }
 builds() { grep -c "^build $1\$" "$LOG" || true; }
+
+# PB2 diagnostics (CI-only flake, #1550): inside ONE caller's subshell, log each mkdir/rmdir the helper runs (pid, path
+# under the run dir, so the cksum key is visible, and the exit status) to $PB_TRACE. The real command runs unchanged and
+# its exit status is returned as is; its stderr is not touched.
+# shellcheck disable=SC2329  # called by the helper under test, through the shell
+_trace_lock_ops() {
+  mkdir() { _traced_op mkdir "$@"; }
+  rmdir() { _traced_op rmdir "$@"; }
+}
+_traced_op() {
+  local op="$1" rc=0 path
+  shift
+  command "$op" "$@" || rc=$?
+  path="${*: -1}"
+  printf '%s %s %s rc=%s\n' "$BASHPID" "$op" "${path#"$BATS_RUN_TMPDIR"/}" "$rc" >>"$PB_TRACE"
+  return "$rc"
+}
+# printed before the assertions: bats shows a test's output only when it fails
+_pb2_report() {
+  local f
+  printf 'PB2 diagnostics: builds alpha=%s; prebuild entries: %s\n' "$(builds alpha)" \
+    "$(if cd "$BATS_RUN_TMPDIR/prebuild" 2>/dev/null; then printf '%s ' *; fi)"
+  for f in "$BATS_TEST_TMPDIR"/trace.*; do
+    [ -e "$f" ] || continue
+    printf -- '-- caller %s:\n' "${f##*.}"
+    head -n 20 "$f" || true
+  done
+}
 build_started() { [ "$(builds "$1")" -ge 1 ]; }
 
 @test "PB1: each tool is built once per run: a second call for it builds nothing, another tool does build" {
@@ -45,8 +75,15 @@ build_started() { [ "$(builds "$1")" -ge 1 ]; }
   # shellcheck disable=SC2030,SC2031  # read by the fake go_tool_bin of this test's subshells; bats runs each test in its own
   export BUILD_SLEEP=1
   local i
-  for i in 1 2 3 4; do ( go_tool_bin_once "$GD" alpha && : >"$BATS_TEST_TMPDIR/done.$i" ) & done
+  for i in 1 2 3 4; do
+    (
+      PB_TRACE="$BATS_TEST_TMPDIR/trace.$i"
+      _trace_lock_ops
+      go_tool_bin_once "$GD" alpha && : >"$BATS_TEST_TMPDIR/done.$i"
+    ) &
+  done
   wait
+  _pb2_report
   [ "$(builds alpha)" -eq 1 ]
   for i in 1 2 3 4; do [ -e "$BATS_TEST_TMPDIR/done.$i" ]; done
 }
