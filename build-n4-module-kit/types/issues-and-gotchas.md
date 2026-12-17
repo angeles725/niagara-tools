@@ -490,14 +490,14 @@ non-transient slots (see I2), compounding the cost.
 
 **Fix:** add a leading-edge time debounce on the callback path (`Clock.millis()` delta gate),
 with an explicit bypass for any input that must act immediately (e.g. a `faultReset` toggle).
-Time-based integration (`ctl.step(Clock.millis(), …)`) already costs nothing extra under
-throttling — only the CALL FREQUENCY needed bounding, not the math.
-
-**Lint check:** `lint-changed-hot-write.sh` WARN — a `changed(Property, …)` override with >=6
-`p ==` branches guarding `execute()`, no `Clock.millis()`/`Clock.schedule` rate guard in the
-callback body, AND a non-transient slot write reachable from it. Real shape: CompPan v2.1.0 `BCompressorControl`,
-changed() at lines 1850-1871 and the hours writes at 2019-2021; that version is in no client checkout now, B1158 quotes it.
-[ev: corpus B1158 §1158.2] — **Kit coverage:
+Keep integrating elapsed time (`ctl.step(Clock.millis(), …)`); limit call frequency, not the elapsed interval.
+A graph save omits transient properties.
+`[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/Flags.txt:10-12`
+**Kit check:** `lint-changed-hot-write.sh` WARNs when `changed()` has at least six `p ==` branches, calls `execute()`,
+has no `Clock.millis()` or `Clock.schedule` guard and writes a non-transient property directly or via `execute()`.
+The branch count is a lint threshold, not a framework limit. See the callback at lines 1850-1871 and the hours writes
+at 2019-2021 in the historical example quoted in B1158. [ev: corpus B1158 §1158.2]
+**Kit coverage:
 lint-changed-hot-write.sh (FOLDED)**
 
 ### I2 · A correctly non-transient accumulator is WRITTEN every cycle instead of on a checkpoint tick `[ev: retro live-diagnosis-hardening-deltas Δ4]`
@@ -517,12 +517,12 @@ checkpoint the non-transient slot on a periodic tick (not every `changed()`/`exe
 in `stopped()` (so a clean shutdown does not lose partial accumulation); seed the in-memory value
 once on start from the persisted slot.
 
-**Lint check:** `lint-persist-hot-write.sh` WARN — a non-transient property setter called from
-`changed()` or its one-hop callee with no cadence guard (`Clock.millis()` comparison or a `%`
-counter test) within 5 lines of the call. Pairs with `lint-changed-hot-write.sh` (I1): both fire
-on the same real shape, from two different angles (callback fan-in vs. the setter call site). Real shape: CompPan
-v2.1.0 `BCompressorControl` lines 326, 1403 and 2019 (in no client checkout now; B1159 quotes them).
-[ev: corpus B1159 §1159.1] — **Kit coverage:
+**Kit check:** `lint-persist-hot-write.sh` WARNs on a non-transient setter in `changed()` or a one-hop callee
+without a cadence guard (`Clock.millis()` or counter test) before it on the same line or in the five lines above
+in that method. Unlike `lint-changed-hot-write.sh` (I1), this checks each call site, not the callback's fan-in.
+`NON_CRITICAL` alone does not exempt this path. It does exempt the separate timer check in `types/logic.md`.
+See the historical example at lines 326, 1403 and 2019 quoted in B1159. [ev: corpus B1159 §1159.1]
+**Kit coverage:
 lint-persist-hot-write.sh (FOLDED)**
 
 ### I3 · A machine- or session-specific default path ships in source `[ev: retro modular-line-efficient-quality Δ5]`

@@ -204,12 +204,12 @@ dispatches on `in`, `min` and `max` only (`:154-159`), which is the callback con
   above 5 min on a controller, and never save per change. `[ev: corpus B1410]` `[ev: corpus B1462 §1462.2]`
   `[ev: corpus B1487 §1487.2]` `[ev: corpus B1487 §1487.2.4]`
 - **Flag a high-churn, rebuildable slot Non-Critical (`Flags.NON_CRITICAL`, `N`, 4.10+), never a setpoint.**
-  `Flags.java:199,222`. The DataRecoveryService then skips it: "If running 'battery-less' and power is lost before
-  the station is saved, these values will be permanently lost" (`aOveviewSRAM_Recording.txt:21-31`). A computed
-  output that is also TRANSIENT needs no flag; a persisted slot that is rewritten every few seconds does.
-  `toolbelt/lint-persist-hot-write.sh` WARNs a persisted slot with neither flag whose setter runs from a
-  `Clock.schedule*` callback timed under 60 s, and names both flags in its `changed()` row. `[ev: corpus B1462 §1462.2]`
-  `[ev: issue #1323]`
+  `NON_CRITICAL` excludes property events from the recovery store, not the property from an ordinary graph save.
+  `[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/Flags.txt:47-52` (`Flags.java:199,222`).
+  A power cut before the next save can lose those changes (`aOveviewSRAM_Recording.txt:21-31`).
+  `toolbelt/lint-persist-hot-write.sh` WARNs on timer writes below 60 s unless the slot is `TRANSIENT` or
+  `NON_CRITICAL`. Its `changed()` check skips only `TRANSIENT` slots. The time threshold is kit policy.
+  `[ev: corpus B1462 §1462.2]` `[ev: issue #1323]`
 - **What does this module lose on a power cut? Ask one question per file or history the module writes**
   `[ev: corpus B1487 §1487.3.5]` (4.14.0.162; the recovery service, recorders and save classes are identical in
   4.15.6.20, `[ev: corpus B1487 §1487.7]`). A hard cut loses the open 4096-byte page of each history written in the
