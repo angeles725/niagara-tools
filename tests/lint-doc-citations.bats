@@ -173,6 +173,10 @@ INDEX
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }
 
+@test "LDC-link-flags: the dashboard distinguishes transient link inputs from persisted settings" {
+  check_contract lint-link-target-flags types/dashboard.md 'bajadoc-clean/javax/baja/sys/Flags.txt:9-13'
+}
+
 @test "LDC-part-dependency: reflective class loading cites allowed runtime profile dependencies" {
   check_contract lint-cross-part-class types/structure.md 'devguide-clean/modules.txt:147-151'
 }

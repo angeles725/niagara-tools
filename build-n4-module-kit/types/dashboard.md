@@ -20,7 +20,26 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
   the same reference scheduler, whose ticket skips when a station save started after the change. Rule, reference
   class and test: `types/logic.md` § Restart & persistence. The `station-save` row of `verify-module.sh --src`
   names every class that requests a save. `[ev: retro double-station-save Δ1]`
-- **A link-IN display slot is `SUMMARY` only — never `READONLY`:** Workbench `LinkCheck` refuses a link whose TARGET carries `READONLY`, so a `SUMMARY|READONLY` mirror "written by BLink" can never be linked and shows its type default forever (a dashboard showed 0 h against 81.7 h live). `READONLY` is reserved for a slot the owning component or its own reader sets itself and that no external Link ever targets (the timer anchors below). Protect a link-in mirror from operator writes by omitting `Flags.OPERATOR` and rejecting READONLY/TRANSIENT/non-OPERATOR targets in the servlet's server-side write policy — not with `READONLY`. Operator mode/HOA slots on the facade are persisted (never `TRANSIENT`): a TRANSIENT facade source reverts to AUTO on restart and its facade→control link re-pushes AUTO onto the persisted control slot. Enforced: `toolbelt/lint-link-target-flags.sh` (LTF1 FAILs a READONLY slot marked as a link-in target by its comment block, by a class javadoc that names it in code formatting next to a link keyword (`the integrator links control points into {@code status}`, read past `@NiagaraType`) `[ev: retro r10-ltf1-marker-reset]`, or by Table 2 of `--wiring-map docs/wiring-map.md`; LTF2 FAILs an OPERATOR `*Mode`/`*Hoa` slot that is TRANSIENT). `[ev: retro panccadia-commissioning-lessons Δ1]` `[ev: retro panccadia-persistent-config-hoa Δ3]` `[ev: retro panccadia-persistent-config-hoa Δ1]` Name each link-in slot in code formatting in the facade's class javadoc (`{@code status}`), so LTF1 sees it without a per-property comment or a wiring map (goldens `classdoc-readonly-1`, `classdoc-annotations-1`; bats LTF-classdoc, LTF-classdoc-named) `[ev: retro r10-ltf1-marker-reset Δ2]`; a bare word ("links control points into status") marks nothing, since the name is also prose; matching bare words against declared property names waits for a real facade that needs it `[deferred: retro r10-ltf1-marker-reset Δ1]`.
+- **For a display input, use `SUMMARY` without `READONLY`.** The standard property-to-property check rejects
+  a `READONLY` target (`LinkCheck.java:143-149`). A mirror with no working link can keep showing its default
+  (one dashboard showed 0 h instead of 81.7 h). This check is not a guarantee that every code path calls it;
+  see `types/logic.md` on `checkLink()` and `linkTo()`. Reserve `READONLY` for values the component sets itself.
+  Omit `OPERATOR` on display inputs. Enforce the server-side write policy separately: reject read-only,
+  transient and non-operator targets in the servlet.
+
+  **Persistence is a separate decision.** A graph save omits `TRANSIENT` properties. A transient property can
+  be designed for link input. [CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/Flags.txt:9-13`
+  Persist operator mode and HOA settings: if a transient source defaults to AUTO on restart, its link can
+  overwrite the saved control value with AUTO.
+
+  **Kit checks** (`toolbelt/lint-link-target-flags.sh`):
+  - LTF1 flags a `READONLY` target identified by a property comment, a class Javadoc link marker or a source
+    in Table 2 of `--wiring-map docs/wiring-map.md`. In the class comment, write `links into {@code status}`.
+    A bare name is ambiguous and does not mark a property. The check reads past `@NiagaraType`.
+    `[ev: retro r10-ltf1-marker-reset Δ2]` `[deferred: retro r10-ltf1-marker-reset Δ1]`
+  - LTF2 flags `OPERATOR` properties marked `TRANSIENT` whose names start with `hoa` or end in `Mode`, `Hoa`
+    or `HOA` followed by optional digits. These names are kit conventions, not framework restrictions.
+    `[ev: go/internal/lint/rules/linktargetflags/linktargetflags.go:50,177-180]`
 - **Entity/room count is data-driven:** the reader walks an array (`ROOMS[]`) and the servlet/dispatch/RBAC take an arbitrary ORD — so adding an entity is one `@NiagaraProperty(name="CuartoN", type="BRoomPanel")` (slotomatic regenerates the AUTO region + type hash) plus one reader-array entry; every entity exposes the full slot set for free. [ev: retro dashboardpan-5rooms #3]
 - **`SERVICE_ORD` and the room/slot array must be resolvable at runtime — hardcoding them in Java source requires a recompile on every new site:** `DashboardReader.java:75` (`SERVICE_ORD`) and `:78` (`ROOMS[]`) are hardcoded constants, making every new site a recompile. Two mitigation patterns: (a) walk `BDashboardService` children via BQL introspection (`BOrd.make("bql:select * from module:BRoomPanel")` under the service root) so the room list is derived at startup with no Java change; (b) expose `SERVICE_ORD` and the room array length as configurable `@NiagaraProperty` slots on the service type — the integrator fills them in Workbench. Document the tradeoff explicitly in the module README: the hardcoded form is intentional for a single-site build; multi-site deployments require (a) or (b). `[ev: retro our-dashboard-audit-deltas Δ2]`
 - **Site data lives in one table:** `lint-inline-site-literal.sh` WARNs on an ORD, IPv4 or site name inline in logic.
