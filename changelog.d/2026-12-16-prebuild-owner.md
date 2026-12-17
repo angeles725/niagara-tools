@@ -1,0 +1,3 @@
+### Fixed — prebuild helper takes the lock through an exclusive owner marker
+
+- `tests/helpers/prebuild.bash` (`go_tool_bin_once`): hosted CI showed two callers whose `mkdir` of the same lock both returned 0; both built the tool and one `rmdir` failed (flaky `PB2`, issue #1550). A caller now owns the lock only when it also creates `owner` inside it exclusively (Bash `noclobber`); a caller that cannot create it waits like any other waiter and never builds or removes the lock. The owner releases the lock by renaming the still-marked directory away before deleting it. New test `PB2c` reproduces the failure with a `mkdir` that reports success on a lock the builder holds.
