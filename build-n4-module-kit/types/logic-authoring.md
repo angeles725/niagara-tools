@@ -411,7 +411,7 @@ replace(tmpPath, dest, dest + ".bak", new StationFiles(tmp.getFileSpace(), cx));
   `ApplicationTemplateInstaller.java:81-85`, corpus B578). Its `signature` attribute detects a modified template (`:13`).
 - **Version pinning:** set **Use Minor Version On Deployment** on purpose: `true` pins the minor version; `false`
   pins only the major, so a template built on a later minor deploys to stations on an earlier one
-  (guide `Templates/TemplateOptions-49093F67.txt:9-11` "Minor Version On Deployment is set to true,").
+  [CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Templates/TemplateOptions-49093F67.txt:9-11`.
 - **Check:** `toolbelt/lint-ntpl-manifest-deps.sh [--niagara-home <dir>] <module-root | template-module.jar>` (Go
   lint G92) FAILs a shipped `.ntpl` that lacks `template.bog` or a manifest (`template-manifest.xml`, or the guide's
   `template.manifest.xml` when the hyphenated entry is absent), a manifest that is not a well-formed
@@ -1169,6 +1169,9 @@ the write sticking. `[ev: corpus B816]`
 
 **`BRelTime` wire encoding is raw milliseconds, NOT ISO-8601:** `BRelTime.encodeToString()` emits `String.valueOf(millis)` — a plain decimal integer. This is ASYMMETRIC with `BAbsTime`, whose `encodeToString()` emits ISO-8601 with an offset (`2026-10-24T10:00:00.000-06:00`, or `Z` for UTC; baja vineflower `javax/baja/sys/BAbsTime.java:669-704`). An external client (oBIX/REST/JSON) receiving a `BRelTime` value must explicitly convert: divide by 1000 for seconds, by 60000 for minutes, etc. Never assume ISO-8601 duration format (`PT30M` etc.) from a `BRelTime`. When exposing a duration slot to external clients, document the unit in the slot's facets or in the API contract. `[ev: retro module-hardening-reference-cards-deltas Δ6]`
 
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/Flags.txt:30-34` defines `OPERATOR` as a slot
+security level, inherited by the children of an operator `BStruct`. That flag does not specify a write action.
+The following check is a kit rule for exposing a write path, not a requirement of the flag itself.
 `toolbelt/lint-ext-writable-shape.sh <src>` flags the anti-shape (an OPERATOR complex property with no `@NiagaraAction` whose body writes the slot). The exemption is per-slot: action `x` maps to `doX()` (B831-G1 convention); a `doAckAlarm` body writing `alarmAck` must NOT exempt `faultReset` — the write-target must match the OPERATOR slot being checked. The adapter→pure follow uses the `B<Pure>` naming pair only (prepend `"B"` to the pure class name). `[ev: retro campaign9-ext-writable-shape]` `[ev: retro campaign10-ext-writable-per-slot]`
 
 ## Control model limits and design patterns `[ev: retro control-model-limits-live-commissioning]`
