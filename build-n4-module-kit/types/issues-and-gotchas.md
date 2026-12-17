@@ -436,9 +436,10 @@ reaches `BComplex.set`, which dereferences `value.getSlotMap()` and NPEs when `v
 3. Mount the mapping component (`parent.add(name, mapping)`) BEFORE setting a `BOrd` property that
    carries a `targetType` facet.
 
-**Distinct from the null-ORD *picker* gotcha** (`types/wb-widgets.md` § Field editors, PD-FE1) —
-that one is about `BOrdFE` falling back to the file-system chooser on a null value; this one is a
-runtime `set()` NPE, unrelated to any field editor.
+**Two different checks:** `BOrd.NULL` is an ORD object encoded as `"null"`.
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/naming/BOrd.txt:33-34`
+Check `ord == null` first. Calling `ord.isNull()` requires a Java object and checks its identity against the sentinel.
+[CERT] `javax/baja/naming/BOrd.java:871-873,967-969` (docSource).
 
 **Lint:** `toolbelt/lint-set-null-ord.sh` (advisory WARN, run by `report-module.sh`) flags, within one method, a
 `getSlotPathOrd()` call passed straight as a `set…(…)` argument (SNO1) and a local assigned from `getSlotPathOrd()`
@@ -446,7 +447,10 @@ that reaches a `set…(…)` argument with no `== null` / `!= null` / `.isNull()
 (SNO2). It does not overlap `lint-null-context-write` (§1.1 of `types/security.md`): that lint targets a null
 *Context*, this one a null *value*. Tridium's own importers pass `getSlotPathOrd()` straight to setters where the
 component is already mounted, so a row is a question ("can this component be unmounted here?"), never a FAIL.
-[ev: code javax/baja/sys/BComponent.java:321-324] [ev: code javax/baja/sys/BComplex.java:386-390]
+SNO2 recognizes `ord.isNull()` by itself as a guard. A clean report does not prove that `ord` was safe to call.
+[ev: go/internal/lint/rules/setnullord/setnullord.go] The `BOrdFE` chooser fallback is a separate issue
+(`types/wb-widgets.md` § Field editors, PD-FE1).
+Vineflower: [ev: code javax/baja/sys/BComponent.java:321-324] [ev: code javax/baja/sys/BComplex.java:386-390]
 [ev: retro wb-mapping-ord-npe-and-wsl-windows-jdk Δ1]
 
 The Apillm-wb fix of 2026-09-21 (`BApillmImporterManager`) is recorded in that retro.
