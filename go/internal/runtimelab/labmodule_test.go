@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/stubcompile"
 )
 
 // labModule is the rt part of the lab module, found from this file (internal/runtimelab/ is two levels under go/).
@@ -65,7 +66,16 @@ func TestTheLabModuleCompilesAgainstTheInstall(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(work, "Run.java"), []byte(slotomaticMain), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("java", "-cp", cp, filepath.Join(work, "Run.java"), src).CombinedOutput(); err != nil {
+	release, err := stubcompile.ReleaseFlags("javac") // JDK 8's javac has no --release
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Run.java is compiled, then its class launched: Java 8 has no source-file mode
+	runArgs := append(append([]string{}, release...), "-nowarn", "-d", work, "-cp", cp, filepath.Join(work, "Run.java"))
+	if out, err := exec.Command("javac", runArgs...).CombinedOutput(); err != nil {
+		t.Fatalf("javac Run.java: %v\n%s", err, out)
+	}
+	if out, err := exec.Command("java", "-cp", work+string(os.PathListSeparator)+cp, "Run", src).CombinedOutput(); err != nil {
 		t.Fatalf("slotomatic: %v\n%s", err, out)
 	}
 	var files []string
@@ -76,7 +86,10 @@ func TestTheLabModuleCompilesAgainstTheInstall(t *testing.T) {
 		return nil
 	})
 	classes := filepath.Join(work, "classes")
-	args := append([]string{"--release", "8", "-nowarn", "-proc:none", "-d", classes, "-cp", cp}, files...)
+	if err := os.Mkdir(classes, 0o755); err != nil { // JDK 8's javac does not create the -d directory
+		t.Fatal(err)
+	}
+	args := append(append(release, "-nowarn", "-proc:none", "-d", classes, "-cp", cp), files...)
 	if out, err := exec.Command("javac", args...).CombinedOutput(); err != nil {
 		t.Fatalf("javac: %v\n%s", err, out)
 	}

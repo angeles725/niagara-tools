@@ -960,6 +960,8 @@ mkdir -p "%s/nh/.mirror-user-home/.tridium/security"
 @test "BS-expected-signer: a recorded expected_signer reaches gradlew; a differing --gradle-prop alias exits 10 before it (#1131)" {
   _env_gradlew
   printf '<!-- build-state.v1 -->\nmodule: Foo\nretro_required: false\nretro_pending: false\nexpected_signer: acme\n<!-- /build-state.v1 -->\n' > "$TMPDIR_T/state.md"
+  # an empty gradle user home: an alias in the host's gradle.properties is not the build-state's to compare
+  mkdir -p "$TMPDIR_T/guh"; export GRADLE_USER_HOME="$TMPDIR_T/guh"
   run "$B" --build-state "$TMPDIR_T/state.md" "$ROOT" Foo "$TMPDIR_T/nh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"==> expected signer: acme (expected_signer of Foo in $TMPDIR_T/state.md)"* ]]
