@@ -80,8 +80,45 @@ their own.
 | `deploy` | `scripts/ng-deploy.sh` |
 | `lint` | `toolbelt/report-module.sh` |
 | `state` | `toolbelt/kit-state.sh` |
-| `doctor`, `verify` | not yet available (#1552, #1573): exit 69 |
+| `doctor` | `scripts/doctor.sh` (#1552) |
+| `verify` | `toolbelt/verify-live.sh` (#1573) |
 
 `n4kit.sh help [verb]` lists them and `n4kit.sh <verb> --help` shows the tool's own help. `n4kit.sh exit-codes` prints
 the one exit-code table, which `EXIT-CODES.md` is generated from (`--shared-exit` returns the shared code instead of
 the tool's). Shell completion: `source <(toolbelt/n4kit.sh completion bash)`.
+
+## Maintainer map
+
+Start with the change you want to make. Follow the launcher to its Go package and run the focused tests before
+editing. For a change inside a generated module, start with its own module map instead.
+
+**Slow compilation on WSL?** Check where the mirror's JARs resolve, not just where the mirror directory lives.
+Compare the same sources and JDK with `--compile-only`. Time classpath preparation separately and compare class
+hashes. A faster Java check does not establish a faster full build or produce a signed JAR.
+
+| Change intent | Entry | Go owner | Focused tests | Reference |
+|---|---|---|---|---|
+| Developer environment check | [`scripts/doctor.sh`](../scripts/doctor.sh) (`n4kit doctor`) | [`internal/kitdoctor`](../go/internal/kitdoctor/) | [`kit-doctor.bats`](../tests/kit-doctor.bats) | the script header |
+| Mirror of a live install | [`toolbelt/mirror-niagara-home.sh`](toolbelt/mirror-niagara-home.sh) | [`internal/mirrorhome`](../go/internal/mirrorhome/); the build's mirror isolation is `buildmodule/mirror*.go` | [`mirror-niagara-home.bats`](../tests/mirror-niagara-home.bats) | [`build-verify.md`](build-verify.md) § Mirror |
+| Compile-only check (javac, no Gradle, no JAR) | `toolbelt/build.sh --compile-only` | [`buildmodule/compileonly.go`](../go/internal/buildmodule/compileonly.go) | [`compileonly_test.go`](../go/internal/buildmodule/compileonly_test.go) | [`BUILD-LOOP.md`](BUILD-LOOP.md) § 4.a |
+| Full build (Gradle, Slot-o-Matic, JAR, gate, report) | [`toolbelt/build.sh`](toolbelt/build.sh) (`n4kit build`) | [`internal/buildmodule`](../go/internal/buildmodule/) (`gate.go` runs verify-module and report-module) | [`build-sh.bats`](../tests/build-sh.bats) | [`build-verify.md`](build-verify.md) |
+| Conformance report | [`toolbelt/report-module.sh`](toolbelt/report-module.sh) (`n4kit lint`) | [`internal/reportmodule`](../go/internal/reportmodule/) | [`report-module.bats`](../tests/report-module.bats) | [`build-verify.md`](build-verify.md) § Ready to load |
+| One lint rule | `toolbelt/lint-<x>.sh` (most run `n4lint`) | [`internal/lint/rules/<x>`](../go/internal/lint/rules/), registered in `rules.go` | `tests/lint-<x>.bats` | [`go/README.md`](../go/README.md) § Adding a lint rule |
+| Module map (a module's concern table) | [`toolbelt/module-map.sh`](toolbelt/module-map.sh), [`toolbelt/lint-module-map.sh`](toolbelt/lint-module-map.sh) | [`internal/modulemap`](../go/internal/modulemap/); map parser in [`lint/rules/modulemap`](../go/internal/lint/rules/modulemap/) | [`module-map.bats`](../tests/module-map.bats), [`lint-module-map.bats`](../tests/lint-module-map.bats) | [`types/structure.md`](types/structure.md) § Module map |
+| Offline JAR gate | [`toolbelt/verify-module.sh`](toolbelt/verify-module.sh) | [`internal/verifymodule`](../go/internal/verifymodule/) | [`verify-module.bats`](../tests/verify-module.bats) | [`build-verify.md`](build-verify.md) § Verify |
+| Live check of a deployed module | [`toolbelt/verify-live.sh`](toolbelt/verify-live.sh) (`n4kit verify`) | [`internal/verifylive`](../go/internal/verifylive/) | [`verify-live.bats`](../tests/verify-live.bats) | [`EXIT-CODES.md`](EXIT-CODES.md) |
+| Station deploy | [`scripts/ng-deploy.sh`](../scripts/ng-deploy.sh) (`n4kit deploy`) | [`internal/ngdeploy`](../go/internal/ngdeploy/) | [`ng-deploy.bats`](../tests/ng-deploy.bats) | [`usage.txt`](../go/internal/ngdeploy/usage.txt) |
+
+From the repository root, for example, run `(cd go && go test ./internal/mirrorhome)` and
+`bats tests/mirror-niagara-home.bats`.
+
+**Shared boundaries.** Check other callers before changing a shared package:
+
+- `internal/verifymodule`: imported by `buildmodule`, `reportmodule` and `ngdeploy`.
+- `internal/lint/rules/modulemap`: imported by `modulemap` and `reportmodule`.
+- `internal/lint` and `internal/javasrc` (the lint engine and the Java scanner): both imported by `buildmodule`,
+  `reportmodule`, `modulemap` and `verifymodule`.
+- `internal/cli`: common command-line handling.
+
+For example, `git grep -l '/internal/gradleenv"' -- go/cmd go/internal` finds consumers of the Gradle environment
+helpers. Check both build and deploy tests when changing their shared settings.
