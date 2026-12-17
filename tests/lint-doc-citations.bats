@@ -169,6 +169,14 @@ INDEX
   [ "$output" = $'lint-one.sh|—\nlint-two.sh|types/b.md:3' ]
 }
 
+@test "LDC-se-display: the headless check cites the SE runtime profile" {
+  check_contract lint-se-display types/structure.md 'devguide-clean/modules.txt:44-50'
+}
+
+@test "LDC-uberjar: the duplicate dependency warning cites the Gradle configurations" {
+  check_contract lint-uberjar-api-conflict types/module-wiring.md 'devguide-clean/build.txt:195-203'
+}
+
 @test "LDC-java-profiles: the bundled JAR check cites the runtime profile table" {
   check_contract lint-bundled-jar-class-version types/third-party-libraries.md 'devguide-clean/modules.txt:44-50'
 }

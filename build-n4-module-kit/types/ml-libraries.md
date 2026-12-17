@@ -14,21 +14,26 @@
 
 ## Placement rule — Supervisor vs. JACE-rt `[ev: corpus B1023, B26, B31]`
 
+**Check the module part before the host.** Java classes in `rt` and `ux` target Java 8 Compact 3, while
+`se` targets Java 8 SE. Running on a Supervisor does not change an `rt` part's target.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/modules.txt:44-50`
+
+The table is kit placement advice. Verify the library version, Java API usage and any native binaries on the
+intended host. The runtime profile alone does not certify a library or set a model size limit.
+
 | Tier | JVM | ML inference allowed? | Training allowed? |
 |------|-----|-----------------------|-------------------|
 | **Supervisor** (Linux x64 / Win x64) | Full JDK 8 SE + native | **Yes** — pure-Java AND JNI-backed libraries | Never on Supervisor at runtime — always OFFLINE |
 | **JACE-rt** (QNX7 ARMv7, Compact3 JDK 8) | Compact3; no third-party native [INFER] | Pure-Java only; ≤ linear/logistic regression; must run on a BWorker | Never |
 
-**Three hard constraints** that determine JACE viability:
+**Three JACE deployment checks:**
 
-1. **No QNX7/ARM build of these JNI libraries:** JNI itself loads on the JACE when built for it (Honeywell's
-   ARM `libciper.so`, B26 §26.7), but a Maven artifact bundling Linux x64 `.so`, Windows
-   `.dll`, or macOS `.dylib` has NO QNX7/ARM binary. Libraries with JNI (ND4J,
-   DL4J, ONNX Runtime Java, XGBoost4J) throw `UnsatisfiedLinkError` at runtime on
-   the JACE — this is a binary incompatibility, not a configuration issue.
-   `[ev: corpus B26 §26.7]`; that these artifacts ship no QNX7/ARM binary is [INFER].
+1. **Check JNI binaries for the target OS and CPU.** JNI can work with a matching build on the JACE
+   `[ev: corpus B26 §26.7]`. A Linux x64, Windows or macOS binary cannot stand in for a QNX7/ARM build.
+   For ND4J, DL4J, ONNX Runtime Java or XGBoost4J, check the actual artifact and host. A missing or
+   incompatible native library can cause `UnsatisfiedLinkError` [INFER].
 
-2. **Engine-thread budget < 10 ms:** even a pure-Java ML inference that allocates
+2. **Kit engine-thread target < 10 ms:** even a pure-Java ML inference that allocates
    large intermediate arrays amplifies GC pause risk (ParallelGC Full GC:
    100–500 ms on a 1 GB heap, 500 ms–2 s on 4 GB). Any model heavier than a simple linear/logistic
    regression must run on a `BWorker`, not inline in `execute()`.
