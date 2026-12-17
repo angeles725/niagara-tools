@@ -73,7 +73,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
 @test "J5: with no JDK 8 the row names the shim over the javac found, and PATH's javac refuses --release" {
   # Mutation: J5 -- a silent fallback to the bare javac leaves the run with no JDK 8 contract and no row saying so.
   fake_javac "$TMPDIR_T/jdk21/bin" "javac 21.0.1"
-  run javac8_driver JAVA8_HOME= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH"
+  run javac8_driver JAVA8_HOME= JAVA8= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH"
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1): no JDK 8 found (JAVA8_HOME); rejects --release and a missing -d directory" ]
   [ "${lines[1]}" = "javac 1.8.0-kit-shim" ]
@@ -81,11 +81,11 @@ teardown() { rm -rf "$TMPDIR_T"; }
 
 @test "J6: ci-local prints the javac row before the steps, and stub-compile run by hand prints it too" {
   fake_javac "$TMPDIR_T/jdk21/bin" "javac 21.0.1"
-  run env JAVA8_HOME= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" "$ROOT/scripts/ci-local.sh" \
+  run env JAVA8_HOME= JAVA8= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" "$ROOT/scripts/ci-local.sh" \
     --ci-file "$ROOT/tests/fixtures/ci-local/semantics.yml" --cache-dir "$TMPDIR_T/cache" --only 'runs after'
   [ "$status" -eq 0 ]
   [[ "$output" == *"ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1)"* ]]
-  run env -u KIT_JAVAC8_KIND -u KIT_REQUIRE_STUBS JAVA8_HOME= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" \
+  run env -u KIT_JAVAC8_KIND -u KIT_REQUIRE_STUBS JAVA8_HOME= JAVA8= KIT_JAVA8_PATHS= PATH="$TMPDIR_T/jdk21/bin:$PATH" \
     KIT_STUBS_ROOT="$TMPDIR_T/none" bash "$ROOT/scripts/lib/ci-local-stubs.sh"
   [ "$status" -eq 0 ]
   [[ "${lines[0]}" == "ci-local: javac: shim over $TMPDIR_T/jdk21/bin/javac (javac 21.0.1)"* ]]
