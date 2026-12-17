@@ -42,6 +42,15 @@ func (r *Runner) stage(files, extra []string) (staged []string, back map[string]
 	return staged, back, dirs, nil
 }
 
+// The station-test template holds scaffold-module's link-in placeholder where Java wants a string list
+// (scaffoldmodule templateTextRules); the staged copy gets the logic type's slots, as a scaffold would write them,
+// so javac checks the template's API instead of stopping at the token. Only that template is filled.
+const (
+	stationTestTemplate = "/" + kitDir + "/templates/station-test/"
+	linkInSlotsToken    = "@LINK_IN_SLOTS@"
+	linkInSlotsLogic    = `"setpoint", "interval"`
+)
+
 // emulateFile writes the emulated copy of the Java file from to the path to.
 func emulateFile(from, to string) error {
 	b, err := os.ReadFile(from)
@@ -51,5 +60,9 @@ func emulateFile(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(to, []byte(Emulate(string(b))), 0o644)
+	src := string(b)
+	if strings.Contains(filepath.ToSlash(from), stationTestTemplate) {
+		src = strings.ReplaceAll(src, linkInSlotsToken, linkInSlotsLogic)
+	}
+	return os.WriteFile(to, []byte(Emulate(src)), 0o644)
 }
