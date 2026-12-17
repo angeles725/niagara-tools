@@ -1,8 +1,6 @@
-// Package tagshotpath is lint-tags-hot-path (issue #1325, corpus B1488 §1488.2 and §1488.3): a tag read in a hot callback. A tag test is
-// a slot lookup and then the implied path; each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service
-// status (BComponent.java:101-153; GetTagExpression.java:63-71), and a miss runs ComponentRelations.getAll over every property and every
-// inbound relation (ComponentRelations.java:121-168). In changed(), a timer callback or a loop that cost is paid on every event. No timing
-// was taken (gap B1488-G1), so the rule is advisory. toolbelt/lint-tags-hot-path.sh is the wrapper and its header is the user-facing
+// Package tagshotpath is lint-tags-hot-path (issue #1325, corpus B1488 §1488.2 and §1488.3): a tag read in a hot callback. Tag and
+// relation lookups can involve a dictionary service and implied data. A slot read only sees direct tags. The rule identifies
+// repeated work, not measured latency (gap B1488-G1). toolbelt/lint-tags-hot-path.sh is the wrapper and its header is the user-facing
 // contract; the guide is types/logic.md § Ship a tag dictionary.
 //
 // A per-file rule over *.java (srcTest/ and a part's own test/ and build/ not entered), read as javasrc tokens. A row is a call of
@@ -45,9 +43,8 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 
 var marker = regexp.MustCompile(`tags-hot-path-ok:[ \t]+\S`)
 
-const tail = ": each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs " +
-	"ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) " +
-	"-- read a slot instead, or cache the answer at start, or put \"// tags-hot-path-ok: <reason>\" on the line above " +
+const tail = ": repeated lookups may be costly -- keep the Entity API for implied tags and relations; " +
+	"cache only while the result stays valid, or put \"// tags-hot-path-ok: <reason>\" on the line above " +
 	"(types/logic.md § Ship a tag dictionary)"
 
 var lifecycle = map[string]bool{"started": true, "stopped": true, "atSteadyState": true, "serviceStarted": true, "loaded": true}

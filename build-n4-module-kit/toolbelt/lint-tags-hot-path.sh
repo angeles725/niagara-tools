@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # lint-tags-hot-path.sh — WARNs a tag read inside changed(), a timer callback or a loop body.
 #
-# A tag test is a slot lookup and then the implied path; each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service
-# status, and a miss runs ComponentRelations.getAll over every property and every inbound relation. In a hot callback that cost is paid on every event.
+# Component tag and relation lookups can consult a dictionary service. An uncached tag miss can lead to a scan of
+# properties and inbound relations. This is a possible cost, not a measurement of the reported call site.
 # No timing was taken (gap B1488-G1), so the row is advisory. [ev: issue #1325] [ev: corpus B1488 §1488.2] [ev: corpus B1488 §1488.3]
 # [ev: code BComponent.java:101-153] [ev: code GetTagExpression.java:63-71] [ev: code ComponentRelations.java:121-168] [ev: corpus B1488 §1488.8]
 #
@@ -12,9 +12,10 @@
 #     ping, pingOk, pingFail, poll, pollOk, pollFail, readOk, readFail); or a same-class method one of them calls, to any depth (the callback walk of
 #     lint-job-submit-in-callback);
 #   - the body of a for, while, do or forEach( loop in any method but a lifecycle one (started, stopped, atSteadyState, serviceStarted, loaded): a pass at
-#     start is the advice, and a tag read in started() is clean.
-# One row per call, at its line. Advice: read a slot instead, or cache the answer at start. Escape: a `// tags-hot-path-ok: <reason>` comment line directly
-# above the line; a marker with no reason, one that trails code and one further up do not. Advisory: WARN, never FAIL.
+#     start is not reported by the loop check.
+# One row per call, at its line. A slot read sees only direct tags. Keep the Entity API for implied tags and relations.
+# Cache only while the result stays valid. Escape: a `// tags-hot-path-ok: <reason>` comment line directly above the line;
+# a marker with no reason, one that trails code and one further up do not. Advisory: WARN, never FAIL.
 # Limits (names only, no types resolved): a tags() of another class is read as the tag API; a read through a helper of another class is not seen.
 # The rules a dictionary ships are lint-tag-rule-condition.
 #
@@ -24,7 +25,7 @@
 # Needs `go` on PATH to build (exit 3 otherwise).
 #
 # Usage:  lint-tags-hot-path.sh [--strict] <src-root>
-#   Row:  WARN  lint-tags-hot-path  <file>:<line>  tags-hot-path: <call> in <where>: each call builds a new SmartTagSet, ImpliedTags and ComponentTags ... (types/logic.md § Ship a tag dictionary)
+#   Row:  WARN  lint-tags-hot-path  <file>:<line>  tags-hot-path: <call> in <where>: repeated lookups may be costly ... (types/logic.md § Ship a tag dictionary)
 #   Exit: 0  clean or WARN-only · 1  any WARN under --strict · 3  usage/env, a root with no *.java
 # Mutation: THP1 -- dropping the callback walk leaves a read in changed() and in a helper it calls clean
 # Mutation: THP2 -- dropping the loop pass leaves a read in a loop body clean; reading started() loops WARNs the advice itself

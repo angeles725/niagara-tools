@@ -6,7 +6,7 @@ setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   L="$KIT/toolbelt/lint-tags-hot-path.sh"
   FX="$BATS_TEST_DIRNAME/fixtures/lint-tags-hot-path"
-  T=': each call builds a new SmartTagSet, ImpliedTags and ComponentTags and re-reads the service status, and a miss runs ComponentRelations.getAll over every property and every inbound relation (BComponent.java:101-153, ComponentRelations.java:121-168) -- read a slot instead, or cache the answer at start, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)'
+  T=': repeated lookups may be costly -- keep the Entity API for implied tags and relations; cache only while the result stays valid, or put "// tags-hot-path-ok: <reason>" on the line above (types/logic.md § Ship a tag dictionary)'
 }
 
 @test "THP-usage: no argument prints the usage and exits 3" {
