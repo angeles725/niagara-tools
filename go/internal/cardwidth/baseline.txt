@@ -28,5 +28,5 @@ build-n4-module-kit/types/structure.md 23
 build-n4-module-kit/types/theme.md 4
 build-n4-module-kit/types/third-party-libraries.md 1
 build-n4-module-kit/types/utility-lib.md 6
-build-n4-module-kit/types/wb-widgets.md 128
+build-n4-module-kit/types/wb-widgets.md 127
 go/README.md 6
