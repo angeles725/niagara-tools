@@ -15,7 +15,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | 5 | refused | verification refused: gate, signer, version, drift, target or schema-risk |
 | 6 | build | the build failed (gradle, javac, a lock, Slot-o-Matic) |
 | 7 | deploy | the backup or the copy to the station failed |
-| 69 | unavailable | the verb has no command yet (n4kit only) |
+| 69 | unavailable | n4kit could not find a doctor command |
 | 130 | interrupted | stopped by a signal |
 
 ## Per tool
@@ -70,7 +70,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `state` | `kit-state.sh` | 1 | failed | a ledger fragment, BUILD-STATE.src.md, retro or lint header violation |
 | `state` | `kit-state.sh` | 2 | usage | usage: no or an unknown view, an unknown option, no kit root |
 | `state` | `kit-state.sh` | 3 | prerequisite | environment, including a missing kit directory, no Go toolchain or a failed build |
-| `doctor` | `doctor.sh` | 69 | unavailable | no doctor command yet (#1552); otherwise the command's own codes |
+| `doctor` | `doctor.sh` | 69 | unavailable | n4kit only: doctor.sh absent from both scripts and the optional toolbelt location (#1552) |
 | `verify` | `verify-live.sh` | 0 | ok | every check passed (a SKIP, an unreadable log for one, is not a failure); receipt written |
 | `verify` | `verify-live.sh` | 1 | failed | a check failed (module not loaded or another version, a type or component or slot missing, a severe log record) |
 | `verify` | `verify-live.sh` | 2 | usage | usage, or a spec, module.xml or jar that cannot be read |

@@ -22,7 +22,7 @@ var Classes = []Class{
 	{"refused", 5, "verification refused: gate, signer, version, drift, target or schema-risk"},
 	{"build", 6, "the build failed (gradle, javac, a lock, Slot-o-Matic)"},
 	{"deploy", 7, "the backup or the copy to the station failed"},
-	{"unavailable", ExitUnavailable, "the verb has no command yet (n4kit only)"},
+	{"unavailable", ExitUnavailable, "n4kit could not find a doctor command"},
 	{"interrupted", 130, "stopped by a signal"},
 }
 
@@ -84,7 +84,7 @@ var Rows = []Row{
 	{"state", 1, "failed", "a ledger fragment, BUILD-STATE.src.md, retro or lint header violation"},
 	{"state", 2, "usage", "usage: no or an unknown view, an unknown option, no kit root"},
 	{"state", 3, "prerequisite", "environment, including a missing kit directory, no Go toolchain or a failed build"},
-	{"doctor", ExitUnavailable, "unavailable", "no doctor command yet (#1552); otherwise the command's own codes"},
+	{"doctor", ExitUnavailable, "unavailable", "n4kit only: doctor.sh absent from both scripts and the optional toolbelt location (#1552)"},
 	{"verify", 0, "ok", "every check passed (a SKIP, an unreadable log for one, is not a failure); receipt written"},
 	{"verify", 1, "failed", "a check failed (module not loaded or another version, a type or component or slot missing, a severe log record)"},
 	{"verify", 2, "usage", "usage, or a spec, module.xml or jar that cannot be read"},
