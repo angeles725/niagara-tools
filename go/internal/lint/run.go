@@ -20,8 +20,8 @@ import (
 
 // Run scans every root in order: it lists the files any spec selects (pruning only the directories
 // every spec prunes) with one walk, reads each file once, feeds it to every per-file Rule that selects
-// it, in spec order, and after the root's walk feeds each TreeRule the ordered slice of the files it
-// selects. Each spec's rows stay contiguous, in spec order: the first spec prints as it goes and the
+// it, in spec order. A TreeRule can accumulate files during the walk or receive its selection
+// as an ordered slice afterward. Each spec's rows stay contiguous: the first prints as it goes and the
 // others are held and printed after it, each with its own stderr lines in place. An incomplete walk
 // stops every spec that does not set ContinueOnWalkError (no rows from that root or any later one; the
 // run ends once no spec is left) and the others scan the files listed. An incomplete walk or
@@ -62,7 +62,7 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 		if live == 0 {
 			break // every rule exited: no file is scanned and no later root is walked
 		}
-		trees := make([][]*javasrc.File, len(specs))
+		trees := rootScans(specs, stopped)
 		for _, p := range files {
 			data, err := os.ReadFile(p)
 			if err != nil {
@@ -84,7 +84,7 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 					continue
 				}
 				if sp.Tree != nil {
-					trees[i] = append(trees[i], f)
+					trees[i].Add(f)
 					continue
 				}
 				fds, err := sp.Rule.Check(f)
@@ -107,7 +107,7 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 			if sp.Tree == nil || sp.Joined || stopped[i] {
 				continue
 			}
-			fds, err := sp.Tree.CheckTree(trees[i])
+			fds, err := trees[i].Finish()
 			if errors.Is(err, ErrEmptyRoot) { // nothing it checks among the selected files: its ERROR row only
 				r.empty(i, sp, root)
 				stopped[i], live = true, live-1

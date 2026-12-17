@@ -2,8 +2,8 @@ package lint
 
 import "github.com/angeles725/niagara-tools/go/internal/javasrc"
 
-// JoinedScan is a fresh accumulator for one rule in one Run. Add sees files in
-// walk order. Finish reports after all roots, never after a stopping error.
+// JoinedScan accumulates files in walk order. A joined scan finishes after all
+// roots; a root scan finishes before the next root. Neither reports after a stopping error.
 type JoinedScan interface {
 	Add(*javasrc.File)
 	Finish() ([]Finding, error)
@@ -37,3 +37,20 @@ type joinedFiles struct {
 
 func (j *joinedFiles) Add(f *javasrc.File)        { j.files = append(j.files, f) }
 func (j *joinedFiles) Finish() ([]Finding, error) { return j.rule.CheckTree(j.files) }
+
+// rootScans preserves CheckTree's per-root scope and reporting order. Unlike
+// joinedScans it never carries state from one source directory to the next.
+func rootScans(specs []Spec, stopped []bool) []JoinedScan {
+	scans := make([]JoinedScan, len(specs))
+	for i, sp := range specs {
+		if stopped[i] || sp.Joined || sp.Tree == nil {
+			continue
+		}
+		if r, ok := sp.Tree.(interface{ NewRootScan() JoinedScan }); ok {
+			scans[i] = r.NewRootScan()
+		} else {
+			scans[i] = &joinedFiles{rule: sp.Tree}
+		}
+	}
+	return scans
+}

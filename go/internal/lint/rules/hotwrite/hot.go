@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // Whether a setter call marks the station dirty on every cycle. Baja's ComplexSlotMap skips a write whose new
@@ -31,26 +31,48 @@ var (
 	literalHead = rx(`^[[:space:]]*\(?[[:space:]]*[0-9][0-9.]*[dDfFlL]?([^A-Za-z0-9_.]|$)`)
 )
 
-// Accumulators are the fields the files grow by a non-literal delta each time a statement runs:
-// `f += <expr>`, `f[i] -= <expr>` or `f = f + <expr>` with <expr> not starting with a number (an event counter
-// such as `n++`, `n += 1` or `idx = (idx + 1) % N` is not one).
-func Accumulators(files []*javasrc.File) map[string]bool {
-	acc := map[string]bool{}
-	for _, f := range files {
-		for _, ln := range linescan.Code(f) {
-			for _, m := range compound.FindAllStringSubmatch(ln, -1) {
-				if !literalHead.MatchString(m[3]) {
-					acc[m[1]] = true
-				}
+// Scan gathers accumulator names across one root. Both rules report only on
+// properties found by Properties, but even a file without properties can supply
+// an accumulator used by an earlier callback. Keep candidates in walk order.
+type Scan struct {
+	Check      func(*javasrc.File, map[string]bool) []lint.Finding
+	acc        map[string]bool
+	candidates []*javasrc.File
+}
+
+func (s *Scan) Add(f *javasrc.File) {
+	if s.acc == nil {
+		s.acc = map[string]bool{}
+	}
+	candidate := false
+	for _, ln := range View(f) {
+		candidate = candidate || (strings.Contains(ln, "newProperty(") && propDecl.MatchString(ln))
+		// Both accumulator forms require an assignment and a plus or minus.
+		if !strings.Contains(ln, "=") || !strings.ContainsAny(ln, "+-") {
+			continue
+		}
+		for _, m := range compound.FindAllStringSubmatch(ln, -1) {
+			if !literalHead.MatchString(m[3]) {
+				s.acc[strings.Clone(m[1])] = true
 			}
-			for _, m := range selfArith.FindAllStringSubmatch(ln, -1) {
-				if m[1] == m[3] && !literalHead.MatchString(m[5]) {
-					acc[m[1]] = true
-				}
+		}
+		for _, m := range selfArith.FindAllStringSubmatch(ln, -1) {
+			if m[1] == m[3] && !literalHead.MatchString(m[5]) {
+				s.acc[strings.Clone(m[1])] = true
 			}
 		}
 	}
-	return acc
+	if candidate {
+		s.candidates = append(s.candidates, f)
+	}
+}
+
+func (s *Scan) Finish() ([]lint.Finding, error) {
+	var out []lint.Finding
+	for _, f := range s.candidates {
+		out = append(out, s.Check(f, s.acc)...)
+	}
+	return out, nil
 }
 
 // Hot reports whether the setter call of p at lines[line], byte at (just after its "("), inside body b, can

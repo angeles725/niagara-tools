@@ -49,15 +49,14 @@ func text(lines []string, from, to int) string {
 	return b.String()
 }
 
-// CheckTree reads every file under the root once for the fields it accumulates (hotwrite.Accumulators), then
-// reports each file in walk order (check).
-func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	acc := hotwrite.Accumulators(files)
-	var out []lint.Finding
+func (rule) NewRootScan() lint.JoinedScan { return &hotwrite.Scan{Check: check} }
+
+func (r rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
+	scan := r.NewRootScan()
 	for _, f := range files {
-		out = append(out, check(f, acc)...)
+		scan.Add(f)
 	}
-	return out, nil
+	return scan.Finish()
 }
 
 // check WARNs a hot changed() whose execute() (or its own body) holds a setter call of a non-transient slot

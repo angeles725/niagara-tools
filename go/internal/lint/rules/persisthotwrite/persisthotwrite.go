@@ -44,15 +44,18 @@ var (
 	ifHead     = regexp.MustCompile(`(^|[^A-Za-z0-9_])(if|while)[[:space:]]*\(`)
 )
 
-// CheckTree reads every file under the root once for the fields it accumulates (hotwrite.Accumulators), then
-// reports each file in walk order (check).
-func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	acc := hotwrite.Accumulators(files)
-	var out []lint.Finding
+func (rule) NewRootScan() lint.JoinedScan { return &hotwrite.Scan{Check: allRows} }
+
+func (r rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
+	scan := r.NewRootScan()
 	for _, f := range files {
-		out = append(append(out, check(f, acc)...), timerRows(f, acc)...)
+		scan.Add(f)
 	}
-	return out, nil
+	return scan.Finish()
+}
+
+func allRows(f *javasrc.File, acc map[string]bool) []lint.Finding {
+	return append(check(f, acc), timerRows(f, acc)...)
 }
 
 // check WARNs every setter call (hotwrite.SetterCall) of a non-transient property in changed() or a one-hop
