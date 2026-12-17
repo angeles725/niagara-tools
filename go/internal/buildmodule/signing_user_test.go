@@ -13,6 +13,7 @@ import (
 // dummy file: nothing of its content reaches the output.
 func TestSignWithUserProfile(t *testing.T) {
 	const dummy = "DUMMY-PROFILE-CONTENT-NOT-A-SECRET"
+	t.Setenv("GRADLE_USER_HOME", "") // the commands inherit the process environment: the host's own is not the fixture's
 	f := newFixture(t)
 	f.signs()
 	f.write(f.home+"/"+mirrorMarker, "")

@@ -36,6 +36,9 @@ func compileJar(o Options) error {
 		return err
 	}
 	defer os.RemoveAll(classes)
+	if err := os.Mkdir(classes+"/out", 0o755); err != nil { // JDK 8's javac does not create the -d directory
+		return err
+	}
 	list := filepath.Join(classes, "files.txt")
 	if err := os.WriteFile(list, []byte(strings.Join(files, "\n")+"\n"), 0o644); err != nil {
 		return err

@@ -36,8 +36,10 @@ need_jars() {
   CP="$m/baja.jar:$m/driver-rt.jar:$m/alarm-rt.jar"
 }
 
-compile() { # compile <file>...: javac for Java 8 against the platform jars
-  run javac --release 8 -nowarn -proc:none -d "$W/out" -cp "$CP" "$@"
+compile() { # compile <file>...: javac for Java 8 against the platform jars (JDK 8's javac has no --release)
+  local rel=(--release 8); javac --release 8 -version >/dev/null 2>&1 || rel=(-source 8 -target 8)
+  mkdir -p "$W/out"   # JDK 8's javac does not create the -d directory
+  run javac "${rel[@]}" -nowarn -proc:none -d "$W/out" -cp "$CP" "$@"
 }
 
 @test "SPY-C0: section 2 holds the three java blocks the other tests read" {
