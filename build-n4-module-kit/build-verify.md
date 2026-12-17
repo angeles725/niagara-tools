@@ -79,6 +79,60 @@ Details of the codes:
 (the group directory; in a git worktree, the worktree root). The `<module-root>` of `report-module.sh` is one level
 down, the module directory `<gradle-root>/<MOD>` (the header of `toolbelt/build.sh` says the same). `[ev: issue #1488]`
 
+### Compile several modules against one local copy: `compile-local-batch` (opt-in)
+
+A batch of `build.sh --compile-only` runs against a home on a slow mount (`/mnt/c`, 9p) reads every jar of the class
+path again for each module. This recipe copies `<niagara_home>/modules/*.jar` and `<niagara_home>/bin/ext/*.jar` once
+into a new directory under `$TMPDIR` (else `/tmp`), following symbolic links so the copies are files, and runs
+`--compile-only` for each `<module-root> <MOD>` pair against that copy. It is a recipe, not a new option.
+
+| Case | Result |
+|---|---|
+| every module compiles | exit 0 |
+| a module fails | the batch stops there with that run's exit (30 javac failed, 10 environment) |
+| no pair, an odd count, `KIT` or `NH` unset | exit 2, nothing copied |
+| no jar in `$NH/modules` | exit 10, nothing copied |
+| no `$NH/bin/ext` | the copy gets an empty `bin/ext` |
+| the temporary directory or a copy fails (a dangling link, no space) | exit 1 |
+| Ctrl-C or TERM | the batch stops, exit 130 or 143 |
+
+The copy includes `.JAR` entries too. As with `--compile-only`, at least one lowercase `.jar` in `modules/` is required.
+Use a local Linux temporary directory with enough space. The recipe only reads `$NH` and removes the copy on exit.
+
+Limits:
+- `--compile-only` does not run Slot-o-Matic: the generated slot members must already be in the sources. Raw sources
+  of a MinimalPan module failed with 13 missing generated members and compiled after Slot-o-Matic (live run,
+  2026-12-17).
+- One batch is one Niagara version: batch only modules that target the version of `$NH`, and run a module for another
+  version in its own batch against its own home.
+
+Save the block as `batch.sh`, then run `KIT=<kit> NH=<niagara_home> bash batch.sh <module-root> <MOD>...`.
+`tests/compile-locality.bats` pins it. `[ev: code go/internal/buildmodule/compileonly.go]`
+```bash
+# compile-local-batch
+set -eu
+if [[ -z ${KIT-} || -z ${NH-} || $# -eq 0 || $(($# % 2)) -ne 0 ]]; then
+  echo 'usage: KIT=<kit> NH=<niagara_home> bash batch.sh <module-root> <MOD> [<module-root> <MOD>]...' >&2
+  exit 2
+fi
+shopt -s nullglob dotglob
+mods=("$NH"/modules/*.jar)
+ext=("$NH"/bin/ext/*.{jar,JAR})
+if [[ ${#mods[@]} -eq 0 ]]; then
+  echo "compile-local-batch: no jar in $NH/modules" >&2
+  exit 10
+fi
+snap=$(mktemp -d -t n4-compile-batch.XXXXXX)
+trap 'rm -rf -- "$snap"' EXIT
+mkdir -p -- "$snap/modules" "$snap/bin/ext"
+cp -L -- "${mods[@]}" "$NH"/modules/*.JAR "$snap/modules/"
+if [[ ${#ext[@]} -gt 0 ]]; then cp -L -- "${ext[@]}" "$snap/bin/ext/"; fi
+while [[ $# -gt 0 ]]; do
+  "$KIT/toolbelt/build.sh" --compile-only "$1" "$2" "$snap"
+  shift 2
+done
+```
+
 ## Station deploy: `ng-deploy.sh` (the established wrapper)
 
 Use `niagara-tools/scripts/ng-deploy.sh` — it already does (slotomatic →) build → prechecks → verify + gate → backup → copy-to-station (nothing is copied when a check fails; the backup is written just before the copy), and knows the flags:
