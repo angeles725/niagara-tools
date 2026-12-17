@@ -541,6 +541,8 @@ BOrd ord = BOrd.make(raw);   // only after allowlist check
 
 Never accept an arbitrary BOrd from client-supplied input without an allowlist prefix
 check. [INFER] `lint-arbitrary-ord.sh` WARNs on `BOrd.make(<variable>)`; waive a reviewed call with a reason marker.
+[CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/naming/BOrd.txt:7-14` defines an ORD as one or more
+scheme-specific queries joined by `|`. Check the whole chain, not just the first scheme. The allowlist is kit policy.
 
 ### 4.3 Lexicon text in HTML — `getHtmlSafeText`
 
@@ -932,6 +934,10 @@ for good. `toolbelt/lint-trust-all-tls.sh <src-root>` FAILs a class that impleme
 `ExemptionApprover`, a hostname verifier that returns true, a `setExemptionApprover(` call and a `KeyStore` loaded from
 a file or a resource (a `// lint-ok: <reason>` line above turns a reviewed row into a WARN; a `-wb` part and test source
 are not read). It does not see a trust manager built by reflection or inside a bundled jar. `[ev: corpus B1479 §1479.2]`
+
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/OpcUa/concept-6445.txt:17-23` distinguishes System and User Trust
+Stores from approved self-signed certificates in Allowed Hosts for OPC UA. A blanket approval skips that decision.
+The Java patterns and waiver above are kit checks, not an OPC UA API requirement.
 `[ev: issue #1237]` `[ev: code BNiagaraStation.java:549-570; TransientExemptionApprover.java:6-13]`
 
 **A certificate that expires raises no alarm unless someone adds it.** The station creates one expiry point per

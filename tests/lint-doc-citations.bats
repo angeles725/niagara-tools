@@ -204,3 +204,35 @@ INDEX
 @test "LDC-part-dependency: reflective class loading cites allowed runtime profile dependencies" {
   check_contract lint-cross-part-class types/structure.md 'devguide-clean/modules.txt:147-151'
 }
+
+@test "LDC-boundary-structural-tests: source scans do not replace Niagara test classes" {
+  check_contract lint-structural-tests types/moduleTest.md 'devguide-clean/test.txt:26-30'
+}
+
+@test "LDC-boundary-vacuous-tests: distinguish assertion examples from kit requirements" {
+  check_contract lint-vacuous-tests types/moduleTest.md 'devguide-clean/test.txt:60-68'
+}
+
+@test "LDC-boundary-no-system-out: cite configurable station log levels" {
+  check_contract lint-no-system-out types/observability.md 'guides-clean/Platform/workbench-LoggerConfiguration.txt:7-13'
+}
+
+@test "LDC-boundary-lexicon-apostrophe: distinguish the argument overload from escaping rules" {
+  check_contract lint-lexicon-apostrophe types/lexicon.md 'bajadoc-clean/javax/baja/util/LexiconModule.txt:26-27'
+}
+
+@test "LDC-scope-arbitrary-ord: distinguish ORD resolution from local allowlists" {
+  check_contract lint-arbitrary-ord types/security.md 'bajadoc-clean/javax/baja/naming/BOrd.txt:7-14'
+}
+
+@test "LDC-scope-trust-all-tls: separate approved exceptions from blanket trust" {
+  check_contract lint-trust-all-tls types/security.md 'guides-clean/OpcUa/concept-6445.txt:17-23'
+}
+
+@test "LDC-scope-ntpl-manifest-deps: cite major and minor template dependencies" {
+  check_contract lint-ntpl-manifest-deps types/logic-authoring.md 'guides-clean/Templates/TemplateOptions-49093F67.txt:9-11'
+}
+
+@test "LDC-scope-ext-writable-shape: distinguish operator access from a write action" {
+  check_contract lint-ext-writable-shape types/logic-authoring.md 'bajadoc-clean/javax/baja/sys/Flags.txt:30-34'
+}

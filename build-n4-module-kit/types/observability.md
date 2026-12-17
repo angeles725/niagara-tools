@@ -71,6 +71,9 @@ if (LOG.isLoggable(Level.FINE)) {
 in `stdout.txt`, is not BQL-queryable, not level-filtered, and unmonitored on a headless JACE.
 Users cannot turn it off — tech support has traced station console spam to third-party modules that print.
 `toolbelt/lint-no-system-out.sh` enforces the rule.
+[CERT-doc] `niagara-help/versions/4.15.6.20/guides-clean/Platform/workbench-LoggerConfiguration.txt:7-13` shows how operators
+set a category's level through DebugService. Use a logger so that control applies. The ban on direct console output
+is kit policy, not a Java restriction; the Developer Guide itself prints query results in `devguide-clean/collections.txt:72-77`.
 [ev: corpus B92/B106] `[ev: corpus B1418 §1418.2 c]`
 
 **`module-permissions.xml`:** declare `java.util.logging.LoggingPermission "control"` so

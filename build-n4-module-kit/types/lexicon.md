@@ -63,6 +63,9 @@ configFail(LEX.getText("workOrderService.badStatusCode", cx, statusCode));
   B1236 §1236.4, §1236.7). `types/observability.md` § 3 shows the fault-slot side.
 - **MessageFormat.** `getText(key, cx, args…)` formats with `MessageFormat`: `{0}` placeholders, and `''` for one
   apostrophe in an entry read with arguments. [CERT] `V/util/LexiconModule.java:107-113`.
+  [CERT-doc] `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/util/LexiconModule.txt:26-27` lists both `getText(key, cx)`
+  and `getText(key, cx, Object... args)`. Only the second signature takes formatting arguments; the signature alone
+  does not establish how an apostrophe is escaped.
   Check: `toolbelt/lint-lexicon-apostrophe.sh` (WARN: a value with a `{n}` argument and a single `'`; a value without
   arguments is not judged). `[ev: corpus B1236 §1236.4]` `[ev: retro course-coverage Δ26]`
   Not documented by Tridium: the `MessageFormat` handling of a lexicon value (`localization.txt` never names it); the

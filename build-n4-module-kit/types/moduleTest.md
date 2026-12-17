@@ -154,6 +154,8 @@ and its header names the station test that replaces it or says why none can. Pil
 (`Files.readAllBytes`/`readAllLines`/`readString`/`lines`, `Paths.get`/`Path.of`) in a part whose `srcTest` has no
 `BTestNg`/`BTestNgStation` class.
 `[ev: retro testing-parity-btestng Δ5]`
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/test.txt:26-30` places tests in `srcTest` and describes
+`BTestNg` classes with `@Test` methods. The warning about reading source instead of exercising behavior is kit policy.
 
 **Which base class** (course suite, corpus B1252 §1252.3.2; base classes in docSource 4.14.0.162 `test-wb`)
 `[ev: retro n4-course-lexicon-logging-testing Δ3]`:
@@ -772,6 +774,8 @@ the main Gradle section above).
   enclosing class, a `srcTest/` superclass or a statically imported `srcTest/` class (one level deep) keep a test
   clean. Waive one only by name:
   `--allow <Class.method> --allow-reason <why>` (a stale name FAILs) `[ev: retro r10-lint-vacuous-tests Δ1]`.
+  [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/test.txt:60-68` checks a computed result with `Assert.assertEquals`
+  and lists assertion alternatives. The placeholder checks and waiver rules above are kit policy, not TestNG constraints.
 - **`niagaraTest` is `bin/test`:** the task only execs `<niagara_home>/bin/test <target> [-groups:…] [-output:…]`
   (`RunNiagaraTestTask`, niagara-plugins 7.6.17), so `test.exe <module>` on a scratch COPY of the home (not a
   symlink mirror: Windows sees its links as dangling junctions) runs the same tests without gradle; set
