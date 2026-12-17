@@ -1,0 +1,2 @@
+### Fixed — stub-compile checks the station-test template on JDK 8
+- `stub-compile` fills the `@LINK_IN_SLOTS@` placeholder of `templates/station-test` with a real slot list (`"setpoint", "interval"`) in the copy javac reads, the way `scaffold-module` writes it. JDK 8's javac no longer stops at the token with parse errors the baseline does not hold. The kit file keeps the placeholder, and the token anywhere else still fails.
