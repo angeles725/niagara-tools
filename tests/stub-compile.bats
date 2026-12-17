@@ -135,3 +135,33 @@ JAVA
   [ "$status" -eq 1 ]
   [[ "$output" == *"cannot find symbol (method getNom())"* ]]
 }
+
+@test "SC-JVM: tune short-lived compilers only if supported, keeping the same gate result" {
+  bats_require_minimum_version 1.5.0
+  export TRACE="$T/trace"
+  cat > "$T/compiler" <<\SH
+#!/bin/sh
+mode=plain
+if [ "$1" = -J-XX:TieredStopAtLevel=1 ]; then
+  [ "$2" = -J-XX:+UseSerialGC ] && [ "$3" = -J-XX:ActiveProcessorCount=2 ] || exit 2
+  [ "$SUPPORT" = tuned ] || exit 1
+  mode=tuned
+  shift 3
+fi
+if [ "$1" != -version ]; then echo "$mode" >> "$TRACE"; fi
+exec javac "$@"
+SH
+  chmod +x "$T/compiler"
+  run --separate-stderr "$SC" --root "$T/repo"
+  [ "$status" -eq 0 ]
+  local expected="$output" diagnostics="${stderr?missing Bats stderr capture}"
+  for SUPPORT in tuned plain; do
+    export SUPPORT
+    : > "$TRACE"
+    run --separate-stderr "$SC" --root "$T/repo" --javac "$T/compiler"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$expected" ]
+    [ "$stderr" = "$diagnostics" ]
+    [ "$(sort -u "$TRACE")" = "$SUPPORT" ]
+  done
+}

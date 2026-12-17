@@ -58,6 +58,13 @@ func Main(args []string, s cli.Stdio) int {
 		fmt.Fprintf(s.Err, "stub-compile: %v\n", err)
 		return ExitNoJavac
 	}
+	// Each group starts a short-lived JVM. Avoid optimizing long-running code
+	// and sizing GC workers for the entire host. Probe once: older JVMs or
+	// a user-selected collector may reject these options. Never retry a compile.
+	vm := []string{"-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:ActiveProcessorCount=2"}
+	if out, err := exec.Command(*javac, append(vm, "-version")...).CombinedOutput(); err == nil && versionRE.Match(out) {
+		flags = append(vm, flags...)
+	}
 	abs, _ := filepath.Abs(*root)
 	if *baseline == "" {
 		*baseline = filepath.Join(abs, kitDir, "stub-compile-baseline.txt")
