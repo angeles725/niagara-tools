@@ -7,7 +7,10 @@ Do NOT contradict the slots-flags theme in `types/logic.md`.
 
 ## 1 · BFrozenEnum — canonical modern pattern
 
-The standard type for a module-private discrete selector (e.g. `BFanMode`, `BCompressorStage`).
+Use `BFrozenEnum` for a fixed set of choices, such as a fan mode. Declare at least one instance. Give each
+member a unique ordinal and keep construction private so callers cannot create additional members. Starting
+at zero and numbering consecutively is a convention, not a requirement.
+[CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingEnums.txt:16-22`
 
 ```java
 @NiagaraType
@@ -29,11 +32,11 @@ public final class BOpMode extends BFrozenEnum {
 
     private BOpMode(int ordinal) { super(ordinal); }
 
-    /** make(int) — do NOT use a switch; let the range resolve by ordinal */
+    /** Resolve a frozen member or throw InvalidEnumException. */
     public static BOpMode make(int ordinal) {
         return (BOpMode) Cooling.getRange().get(ordinal, false);
     }
-    /** make(String) — resolves by tag string from the lexicon key */
+    /** Resolve by tag, not by translated display name. */
     public static BOpMode make(String tag) {
         return (BOpMode) Cooling.getRange().get(tag);
     }
@@ -42,11 +45,14 @@ public final class BOpMode extends BFrozenEnum {
 }
 ```
 
-**Ordinals must be declared explicitly** (`ordinal = N` in `@Range`). Auto-ordinals change on any
-insertion and corrupt persisted BOG values silently. [ev: code BEovOpModeEnum.java; corpus B4]
+**Kit policy:** assign `ordinal = N` explicitly and preserve existing assignments when adding members.
+Renumbering can change the meaning of a stored ordinal. [ev: code BEovOpModeEnum.java; corpus B4]
 
-**`make(int)` uses `anyInstance.getRange().get(ordinal, false)`**, not a switch.
-The `false` flag means "return null on unknown ordinal" rather than throwing — caller checks null. [ev: code BEovOpModeEnum.java]
+**Unknown input:** `BOpMode.make(3)` throws `InvalidEnumException`. A null check would miss the error.
+For this frozen range, `get(ordinal, false)` disables the dynamic fallback. The one-argument overload enables
+it, so an unknown ordinal can yield a `BDynamicEnum` that cannot be cast to `BOpMode`. Validate the input or
+handle the exception where the value enters the module.
+[CERT] `javax/baja/sys/BEnumRange.java:296-320` (4.15.6.20).
 
 Display names (Workbench property sheet, oBIX `<enum>` list) come from the **lexicon** (`module.lexicon`), keyed
 by the BARE tag — `cooling`, `heating`, `off` — in the enum type's module; a `BOpMode.cooling` key is never read.
