@@ -149,7 +149,10 @@ fixture_without_markers() {
   # build.sh refuses a real niagara_home (no .niagara-mirror): build into a throwaway mirror, never the install.
   run bash "$KIT/toolbelt/mirror-niagara-home.sh" "$NIAGARA_HOME" "$BATS_TEST_TMPDIR/nh-mirror" MinimalPan-rt.jar
   [ "$status" -eq 0 ]
-  run bash "$KIT/toolbelt/build.sh" "$ROOT" MinimalPan "$BATS_TEST_TMPDIR/nh-mirror"
+  # A fresh scaffold has no deployed schema to compare. An existing module without its
+  # baseline must still exit 53 (BS-report-incomplete in build-sh.bats).
+  [ ! -e "$RT/.deploy-baseline" ]
+  run bash "$KIT/toolbelt/build.sh" --first-deploy "$ROOT" MinimalPan "$BATS_TEST_TMPDIR/nh-mirror"
   [ "$status" -eq 0 ]
   [[ "$output" == *"ALL PASS"* ]]
   run bash "$KIT/toolbelt/lint-timers.sh" "$RT/src"
