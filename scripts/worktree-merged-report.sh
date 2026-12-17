@@ -21,6 +21,7 @@ src="${BASH_SOURCE[0]}"; [ ! -L "$src" ] || src="$(readlink -f "$src")"
 sdir="$(cd "$(dirname "$src")" && pwd)"
 clone="$(git -C "${sdir%/*}" rev-parse --show-toplevel 2>/dev/null)" \
   || { printf 'worktree-merged-report: %s is not inside a git clone\n' "$sdir" >&2; exit 3; }
+# shellcheck source=SCRIPTDIR/../go/go-tool.sh
 # shellcheck disable=SC1091  # go/ helper, resolved at runtime
 . "$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/../go/go-tool.sh" || exit 3
 

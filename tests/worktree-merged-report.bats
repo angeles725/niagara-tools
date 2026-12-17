@@ -4,6 +4,15 @@
 # whose origin/main is a local ref; XDG_CACHE_HOME is the test's own.
 bats_require_minimum_version 1.5.0
 
+load helpers/prebuild
+
+setup_file() {
+  local root; root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  # shellcheck disable=SC1091  # go/ helper, resolved at runtime
+  . "$root/go/go-tool.sh"
+  go_tool_bin_once "$root/go" ci-steps
+}
+
 g() { local d="$1"; shift; git -C "$d" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
 
 setup() {
@@ -94,4 +103,47 @@ land() { g "$R" merge -q --no-ff --no-edit "$1"; g "$R" update-ref refs/remotes/
   run -3 bash "$REPORT" --base nope
   [[ "$output" == *"worktree-merged-report: no nope in $R"* ]]
   run -2 bash "$REPORT" --what
+}
+
+# sc_fixture — a throwaway clone of this script, go/go-tool.sh it sources, an unrelated script and a workflow that
+# lints all three with shellcheck; origin/main is its first commit. Prints the fixture root.
+sc_fixture() {
+  local f="$BATS_TEST_TMPDIR/sc"
+  mkdir -p "$f/scripts" "$f/go" "$f/.github/workflows"
+  cp "$ROOT/scripts/worktree-merged-report.sh" "$f/scripts/"
+  cp "$ROOT/go/go-tool.sh" "$f/go/"
+  printf '#!/usr/bin/env bash\necho unrelated\n' > "$f/scripts/unrelated.sh"
+  printf 'name: CI\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - name: shellcheck\n        run: shellcheck scripts/*.sh go/*.sh\n' \
+    > "$f/.github/workflows/ci.yml"
+  printf '%s\n' "$f"
+}
+# sc_changed <fixture> — commit the fixture as origin/main, touch this script, run `ci-steps changed` in it
+sc_changed() {
+  g "$1" init -q -b main; g "$1" add -A; g "$1" commit -qm base; g "$1" update-ref refs/remotes/origin/main HEAD
+  printf '# touched\n' >> "$1/scripts/worktree-merged-report.sh"
+  cd "$1" || return
+  run --separate-stderr "$ROOT/go/bin/ci-steps" changed --ci-file .github/workflows/ci.yml --tree "$BATS_TEST_TMPDIR/tree"
+}
+
+@test "WR9: a change to this script is shellchecked with go/go-tool.sh it sources, not with CI's whole file set" {
+  # Mutation: WR9 -- without the source=SCRIPTDIR directive the source line is unresolved and every script is checked.
+  f="$(sc_fixture)"
+  sc_changed "$f"
+  [ "$status" -eq 0 ]
+  # shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
+  [ "$stderr" = "" ]
+  [ "$output" = $'shellcheck\tgo/go-tool.sh\nshellcheck\tscripts/worktree-merged-report.sh' ]
+  [ -f "$BATS_TEST_TMPDIR/tree/go/go-tool.sh" ]
+  [ ! -e "$BATS_TEST_TMPDIR/tree/scripts/unrelated.sh" ]
+}
+
+@test "WR10: a source line no file resolves still checks CI's whole file set, and says which line" {
+  f="$(sc_fixture)"
+  printf '%s\n' '#!/usr/bin/env bash' ". \"\$(pick)\"" > "$f/scripts/dynamic.sh"
+  sc_changed "$f"
+  [ "$status" -eq 0 ]
+  # shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
+  [ "$stderr" = "ci-steps changed: scripts/dynamic.sh:2: cannot resolve the sourced path; shellchecking CI's whole file set" ]
+  [ "$output" = $'shellcheck\tgo/go-tool.sh\nshellcheck\tscripts/dynamic.sh\nshellcheck\tscripts/unrelated.sh\nshellcheck\tscripts/worktree-merged-report.sh' ]
+  [ -f "$BATS_TEST_TMPDIR/tree/scripts/unrelated.sh" ]
 }
