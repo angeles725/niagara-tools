@@ -3,7 +3,6 @@ package reportmodule
 import (
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sync"
@@ -80,15 +79,12 @@ func memberTools(t *testing.T, tb string) []string {
 }
 
 // toolbeltCopy makes dir/toolbelt the toolbelt testdata/setup.sh gives the recording and returns the entries it
-// made. The first call builds the members' Go binaries with the host env.
+// made. The first call builds the members' Go binaries with the host env (prebuildTools: one batched go build).
 func toolbeltCopy(t *testing.T, repo, dir string) []string {
 	t.Helper()
 	buildTools.Do(func() {
-		script := `. go/go-tool.sh && for t in "$@"; do go_tool_bin "$PWD/go" "$t" >/dev/null || exit 1; done`
 		tools := memberTools(t, filepath.Join(repo, "build-n4-module-kit", "toolbelt"))
-		cmd := exec.Command("bash", append([]string{"-c", script, "build"}, tools...)...)
-		cmd.Dir = repo
-		if out, err := cmd.CombinedOutput(); err != nil {
+		if out, err := prebuildTools(repo, nil, tools); err != nil {
 			t.Fatalf("building the member tools: %v\n%s", err, out)
 		}
 	})
