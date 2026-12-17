@@ -8,7 +8,7 @@ load helpers/wait
 load helpers/prebuild
 
 setup() {
-  unset PB_TRACE # Only PB2 may write traces, under its own temporary directory.
+  unset PB_TRACE BUILD_GATE # Only the concurrency tests set these, inside their temporary directories.
   GD="$BATS_TEST_TMPDIR/go"
   LOG="$BATS_TEST_TMPDIR/calls.log"
   FAIL="$BATS_TEST_TMPDIR/fail"
@@ -19,6 +19,7 @@ go_tool_bin() {
   printf 'build %s\n' "$2" >>"$LOG"
   [ -z "${PB_TRACE:-}" ] || printf '%s build %s\n' "$BASHPID" "$2" >>"$PB_TRACE"
   [ -z "${BUILD_SLEEP:-}" ] || sleep "$BUILD_SLEEP"
+  [ -z "${BUILD_GATE:-}" ] || wait_for_file 20 "$BUILD_GATE"
   if [ -e "$FAIL" ]; then printf '%s: go build failed in %s\n' "$2" "$1" >&2; return 3; fi
   printf '%s/bin/%s\n' "$1" "$2"
 }
@@ -61,6 +62,8 @@ _pb2_report() {
   done
 }
 build_started() { [ "$(builds "$1")" -ge 1 ]; }
+# PB2c: the second caller is waiting (marker file $1) or has started a second build
+_second_settled() { [ -e "$1" ] || [ "$(builds alpha)" -ge 2 ]; }
 
 @test "PB1: each tool is built once per run: a second call for it builds nothing, another tool does build" {
   run go_tool_bin_once "$GD" alpha beta
@@ -111,6 +114,43 @@ build_started() { [ "$(builds "$1")" -ge 1 ]; }
   [ "$(builds alpha)" -eq 1 ]
   [ -e "$BATS_TEST_TMPDIR/done.late" ]
   [ -z "$(compgen -G "$BATS_RUN_TMPDIR/prebuild/*.lock" || true)" ]
+}
+
+@test "PB2c: a caller whose mkdir of the lock reports success while the builder holds it does not build or clean up" {
+  # The hosted PB2 failure (#1550): two callers got rc=0 from mkdir of one lock, both built, and one rmdir failed.
+  # shellcheck disable=SC2030,SC2031  # read by the fake go_tool_bin of this test's subshells; bats runs each test in its own
+  export BUILD_GATE="$BATS_TEST_TMPDIR/gate"
+  local lied="$BATS_TEST_TMPDIR/lied" waiting="$BATS_TEST_TMPDIR/waiting" entries
+  ( go_tool_bin_once "$GD" alpha 2>"$BATS_TEST_TMPDIR/err.1" && : >"$BATS_TEST_TMPDIR/done.1" ) &
+  wait_for 10 build_started alpha   # the first caller holds the lock and is building
+  (
+    # shellcheck disable=SC2329  # called by the helper under test, through the shell
+    mkdir() {
+      case "${*: -1}" in
+        *.lock) if [ -d "${*: -1}" ]; then : >"$lied"; return 0; fi ;;
+      esac
+      command mkdir "$@"
+    }
+    # observe the wait without changing it
+    eval "$(declare -f wait_for | sed '1s/^wait_for/_real_wait_for/')"
+    # shellcheck disable=SC2329  # called by the helper under test, through the shell
+    wait_for() { : >"$waiting"; _real_wait_for "$@"; }
+    go_tool_bin_once "$GD" alpha 2>"$BATS_TEST_TMPDIR/err.2" && : >"$BATS_TEST_TMPDIR/done.2"
+  ) &
+  # the second caller either waits (correct) or starts a second build; only then may the first build end
+  wait_for 10 _second_settled "$waiting"
+  : >"$BUILD_GATE"
+  wait
+  entries="$(cd "$BATS_RUN_TMPDIR/prebuild" && printf '%s ' *)"
+  printf 'builds alpha=%s; entries: %s\nerr.1: %s\nerr.2: %s\n' "$(builds alpha)" "$entries" \
+    "$(cat "$BATS_TEST_TMPDIR/err.1")" "$(cat "$BATS_TEST_TMPDIR/err.2")"
+  [ -e "$lied" ]
+  [ "$(builds alpha)" -eq 1 ]
+  [ -e "$BATS_TEST_TMPDIR/done.1" ]
+  [ -e "$BATS_TEST_TMPDIR/done.2" ]
+  [ ! -s "$BATS_TEST_TMPDIR/err.1" ]
+  [ ! -s "$BATS_TEST_TMPDIR/err.2" ]
+  [[ "$entries" =~ ^[0-9]+\.done\ $ ]]   # the record only: no lock, owner marker or released directory left
 }
 
 @test "PB3: a failed build is exit 3 with go_tool_bin's message, and the next call tries again" {
