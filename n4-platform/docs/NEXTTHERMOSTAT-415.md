@@ -32,6 +32,16 @@ MCP verified link batch `5af3a8bef8e04e24b9d69502b9232d02`. `n4_list_links(valid
 
 Save `f11dd826579f48338d7af850595a6977` returned `persisted:true`. `config.bog` SHA-256 `d45c36af12c3e08de0e08ab5b6d248f719731cce6fd1ffb3359fe37a66745883` retained both numeric defaults and the four placements `2,2,15`, `2,16,15`, `24,5,20`, `52,5,18` respectively (Temperature, Setpoint, Thermostat, CoolingDemand). Post-save reads matched the healthy off state. Output is transient.
 
+### MCP kit issue candidate (not filed)
+
+On MCP-N4 0.9.5 (modified lab build), repeat the read-only `n4_list_links` call with `ord=station:|slot:/NextThermostatLab`, `depth=1`, `validate=true`. The observed summary was `{"checked":3,"valid":0,"invalid":3,"not_checked":0}`. All three reasons were `Duplicate link already exists.` Compare with the links section of `n4_commissioning_report` on the same folder and the saved XML. For example, `CoolingDemand` (`h:7176f`) contained one link:
+
+```xml
+<p n="Link" t="b:Link"><p n="sourceOrd" v="h:7176e" /><p n="relationTags" v="" /><p n="relationId" v="n:dataLink" /><p n="sourceSlotName" v="out" /><p n="targetSlotName" v="in16" /></p>
+```
+
+Investigate whether the validator asks about **adding** each already installed link rather than checking its current integrity. That is a hypothesis, not a confirmed cause. Do not recreate or remove links to clear the diagnostic.
+
 ## Build and restart evidence
 
 Source `6588ff581` corrected the decimal comparison. Java 8, Slot-o-Matic, protected signing and the deployment gate passed (17 passes, two skips; report 39 passes, eight skips, one advisory). Staging rollback returned to absence. The installed rt JAR SHA-256 was `b1ad89112cf200ed94cc3215b65ee86d0eb787f85dc62f7973919e122e7ea1b3`; 15 model tests passed against the installed bytes. The earlier backup contained the pre-thermostat configuration, not a proven restore.
