@@ -5,6 +5,10 @@ import com.angeles.NextThermostat.model.CoolingDemand;
 /** Run with Java 8, independently of Niagara. */
 public final class CoolingDemandTest {
   public static void main(String[] args) {
+    verify(false, 16.4, 15.4, true, true, false);
+    verify(true, 15.4, 16.4, true, false, false);
+    verify(false, 16.3, 15.4, true, false, false);
+    verify(true, 15.5, 16.4, true, true, false);
     verify(false, 22.0, 22, true, false, false);
     verify(false, 22.9, 22, true, false, false);
     verify(false, 23.0, 22, true, true, false);

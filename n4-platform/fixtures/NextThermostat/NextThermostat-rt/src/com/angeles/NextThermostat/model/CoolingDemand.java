@@ -1,5 +1,7 @@
 package com.angeles.NextThermostat.model;
 
+import java.math.BigDecimal;
+
 /** Fixed +/- 1 degree Celsius hysteresis. No equipment commands. */
 public final class CoolingDemand {
   public final boolean on;
@@ -15,7 +17,10 @@ public final class CoolingDemand {
     if (!valid || !Double.isFinite(temp) || !Double.isFinite(target)) {
       return new CoolingDemand(false, true);
     }
-    double error = temp - target;
-    return new CoolingDemand(previous ? error > -1.0 : error >= 1.0, false);
+    // Compare decimal inputs before subtraction can shift an inclusive boundary.
+    BigDecimal error = BigDecimal.valueOf(temp).subtract(BigDecimal.valueOf(target));
+    boolean on = previous ? error.compareTo(BigDecimal.ONE.negate()) > 0
+                          : error.compareTo(BigDecimal.ONE) >= 0;
+    return new CoolingDemand(on, false);
   }
 }
