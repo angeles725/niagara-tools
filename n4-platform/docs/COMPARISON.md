@@ -12,7 +12,7 @@
 | Structured diagnostics | [Plan JSON](PLAN-JSON.md) adds an opt-in read-only result, planned vs applied effects and explicit unknowns. Not a complete execution or station API. | Extend behind explicit options. Omit the new option to use the legacy interface; a legacy build can have effects, so it is not a dry-run substitute. |
 | Dashboard context | [Selector](CONTEXT.md) routes EN/ES requests to fixed local sources, constraints and a byte budget. PX and existing-facade controls narrow scope. | Pilot alongside full guides. Remove the option and read the pinned guide to roll back. Do not infer negation, target version or permissions. |
 | Existing roles | [Paired pilot](AGENT-TRIAL.md): better scope in these examples, incomplete dependency coverage, no proven cost advantage. | Keep existing roles and human review. Stop supplying the packets if they mislead. No agent installation. |
-| Real build, signing, live operations | No authorized distribution with matching wrapper and plugin. No Gradle, Slot-o-Matic, signed package, station or deploy certification. | Defer. Stay on the existing approved workflow; no live rollback is needed. |
+| Real build, signing, live operations | [4.15.6.20 follow-up](GRADLE-415.md): Gradle configured, Slot-o-Matic ran on both parts, rt compiled; [direct Java checks](REAL-JAVA.md) covered ux separately. Signing stopped the JAR build. | Defer live adoption. Keep the approved workflow; no live rollback is needed. See [remaining gates](NEXT-GATES.md). |
 
 ## Final offline checks
 
@@ -26,7 +26,7 @@ The architecture keeps the shell launchers and `n4kit` dispatcher. Go packages `
 
 Nine alternating rounds with identical compiled classes and all 18 pairs matched. With synthetic adapters, warm wall median fell from 1.2835 to 1.172 seconds (−8.69%); without a home it rose from 0.7725 to 0.7755 (+3 ms). CPU medians were 4.069 → 3.8985 and 2.5835 → 2.6325 seconds respectively. The run used 218,382,336 bytes of retained lab space and reported 278,292 KiB maximum child RSS including builds, not process-tree peak memory. Neither peak disk use nor a general speedup was established. Unchanged executable metadata cannot detect every underlying wrapper change.
 
-The selector itself calls no model. Its optional corpus adapter was tested with synthetic hit, miss, unavailable and version conflict; the CLI has no connected corpus. `complete=false` is expected. The budget counts evidence, not JSON overhead. Three NEXT envelopes total 11,683 bytes versus one 6,226-byte Stable quickref. The four reviewers of `f2f98c44d` reported 142,294 tokens combined, not the agent trial or overall session. Cost and total session usage remain unknown.
+The selector itself calls no model. Its optional corpus adapter was tested with synthetic hit, miss, unavailable and version conflict; the CLI has no connected corpus. `complete=false` is expected. The budget counts evidence, not JSON overhead. Three NEXT envelopes total 11,683 bytes versus one 6,226-byte Stable quickref. The four reviewers of `f2f98c44d` reported 142,294 tokens combined, not the agent trial or overall session. The [offline metrics reader](METRICS.md) reproduced this subtotal from four normalized usage records (including 4,692 cache-read and 112,196 cache-write tokens, not added twice). Cost and total session usage remain unknown.
 
 ## Reproduce safely
 
@@ -42,7 +42,7 @@ Use the lab-built candidate binary for read-only examples. Set `N4KIT_ROOT` to t
 
 ## Remaining gates
 
-- Obtain an authorized read-only distribution, matching wrapper and plugin before testing real packaging and issue #1748. The synthetic single-JAR case did not reproduce the timeout; no cause is assigned.
+- Finish packaging with an approved protected signer. Three matched pairs with 55 vendor JARs and a synthetic dependency did not reproduce #1748. The selected real layout exposed a separate adapter compile failure on both revisions: `modules/*` omits `bin/ext` dependencies. Do not confuse this with a timeout or flatten the production layout.
 - Repeat the role comparison with known model identities and measured parent, child, retry and compaction counters. Check explicit dependencies and servlet registration in the final plan, not only in the evidence packet.
 - Review source drift, intermediate symlinks, literal phrase matching, evidence clipping and untested input boundaries before broader use. No hostile-filesystem guarantee is made.
 - Preserve evidence until reviewed. Lab exports and caches accumulated about 19 GiB at an intermediate snapshot. Earlier hooks created one shared cache entry before isolation; seven worker logs were moved back into the lab. Two early quota trials signaled possible WSL crash capture outside the lab; capture was not confirmed. Do not use those trials as evidence. Stable status remained unchanged; that does not certify zero external writes.

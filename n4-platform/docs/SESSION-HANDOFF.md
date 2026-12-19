@@ -1,6 +1,6 @@
 # Start here — NEXT session handoff
 
-**Next action: review the [offline results](COMPARISON.md) before adoption.** Keep Stable in service. Real #1748 reproduction requires an approved read-only distribution with its matching wrapper and plugin. Agent cost certification requires per-request telemetry. The [baseline](BASELINE.md) remains pinned.
+**Next action: review the [offline results](COMPARISON.md) before adoption.** Keep Stable in service. [Niagara 4.15 checks](GRADLE-415.md) now cover selected real JARs, Gradle and Slot-o-Matic, but not signed packaging. See [next gates](NEXT-GATES.md) for protected signing, the test-station console, MCP-N4 and per-request telemetry. The [baseline](BASELINE.md) remains pinned.
 
 ## Open the right workspace
 
