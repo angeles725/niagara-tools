@@ -31,7 +31,7 @@ Exits (shared classes):
   0  planned          the plan selects at least one profile
   2  usage, rejected  wrong arguments; an invalid module or profile name, <root> not a directory,
                       or a symbolic link where the plan would read the module, a part, src or a
-                      gradle file
+                      gradle file (build.gradle or any visible *.gradle.kts, dangling included)
   3  no_profile, missing_profile   build.sh would stop before gradle (its exit 10)
 
 Fields: schema, producer, revision (null when unknown), operation, mode "plan", status, rawExit
@@ -51,8 +51,11 @@ effects {station, local, planned, plannedTotal, applied}, findings [{id, profile
   `target` and the plan is never a build verdict. `revision` comes from the binary's VCS stamp; a modified or
   unstamped build reports `null` and `revision` in `unknowns`.
 - Inputs are bounded (module `^[A-Za-z][A-Za-z0-9_]{0,63}$`, profiles from rt/ux/wb/doc, at most 8, root at most
-  4096 bytes). A symbolic link at the module, a part, its `src` or its `build.gradle[.kts]` is `rejected`: the plan
-  reads nothing outside `<root>`. `build.sh` itself accepts other profile names; the plan does not (an omission,
+  4096 bytes). A symbolic link at the module, a part, its `src` or any gradle entry `buildmodule.hasGradleFile` accepts
+  (`build.gradle`, `build.gradle.kts` or any visible `*.gradle.kts` such as `Foo-rt.gradle.kts`, dangling
+  included) is `rejected` for every considered part, requested or auto-detected: the plan reads nothing outside
+  `<root>`. A regular custom `*.gradle.kts` still plans, and a hidden `*.gradle.kts` link or a part entry of
+  another name (other than `src`) is unchanged: the gradle rule never reads it. `build.sh` itself accepts other profile names; the plan does not (an omission,
   not a change to `build.sh`).
 
 ## Evidence

@@ -26,7 +26,7 @@ Exits (shared classes):
   0  planned          the plan selects at least one profile
   2  usage, rejected  wrong arguments; an invalid module or profile name, <root> not a directory,
                       or a symbolic link where the plan would read the module, a part, src or a
-                      gradle file
+                      gradle file (build.gradle or any visible *.gradle.kts, dangling included)
   3  no_profile, missing_profile   build.sh would stop before gradle (its exit 10)
 
 Fields: schema, producer, revision (null when unknown), operation, mode "plan", status, rawExit
@@ -173,14 +173,24 @@ func planRequest(root, module string, profiles []string) (buildmodule.ProfileReq
 	if len(profiles) == 0 {
 		considered = []string{"rt", "ux", "wb", "doc"}
 	}
-	paths := []string{filepath.Join(dir, module)}
+	paths, parts := []string{filepath.Join(dir, module)}, []string{}
 	for _, p := range considered {
 		part := filepath.Join(dir, module, module+"-"+p)
+		parts = append(parts, part)
 		paths = append(paths, part, part+"/src", part+"/build.gradle", part+"/build.gradle.kts")
 	}
 	for _, p := range paths {
 		if st, err := os.Lstat(p); err == nil && st.Mode()&os.ModeSymlink != 0 {
 			return req, "input.unsafe-link", "a symbolic link where the plan reads the module tree"
+		}
+	}
+	// Every gradle entry buildmodule.hasGradleFile accepts: a visible *.gradle.kts of any name, linked or dangling.
+	for _, part := range parts { // no part is a link here, so this lists only entries below <root>
+		entries, _ := os.ReadDir(part)
+		for _, e := range entries {
+			if e.Type()&os.ModeSymlink != 0 && strings.HasSuffix(e.Name(), ".gradle.kts") && !strings.HasPrefix(e.Name(), ".") {
+				return req, "input.unsafe-link", "a symbolic link where the plan reads the module tree"
+			}
 		}
 	}
 	req = buildmodule.ProfileRequest{Root: dir, Module: module, Requested: profiles, Explicit: len(profiles) > 0}

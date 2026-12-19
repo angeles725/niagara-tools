@@ -197,6 +197,21 @@ func TestPlanJSONRejectsUnsafeInputs(t *testing.T) {
 		{"linked gradle file", "input.unsafe-link", func() []string {
 			return []string{link(func(r string) { mv(t, r, "/Foo/Foo-wb/build.gradle", outside+"/Foo/Foo-rt/build.gradle") }), "Foo"}
 		}},
+		{"dangling build.gradle.kts", "input.unsafe-link", func() []string {
+			return []string{link(func(r string) { mv(t, r, "/Foo/Foo-wb/build.gradle.kts", outside+"/nope.gradle.kts") }), "Foo"}
+		}},
+		{"linked custom gradle file", "input.unsafe-link", func() []string {
+			return []string{link(func(r string) {
+				must(t, os.Remove(r+"/Foo/Foo-rt/build.gradle"))
+				mv(t, r, "/Foo/Foo-rt/Foo-rt.gradle.kts", outside+"/Foo/Foo-rt/build.gradle")
+			}), "Foo"}
+		}},
+		{"dangling custom gradle file", "input.unsafe-link", func() []string {
+			return []string{link(func(r string) { mv(t, r, "/Foo/Foo-wb/Foo-wb.gradle.kts", outside+"/nope.gradle.kts") }), "Foo"}
+		}},
+		{"linked custom gradle file of a requested profile", "input.unsafe-link", func() []string {
+			return []string{link(func(r string) { mv(t, r, "/Foo/Foo-ux/Foo-ux.gradle.kts", outside+"/Foo/Foo-ux/Foo-ux.gradle.kts") }), "Foo", "ux"}
+		}},
 	}
 	for _, c := range cases {
 		args := c.args()
@@ -205,6 +220,24 @@ func TestPlanJSONRejectsUnsafeInputs(t *testing.T) {
 			len(r.Findings) != 1 || r.Findings[0].ID != c.finding || strings.Count(errs, "\n") != 1 {
 			t.Errorf("%s: code %d stderr %q result %+v", c.name, code, errs, r)
 		}
+	}
+}
+
+// Links the gradle rule never reads stay as they were: a hidden *.gradle.kts and a non-gradle entry in a part.
+func TestPlanJSONKeepsPlanningPastLinksItDoesNotRead(t *testing.T) {
+	root := moduleRoot(t)
+	mv(t, root, "/Foo/Foo-rt/.Foo-rt.gradle.kts", root+"/nope")
+	mv(t, root, "/Foo/Foo-ux/notes.txt", root+"/nope")
+	code, r, errs := planCall(t, []string{root}, "--plan-json", "build", root, "Foo")
+	if code != 0 || errs != "" || r.Status != "planned" || strings.Join(r.Profiles.Selected, ",") != "rt,ux" {
+		t.Errorf("code %d stderr %q result %+v", code, errs, r)
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
