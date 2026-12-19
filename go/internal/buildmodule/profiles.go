@@ -8,35 +8,30 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
-// selectProfiles decides which <MOD>-<profile> projects gradle builds: --profiles as given, else every
-// rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
+// selectProfiles decides which <MOD>-<profile> projects gradle builds (PlanProfiles): --profiles as given, else
+// every rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
 // one has no sources): it is reported and skipped.
 func (b *build) selectProfiles() int {
-	if b.opt.profiles != "" {
-		b.profiles = splitProfiles(b.opt.profiles)
-	} else {
-		for _, p := range autoProfiles {
-			dir := b.profileDir(p)
-			switch {
-			case !lint.IsDir(dir):
-			case hasGradleFile(dir) && hasSources(dir):
-				b.profiles = append(b.profiles, p)
-			default:
-				b.say(msgSkipScaffold, b.opt.mod, p)
-			}
-		}
+	plan := PlanProfiles(b.profileRequest())
+	for _, p := range plan.Scaffold {
+		b.say(msgSkipScaffold, b.opt.mod, p)
 	}
-	if len(b.profiles) == 0 {
+	switch plan.Status {
+	case ProfilesNone:
 		b.warn(msgNoProfile, b.root, b.opt.mod)
 		return ExitEnv
+	case ProfilesMissing:
+		b.warn(msgProfileMissing, b.profileDir(plan.Absent[0]))
+		return ExitEnv
 	}
-	for _, p := range b.profiles {
-		if !lint.IsDir(b.profileDir(p)) {
-			b.warn(msgProfileMissing, b.profileDir(p))
-			return ExitEnv
-		}
-	}
+	b.profiles = plan.Selected
 	return proceed
+}
+
+// profileRequest is the planning input of this run; an empty --profiles auto-detects, as no --profiles does.
+func (b *build) profileRequest() ProfileRequest {
+	return ProfileRequest{Root: b.root, Module: b.opt.mod, Home: b.home, Target: b.opt.target,
+		Requested: splitProfiles(b.opt.profiles), Explicit: b.opt.profiles != ""}
 }
 
 // tasks are the gradle tasks of the selected profiles: clean, slotomatic and jar of each, in order; the doc

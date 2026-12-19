@@ -1,6 +1,7 @@
 package buildmodule
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -37,6 +38,10 @@ func TestProfileSelection(t *testing.T) {
 			os.RemoveAll(f.root + "/Foo/Foo-rt/src/com")
 			os.RemoveAll(f.root + "/Foo/Foo-ux/src/rc")
 		}, nil, "", "build.sh: no buildable profile under "},
+		{"an empty --profiles auto-detects", nil, []string{"--profiles", ""}, "rt ux", "==> skipping Foo-wb: scaffold"},
+		{"a --profiles with an empty first line names none", nil, []string{"--profiles", "\nrt"}, "", "build.sh: no buildable profile under "},
+		{"unrelated siblings change nothing", (*fixture).siblings, nil, "rt ux", "==> skipping Foo-wb: scaffold"},
+		{"a part --profiles names outside rt/ux/wb/doc is built", (*fixture).siblings, []string{"--profiles", "se"}, "se", ""},
 	}
 	for _, c := range cases {
 		f := newFixture(t)
@@ -57,6 +62,31 @@ func TestProfileSelection(t *testing.T) {
 		f.wants(c.name, code, wantCode, c.output)
 		if got := strings.Join(built, " "); got != c.profiles {
 			t.Errorf("%s: gradle built %q, want %q", c.name, got, c.profiles)
+		}
+	}
+}
+
+// TestRejectedProfilesLeaveTheTreeUnchanged: a selection that ends the chain prints one row, runs no gradle and
+// writes nothing to the module, the home or the temporary directory (prior jars included).
+func TestRejectedProfilesLeaveTheTreeUnchanged(t *testing.T) {
+	for _, c := range []struct{ name, profiles, stderr string }{
+		{"the first missing part is named", "rt,se,xx", "build.sh: profile dir missing: %s/Foo/Foo-se\n"},
+		{"an empty list names none", "\n", "build.sh: no buildable profile under %s/Foo/Foo-{rt,ux,wb,doc}\n"},
+	} {
+		f := newFixture(t)
+		f.signs()
+		f.jar(f.built("rt"), "1.0.0", "prior")
+		f.jar(f.deployed("rt"), "1.0.0", "deployed")
+		before := f.treeDigest(f.root) + f.treeDigest(f.home) + f.treeDigest(f.dir+"/tmp")
+		code := f.build("--profiles", c.profiles)
+		if want := fmt.Sprintf(c.stderr, f.root); code != ExitEnv || f.err != want {
+			t.Errorf("%s: exit %d, stderr %q; want %d, %q", c.name, code, f.err, ExitEnv, want)
+		}
+		if strings.Contains(f.out, "skipping") || f.call("gradlew") != "" || f.call(gateScript) != "" || f.call(reportScript) != "" {
+			t.Errorf("%s: the chain went on:\nstdout: %s\ncalls: %s", c.name, f.out, f.calls())
+		}
+		if after := f.treeDigest(f.root) + f.treeDigest(f.home) + f.treeDigest(f.dir+"/tmp"); after != before {
+			t.Errorf("%s: the run changed the module, the home or the temporary directory", c.name)
 		}
 	}
 }
