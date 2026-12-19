@@ -432,6 +432,8 @@ Tridium ships no vendor exemplar for the SPA/servlet split — ModuleB-ux is the
   mean-luminance figure, and re-tune `envScale` before the bump ships. `[ev: issue #945]` (retro R17 ΔD8)
 - **When the ux module serves a pre-built static bundle from `src/rc/`, remove `com.tridium.niagara-grunt` and `gruntBuild` from `<mod>-ux.gradle.kts` entirely:** minimal deps are `web-rt` + `project(":…-rt")` + `compileOnly servlet-api`. A leftover `niagara-grunt` dep on a static-serving module adds a phantom node dependency (requires `nodeHome`) and a no-op build step on every compile [INFER]. Grunt is only needed when the module AUTHORS its own AMD/requirejs JS for a bajaux type-extension (see JS build strategy below). `[ev: corpus B1015 §1015.2]`
 
+- **MinimalDash dependency example**: both `-rt` and `-ux` declare `nre(":nre")` and `api(":baja")`. The servlet in `-ux` also uses `api(":web-rt")`, `api(project(":MinimalDash-rt"))` for the facade and `compileOnly("javax.servlet:javax.servlet-api:3.1.0")`. Check versions against the target distribution; these are [fixture Gradle files](../fixtures/MinimalDash/MinimalDash/), not universal pins.
+
 ### JS build strategy — grunt vs. no grunt `[ev: corpus B957 §957.3, §957.6, B1015 §1015.2]`
 
 | Scenario | Gradle plugin | What ships in `rc/` |

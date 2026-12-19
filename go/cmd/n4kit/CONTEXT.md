@@ -73,6 +73,11 @@ lists the flags first, then the words, without duplicates.
 | `--existing-facade` | `facade-contract` replaces `facade` | `facade` |
 | `--px-only` (wins over the other) | `px-rules`, `checks` | `facade`, `ux`, `servlet-registration`, `spa-resources`, `dependencies` |
 
+`dependencies` cites the MinimalDash Gradle example in the dashboard guide, not the `rt,ux` build profiles.
+It shows how the servlet depends on `web-rt`, the rt facade and the compile-only servlet API. The fixture does
+not establish the target distribution or require a second facade. If the example is missing from the guide,
+`dependencies` is omitted with `anchor_missing`.
+
 The sources are `build-n4-module-kit/types/dashboard.md` (graded `live-doctrine`), the generated
 `build-n4-module-kit/quickref/dashboard.md` and the lab plan `n4-platform/README.md`. Each packet cites `source` and
 `line`. An excerpt holds at most 480 bytes, and `clipped` marks a cut excerpt. The four constraints (`read-only`,

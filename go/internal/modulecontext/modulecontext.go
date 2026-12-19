@@ -156,7 +156,7 @@ var needs = map[string]need{
 	"ux":                   {"ux", dash, "## ux — servlet + SPA", 0},
 	"servlet-registration": {"servlet-registration", dash, "self-registers by `getServletName()`", 0},
 	"spa-resources":        {"spa-resources", quick, "-ux/src/rc/`", 0},
-	"dependencies":         {"dependencies", quick, "--profiles rt,ux", 0},
+	"dependencies":         {"dependencies", dash, "**MinimalDash dependency example**", 0},
 	"px-rules":             {"px-rules", dash, "**Px rules when PX is the recipe", 0},
 	"checks":               {"checks", quick, "## Rules that FAIL", 0},
 }
