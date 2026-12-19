@@ -1,6 +1,8 @@
 # Niagara 4.15.6.20: offline fixture checks
 
-**The wrapper, vendor plugins, Slot-o-Matic and rt compiler worked. No signed module was built.** The aggregate `compileJava` task requires an rt JAR before compiling ux. The signing guard rejected the JAR because `signingAwareArchive.aliases` was unset. This is not an invalid certificate diagnosis. Neither an alias nor a profile was supplied. Do not disable the guard.
+**The wrapper, vendor plugins, Slot-o-Matic and rt compiler worked. No signed module was built.** The aggregate `compileJava` task requires an rt JAR before compiling ux. The signing guard rejected the JAR because `signingAwareArchive.aliases` was unset. This is not an invalid certificate diagnosis. Neither an alias nor a profile was supplied in that run. Do not disable the guard.
+
+**Separate negative control:** the [historical build record](../../build-n4-module-kit/BUILD-STATE.src.md) names `angelessigner` for ModuleE, not as a default for every module. With that explicit `niagaraSigningAlias` and a deliberately nonexistent `niagaraSigningProfile` in the isolated export, `:MinimalDash-rt:jar` exited 1 because the profile file was absent. No JAR appeared in `build/libs`; all six generated-source hashes stayed unchanged. This tests the guard, not signer availability or validity. No real signing profile was opened. Local evidence: `operations-check-LpJlBfhT/no-profile.log`.
 
 ## Inputs and isolation
 
