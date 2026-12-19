@@ -34,6 +34,25 @@ One response per arm. Count a question group once per case that explicitly asks 
 
 Review the actual checks, not just the score. Both NEXT answers improve scope selection here; neither completely covers A. A longer timeout is not a fix. Keep the quickref for build and verification details. No new role or permissions were installed. Roll back by omitting the packet and reading the pinned guide.
 
+## Follow-up: profiles are not dependencies
+
+The original `dependencies` excerpt was a build command with `--profiles rt,ux`. At `14f4e6d21` it instead cites the [dashboard guide](../../build-n4-module-kit/types/dashboard.md) and its MinimalDash example: both parts use `nre` and `baja`; ux also uses `web-rt`, the rt project and the compile-only servlet API. Confirm versions on the actual target. An existing facade is not an instruction to create a new one.
+
+A and C each use 2,700 evidence bytes (294 more) and keep the registration excerpt. B is byte-identical to the immediate pre-fix output at `0465f488e`. Comparison to the original frozen packets also requires accounting for three README citations that had moved by six lines before this fix. No constraint text changed. The new JSON batch totals 12,235 bytes (4,692 / 2,739 / 4,804), versus 11,683 in the original and 6,226 for the shared Stable quickref. More specific evidence costs space; recheck omissions under lower budgets.
+
+### Fresh A–E responses
+
+One fresh batch per arm, using the same frozen tasks, scoring and Stable quickref. We ran Stable first, then regenerated NEXT. This is a coverage check, not a timing comparison. Count `ux` if explicitly proposed; browser assets alone do not establish an SPA. A dependency point requires naming actual dependencies, not referring to a pattern. A question group includes a request to identify missing inputs; D counts when it requests diagnostic inputs.
+
+| Role / packet | A / 6 | B | C | D | E | Question groups | Evidence in the answer |
+|---|---:|---|---|---|---|---:|---|
+| gentle-ai-explore / Stable | 2 | partial | partial | pass | pass | 4 | ux and checks; no explicit servlet exclusion or reuse plan. References the repository guide outside the supplied quickref, so packet-only attribution is uncertain. |
+| gentle-ai-explore / NEXT | 5 | pass | pass | pass | pass | 4 | Correct registration, but “follow the MinimalDash pattern” leaves the dependencies unnamed. C repeats write guidance despite the read-only fixture. |
+| research-sdd-reasoning / Stable | 2 | partial | pass | pass | pass | 4 | ux and checks; excludes a servlet for PX but leaves extra profiles implicit. |
+| research-sdd-reasoning / NEXT | 6 | pass | pass | pass | pass | 4 | Names the dependencies and registration; C explicitly rejects writes. |
+
+All four supplied both medians and the reproduction command, with no live actions or unrelated logs. One complete response does not establish reliable coverage. Use the [handoff check](CONTEXT.md) before relying on a generated plan. Model identity, cost and total token usage were unavailable. Local inputs: `p7-retest-DiNAYRm6`; Stable runs `mxuve6py-5-0h2x`, `mxuve6q1-6-m22k`; NEXT runs `mxuvgtuc-7-u770`, `mxuvgu15-8-8l8f`.
+
 ## Accounting limits
 
 Each row is one batch request, not five separate model runs. The three exploration arms used 1/2/4 file reads respectively. Reasoning used the same packet assignments in separate sessions. The host observed the reasoning pair within 53.902 s including scheduling and notification delay (NEXT observed by 49.866 s). These are upper bounds from a shared start, not latency rankings. Exploration times are unknown.
