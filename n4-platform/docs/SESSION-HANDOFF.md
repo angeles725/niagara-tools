@@ -2,6 +2,8 @@
 
 **Next action: review the [offline results](COMPARISON.md) before adoption.** Keep Stable in service. [Niagara 4.15 checks](GRADLE-415.md) now cover selected real JARs, Gradle and Slot-o-Matic, but not signed packaging. See [next gates](NEXT-GATES.md) for protected signing, the test-station console, MCP-N4 and per-request telemetry. The [baseline](BASELINE.md) remains pinned.
 
+The [adapter recheck](REAL-JAVA.md) passed for the original four-JAR layout, not linked mirrors. The [selector](CONTEXT.md) prioritizes operational checks but still requires inspection of omitted evidence. [Review accounting](METRICS.md) covers five groups, not session-wide telemetry.
+
 ## Open the right workspace
 
 Open Gentle Shell in `~/modulos_niagara_n4/n4-engineering-platform`, branch `feature/n4-engineering-platform`. The sibling `../niagara-tools` is Stable. Read the [goal](MASTER-GOAL.md) and [isolation policy](ISOLATION-POLICY.md) first. The separate `niagara-research` session cannot register this worktree as part of its own clone.

@@ -108,6 +108,19 @@ kit's flags do not include `-trimpath`, so the build directory is embedded.
   faithful-layout cells above describe the original comparison, not the fixed candidate.
 - `--all` cannot be used on MinimalDash-rt: its `srcTest/` mixes the pure JUnit test with TestNG station tests.
 
+## Original-layout recheck (Java 8, Niagara 4.15.6.20)
+
+The original failure reproduced at `a7962e71f` and on Stable. Repeating the same eight direct compilations and eight CLI cases per side with `9d034843f` changed only two CLI outcomes:
+
+| Original directories, no flattening | Stable | NEXT | Control |
+|---|---:|---:|---|
+| rt single | 3 | 0, 6 tests | 4 class hashes match flat |
+| ux `--all` | 3 | 0, 12 tests | 22 class hashes match flat |
+
+Normalized output, child sequence and class hashes matched the earlier NEXT flat controls. Direct cases matched across versions. The missing web dependency and mixed rt test suite still failed with exit 3. Vendor inputs and fixture hashes stayed intact. Records: `real-java-run-6nh4rrzn` (before), `real-java-run-oss31m4d` (after), `closure-9Ix8zCEW/compare.py` (private lab).
+
+This covers only the four named real JARs in their original directories. A mirror whose `bin` is a symlink does **not** gain these dependencies. This does not establish full-home behavior, Gradle ux packaging, or a cause for timeout #1748.
+
 ## Limits
 
 - An A/B of identical fixture sources. Only `go/` differs between the sides, so the `javac` half shows the same

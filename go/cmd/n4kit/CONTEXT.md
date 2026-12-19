@@ -137,8 +137,9 @@ station access or tool run, and reads no key, profile, password, store or `.env`
 
 Intentional wording changes in this version: the help lists the operation requests, and the `unrouted` diagnostic
 reads `no supported intent (supported: dashboard and the operation requests in --help)`. The JSON of a
-dashboard-only or unrouted request is unchanged. The selection follow-up reorders `sign-angeles` and combined
-requests as above, adds the negation rule and the accent-folded signer check, and changes no dashboard-only result;
-its differential against `a7962e71f` is in `n4-platform/.lab/selection-fix-*/`. Smoke packets on the tracked guides and the differential check against `HEAD` are kept
+dashboard-only or unrouted request kept its schema. The selection follow-up reorders `sign-angeles` and combined
+requests as above and adds the negation rule. The signer check applies to dashboard excerpts too: accented signer
+references can now be withheld and the place name Los Angeles can now be shown. In a mixed request, dashboard
+evidence still comes first; the priority rule orders the operational portion only. The differential against `a7962e71f` is in `n4-platform/.lab/selection-fix-*/`. Smoke packets on the tracked guides and the differential check against `HEAD` are kept
 in the private lab under `n4-platform/.lab/context-t6/`. This page sits next to the command so an export of `go/` (the
 P2 dispatch replay) carries it; with `N4KIT_CHECK=1` the n4kit tests require it to hold the help text exactly.

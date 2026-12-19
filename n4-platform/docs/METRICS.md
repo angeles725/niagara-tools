@@ -79,3 +79,20 @@ from two different sources for the same work cannot be detected here. Keeping th
   against it.
 - Request and role assignment, retry detection and the choice of capture point belong to the normalizer, which is
   not part of this unit.
+
+## Cross-check with numeric review records
+
+In addition to the synthetic tests, five completed native review groups exposed per-reviewer numeric `usage` records. The lab projected only the counters, a synthetic ID, the group ID, the child role and terminal stop reason into 18 `model_call` events. No session files, message bodies or provider configuration were read. Costs were set to `null` because the provider did not report them. No monotonic batch interval was supplied. This is a check of accounting, not an automatic Pi collector or a performance comparison.
+
+| Reviewed change | Child calls | Sum of reported `totalTokens` |
+|---|---:|---:|
+| Dashboard context `f2f98c44d` | 4 | 142,294 |
+| Metrics command `e64d011b3` | 3 | 72,118 |
+| Operational context `a7962e71f` | 4 | 134,564 |
+| Adapter dependencies `9d034843f` | 4 | 74,177 |
+| Operational priority `8e0d81c8f` | 3 | 82,170 |
+| Selected records only | 18 | 505,323 |
+
+The report counted 36 input, 88,035 output, 16,384 cache-read and 400,868 cache-write tokens. For these records the four counters sum to 505,323. The 70,441 reasoning tokens are already in output. The first group is the same one cited in [COMPARISON](COMPARISON.md); do not add it again. These figures exclude the parent, other reviews, workers and the role pilot. They establish neither an overall cost nor savings. Lab evidence: `closure-9Ix8zCEW/{five.jsonl,five.json}`.
+
+The last two groups reported 39.40 s and 81.84 s of coordinator elapsed time. Each used one `claude-bridge/claude-opus-5-5` reviewer and the remaining `claude-bridge/claude-sonnet-5-5` reviewers. These are host-reported model labels and review durations, not agent-task latency. Summing concurrent child durations would overcount elapsed time. `totalFromProvider=false` means a zero cost field is not a quote.
