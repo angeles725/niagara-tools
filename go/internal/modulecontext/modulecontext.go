@@ -297,7 +297,7 @@ func Select(req Request, src Source, look Lookup) Result {
 		}
 	}
 	r.Intent, r.Topics = &intent, ts
-	opIDs, opUnknowns := operations(ts)
+	opIDs, leads, opUnknowns := operations(ts)
 	for _, id := range opIDs {
 		ids = appendOnce(ids, id)
 	}
@@ -305,13 +305,13 @@ func Select(req Request, src Source, look Lookup) Result {
 		r.Unknowns = appendOnce(r.Unknowns, u)
 	}
 	r.Needs = ids
-	short := r.Budget.Used > r.Budget.Limit
+	short, leadCut := r.Budget.Used > r.Budget.Limit, false
 	for _, id := range ids {
 		n, ok := needs[id]
 		if !ok {
 			n = opsNeeds[id]
 		}
-		if short {
+		if short || leadCut && !ok && !slices.Contains(leads, id) { // secondary evidence waits for every lead
 			r.Omissions = append(r.Omissions, Omission{id, n.source, "budget"})
 			continue
 		}
@@ -320,7 +320,7 @@ func Select(req Request, src Source, look Lookup) Result {
 		if b != nil {
 			if line, excerpt, clipped = find(b, n.anchor, n.span); line == 0 {
 				why = "anchor_missing"
-			} else if !slices.Contains(ts, "sign-angeles") && strings.Contains(strings.ToLower(excerpt), historicalSigner) {
+			} else if !slices.Contains(ts, "sign-angeles") && namesSigner(excerpt) {
 				why = "withheld" // the historical signer is shown only to a request that names it
 			}
 		}
@@ -328,6 +328,7 @@ func Select(req Request, src Source, look Lookup) Result {
 		case why != "":
 			r.Omissions = append(r.Omissions, Omission{id, n.source, why})
 		case r.Budget.Used+len(excerpt) > r.Budget.Limit:
+			leadCut = leadCut || slices.Contains(leads, id)
 			r.Omissions = append(r.Omissions, Omission{id, n.source, "budget"})
 		default:
 			r.Budget.Used += len(excerpt)

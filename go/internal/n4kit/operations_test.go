@@ -1,9 +1,13 @@
 package n4kit
 
 import (
+	"bytes"
+	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/modulecontext"
 )
 
@@ -69,7 +73,7 @@ const opsConstraints = "read-only,no-inference,reuse-first,no-secrets,history-no
 func TestContextJSONRoutesTheSixOperationRequests(t *testing.T) {
 	cases := []struct{ es, en, topic, needs string }{
 		{"Compila para Niagara 4.15", "Build for Niagara 4.15.", "build-4.15", "limits-415,toolchain-415,distribution-415,isolation-415"},
-		{"Firma con Ángeles", "Sign it with Angeles.", "sign-angeles", "signer-history,signing-properties,expected-signer,approved-signer,signer-negative-control"},
+		{"Firma con Ángeles", "Sign it with Angeles.", "sign-angeles", "approved-signer,signing-properties,expected-signer,signer-history,signer-negative-control"},
 		{"Instálalo en la estación de pruebas", "Install it on the test station.", "install-test-station", "test-window,mcp-n4,install-order,console"},
 		{"Comprueba que funciona", "Check that it works.", "check-works", "verify-gate,expected-signer,mcp-n4,install-order"},
 		{"Investiga por qué falla", "Investigate why it fails.", "investigate-failure", "failure-triage,stop-on-mismatch"},
@@ -101,11 +105,11 @@ func TestContextJSONCombinesBuildAngelesSigningAndDashboardControls(t *testing.T
 	if len(r.Evidence) != 9 {
 		t.Fatalf("build+sign: code %d %+v", code, r)
 	}
-	hist := r.Evidence[4]
+	hist := r.Evidence[7]
 	if code != 0 || strings.Join(r.Topics, ",") != "build-4.15,sign-angeles" || ids(r.Constraints) != opsConstraints ||
-		needsOf(r.Evidence) != "limits-415,toolchain-415,distribution-415,isolation-415,signer-history,signing-properties,expected-signer,approved-signer,signer-negative-control" ||
+		needsOf(r.Evidence) != "limits-415,approved-signer,signing-properties,expected-signer,toolchain-415,distribution-415,isolation-415,signer-history,signer-negative-control" ||
 		hist.Grade != "historical" || !strings.Contains(hist.Excerpt, "angelessigner (ANGELESS)") ||
-		!strings.Contains(r.Evidence[5].Excerpt, "niagaraSigningAlias") || !strings.Contains(r.Evidence[5].Excerpt, "niagaraSigningProfile") ||
+		!strings.Contains(r.Evidence[2].Excerpt, "niagaraSigningAlias") || !strings.Contains(r.Evidence[2].Excerpt, "niagaraSigningProfile") ||
 		!contains(r.Unknowns, "approved-signer") || strings.Contains(asJSON(t, r), "CANARY") {
 		t.Errorf("build+sign: code %d %+v", code, r)
 	}
@@ -151,5 +155,107 @@ func TestContextJSONWithholdsTheHistoricalSignerFromOtherRequests(t *testing.T) 
 	if code != 0 || len(r.Omissions) != 1 || r.Omissions[0].Need != "toolchain-415" || r.Omissions[0].Reason != "withheld" ||
 		r.Complete || strings.Contains(strings.ToLower(asJSON(t, r)), "angeles") {
 		t.Errorf("code %d %+v", code, r)
+	}
+}
+
+func TestContextJSONWithholdsTheAccentedSignerAndAliasButNotLosAngeles(t *testing.T) {
+	for _, name := range []string{"Ángeles", "A\u0301ngeles"} {
+		t.Run(name, func(t *testing.T) {
+			files := allFiles(map[string]string{"build-n4-module-kit/types/dashboard.md": strings.Replace(fixDash,
+				"no control logic.", "no control logic. Sites: Los Angeles, LOS ÁNGELES.", 1)})
+			g := files["n4-platform/docs/GRADLE-415.md"]
+			g = strings.Replace(g, "Specify `-PniagaraPluginVersion=7.6.22`.", "Specify `-PniagaraPluginVersion=7.6.22` (firmado por "+name+").", 1)
+			files["n4-platform/docs/GRADLE-415.md"] = strings.Replace(g, "read-only: 4.15.6.20.", "read-only: 4.15.6.20 (store ANGELESS).", 1)
+			repo, kit := ctxRepo(t, files)
+			code, r, _ := ctxCall(t, repo, kit, nil, "Build for Niagara 4.15.")
+			if code != 0 || needsOf(r.Evidence) != "limits-415,isolation-415" || len(r.Omissions) != 2 ||
+				r.Omissions[0].Reason != "withheld" || r.Omissions[1].Reason != "withheld" || strings.Contains(strings.ToLower(asJSON(t, r)), "ngeles") {
+				t.Errorf("build: code %d %+v", code, r)
+			}
+			code, r, _ = ctxCall(t, repo, kit, nil, "Firma con "+name+" y compila para Niagara 4.15.")
+			if code != 0 || len(r.Omissions) != 0 || !strings.Contains(asJSON(t, r), "firmado por "+name+"") || !strings.Contains(asJSON(t, r), "ANGELESS") {
+				t.Errorf("sign: code %d %+v", code, r)
+			}
+			code, r, _ = ctxCall(t, repo, kit, nil, "I need a dashboard module.")
+			if code != 0 || len(r.Omissions) != 0 || !strings.Contains(r.Evidence[0].Excerpt, "Los Angeles, LOS ÁNGELES") {
+				t.Errorf("dashboard: code %d %+v", code, r)
+			}
+		})
+	}
+}
+
+func TestContextJSONDropsAnImmediatelyNegatedOperation(t *testing.T) {
+	repo, kit := ctxRepo(t, allFiles(nil))
+	for _, req := range []string{"No\u00a0compila para Niagara 4.15", "No compila para Niagara 4.15", "No firmes con Ángeles", "No firma con Ángeles.", "Do not sign with Angeles",
+		"Don't sign it with Angeles.", "Never build for Niagara 4.15", "Nunca compila para Niagara 4.15.1"} {
+		code, r, errs := ctxCall(t, repo, kit, nil, req)
+		if code != 3 || r.Status != "unrouted" || len(r.Topics) != 0 || strings.Contains(strings.ToLower(asJSON(t, r)), "angelessigner") ||
+			errs != "n4kit: --context-json: no supported intent (supported: dashboard and the operation requests in --help)\n" {
+			t.Errorf("%q: code %d stderr %q %+v", req, code, errs, r)
+		}
+	}
+	for req, want := range map[string]string{"Do not sign with Angeles. Build for Niagara 4.15": "build-4.15",
+		"No firma con Ángeles; compila para Niagara 4.15.": "build-4.15", "No. Compila para Niagara 4.15": "build-4.15",
+		"No, sign it with Angeles.": "sign-angeles", "Don't sign with Angeles, investigate why it fails": "investigate-failure"} {
+		code, r, _ := ctxCall(t, repo, kit, nil, req)
+		if code != 0 || strings.Join(r.Topics, ",") != want || ids(r.Constraints) != opsConstraints ||
+			want != "sign-angeles" && strings.Contains(strings.ToLower(asJSON(t, r)), "angeles") {
+			t.Errorf("%q: code %d %+v", req, code, r)
+		}
+	}
+}
+
+// budgetCall runs contextJSON with a budget whose digits may appear in the output (ctxCall rejects an echo).
+func budgetCall(t *testing.T, repo, kit string, budget int, req string) (int, ctxOut) {
+	t.Helper()
+	var out, errb bytes.Buffer
+	code := contextJSON([]string{"--budget", strconv.Itoa(budget), req}, cli.Stdio{Out: &out, Err: &errb,
+		Getenv: func(n string) string { return map[string]string{RootEnv: kit}[n] }}, nil)
+	var r ctxOut
+	if err := json.Unmarshal(out.Bytes(), &r); err != nil {
+		t.Fatalf("%q: %v", req, err)
+	}
+	return code, r
+}
+
+func TestContextJSONKeepsGatesBeforeSecondaryEvidenceOnAShortBudget(t *testing.T) {
+	repo, kit := ctxRepo(t, allFiles(nil))
+	cases := []struct{ req, order string }{
+		{"Compila para Niagara 4.15, firma con Ángeles, instálalo en la estación de pruebas y comprueba que funciona.",
+			"limits-415,approved-signer,signing-properties,expected-signer,test-window,install-order,verify-gate|" +
+				"toolchain-415,distribution-415,isolation-415,signer-history,signer-negative-control,mcp-n4,console"},
+		{"Firma con Ángeles.", "approved-signer,signing-properties,expected-signer|signer-history,signer-negative-control"},
+	}
+	for _, tc := range cases {
+		lead, rest, _ := strings.Cut(tc.order, "|")
+		code, full := budgetCall(t, repo, kit, modulecontext.MaxBudget, tc.req)
+		if code != 0 || needsOf(full.Evidence) != lead+","+rest || !full.Complete || ids(full.Constraints) != opsConstraints {
+			t.Fatalf("%q full: code %d %+v", tc.req, code, full)
+		}
+		budget := 0
+		for _, c := range full.Constraints {
+			budget += len(c.Text)
+		}
+		for _, p := range full.Evidence[:strings.Count(lead, ",")+1] {
+			budget += p.Bytes
+		}
+		last := lead[strings.LastIndex(lead, ",")+1:]
+		// One byte less cuts the last lead, and a smaller secondary excerpt then waits instead of taking its place.
+		for _, cut := range []struct {
+			budget              int
+			evidence, omissions string
+		}{{budget, lead, rest}, {budget - 1, strings.TrimSuffix(lead, ","+last), last + "," + rest}} {
+			code, r := budgetCall(t, repo, kit, cut.budget, tc.req)
+			var omitted []string
+			for _, o := range r.Omissions {
+				if o.Reason == "budget" {
+					omitted = append(omitted, o.Need)
+				}
+			}
+			if code != 0 || r.Status != "selected" || needsOf(r.Evidence) != cut.evidence || strings.Join(omitted, ",") != cut.omissions ||
+				len(r.Omissions) != len(omitted) || !r.Truncated || r.Complete || ids(r.Constraints) != opsConstraints {
+				t.Errorf("%q budget %d: code %d %+v", tc.req, cut.budget, code, r)
+			}
+		}
 	}
 }

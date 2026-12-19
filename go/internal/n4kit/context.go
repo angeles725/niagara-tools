@@ -27,14 +27,17 @@ profile, password, store or .env file). The request is never echoed or used as a
     check-works           "Comprueba que funciona"               "Check that it works"
     investigate-failure   "Investiga por qué falla"              "Investigate why it fails"
     optimize-build        "Optimiza la compilación"              "Optimize the build"
-A historical signer is evidence of a past build, never current or an authorization; it is shown only
-to a request that names it. Live work, installation and signing stay separate, authorized decisions.
+A phrase right after no, nunca, not, never or don't (no punctuation between) is negated and does not
+route; no other negation is understood. A historical signer is evidence of a past build, never current
+or an authorization; it is shown only to a request that names it (accents folded; Los Angeles is a
+place, not the signer). Live work, installation and signing stay separate, authorized decisions.
 
   --px-only          a PX view: no facade, servlet, SPA or extra profile is planned
                      (also when the request says "PX only" or "solo PX")
   --existing-facade  reuse the existing facade: no second facade is planned
                      (also when the request says "existing facade" or "fachada existente")
-  --budget <bytes>   evidence budget, 1-65536 (default 4096); the constraints are always kept
+  --budget <bytes>   evidence budget, 1-65536 (default 4096); the constraints are always kept, and
+                     signing and gate evidence comes before secondary excerpts
 
 Flags come first. A separate argument after the request that starts with - (for example a late
 --budget 400) is a usage error, never request text or a silent default; quote prose that holds one.
