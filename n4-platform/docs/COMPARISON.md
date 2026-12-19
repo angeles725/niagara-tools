@@ -20,7 +20,7 @@
 | Structured diagnostics | [Plan JSON](PLAN-JSON.md) adds an opt-in read-only result, planned vs applied effects and explicit unknowns. Not a complete execution or station API. | Extend behind explicit options. Omit the new option to use the legacy interface; a legacy build can have effects, so it is not a dry-run substitute. |
 | Dashboard context | [Selector](CONTEXT.md) routes EN/ES requests to fixed local sources, constraints and a byte budget. PX and existing-facade controls narrow scope. | Pilot alongside full guides. Remove the option and read the pinned guide to roll back. Do not infer negation, target version or permissions. |
 | Existing roles | [Paired pilot](AGENT-TRIAL.md): better scope in these examples, incomplete dependency coverage, no proven cost advantage. | Keep existing roles and human review. Stop supplying the packets if they mislead. No agent installation. |
-| Real build, signing, live operations | [Offline build](GRADLE-415.md) stopped at signing. A separate [authorized Supervisor run](SUPERVISOR-415.md) built, signed and installed both parts and confirmed station startup. | Defer adoption. Authenticated module read-back and live recovery remain unverified. See [remaining gates](NEXT-GATES.md). |
+| Real build, signing, live operations | [Offline build](GRADLE-415.md) stopped at signing. A separate [authorized Supervisor run](SUPERVISOR-415.md) built, signed and installed both parts and confirmed station startup. | The original JARs were removed and returned with matching digests and startup checks. Defer adoption: authenticated module read-back and station configuration recovery remain unverified. See [remaining gates](NEXT-GATES.md). |
 
 ## Final offline checks
 
