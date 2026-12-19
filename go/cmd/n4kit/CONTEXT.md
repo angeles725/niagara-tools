@@ -1,7 +1,7 @@
 # n4kit --context-json — bounded context for a module request
 
-`n4kit --context-json` routes one request to an intent, plans the evidence that intent needs, reads it from three
-fixed kit files and fits it to a byte budget. It returns cited excerpts, never a whole guide, and it uses no model.
+`n4kit --context-json` routes one request to an intent, plans the evidence that intent needs, reads it from eight
+fixed tracked files and fits it to a byte budget. It returns cited excerpts, never a whole guide, and it uses no model.
 The selector is [go/internal/modulecontext](../../internal/modulecontext/modulecontext.go). The default CLI is
 unchanged.
 
@@ -12,6 +12,8 @@ build-n4-module-kit/toolbelt/n4kit.sh --context-json --px-only "I need a dashboa
 build-n4-module-kit/toolbelt/n4kit.sh --context-json "I need a dashboard module. PX only."
 build-n4-module-kit/toolbelt/n4kit.sh --context-json "Necesito un módulo de dashboard. Usa la fachada existente."
 build-n4-module-kit/toolbelt/n4kit.sh --context-json --existing-facade --budget 2048 dashboard
+build-n4-module-kit/toolbelt/n4kit.sh --context-json "Compila para Niagara 4.15 y firma con Ángeles."
+build-n4-module-kit/toolbelt/n4kit.sh --context-json "Investigate why it fails."
 ```
 
 ```text
@@ -19,8 +21,18 @@ usage: n4kit --context-json [--px-only] [--existing-facade] [--budget <bytes>] <
 
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object
 on stdout, diagnostics on stderr. Read-only and offline: it never runs a tool, a model, gradle or a
-deploy, and reads only three fixed kit files below the repository of $N4KIT_ROOT. The request is
-routed by keyword (dashboard, tablero) and never echoed or used as a path. Intents: dashboard.
+deploy, and reads only eight fixed tracked files below the repository of $N4KIT_ROOT (never a key,
+profile, password, store or .env file). The request is never echoed or used as a path. Intents:
+  dashboard   the keyword dashboard or tablero
+  operations  these literal requests (Spanish or English), which combine with each other and with dashboard:
+    build-4.15            "Compila para Niagara 4.15"            "Build for Niagara 4.15" (4.15.x too)
+    sign-angeles          "Firma con Ángeles"                    "Sign (it) with Angeles"
+    install-test-station  "Instálalo en la estación de pruebas"  "Install it on the test station"
+    check-works           "Comprueba que funciona"               "Check that it works"
+    investigate-failure   "Investiga por qué falla"              "Investigate why it fails"
+    optimize-build        "Optimiza la compilación"              "Optimize the build"
+A historical signer is evidence of a past build, never current or an authorization; it is shown only
+to a request that names it. Live work, installation and signing stay separate, authorized decisions.
 
   --px-only          a PX view: no facade, servlet, SPA or extra profile is planned
                      (also when the request says "PX only" or "solo PX")
@@ -34,14 +46,14 @@ Flags come first. A separate argument after the request that starts with - (for 
 Exits (shared classes):
   0  selected             at least one excerpt fits (complete tells whether any is missing)
   2  usage                wrong arguments, or an option after the request
-  3  unrouted             no supported intent
+  3  unrouted             no supported intent or operation request
      insufficient_budget  the budget cannot hold the constraints, or holds no readable excerpt
      source_unavailable   no excerpt could be read (unavailable, linked, oversized or changed source)
 
 Fields: schema, producer, revision, operation "context", mode "select", sharedExit, status, intent,
-controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
+topics (with an operation request), controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
 bytes, clipped}], omissions [{need, source, reason}], exclusions, unknowns, disagreements, corpus
-{status, versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
+{status (not_queried without dashboard), versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
 An excerpt holds at most 480 bytes; clipped marks a cut one, and truncated is then set.
 ```
 
@@ -64,6 +76,27 @@ The sources are `build-n4-module-kit/types/dashboard.md` (graded `live-doctrine`
 `no-inference`, `facade-no-logic`, `reuse-first`) are always returned whole. A constraint whose line cannot be
 resolved keeps `line` 0 and adds the finding `constraint.unresolved`.
 
+## What it selects for an operation request
+
+| Topic | Evidence, in priority order (source) |
+|---|---|
+| `build-4.15` | `limits-415`, `toolchain-415` (Gradle 7.6 wrapper, plugin 7.6.22), `distribution-415` (4.15.6.20), `isolation-415` (Java 8) — `n4-platform/docs/GRADLE-415.md` |
+| `sign-angeles` | `signer-history` (`BUILD-STATE.src.md`, graded `historical`), `signing-properties` (`build-verify.md`, two lines), `expected-signer` (`build-verify.md`), `approved-signer` (`NEXT-GATES.md`), `signer-negative-control` (`GRADLE-415.md`) |
+| `install-test-station` | `test-window`, `mcp-n4`, `install-order`, `console` — `NEXT-GATES.md` |
+| `check-works` | `verify-gate`, `expected-signer`, `mcp-n4`, `install-order` |
+| `investigate-failure` | `failure-triage`, `stop-on-mismatch` — reproduce before inferring the cause |
+| `optimize-build` | `single-probe`, `timing-limits` (`PURE-TIMING.md`), `not-speed-trial` (`GRADLE-415.md`) |
+
+Only the literal phrases in the help route, after case and accent folding; another version (`4.14`, `4.150`) or
+another signer (`Firma con Pedro`) stays `unrouted`. Topics combine with each other and with `dashboard`, whose
+controls, exclusions and corpus lookup are unchanged; evidence shared by two topics appears once. An operational
+request without `dashboard` gets no UI need, no `facade-no-logic`, no `ui-profile` or `operator-writes` unknown and
+no corpus lookup (`corpus.status` `not_queried`). Its constraints are `read-only`, `no-inference`, `reuse-first`,
+`no-secrets`, `history-not-authority` and `live-separate`, kept whole on any budget. A packet that names the
+historical signer is withheld (omission reason `withheld`) unless the request names it, so a build-only request
+never sees an alias. Each topic adds its own unknowns, such as `target-patch`, `approved-signer`, `signing-profile`,
+`test-station`, `authorization` or `failing-command`.
+
 ## Missing evidence stays explicit
 
 - **Budget:** the constraints are counted first. Packets are then taken greedily in priority order; one that does not
@@ -71,7 +104,7 @@ resolved keeps `line` 0 and adds the finding `constraint.unresolved`.
   constraints alone exceed the budget, or no readable excerpt fits beside them, the status is `insufficient_budget`
   (exit 3) and the constraints are still returned. At least one packet is needed for `selected`.
 - **Sources:** an unreadable, linked, oversized or changed source yields the omission reasons `unavailable`,
-  `unsafe_link`, `too_large` or `anchor_missing`. With no packet and no budget omission, the status is
+  `unsafe_link`, `too_large`, `anchor_missing` or `withheld`. With no packet and no budget omission, the status is
   `source_unavailable` (exit 3).
 - **Syntax:** flags come first. A separate argument after the request that starts with `-` (`dashboard --budget 400`)
   is a usage error (exit 2), so a late option is never read as request text or replaced by the default. Prose that
@@ -80,13 +113,17 @@ resolved keeps `line` 0 and adds the finding `constraint.unresolved`.
   `corpus.status` is `unavailable`. A `miss` or `unavailable` answer adds `corpus.<status>` to `unknowns` and never
   establishes absence. A `conflicting_version` answer adds a disagreement. Only a `hit` with every packet present
   sets `complete`.
-- **Unknowns** always name `target-distribution`, `operator-writes` and `existing-module`; the selector does not look
+- **Unknowns** of a dashboard request always name `target-distribution`, `operator-writes` and `existing-module`; the selector does not look
   for an existing module. `ui-profile` is also unknown unless `--px-only` is given.
 
 ## Limits
 
-One intent, keyword routing (`dashboard`, `tablero`), literal control phrases and a request of at most 512 bytes. The command reads
-`$N4KIT_ROOT` only to locate the repository and never takes a path argument. It performs no write, build, deploy,
-station access or tool run. Smoke packets on the tracked guides and the differential check against `HEAD` are kept
+Keyword routing for `dashboard`, six literal operation requests, literal control phrases and a request of at most 512 bytes. The command reads
+`$N4KIT_ROOT` only to locate the repository and never takes a path argument. It performs no write, build, signing, deploy,
+station access or tool run, and reads no key, profile, password, store or `.env` file.
+
+Intentional wording changes in this version: the help lists the operation requests, and the `unrouted` diagnostic
+reads `no supported intent (supported: dashboard and the operation requests in --help)`. The JSON of a
+dashboard-only or unrouted request is unchanged. Smoke packets on the tracked guides and the differential check against `HEAD` are kept
 in the private lab under `n4-platform/.lab/context-t6/`. This page sits next to the command so an export of `go/` (the
 P2 dispatch replay) carries it; with `N4KIT_CHECK=1` the n4kit tests require it to hold the help text exactly.

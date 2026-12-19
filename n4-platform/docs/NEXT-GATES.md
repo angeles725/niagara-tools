@@ -18,3 +18,7 @@ Keep Stable in service. The [offline Gradle check](GRADLE-415.md) establishes co
 ## What to measure next
 
 For each new paired request, record an opaque request ID, model/provider identity separately from content, monotonic start and settled times, retries, compactions and child calls. Pick one accounting source per call. Compare the result with the public session counters, never add the session total on top. Treat unreported costs and missing child attribution as unknown. Do not read historical conversations to reconstruct the pilot.
+
+## Diagnose before acting
+
+Reproduce the failing step offline before assigning a cause. Record the command, distribution, plugin, exit status and first sanitized diagnostic. Compare the same inputs with Stable. Check the kit, relevant Engram decisions and niagara-research evidence for that version; treat missing evidence as unknown. Distinguish dependency resolution, compilation, signing, packaging and timeouts. Do not infer a station fault or retry against a live target.

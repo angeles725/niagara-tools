@@ -45,6 +45,7 @@ type ctxOut struct {
 	SharedExit                                         int
 	Complete, Truncated                                bool
 	Controls, Needs, Unknowns, Disagreements, Findings []string
+	Topics                                             []string
 	Constraints, Evidence                              []ctxCite
 	Omissions                                          []struct{ Need, Source, Reason string }
 	Exclusions                                         []struct{ Need, Reason string }
@@ -105,11 +106,20 @@ func ctxCall(t *testing.T, repo, kit string, look modulecontext.Lookup, args ...
 func cited(t *testing.T, cs []ctxCite) {
 	t.Helper()
 	for _, c := range cs {
-		lines := strings.Split(fixFiles[c.Source], "\n")
+		lines := strings.Split(fixtureText(c.Source), "\n")
 		if c.Line < 1 || c.Line > len(lines) || !strings.Contains(lines[c.Line-1], strings.SplitN(c.Excerpt, "\n", 2)[0]) {
 			t.Errorf("citation %+v does not match its source line", c)
 		}
 	}
+}
+
+func asJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 func needsOf(cs []ctxCite) string {
@@ -277,7 +287,7 @@ func TestContextJSONRejectsUnroutedAndBadInput(t *testing.T) {
 	repo, kit := ctxRepo(t, fixFiles)
 	code, r, errs := ctxCall(t, repo, kit, nil, "I need a coffee machine.")
 	if code != 3 || r.Status != "unrouted" || r.Intent != nil || len(r.Evidence) != 0 || len(r.Constraints) != 4 ||
-		errs != "n4kit: --context-json: no supported intent (supported: dashboard)\n" {
+		errs != "n4kit: --context-json: no supported intent (supported: dashboard and the operation requests in --help)\n" {
 		t.Errorf("unrouted: code %d stderr %q %+v", code, errs, r)
 	}
 	for _, args := range [][]string{{}, {"--root", "/etc", "dashboard"}, {"--budget", "0", "dashboard"},

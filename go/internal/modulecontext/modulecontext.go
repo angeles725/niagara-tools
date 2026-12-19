@@ -39,6 +39,7 @@ const (
 	Miss        Status = "miss"
 	Unavailable Status = "unavailable"
 	Conflict    Status = "conflicting_version"
+	NotQueried  Status = "not_queried" // an operational request never asks the dashboard corpus
 )
 
 // Answer is a corpus lookup result; Versions name the distributions it covers (two or more for a Conflict).
@@ -69,7 +70,7 @@ const (
 )
 
 // Allowlist is every file the selector may read.
-var Allowlist = []string{dash, quick, readme}
+var Allowlist = []string{dash, quick, readme, gradle415, gates, timing, buildState, verifyCard}
 
 // Request is one routed request; Text is never echoed or used as a path.
 type Request struct {
@@ -125,7 +126,8 @@ type Budget struct {
 // or no readable excerpt fit), source_unavailable (no excerpt could be read) or usage.
 type Result struct {
 	Status        string       `json:"status"`
-	Intent        *string      `json:"intent"`
+	Intent        *string      `json:"intent"`           // dashboard, operations (only operational topics) or null
+	Topics        []string     `json:"topics,omitempty"` // the operational topics, absent when none
 	Controls      []Control    `json:"controls"`
 	Complete      bool         `json:"complete"`
 	Truncated     bool         `json:"truncated"`
@@ -141,22 +143,28 @@ type Result struct {
 	Findings      []string     `json:"findings"`
 }
 
-// need is one piece of evidence: the first line of source that starts with (heading) or holds anchor.
-type need struct{ id, source, anchor string }
-
-var needs = map[string]need{
-	"facade":               {"facade", dash, "## rt — the facade (no logic)"},
-	"facade-contract":      {"facade-contract", dash, "## Facade contract & commissioning links"},
-	"ux":                   {"ux", dash, "## ux — servlet + SPA"},
-	"servlet-registration": {"servlet-registration", dash, "self-registers by `getServletName()`"},
-	"spa-resources":        {"spa-resources", quick, "-ux/src/rc/`"},
-	"dependencies":         {"dependencies", quick, "--profiles rt,ux"},
-	"px-rules":             {"px-rules", dash, "**Px rules when PX is the recipe"},
-	"checks":               {"checks", quick, "## Rules that FAIL"},
+// need is one piece of evidence: the first line of source that starts with (heading) or holds anchor, and for a
+// line anchor span lines from there (0 or 1: the line alone).
+type need struct {
+	id, source, anchor string
+	span               int
 }
 
+var needs = map[string]need{
+	"facade":               {"facade", dash, "## rt — the facade (no logic)", 0},
+	"facade-contract":      {"facade-contract", dash, "## Facade contract & commissioning links", 0},
+	"ux":                   {"ux", dash, "## ux — servlet + SPA", 0},
+	"servlet-registration": {"servlet-registration", dash, "self-registers by `getServletName()`", 0},
+	"spa-resources":        {"spa-resources", quick, "-ux/src/rc/`", 0},
+	"dependencies":         {"dependencies", quick, "--profiles rt,ux", 0},
+	"px-rules":             {"px-rules", dash, "**Px rules when PX is the recipe", 0},
+	"checks":               {"checks", quick, "## Rules that FAIL", 0},
+}
+
+type constraint struct{ id, text, source, anchor string }
+
 // constraints are authoritative: kept whole whatever the budget, with their line when the source resolves.
-var constraints = []struct{ id, text, source, anchor string }{
+var constraints = []constraint{
 	{"read-only", "Read-only plan: nothing is written, built, deployed or run on a station, and no approval is implied.", readme, "Default the comparison to a read-only plan"},
 	{"no-inference", "Never infer real point addresses, writable commands, histories, licenses, credentials or deployment approval.", readme, "Never infer real point addresses"},
 	{"facade-no-logic", "Keep control logic out of the facade.", dash, "## rt — the facade (no logic)"},
@@ -200,8 +208,11 @@ func Controls(text string) []Control {
 
 // words lowercases text, folds Spanish accents and splits it into ASCII letter runs.
 func words(text string) []string {
-	fold := strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ñ", "n").Replace(strings.ToLower(text))
-	return strings.FieldsFunc(fold, func(r rune) bool { return r < 'a' || r > 'z' })
+	return strings.FieldsFunc(fold(text), func(r rune) bool { return r < 'a' || r > 'z' })
+}
+
+func fold(text string) string {
+	return strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ñ", "n").Replace(strings.ToLower(text))
 }
 
 // plan is the evidence the dashboard intent needs and what the controls exclude, in priority order.
@@ -250,10 +261,18 @@ func Select(req Request, src Source, look Lookup) Result {
 		}
 		return nil, "unavailable"
 	}
-	for _, c := range constraints {
+	isDash, ts := Route(req.Text) != "", Topics(req.Text)
+	cs := constraints // the dashboard set, also on an unrouted request
+	if len(ts) > 0 {
+		if !isDash { // no UI constraint on an operational request
+			cs = slices.DeleteFunc(slices.Clone(cs), func(c constraint) bool { return c.id == "facade-no-logic" })
+		}
+		cs = append(slices.Clone(cs), opsConstraints...)
+	}
+	for _, c := range cs {
 		k := Constraint{ID: c.id, Text: c.text, Citation: Citation{Source: c.source, Grade: grade(c.source, nil)}}
 		if b, _ := read(c.source); b != nil {
-			k.Line, _, _ = find(b, c.anchor)
+			k.Line, _, _ = find(b, c.anchor, 1)
 			k.Grade = grade(c.source, b)
 		}
 		if k.Line == 0 {
@@ -262,21 +281,36 @@ func Select(req Request, src Source, look Lookup) Result {
 		r.Constraints = append(r.Constraints, k)
 		r.Budget.Used += len(k.Text)
 	}
-	intent := Route(req.Text)
-	if intent == "" {
+	if !isDash && len(ts) == 0 {
 		r.Status = "unrouted"
 		return r
 	}
-	r.Intent = &intent
-	ids, ex := plan(r.Controls)
-	r.Needs, r.Exclusions = ids, append(r.Exclusions, ex...)
-	r.Unknowns = append(r.Unknowns, "target-distribution", "operator-writes", "existing-module")
-	if !slices.Contains(r.Controls, PXOnly) {
-		r.Unknowns = append(r.Unknowns, "ui-profile")
+	intent, ids := "operations", []string{}
+	if isDash {
+		var ex []Exclusion
+		intent = "dashboard"
+		ids, ex = plan(r.Controls)
+		r.Exclusions = append(r.Exclusions, ex...)
+		r.Unknowns = append(r.Unknowns, "target-distribution", "operator-writes", "existing-module")
+		if !slices.Contains(r.Controls, PXOnly) {
+			r.Unknowns = append(r.Unknowns, "ui-profile")
+		}
 	}
+	r.Intent, r.Topics = &intent, ts
+	opIDs, opUnknowns := operations(ts)
+	for _, id := range opIDs {
+		ids = appendOnce(ids, id)
+	}
+	for _, u := range opUnknowns {
+		r.Unknowns = appendOnce(r.Unknowns, u)
+	}
+	r.Needs = ids
 	short := r.Budget.Used > r.Budget.Limit
 	for _, id := range ids {
-		n := needs[id]
+		n, ok := needs[id]
+		if !ok {
+			n = opsNeeds[id]
+		}
 		if short {
 			r.Omissions = append(r.Omissions, Omission{id, n.source, "budget"})
 			continue
@@ -284,8 +318,10 @@ func Select(req Request, src Source, look Lookup) Result {
 		b, why := read(n.source)
 		line, excerpt, clipped := 0, "", false
 		if b != nil {
-			if line, excerpt, clipped = find(b, n.anchor); line == 0 {
+			if line, excerpt, clipped = find(b, n.anchor, n.span); line == 0 {
 				why = "anchor_missing"
+			} else if !slices.Contains(ts, "sign-angeles") && strings.Contains(strings.ToLower(excerpt), historicalSigner) {
+				why = "withheld" // the historical signer is shown only to a request that names it
 			}
 		}
 		switch {
@@ -302,15 +338,18 @@ func Select(req Request, src Source, look Lookup) Result {
 	for _, o := range r.Omissions {
 		r.Truncated = r.Truncated || o.Reason == "budget"
 	}
-	r.Corpus = corpus(look)
+	r.Corpus = Corpus{Status: NotQueried, Versions: []string{}}
+	if isDash {
+		r.Corpus = corpus(look)
+	}
 	switch r.Corpus.Status {
-	case Hit:
+	case Hit, NotQueried:
 	case Conflict:
 		r.Disagreements = append(r.Disagreements, "corpus versions disagree: "+strings.Join(r.Corpus.Versions, ", "))
 	default:
 		r.Unknowns = append(r.Unknowns, "corpus."+string(r.Corpus.Status))
 	}
-	r.Complete = len(r.Omissions) == 0 && r.Corpus.Status == Hit && len(r.Findings) == 0
+	r.Complete = len(r.Omissions) == 0 && (r.Corpus.Status == Hit || !isDash) && len(r.Findings) == 0
 	// Zero packets is never a success: the budget failed if a readable excerpt did not fit, the sources otherwise.
 	switch {
 	case short || len(r.Evidence) == 0 && slices.ContainsFunc(r.Omissions, func(o Omission) bool { return o.Reason == "budget" }):
@@ -354,15 +393,15 @@ func corpus(look Lookup) Corpus {
 }
 
 // find returns the 1-based line of the first line starting with (a heading) or holding anchor, and its excerpt: the
-// section to the next heading for a heading anchor, the line itself otherwise (from shortly before anchor when it lies
+// section to the next heading for a heading anchor, span lines otherwise (from shortly before anchor when it lies
 // past the cut), at most maxExcerpt bytes; clipped tells whether it was cut.
-func find(b []byte, anchor string) (int, string, bool) {
+func find(b []byte, anchor string, span int) (int, string, bool) {
 	lines := strings.Split(string(b), "\n")
 	for i, l := range lines {
 		if strings.HasPrefix(anchor, "#") && !strings.HasPrefix(l, anchor) || !strings.Contains(l, anchor) {
 			continue
 		}
-		end := i + 1
+		end := min(i+max(span, 1), len(lines))
 		for strings.HasPrefix(anchor, "#") && end < len(lines) && !strings.HasPrefix(lines[end], "#") {
 			end++
 		}
@@ -382,6 +421,8 @@ func find(b []byte, anchor string) (int, string, bool) {
 // grade is the evidence grade of a source: live doctrine, a generated page or a reference document.
 func grade(rel string, b []byte) string {
 	switch {
+	case rel == buildState:
+		return "historical" // a past build record, never current state or authority
 	case livedoctrine.Is(rel):
 		return "live-doctrine"
 	case bytes.HasPrefix(b, []byte("<!-- GENERATED")):

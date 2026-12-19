@@ -17,8 +17,18 @@ const contextHelp = `usage: n4kit --context-json [--px-only] [--existing-facade]
 
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object
 on stdout, diagnostics on stderr. Read-only and offline: it never runs a tool, a model, gradle or a
-deploy, and reads only three fixed kit files below the repository of $N4KIT_ROOT. The request is
-routed by keyword (dashboard, tablero) and never echoed or used as a path. Intents: dashboard.
+deploy, and reads only eight fixed tracked files below the repository of $N4KIT_ROOT (never a key,
+profile, password, store or .env file). The request is never echoed or used as a path. Intents:
+  dashboard   the keyword dashboard or tablero
+  operations  these literal requests (Spanish or English), which combine with each other and with dashboard:
+    build-4.15            "Compila para Niagara 4.15"            "Build for Niagara 4.15" (4.15.x too)
+    sign-angeles          "Firma con Ángeles"                    "Sign (it) with Angeles"
+    install-test-station  "Instálalo en la estación de pruebas"  "Install it on the test station"
+    check-works           "Comprueba que funciona"               "Check that it works"
+    investigate-failure   "Investiga por qué falla"              "Investigate why it fails"
+    optimize-build        "Optimiza la compilación"              "Optimize the build"
+A historical signer is evidence of a past build, never current or an authorization; it is shown only
+to a request that names it. Live work, installation and signing stay separate, authorized decisions.
 
   --px-only          a PX view: no facade, servlet, SPA or extra profile is planned
                      (also when the request says "PX only" or "solo PX")
@@ -32,14 +42,14 @@ Flags come first. A separate argument after the request that starts with - (for 
 Exits (shared classes):
   0  selected             at least one excerpt fits (complete tells whether any is missing)
   2  usage                wrong arguments, or an option after the request
-  3  unrouted             no supported intent
+  3  unrouted             no supported intent or operation request
      insufficient_budget  the budget cannot hold the constraints, or holds no readable excerpt
      source_unavailable   no excerpt could be read (unavailable, linked, oversized or changed source)
 
 Fields: schema, producer, revision, operation "context", mode "select", sharedExit, status, intent,
-controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
+topics (with an operation request), controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
 bytes, clipped}], omissions [{need, source, reason}], exclusions, unknowns, disagreements, corpus
-{status, versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
+{status (not_queried without dashboard), versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
 An excerpt holds at most 480 bytes; clipped marks a cut one, and truncated is then set.
 `
 
@@ -61,7 +71,7 @@ type contextResult struct {
 var contextExit = map[string]int{"selected": 0, "usage": 2}
 
 var contextWhy = map[string]string{
-	"unrouted":            "no supported intent (supported: dashboard)",
+	"unrouted":            "no supported intent (supported: dashboard and the operation requests in --help)",
 	"insufficient_budget": "the budget cannot hold the mandatory constraints; narrow the request",
 	"source_unavailable":  "no evidence excerpt could be read (omissions give the reason); it is missing, not absent",
 }
