@@ -1,6 +1,18 @@
 # NextProbe 1.0.0 — local Supervisor trial
 
-**The installed module passed both conversions in the native Niagara runtime. The loader reported a certificate-chain warning.** [NextProbe](../fixtures/NextProbe/README.md) is a standalone rt module with two fixed simulation cases. It does not link to equipment, write station data or depend on MinimalDash. Installing the JAR into the shared distribution is distinct from creating an instance in a station.
+**NextProbe passed both conversions in `Prueba_4_15` and was saved in `WsDemo`. The separate NRE run reported a certificate-chain warning.** [NextProbe](../fixtures/NextProbe/README.md) is a standalone rt module with two fixed simulation cases. It does not link to equipment, write station data or depend on MinimalDash. Installing the JAR into the shared distribution is distinct from creating an instance in a station.
+
+## Mounted verification — 2026-12-19
+
+Open `Config → WsDemo → Wire Sheet` and refresh. The live `NextProbe:NextProbe` component at `station:|slot:/WsDemo/NextProbe` returned `32,0 °F` and `212,0 °F` before and after saving. Both properties are transient defaults; the component and its placement persist, not sampled measurements. The test did not restart the station or visually inspect the rendered sheet.
+
+| MCP operation | Verified result |
+|---|---|
+| Save and backup `85e8bc92d60845319f248703d27e826b` | Protected ZIP `Prueba_4_15-20261219T222851Z.zip`; archive digest matched. Recovered `config.bog` matched the pre-insertion file; XML CRC passed. Not a live restore. |
+| Create `eb52e38028dc462ab75eac2bf818d6da` | `WsDemo` retained its five existing children and gained `NextProbe`, handle `71391`, with no links. |
+| Save `bd6bda5555b4408d8fc8cb0919247f77` | `verified`, `persisted: true`. The saved BOG contains exactly one matching child with `wsAnnotation=4,40,22`. `bognav handle` confirmed the path; `bognav slot` did not show the annotation, so the XML child was checked directly. |
+
+The project MCP connection checked the station name and version using the existing lab policy. An external strict TLS check is not an MCP login attempt. A successful MCP connection does not establish strict HTTPS certificate trust.
 
 ## Delivery evidence
 
@@ -28,4 +40,4 @@ NextProbe PASS: 0 C -> 32 F; 100 C -> 212 F
 
 The verifier rejected empty, duplicated and altered transcripts. The runtime test checks numbers and registration, not rendered units, slot metadata or a mounted component. A plain Java invocation had failed at `Sys.loadType` without the Niagara runtime.
 
-**Trust check remains open.** The separate NRE log reported `Could not validate cert chain` for `NextProbe-rt` immediately before the successful result. The strict log check flagged that warning. The signature is intact, but this installation did not establish a trusted path to the signer. This is separate from HTTPS server identity. No trust settings were changed. Do not use this result as production approval. There was no authenticated station insertion, station configuration restore or equipment operation.
+**Trust check remains open.** The separate NRE log reported `Could not validate cert chain` for `NextProbe-rt` immediately before the successful result. The strict log check flagged that warning. The signature is intact, but this installation did not establish a trusted path to the signer. This is separate from HTTPS server identity. No trust settings were changed. Do not use this result as production approval. The subsequent mounted test above used the existing MCP session policy. No equipment was operated.
