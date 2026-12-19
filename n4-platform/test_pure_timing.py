@@ -42,7 +42,8 @@ def setUpModule():
     dispatch.preflight(REPO)
     RUN = Path(tempfile.mkdtemp(prefix=pt.PREFIX, dir=LAB))
     go = dispatch.select_real_go(os.environ.get("PATH", ""))
-    cand = dispatch.git(REPO, "rev-parse", "HEAD^{commit}").decode().strip()
+    ref = os.environ.get("PURE_TIMING_CANDIDATE", "HEAD")  # pin a historical NEXT at run time, never in the tests
+    cand = dispatch.git(REPO, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
     SIDES = pt.build_sides(REPO, RUN, go, cand)
     REC = pt.measure(RUN, SIDES, rounds=2, timeout=120)
     print(f"pure-timing run dir: {RUN.relative_to(REPO)}", file=sys.stderr)
@@ -118,6 +119,47 @@ class Units(unittest.TestCase):
                                         "tools": ["java"]}))
         self.assertEqual(["timeout"], pt.compare(a, {**a, "timed_out": True}))
 
+    def test_single_probe_expects_one_probe_only_in_a_candidate_home_cell(self):
+        self.assertEqual(["javac-version", "javac", "javac", "java"], pt.expectation(True, True)["tools"])
+        self.assertEqual(pt.expectation(False), pt.expectation(False, True))
+        self.assertEqual(["javac-version", "javac", "javac-version", "javac", "java"], pt.expectation(True)["tools"])
+
+    def test_parse_log_attaches_class_hashes_to_their_compile(self):
+        log = "S javac 1\nR javac 9\nE javac 2 0\nC aa ./A.class\nC bb ./p/B.class\nS java 3\nR java 9\nE java 4 0\n"
+        k = pt.parse_log(log)
+        self.assertEqual({"./A.class": "aa", "./p/B.class": "bb"}, k[0]["classes"])
+        self.assertNotIn("classes", k[1])
+
+    def test_single_probe_compare_ignores_only_the_probe_count_and_needs_equal_class_hashes(self):
+        a = {"status": 0, "stdout": b"Time: 0.5\n", "stderr": b"", "effects": {}, "classes": [{"./A.class": "aa"}],
+             "tools": ["javac-version", "javac", "javac-version", "javac", "java"]}
+        one = {**a, "tools": ["javac-version", "javac", "javac", "java"]}
+        self.assertEqual([], pt.compare(a, one, True))
+        self.assertEqual(["tools"], pt.compare(a, one))  # the default stays exact
+        self.assertEqual(["classes"], pt.compare(a, {**one, "classes": [{"./A.class": "ab"}]}, True))
+        self.assertEqual(["tools"], pt.compare(a, {**one, "tools": ["javac-version", "javac", "java"]}, True))
+        for missing in ([None], [], None):  # a missing hash set never matches, even on both sides
+            self.assertEqual(["classes"], pt.compare({**a, "classes": missing}, {**one, "classes": missing}, True))
+
+    def test_a_stage_absent_from_a_sample_is_never_compared_as_zero(self):
+        ok = [1.0, 1.0, 1.0]
+        self.assertEqual("NOT_COMPARABLE", pt.margin(ok, [None, None, None], True, True)[0])
+        self.assertEqual("NOT_COMPARABLE", pt.margin([None, 1.0, 1.0], ok, True, True)[0])
+        self.assertEqual("INCONCLUSIVE", pt.margin(ok, [None, None, None], False, True)[0])  # the default order holds
+
+    def test_trial_applies_the_l20_criteria_declared_before_any_trial(self):
+        base, j8 = {True: [1.0] * 8, False: [1.0] * 8}, "javac 1.8.0_412"
+        met = pt.trial(base, {True: [0.94] * 8, False: [1.07] * 8}, 9, True, True, j8)
+        self.assertEqual(("TARGET_MET", 0.06, 0.07), (met["verdict"], met["home_gain"], met["nohome_change_s"]))
+        self.assertEqual("TARGET_NOT_MET", pt.trial(base, {True: [0.96] * 8, False: [1.0] * 8}, 9, True, True, j8)["verdict"])
+        self.assertEqual("TARGET_NOT_MET", pt.trial(base, {True: [0.5] * 8, False: [1.08] * 8}, 9, True, True, j8)["verdict"])
+        good = {True: [0.5] * 8, False: [1.0] * 8}
+        for args, why in (((8, True, True, j8), "fewer than 9 rounds"), ((9, False, True, j8), "functional"),
+                          ((9, True, False, j8), "concurrent"), ((9, True, True, "javac 11.0.2"), "not Java 8")):
+            t = pt.trial(base, good, *args)
+            self.assertEqual("INCONCLUSIVE", t["verdict"])
+            self.assertTrue(any(why in r for r in t["reasons"]), t)
+
 
 class Measured(unittest.TestCase):
     """One measure(rounds=2) on both exported sides; the assertions read its record."""
@@ -167,6 +209,30 @@ class Measured(unittest.TestCase):
             self.assertEqual(probe_and_compile * (2 if s["home"] else 1) + ["java"], s["tools"])
             self.assertEqual({"added": [], "removed": [], "changed": ["jvm/calls.log"]}, s["effects"])
             self.assertEqual([], s["residue"])
+            self.assertNotIn("classes", s)  # the default wrapper hashes nothing
+        self.assertNotIn("trial", REC)
+
+    def test_single_probe_hashes_classes_on_both_sides_and_holds_the_candidate_to_one_probe(self):
+        f = jf.prepare(Path(tempfile.mkdtemp(prefix="single-", dir=RUN)) / "fx", "pass")
+        got = {}
+        for side in pt.SIDES:
+            s = SIDES[side]
+            view, out, err = pt.run_sample(Path(s["binary"]), f, f.root.parent / side, True, Path(s["kit_java"]), 120,
+                                           one_probe=side == "candidate", hashes=True)
+            got[side] = {**view, "stdout": out, "stderr": err}
+        b, c = got["baseline"], got["candidate"]
+        self.assertEqual([], b["failures"])
+        self.assertEqual(2, len(b["classes"]))
+        for compile_ in b["classes"]:
+            self.assertTrue(compile_ and all(k.endswith(".class") and re.fullmatch("[0-9a-f]{64}", v)
+                                             for k, v in compile_.items()), compile_)
+        self.assertEqual(b["classes"], c["classes"])
+        self.assertEqual([], pt.compare(b, c, True))
+        if c["tools"] == pt.expectation(True, True)["tools"]:  # a NEXT that reuses its probe
+            self.assertEqual([], c["failures"])
+        else:  # a historical NEXT probes twice: exactly that, and only that, is reported
+            self.assertEqual(pt.expectation(True)["tools"], c["tools"])
+            self.assertEqual([f"tools: {c['tools']} != {pt.expectation(True, True)['tools']}"], c["failures"])
 
     def test_paired_samples_match_and_the_negative_controls_are_detected(self):
         self.assertEqual(4, len(REC["pairs"]))
@@ -215,6 +281,12 @@ class Measured(unittest.TestCase):
                            env=dict(os.environ))
         self.assertEqual((2, b""), (p.returncode, p.stdout))
         self.assertIn(b"--rounds: must be at least 1", p.stderr)
+
+    def test_cli_documents_the_single_probe_mode(self):
+        p = subprocess.run([sys.executable, "-I", "-B", pt.__file__, "--help"], capture_output=True,
+                           env=dict(os.environ))
+        self.assertEqual(0, p.returncode)
+        self.assertIn(b"--single-probe", p.stdout)
 
 
 if __name__ == "__main__":

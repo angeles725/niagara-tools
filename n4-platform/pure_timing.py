@@ -38,6 +38,9 @@ HOMES = (False, True)
 TIMEOUT_S = 120.0  # the bound #1748 reports
 # Declared before the first run (docs/PURE-TIMING.md): one-sided margin, minimum warm samples, quiet-host limit.
 MARGIN_FACTOR, MARGIN_ABS_S, MIN_WARM, LOAD_FRACTION = 1.25, 0.25, 3, 0.5
+# --single-probe trial criteria, declared before any trial (L20): rounds, home gain, no-home regression, noise.
+TRIAL_ROUNDS, TRIAL_GAIN, TRIAL_REGRESSION, TRIAL_NOISE_S = 9, 0.05, 0.05, 0.025
+JAVA8 = re.compile(r"javac 1\.8\.0_\d+")
 SUMMARY = "run-pure-test: 2 classes, 14 tests, 0 failures\n"
 NOTICE = ("run-pure-test: NOTICE the Baja adapters under src/ were not compiled (NIAGARA_HOME is not set): a helper "
           "deleted by a refactor passes these tests and fails only at gradle — export NIAGARA_HOME=<mirror> to compile "
@@ -94,18 +97,22 @@ def plan(rounds):
     return out
 
 
-def timing_bin(dest, jvm_bin, log):
+def timing_bin(dest, jvm_bin, log, hashes=False):
     """Write dest/{java,javac}: log `S tool ns`, run the fixture wrapper under GNU time (`R tool maxrss_kib`), log
     `E tool ns status`; a lone `javac -version` is logged as javac-version. stdin, stdout, stderr and the status pass
-    through unchanged."""
+    through unchanged. With hashes, javac then logs `C sha256 ./path` for every file under its -d directory, after
+    its E line and before Go removes that directory."""
     dest.mkdir(mode=0o700, parents=True)
     q = shlex.quote(str(log))
     for tool in ("java", "javac"):
         probe = 'test "$#" = 1 && test "$1" = -version && t=javac-version\n' if tool == "javac" else ""
+        digest = ('d=; p=; for a in "$@"; do test "$p" = -d && d=$a; p=$a; done\n'
+                  f'test -n "$d" && test -d "$d" && (cd "$d" && find . -type f -exec sha256sum {{}} +) | '
+                  f'LC_ALL=C sort -k2 | sed "s/^/C /" >> {q}\n') if hashes and tool == "javac" else ""
         (dest / tool).write_text(
             f'#!/bin/sh\nt={tool}\n{probe}printf "S %s %s\\n" "$t" "$(date +%s%N)" >> {q}\n'
             f'/usr/bin/time -a -o {q} -f "R $t %M" {shlex.quote(str(jvm_bin / tool))} "$@"\n'
-            f'rc=$?\nprintf "E %s %s %s\\n" "$t" "$(date +%s%N)" "$rc" >> {q}\nexit "$rc"\n')
+            f'rc=$?\nprintf "E %s %s %s\\n" "$t" "$(date +%s%N)" "$rc" >> {q}\n{digest}exit "$rc"\n')
         (dest / tool).chmod(0o700)
     return dest
 
@@ -119,6 +126,8 @@ def parse_log(text):
             kids[-1]["rss_kb"] = int(f[2])
         elif f[:1] == ["E"] and len(f) == 4 and kids:  # children are sequential: Go waits for each
             kids[-1]["end_ns"], kids[-1]["rc"] = int(f[2]), int(f[3])
+        elif f[:1] == ["C"] and len(f) == 3 and kids:
+            kids[-1].setdefault("classes", {})[f[2]] = f[1]
     return kids
 
 
@@ -144,16 +153,28 @@ def stages(t0, t1, kids, timed_out=False):
     return out
 
 
-def expectation(home):
-    return {"status": 0, "stderr": (SUMMARY if home else NOTICE + SUMMARY).encode(),
-            "tools": ["javac-version", "javac"] * (2 if home else 1) + ["java"],
+def expectation(home, one_probe=False):
+    """one_probe (--single-probe, candidate side): a home run probes once before both real compiles."""
+    tools = (["javac-version", "javac", "javac"] if one_probe else ["javac-version", "javac"] * 2) if home else \
+        ["javac-version", "javac"]
+    return {"status": 0, "stderr": (SUMMARY if home else NOTICE + SUMMARY).encode(), "tools": tools + ["java"],
             "effects": {"added": [], "removed": [], "changed": ["jvm/calls.log"]}}
 
 
-def compare(a, b):
-    """Fields of b that differ from a: exact, except the JUnit elapsed value; a timeout never matches."""
-    diff = [k for k in ("status", "stdout", "stderr", "effects", "tools")
-            if (normalize(a[k]) != normalize(b[k]) if k == "stdout" else a[k] != b[k])]
+def compare(a, b, single=False):
+    """Fields of b that differ from a: exact, except the JUnit elapsed value; a timeout never matches. single
+    (--single-probe): tools are compared without their probes (each sample's own count is checked against its
+    expectation) and the class hashes must be present on both sides and equal."""
+    def val(x, k):
+        if k == "stdout":
+            return normalize(x[k])
+        return [t for t in x[k] if t != "javac-version"] if k == "tools" and single else x[k]
+
+    def bad(x):
+        return not x.get("classes") or None in x["classes"]
+    diff = [k for k in ("status", "stdout", "stderr", "effects", "tools") if val(a, k) != val(b, k)]
+    if single and (bad(a) or bad(b) or a["classes"] != b["classes"]):
+        diff.append("classes")
     return diff + (["timeout"] if a.get("timed_out") or b.get("timed_out") else [])
 
 
@@ -165,9 +186,25 @@ def margin(base, cand, clean, quiet):
         return "INCONCLUSIVE", "a sample failed or timed out"
     if not quiet:
         return "INCONCLUSIVE", f"load average above {LOAD_FRACTION} x CPUs (concurrent load)"
+    if None in base + cand:  # a stage one side does not run is reported, never counted as 0 s
+        return "NOT_COMPARABLE", "the stage is absent from a sample"
     mb, mc = statistics.median(base), statistics.median(cand)
     verdict = "WITHIN_MARGIN" if mc <= MARGIN_FACTOR * mb + MARGIN_ABS_S else "OUTSIDE_MARGIN"
     return verdict, f"median {mc:.4f} vs {mb:.4f} s"
+
+
+def trial(base, cand, rounds, functional, quiet, java_version):
+    """L20 criteria, declared before any trial; advisory. base/cand map home (bool) to warm wall_s lists."""
+    why = [m for bad, m in ((rounds < TRIAL_ROUNDS, f"fewer than {TRIAL_ROUNDS} rounds"),
+                            (not functional, "a functional difference or a failed sample"),
+                            (not quiet, "concurrent load"), (not JAVA8.fullmatch(java_version or ""), "not Java 8"))
+           if bad]
+    if why or not all(base[h] and cand[h] for h in HOMES):
+        return {"verdict": "INCONCLUSIVE", "reasons": why or ["no warm samples"]}
+    (bh, ch), (bn, cn) = [(statistics.median(base[h]), statistics.median(cand[h])) for h in (True, False)]
+    gain, kept = ch <= (1 - TRIAL_GAIN) * bh, cn <= (1 + TRIAL_REGRESSION) * bn + TRIAL_NOISE_S
+    return {"verdict": "TARGET_MET" if gain and kept else "TARGET_NOT_MET", "home_gain": round(1 - ch / bh, 4),
+            "nohome_change_s": round(cn - bn, 4), "home_target_met": gain, "nohome_within": kept}
 
 
 def calls(f):
@@ -179,11 +216,11 @@ def residue(f):
     return sorted(str(p.relative_to(f.root)) for d in ("scratch", "jvm/tmp") for p in (f.root / d).iterdir())
 
 
-def run_sample(binary, f, sample_dir, home, kit_java, timeout):
+def run_sample(binary, f, sample_dir, home, kit_java, timeout, one_probe=False, hashes=False):
     """One run-pure-test --all on fixture f. Returns (view, stdout, stderr); raw streams stay in sample_dir."""
     sample_dir.mkdir(mode=0o700, parents=True)
     log = sample_dir / "timing.log"
-    tbin = timing_bin(sample_dir / "bin", f.jvm_bin, log)
+    tbin = timing_bin(sample_dir / "bin", f.jvm_bin, log, hashes)
     scratch = f.root / "scratch"
     scratch.mkdir(mode=0o700, exist_ok=True)
     # As test_java_fixture: the JDK is not on PATH, so every Java child goes through both wrappers.
@@ -207,7 +244,9 @@ def run_sample(binary, f, sample_dir, home, kit_java, timeout):
             "stdout_sha256": dispatch.sha(r.stdout), "stdout_normalized_sha256": dispatch.sha(normalize(r.stdout)),
             "stderr_sha256": dispatch.sha(r.stderr), "effects": dispatch.effects(before, dispatch.manifest(f.root)),
             "wrapped_calls": len(calls(f)) - prior, "residue": residue(f), "evidence": str(sample_dir)}
-    exp, fails = expectation(home), []
+    if hashes:
+        view["classes"] = [k.get("classes") for k in kids if k["tool"] == "javac"]
+    exp, fails = expectation(home, one_probe), []
     if r.timed_out:
         fails.append("timed out")
     for k in ("status", "tools", "effects"):
@@ -221,6 +260,8 @@ def run_sample(binary, f, sample_dir, home, kit_java, timeout):
         fails.append("scratch or jvm/tmp not empty")
     if view["wrapped_calls"] != len(kids) or any(k["end_ns"] is None or k["rss_kb"] is None for k in kids):
         fails.append("a Java child bypassed or did not finish the timing wrapper")
+    if hashes and (not view["classes"] or None in view["classes"]):
+        fails.append("a compile left no class hashes")
     view["failures"] = fails
     return view, r.stdout, r.stderr
 
@@ -294,7 +335,7 @@ def cells(samples):
     return out
 
 
-def measure(run_dir, sides, rounds, timeout):
+def measure(run_dir, sides, rounds, timeout, single=False):
     """Run the plan; return the comparison part of the record (samples, pairs, controls, cells, margin, checks)."""
     load0, samples, raw, fixtures = os.getloadavg()[0], [], {}, {}
     for i, (rnd, side, home, cold) in enumerate(plan(rounds)):
@@ -308,20 +349,24 @@ def measure(run_dir, sides, rounds, timeout):
                 java_version = (v.stdout + v.stderr).decode(errors="replace").strip()
         d = run_dir / "rounds" / f"r{rnd}" / f"{i:02d}-{side}-{'home' if home else 'nohome'}"
         s = sides[side]
-        view, out, err = run_sample(Path(s["binary"]), fixtures[rnd], d, home, Path(s["kit_java"]), timeout)
+        view, out, err = run_sample(Path(s["binary"]), fixtures[rnd], d, home, Path(s["kit_java"]), timeout,
+                                    one_probe=single and side == "candidate", hashes=single)
         view.update(round=rnd, order=i, side=side, cold=cold, evidence=str(d.relative_to(run_dir)))
         samples.append(view)
         raw[(rnd, side, home)] = {**view, "stdout": out, "stderr": err}
     load1, cpus = os.getloadavg()[0], os.cpu_count() or 1
-    pairs = [{"round": r, "home": h, "mismatches": compare(raw[(r, "baseline", h)], raw[(r, "candidate", h)])}
+    pairs = [{"round": r, "home": h, "mismatches": compare(raw[(r, "baseline", h)], raw[(r, "candidate", h)], single)}
              for r in range(rounds) for h in HOMES]
     first = raw[(0, "baseline", False)]
     perturbed = {"stdout byte": {**first, "stdout": first["stdout"].replace(b"OK (14", b"OK (15")},
                  "junit elapsed only": {**first, "stdout": JUNIT_TIME.sub(b"Time: 99.999", first["stdout"])}}
+    want = {"stdout byte": ["stdout"], "junit elapsed only": [], "class hash": ["classes"]}
+    if single:
+        perturbed["class hash"] = {**first, "classes": [{"./X.class": "0" * 64}]}
     controls = []
     for name, cand in perturbed.items():
-        got = compare(first, cand)
-        controls.append({"control": name, "mismatches": got, "detected": got == (["stdout"] if "byte" in name else [])})
+        got = compare(first, cand, single)
+        controls.append({"control": name, "mismatches": got, "detected": got == want[name]})
     clean = not any(s["failures"] for s in samples)
     quiet = max(load0, load1) <= LOAD_FRACTION * cpus
     mrg = {}
@@ -332,7 +377,7 @@ def measure(run_dir, sides, rounds, timeout):
         names = ["wall_s"] + [n for n in STAGES if any(x["stage"] == n for x in warm["baseline"][0]["stages"])] \
             if warm["baseline"] else ["wall_s"]
         for n in names:
-            vals = {side: [s["wall_s"] if n == "wall_s" else stage_total(s, n) or 0.0 for s in warm[side]]
+            vals = {side: [s["wall_s"] if n == "wall_s" else stage_total(s, n) for s in warm[side]]
                     for side in SIDES}
             v, why = margin(vals["baseline"], vals["candidate"], clean, quiet)
             per[n] = {"verdict": v, "reason": why}
@@ -346,7 +391,13 @@ def measure(run_dir, sides, rounds, timeout):
               "side exports unchanged": all(dispatch.manifest(run_dir / n / "src") == sides[n]["src_manifest"]
                                             for n in SIDES)}
     same_go = sides["baseline"]["go_tree"] == sides["candidate"]["go_tree"]
-    return {
+    extra = {} if not single else {
+        "trial": trial(*[{h: [s["wall_s"] for s in samples if s["side"] == side and s["home"] == h and not s["cold"]]
+                          for h in HOMES} for side in SIDES], rounds, all(checks.values()), quiet, java_version),
+        "trial_declared": f"L20: TARGET_MET when NEXT's warm home median <= {1 - TRIAL_GAIN:.2f} x Stable's and its "
+                          f"no-home median <= {1 + TRIAL_REGRESSION:.2f} x Stable's + {TRIAL_NOISE_S} s; INCONCLUSIVE "
+                          f"with < {TRIAL_ROUNDS} rounds, a failed check, concurrent load or no Java 8"}
+    return {**extra,
         "verdict": "PASS" if all(checks.values()) else "FAIL", "checks": checks, "samples": samples, "pairs": pairs,
         "negative_controls": controls, "cells": cells(samples), "margin": mrg, "fixture_inputs": inputs[0],
         "java_version": java_version, "target_distribution": "synthetic home: one jar (java_fixture), no Niagara",
@@ -390,6 +441,8 @@ def main(argv=None):
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD)")
     ap.add_argument("--rounds", type=rounds_arg, default=5, help="rounds of 4 samples; round 0 is cold (default 5)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT_S, help=f"per-sample timeout in s (default {TIMEOUT_S})")
+    ap.add_argument("--single-probe", action="store_true",
+                    help="NEXT home runs must probe javac once; hash classes on both sides; apply the L20 trial")
     args = ap.parse_args(argv)
     os.umask(0o077)
     run_dir, record = None, {"scenario": "P2 #1748: run-pure-test --all, 2 classes / 14 tests, +/- NIAGARA_HOME",
@@ -402,7 +455,7 @@ def main(argv=None):
         run_dir = make_run_dir()
         sides = build_sides(REPO, run_dir, go, cand)
         if all(s["build"]["status"] == 0 for s in sides.values()):
-            record.update(measure(run_dir, sides, args.rounds, args.timeout))
+            record.update(measure(run_dir, sides, args.rounds, args.timeout, args.single_probe))
         else:
             record.update(verdict="FAIL", checks={"both sides built": False})
         record["sides"] = {n: {k: v for k, v in s.items() if k != "src_manifest"} for n, s in sides.items()}
@@ -421,6 +474,8 @@ def main(argv=None):
         print(f"{'PASS' if ok else 'FAIL'}  {name}")
     for home, per in record.get("margin", {}).items():
         print(f"timing {home}: " + ", ".join(f"{n} {m['verdict']}" for n, m in per.items()))
+    if "trial" in record:
+        print(f"trial (L20): {record['trial']['verdict']}")
     print(f"speed claim: {record.get('speed_claim', 'none')}")
     print(f"{record['verdict']}  record {run_dir.relative_to(REPO)}/record.json")
     return dispatch.EXIT_PASS if record["verdict"] == "PASS" else dispatch.EXIT_FAIL

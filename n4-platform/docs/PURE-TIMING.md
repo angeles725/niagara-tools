@@ -10,7 +10,12 @@ real-Go selection, runner, manifests, sanitizer) and `java_fixture.py`, both unc
 /usr/bin/python3 -I -B n4-platform/pure_timing.py                 # 5 rounds of 4 samples, 120 s per sample
 /usr/bin/python3 -I -B n4-platform/pure_timing.py --rounds 9      # more warm samples
 /usr/bin/python3 -I -B n4-platform/test_pure_timing.py            # the tests (one rounds=2 measurement inside)
+/usr/bin/python3 -I -B n4-platform/pure_timing.py --single-probe --rounds 9 --candidate <ref>  # the L20 trial
 ```
+
+The tests build NEXT from `HEAD`. To keep the strict historical oracle green after a probe-reusing NEXT is committed,
+pin a pre-optimization NEXT at run time by adding `PURE_TIMING_CANDIDATE=<ref>` to the `env -i` line. No revision is
+written in the tests. Test the one-probe candidate separately with `--single-probe --candidate <ref>`.
 
 Run each command as the last command of the clean subshell in [JAVA-FIXTURE](JAVA-FIXTURE.md#run-the-tests-from-the-next-root).
 Take `go` from `/home/linuxbrew/.linuxbrew/bin`. Create the outer directory with
@@ -49,6 +54,24 @@ timing logs and `record.json`. Exits: `0` PASS · `1` FAIL · `2` usage · `3` B
 - **Order.** The sides swap every round, and the home order swaps every two rounds (B C, C B, then home first).
 - **Timeout.** 120 s per sample, the bound #1748 reports. A timed-out sample is kept and fails the run. Its last
   stage is marked `open_at_end`.
+
+## `--single-probe`: one `javac -version` per build (L20)
+
+The default run is the strict historical oracle and is unchanged. With `--single-probe`:
+
+- A NEXT home sample must be exactly `javac-version`, `javac`, `javac`, `java`: one probe, then both real compiles.
+  Every other sample keeps its default expectation, and every other check is unchanged.
+- On both sides the `javac` wrapper logs `C <sha256> ./<path>` for every file under the compile's `-d` directory.
+  It does this after its `E` line, before Go removes the directory. A compile with no hashes fails its sample.
+- Pairs compare the children without their probes (each sample's count is checked against its own expectation).
+  They also need equal class hashes, present on both sides. A third negative control changes one hash.
+- A stage that a side does not run (`javac_probe_adapters` on NEXT) is `NOT_COMPARABLE`. It is never counted as 0 s.
+- `trial` applies the L20 criteria, declared before any trial. `TARGET_MET` needs NEXT's warm home `wall_s` median
+  `≤ 0.95 ×` Stable's, and its warm no-home median `≤ 1.05 ×` Stable's `+ 0.025 s`. It is `INCONCLUSIVE` with fewer
+  than 9 rounds, a failed check (any functional difference), load above the quiet limit, or a banner that is not
+  `javac 1.8.0_*`. It is advisory: it never sets the exit code, and `speed_claim` stays `none`.
+- The hashing runs outside every child interval but inside Go's wait. It adds the same work to both sides'
+  `go_between_children` and `go_post_child`.
 
 ## Stages: what each interval contains
 
