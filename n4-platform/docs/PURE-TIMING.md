@@ -13,9 +13,20 @@ real-Go selection, runner, manifests, sanitizer) and `java_fixture.py`, both unc
 /usr/bin/python3 -I -B n4-platform/pure_timing.py --single-probe --rounds 9 --candidate <ref>  # the L20 trial
 ```
 
-The tests build NEXT from `HEAD`. To keep the strict historical oracle green after a probe-reusing NEXT is committed,
-pin a pre-optimization NEXT at run time by adding `PURE_TIMING_CANDIDATE=<ref>` to the `env -i` line. No revision is
-written in the tests. Test the one-probe candidate separately with `--single-probe --candidate <ref>`.
+The tests run two measurements of 2 rounds each:
+
+- **Strict historical oracle (default mode).** Both sides default to the runner's own pinned Stable
+  (`dispatch.BASELINE`). To pin a historical NEXT instead, add `PURE_TIMING_CANDIDATE=<ref>` to the `env -i` line, for
+  example a pre-optimization ref. No revision is written in the tests.
+- **Optimized NEXT (`--single-probe`).** `HEAD` end to end in the run's `single/` subdirectory. The counts are exact:
+  8 samples and 4 matching pairs, with 1 probe in each NEXT home sample and 2 in each Stable home sample. The class
+  hashes are checked file by file and must be identical across the sides and rounds. Separately, the pinned Stable
+  run with one probe required is checked to fail, and on exactly that line.
+
+```bash
+# historical oracle against a pinned NEXT, as the last command of the clean subshell
+env -i ... PURE_TIMING_CANDIDATE=<ref> /usr/bin/python3 -I -B n4-platform/test_pure_timing.py
+```
 
 Run each command as the last command of the clean subshell in [JAVA-FIXTURE](JAVA-FIXTURE.md#run-the-tests-from-the-next-root).
 Take `go` from `/home/linuxbrew/.linuxbrew/bin`. Create the outer directory with
@@ -90,6 +101,30 @@ stages sum to it.
 
 Discovery, class path and shutdown are therefore reported as **inside** these intervals, not as separate figures
 (`record.unobservable`). Splitting them would need javac/JVM flags that change the output under test.
+
+## Formal synthetic trial (2026-12-19, `java-fixture-timing-9pxycyd3`)
+
+Command: `pure_timing.py --single-probe --candidate 6eebcc3c6 --rounds 9`. Stable `2dfa6344b` (go tree `9dcd2db2`)
+vs NEXT `6eebcc3c6` (go tree `92a0d798`), go1.27.2, `javac 1.8.0_514`, synthetic home (one jar).
+
+- `PASS`: 36 samples with 0 failed, 18/18 pairs matching (children without their probes, plus every class hash), and
+  3/3 negative controls detected. NEXT ran 1 probe and 2 compiles in all of its home samples; Stable ran 2 probes.
+- Trial `TARGET_MET`. Warm medians over 8 samples per cell, in seconds (min–max), Stable / NEXT:
+  - wall with a home: 1.2835 (1.107–1.326) / 1.172 (1.012–1.224). That is **8.69 % less**; the target was 5 %.
+  - wall without a home: 0.7725 (0.707–0.811) / 0.7755 (0.695–0.807). That is **+3 ms**; the limit was 0.836 s.
+  - CPU with a home: 4.069 (3.475–4.546) / 3.899 (3.298–4.625). CPU without a home: 2.584 / 2.633.
+  - Max RSS per JVM, median: 71–75 MiB.
+- Stable's `javac_probe_adapters` took ≈ 0.121 s. NEXT does not run that stage, so it is `NOT_COMPARABLE`; it is not
+  counted as 0 s. Every other stage was `WITHIN_MARGIN`.
+- The load average went from 1.40 to 4.01 on 16 CPUs. That is under the declared 0.5 × CPUs limit, but other
+  development work was running. The worktree was dirty, but both sides were built from `git archive` exports, not from the working tree. The lab
+  directory used 208 MiB.
+- Limits:
+  - One development host, one synthetic one-jar home, no Niagara distribution and no Gradle. #1748 was not
+    reproduced.
+  - The home ranges overlap: NEXT's slowest sample is slower than Stable's fastest.
+  - The gain is about one JVM start per home build.
+  - **No general speed claim** is made. `speed_claim` stays `none`, and the adoption decision is the user's.
 
 ## Evidence (2026-12-19, development host, smoke run `java-fixture-timing-6htl6qe9`)
 

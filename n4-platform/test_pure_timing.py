@@ -30,6 +30,10 @@ public class Probe { public static void main(String[] a) {
 } }
 """
 S = 10 ** 9
+# The known fixture inputs: what each compile writes under its -d directory (java_fixture `pass`).
+TEST_CLASSES = ["./com/example/synth/DeadbandCore.class", "./com/example/synth/DeadbandCoreLimitsTest.class",
+                "./com/example/synth/DeadbandCoreStateTest.class"]
+ADAPTER_CLASSES = ["./com/example/synth/DeadbandCore.class"]
 
 
 def status_porcelain():
@@ -37,16 +41,22 @@ def status_porcelain():
 
 
 def setUpModule():
-    global RUN, SIDES, REC, JARS, GIT_STATUS
+    global RUN, SIDES, REC, SINGLE, REC_SINGLE, JARS, GIT_STATUS
     GIT_STATUS, JARS = status_porcelain(), jf.source_hashes(jf.default_gradle_files())
     dispatch.preflight(REPO)
     RUN = Path(tempfile.mkdtemp(prefix=pt.PREFIX, dir=LAB))
     go = dispatch.select_real_go(os.environ.get("PATH", ""))
-    ref = os.environ.get("PURE_TIMING_CANDIDATE", "HEAD")  # pin a historical NEXT at run time, never in the tests
+    # The strict historical oracle: by default the runner's own pinned Stable on both sides; a historical NEXT is pinned
+    # at run time with PURE_TIMING_CANDIDATE, never in the tests.
+    ref = os.environ.get("PURE_TIMING_CANDIDATE", dispatch.BASELINE)
     cand = dispatch.git(REPO, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
     SIDES = pt.build_sides(REPO, RUN, go, cand)
     REC = pt.measure(RUN, SIDES, rounds=2, timeout=120)
-    print(f"pure-timing run dir: {RUN.relative_to(REPO)}", file=sys.stderr)
+    # The optimized NEXT: HEAD end to end under --single-probe, in its own subdirectory.
+    head = dispatch.git(REPO, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    SINGLE = pt.build_sides(REPO, RUN / "single", go, head)
+    REC_SINGLE = pt.measure(RUN / "single", SINGLE, rounds=2, timeout=120, single=True)
+    print(f"pure-timing run dir: {RUN.relative_to(REPO)} (single-probe: single/)", file=sys.stderr)
 
 
 def kid(tool, a, b, rc=0, rss=1000):
@@ -212,27 +222,47 @@ class Measured(unittest.TestCase):
             self.assertNotIn("classes", s)  # the default wrapper hashes nothing
         self.assertNotIn("trial", REC)
 
-    def test_single_probe_hashes_classes_on_both_sides_and_holds_the_candidate_to_one_probe(self):
+    def test_optimized_head_single_probe_meets_exact_counts_and_class_hashes_end_to_end(self):
+        head = dispatch.git(REPO, "rev-parse", "HEAD^{commit}").decode().strip()
+        self.assertEqual((dispatch.BASELINE, head), (SINGLE["baseline"]["commit"], SINGLE["candidate"]["commit"]))
+        self.assertEqual("PASS", REC_SINGLE["verdict"], REC_SINGLE["checks"])
+        self.assertTrue(all(REC_SINGLE["checks"].values()))
+        self.assertEqual((8, 4), (len(REC_SINGLE["samples"]), len(REC_SINGLE["pairs"])))
+        self.assertEqual([[]] * 4, [p["mismatches"] for p in REC_SINGLE["pairs"]])
+        self.assertEqual({"stdout byte": ["stdout"], "junit elapsed only": [], "class hash": ["classes"]},
+                         {c["control"]: c["mismatches"] for c in REC_SINGLE["negative_controls"]})
+        self.assertTrue(all(c["detected"] for c in REC_SINGLE["negative_controls"]))
+        tools = {("baseline", False): ["javac-version", "javac", "java"],
+                 ("candidate", False): ["javac-version", "javac", "java"],
+                 ("baseline", True): ["javac-version", "javac", "javac-version", "javac", "java"],
+                 ("candidate", True): ["javac-version", "javac", "javac", "java"]}
+        names, hashes = {False: [TEST_CLASSES], True: [TEST_CLASSES, ADAPTER_CLASSES]}, {False: [], True: []}
+        for s in REC_SINGLE["samples"]:
+            self.assertEqual([], s["failures"], s)
+            self.assertEqual(tools[(s["side"], s["home"])], s["tools"])
+            self.assertEqual(names[s["home"]], [sorted(c) for c in s["classes"]])
+            self.assertTrue(all(re.fullmatch("[0-9a-f]{64}", v) for c in s["classes"] for v in c.values()))
+            self.assertEqual(s["side"] == "baseline" and s["home"],
+                             "javac_probe_adapters" in [x["stage"] for x in s["stages"]])
+            self.assertAlmostEqual(s["interval_s"], sum(x["s"] for x in s["stages"]), delta=0.001)
+            hashes[s["home"]].append(s["classes"])
+        self.assertEqual({False: 4, True: 4}, {h: len(v) for h, v in hashes.items()})
+        for v in hashes.values():  # both sides and both rounds compiled the same bytes
+            self.assertTrue(all(c == v[0] for c in v), v)
+        self.assertEqual(hashes[False][0][0], hashes[True][0][0])  # the test compile does not depend on the home
+        t = REC_SINGLE["trial"]
+        self.assertEqual("INCONCLUSIVE", t["verdict"])
+        self.assertIn("fewer than 9 rounds", t["reasons"])
+        self.assertFalse({"a functional difference or a failed sample", "not Java 8"} & set(t["reasons"]))
+
+    def test_the_pinned_stable_held_to_one_probe_is_reported_exactly(self):
         f = jf.prepare(Path(tempfile.mkdtemp(prefix="single-", dir=RUN)) / "fx", "pass")
-        got = {}
-        for side in pt.SIDES:
-            s = SIDES[side]
-            view, out, err = pt.run_sample(Path(s["binary"]), f, f.root.parent / side, True, Path(s["kit_java"]), 120,
-                                           one_probe=side == "candidate", hashes=True)
-            got[side] = {**view, "stdout": out, "stderr": err}
-        b, c = got["baseline"], got["candidate"]
-        self.assertEqual([], b["failures"])
-        self.assertEqual(2, len(b["classes"]))
-        for compile_ in b["classes"]:
-            self.assertTrue(compile_ and all(k.endswith(".class") and re.fullmatch("[0-9a-f]{64}", v)
-                                             for k, v in compile_.items()), compile_)
-        self.assertEqual(b["classes"], c["classes"])
-        self.assertEqual([], pt.compare(b, c, True))
-        if c["tools"] == pt.expectation(True, True)["tools"]:  # a NEXT that reuses its probe
-            self.assertEqual([], c["failures"])
-        else:  # a historical NEXT probes twice: exactly that, and only that, is reported
-            self.assertEqual(pt.expectation(True)["tools"], c["tools"])
-            self.assertEqual([f"tools: {c['tools']} != {pt.expectation(True, True)['tools']}"], c["failures"])
+        s = SIDES["baseline"]  # always the runner's pinned Stable, which probes before each compile
+        v = pt.run_sample(Path(s["binary"]), f, f.root.parent / "sample", True, Path(s["kit_java"]), 120,
+                          one_probe=True, hashes=True)[0]
+        self.assertEqual(pt.expectation(True)["tools"], v["tools"])
+        self.assertEqual([f"tools: {v['tools']} != {pt.expectation(True, True)['tools']}"], v["failures"])
+        self.assertEqual(next(x["classes"] for x in REC_SINGLE["samples"] if x["home"]), v["classes"])
 
     def test_paired_samples_match_and_the_negative_controls_are_detected(self):
         self.assertEqual(4, len(REC["pairs"]))
