@@ -113,6 +113,27 @@ class Summary(unittest.TestCase):
                               rep["signature_warnings"], rep["lifecycle"]["startup"]),
                              (4, item(1, 2), item(4), item(), item(3), item(2)))
 
+    def test_frame_needs_a_method_before_the_first_parenthesis(self):
+        report = summary(f"ERROR {TS}[sys] failure\n at ((unknown)\n at " + "(" * 16000
+                         + "\n at app.Reader.run(Reader.java:7)\n Suppressed: synthetic\n ... 2 common frames omitted")
+        self.assertEqual(report["unknown"], item(2, 3))
+        self.assertEqual(report["exceptions"], {"traces": item(1), "frames": 1, "causes": 1})
+        self.assertEqual(report["lines"], {"total": 6, "headers": 1, "blank": 0, "continuations": 3})
+
+    def test_alternative_signatures_and_timeout_scope(self):
+        messages = ["unsigned", "not signed"] + ["signature " + x for x in
+                    ("invalid", "missing", "failed", "not valid", "not verified", "not trusted")]
+        lines = [f"WARNING {TS}[loader] {msg}" for msg in messages]
+        lines += [f"GRAVE {TS}[bacnet.client] timeout", f"INFO {TS}[bacnet] idle",
+                  f"INFO {TS}[web] timeout", "unsigned"]
+        lines += [f"{level} {TS}[sys] normal" for level in
+                  ("MUY DETALLADO", "MÁS DETALLADO", "CONFIG", "CONFIGURAR", "DETALLADO", "FINER", "FINEST")]
+        report = summary("\n".join(lines))
+        self.assertEqual(report["signature_warnings"], item(*range(1, 9)))
+        self.assertEqual(report["bacnet_timeouts"], item(9))
+        self.assertEqual(report["unknown"], item(12))
+        self.assertEqual(report["levels"]["fine"], item(*range(13, 20)))
+
     def test_continuation_before_any_header_is_unknown(self):
         rep = summary(f"\tat a.B.c(B.java:1)\nINFO {TS}[sys] x\n\tat a.B.c(B.java:1)\n")
         self.assertEqual((rep["unknown"], rep["exceptions"]), (item(1), {"traces": item(2), "frames": 1, "causes": 0}))
@@ -159,7 +180,7 @@ class Cli(unittest.TestCase):
     def test_help_and_usage_errors(self):
         self.assertEqual(run("", "--help"), (0, USAGE, ""))
         self.assertEqual(run("", "-h"), (0, USAGE, ""))
-        for args in ([], ["--source"], ["--source", "SECRET"], ["--source", "station", "x"],
+        for args in ([], ["--source=invalid"], ["--source"], ["--source", "SECRET"], ["--source", "station", "x"],
                      ["--source", "station", "--source", "station"], ["--file", "console.txt"]):
             with self.subTest(args):
                 self.assertEqual(run(STATION, *args), (2, "", USAGE))

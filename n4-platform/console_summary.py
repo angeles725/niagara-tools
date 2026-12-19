@@ -26,7 +26,8 @@ _ALT = "|".join(sorted(map(re.escape, LEVELS), key=len, reverse=True))
 HEADER_LIKE = re.compile(rf"({_ALT}) \[")
 HEADER = re.compile(rf"({_ALT}) \[[^\[\]]{{1,64}}\]\[([^\[\]\s]{{1,128}})\](?: (.*))?")
 NRE_HEADER = re.compile(rf"({_ALT}) \[(nre)\](?: (.*))?")  # the launcher's own lines: no timestamp, logger nre only
-FRAME = re.compile(r"\s+at \S+\(.*\)\s*|\s*at [\w$.<>/]+\(.*\)\s*")
+# A method ends before the first parenthesis; never retry each '(' as a possible delimiter.
+FRAME = re.compile(r"\s+at [^\s()]+\(.*\)\s*|\s*at [\w$.<>/]+\(.*\)\s*")
 CAUSE = re.compile(r"\s*(?:Caused by|Suppressed): \S.*")
 MORE = re.compile(r"\s*\.\.\. \d+ (?:more|common frames omitted)\s*")
 THROWABLE = re.compile(r"\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+(?:Exception|Error|Throwable)(?::.*)?")
