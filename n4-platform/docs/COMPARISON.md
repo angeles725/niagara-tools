@@ -8,6 +8,8 @@
 - [Context](CONTEXT.md): `8e0d81c8f` filters accented signer references, skips immediately negated operational phrases and prioritizes operational checks. A four-topic request used 3,881 of 4,096 evidence bytes, including signing, install order and verification. At 2,816 bytes all seven priority excerpts fit; one byte less omitted the verification excerpt. Inspect omissions. Mixed dashboard requests still spend their budget on dashboard evidence first. This is selection, never authorization.
 - [Measurement](METRICS.md): 18 reviewer calls reconciled to 505,323 tokens across five selected reviews, not total session consumption. Neither the role pilot nor the timing trial was repeated as a savings claim.
 
+- [Supervisor 4.15](SUPERVISOR-415.md): a separate authorized run built, signed and installed both fixture parts and started the test station. [Console summaries](CONSOLE-SUMMARY.md) separate site signals from evidence of application behavior. [Request reconciliation](ATTRIBUTION.md) can flag missing or inconsistent counters but does not collect Pi events.
+
 ## Decisions and rollback
 
 | Capability | Evidence and difference | Decision / rollback |
@@ -18,7 +20,7 @@
 | Structured diagnostics | [Plan JSON](PLAN-JSON.md) adds an opt-in read-only result, planned vs applied effects and explicit unknowns. Not a complete execution or station API. | Extend behind explicit options. Omit the new option to use the legacy interface; a legacy build can have effects, so it is not a dry-run substitute. |
 | Dashboard context | [Selector](CONTEXT.md) routes EN/ES requests to fixed local sources, constraints and a byte budget. PX and existing-facade controls narrow scope. | Pilot alongside full guides. Remove the option and read the pinned guide to roll back. Do not infer negation, target version or permissions. |
 | Existing roles | [Paired pilot](AGENT-TRIAL.md): better scope in these examples, incomplete dependency coverage, no proven cost advantage. | Keep existing roles and human review. Stop supplying the packets if they mislead. No agent installation. |
-| Real build, signing, live operations | [4.15.6.20 follow-up](GRADLE-415.md): Gradle configured, Slot-o-Matic ran on both parts, rt compiled; [direct Java checks](REAL-JAVA.md) covered ux separately. Signing stopped the JAR build. | Defer live adoption. Keep the approved workflow; no live rollback is needed. See [remaining gates](NEXT-GATES.md). |
+| Real build, signing, live operations | [Offline build](GRADLE-415.md) stopped at signing. A separate [authorized Supervisor run](SUPERVISOR-415.md) built, signed and installed both parts and confirmed station startup. | Defer adoption. Authenticated module read-back and live recovery remain unverified. See [remaining gates](NEXT-GATES.md). |
 
 ## Final offline checks
 
@@ -48,7 +50,7 @@ Use the lab-built candidate binary for read-only examples. Set `N4KIT_ROOT` to t
 
 ## Remaining gates
 
-- Finish packaging with an approved protected signer. Three matched pairs with 55 vendor JARs and a synthetic dependency did not reproduce #1748. Before `9d034843f`, the selected real layout exposed a separate adapter compile failure on both original revisions: `modules/*` omits `bin/ext` dependencies. Do not confuse this with a timeout or flatten the production layout.
+- Verify runtime behavior over trusted TLS and rehearse station recovery before adoption. Three matched pairs with 55 vendor JARs and a synthetic dependency did not reproduce #1748. Before `9d034843f`, the selected real layout exposed a separate adapter compile failure on both original revisions: `modules/*` omits `bin/ext` dependencies. Do not confuse this with a timeout or flatten the production layout.
 - Repeat the role comparison with known model identities and measured parent, child, retry and compaction counters. Check explicit dependencies and servlet registration in the final plan, not only in the evidence packet.
 - Review source drift, intermediate symlinks, literal phrase matching, evidence clipping and untested input boundaries before broader use. No hostile-filesystem guarantee is made.
 - Preserve evidence until reviewed. Lab exports and caches accumulated about 19 GiB at an intermediate snapshot. Earlier hooks created one shared cache entry before isolation; seven worker logs were moved back into the lab. Two early quota trials signaled possible WSL crash capture outside the lab; capture was not confirmed. Do not use those trials as evidence. Stable status remained unchanged; that does not certify zero external writes.
@@ -58,3 +60,7 @@ Adoption, packaging and deployment are separate decisions. No installed skill, g
 ## Offline regression at `8e0d81c8f`
 
 The five Python suites passed 105 tests (40 dispatch, 14 Java fixture, 6 metrics, 24 timing, 21 workloads). The workloads test initially refused a generic temporary directory; it passed with the dedicated lab directory required by [WORKLOADS](WORKLOADS.md). Both comparators passed: `dispatch-1mfm12c4` (12 contracts, identical fingerprints) and `workloads-ctahx6c_` (10 workloads). Go tests passed for `n4kit` with the table check enabled, `buildmodule` and `puretest`. These are focused checks, not a station acceptance test.
+
+## Runtime evidence regression at `ca6e3a834`
+
+All seven Python suites passed (124 tests): the previous 105 plus 14 console and five attribution tests. A separate five-second bounded run classified 500 malformed frame lines (8,002,518 input bytes) as unknown with zero frames. Eight real-source context packets retained the same payloads apart from validated line references; 32 budget checks, seven compatibility checks and three negative routing checks passed. The [Supervisor trial](SUPERVISOR-415.md) is a separate operational result, not a Stable versus NEXT speed claim.

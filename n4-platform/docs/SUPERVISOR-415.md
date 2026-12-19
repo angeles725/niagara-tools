@@ -1,0 +1,43 @@
+# Local Supervisor 4.15.6.20 — what ran
+
+**Installed and started; application behavior not yet certified.** The operator authorized one Windows lab Supervisor, not a client or production station. This record is evidence, not permission to repeat the deployment. The installation's module directory is shared by stations using that distribution.
+
+## What this establishes
+
+| Boundary | Result | Evidence |
+|---|---|---|
+| Full fixture | PASS | `MinimalDash` from NEXT `0c5f48156`, including rt, ux, palette, lexicon and SPA. An isolated checkout of the official kit resolved to `2c42ef02`. No edits to installed tools or the source fixture. |
+| Build | PASS | Java 8, Gradle wrapper 7.6, Niagara plugin 7.6.22 and Slot-o-Matic on a private 4.15.6.20 mirror that excluded the two output JARs. The 1280×800 preview showed the fixture placeholder, with `undefined` on an empty mock and the expected text on a status mock. Neither preview exercised the station. |
+| Signing | PASS for the artifacts | The protected build selected the operator-approved leaf explicitly, with default signing disabled. `verify-module` matched `angelessigner` / `ANGELESS` on both parts. Reading every payload entry with Java verification enabled checked 5 rt and 26 ux entries, one consistent current code-signing leaf, module descriptors and SPA resources. The unsigned control failed. This does not assert that a station trusts the issuer. |
+| Installation | PASS | Workbench and station processes were absent at precheck. `ng-deploy` mode A rebuilt on the mirror, checked the two type counts (1/1 each), ran the gate, checked for old artifacts and copied both parts into the real installation. Rechecked signer, payloads and byte equality at the destination. |
+| Workbench and registry | PASS for discovery | Workbench booted the selected runtime and reported the new rt part. The installation's `nre-tool deps MinimalDash` resolved `MinimalDash-rt`, `baja`, `file-rt`, `net-rt`, `web-rt`. This is not application execution. |
+| Station | PASS for startup only | With separate authorization for direct console control, `lab-station` launched the distribution's `station.exe` with a FIFO. The log identified the expected config, emitted `*** Station Started`, and the console `version` response confirmed 4.15.6.20. The process listened on 8443 and 4911. No daemon or UAC intervention was needed for this route. |
+| Live module, component and HTTP checks | BLOCKED | `verify-live --no-receipt` exited 3: no credentials provided to the tool. A separate TLS check failed on the self-signed HTTPS certificate in WSL and Windows. No insecure fallback. No component, service, link or configuration was written through MCP. |
+
+## Reproduce the decision, not the installation
+
+1. Resolve the official kit and read the build loop. Use a clean complete export, approved protected signing and the [normal gates](NEXT-GATES.md). The first build produced signed JARs but exited 53: no deployed schema baseline. Confirming this was a first installation justified `--first-deploy`. Never select it for an upgrade with a missing baseline.
+2. The corrected gate reported 33 passed, 0 failed, 5 skipped. `report-module` reported 69 passes, 0 failures, 0 warnings, 16 skips and one API inventory advisory. Skips included optional stored-format checks, other profiles, first-install schema comparisons, absent type index, non-applicable plano, no ESLint, no matching JS test files, no write-path matrix and no console at build time. The later deployment gate omitted the optional target check by default, so an additional source-aware `--target-version 4.15` gate ran before copy. The branch had no upstream backup.
+3. Before the actual install, rehearse on a disposable destination. This rehearsal verified a return to the original state (both JARs absent) by moving only the staged artifacts aside and checking hashes. On the real target there were no previous module JARs to archive. The backup phase ran and correctly produced no archive. **This is not a station backup or a live rollback test.** Do not downgrade a loaded module. Before any configuration write, secure a restorable station backup, define scope, dry-run and read back.
+4. Inspect both console streams. Seven early station certificate-path warnings referred to other modules. The station also reported daemon-session and default TLS warnings, and a severe BACnet transaction timeout after startup. The kit's `triage-console --site` reported one site row and no own-module row at inspection. Neither silence nor a successful startup certifies MinimalDash. Do not change shared trust, drivers or other modules on that evidence.
+5. Complete the live check only through an operator-configured, trusted connection. Confirm station identity, target version, health, loaded parts, registered types and module-specific logs. The fixture declares `MinimalDash` and `MinimalDashServlet`; installation alone does not place instances. The facade has two properties and no custom Niagara action. Verify service placement before checking the authenticated dashboard and its XHR status response. Do not fabricate a writable action to satisfy a checklist. Leave recovery unverified until a controlled read-back succeeds.
+
+## Console evidence at a fixed cutoff
+
+The [console summary](CONSOLE-SUMMARY.md) accepted the short `INFO [nre]` preamble and localized headers. The first 85 station lines contained 66 headers (45 informational, 16 warnings and 5 errors), 18 unclassified lines and one blank. Startup appeared at line 47. All five error headers were BACnet timeouts. Eleven BACnet timeout mentions across levels are not eleven distinct failures. Seven certificate-path warnings named other modules. The first 13 Workbench stderr lines contained 12 informational headers and one certificate warning. Neither log proved a successful servlet request.
+
+The counts are a snapshot, not cumulative health. Use the original private logs for authorized local diagnosis; do not put raw messages or credentials into the report. The workstation and station captures have separate lifetimes.
+
+## Checks against the installed bytes
+
+- A separate Java 8 process loaded both signed classes without initialization from the installed JARs. `BMinimalDash` resolved to a `BComponent` subclass and `BMinimalDashServlet` to a `BWebServlet` subclass. The packaged model accepted three finite setpoints and rejected NaN and both infinities. No value was sent to the station.
+- All 13 files under the fixture's `src/rc` matched the installed ux archive byte for byte. Running `tests/fixtures/minimaldash-store/poll-behavior.js` on the shipped `rc/js/store.js` passed 12 assertions with a fake clock and document, including no overlapping reads and pausing while hidden. This checks the packaged JavaScript, not the live servlet.
+
+## Installed artifacts (1.0.0)
+
+| JAR | SHA-256 after the real deploy |
+|---|---|
+| `MinimalDash-rt.jar` | `41b2a2625e2d741d90bb48df78b57a7531176266ef77942bde61ded224df9062` |
+| `MinimalDash-ux.jar` | `395ed5b4315cfb118b30003c3cf9dabcc1d986219a717920b2e07e8d3fa38e34` |
+
+The deploy rebuilt and signed the parts again. Compare these digests with the deployed artifacts, not an earlier signed build. Never commit operator logs, signing material or station configuration.

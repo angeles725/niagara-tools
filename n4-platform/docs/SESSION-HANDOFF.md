@@ -1,6 +1,6 @@
 # Start here — NEXT session handoff
 
-**Next action: review the [offline results](COMPARISON.md) before adoption.** Keep Stable in service. [Niagara 4.15 checks](GRADLE-415.md) now cover selected real JARs, Gradle and Slot-o-Matic, but not signed packaging. See [next gates](NEXT-GATES.md) for protected signing, the test-station console, MCP-N4 and per-request telemetry. The [baseline](BASELINE.md) remains pinned.
+**Next action: confirm an authorized, trusted MCP-N4 connection before live read-back.** Keep Stable in service. The [Supervisor trial](SUPERVISOR-415.md) installed both signed parts and started the test station after the earlier [offline checks](GRADLE-415.md). Check current process state before any further action; do not start a second copy. See [comparison](COMPARISON.md) and [next gates](NEXT-GATES.md). The [baseline](BASELINE.md) remains pinned.
 
 The [adapter recheck](REAL-JAVA.md) passed for the original four-JAR layout, not linked mirrors. The [selector](CONTEXT.md) prioritizes operational checks but still requires inspection of omitted evidence. [Review accounting](METRICS.md) covers five groups, not session-wide telemetry.
 

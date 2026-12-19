@@ -2,6 +2,12 @@
 
 Use `feature/n4-engineering-platform` for experiments. Keep the installed kit and ordinary `main` checkout for daily work. The reference is the original local Stable commit `2dfa6344b600b1ce6c5eea40416b0395ae3d450b`, tree `fad5954ba8010f464db28725dc57fef0fe1f305e`, not a moving branch name. Record a new baseline explicitly before comparing a different revision. The frozen Phase 2 comparison, its limits and the commands that reproduce it are in [docs/BASELINE.md](docs/BASELINE.md).
 
+## Runtime evidence
+
+- [Supervisor trial](docs/SUPERVISOR-415.md): signed artifacts and a confirmed start, not authenticated runtime certification.
+- [Console summary](docs/CONSOLE-SUMMARY.md): count station and Workbench diagnostics from separate captures without echoing messages. Exit 0 means a report was produced, not that a station is healthy.
+- [Request attribution](docs/ATTRIBUTION.md): reconcile explicit request boundaries and model counters with [metrics](docs/METRICS.md). No chat content or session files are inputs.
+
 ## Non-regression rules
 
 - Never replace the installed skill, change its configuration or register global agents from NEXT.

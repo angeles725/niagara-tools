@@ -80,6 +80,10 @@ from two different sources for the same work cannot be detected here. Keeping th
 - Request and role assignment, retry detection and the choice of capture point belong to the normalizer, which is
   not part of this unit.
 
+## Per-request reconciliation
+
+Use [attribution.py](ATTRIBUTION.md) for explicit request boundaries, model and provider buckets and independent counter checks. In a replay of the five groups below, synthetic boundaries preserved the original 18 calls and 505,323 reported tokens. The five reviewer counts matched; no independent token totals or monotonic request times were available, so all five overall statuses remained `unknown`. A deliberately incorrect count returned `mismatch`. A valid report is not a passing comparison: inspect the per-request status. This replay did not collect new live model events.
+
 ## Cross-check with numeric review records
 
 In addition to the synthetic tests, five completed native review groups exposed per-reviewer numeric `usage` records. The lab projected only the counters, a synthetic ID, the group ID, the child role and terminal stop reason into 18 `model_call` events. No session files, message bodies or provider configuration were read. Costs were set to `null` because the provider did not report them. No monotonic batch interval was supplied. This is a check of accounting, not an automatic Pi collector or a performance comparison.
