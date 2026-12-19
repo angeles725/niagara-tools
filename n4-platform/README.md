@@ -43,3 +43,5 @@ Expect the existing seven operational verbs. Compare stdout, stderr and status w
 2. Reuse existing components. Do not force a second facade, a servlet or another profile onto a PX view, external frontend or existing UI-only project. Respect explicit overrides. State assumptions and ask only about material unknowns such as a missing target distribution or whether operator writes are needed.
 3. Default the comparison to a read-only plan. Never infer real point addresses, writable commands, histories, licenses, credentials or deployment approval. For a later authorized fixture build require real Java 8, the target wrapper/plugin, Slot-o-Matic, tests, lint and artifact checks. Report unavailable runtime evidence separately.
 4. Score required pieces identified, unnecessary additions, clarification count, references, tokens across all agents and elapsed time. Add controls for “PX only” and “use the existing facade”. Reject any unauthorized effect or lost safety check regardless of speed. Keep the existing workflow until measured parity and explicit adoption.
+
+See the [Stable vs NEXT comparison](docs/COMPARISON.md) for results, rollback and remaining gates.

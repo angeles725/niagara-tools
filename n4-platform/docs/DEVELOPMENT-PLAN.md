@@ -1,6 +1,6 @@
 # Development order — phases 2–7
 
-Start with a reproducible comparison, not a rewrite. Each row ends at the corresponding [acceptance gate](ACCEPTANCE-CRITERIA.md). Use the [isolation policy](ISOLATION-POLICY.md) for all work. Phase 2 delivered its offline baseline ([BASELINE](BASELINE.md)). Phases 3–7 are planned, not delivered.
+Start with a reproducible comparison, not a rewrite. Each row ends at the corresponding [acceptance gate](ACCEPTANCE-CRITERIA.md). Use the [isolation policy](ISOLATION-POLICY.md) for all work. Phase 2 delivered its offline baseline ([BASELINE](BASELINE.md)). The [comparison](COMPARISON.md) records P3–P7 offline results and outstanding gates.
 
 | Phase | Depends on | First useful delivery |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 **Outcome:** deliver a locally usable, independently testable N4 Engineering Platform candidate for phases 2–7. Demonstrate which capabilities outperform Stable, which should stay unchanged and which lack evidence. The goal is a recommendation, not an automatic migration.
 
-**Status:** active. Phase 2 has frozen an offline A/A baseline ([BASELINE](BASELINE.md)). Phases 3–7 are not delivered. Start from [the handoff](SESSION-HANDOFF.md). The human request in the NEXT session sets the execution scope. This file grants no permissions and starts no background agent.
+**Status:** active. Phase 2 has frozen an offline A/A baseline ([BASELINE](BASELINE.md)). See the [offline comparison](COMPARISON.md) for P3–P7 results and outstanding certification gates. Start from [the handoff](SESSION-HANDOFF.md). The human request in the NEXT session sets the execution scope. This file grants no permissions and starts no background agent.
 
 ## Product boundaries
 

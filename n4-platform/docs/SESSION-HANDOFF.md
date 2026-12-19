@@ -1,6 +1,6 @@
 # Start here — NEXT session handoff
 
-**Next action: Phase 3, engine foundations.** Phase 0 documented the architecture. Phase 1 created the worktree and smoke-tested dispatch. Phase 2 froze an offline A/A baseline in [BASELINE](BASELINE.md). No engine rewrite, agent installation or performance gain has been established.
+**Next action: review the [offline results](COMPARISON.md) before adoption.** Keep Stable in service. Real #1748 reproduction requires an approved read-only distribution with its matching wrapper and plugin. Agent cost certification requires per-request telemetry. The [baseline](BASELINE.md) remains pinned.
 
 ## Open the right workspace
 
