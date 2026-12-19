@@ -4,7 +4,8 @@
 Each side is exported from Git (not the working tree) into a fresh private directory under n4-platform/.lab/dispatch-*,
 built with the real Go binary and run through its own toolbelt/n4kit.sh in a clean offline environment.
 Usage, record format and limits: n4-platform/docs/DISPATCH.md.
-Exits: 0 PASS · 1 FAIL (a mismatch, a failed expectation, build or test) · 2 usage · 3 BLOCKED (prerequisite or isolation).
+Exits: 0 PASS · 1 FAIL (a mismatch, a failed expectation, build or test) · 2 usage · 3 BLOCKED (prerequisite, isolation
+or infrastructure error).
 """
 import argparse
 import dataclasses
@@ -43,6 +44,11 @@ EXIT_PASS, EXIT_FAIL, EXIT_BLOCKED = 0, 1, 3
 
 class Blocked(Exception):
     """A prerequisite or isolation check failed: the run proves nothing (exit 3)."""
+
+
+# Infrastructure failures (a missing or unexecutable program, a full disk, a broken archive): like Blocked, they prove
+# nothing about Stable or NEXT, so they exit 3 and never look like a FAIL.
+INFRA_ERRORS = (Blocked, OSError, tarfile.TarError, subprocess.SubprocessError)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -141,17 +147,32 @@ def select_real_go(search_path):
     raise Blocked("no real go binary on PATH (wrapper scripts are skipped)")
 
 
-def check_tree(root):
-    """Refuse a tree that holds a symlink or a special file: nothing under root may resolve outside it."""
+def _raise(error):
+    raise error
+
+
+def regular_files(root):
+    """Yield (relative path, path) of every regular file under root, checking the root and each entry with lstat
+    first: a symlink or a special file anywhere, the root included, is refused before anything is opened."""
     root = Path(root)
     if os.path.realpath(root) != str(root):
         raise Blocked(f"{root} is not its own real path")
-    for dirpath, dirnames, filenames in os.walk(root):
-        for name in dirnames + filenames:
+    if not stat.S_ISDIR(os.lstat(root).st_mode):
+        raise Blocked(f"{root} is not a directory")
+    for dirpath, dirnames, filenames in os.walk(root, onerror=_raise):
+        for name in sorted(dirnames + filenames):
             p = os.path.join(dirpath, name)
             mode = os.lstat(p).st_mode
             if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
                 raise Blocked(f"not a regular file or directory in an isolated tree: {os.path.relpath(p, root)}")
+            if stat.S_ISREG(mode):
+                yield os.path.relpath(p, root), p
+
+
+def check_tree(root):
+    """Refuse a tree that holds a symlink or a special file: nothing under root may resolve outside it."""
+    for _ in regular_files(root):
+        pass
 
 
 def make_run_dir(lab):
@@ -204,12 +225,14 @@ def run(argv, env, cwd, timeout):
 
 
 def manifest(root):
+    """sha256 of every file under a checked tree. A file is opened without following a link and without blocking,
+    and read only if it is still regular, so an entry swapped after the check is refused, not read."""
     files = {}
-    for dirpath, _, filenames in os.walk(root):
-        for name in filenames:
-            p = os.path.join(dirpath, name)
-            with open(p, "rb") as f:
-                files[os.path.relpath(p, root)] = sha(f.read())
+    for rel, p in regular_files(root):
+        with open(os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                raise Blocked(f"not a regular file or directory in an isolated tree: {rel}")
+            files[rel] = sha(f.read())
     return files
 
 
@@ -221,11 +244,16 @@ def effects(before, after):
 def export(repo, commit, dest):
     """Extract EXPORT_PATHS of commit into dest; refuse any link or special entry. Returns the archive's sha256."""
     data = git(repo, "archive", "--format=tar", commit, "--", *EXPORT_PATHS)
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        for m in tar.getmembers():
-            if not (m.isfile() or m.isdir()):
-                raise Blocked(f"{commit}: {m.name} is not a regular file or directory")
-        tar.extractall(dest, filter="data")
+    if not hasattr(tarfile, "data_filter"):
+        raise Blocked(f"Python {sys.version.split()[0]} has no tar data filter for a safe extraction")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            for m in tar.getmembers():
+                if not (m.isfile() or m.isdir()):
+                    raise Blocked(f"{commit}: {m.name} is not a regular file or directory")
+            tar.extractall(dest, filter="data")
+    except tarfile.TarError as e:
+        raise Blocked(f"{commit}: archive: {e}") from e
     check_tree(dest)
     return sha(data)
 
@@ -242,6 +270,12 @@ def clean_env(base, go_dir):
 def save(out, name, r):
     (out / f"{name}.stdout").write_bytes(r.stdout)
     (out / f"{name}.stderr").write_bytes(r.stderr)
+
+
+def shared_links(base, bin_path):
+    """What the launcher's go-tool.sh leaves when it hashes or links a binary into the shared niagara-tools cache."""
+    stamps = [p for p in (bin_path.parent / ".n4kit.srchash", base / "cache" / "niagara-tools") if os.path.lexists(p)]
+    return stamps + ([bin_path] if bin_path.is_symlink() else [])
 
 
 def replay_side(repo, name, commit, run_dir, go):
@@ -275,15 +309,15 @@ def replay_side(repo, name, commit, run_dir, go):
         results[args] = run([src / LAUNCHER, *args], env, src, CASE_TIMEOUT)
         save(out, f"case{i:02d}", results[args])
     after = manifest(src)
-    check_tree(src)
-    shared = [p for p in (src / "go" / "bin" / ".n4kit.srchash", base / "cache" / "niagara-tools") if p.exists()]
-    checks[f"{name}: launcher used the lab binary, no shared link"] = not bin_path.is_symlink() and not shared
+    checks[f"{name}: launcher used the lab binary, no shared link"] = not shared_links(base, bin_path)
     facts["case_effects"] = effects(before, after)
     checks[f"{name}: cases left the export unchanged"] = not any(facts["case_effects"].values())
     test = run([go, "test", "-v", "./internal/n4kit"], {**env, "N4KIT_CHECK": "1"}, src / "go", TOOL_TIMEOUT)
     save(out, "test", test)
     facts["test"] = side_view(test)
     facts["test_effects"] = effects(after, manifest(src))
+    checks[f"{name}: tests left the export unchanged"] = not any(facts["test_effects"].values())
+    checks[f"{name}: tests left no shared link"] = not shared_links(base, bin_path)
     table_ran = b"--- PASS: TestCommittedTableIsCurrent" in test.stdout
     checks[f"{name}: N4KIT_CHECK=1 go test -v ./internal/n4kit passed with the table check run"] = \
         test.status == 0 and not test.timed_out and table_ran
@@ -315,6 +349,21 @@ def du(root):
     return sum(os.lstat(os.path.join(d, n)).st_blocks * 512 for d, ds, fs in os.walk(root) for n in ds + fs)
 
 
+def blocked(error, record, repo, run_dir):
+    """Report a run that proves nothing: the reason on stderr and, when the lab takes it, in record.json, with the
+    run and repository paths hidden in both."""
+    repl = {str(repo): "<repo>", **({str(run_dir): "<run>"} if run_dir else {})}
+    reason = sanitize(str(error) if isinstance(error, Blocked) else f"{type(error).__name__}: {error}", repl)
+    record["verdict"], record["blocked"] = "BLOCKED", reason
+    print(f"dispatch: BLOCKED: {reason}", file=sys.stderr)
+    if run_dir:
+        try:
+            (run_dir / "record.json").write_text(json.dumps(sanitize(record, repl), indent=2) + "\n")
+        except OSError as e:
+            print(sanitize(f"dispatch: record not written: {type(e).__name__}: {e}", repl), file=sys.stderr)
+    return EXIT_BLOCKED
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dispatch.py", description="P2 dispatch replay: Stable (pinned) vs NEXT.")
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD; a commit, never the "
@@ -331,12 +380,8 @@ def main(argv=None):
         run_dir = make_run_dir(repo / "n4-platform" / ".lab")
         sides = {"baseline": replay_side(repo, "baseline", BASELINE, run_dir, go),
                  "candidate": replay_side(repo, "candidate", cand, run_dir, go)}
-    except Blocked as e:
-        record["blocked"] = str(e)
-        print(f"dispatch: BLOCKED: {e}", file=sys.stderr)
-        if run_dir:
-            (run_dir / "record.json").write_text(json.dumps(sanitize(record, {str(repo): "<repo>"}), indent=2) + "\n")
-        return EXIT_BLOCKED
+    except INFRA_ERRORS as e:
+        return blocked(e, record, repo, run_dir)
     checks = {k: v for s in sides.values() for k, v in s[3].items()}
     rows, controls = [], []
     if sides["baseline"][0] and sides["candidate"][0]:
@@ -359,14 +404,18 @@ def main(argv=None):
         "state": {"build": "cold: fresh GOCACHE per side", "cases": "warm: the launcher reuses the prebuilt binary",
                   "timings": "informational, one sample per run; not a benchmark"},
         "repetitions": 1, "cases": rows, "negative_controls": controls, "checks": checks,
-        "resources": {"lab_bytes": du(run_dir), "max_child_rss_kb": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+        "resources": {"lab_bytes": None, "max_child_rss_kb": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
                       "note": "max_child_rss_kb is the largest single child so far, not a process-tree sum"},
         "model_usage": "not applicable: no model runs in this replay",
         "evidence": {"raw_streams": "<run>/<side>/out/{build,caseNN,test}.{stdout,stderr}", "record": "<run>/record.json"},
     })
     record["verdict"] = verdict(rows, controls, checks) if rows else "FAIL"
-    (run_dir / "record.json").write_text(
-        json.dumps(sanitize(record, {str(run_dir): "<run>", str(repo): "<repo>"}), indent=2) + "\n")
+    try:
+        record["resources"]["lab_bytes"] = du(run_dir)
+        (run_dir / "record.json").write_text(
+            json.dumps(sanitize(record, {str(run_dir): "<run>", str(repo): "<repo>"}), indent=2) + "\n")
+    except INFRA_ERRORS as e:  # without its record the verdict has no evidence
+        return blocked(e, record, repo, run_dir)
     for row in rows:
         print(f"{row['verdict']}  {row['args']}" + "".join(f"  {k}" for k in row["mismatches"] + row["expectation_failures"]))
     for c in controls:
