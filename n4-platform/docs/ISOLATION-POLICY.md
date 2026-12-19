@@ -23,6 +23,10 @@ The operator separately authorized the disposable **Prueba_4_15** lab (local Sup
 
 Use real Java 8 for this kit, the project wrapper and matching vendor plugin. Do not replace them with system Gradle or a newer JDK to make checks pass. Missing dependencies block the relevant test. Never use `deploy`, live `verify`, station probes or installation commands as a smoke test.
 
+## Temporary files
+
+Run `/usr/bin/python3 -I -B n4-platform/test_scratch.py` from NEXT after creating the private lab. It simulates a cached Python default in a separate lab directory and checks the Java recipe. The [dispatch](DISPATCH.md) and [workload](WORKLOADS.md) suites require their own lab `TMPDIR`, even under test discovery. Pass explicit lab destinations to `mktemp` and `tempfile`; an interpreter can cache a previous default. For Java 8 set `java.io.tmpdir` and disable HotSpot perf data on both `java` and `javac` (`-J` for the compiler). Keep worker logs in a run-specific lab directory too.
+
 ## After each unit
 
 Inspect the diff, generated paths, cache destinations and Stable status. Check that no experiment altered external state outside the authorized scope. Preserve unexpected changes and report discrepancies; never erase somebody else's edits. Limit cleanup to known, disposable outputs of the current isolated run. If an effect is uncertain, stop that operation and reconcile it before retrying. Back out a candidate by selecting the existing Stable workflow, not by overwriting it.

@@ -53,7 +53,9 @@ def samples(n=3, **cand_change):
 
 class Scratch(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        if not scratch_in_lab():
+            raise RuntimeError("test scratch must stay in the NEXT lab")
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"])
         self.root = Path(os.path.realpath(self.tmp.name))
 
     def tearDown(self):

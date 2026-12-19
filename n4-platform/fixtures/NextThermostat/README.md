@@ -18,13 +18,21 @@ Then leave the temperature at 22 °C and move the setpoint to 20 °C (on) and 24
 
 ## Pure Java check
 
-From `NextThermostat-rt` with Java 8, use a temporary output directory:
+From `NextThermostat-rt` with Java 8 in the clean [NEXT lab](../../README.md), use a private directory for classes and both JVMs:
 
 ```sh
-classes=$(mktemp -d)
-javac -proc:none -d "$classes" src/com/angeles/NextThermostat/model/CoolingDemand.java \
+(
+set -eu
+umask 077
+lab="$(pwd -P)/../../../.lab"
+test -d "$lab" && test ! -L "$lab" || exit 2
+classes=$(mktemp -d "$lab/thermostat-test-XXXXXX")
+trap 'rm -rf -- "$classes"' EXIT
+export TMPDIR="$classes"
+javac -J-XX:-UsePerfData -J-Djava.io.tmpdir="$classes" -J-Duser.home="$classes" -proc:none -d "$classes" src/com/angeles/NextThermostat/model/CoolingDemand.java \
   srcTest/test/com/angeles/NextThermostat/CoolingDemandTest.java
-java -cp "$classes" test.com.angeles.NextThermostat.CoolingDemandTest
+java -XX:-UsePerfData -Djava.io.tmpdir="$classes" -Duser.home="$classes" -cp "$classes" test.com.angeles.NextThermostat.CoolingDemandTest
+)
 ```
 
 Exit 0 without output means the numeric and fault cases passed. This does not test Niagara callbacks or links. For a station trial use the protected Niagara 4.15 build group, regenerate slots, verify the signed rt artifact, rehearse installation and back up the station before adding components. Check each simulated input, the demand and the separate indicator after propagation; verify the saved layout and links independently.

@@ -70,7 +70,9 @@ def tar_of(*members):
 
 class Scratch(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        if not scratch_in_lab():
+            raise RuntimeError("test scratch must stay in the NEXT lab")
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"])
         self.root = Path(os.path.realpath(self.tmp.name))
 
     def tearDown(self):
@@ -168,14 +170,7 @@ class ExpectationsTest(unittest.TestCase):
         self.assertEqual(row["verdict"], "FAIL")
 
 
-class IsolationTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(os.path.realpath(self.tmp.name))
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
+class IsolationTest(Scratch):
     def test_select_real_go_skips_wrapper_scripts(self):
         wrap, real = self.root / "wrap", self.root / "real"
         wrap.mkdir(), real.mkdir()

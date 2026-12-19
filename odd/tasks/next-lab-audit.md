@@ -12,8 +12,8 @@ S4 «Sobre los hooks con la caché compartida y los scripts Python que
  │ podrían duplicar Go, no cambies nada: tráeme tu recomendación y yo decido.»
 
 ## Tasks
-T1 S1-S2 · parent · in progress · tracked NEXT continuity, isolation policy and retro · commit pending
-T2 S3 · parent · pending · bound temporary writes and regression test · commit pending
+T1 S1-S2 · parent · done · tracked NEXT continuity, isolation policy and retro · cd3321a3d, 2a080e682
+T2 S3 · parent · in progress · bound temporary writes and regression test · commit pending
 T3 S4 · parent · pending · read-only comparison and recommendations · no implementation commit
 
 ## Log
@@ -25,3 +25,5 @@ L1 Autorizo que apliques la auditoría que te envió la sesión niagara-research
  │ podrían duplicar Go, no cambies nada: tráeme tu recomendación y yo decido.
 L2 Stable HEAD 2dfa6344b; preserve the existing .atl/ change and untracked .pi/. No edits to shared hooks or Python/Go restructuring. Only the temporary-file changes in S3 are authorized.
 L3 At f7b3d76b5, 41 commits above Stable and 41 absent from local remote-tracking refs. No fetch or push. Preserve the two pending NextProbe proposals verbatim.
+L4 S3: original runner report not reproduced. java_fixture and pure_timing already isolate HotSpot and scratch. next-platform L28: seven recovered worker logs counted in ignored .lab/recovered-logs-vI7IgOLi. Do not change the Go fallback contract.
+L5 Separate RED: 3 Python test fixtures followed a cached default instead of the run directory, and the thermostat example used unqualified mktemp. GREEN: 2 scratch + 40 dispatch + 21 workloads + 14 console + 5 attribution + 6 metrics + 14 Java fixture + 24 timing tests. Timing initially failed because git add changed status during measurement; repeated without concurrent Git changes, 24/24 and status identical. strace found no /tmp write attempts in the three affected suites or the two local Java checks (.lab/workloads-audit-xyjPtD); this excludes host tooling.
