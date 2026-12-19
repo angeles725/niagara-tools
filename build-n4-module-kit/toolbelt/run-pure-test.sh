@@ -30,6 +30,12 @@
 # without a hand-extended class path; no sibling src/, or any other part dir, changes nothing.
 # [ev: retro wymx-planta3-module Δ2]
 #
+# NIAGARA_HOME=<mirror|install> also compiles every src/ source (the Baja adapters) with -proc:none into the temp
+# dir, class path: <home>/modules/*, then the sibling parts' build/libs jars, then <home>/bin/ext/nre.jar and
+# <home>/bin/ext/javax.servlet-api-3.1.0.jar, each only when it is a regular file (no other bin/ext jar, no
+# symlink). A home without modules/*.jar is exit 3; without NIAGARA_HOME a NOTICE says the adapters were skipped.
+# [ev: n4-platform/docs/REAL-JAVA.md]
+#
 # Reads Java sources as UTF-8 for both test and adapter compilation, independent of the host locale.
 # Compiles the test + any pure sources it references (via -sourcepath) into a TEMP dir
 # — never writes into the module tree (a parallel session's working tree is off-limits)

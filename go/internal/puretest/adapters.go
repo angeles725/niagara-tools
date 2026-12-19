@@ -14,8 +14,9 @@ import (
 
 // A pure test never compiles the Baja adapters beside the pure core (src/), so a helper a refactor deleted
 // passes the tests and fails only at gradle's compile. With NIAGARA_HOME naming a mirror (or an install),
-// the sources of src/ are also compiled, against the jars of <home>/modules and of the sibling parts, into a directory of their own
-// that goes away with the run. Without it one NOTICE says they were not. [ev: retro client-e-dashboard-live-check Δ30]
+// the sources of src/ are also compiled, against the jars of <home>/modules and of the sibling parts, then
+// <home>/bin/ext/nre.jar and <home>/bin/ext/javax.servlet-api-3.1.0.jar when each is a regular file, into a
+// directory of their own that goes away with the run. Without it one NOTICE says they were not. [ev: retro client-e-dashboard-live-check Δ30]
 
 const (
 	adaptersDir    = "adapters"   // under the run's temporary directory: where the adapter classes go
@@ -26,6 +27,10 @@ const (
 	msgAdaptersBad = "adapter sources do not compile: %s (javac output above; %s; third-party jars and generated sources are not on it, build the sibling parts first, unset NIAGARA_HOME to skip) — a compile error is not a RED"
 	msgAdaptersErr = "adapter sources do not compile (javac failed above; %s) — a compile error is not a RED"
 )
+
+// homeExtJars are the jars of a real Niagara home outside modules/ that the adapters need: the @NiagaraType
+// annotations and the servlet API. Each is named; bin/ext is never taken wholesale. [ev: n4-platform/docs/REAL-JAVA.md]
+var homeExtJars = []string{"bin/ext/nre.jar", "bin/ext/javax.servlet-api-3.1.0.jar"}
 
 // diagnosedFile is the file a javac diagnostic line starts with.
 var diagnosedFile = regexp.MustCompile(`^(.+\.java):[0-9]+: `)
@@ -58,15 +63,15 @@ func (r *run) compileAdapters(probe *javacProbe, rt, out, home string) int {
 	}
 	var diagnostics bytes.Buffer
 	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}, r.scratch}
-	siblings := siblingJars(rt)
-	args := append(probe.compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
+	siblings, extensions := siblingJars(rt), homeExtensions(home)
+	args := append(probe.compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings, extensions), "-d", dest)
 	if tee.exec("", javac, append(args, sources...)...) == ExitOK {
 		return ExitOK
 	}
 	if files := diagnosedFiles(diagnostics.String()); len(files) > 0 {
-		return r.die(ExitEnv, msgAdaptersBad, strings.Join(files, ", "), classPathNote(siblings))
+		return r.die(ExitEnv, msgAdaptersBad, strings.Join(files, ", "), classPathNote(siblings, extensions))
 	}
-	return r.die(ExitEnv, msgAdaptersErr, classPathNote(siblings))
+	return r.die(ExitEnv, msgAdaptersErr, classPathNote(siblings, extensions))
 }
 
 // javaSources are the .java files under dir, in name order.

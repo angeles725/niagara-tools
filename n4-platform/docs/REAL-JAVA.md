@@ -98,7 +98,14 @@ kit's flags do not include `-trimpath`, so the build directory is embedded.
   `adapterClassPath` (`siblings.go`) uses `<home>/modules/*` only. So `nre.jar` (the `@NiagaraType` annotations) and
   the servlet API, which both live in `bin/ext/`, are not on it, and both sides exit 3. This is the same on Stable
   and NEXT, so it is not a regression. This run did not test whether a full real home or a `mirror-niagara-home`
-  mirror would supply these classes another way. The parent is handling the broad class path.
+  mirror would supply these classes another way.
+- Follow-up: `adapterClassPath` now
+  appends `<home>/bin/ext/nre.jar` and then `<home>/bin/ext/javax.servlet-api-3.1.0.jar` after `modules/*` and the
+  sibling part jars. Each is added only when it is a regular file, so a symlink, a directory or a missing jar adds
+  nothing. Linked `bin` or `ext` directories are skipped. No other `bin/ext` jar and no wildcard is added. `-proc:none`, the no-home NOTICE and the exit 3 for a
+  home without `modules/*.jar` are unchanged. A compile error's class path note names the extension jars that
+  were on the class path. This change is covered by the `go/internal/puretest` tests with fake `javac`. The
+  faithful-layout cells above describe the original comparison, not the fixed candidate.
 - `--all` cannot be used on MinimalDash-rt: its `srcTest/` mixes the pure JUnit test with TestNG station tests.
 
 ## Limits
