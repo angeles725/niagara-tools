@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -191,6 +192,28 @@ func TestContextJSONKeepsConstraintsWhenTheBudgetIsShort(t *testing.T) {
 		r.Omissions[len(r.Omissions)-1].Reason != "budget" || !r.Truncated || r.Budget.Used > 700 {
 		t.Errorf("partial: code %d %+v", code, r)
 	}
+	// Room for the constraints and no excerpt: a failure, not an empty success.
+	_, short, _ := ctxCall(t, repo, kit, nil, "--budget", "40", "dashboard")
+	code, r, errs = ctxCall(t, repo, kit, nil, "--budget", strconv.Itoa(short.Budget.Used+1), "dashboard")
+	if code != 3 || r.Status != "insufficient_budget" || len(r.Constraints) != 4 || len(r.Evidence) != 0 ||
+		len(r.Omissions) != 6 || r.Omissions[5].Reason != "budget" || !r.Truncated || r.Complete ||
+		errs != "n4kit: --context-json: the budget holds the constraints but no evidence excerpt; raise --budget\n" {
+		t.Errorf("no excerpt fits: code %d stderr %q %+v", code, errs, r)
+	}
+}
+
+func TestContextJSONFailsWhenNoExcerptCanBeRead(t *testing.T) {
+	// The guides exist and the constraints resolve, but the px-only anchors are gone and the quickref is oversized.
+	repo, kit := ctxRepo(t, map[string]string{"n4-platform/README.md": fixReadme,
+		"build-n4-module-kit/types/dashboard.md":    "# Type: dashboard\n## rt — the facade (no logic)\n- no logic.\n",
+		"build-n4-module-kit/quickref/dashboard.md": strings.Repeat("## Rules that FAIL\n", 20000)})
+	code, r, errs := ctxCall(t, repo, kit, nil, "--px-only", "dashboard")
+	if code != 3 || r.Status != "source_unavailable" || len(r.Evidence) != 0 || len(r.Constraints) != 4 ||
+		r.Constraints[2].Line != 2 || len(r.Omissions) != 2 || r.Omissions[0].Reason != "anchor_missing" ||
+		r.Omissions[1].Reason != "too_large" || r.Truncated ||
+		errs != "n4kit: --context-json: no evidence excerpt could be read (omissions give the reason); it is missing, not absent\n" {
+		t.Errorf("code %d stderr %q %+v", code, errs, r)
+	}
 }
 
 func TestContextJSONReportsCorpusAnswersWithoutTreatingMissAsAbsence(t *testing.T) {
@@ -258,11 +281,22 @@ func TestContextJSONRejectsUnroutedAndBadInput(t *testing.T) {
 		t.Errorf("unrouted: code %d stderr %q %+v", code, errs, r)
 	}
 	for _, args := range [][]string{{}, {"--root", "/etc", "dashboard"}, {"--budget", "0", "dashboard"},
-		{"--budget", "x", "dashboard"}, {"--budget"}, {"--px-only"}, {strings.Repeat("dashboard ", 60)}} {
+		{"--budget", "x", "dashboard"}, {"--budget"}, {"--px-only"}, {strings.Repeat("dashboard ", 60)},
+		// Flags come first: an option after the request is a usage error, never prose or a silent default.
+		{"dashboard", "--budget", "400"}, {"dashboard", "--existing-facade"}, {"I need a dashboard module.", "--px-only"},
+		{"--budget", "900", "dashboard", "--budget", "400"}, {"--budget=400", "dashboard"}, {"dashboard", "-"}} {
 		code, r, errs := ctxCall(t, repo, kit, nil, args...)
 		if code != 2 || r.Status != "usage" || !strings.HasPrefix(errs, "n4kit: --context-json: usage: n4kit --context-json") {
 			t.Errorf("%q: code %d stderr %q %+v", args, code, errs, r)
 		}
+	}
+}
+
+func TestContextJSONReadsQuotedProseAsTheRequest(t *testing.T) {
+	repo, kit := ctxRepo(t, fixFiles)
+	code, r, errs := ctxCall(t, repo, kit, nil, "I need a dashboard module (--budget 400 is just text).")
+	if code != 0 || errs != "" || r.Status != "selected" || r.Budget.Limit != 4096 || len(r.Evidence) != 6 {
+		t.Errorf("code %d stderr %q %+v", code, errs, r)
 	}
 }
 

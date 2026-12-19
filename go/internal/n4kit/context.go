@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,15 +26,21 @@ routed by keyword (dashboard, tablero) and never echoed or used as a path. Inten
                      (also when the request says "existing facade" or "fachada existente")
   --budget <bytes>   evidence budget, 1-65536 (default 4096); the constraints are always kept
 
+Flags come first. A separate argument after the request that starts with - (for example a late
+--budget 400) is a usage error, never request text or a silent default; quote prose that holds one.
+
 Exits (shared classes):
-  0  selected                                  the evidence fits (complete tells whether any is missing)
-  2  usage                                     wrong arguments
-  3  unrouted, insufficient_budget, source_unavailable
+  0  selected             at least one excerpt fits (complete tells whether any is missing)
+  2  usage                wrong arguments, or an option after the request
+  3  unrouted             no supported intent
+     insufficient_budget  the budget cannot hold the constraints, or holds no readable excerpt
+     source_unavailable   no excerpt could be read (unavailable, linked, oversized or changed source)
 
 Fields: schema, producer, revision, operation "context", mode "select", sharedExit, status, intent,
 controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
-bytes}], omissions, exclusions, unknowns, disagreements, corpus {status, versions, locator}, budget
-{unit, limit, used}, findings, effects {station, local, applied}.
+bytes, clipped}], omissions [{need, source, reason}], exclusions, unknowns, disagreements, corpus
+{status, versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
+An excerpt holds at most 480 bytes; clipped marks a cut one, and truncated is then set.
 `
 
 type contextResult struct {
@@ -56,7 +63,7 @@ var contextExit = map[string]int{"selected": 0, "usage": 2}
 var contextWhy = map[string]string{
 	"unrouted":            "no supported intent (supported: dashboard)",
 	"insufficient_budget": "the budget cannot hold the mandatory constraints; narrow the request",
-	"source_unavailable":  "no kit source could be read; the evidence is missing, not absent",
+	"source_unavailable":  "no evidence excerpt could be read (omissions give the reason); it is missing, not absent",
 }
 
 // contextJSON implements `n4kit --context-json ...` through modulecontext.Select; look is the optional corpus.
@@ -90,12 +97,15 @@ func contextJSON(args []string, s cli.Stdio, look modulecontext.Lookup) int {
 	if !ok {
 		fmt.Fprint(s.Err, "n4kit: --context-json: "+strings.SplitN(contextHelp, "\n", 2)[0]+"\n")
 	} else if why := contextWhy[res.Status]; why != "" {
+		if res.Status == "insufficient_budget" && res.Budget.Used <= res.Budget.Limit {
+			why = "the budget holds the constraints but no evidence excerpt; raise --budget"
+		}
 		fmt.Fprintf(s.Err, "n4kit: --context-json: %s\n", why)
 	}
 	return code
 }
 
-// contextRequest parses the leading flags and joins the rest into the request text.
+// contextRequest parses the leading flags and joins the rest, which must hold no option, into the request text.
 func contextRequest(args []string) (modulecontext.Request, bool) {
 	req := modulecontext.Request{Budget: modulecontext.DefaultBudget}
 	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
@@ -105,7 +115,10 @@ func contextRequest(args []string) (modulecontext.Request, bool) {
 		case "--existing-facade":
 			req.Controls = append(req.Controls, modulecontext.ExistingFacade)
 		case "--budget":
-			n, err := strconv.Atoi(strings.Join(args[1:min(2, len(args))], ""))
+			if len(args) < 2 {
+				return req, false
+			}
+			n, err := strconv.Atoi(args[1])
 			if err != nil || n < 1 || n > modulecontext.MaxBudget {
 				return req, false
 			}
@@ -114,6 +127,9 @@ func contextRequest(args []string) (modulecontext.Request, bool) {
 			return req, false
 		}
 		args = args[1:]
+	}
+	if slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "-") }) {
+		return req, false // flags come first: an option after the request is never prose or a silent default
 	}
 	req.Text = strings.Join(args, " ")
 	return req, req.Text != "" && len(req.Text) <= modulecontext.MaxRequest && !strings.ContainsRune(req.Text, 0)

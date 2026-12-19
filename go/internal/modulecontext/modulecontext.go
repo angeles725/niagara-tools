@@ -121,7 +121,8 @@ type Budget struct {
 	Used  int    `json:"used"`
 }
 
-// Result is the selection; Status is selected, unrouted, insufficient_budget, source_unavailable or usage.
+// Result is the selection; Status is selected (at least one packet), unrouted, insufficient_budget (the constraints
+// or no readable excerpt fit), source_unavailable (no excerpt could be read) or usage.
 type Result struct {
 	Status        string       `json:"status"`
 	Intent        *string      `json:"intent"`
@@ -274,7 +275,6 @@ func Select(req Request, src Source, look Lookup) Result {
 		r.Unknowns = append(r.Unknowns, "ui-profile")
 	}
 	short := r.Budget.Used > r.Budget.Limit
-	unavailable := false
 	for _, id := range ids {
 		n := needs[id]
 		if short {
@@ -290,7 +290,6 @@ func Select(req Request, src Source, look Lookup) Result {
 		}
 		switch {
 		case why != "":
-			unavailable = unavailable || why == "unavailable"
 			r.Omissions = append(r.Omissions, Omission{id, n.source, why})
 		case r.Budget.Used+len(excerpt) > r.Budget.Limit:
 			r.Omissions = append(r.Omissions, Omission{id, n.source, "budget"})
@@ -312,10 +311,11 @@ func Select(req Request, src Source, look Lookup) Result {
 		r.Unknowns = append(r.Unknowns, "corpus."+string(r.Corpus.Status))
 	}
 	r.Complete = len(r.Omissions) == 0 && r.Corpus.Status == Hit && len(r.Findings) == 0
+	// Zero packets is never a success: the budget failed if a readable excerpt did not fit, the sources otherwise.
 	switch {
-	case short:
+	case short || len(r.Evidence) == 0 && slices.ContainsFunc(r.Omissions, func(o Omission) bool { return o.Reason == "budget" }):
 		r.Status = "insufficient_budget"
-	case len(r.Evidence) == 0 && unavailable || len(r.Evidence) == 0 && len(r.Findings) > 0:
+	case len(r.Evidence) == 0:
 		r.Status = "source_unavailable"
 	default:
 		r.Status = "selected"
