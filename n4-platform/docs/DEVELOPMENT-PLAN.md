@@ -1,6 +1,6 @@
 # Development order — phases 2–7
 
-Start with a reproducible comparison, not a rewrite. Each row ends at the corresponding [acceptance gate](ACCEPTANCE-CRITERIA.md). Use the [isolation policy](ISOLATION-POLICY.md) for all work. Phases below are planned, not delivered.
+Start with a reproducible comparison, not a rewrite. Each row ends at the corresponding [acceptance gate](ACCEPTANCE-CRITERIA.md). Use the [isolation policy](ISOLATION-POLICY.md) for all work. Phase 2 delivered its offline baseline ([BASELINE](BASELINE.md)). Phases 3–7 are planned, not delivered.
 
 | Phase | Depends on | First useful delivery |
 |---|---|---|
@@ -18,6 +18,8 @@ Start with a reproducible comparison, not a rewrite. Each row ends at the corres
 3. Add matched synthetic workloads incrementally: pure Java tests, compile-only, lint, invalid dependency and interrupted operation. Use a matching licensed toolchain only when already available and permitted. Never copy customer data.
 4. Reproduce the reported #1748 timeout with a two-class fixture and 14 tests, with and without a target home. Separate discovery, classpath, compiler, test and shutdown time. A timeout is a sample, not a diagnosis.
 5. Freeze the first baseline and measurement procedure. Record predeclared acceptable variation before evaluating a change. Retain raw results locally and a sanitized summary with reproducible commands.
+
+**P2 status:** [BASELINE](BASELINE.md) records steps 1–3 and 5. Step 4 has its timing record, but #1748 was not reproduced. Reproducing it needs an approved read-only distribution input.
 
 ## P3–P5 — evolve one path end to end
 

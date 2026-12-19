@@ -2,7 +2,7 @@
 
 **Outcome:** deliver a locally usable, independently testable N4 Engineering Platform candidate for phases 2–7. Demonstrate which capabilities outperform Stable, which should stay unchanged and which lack evidence. The goal is a recommendation, not an automatic migration.
 
-**Status:** prepared, not activated. Start from [the handoff](SESSION-HANDOFF.md). A human request in the NEXT session sets the execution scope. This file does not grant permissions or start a background agent.
+**Status:** active. Phase 2 has frozen an offline A/A baseline ([BASELINE](BASELINE.md)). Phases 3–7 are not delivered. Start from [the handoff](SESSION-HANDOFF.md). The human request in the NEXT session sets the execution scope. This file grants no permissions and starts no background agent.
 
 ## Product boundaries
 
@@ -15,7 +15,7 @@
 
 For each capability, identify the existing command and options, Go owner, related issues, applicable tests, external provider and remaining gap. Check whether a better invocation, fixture or document is enough. Prefer reuse, then extension, then a new component. Record one evidence-backed decision per gap; avoid duplicate registries, caches, schedulers and orchestrators.
 
-## Execution agreement once activated
+## Execution agreement
 
 1. Follow the [isolation policy](ISOLATION-POLICY.md) throughout. Use the [plan](DEVELOPMENT-PLAN.md) for order and the [criteria](ACCEPTANCE-CRITERIA.md) for completion.
 2. Within authorized scope, make routine technical decisions, reproduce defects, test before behavior changes, implement a small unit, check it and record the evidence. Do not ask for approval at each ordinary step.

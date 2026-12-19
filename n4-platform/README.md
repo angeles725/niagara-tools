@@ -1,6 +1,6 @@
 # NEXT — isolated engineering lab
 
-Use `feature/n4-engineering-platform` for experiments. Keep the installed kit and ordinary `main` checkout for daily work. The reference is the original local Stable commit `2dfa6344b600b1ce6c5eea40416b0395ae3d450b`, tree `fad5954ba8010f464db28725dc57fef0fe1f305e`, not a moving branch name. Record a new baseline explicitly before comparing a different revision.
+Use `feature/n4-engineering-platform` for experiments. Keep the installed kit and ordinary `main` checkout for daily work. The reference is the original local Stable commit `2dfa6344b600b1ce6c5eea40416b0395ae3d450b`, tree `fad5954ba8010f464db28725dc57fef0fe1f305e`, not a moving branch name. Record a new baseline explicitly before comparing a different revision. The frozen Phase 2 comparison, its limits and the commands that reproduce it are in [docs/BASELINE.md](docs/BASELINE.md).
 
 ## Non-regression rules
 

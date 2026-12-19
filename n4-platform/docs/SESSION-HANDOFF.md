@@ -1,6 +1,6 @@
 # Start here — NEXT session handoff
 
-**Next action: Phase 2, reproduce the CLI reference.** Phase 0 documented the architecture. Phase 1 created the worktree and smoke-tested dispatch. No engine rewrite, agent installation or performance gain has been established.
+**Next action: Phase 3, engine foundations.** Phase 0 documented the architecture. Phase 1 created the worktree and smoke-tested dispatch. Phase 2 froze an offline A/A baseline in [BASELINE](BASELINE.md). No engine rewrite, agent installation or performance gain has been established.
 
 ## Open the right workspace
 
@@ -21,13 +21,15 @@ The baseline tree must be `fad5954ba8010f464db28725dc57fef0fe1f305e`. The phase 
 
 ## Recover evidence selectively
 
-- Local setup and dashboard reference: [lab README](../README.md). The original 12 dispatch comparisons are in `n4-platform/.lab/results/cli-parity.json` if still present. They compare status and output, not actual builds. Recreate them rather than treating a missing local file as a failure of the product.
+- Local setup and dashboard reference: [lab README](../README.md). The Phase 2 records, their figures and the commands that reproduce them are in [BASELINE](BASELINE.md). They compare status and output, not Gradle builds. Recreate a missing record rather than treating a missing local file as a failure of the product.
 - NEXT tracking: `odd/tasks/n4-next-isolation.md` and Engram project `niagara-tools`, topic `odd/n4-next-isolation/tasks`. These are local aids, not required checkout files.
 - Architecture source: `~/niagara-research/docs/n4-ecosystem/`, branch `docs/n4-ecosystem-phase0`, revision `54fe299a928f779db5160b0a3d73bb9c6c14fef0`. Read only the needed section at that revision. If the checkout moved, use `git -C ~/niagara-research show 54fe299a928f779db5160b0a3d73bb9c6c14fef0:docs/n4-ecosystem/VISION.md` without changing branches.
 - Start with `CAPABILITY-MATRIX.md` and `CLI-SPEC.md` for P2; `ENGINE.md`, `PERFORMANCE.md` and `RESILIENCE.md` for P3–P5; `CONTEXT-ENGINEERING.md` and `AGENTS.md` for P6–P7. Use `ROADMAP.md` as a dated issue map, not current tracker truth. Engram project `niagara-research` has the architecture decision under `architecture/build-n4-module/engine-interfaces-station-boundary`.
-- Historical kit work already includes Java 8 fixes, a temporary batch classpath recipe and a command map (#1740–1742). Do not replay old worktrees. A past 4.14 compile-only speedup is not a Gradle benchmark. #1748 still needs a controlled reproduction before assigning cause.
+- Historical kit work already includes Java 8 fixes, a temporary batch classpath recipe and a command map (#1740–1742). Do not replay old worktrees. A past 4.14 compile-only speedup is not a Gradle benchmark. #1748 still needs a controlled reproduction before a cause is assigned. The synthetic two-class run in [BASELINE](BASELINE.md) did not reproduce it.
 
 ## One launch message for the human to send
+
+This template starts a NEXT session. The current session's scope comes from its human request, not from this file.
 
 > Work in NEXT only. Read `n4-platform/docs/SESSION-HANDOFF.md`, `MASTER-GOAL.md` and `ISOLATION-POLICY.md` in that directory. I authorize local development of phases 2–7 according to `DEVELOPMENT-PLAN.md` and `ACCEPTANCE-CRITERIA.md`, starting at the first unverified step. Use existing tools first, maintain ODD checkpoints and local commits, run applicable tests and reviews, and continue independent authorized work without routine confirmations. Do not change Stable, installed skills, global settings, agents, mirrors or customer projects. Do not access live stations, deploy, push, publish or merge. Respect consent gates and report blocked evidence separately. Finish with the comparative recommendation, not migration.
 
