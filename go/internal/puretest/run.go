@@ -98,11 +98,12 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 	}
 	defer os.RemoveAll(tmp)
 	defer removeOnSignal(tmp)()
-	if r.compile(tmp, t.junits[0], sourcepath, sources) != 0 {
+	probe := &javacProbe{} // this build's only: nothing about javac outlives it
+	if r.compile(probe, tmp, t.junits[0], sourcepath, sources) != 0 {
 		// Exit 1 is kept for a JUnit failure: a test that does not compile proves nothing.
 		return r.die(ExitEnv, msgNoCompile, strings.Join(classes, " "))
 	}
-	if code := r.compileAdapters(t.rt, tmp, home); code != ExitOK {
+	if code := r.compileAdapters(probe, t.rt, tmp, home); code != ExitOK {
 		return code
 	}
 	// From the module dir, so a test that reads src/… by a relative path finds it wherever the tool was called.
@@ -132,8 +133,8 @@ func sourcePath(rt string, roots []string, kitJava string) string {
 
 // compile runs javac on the test source; -sourcepath brings in the pure classes it references, compiled
 // together so package-private members stay reachable.
-func (r *run) compile(out, junit, sourcepath string, sources []string) int {
-	args := compileFlags(javac)
+func (r *run) compile(probe *javacProbe, out, junit, sourcepath string, sources []string) int {
+	args := probe.compileFlags(javac)
 	args = append(args, "-cp", junit, "-sourcepath", sourcepath, "-d", out)
 	args = append(args, sources...)
 	return r.exec("", javac, args...)

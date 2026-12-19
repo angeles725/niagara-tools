@@ -43,7 +43,7 @@ func (r *run) checkHome(home string) int {
 
 // compileAdapters compiles every .java under <rt>/src into <out>/adapters, or says it did not. A module with
 // no source there has nothing to compile and nothing to say.
-func (r *run) compileAdapters(rt, out, home string) int {
+func (r *run) compileAdapters(probe *javacProbe, rt, out, home string) int {
 	sources := javaSources(rt + "/" + mainSources)
 	if len(sources) == 0 {
 		return ExitOK
@@ -59,7 +59,7 @@ func (r *run) compileAdapters(rt, out, home string) int {
 	var diagnostics bytes.Buffer
 	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}, r.scratch}
 	siblings := siblingJars(rt)
-	args := append(compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
+	args := append(probe.compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings), "-d", dest)
 	if tee.exec("", javac, append(args, sources...)...) == ExitOK {
 		return ExitOK
 	}
