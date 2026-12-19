@@ -1,0 +1,4 @@
+NextThermostat.displayName=Next Thermostat
+temperature=Temperature
+setpoint=Setpoint
+out=Cooling demand

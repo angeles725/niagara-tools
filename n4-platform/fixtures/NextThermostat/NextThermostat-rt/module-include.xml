@@ -1,0 +1,4 @@
+<types>
+  <!--com.angeles.NextThermostat-->
+  <type class="com.angeles.NextThermostat.BNextThermostat" name="NextThermostat"/>
+</types>
