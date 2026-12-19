@@ -13,7 +13,7 @@
 | Workbench and registry | PASS for discovery | Workbench booted the selected runtime and reported the new rt part. The installation's `nre-tool deps MinimalDash` resolved `MinimalDash-rt`, `baja`, `file-rt`, `net-rt`, `web-rt`. This is not application execution. |
 | Station | PASS for startup only | With separate authorization for direct console control, `lab-station` launched the distribution's `station.exe` with a FIFO. The log identified the expected config, emitted `*** Station Started`, and the console `version` response confirmed 4.15.6.20. The process listened on 8443 and 4911. No daemon or UAC intervention was needed for this route. |
 | Lab access | PASS via MCP | The original `verify-live --no-receipt` exited 3 without credentials; strict HTTPS rejected the self-signed endpoint. The operator-configured local MCP session subsequently authenticated, backed up and saved [NextProbe](NEXTPROBE-415.md) and tested [linked control](NEXTTHERMOSTAT-415.md). No shared trust change. |
-| MinimalDash live behavior | PENDING | Neither test establishes MinimalDash placement, authenticated dashboard or XHR behavior, or full station restoration. |
+| MinimalDash live behavior | PARTIAL | [The follow-up trial](MINIMALDASH-LIVE-415.md) verified placement, editing, servlet health and offline configuration restoration. Anonymous redirects do not certify the authenticated dashboard or XHR. |
 
 ## Reproduce the decision, not the installation
 
