@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Tests for console_summary.py, through its public CLI only (stdin in, stdout/stderr/exit out).
+
+Run: bash n4-platform/.lab/check-VVgsofpO/run /usr/bin/python3 -I -B n4-platform/test_console_summary.py
+Writes nothing: every case is a subprocess fed from memory with synthetic lines. Contract: docs/CONSOLE-SUMMARY.md.
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "console_summary.py")
+USAGE = ("usage: console_summary.py --source station|workbench < console.txt"
+         "   (see n4-platform/docs/CONSOLE-SUMMARY.md)\n")
+SECRETS = ("acmeSecret", "SECRET", "10.1.2.3", "192.168.1.5", "/home/secret", "Secret.java", "IllegalState")
+TS = "[10:00:00 01-Oct-26 CST]"
+
+
+def run(stdin, *args):
+    data = stdin if isinstance(stdin, bytes) else stdin.encode()
+    p = subprocess.run([sys.executable, "-I", "-B", TOOL, *args], input=data, capture_output=True, timeout=60)
+    return p.returncode, p.stdout.decode(), p.stderr.decode()
+
+
+def item(*lines):
+    return {"count": len(lines), "lines": list(lines), "truncated": False}
+
+
+def summary(stdin, source="station"):
+    code, out, err = run(stdin, "--source", source)
+    if (code, err) != (0, ""):
+        raise AssertionError(f"exit {code}: {err}")
+    return json.loads(out)
+
+
+STATION = "\n".join([
+    f"INFO {TS}[sys] Station Started",
+    f"WARNING {TS}[crypto.registry] Could not validate certificate path for entry com/acme/Secret.class in module "
+    "acmeSecret-rt",
+    f"SEVERE {TS}[plant] boom SECRET at 10.1.2.3",
+    "java.lang.IllegalStateException: SECRET",
+    "\tat com.acme.Secret.run(Secret.java:1)",
+    "Caused by: java.io.IOException: /home/secret/path",
+    "\tat com.acme.Other.x(Other.java:2)",
+    "\t... 3 more",
+    f"WARNING {TS}[bacnet.transport] Timed out waiting for 192.168.1.5",
+    "random acmeSecret line",
+    "",
+    f"FINE {TS}[x] detail",
+    f"INFO {TS}[sys] Stopping station",
+]) + "\n"
+
+
+def lifecycle(start=(), stop=(), last="none"):
+    return {"startup": item(*start), "shutdown": item(*stop), "last_marker": last,
+            "live": "not_determined", "module_load": "not_evidenced"}
+
+
+class Summary(unittest.TestCase):
+    def test_station_console_counts_by_fixed_label_and_line(self):
+        self.assertEqual(summary(STATION), {
+            "schema": "n4-console-summary/1", "source": "station", "encoding": "utf-8",
+            "lines": {"total": 13, "headers": 6, "continuations": 5, "blank": 1},
+            "levels": {"info": item(1, 13), "warning": item(2, 9), "error": item(3), "fine": item(12)},
+            "exceptions": {"traces": item(3), "frames": 2, "causes": 1},
+            "unknown": item(10), "signature_warnings": item(2), "bacnet_timeouts": item(9),
+            "lifecycle": lifecycle([1], [13], "shutdown")})
+
+    def test_never_leaks_message_text_names_paths_or_addresses(self):
+        for args in (["--source", "station"], ["--source", "workbench"]):
+            for stdin in (STATION, STATION + "WARNING [x] SECRET\n", "acmeSecret 10.1.2.3\n"):
+                _, out, err = run(stdin, *args)
+                for s in SECRETS:
+                    self.assertNotIn(s, out + err)
+
+    def test_startup_seen_is_not_liveness_or_module_load(self):
+        rep = summary(f"INFO {TS}[sys] Station Started\nINFO {TS}[sys] Station Started\n")
+        self.assertEqual(rep["lifecycle"], lifecycle([1, 2], [], "startup"))
+        rep = summary(f"INFO {TS}[sys] Station stopped\nINFO {TS}[sys] Station Started\n")
+        self.assertEqual(rep["lifecycle"], lifecycle([2], [1], "startup"))
+        self.assertEqual(summary(f"INFO {TS}[sys] ready\n")["lifecycle"], lifecycle())
+
+    def test_workbench_source_uses_its_own_markers(self):
+        text = f"INFO {TS}[sys] Station Started\nINFO {TS}[wb] Workbench started\nINFO {TS}[wb] Workbench exiting\n"
+        rep = summary(text, "workbench")
+        self.assertEqual((rep["source"], rep["lifecycle"]), ("workbench", lifecycle([2], [3], "shutdown")))
+        self.assertEqual(summary(text)["lifecycle"], lifecycle([1], [], "startup"))
+
+    def test_spanish_levels_in_utf8_cp1252_and_mixed(self):
+        text = (f"INFORMACIÓN {TS}[sys] Station Started\nADVERTENCIA {TS}[bacnet.transport] Transaction Timed out! "
+                f"pinging\nGRAVE {TS}[sys] falló\nINFORMACION {TS}[sys] sin acento no es nivel\n")
+        levels = {"info": item(1), "warning": item(2), "error": item(3), "fine": item()}
+        for enc, data in (("utf-8", text.encode()), ("cp1252", text.encode("cp1252")),
+                          ("mixed", text.encode("cp1252").split(b"\n", 1)[0] + b"\n" + text.split("\n", 1)[1].encode())):
+            with self.subTest(enc):
+                rep = summary(data)
+                self.assertEqual((rep["encoding"], rep["levels"], rep["unknown"], rep["bacnet_timeouts"]),
+                                 (enc, levels, item(4), item(2)))
+
+    def test_short_and_generic_level_tokens_crlf_and_bom(self):
+        text = f"\ufeffWARN {TS}[a] w\r\nERROR {TS}[a] e\r\nFATAL {TS}[a] f\r\nINFO {TS}[a]\r\n"
+        rep = summary(text)
+        self.assertEqual(rep["levels"], {"info": item(4), "warning": item(1), "error": item(2, 3), "fine": item()})
+        self.assertEqual(rep["lines"], {"total": 4, "headers": 4, "continuations": 0, "blank": 0})
+
+    def test_native_nre_header_without_timestamp_then_spanish_headers(self):
+        text = (f"INFO [nre] synthetic startup\nINFORMACIÓN {TS}[sys] Station Started\n"
+                f"ADVERTENCIA {TS}[crypto.registry] Could not validate certificate path\nGRAVE [nre]\n")
+        for data in (text.encode(), text.encode("cp1252")):
+            rep = summary(data)
+            self.assertEqual((rep["lines"]["headers"], rep["levels"]["info"], rep["levels"]["error"], rep["unknown"],
+                              rep["signature_warnings"], rep["lifecycle"]["startup"]),
+                             (4, item(1, 2), item(4), item(), item(3), item(2)))
+
+    def test_continuation_before_any_header_is_unknown(self):
+        rep = summary(f"\tat a.B.c(B.java:1)\nINFO {TS}[sys] x\n\tat a.B.c(B.java:1)\n")
+        self.assertEqual((rep["unknown"], rep["exceptions"]), (item(1), {"traces": item(2), "frames": 1, "causes": 0}))
+
+    def test_line_number_lists_are_capped_but_counts_are_not(self):
+        rep = summary(f"WARNING {TS}[a] w\n" * 250)
+        self.assertEqual(rep["levels"]["warning"], {"count": 250, "lines": list(range(1, 201)), "truncated": True})
+
+
+class Rejects(unittest.TestCase):
+    """Fail closed: exit 1, empty stdout, one fixed stderr line that never echoes the input."""
+    CASES = {
+        "empty": (b"", "empty input"),
+        "only blank lines": ("\n \n", "no Niagara log header"),
+        "no header": ("acmeSecret said hello\n\tat a.B(B.java:1)\n", "no Niagara log header"),
+        "lowercase level is not a header": (f"info {TS}[sys] x\n", "no Niagara log header"),
+        "malformed header": (f"INFO {TS}[sys] ok\nWARNING [10:00:00] no tag SECRET\n", "line 2: malformed header"),
+        "single bracket other than nre": (f"INFO [nre] ok\nINFO [sys] SECRET\n", "line 2: malformed header"),
+        "nre glued to text": (f"INFO [nre] ok\nINFO [nre]SECRET\n", "line 2: malformed header"),
+        "lowercase nre": (f"INFO [nre] ok\nINFO [NRE] SECRET\n", "line 2: malformed header"),
+        "NUL byte": (f"INFO {TS}[sys] ok\nab\x00SECRET\n", "line 2: control character"),
+        "escape code": (f"INFO {TS}[sys] \x1b[31mSECRET\n", "line 1: control character"),
+        "undecodable": (f"INFO {TS}[sys] ok\n".encode() + b"\x81SECRET\n", "line 2: undecodable"),
+        "line too long": (f"INFO {TS}[sys] " + "x" * 16384 + "\n", "line 1: line too long"),
+        "too many lines": (f"INFO {TS}[s] m\n" * 200001, "too many lines"),
+        "input too large": (b"x" * (8 * 1024 * 1024 + 1), "input too large"),
+    }
+
+    def test_rejections(self):
+        for name, (stdin, reason) in self.CASES.items():
+            with self.subTest(name):
+                self.assertEqual(run(stdin, "--source", "station"), (1, "", f"console_summary: {reason}\n"))
+
+
+class Limits(unittest.TestCase):
+    def test_boundaries_are_accepted(self):
+        line = f"INFO {TS}[s] "
+        rep = summary(line + "x" * (16384 - len(line)) + "\r\n")
+        self.assertEqual(rep["lines"]["headers"], 1)
+        self.assertEqual(summary(f"INFO {TS}[s] m\n" * 200000)["lines"]["total"], 200000)
+
+
+class Cli(unittest.TestCase):
+    def test_help_and_usage_errors(self):
+        self.assertEqual(run("", "--help"), (0, USAGE, ""))
+        self.assertEqual(run("", "-h"), (0, USAGE, ""))
+        for args in ([], ["--source"], ["--source", "SECRET"], ["--source", "station", "x"],
+                     ["--source", "station", "--source", "station"], ["--file", "console.txt"]):
+            with self.subTest(args):
+                self.assertEqual(run(STATION, *args), (2, "", USAGE))
+        self.assertEqual(json.loads(run(STATION, "--source=workbench")[1])["source"], "workbench")
+
+
+if __name__ == "__main__":
+    unittest.main()
