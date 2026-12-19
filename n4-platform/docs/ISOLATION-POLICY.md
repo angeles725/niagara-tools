@@ -1,15 +1,17 @@
 # Protect Stable during every NEXT experiment
 
-**Write only inside the authorized NEXT worktree and its isolated lab.** Git worktrees share objects, refs, configuration and hooks. A separate directory is not a sandbox. Do not rely on the branch name alone.
+**Keep development writes inside NEXT and its isolated lab.** The sole station exception is described below. Git worktrees share objects, refs, configuration and hooks. A separate directory is not a sandbox. Do not rely on the branch name alone.
 
 ## Before any mutation
 
 1. Confirm `pwd -P`, `git rev-parse --show-toplevel`, `git branch --show-current`, `git status --short` and `git worktree list`. Match the path and branch in [the handoff](SESSION-HANDOFF.md). Stop if operating in Stable or if paths resolve outside the intended tree.
 2. Preserve unrelated files and existing local changes. Record Stable's HEAD and status read-only. If Stable moved independently, keep the pinned baseline; never reset, clean or switch Stable to match it.
-3. Verify `git check-ignore n4-platform/.lab/results/probe` succeeds. Keep lab directories private. Check output paths and symlink destinations before writes. Do not stage `.lab/`, `.atl/`, `odd/tasks/`, customer material or machine-generated state.
+3. Verify `git check-ignore n4-platform/.lab/results/probe` succeeds. Keep lab directories private. Check output paths and symlink destinations before writes. Never stage `.lab/`, `.atl/`, `.pi/`, customer material or machine-generated state. For NEXT, stage only reviewed, sanitized task records matching `odd/tasks/next-*.md`, `odd/tasks/nextprobe.md` or `odd/tasks/n4-next-isolation.md` under `odd/tasks/`. Select files explicitly.
 4. Use the clean subshell in the [lab README](../README.md) as the starting point for each experiment. Replace only its final command with a reviewed offline invocation. Never source a personal environment. Keep HOME, XDG directories, temporary files, Go caches and Gradle home local. Check actual binary resolution, not only environment variables.
 
 ## Operational boundaries
+
+The operator separately authorized the disposable **Prueba_4_15** lab (local Supervisor 4.15.6.20), including protected deployment, restart, linked simulations and save. Confirm identity, check scope, use normal gates and verify results. The local MCP transport decision is not a global trust change. This exception never covers field devices, clients, JACEs, Stable or other stations. The table gives the default outside this exception.
 
 | Allowed in scope | Not allowed by the NEXT goal |
 |---|---|
@@ -23,4 +25,4 @@ Use real Java 8 for this kit, the project wrapper and matching vendor plugin. Do
 
 ## After each unit
 
-Inspect the diff, generated paths, cache destinations and Stable status. Check that no experiment altered external state. Preserve unexpected changes and report discrepancies; never erase somebody else's edits. Limit cleanup to known, disposable outputs of the current isolated run. If an effect is uncertain, stop that operation and reconcile it before retrying. Back out a candidate by selecting the existing Stable workflow, not by overwriting it.
+Inspect the diff, generated paths, cache destinations and Stable status. Check that no experiment altered external state outside the authorized scope. Preserve unexpected changes and report discrepancies; never erase somebody else's edits. Limit cleanup to known, disposable outputs of the current isolated run. If an effect is uncertain, stop that operation and reconcile it before retrying. Back out a candidate by selecting the existing Stable workflow, not by overwriting it.
