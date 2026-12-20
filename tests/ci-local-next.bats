@@ -12,6 +12,7 @@ setup() {
   repo="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$repo"/{scripts,go,.git,bin,n4-platform}
   cp "$root/scripts/"{ci-local,ci-local-next}.sh "$repo/scripts/"
+  printf 'raise SystemExit(0)\n' > "$repo/n4-platform/lab_space.py"
   ln -s "$root/scripts/lib" "$repo/scripts/lib"
   cd "$repo" || return 1
   ci="$repo/scripts/ci-local.sh"
@@ -71,6 +72,18 @@ PY
   [ -z "$stderr" ]
   [ "$(<calls)" = $'dispatch\nworkloads' ]
   [ ! -e replay ]
+}
+
+@test "NEXT storage: admission failure before building the host check or creating a run" {
+  printf 'import sys\nsys.exit("less than 60 GB free on /mnt/c")\n' > n4-platform/lab_space.py
+  printf '#!/bin/bash\ntouch host-started\n' > bin/host-budget
+  run --separate-stderr "$ci" --next
+  [ "$status" -eq 3 ]
+  [ -z "$output" ]
+  [ "$stderr" = 'ci-local: NEXT BLOCKED: less than 60 GB free on /mnt/c' ]
+  [ ! -e n4-platform/.lab ]
+  [ ! -e host-started ]
+  [ ! -e calls ]
 }
 
 @test "NEXT2: failures stay visible, both run, BLOCKED outranks a mismatch" {

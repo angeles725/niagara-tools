@@ -17,6 +17,12 @@ if [ "$(realpath -m -- "$lab")" != "$lab" ] || [ -L "$lab" ]; then
   blocked 'unsafe lab path'
 fi
 git check-ignore -q n4-platform/.lab/next-ci-probe || blocked 'lab must be ignored'
+command -v python3 >/dev/null || blocked 'python3 not found'
+space=n4-platform/lab_space.py
+if [ ! -f "$space" ] || [ -L "$space" ]; then
+  blocked 'missing or unsafe space guard'
+fi
+reason="$(python3 -I -B "$space" 2>&1)" || blocked "$reason"
 mkdir -p "$lab" || blocked 'cannot create lab'
 work="$(mktemp -d "$lab/next-ci-XXXXXXXX")" || blocked 'cannot create private workspace'
 mkdir "$work"/{home,tmp,cache,config,data,state,gradle,gocache,gopath,go} || blocked 'cannot prepare workspace'
@@ -32,7 +38,6 @@ export GOCACHE="$work/gocache" GOPATH="$work/gopath" GOPROXY=off GOTOOLCHAIN=loc
 ln -s "$ROOT/go/"{go.mod,cmd,internal} "$work/go/" || blocked 'cannot prepare host gate'
 ROOT="$work" check_host_budget
 
-command -v python3 >/dev/null || blocked 'python3 not found'
 result=0
 for name in dispatch workloads; do
   script="n4-platform/$name.py"

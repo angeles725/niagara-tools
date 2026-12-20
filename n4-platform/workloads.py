@@ -38,7 +38,7 @@ MARGIN_RATIO, MARGIN_ABS_S, MIN_SAMPLES, LOAD_PER_CPU = 1.25, 0.25, 3, 0.5
 SAMPLE_TIMEOUT, GROUP_WAIT, POLL = 120, 10.0, 0.01
 TOOLS = ("build-module", "n4lint")
 MANY = 400
-SIDE_DIRS = dispatch.LAB_DIRS + ("bin", "work")
+SIDE_DIRS = tuple(d for d in dispatch.LAB_DIRS if d != "src") + ("bin", "work")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -350,14 +350,12 @@ def build_inputs(run_dir, go):
     return fixture, dispatch.manifest(fixture)
 
 
-def prepare_side(repo, name, commit, run_dir, go):
-    """Export one side and build its build-module and n4lint. Returns (base, env, facts, checks)."""
+def prepare_side(name, exported, run_dir, go):
+    """Build build-module and n4lint from one sealed side. Returns (base, env, facts, checks)."""
     base = run_dir / name
     for d in SIDE_DIRS:
         (base / d).mkdir(mode=0o700, parents=True)
-    src = base / "src"
-    facts = {"commit": commit, "tree": dispatch.git(repo, "rev-parse", f"{commit}^{{tree}}").decode().strip(),
-             "archive_sha256": dispatch.export(repo, commit, src)}
+    src, facts = exported
     env = java_env(base, os.path.dirname(go))
     resolved = {t: shutil.which(t, path=env["PATH"]) for t in ("go", "java", "javac")}
     if resolved != {"go": go, "java": f"{JDK}/bin/java", "javac": f"{JDK}/bin/javac"}:
@@ -409,7 +407,8 @@ def blocked(error, record, repo, run_dir):
 
 
 def main(argv_=None):
-    ap = argparse.ArgumentParser(prog="workloads.py", description="P2 matched workloads: Stable (pinned) vs NEXT.")
+    ap = argparse.ArgumentParser(prog="workloads.py", description="P2 matched workloads: Stable (pinned) vs NEXT.",
+                                 epilog=dispatch.STORAGE_HELP)
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD)")
     ap.add_argument("--repeat", type=int, default=3, help="samples per workload and side (default 3)")
     ap.add_argument("--inject", choices=dispatch.FIELDS, help="perturb NEXT's first compile-ok sample: must FAIL")
@@ -422,6 +421,8 @@ def main(argv_=None):
     record = {"scenario": "P2 matched workloads: compile-only, lint, invalid dependency, interrupted operation",
               "verdict": "BLOCKED"}
     try:
+        import lab_space
+        lab_space.require_space()
         record["preflight"] = dispatch.preflight(repo)
         dispatch.git(repo, "check-ignore", "-q", "n4-platform/.lab/workloads-probe")
         go = dispatch.select_real_go(os.environ.get("PATH", ""))
@@ -429,8 +430,8 @@ def main(argv_=None):
         load = {"cpus": os.cpu_count(), "start": os.getloadavg()}
         run_dir = make_run_dir(repo / "n4-platform" / ".lab")
         fixture, inputs = build_inputs(run_dir, go)
-        sides = {"baseline": prepare_side(repo, "baseline", dispatch.BASELINE, run_dir, go),
-                 "candidate": prepare_side(repo, "candidate", cand, run_dir, go)}
+        sides = {name: prepare_side(name, entry, run_dir, go)
+                 for name, entry in dispatch.export_pair(repo, cand).items()}
         checks = {k: v for s in sides.values() for k, v in s[3].items()}
         samples = {n: {w.name: [] for w in WORKLOADS} for n in sides}
         quiet = {n: (dispatch.manifest(s[0] / "home"), dispatch.manifest(s[0] / "tmp")) for n, s in sides.items()}

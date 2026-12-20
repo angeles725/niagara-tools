@@ -19,6 +19,10 @@ Python may prepare synthetic inputs, launch programs, measure and compare observ
 
 ## Isolation and results
 
+On WSL, the NEXT-only entry checks `/mnt/c` before creating its workspace or building the host check.
+Fewer than 60,000,000,000 bytes (60 decimal GB) available blocks the comparison with exit 3. Equality passes.
+The host budget still applies. Both runners reuse the [sealed pair](DISPATCH.md#shared-inputs-private-outputs).
+
 The focused command starts with `env -i` and PATH only, before any workflow temp files or tool provisioning. It creates a private `.lab/next-ci-*` workspace for the standard host-budget check, HOME, TMPDIR, XDG and Go caches. Git uses no personal or system configuration. The runners use `python3 -I -B`, private per-side environments, `GOPROXY=off` and `GOTOOLCHAIN=local`. An unusable lab blocks the check; there is no host-temp fallback. The rest of a full replay keeps its usual environment and caches. Each run leaves its private build cache in the lab. The host gate sees this cold cache, not the size of any shared cache; its disk and process checks still apply.
 
 Read both runner summaries and stderr. Once started, a failed comparison does not hide the next result. Keep the private `.lab/dispatch-*/record.json` and `.lab/workloads-*/record.json` for each run; do not stage lab directories or raw streams.

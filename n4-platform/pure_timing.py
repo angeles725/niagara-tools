@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """P2 #1748 timing slice: run-pure-test --all on 2 classes / 14 tests, pinned Stable vs NEXT, with and without a target.
 
-Each side's go/ and toolbelt/java/ are exported from Git into a fresh n4-platform/.lab/java-fixture-timing-* directory
-and built alike (real Go, offline, -trimpath). Every round prepares one java_fixture `pass` fixture and runs both
-binaries on it, with and without its synthetic NIAGARA_HOME, in alternating order. Lab-local wrappers around the
+Each side builds from the pair's sealed Git export (real Go, offline, -trimpath), with private outputs under
+n4-platform/.lab/java-fixture-timing-*. Every round runs both binaries on the same checked java_fixture `pass` fixture,
+with and without its synthetic NIAGARA_HOME, in alternating order. Lab-local wrappers around the
 fixture's java/javac wrappers (whose Java 8 isolation flags stay in force) log each child's start, end and max RSS.
 Usage, declared tolerance, stage definitions and limits: n4-platform/docs/PURE-TIMING.md.
 Exits: 0 PASS · 1 FAIL (an expectation, a pair, a timeout or a build) · 2 usage · 3 BLOCKED. Timing never sets them.
 """
 import argparse
-import io
 import json
 import os
 import re
@@ -17,7 +16,6 @@ import resource
 import shlex
 import statistics
 import sys
-import tarfile
 import tempfile
 import time
 from pathlib import Path
@@ -31,8 +29,7 @@ import java_fixture as jf  # noqa: E402  (reused: the fixture and its Java 8 wra
 LAB = Path(__file__).resolve().parent / ".lab"
 REPO = LAB.parent.parent
 PREFIX = "java-fixture-timing-"
-EXPORT_PATHS = ("go", "build-n4-module-kit/toolbelt/java")
-KIT_JAVA = "build-n4-module-kit/toolbelt/java"
+KIT_JAVA = dispatch.lab_exports.KIT_JAVA
 SIDES = ("baseline", "candidate")
 HOMES = (False, True)
 TIMEOUT_S = 120.0  # the bound #1748 reports
@@ -266,42 +263,26 @@ def run_sample(binary, f, sample_dir, home, kit_java, timeout, one_probe=False, 
     return view, r.stdout, r.stderr
 
 
-def export(repo, commit, dest):
-    """dispatch.export for EXPORT_PATHS: regular entries only, tar data filter, no link in the extracted tree."""
-    data = dispatch.git(repo, "archive", "--format=tar", commit, "--", *EXPORT_PATHS)
-    if not hasattr(tarfile, "data_filter"):
-        raise dispatch.Blocked("this Python has no tar data filter for a safe extraction")
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        for m in tar.getmembers():
-            if not (m.isfile() or m.isdir()):
-                raise dispatch.Blocked(f"{commit}: {m.name} is not a regular file or directory")
-        tar.extractall(dest, filter="data")
-    dispatch.check_tree(dest)
-    return dispatch.sha(data)
-
-
 def build_sides(repo, run_dir, go, candidate):
-    """Export and build run-pure-test per side, each with a fresh offline GOCACHE/GOPATH and identical flags."""
+    """Build run-pure-test per side, each with a fresh offline GOCACHE/GOPATH and identical flags."""
     sides = {}
-    for name, commit in zip(SIDES, (dispatch.BASELINE, candidate)):
+    for name, (src, facts) in dispatch.export_pair(repo, candidate).items():
         base = run_dir / name
-        for d in ("src", "gocache", "gopath", "tmp", "bin"):
+        for d in ("home", "gocache", "gopath", "tmp", "bin"):
             (base / d).mkdir(mode=0o700, parents=True)
-        facts = {"commit": commit, "archive_sha256": export(repo, commit, base / "src"),
-                 "go_tree": dispatch.git(repo, "rev-parse", f"{commit}:go").decode().strip(),
-                 "kit_java_tree": dispatch.git(repo, "rev-parse", f"{commit}:{KIT_JAVA}").decode().strip()}
-        env = {"HOME": str(base / "tmp"), "TMPDIR": str(base / "tmp"), "GOCACHE": str(base / "gocache"),
-               "GOPATH": str(base / "gopath"), "PATH": f"{os.path.dirname(go)}:/usr/bin:/bin", "GOTOOLCHAIN": "local",
-               "GOPROXY": "off", "GOFLAGS": "-p=1", "GOMAXPROCS": "2", "GOENV": "off"}
+        commit = facts["commit"]
+        facts.update(src=str(src), src_manifest=dispatch.manifest(src),
+                     go_tree=dispatch.git(repo, "rev-parse", f"{commit}:go").decode().strip(),
+                     kit_java_tree=dispatch.git(repo, "rev-parse", f"{commit}:{KIT_JAVA}").decode().strip())
+        env = {**dispatch.clean_env(base, os.path.dirname(go)), "GOCACHE": str(base / "gocache")}
         binary = base / "bin" / "run-pure-test"
         argv = [go, "build", "-trimpath", "-buildvcs=false", "-o", str(binary), "./cmd/run-pure-test"]
-        b = dispatch.run(argv, env, base / "src" / "go", 900)
+        b = dispatch.run(argv, env, src / "go", dispatch.TOOL_TIMEOUT)
         (base / "build.stderr").write_bytes(b.stderr)
         facts.update(build=dispatch.side_view(b), build_argv=["<go>", *argv[1:5], "<bin>", argv[6]],
                      go_version=dispatch.run([go, "version"], env, base, 60).stdout.decode().strip(),
-                     binary=str(binary), kit_java=str(base / "src" / KIT_JAVA),
-                     binary_sha256=jf.sha_file(binary) if b.status == 0 else None,
-                     src_manifest=dispatch.manifest(base / "src"))
+                     binary=str(binary), kit_java=str(src / KIT_JAVA),
+                     binary_sha256=jf.sha_file(binary) if b.status == 0 and not b.timed_out else None)
         sides[name] = facts
     return sides
 
@@ -337,22 +318,33 @@ def cells(samples):
 
 def measure(run_dir, sides, rounds, timeout, single=False):
     """Run the plan; return the comparison part of the record (samples, pairs, controls, cells, margin, checks)."""
-    load0, samples, raw, fixtures = os.getloadavg()[0], [], {}, {}
+    load0, samples, raw = os.getloadavg()[0], [], {}
+    f = jf.prepare(run_dir / "fixture", "pass")
+    v = dispatch.run([f.jvm_bin / "javac", "-version"], {"PATH": "/usr/bin:/bin", "HOME": str(f.user_home)},
+                     f.root, 300)
+    java_version = (v.stdout + v.stderr).decode(errors="replace").strip()
+    log = f.root / "jvm/calls.log"
+    log.rename(run_dir / "preparation.log")
+    (f.root / "scratch").mkdir(mode=0o700, exist_ok=True)
+
+    def fixture_state():
+        # Include empty directories and modes: an unexpected directory can change discovery on the next sample.
+        return dispatch.manifest(f.root), {p: p.lstat().st_mode for p in f.root.rglob("*")}
+
+    initial = fixture_state()
     for i, (rnd, side, home, cold) in enumerate(plan(rounds)):
-        if rnd not in fixtures:
-            (run_dir / "rounds" / f"r{rnd}").mkdir(mode=0o700, parents=True)
-            fixtures[rnd] = jf.prepare(run_dir / "rounds" / f"r{rnd}" / "fixture", "pass")
-            if rnd == 0:  # through the fixture wrapper, before any sample's manifest: the banner compileFlags reads
-                f = fixtures[0]
-                v = dispatch.run([f.jvm_bin / "javac", "-version"], {"PATH": "/usr/bin:/bin", "HOME": str(f.user_home)},
-                                 f.root, 300)
-                java_version = (v.stdout + v.stderr).decode(errors="replace").strip()
+        log.touch(mode=0o600, exist_ok=False)
         d = run_dir / "rounds" / f"r{rnd}" / f"{i:02d}-{side}-{'home' if home else 'nohome'}"
         s = sides[side]
-        view, out, err = run_sample(Path(s["binary"]), fixtures[rnd], d, home, Path(s["kit_java"]), timeout,
+        view, out, err = run_sample(Path(s["binary"]), f, d, home, Path(s["kit_java"]), timeout,
                                     one_probe=single and side == "candidate", hashes=single)
         view.update(round=rnd, order=i, side=side, cold=cold, evidence=str(d.relative_to(run_dir)))
         samples.append(view)
+        log.rename(d / "calls.log")
+        if fixture_state() != initial or view["residue"]:
+            # Do not measure the other side (or another round) on a contaminated input.
+            return {"verdict": "FAIL", "checks": {"fixture inputs identical across rounds": False},
+                    "samples": samples, "fixture_inputs": f.inputs, "java_version": java_version}
         raw[(rnd, side, home)] = {**view, "stdout": out, "stderr": err}
     load1, cpus = os.getloadavg()[0], os.cpu_count() or 1
     pairs = [{"round": r, "home": h, "mismatches": compare(raw[(r, "baseline", h)], raw[(r, "candidate", h)], single)}
@@ -382,13 +374,12 @@ def measure(run_dir, sides, rounds, timeout, single=False):
             v, why = margin(vals["baseline"], vals["candidate"], clean, quiet)
             per[n] = {"verdict": v, "reason": why}
         mrg["WITH_HOME" if home else "WITHOUT_HOME"] = per
-    inputs = [f.inputs for f in fixtures.values()]
-    checks = {"both sides built": all(s["build"]["status"] == 0 for s in sides.values()),
+    checks = {"both sides built": built(sides),
               "every sample met its exact expectations": clean,
               "every pair matched": all(not p["mismatches"] for p in pairs),
               "negative controls behaved": all(c["detected"] for c in controls),
-              "fixture inputs identical across rounds": all(x == inputs[0] for x in inputs),
-              "side exports unchanged": all(dispatch.manifest(run_dir / n / "src") == sides[n]["src_manifest"]
+              "fixture inputs identical across rounds": fixture_state() == initial,
+              "side exports unchanged": all(dispatch.manifest(sides[n]["src"]) == sides[n]["src_manifest"]
                                             for n in SIDES)}
     same_go = sides["baseline"]["go_tree"] == sides["candidate"]["go_tree"]
     extra = {} if not single else {
@@ -399,7 +390,7 @@ def measure(run_dir, sides, rounds, timeout, single=False):
                           f"with < {TRIAL_ROUNDS} rounds, a failed check, concurrent load or no Java 8"}
     return {**extra,
         "verdict": "PASS" if all(checks.values()) else "FAIL", "checks": checks, "samples": samples, "pairs": pairs,
-        "negative_controls": controls, "cells": cells(samples), "margin": mrg, "fixture_inputs": inputs[0],
+        "negative_controls": controls, "cells": cells(samples), "margin": mrg, "fixture_inputs": f.inputs,
         "java_version": java_version, "target_distribution": "synthetic home: one jar (java_fixture), no Niagara",
         "identical": {"go_tree": same_go, "kit_java_tree": sides["baseline"]["kit_java_tree"]
                       == sides["candidate"]["kit_java_tree"],
@@ -422,6 +413,10 @@ def measure(run_dir, sides, rounds, timeout, single=False):
     }
 
 
+def built(sides):
+    return all(s["build"]["status"] == 0 and not s["build"].get("timed_out") for s in sides.values())
+
+
 def make_run_dir():
     if LAB.is_symlink() or os.path.realpath(LAB) != str(LAB):
         raise dispatch.Blocked(f"lab {LAB} is a symlink or crosses one")
@@ -437,7 +432,8 @@ def rounds_arg(text):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="pure_timing.py", description="#1748 stage timing: Stable (pinned) vs NEXT.")
+    ap = argparse.ArgumentParser(prog="pure_timing.py", description="#1748 stage timing: Stable (pinned) vs NEXT.",
+                                 epilog=dispatch.STORAGE_HELP)
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD)")
     ap.add_argument("--rounds", type=rounds_arg, default=5, help="rounds of 4 samples; round 0 is cold (default 5)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT_S, help=f"per-sample timeout in s (default {TIMEOUT_S})")
@@ -448,13 +444,15 @@ def main(argv=None):
     run_dir, record = None, {"scenario": "P2 #1748: run-pure-test --all, 2 classes / 14 tests, +/- NIAGARA_HOME",
                              "verdict": "BLOCKED"}
     try:
+        import lab_space
+        lab_space.require_space()
         record["preflight"] = dispatch.preflight(REPO)
         dispatch.git(REPO, "check-ignore", "-q", f"n4-platform/.lab/{PREFIX}probe")
         go = dispatch.select_real_go(os.environ.get("PATH", ""))
         cand = dispatch.git(REPO, "rev-parse", "--verify", f"{args.candidate}^{{commit}}").decode().strip()
         run_dir = make_run_dir()
         sides = build_sides(REPO, run_dir, go, cand)
-        if all(s["build"]["status"] == 0 for s in sides.values()):
+        if built(sides):
             record.update(measure(run_dir, sides, args.rounds, args.timeout, args.single_probe))
         else:
             record.update(verdict="FAIL", checks={"both sides built": False})

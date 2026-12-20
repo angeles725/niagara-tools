@@ -4,12 +4,12 @@
 module of [java_fixture](JAVA-FIXTURE.md). It runs with and without its synthetic `NIAGARA_HOME`, for the pinned Stable
 commit `2dfa6344b` and a NEXT commit (default `HEAD`). It covers the timing half of
 [DEVELOPMENT-PLAN](DEVELOPMENT-PLAN.md) P2 step 4 and adds no CLI feature. It reuses `dispatch.py` (preflight, Git,
-real-Go selection, runner, manifests, sanitizer) and `java_fixture.py`, both unchanged. It does not use `workloads.py`.
+real-Go selection, runner, manifests, sanitizer) and `java_fixture.py`. It does not use `workloads.py`.
 
 ```bash
 /usr/bin/python3 -I -B n4-platform/pure_timing.py                 # 5 rounds of 4 samples, 120 s per sample
 /usr/bin/python3 -I -B n4-platform/pure_timing.py --rounds 9      # more warm samples
-/usr/bin/python3 -I -B n4-platform/test_pure_timing.py            # the tests (one rounds=2 measurement inside)
+/usr/bin/python3 -I -B n4-platform/test_pure_timing.py            # the tests (two rounds=2 measurements inside)
 /usr/bin/python3 -I -B n4-platform/pure_timing.py --single-probe --rounds 9 --candidate <ref>  # the L20 trial
 ```
 
@@ -30,16 +30,20 @@ env -i ... PURE_TIMING_CANDIDATE=<ref> /usr/bin/python3 -I -B n4-platform/test_p
 
 Run each command as the last command of the clean subshell in [JAVA-FIXTURE](JAVA-FIXTURE.md#run-the-tests-from-the-next-root).
 Take `go` from `/home/linuxbrew/.linuxbrew/bin`. Create the outer directory with
-`mktemp -d "$PWD/n4-platform/.lab/java-fixture-timing-env-XXXXXX"`. Everything the run writes goes to one fresh
-`n4-platform/.lab/java-fixture-timing-*` directory: the exports, the Go caches, the fixtures, the raw streams, the
-timing logs and `record.json`. Exits: `0` PASS · `1` FAIL · `2` usage · `3` BLOCKED. Timing never sets the exit code.
+`mktemp -d "$PWD/n4-platform/.lab/java-fixture-timing-env-XXXXXX"`. Each fresh
+`n4-platform/.lab/java-fixture-timing-*` directory holds the Go caches, binaries, fixture, raw streams, timing
+logs and `record.json`. Only verified inputs are reused across runs. Exits: `0` PASS · `1` FAIL · `2` usage · `3`
+BLOCKED. Timing never sets the exit code.
 
 ## How a run works
 
-1. Each side's `go/` and `build-n4-module-kit/toolbelt/java/` are taken from `git archive` and extracted with the
-   tar data filter. A link is refused. Each side is built with `go build -trimpath -buildvcs=false`, using a fresh
+1. The [space guard](DISPATCH.md#shared-inputs-private-outputs) runs before preflight (exit 3 below 60 GB
+   available on `/mnt/c`). Both sides build directly from the same read-only commit pair used by dispatch and
+   workloads. Each uses `go build -trimpath -buildvcs=false` with its own fresh
    `GOCACHE`/`GOPATH`, `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOENV=off`, `-p=1` and `GOMAXPROCS=2`.
-2. Each round prepares one fresh `java_fixture` `pass` fixture. Both binaries run on it: `run-pure-test --all
+2. One `java_fixture` `pass` fixture is prepared before all rounds. Each sample starts with an empty call log,
+   saved afterwards beside its streams. A change to fixture files, modes or directories, or leftover scratch,
+   fails the run before another sample can inherit it. Both binaries run `run-pure-test --all
    <module>`. The environment is `HOME`, `TMPDIR` (the fixture's `scratch/`), `PATH`, `JAVA_HOME` and
    `RUN_PURE_TEST_KIT_JAVA` (the side's own export), plus `NIAGARA_HOME` in the home cells.
 3. `PATH` starts with a lab-local `bin/` per sample. Its `java`/`javac` log `S <tool> <ns>` and then run the
@@ -168,5 +172,4 @@ matching. The tests: 16 of 16 passed.
   on both sides.
 - No Gradle wrapper, vendor plugin, Slot-o-Matic, station or deployment is involved. The launcher
   `toolbelt/run-pure-test.sh` is not used, for the reason given in [JAVA-FIXTURE](JAVA-FIXTURE.md#limits).
-- Lab directories are not removed automatically. Remove only the known `java-fixture-timing-*` outputs of a finished
-  run.
+- The runner does not remove lab directories.

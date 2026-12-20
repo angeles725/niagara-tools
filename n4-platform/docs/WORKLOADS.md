@@ -59,9 +59,14 @@ Every sample must leave its whole copy unchanged and its scratch empty. Each sid
 
 ## What one run does
 
-1. `dispatch.preflight` checks the worktree, branch, pinned baseline tree, ignored lab and Java 8. The runner also checks that `.lab/workloads-*` is ignored. A run directory `n4-platform/.lab/workloads-*` (mode 0700) is created; a lab that is or crosses a symlink is refused.
+1. The [space guard](DISPATCH.md#shared-inputs-private-outputs) runs before preflight (exit 3 below 60 GB available on
+   `/mnt/c`). `dispatch.preflight` checks the worktree, branch, pinned baseline tree, ignored lab and Java 8. The runner
+   also checks that `.lab/workloads-*` is ignored. A run directory `n4-platform/.lab/workloads-*` (mode 0700) is
+   created; a lab that is or crosses a symlink is refused.
 2. The inputs are written and the two jars are built with real Java 8, in `<run>/inputs` with their own HOME and TMPDIR. Their manifest (sha256 per file) is recorded and checked again at the end.
-3. For each side, `dispatch.export` extracts the commit, the resolved `go` and `java` are checked, and `go build -buildvcs=false -o <side>/bin/ ./cmd/build-module ./cmd/n4lint` runs offline with a fresh Go cache. The export must be left unchanged.
+3. Both sides use the same verified read-only Git pair as dispatch and pure timing. The resolved `go` and `java` are
+   checked, and `go build -buildvcs=false -o <side>/bin/ ./cmd/build-module ./cmd/n4lint` runs offline with a fresh Go
+   cache. The export must be left unchanged.
 4. The samples alternate the side order on each repetition: Stable then NEXT, then NEXT then Stable.
 5. Every run replays the negative control: the first Stable sample of `compile-ok` is perturbed once per field (`status`, `stdout`, `stderr`). The comparison must report exactly that field, and the perturbed status must fail the expected verdict. `--inject <field>` perturbs NEXT's first sample of `compile-ok`, and that run must end FAIL.
 
@@ -82,4 +87,4 @@ Raw streams are not normalized and are kept for every sample, failed or timed ou
 - **Gradle: unsupported here.** This lab has no approved Niagara distribution with its Gradle wrapper and vendor plugin, so no workload runs Gradle, Slot-o-Matic, signing or a jar build. The record lists this under `unsupported_toolchains`. Do not replace it with system Gradle.
 - The pure Java test workload and the #1748 timing (discovery, classpath, compiler, test and shutdown time) are not part of this runner.
 - `max_child_rss_kb` is the largest single child, not a process-tree sum. CPU is child CPU per sample. Model usage does not apply.
-- Each run keeps two Go caches (about 250 MB) and the sample copies under `.lab/workloads-*`. Remove old run directories only by hand.
+- Each run keeps two Go caches (about 250 MB) and the sample copies under `.lab/workloads-*`.

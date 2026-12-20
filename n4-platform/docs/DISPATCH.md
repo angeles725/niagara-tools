@@ -13,17 +13,37 @@ Run each of them as the final command of the [lab README](../README.md) subshell
 ```bash
 lab="$PWD/n4-platform/.lab"   # from the NEXT root; the README subshell creates $lab/tmp and $lab/home (mode 0700)
 env -i TMPDIR="$lab/tmp" HOME="$lab/home" PATH=/usr/bin:/bin /usr/bin/python3 -I -B n4-platform/test_dispatch.py
+env -i TMPDIR="$lab/tmp" HOME="$lab/home" PATH=/usr/bin:/bin /usr/bin/python3 -I -B n4-platform/test_storage.py
 ```
 
 Exits: `0` PASS · `1` FAIL (a mismatch, a failed expectation, build or test) · `2` usage · `3` BLOCKED (a prerequisite or isolation check failed, or an infrastructure error such as an unreadable archive, a program that cannot start or a full disk; the run proves nothing). The summary goes to stdout, a BLOCKED reason to stderr. Once the run directory exists, a BLOCKED run also writes `record.json` with that reason; if the lab cannot take it, a second stderr line says so. Paths in both are shown as `<run>` and `<repo>`.
 
+## Shared inputs, private outputs
+
+Dispatch, [workloads](WORKLOADS.md) and [pure timing](PURE-TIMING.md) check space before preflight. Below
+60,000,000,000 available bytes on `/mnt/c` they exit 3; equality passes. An unreadable drive or a missing WSL
+mount also blocks the run. Outside WSL an absent mount needs no check.
+
+The three runners use one read-only source pair in `.lab/exports-v1/` per exact baseline and candidate commit.
+On a miss, a locked writer extracts each distinct commit with the tar data filter and publishes the complete
+pair by rename. On creation and reuse, Git's file list, blob IDs and executable bits must match. A writable,
+linked, incomplete or inconsistent cache entry blocks the run; the runners do not repair or delete it.
+Only sources are shared. The per-run byte count excludes this cache.
+
 ## What one run does
 
 1. **Preflight, read-only.** The script's worktree is its Git top level, the branch is `feature/n4-engineering-platform`, the baseline tree is `fad5954ba8010f464db28725dc57fef0fe1f305e`, `n4-platform/.lab/` is ignored and Java 8 is at `/usr/lib/jvm/java-8-openjdk-amd64`. Git runs with no system or personal configuration.
-2. **Fresh private lab.** A new `n4-platform/.lab/dispatch-*` directory (mode 0700) holds one `baseline/` and one `candidate/` tree, each with its own HOME, XDG, TMPDIR, Gradle home, Go cache, export, and output. Nothing from an earlier run is read, so a repeat rebuilds the baseline from Git alone. A lab path that is or crosses a symlink is refused.
-3. **Export from Git, not the working tree.** `git archive <commit> -- go build-n4-module-kit/toolbelt/n4kit.sh build-n4-module-kit/EXIT-CODES.md`, extracted with the tar `data` filter (a Python without it is BLOCKED). Any link or special entry is refused. Every later hash of the export first checks the tree, its root included, and refuses a link or special file before opening anything; files are opened without following links and without blocking. The verb tools are not exported on purpose: a `help <verb>` that ran its tool would fail with "tool not found".
+2. **Fresh private lab.** A new `n4-platform/.lab/dispatch-*` directory (mode 0700) holds one `baseline/` and one
+   `candidate/` tree, each with its own HOME, XDG, TMPDIR, Gradle home, Go cache and output. A lab path that is or
+   crosses a symlink is refused.
+3. **Export from Git, not the working tree.** The shared inputs are `go/`, the kit's `toolbelt/n4kit.sh`,
+   `EXIT-CODES.md` and `toolbelt/java/`, plus `n4-platform/docs/CONTEXT.md` and `PLAN-JSON.md` when tracked. Older
+   revisions keep their own layout. The verb tools are absent: a help case running one would fail with "tool not found".
 4. **Real Go, offline clean environment.** The first `go` on PATH that is an ELF binary is used, resolved to its toolchain directory, so the memcap wrapper script is skipped. The environment is the [lab README](../README.md) one (`env -i`, `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOMAXPROCS=2`, `GOFLAGS=-p=1`), with private directories per side. The resolved `go` and `java` are checked, not only the variables.
-5. **No shared links.** `go build -buildvcs=false -o go/bin/n4kit ./cmd/n4kit` runs inside the export after extraction, so `go-tool.sh` sees a binary newer than every source and neither hashes it nor links it into the shared `niagara-tools/bin` cache. The run fails if a stamp, a symlink or that cache appears after the cases or after the tests.
+5. **No shared links.** Only `n4kit.sh`, `go-tool.sh` and `go.mod` are copied into the run's launcher tree. From the
+   sealed sources, `go build -buildvcs=false -o <side>/src/go/bin/n4kit ./cmd/n4kit` gives that launcher a fresh,
+   unstamped binary. The run checks both trees for effects and fails on a stamp, link or `niagara-tools` cache after
+   cases or tests.
 6. **The 12 cases**: `help`, `completion bash`, `exit-codes`, `exit-codes --markdown`, `bad-verb` and `help <verb>` for `new build deploy lint state doctor verify`, through each side's own `n4kit.sh` with no stdin. Status, stdout and stderr are captured separately. A case times out after 60 s and its process group is killed; a timeout never matches.
 7. **Expectations on both sides.** `bad-verb` exits 2. Every `help` exits 0 with an empty stderr. `exit-codes --markdown` equals that side's tracked `EXIT-CODES.md`. The cases leave the export unchanged.
 8. **Tests.** `N4KIT_CHECK=1 go test -v ./internal/n4kit` in each export. It passes only if `TestCommittedTableIsCurrent` actually ran and passed, not if it was skipped, and the tests leave the export unchanged.
@@ -46,4 +66,4 @@ Raw streams stay in the private lab: `<run>/<side>/out/{build,caseNN,test}.{stdo
 - `max_child_rss_kb` is the largest single child process so far, not a process-tree sum. CPU is the sum of child CPU time per command.
 - Niagara distribution, Gradle wrapper and vendor plugin are **not applicable**: no case builds a module. Model usage is **not applicable**.
 - Only the dispatch surface is compared. Verb tools, builds and live operations are outside this replay; `deploy` and `verify` are run only as `help`.
-- Each run keeps about 240 MB under `.lab/` (mostly the two Go caches). Remove old `dispatch-*` directories only by hand, as disposable outputs of a finished run.
+- Each run keeps about 240 MB under `.lab/` (mostly the two Go caches).

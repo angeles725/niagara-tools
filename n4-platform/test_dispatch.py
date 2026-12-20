@@ -307,7 +307,7 @@ class ReplaySideTest(Scratch):
         base, src = run_dir / "baseline", run_dir / "baseline" / "src"
 
         def export(repo, commit, dest):
-            for rel in ("go/main.go", dispatch.LAUNCHER, dispatch.EXIT_TABLE):
+            for rel in ("go/main.go", "go/go.mod", "go/go-tool.sh", dispatch.LAUNCHER, dispatch.EXIT_TABLE):
                 (dest / rel).parent.mkdir(parents=True, exist_ok=True)
                 (dest / rel).write_bytes(TABLE if rel == dispatch.EXIT_TABLE else b"x\n")
             return "archive"
@@ -324,10 +324,11 @@ class ReplaySideTest(Scratch):
             return dispatch.Result(0, b"ok\n", b"")
 
         which = {"go": go, "java": f"{dispatch.JDK}/bin/java", "bash": "/bin/bash"}
-        with mock.patch.object(dispatch, "git", return_value=b"tree\n"), \
-                mock.patch.object(dispatch, "export", export), mock.patch.object(dispatch, "run", run), \
+        inputs = run_dir / "inputs"
+        entry = inputs, {"archive_sha256": export(None, None, inputs)}
+        with mock.patch.object(dispatch, "run", run), \
                 mock.patch.object(dispatch.shutil, "which", lambda t, path=None: which[t]), deadline():
-            return dispatch.replay_side(Path("/repo"), "baseline", "c0ffee", run_dir, go)
+            return dispatch.replay_side("baseline", entry, run_dir, go)
 
     def test_a_clean_side_passes_every_check(self):
         results, table, facts, checks = self.side()
@@ -368,10 +369,11 @@ class MainTest(Scratch):
         self.run_dir.mkdir(exist_ok=True)
         fakes = {"preflight": mock.Mock(return_value={}), "select_real_go": mock.Mock(return_value="/fake/go"),
                  "git": mock.Mock(return_value=b"c0ffee\n"), "make_run_dir": mock.Mock(return_value=self.run_dir),
-                 "replay_side": mock.Mock()}
+                 "export_pair": mock.Mock(return_value={"baseline": None}), "replay_side": mock.Mock()}
         fakes[at].side_effect = error
         out, err = io.StringIO(), io.StringIO()
         with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch("lab_space.require_space"))
             for name, fake in fakes.items():
                 stack.enter_context(mock.patch.object(dispatch, name, fake))
             stack.enter_context(contextlib.redirect_stdout(out))

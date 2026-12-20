@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """P2 dispatch replay: compare the n4kit dispatch surface of the pinned Stable commit with a NEXT revision.
 
-Each side is exported from Git (not the working tree) into a fresh private directory under n4-platform/.lab/dispatch-*,
+Each side is read from an immutable Git export, with fresh private outputs under n4-platform/.lab/dispatch-*,
 built with the real Go binary and run through its own toolbelt/n4kit.sh in a clean offline environment.
 Usage, record format and limits: n4-platform/docs/DISPATCH.md.
 Exits: 0 PASS · 1 FAIL (a mismatch, a failed expectation, build or test) · 2 usage · 3 BLOCKED (prerequisite, isolation
@@ -24,14 +24,18 @@ import tempfile
 import time
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I omits the script directory
+import lab_exports  # noqa: E402
+
 BASELINE = "2dfa6344b600b1ce6c5eea40416b0395ae3d450b"
 BASELINE_TREE = "fad5954ba8010f464db28725dc57fef0fe1f305e"
 BRANCH = "feature/n4-engineering-platform"
 LAUNCHER = "build-n4-module-kit/toolbelt/n4kit.sh"
 EXIT_TABLE = "build-n4-module-kit/EXIT-CODES.md"
-# Only what the launcher, the dispatcher and its tests read. The verb tools are left out on purpose: a help case
-# that ran one would fail with "tool not found" instead of matching.
-EXPORT_PATHS = ("go", LAUNCHER, EXIT_TABLE)
+# Common inputs for all three replays; still no verb tools. Optional docs depend on the revision.
+EXPORT_PATHS = ("go", LAUNCHER, EXIT_TABLE, lab_exports.KIT_JAVA)
+STORAGE_HELP = ("WSL requires at least 60 GB free on /mnt/c (exit 3). Reuse the verified input pair; "
+                "write binaries and caches only in the private run directory.")
 VERBS = ("new", "build", "deploy", "lint", "state", "doctor", "verify")
 CASES = (("help",), ("completion", "bash"), ("exit-codes",), ("exit-codes", "--markdown"), ("bad-verb",)) \
     + tuple(("help", v) for v in VERBS)
@@ -200,7 +204,7 @@ def git(repo, *args):
     """Read-only git with no system or personal configuration, so the export does not depend on the user."""
     exe = shutil.which("git") or "git"
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-           "GIT_OPTIONAL_LOCKS": "0"}
+           "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1"}
     p = subprocess.run([exe, "-C", str(repo), *args], env=env, capture_output=True)
     if p.returncode != 0:
         raise Blocked(f"git {' '.join(args)}: {p.stderr.decode(errors='replace').strip()}")
@@ -241,9 +245,9 @@ def effects(before, after):
             "changed": sorted(k for k in before.keys() & after.keys() if before[k] != after[k])}
 
 
-def export(repo, commit, dest):
-    """Extract EXPORT_PATHS of commit into dest; refuse any link or special entry. Returns the archive's sha256."""
-    data = git(repo, "archive", "--format=tar", commit, "--", *EXPORT_PATHS)
+def export(repo, commit, dest, paths=EXPORT_PATHS):
+    """Extract selected paths into dest; refuse any link or special entry. Returns the archive's sha256."""
+    data = git(repo, "archive", "--format=tar", commit, "--", *paths)
     if not hasattr(tarfile, "data_filter"):
         raise Blocked(f"Python {sys.version.split()[0]} has no tar data filter for a safe extraction")
     try:
@@ -258,11 +262,19 @@ def export(repo, commit, dest):
     return sha(data)
 
 
+def export_pair(repo, candidate):
+    pair = lab_exports.pair(repo, BASELINE, candidate, EXPORT_PATHS, git, export)
+    for _, facts in pair.values():
+        facts["tree"] = git(repo, "rev-parse", f"{facts['commit']}^{{tree}}").decode().strip()
+    return pair
+
+
 def clean_env(base, go_dir):
     """The lab README's environment, with private directories per side and the real Go first."""
     env = {"HOME": base / "home", "TMPDIR": base / "tmp", "XDG_CACHE_HOME": base / "cache",
            "XDG_CONFIG_HOME": base / "config", "XDG_DATA_HOME": base / "data", "XDG_STATE_HOME": base / "state",
            "GRADLE_USER_HOME": base / "gradle", "JAVA_HOME": JDK, "PATH": f"{JDK}/bin:{go_dir}:/usr/bin:/bin",
+           "GOCACHE": base / "cache/go-build", "GOPATH": base / "gopath", "GOENV": "off", "GOWORK": "off",
            "GOTOOLCHAIN": "local", "GOPROXY": "off", "GOMAXPROCS": "2", "GOFLAGS": "-p=1", "GOCACHE_TRIM": "0"}
     return {k: str(v) for k, v in env.items()}
 
@@ -278,14 +290,21 @@ def shared_links(base, bin_path):
     return stamps + ([bin_path] if bin_path.is_symlink() else [])
 
 
-def replay_side(repo, name, commit, run_dir, go):
-    """Export, build, replay CASES and run the n4kit tests for one side. Returns (results, table, facts)."""
+def replay_side(name, exported, run_dir, go):
+    """Build and test in the sealed export; run the launcher beside a private go/bin."""
     base = run_dir / name
     for d in LAB_DIRS:
         (base / d).mkdir(mode=0o700, parents=True)
     src, out, go_dir = base / "src", base / "out", os.path.dirname(go)
-    facts = {"commit": commit, "tree": git(repo, "rev-parse", f"{commit}^{{tree}}").decode().strip(),
-             "archive_sha256": export(repo, commit, src)}
+    inputs, facts = exported
+    # n4kit.sh resolves its own real path to find go/bin. Stage just its entry points, never link into the cache.
+    for path in (LAUNCHER, "go/go-tool.sh", "go/go.mod"):
+        (src / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(inputs / path, src / path)
+
+    def snapshot():
+        return {**manifest(src), **{"<export>/" + k: v for k, v in manifest(inputs).items()}}
+
     env = clean_env(base, go_dir)
     resolved = {t: shutil.which(t, path=env["PATH"]) for t in ("go", "java", "bash")}
     if resolved["go"] != go or resolved["java"] != f"{JDK}/bin/java":
@@ -295,33 +314,37 @@ def replay_side(repo, name, commit, run_dir, go):
     java = run([f"{JDK}/bin/java", "-version"], env, src, CASE_TIMEOUT)
     facts["java_version"] = java.stderr.decode().strip().splitlines()[:1]
     bin_path = src / "go" / "bin" / "n4kit"
+    bin_path.parent.mkdir(mode=0o700)
     # Built here, after the export, so go-tool.sh finds a binary newer than every source and neither hashes nor
     # links it into a shared cache (go_tool_bin, unstamped binary rule).
-    build = run([go, "build", "-buildvcs=false", "-o", bin_path, "./cmd/n4kit"], env, src / "go", TOOL_TIMEOUT)
+    initial = snapshot()
+    build = run([go, "build", "-buildvcs=false", "-o", bin_path, "./cmd/n4kit"], env, inputs / "go", TOOL_TIMEOUT)
     save(out, "build", build)
     facts["build"] = side_view(build)
     checks = {f"{name}: build": build.status == 0 and not build.timed_out}
     if not checks[f"{name}: build"]:
         return None, None, facts, checks
-    before = manifest(src)
+    before = snapshot()
+    checks[f"{name}: build wrote only go/bin/n4kit"] = effects(initial, before) == {
+        "added": ["go/bin/n4kit"], "removed": [], "changed": []}
     results = {}
     for i, args in enumerate(CASES):
         results[args] = run([src / LAUNCHER, *args], env, src, CASE_TIMEOUT)
         save(out, f"case{i:02d}", results[args])
-    after = manifest(src)
+    after = snapshot()
     checks[f"{name}: launcher used the lab binary, no shared link"] = not shared_links(base, bin_path)
     facts["case_effects"] = effects(before, after)
     checks[f"{name}: cases left the export unchanged"] = not any(facts["case_effects"].values())
-    test = run([go, "test", "-v", "./internal/n4kit"], {**env, "N4KIT_CHECK": "1"}, src / "go", TOOL_TIMEOUT)
+    test = run([go, "test", "-v", "./internal/n4kit"], {**env, "N4KIT_CHECK": "1"}, inputs / "go", TOOL_TIMEOUT)
     save(out, "test", test)
     facts["test"] = side_view(test)
-    facts["test_effects"] = effects(after, manifest(src))
+    facts["test_effects"] = effects(after, snapshot())
     checks[f"{name}: tests left the export unchanged"] = not any(facts["test_effects"].values())
     checks[f"{name}: tests left no shared link"] = not shared_links(base, bin_path)
     table_ran = b"--- PASS: TestCommittedTableIsCurrent" in test.stdout
     checks[f"{name}: N4KIT_CHECK=1 go test -v ./internal/n4kit passed with the table check run"] = \
         test.status == 0 and not test.timed_out and table_ran
-    return results, (src / EXIT_TABLE).read_bytes(), facts, checks
+    return results, (inputs / EXIT_TABLE).read_bytes(), facts, checks
 
 
 def fingerprint(results):
@@ -365,7 +388,8 @@ def blocked(error, record, repo, run_dir):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="dispatch.py", description="P2 dispatch replay: Stable (pinned) vs NEXT.")
+    ap = argparse.ArgumentParser(prog="dispatch.py", description="P2 dispatch replay: Stable (pinned) vs NEXT.",
+                                 epilog=STORAGE_HELP)
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD; a commit, never the "
                     "working tree)")
     ap.add_argument("--inject", choices=FIELDS, help="perturb the candidate's first case: the run must FAIL")
@@ -374,12 +398,13 @@ def main(argv=None):
     repo = Path(__file__).resolve().parents[1]
     run_dir, record = None, {"scenario": "P2 dispatch replay: 12 n4kit dispatch cases", "verdict": "BLOCKED"}
     try:
+        import lab_space
+        lab_space.require_space()
         record["preflight"] = preflight(repo)
         go = select_real_go(os.environ.get("PATH", ""))
         cand = git(repo, "rev-parse", "--verify", f"{args.candidate}^{{commit}}").decode().strip()
         run_dir = make_run_dir(repo / "n4-platform" / ".lab")
-        sides = {"baseline": replay_side(repo, "baseline", BASELINE, run_dir, go),
-                 "candidate": replay_side(repo, "candidate", cand, run_dir, go)}
+        sides = {name: replay_side(name, entry, run_dir, go) for name, entry in export_pair(repo, cand).items()}
     except INFRA_ERRORS as e:
         return blocked(e, record, repo, run_dir)
     checks = {k: v for s in sides.values() for k, v in s[3].items()}
