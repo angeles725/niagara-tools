@@ -6,7 +6,7 @@ After committing your candidate, run this from the NEXT root on Linux:
 PATH=/home/linuxbrew/.linuxbrew/bin:/usr/bin:/bin scripts/ci-local.sh --next
 ```
 
-Use a trusted PATH with the real Go toolchain first (not a wrapper), Bash, Git, coreutils and Python 3 with the tar `data` filter. Work in `feature/n4-engineering-platform` for NEXT. The focused command pins HEAD even if detached; only automatic selection checks the branch. Keep the [pinned Stable objects](BASELINE.md) available locally, Java 8 at `/usr/lib/jvm/java-8-openjdk-amd64` and `n4-platform/.lab/` ignored, writable and free of symlink crossings. Allow room for several cold Go caches. No checkout, install or deployment is needed.
+Use a trusted PATH with the real Go toolchain first (not a wrapper), Bash, Git, coreutils and Python 3 with the tar `data` filter. Use `feature/n4-engineering-platform`. The focused launcher pins HEAD; the real runners also check the branch and reject detached HEAD. The automatic selector uses ordinary Git checkout trust before starting the isolated comparison. Keep the [pinned Stable objects](BASELINE.md) available locally, Java 8 at `/usr/lib/jvm/java-8-openjdk-amd64` and `n4-platform/.lab/` ignored, writable and free of symlink crossings. Allow room for several cold Go caches. No checkout, install or deployment is needed.
 
 A **full default replay** (`scripts/ci-local.sh`) on that branch automatically runs the same command as its last local step, `NEXT black-box comparisons`. Other branches, `--list`, `--only`, explicit `--ci-file` and `--changed` (including push ranges) keep their original workflow or lint scope. A successful lint run is **not** comparison evidence. `--next` takes no other options and does not replay the workflow.
 

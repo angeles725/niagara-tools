@@ -13,7 +13,9 @@ cd "$ROOT" || blocked 'cannot enter checkout'
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
 candidate="$(git rev-parse --verify 'HEAD^{commit}')" || blocked 'cannot resolve HEAD'
 lab="$ROOT/n4-platform/.lab"
-[ "$(realpath -m -- "$lab")" = "$lab" ] && [ ! -L "$lab" ] || blocked 'unsafe lab path'
+if [ "$(realpath -m -- "$lab")" != "$lab" ] || [ -L "$lab" ]; then
+  blocked 'unsafe lab path'
+fi
 git check-ignore -q n4-platform/.lab/next-ci-probe || blocked 'lab must be ignored'
 mkdir -p "$lab" || blocked 'cannot create lab'
 work="$(mktemp -d "$lab/next-ci-XXXXXXXX")" || blocked 'cannot create private workspace'
@@ -34,7 +36,9 @@ command -v python3 >/dev/null || blocked 'python3 not found'
 result=0
 for name in dispatch workloads; do
   script="n4-platform/$name.py"
-  [ -f "$script" ] && [ -r "$script" ] && [ ! -L "$script" ] || blocked "missing or unsafe $script"
+  if [ ! -f "$script" ] || [ ! -r "$script" ] || [ -L "$script" ]; then
+    blocked "missing or unsafe $script"
+  fi
   rc=0
   python3 -I -B "$script" --candidate "$candidate" || rc=$?
   if [ "$rc" -ne 0 ]; then
