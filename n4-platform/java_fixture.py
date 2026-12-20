@@ -17,12 +17,16 @@ import json
 import os
 import pwd
 import shlex
-import stat
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I omits the script directory
+import fixture_cache  # noqa: E402
+from fixture_cache import FixtureError  # noqa: E402
+
+GENERATOR_VERSION = 1
 JDK = "/usr/lib/jvm/java-8-openjdk-amd64"
 LAB = Path(__file__).resolve().parent / ".lab"
 PREFIX = "java-fixture-"
@@ -94,10 +98,6 @@ public final class BStub {
 """
 
 
-class FixtureError(Exception):
-    """A refused destination or dependency input: nothing is generated from it."""
-
-
 @dataclasses.dataclass(frozen=True)
 class Fixture:
     root: Path
@@ -131,18 +131,24 @@ def load_dependency(files_root, group, name, digest):
     """Return (path, bytes) of the first cached copy, in name order, that is a regular file reached through no link
     and whose content has the pinned digest. Nothing else in the cache is opened."""
     base = Path(files_root) / group
-    for p in sorted(base.glob(f"*/{name}")):
-        if not stat.S_ISREG(os.lstat(p).st_mode) or os.path.realpath(p) != os.path.abspath(p):
+    try:
+        with fixture_cache.directory(base) as parent:
+            copies = sorted(os.listdir(parent))
+    except (FileNotFoundError, NotADirectoryError):
+        copies = []
+    for copy in copies:
+        try:
+            with fixture_cache.directory(base / copy) as parent, fixture_cache.regular(parent, name) as f:
+                data = f.read()
+        except (FileNotFoundError, NotADirectoryError, FixtureError):
             continue
-        with open(os.open(p, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
-            data = f.read()
         if sha_bytes(data) == digest:
-            return p, data
+            return base / copy / name, data
     raise FixtureError(f"{name}: no regular cached copy with sha256 {digest} under {base}")
 
 
 def source_hashes(files_root):
-    return {name: sha_file(load_dependency(files_root, g, name, d)[0]) for g, name, d in DEPENDENCIES}
+    return {name: sha_bytes(load_dependency(files_root, g, name, d)[1]) for g, name, d in DEPENDENCIES}
 
 
 def check_dest(dest):
@@ -180,15 +186,24 @@ def write(path, text):
     path.write_text(text, encoding="utf-8")
 
 
+def module_paths(module, variant):
+    src, tests = module / "src" / PKG, module / "srcTest/test" / PKG
+    paths = [src / "DeadbandCore.java", tests / "DeadbandCoreLimitsTest.java", tests / "DeadbandCoreStateTest.java"]
+    if variant == "missing-dependency":
+        paths.append(src / "BSynthPoint.java")
+    return paths
+
+
 def generate(module, variant):
-    write(module / "src" / PKG / "DeadbandCore.java", CORE)
-    write(module / "srcTest/test" / PKG / "DeadbandCoreLimitsTest.java", junit_class("DeadbandCoreLimitsTest", LIMITS))
+    core, limits, state_test, *adapter = module_paths(module, variant)
+    write(core, CORE)
+    write(limits, junit_class("DeadbandCoreLimitsTest", LIMITS))
     state = STATE
     if variant == "failing-assertion":
         state = tuple((m, c.replace("50.0", "51.0") if m == "percent_of_span" else c) for m, c in STATE)
-    write(module / "srcTest/test" / PKG / "DeadbandCoreStateTest.java", junit_class("DeadbandCoreStateTest", state))
-    if variant == "missing-dependency":
-        write(module / "src" / PKG / "BSynthPoint.java", ADAPTER)
+    write(state_test, junit_class("DeadbandCoreStateTest", state))
+    if adapter:
+        write(adapter[0], ADAPTER)
 
 
 def build_home(root, jvm_bin, user):
@@ -212,19 +227,41 @@ def build_home(root, jvm_bin, user):
 
 
 def prepare(dest, variant="pass", gradle_files=None):
+    import lab_space
+
+    lab_space.require_space()
     if variant not in VARIANTS:
         raise FixtureError(f"unknown variant {variant!r}; one of {', '.join(VARIANTS)}")
-    if not os.access(f"{JDK}/bin/javac", os.X_OK):
-        raise FixtureError(f"no Java 8 at {JDK}")
     root = check_dest(dest)
     files_root = Path(gradle_files) if gradle_files else default_gradle_files()
-    deps = [(g, n, *load_dependency(files_root, g, n, d)) for g, n, d in DEPENDENCIES]  # all verified before a write
-    root.mkdir(mode=0o700, exist_ok=True)
-    user = root / "user"
-    jvm_bin = make_jvm(root, user)
-    module = root / "module/Synth-rt"
-    generate(module, variant)
-    home = build_home(root, jvm_bin, user)
+    deps = [(g, n, *load_dependency(files_root, g, n, d)) for g, n, d in DEPENDENCIES]  # even on hits
+    user, module, home = root / "user", root / "module/Synth-rt", root / "home"
+    paths = module_paths(module, variant) + [
+        root / "build/stub/synth/baja/BStub.java", root / "build/classes/synth/baja/BStub.class",
+        home / "modules/synth-rt.jar",
+    ]
+    log = root / "jvm/calls.log"
+    identity = (GENERATOR_VERSION, sha_file(__file__), variant, DEPENDENCIES, fixture_cache.toolchain(JDK))
+
+    def start():
+        check_dest(root).mkdir(mode=0o700, exist_ok=True)
+        return make_jvm(root, user)
+
+    def build():
+        jbin = start()
+        generate(module, variant)
+        build_home(root, jbin, user)
+        # Keep the actual stub invocation as provenance, not the original run's paths or later calls.
+        trace = log.read_bytes().replace(os.fsencode(root), b"<template>")
+        return [p.read_bytes() for p in paths] + [trace]
+
+    cached = fixture_cache.template(LAB, identity, paths + [log], build)
+    if cached is not None:
+        start()
+        for path, data in zip(paths + [log], cached, strict=True):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    jvm_bin = root / "jvm/bin"
     for group, name, path, data in deps:
         staged = user / ".gradle/caches/modules-2/files-2.1" / group / path.parent.name / name
         staged.parent.mkdir(parents=True)

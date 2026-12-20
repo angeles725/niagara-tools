@@ -42,9 +42,33 @@ Variants (each one is opt-in; the default is `pass`):
 - `missing-dependency`: adds the adapter `src/…/BSynthPoint.java`. It uses `synth.baja.BStub`, which is in the
   synthetic jar, and `synth.baja.BMissing`, which is not.
 
+## What is reused
+
+`prepare` compiles the stub once per template, not once per destination. A hit still needs both verified Gradle
+inputs and a fresh `DEST`. Every run gets its own files, wrappers, HOME, JVM scratch space and log. The first line of
+`jvm/calls.log` records the stub build: on a hit, `<template>` marks the original compiler invocation, **not** a
+new JVM. Later lines belong only to this run.
+
+- `.lab/.java-fixture-cache/` is a private cache, not a run. The key covers the generator version and source,
+  variant, dependency pins and JDK file hashes (launchers, release metadata and Java 8 libraries when present).
+- A directory lock serializes fills. A successful build publishes one read-only file atomically. It holds the
+  generated module, stub source and class, target jar and normalized build trace, never the wrappers or Gradle jars.
+- A hit checks owner, permissions, file type, link count and a checksum covering the key and payload. Links or
+  invalid entries cause a refusal before staging; the generator never repairs them or uses cache data as paths.
+  The checksum detects corruption, not deliberate forgery by the account that owns this private lab.
+
 ## Run the tests (from the NEXT root)
 
-Use the clean subshell from the [lab README](../README.md) with `go` taken from the real toolchain directory. Its
+For just the reuse and isolation contract, use the lab's existing private `tmp` directory. This test creates and
+cleans up a disposable fake lab, with synthetic pinned bytes and shell stand-ins for the JDK. It runs no real builds.
+
+```bash
+TMPDIR="$PWD/n4-platform/.lab/tmp" /usr/bin/python3 -I -B n4-platform/test_fixture_cache.py
+```
+
+On WSL, the CLI checks for at least 60 GB free on `/mnt/c` before preparing the fixture. A refusal exits 3.
+For the full Java and Go checks, use the clean subshell from the [lab README](../README.md) with `go` taken
+from the real toolchain directory. Its
 `HOME`/XDG/`TMPDIR` directories are a fresh `n4-platform/.lab/java-fixture-env-*`:
 
 ```bash
