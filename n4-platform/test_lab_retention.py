@@ -146,6 +146,23 @@ class Retention(unittest.TestCase):
             del before[p.relative_to(self.lab)]
         self.assertEqual(self.snapshot(), before)
 
+    def test_emphasized_full_and_bare_run_ids_survive_apply(self):
+        full, bare, *_ = self.series('verify')
+        extra = self.age(self.fixture(suffix='_ending_'))
+        other = self.old()
+        self.put(self.note, '__verify-grp00000__ and __grp00001__ and ___ending___')
+        before = self.snapshot()
+        data = self.report()
+        for run in (full, bare, extra):
+            self.assertEqual(self.reason(data, run), 'cited')
+        expected = [other / side / 'src' / self.java for side in ('baseline', 'candidate')]
+        self.assertEqual([f['path'] for f in data['files']], [str(p.relative_to(self.repo)) for p in expected])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.report(data['plan_id']), dict(data, mode='removed'))
+        for path in expected:
+            del before[path.relative_to(self.lab)]
+        self.assertEqual(self.snapshot(), before)
+
     def test_recordless_timing_both_sides_and_optional_single_probe_only(self):
         paths = [f'{s}/gocache' for s in ('baseline', 'candidate')]
         old, second, *_ = self.series('java-fixture-timing', paths)

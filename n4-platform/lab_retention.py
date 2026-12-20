@@ -168,7 +168,16 @@ def citations(root):
 
     def scan(data):
         text = data.decode('utf-8', 'replace').lower().replace('\\_', '_')
-        tokens.update(re.findall(r'[a-z0-9_]+', text))
+        for token in re.findall(r'[a-z0-9_]+', text):
+            tokens.add(token)
+            # Markdown emphasis may surround the ID or the entire hyphenated name.
+            # Keep ambiguous readings: underscores can also belong to the ID itself.
+            if token.startswith('_') or token.endswith('_'):
+                for width in (6, 8):
+                    for start in range(min(width, len(token) - len(token.lstrip('_'))) + 1):
+                        end = start + width
+                        if end <= len(token) and not token[end:].strip('_'):
+                            tokens.add(token[start:end])
         tokens.update(re.findall(r'[a-z0-9_.-]+\.(?:java|go)|[0-9a-f]{64}-d', text))
         tokens.update(re.findall(r'(?:dispatch|workloads|java-fixture-timing)-([a-z0-9_]{8})', text))
 
