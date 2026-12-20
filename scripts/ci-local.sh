@@ -3,7 +3,7 @@
 #
 # Usage: scripts/ci-local.sh [--list] [--only <substring>] [-j N] [--ci-file <path>] [--cache-dir <path>]
 #        scripts/ci-local.sh --changed [--range <from>..<to>] [--ci-file <path>] [--cache-dir <path>]
-#
+#        scripts/ci-local.sh --next
 # Read ci.yml with go/cmd/ci-steps (built on demand by go/go-tool.sh) so the replay cannot drift from CI:
 #   - every `run:` step runs as GitHub runs it: `bash -e -c` (errexit, NO pipefail) from the repo root,
 #     with CI=true and RUNNER_TEMP set; a failure is reported and the next step still runs;
@@ -14,25 +14,11 @@
 #     env:/shell:/if:) is UNCOVERED: --list and the run both stop with exit 2 instead of skipping it silently.
 # Each step line ends with its seconds (`PASS <name> (12s)`, `FAIL <name> (exit 1, 12s)`), the summary and --changed print
 # the total: a wrapper that bounds `git push` (the pre-push hook runs --changed) is sized from them. (#1496)
-# --list prints RUN/SKIP per step; --only runs the steps whose name contains <substring>; -j N (default 3)
-# turns `bats tests/*.bats` into `bats -j N tests/*.bats`, and CI's `bats -j 4 --no-parallelize-within-files `
-# (four files at a time) into `bats -j N --no-parallelize-within-files `, when GNU parallel is on PATH; without
-# parallel it runs as plain `bats ` (bats refuses --no-parallelize-within-files without -j).
-# A step that runs bats runs the bats-core version ci.yml installs (its "Install bats*" step: BATS_VER=,
-# BATS_SHA256=), fetched when the bats on PATH is another version (lib/ci-local-tools.sh). (retro 2026-11-15 coordination-stretch C8)
-# A Go step run without the npm step (--only "Go") on a host without node or acorn runs with KIT_REQUIRE_JS_TOOLS
-# unset and a NOTE, so its vendorfloor tests skip instead of failing (lib/ci-local-js.sh). (retro 2026-11-15 coordination-stretch T12)
-# --changed runs no step: it runs the pinned shellcheck, the kit's bats lints and gofmt over the files changed
-# against origin/main, or over the commit range --range names (.githooks/pre-push calls it with the pushed
-# range); lib/ci-local-changed.sh. (retro 2026-11-15 coordination-stretch C3) A kit *.md, ledger.d or changelog.d
-# change also runs tests/kit-links.bats on a snapshot of it; lib/ci-local-kitlinks.sh (T25). Its bats not provisioned
-# at the ci.yml pin (the download error, or one line when the provisioned bats is not the pinned version), or a git
-# error while detecting the change (one line), exits 3 (T32). It also runs the gates the changed files trigger, from
-# go/internal/cisteps/gates.go: `go test` of the Go packages that read the tree (a changed go/**/*.go, or *.sh/*.js of the
-# toolbelt or scripts, runs the file-size gate, #969, #1502; a changed *.md the cardwidth gate, #983), ci.yml's own lint steps, and scripts/pr-size.sh against origin/main
-# (WARN only: the size:exception label decides in CI), and check-bats-skips: the skip reasons a changed tests/*.bats adds
-# (the whole tree's, when tests/bats-skip-allowlist.txt changes) against that allowlist, as CI's bats job does (#1533). A test there fails when a ci.yml step or such a package has no row,
-# and the summary counts every failed check, gates included; lib/ci-local-gates.sh.
+# --list and --only describe/select workflow steps only. Bats uses the workflow pin and -j N (default 3)
+# with GNU parallel, plain bats otherwise (lib/ci-local-tools.sh). See lib/ci-local-js.sh for --only Go.
+# --changed runs lints and tree gates against origin/main or the pushed --range, plus the kit doc snapshot:
+# see lib/ci-local-{changed,gates,kitlinks}.sh and go/internal/cisteps/gates.go for triggers and failure rules.
+# --next runs only the local comparisons appended to full NEXT replays (n4-platform/docs/CI-LOCAL.md).
 # The tarballs are cached under ${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/shellcheck-v0.10.0/ (--cache-dir)
 # and their sha256 is checked on every use; never installed system-wide, never sudo.
 # Interactive stderr only: CI_LOCAL_STUB_REMINDER=off silences the weekly note, never the --changed gate.
@@ -83,10 +69,17 @@ SKIP_RULES=(
 usage() {
   printf 'usage: %s [--list] [--only <substring>] [-j N] [--ci-file <path>] [--cache-dir <path>]\n' "$0" >&2
   printf '       %s --changed [--range <from>..<to>] [--ci-file <path>] [--cache-dir <path>]\n' "$0" >&2
+  printf '       %s --next\n' "$0" >&2
   exit 2
 }
 
-CHANGED=0 RANGE="" LIST=0 ONLY="" JOBS=3 CI_FILE="$ROOT/.github/workflows/ci.yml"
+# Dispatch before the workflow parser, its mktemp calls and any shared Go cache access.
+if [ "${1:-}" = --next ]; then
+  [ "$#" -eq 1 ] || usage
+  exec env -i PATH="$PATH" bash "$ROOT/scripts/ci-local-next.sh"
+fi
+
+AUTO_NEXT=1 CHANGED=0 RANGE="" LIST=0 ONLY="" JOBS=3 CI_FILE="$ROOT/.github/workflows/ci.yml"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/shellcheck-${SC_VER}"
 while [ $# -gt 0 ]; do
   # shellcheck disable=SC2034  # ci-local-tools.sh reads CACHE for tarballs, not the weekly reminder
@@ -94,9 +87,9 @@ while [ $# -gt 0 ]; do
     --list) LIST=1 ;;
     --changed) CHANGED=1 ;;
     --range) [ $# -ge 2 ] || usage; RANGE="$2"; shift ;;
-    --only) [ $# -ge 2 ] || usage; ONLY="$2"; shift ;;
+    --only) [ $# -ge 2 ] || usage; AUTO_NEXT=0 ONLY="$2"; shift ;;
     -j) [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || usage; JOBS="$2"; shift ;;
-    --ci-file) [ $# -ge 2 ] || usage; CI_FILE="$2"; shift ;;
+    --ci-file) [ $# -ge 2 ] || usage; AUTO_NEXT=0 CI_FILE="$2"; shift ;;
     --cache-dir) [ $# -ge 2 ] || usage; CACHE="$2"; shift ;;
     *) usage ;;
   esac
@@ -164,6 +157,13 @@ if [ "$CHANGED" -eq 1 ]; then
   run_kit_links || kl=$?  # Mutation: CL30 -- dropping this call lets a dangling kit reference through to CI.
   printf 'ci-local: --changed total %ds (lints and gates %ds, doc snapshot %ds)\n' "$((SECONDS - t_chg))" "$((t_kl - t_chg))" "$((SECONDS - t_kl))" >&2
   exit $((kl > rc ? kl : rc))
+fi
+
+if [ "$AUTO_NEXT" -eq 1 ] && [ -e "$ROOT/.git" ]; then
+  branch="$(env -i PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$ROOT" branch --show-current)" || exit 3
+  if [ "$branch" = feature/n4-engineering-platform ]; then
+    NAMES+=('NEXT black-box comparisons') BODIES+=('scripts/ci-local.sh --next') VERDICTS+=(RUN)
+  fi
 fi
 
 selected=()
