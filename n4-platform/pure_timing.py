@@ -432,8 +432,7 @@ def rounds_arg(text):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="pure_timing.py", description="#1748 stage timing: Stable (pinned) vs NEXT.",
-                                 epilog=dispatch.STORAGE_HELP)
+    ap = argparse.ArgumentParser(prog="pure_timing.py", description="#1748 stage timing: Stable (pinned) vs NEXT.")
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD)")
     ap.add_argument("--rounds", type=rounds_arg, default=5, help="rounds of 4 samples; round 0 is cold (default 5)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT_S, help=f"per-sample timeout in s (default {TIMEOUT_S})")

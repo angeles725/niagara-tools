@@ -407,8 +407,7 @@ def blocked(error, record, repo, run_dir):
 
 
 def main(argv_=None):
-    ap = argparse.ArgumentParser(prog="workloads.py", description="P2 matched workloads: Stable (pinned) vs NEXT.",
-                                 epilog=dispatch.STORAGE_HELP)
+    ap = argparse.ArgumentParser(prog="workloads.py", description="P2 matched workloads: Stable (pinned) vs NEXT.")
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD)")
     ap.add_argument("--repeat", type=int, default=3, help="samples per workload and side (default 3)")
     ap.add_argument("--inject", choices=dispatch.FIELDS, help="perturb NEXT's first compile-ok sample: must FAIL")

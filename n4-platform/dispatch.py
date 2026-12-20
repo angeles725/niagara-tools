@@ -34,8 +34,6 @@ LAUNCHER = "build-n4-module-kit/toolbelt/n4kit.sh"
 EXIT_TABLE = "build-n4-module-kit/EXIT-CODES.md"
 # Common inputs for all three replays; still no verb tools. Optional docs depend on the revision.
 EXPORT_PATHS = ("go", LAUNCHER, EXIT_TABLE, lab_exports.KIT_JAVA)
-STORAGE_HELP = ("WSL requires at least 60 GB free on /mnt/c (exit 3). Reuse the verified input pair; "
-                "write binaries and caches only in the private run directory.")
 VERBS = ("new", "build", "deploy", "lint", "state", "doctor", "verify")
 CASES = (("help",), ("completion", "bash"), ("exit-codes",), ("exit-codes", "--markdown"), ("bad-verb",)) \
     + tuple(("help", v) for v in VERBS)
@@ -388,8 +386,7 @@ def blocked(error, record, repo, run_dir):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="dispatch.py", description="P2 dispatch replay: Stable (pinned) vs NEXT.",
-                                 epilog=STORAGE_HELP)
+    ap = argparse.ArgumentParser(prog="dispatch.py", description="P2 dispatch replay: Stable (pinned) vs NEXT.")
     ap.add_argument("--candidate", default="HEAD", help="NEXT revision to export (default HEAD; a commit, never the "
                     "working tree)")
     ap.add_argument("--inject", choices=FIELDS, help="perturb the candidate's first case: the run must FAIL")
