@@ -1,5 +1,24 @@
 # Preview NEXT lab retention before requesting removal
 
+## Results-only proposal for completed runs
+
+Run `/usr/bin/python3 -I -B n4-platform/lab_results.py` from NEXT. This command has **no removal mode**.
+Keep the JSON private. `types` and `runs` report allocated bytes and decimal GB. Each row includes `files`,
+`categories`, the completion marker and flags for citations, age and the latest two. `inventory_id` identifies
+this proposal, not an executable plan. Never pass it to the removal tool. The earlier approval is spent.
+
+- Exclude `pair.*` before opening a run. Do not inspect live workspaces, shared caches or arbitrary directories.
+- Require a recognized layout and terminal record. Completed failures may have reproducible outputs too.
+  Missing or ambiguous completion is not a reason to infer completion from age. See `skipped` for exclusions.
+- Consider only Git-matching source copies in `src` or `tree`, recognized built commands and content-addressed
+  Go objects or action indexes in the declared cache locations. Do not assume a whole directory is reproducible.
+- Preserve results including `record.json`, JSONL and text streams, logs, manifests, unknown or modified files,
+  links and unverified data. A cited run can have reproducible build outputs alongside irreplaceable evidence.
+- Report recent and latest-two candidates separately before asking about any change in protection. This preview
+  does not change the ordinary seven-day policy. Nothing is authorized until the owner confirms this specific list.
+
+## Ordinary seven-day inventory
+
 From the NEXT root on Linux, **preview only**. Nothing schedules cleanup. Do not use removal to work around
 [ambiguous citations (#1753)](https://github.com/angeles725/niagara-tools/issues/1753).
 
