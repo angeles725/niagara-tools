@@ -74,7 +74,7 @@ from two different sources for the same work cannot be detected here. Keeping th
 
 ## Limits
 
-- Only synthetic fixtures are used. Nothing here was measured against a live Pi run, a session file or a station.
+- Unit tests use synthetic fixtures. The [two-request experiment](ATTRIBUTION.md#two-request-experiment) separately reconciled projected live counters. It neither read archived conversations nor measured a station.
 - Pi does not document the composition of `totalTokens`. It is trusted as reported, and its parts are not checked
   against it.
 - Request and role assignment, retry detection and the choice of capture point belong to the normalizer, which is

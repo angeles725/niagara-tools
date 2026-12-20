@@ -5,7 +5,7 @@ and reconciles each request at settlement against an independent count. Calls ar
 unchanged [`metrics.py`](METRICS.md), which it loads from its own directory. It reads no other file, no environment
 variable, session or network resource, and changes nothing in Pi. Request, model and provider ids are echoed in the
 report, so supply only numeric metrics and synthetic ids. Never pipe raw sessions, message text or private data into it.
-There is no live Pi collector.
+There is no installed collector. A separate [two-request experiment](#two-request-experiment) tested the offline reader with live counters.
 
 ```bash
 # From the NEXT root in the isolated lab environment (-B: no bytecode is written next to metrics.py):
@@ -57,6 +57,30 @@ reason is fixed text: fields, values and ids of rejected input are never echoed.
 - `elapsed_ns` is settled `t_ns` minus start `t_ns`, or `null` when either is missing. Per-call durations are not
   summed: concurrent calls would overcount.
 - Keys are sorted and the output is byte-for-byte deterministic for the same input.
+
+## Two-request experiment
+
+On 2026-12-19 two new synthetic tasks ran through ephemeral Pi 1.10.0 RPC clients without tools. The controller assigned opaque IDs before dispatch. It projected only final assistant `message_end` counters, not streaming updates or duplicate copies in `agent_end`. It waited for `agent_settled`, then compared against the delta in `get_session_stats` across the participating fresh clients. This checks accounting against a separate host counter, not against an invoice.
+
+| Request | Role and reported tokens | Calls | Total | Elapsed (ns) | Pi cost estimate |
+|---|---|---:|---:|---:|---:|
+| r1 | main 1,009 | 1 | 1,009 | 1,054,925,773 | 0.005086 |
+| r2 | main 1,022; retry 1,053; child 1,029 | 3 | 3,104 | 1,661,199,494 | 0.001360 |
+
+Both `calls` and `totalTokens` matched. The second request used a deliberately incomplete output format and a corrective prompt, plus a separate client for an independent check. This was an application retry and a controller-assigned child, not a provider retry or automatic discovery of a Gentle subagent. Cache reads were 0 and 2,985 tokens respectively. Estimates matched the host totals within floating-point precision; provider-confirmed costs remain `null`. Do not extrapolate these figures to the platform pilot or the full session.
+
+Replay the numerical evidence without invoking a model:
+
+```bash
+# From NEXT; these private lab files contain projected numbers and synthetic identifiers only.
+for f in numeric group; do
+  /usr/bin/python3 -I -B n4-platform/attribution.py < "n4-platform/.lab/live-KBwiE3/rpc/$f.jsonl"
+done
+```
+
+**Coverage gap:** manual compaction was rejected; separate attempts with a different client directory and a larger prompt did not yield a valid result. A shutdown wait also timed out. These incomplete attempts are outside the table, not free operations. No live compaction usage or complete provider bill was obtained. Use a single source for nested work; a tool's aggregate `usage` must not be added to its child records. A compaction result can combine several calls: keep the call count unknown without independent evidence.
+
+**Isolation incident:** `--no-session` makes history ephemeral, not settings. RPC setters for retry and compaction save global settings when the client inherits an agent directory. The experiment sent both setters with `false` and was stopped. The operator owns recovery; do not rerun the trial scripts or change settings. Only the numerical replay above is recommended.
 
 ## Limits
 
