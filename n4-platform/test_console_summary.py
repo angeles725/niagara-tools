@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests for console_summary.py, through its public CLI only (stdin in, stdout/stderr/exit out).
 
-Run: bash n4-platform/.lab/check-VVgsofpO/run /usr/bin/python3 -I -B n4-platform/test_console_summary.py
-Writes nothing: every case is a subprocess fed from memory with synthetic lines. Contract: docs/CONSOLE-SUMMARY.md.
+Run: /usr/bin/python3 -I -B n4-platform/test_console_summary.py [--compare /path/to/triage-console]
+In comparison mode every case also runs the Go CLI. Synthetic stdin only. Contract: docs/CONSOLE-SUMMARY.md.
 """
 import json
 import os
@@ -11,6 +11,7 @@ import sys
 import unittest
 
 TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "console_summary.py")
+COMPARE = None
 USAGE = ("usage: console_summary.py --source station|workbench < console.txt"
          "   (see n4-platform/docs/CONSOLE-SUMMARY.md)\n")
 SECRETS = ("acmeSecret", "SECRET", "10.1.2.3", "192.168.1.5", "/home/secret", "Secret.java", "IllegalState")
@@ -20,6 +21,15 @@ TS = "[10:00:00 01-Oct-26 CST]"
 def run(stdin, *args):
     data = stdin if isinstance(stdin, bytes) else stdin.encode()
     p = subprocess.run([sys.executable, "-I", "-B", TOOL, *args], input=data, capture_output=True, timeout=60)
+    if COMPARE:
+        go = subprocess.run([COMPARE, "--summary", *args], input=data, capture_output=True, timeout=60)
+        # Only the command spelling in help/usage changes. Compare bytes, including trailing newlines.
+        usage = USAGE.replace("console_summary.py", "triage-console --summary").encode()
+        expected = (p.returncode, usage if p.stdout == USAGE.encode() else p.stdout,
+                    usage if p.stderr == USAGE.encode() else p.stderr)
+        if (go.returncode, go.stdout, go.stderr) != expected:
+            raise AssertionError(f"Go exit {go.returncode} vs Python {p.returncode}; "
+                                 f"stdout equal: {go.stdout == expected[1]}, stderr equal: {go.stderr == expected[2]}")
     return p.returncode, p.stdout.decode(), p.stderr.decode()
 
 
@@ -138,6 +148,25 @@ class Summary(unittest.TestCase):
         rep = summary(f"\tat a.B.c(B.java:1)\nINFO {TS}[sys] x\n\tat a.B.c(B.java:1)\n")
         self.assertEqual((rep["unknown"], rep["exceptions"]), (item(1), {"traces": item(2), "frames": 1, "causes": 0}))
 
+    def test_unicode_word_boundaries_and_whitespace(self):
+        text = ("INFO [t][BACnet] étimeout unsigned² station startedñ\n"
+                "INFO [nre] ſİgnature not verıfied; station started.\n"
+                "\u2003at a.ñ(Secret.java:2)\u00a0\n... ٣ more\n\u0085\n"
+                "at a-b()\n at a-b()\njava.lang.Error\njava.lang.MyError\n")
+        rep = summary(text)
+        self.assertEqual(rep["unknown"], item(6, 8))
+        self.assertEqual(rep["exceptions"], {"traces": item(2), "frames": 2, "causes": 0})
+        self.assertEqual(rep["signature_warnings"], item(2))
+        self.assertEqual(rep["bacnet_timeouts"], item())
+        self.assertEqual(rep["lifecycle"], lifecycle([2], [], "startup"))
+
+    def test_startup_wins_same_header_and_unknown_does_not_close_trace(self):
+        rep = summary("INFO [nre] Workbench closing, Workbench ready\nSECRET\n\n"
+                      "Caused by: first\nSuppressed: second\nINFO [nre] shutting down\r", "workbench")
+        self.assertEqual(rep["lifecycle"], lifecycle([1], [6], "shutdown"))
+        self.assertEqual(rep["exceptions"], {"traces": item(1), "frames": 0, "causes": 2})
+        self.assertEqual(rep["unknown"], item(2))
+
     def test_line_number_lists_are_capped_but_counts_are_not(self):
         rep = summary(f"WARNING {TS}[a] w\n" * 250)
         self.assertEqual(rep["levels"]["warning"], {"count": 250, "lines": list(range(1, 201)), "truncated": True})
@@ -160,6 +189,11 @@ class Rejects(unittest.TestCase):
         "line too long": (f"INFO {TS}[sys] " + "x" * 16384 + "\n", "line 1: line too long"),
         "too many lines": (f"INFO {TS}[s] m\n" * 200001, "too many lines"),
         "input too large": (b"x" * (8 * 1024 * 1024 + 1), "input too large"),
+        "line count before decode": (b"\x81\n" + b"\n" * 200000, "too many lines"),
+        "timestamp overflow": ("INFO [" + "ñ" * 65 + "][sys] SECRET", "line 1: malformed header"),
+        "logger overflow": ("INFO [t][" + "ñ" * 129 + "]", "line 1: malformed header"),
+        "logger space": ("INFO [t][a\u00a0b] SECRET", "line 1: malformed header"),
+        "DEL": (b"INFO [nre] SECRET\x7f", "line 1: control character"),
     }
 
     def test_rejections(self):
@@ -174,6 +208,10 @@ class Limits(unittest.TestCase):
         rep = summary(line + "x" * (16384 - len(line)) + "\r\n")
         self.assertEqual(rep["lines"]["headers"], 1)
         self.assertEqual(summary(f"INFO {TS}[s] m\n" * 200000)["lines"]["total"], 200000)
+        eight_mib = (b"INFO [nre] ".ljust(16383) + b"\n") * 512
+        self.assertEqual(summary(eight_mib)["lines"]["headers"], 512)
+        wide = "INFO [" + "ñ" * 64 + "][" + "ñ" * 128 + "] SECRET"
+        self.assertEqual(summary(wide)["lines"]["headers"], 1)
 
 
 class Cli(unittest.TestCase):
@@ -181,11 +219,18 @@ class Cli(unittest.TestCase):
         self.assertEqual(run("", "--help"), (0, USAGE, ""))
         self.assertEqual(run("", "-h"), (0, USAGE, ""))
         for args in ([], ["--source=invalid"], ["--source"], ["--source", "SECRET"], ["--source", "station", "x"],
-                     ["--source", "station", "--source", "station"], ["--file", "console.txt"]):
+                     ["--source", "station", "--source", "station"], ["--file", "console.txt"],
+                     ["--source", "station", "--site"], ["--source", "station", "--", "SECRET"],
+                     ["--source", "station", "--tag", "SECRET"], ["--SECRET"]):
             with self.subTest(args):
                 self.assertEqual(run(STATION, *args), (2, "", USAGE))
         self.assertEqual(json.loads(run(STATION, "--source=workbench")[1])["source"], "workbench")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--compare"]:
+        if len(sys.argv) < 3 or not sys.argv[2]:
+            sys.exit("--compare requires a path to the triage-console binary")
+        COMPARE = sys.argv[2]
+        del sys.argv[1:3]
     unittest.main()

@@ -31,8 +31,8 @@ type options struct {
 	files               []string
 }
 
-// Main runs triage-console. Exit: 0 no own row, 1 any own row, 3 usage/env.
-func Main(args []string, s cli.Stdio) int {
+// fileMain runs the original file-based triage protocol.
+func fileMain(args []string, s cli.Stdio) int {
 	o, err := parse(args, s)
 	if err != "" {
 		fmt.Fprint(s.Err, err)
