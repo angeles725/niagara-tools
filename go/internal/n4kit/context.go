@@ -12,7 +12,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/modulecontext"
 )
 
-// contextHelp is `n4kit --context-json --help`; go/cmd/n4kit/CONTEXT.md carries it verbatim.
+// contextHelp is `n4kit --context-json --help`; n4-platform/docs/CONTEXT.md carries it verbatim.
 const contextHelp = `usage: n4kit --context-json [--px-only] [--existing-facade] [--budget <bytes>] <request ...>
 
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object

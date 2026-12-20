@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -308,19 +307,39 @@ func TestPlanJSONElsewhereKeepsTheLegacyDispatch(t *testing.T) {
 	}
 }
 
-// TestPlanJSONDocCarriesTheHelp is advisory like TestCommittedTableIsCurrent (N4KIT_CHECK=1).
 func TestPlanJSONDocCarriesTheHelp(t *testing.T) {
+	checkHelpPage(t, "PLAN-JSON.md", "--plan-json", planHelp)
+}
+
+// Like TestCommittedTableIsCurrent, check docs only on request. Source-only
+// exports can run ordinary tests; dispatch exports must carry the two pages.
+func checkHelpPage(t *testing.T, name, flag, help string) {
+	t.Helper()
 	if os.Getenv("N4KIT_CHECK") != "1" {
-		t.Skip("advisory: set N4KIT_CHECK=1 to compare go/cmd/n4kit/PLAN-JSON.md with the help")
+		t.Skipf("advisory: set N4KIT_CHECK=1 to compare n4-platform/docs/%s with the help", name)
 	}
-	_, here, _, _ := runtime.Caller(0) // go/internal/n4kit/plan_test.go: the go module is two directories up
-	gomod := filepath.Dir(filepath.Dir(filepath.Dir(here)))
-	got, err := os.ReadFile(filepath.Join(gomod, "cmd", "n4kit", "PLAN-JSON.md"))
+
+	// go test starts in go/internal/n4kit. Never search the checkout for a fallback.
+	gomod := filepath.Join("..", "..")
+	if err := filepath.WalkDir(gomod, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && entry.Name() == name {
+			t.Errorf("unexpected copy at %s; keep only n4-platform/docs/%s", path, name)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	page := filepath.Join(gomod, "..", "n4-platform", "docs", name)
+	got, err := os.ReadFile(page)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(got), "```text\n"+planHelp+"```\n") {
-		t.Errorf("go/cmd/n4kit/PLAN-JSON.md does not carry the current n4kit --plan-json --help text")
+	if strings.Count(string(got), "```text\n"+help+"```\n") != 1 {
+		t.Errorf("%s must carry the current n4kit %s --help text exactly once", page, flag)
 	}
 }
 

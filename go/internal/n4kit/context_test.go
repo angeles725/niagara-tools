@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -357,18 +356,6 @@ func TestContextJSONHelpAndDefaultDispatchStayUnchanged(t *testing.T) {
 	}
 }
 
-// TestContextJSONDocCarriesTheHelp is advisory like TestPlanJSONDocCarriesTheHelp (N4KIT_CHECK=1); the page sits in
-// go/cmd/n4kit so an export of go/ (the P2 dispatch replay) carries it, and a missing page fails.
 func TestContextJSONDocCarriesTheHelp(t *testing.T) {
-	if os.Getenv("N4KIT_CHECK") != "1" {
-		t.Skip("advisory: set N4KIT_CHECK=1 to compare go/cmd/n4kit/CONTEXT.md with the help")
-	}
-	_, here, _, _ := runtime.Caller(0) // go/internal/n4kit/context_test.go: the go module is two directories up
-	got, err := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(here))), "cmd", "n4kit", "CONTEXT.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(got), "```text\n"+contextHelp+"```\n") {
-		t.Errorf("go/cmd/n4kit/CONTEXT.md does not carry the current n4kit --context-json --help text")
-	}
+	checkHelpPage(t, "CONTEXT.md", "--context-json", contextHelp)
 }

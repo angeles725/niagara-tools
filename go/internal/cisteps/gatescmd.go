@@ -14,6 +14,7 @@ var FreshPkgs = map[string]string{
 	"internal/vendorfloor":       "runs node over the vendored JavaScript",
 	"internal/checkclientsource": "builds git repositories and runs git over them",
 	"internal/cisteps":           "runs git and bash over fixture repositories",
+	"internal/n4kit":             "runs shell completion subprocesses",
 	"internal/livewrite":         "runs the live-write check scripts (bash, jq, grep)",
 	"internal/verifylive":        "runs the fake n4call of the live-write fixtures (bash, jq, grep)",
 	"internal/prepush":           "runs git and the pre-push hook",

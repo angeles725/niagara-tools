@@ -1,6 +1,6 @@
 package n4kit
 
-// planHelp is `n4kit --plan-json --help`; go/cmd/n4kit/PLAN-JSON.md carries it verbatim.
+// planHelp is `n4kit --plan-json --help`; n4-platform/docs/PLAN-JSON.md carries it verbatim.
 const planHelp = `usage: n4kit --plan-json build <root> <module> [profile ...]
 
 Prints the profile plan of build.sh for <root>/<module> as one n4.result/v1 JSON object on stdout,
