@@ -131,6 +131,28 @@ PY
   [ ! -e calls ]
 }
 
+@test "NEXT7: automatic selection respects Git trust for an authorized shared checkout" {
+  local real_git
+  real_git="$(PATH="${PATH#*:}" command -v git)"
+  # The authorization belongs only to this fixture, never to the operator's Git configuration.
+  export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/trust"
+  "$real_git" init -q -b main
+  # Force the ownership check even when ci-local starts Git with an empty environment.
+  printf '#!/bin/bash\nexport GIT_TEST_ASSUME_DIFFERENT_OWNER=1\nexec %q "$@"\n' "$real_git" > bin/git
+  run git branch --show-current
+  [ "$status" -ne 0 ]
+  printf '[safe]\n\tdirectory = %s\n' "$repo" > "$GIT_CONFIG_GLOBAL"
+  run git branch --show-current
+  [ "$status" -eq 0 ]
+  [ "$output" = main ]
+  run --separate-stderr "$ci"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'PASS mirror'*'1 passed, 0 failed, 0 skipped,'* ]]
+  [ -z "$stderr" ]
+  [ "$(<replay)" = mirror ]
+  [ ! -e calls ]
+}
+
 @test "NEXT6: --next cannot swallow another mode" {
   run --separate-stderr "$ci" --next --changed
   [ "$status" -eq 2 ]

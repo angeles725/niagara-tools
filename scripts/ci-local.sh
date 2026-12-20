@@ -160,7 +160,7 @@ if [ "$CHANGED" -eq 1 ]; then
 fi
 
 if [ "$AUTO_NEXT" -eq 1 ] && [ -e "$ROOT/.git" ]; then
-  branch="$(env -i PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$ROOT" branch --show-current)" || exit 3
+  branch="$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR; git -C "$ROOT" branch --show-current)" || exit 3
   if [ "$branch" = feature/n4-engineering-platform ]; then
     NAMES+=('NEXT black-box comparisons') BODIES+=('scripts/ci-local.sh --next') VERDICTS+=(RUN)
   fi
