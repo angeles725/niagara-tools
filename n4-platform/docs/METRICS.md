@@ -100,3 +100,16 @@ In addition to the synthetic tests, five completed native review groups exposed 
 The report counted 36 input, 88,035 output, 16,384 cache-read and 400,868 cache-write tokens. For these records the four counters sum to 505,323. The 70,441 reasoning tokens are already in output. The first group is the same one cited in [COMPARISON](COMPARISON.md); do not add it again. These figures exclude the parent, other reviews, workers and the role pilot. They establish neither an overall cost nor savings. Lab evidence: `closure-9Ix8zCEW/{five.jsonl,five.json}`.
 
 The last two groups reported 39.40 s and 81.84 s of coordinator elapsed time. Each used one `claude-bridge/claude-opus-5-5` reviewer and the remaining `claude-bridge/claude-sonnet-5-5` reviewers. These are host-reported model labels and review durations, not agent-task latency. Summing concurrent child durations would overcount elapsed time. `totalFromProvider=false` means a zero cost field is not a quote.
+
+## Additional review accounting in the live follow-up
+
+These are new reviewer groups, separate from both the earlier five and the [two RPC requests](ATTRIBUTION.md#two-request-experiment). A manual numeric projection (`n4-platform/.lab/live-KBwiE3/review-groups.jsonl`) replayed through `attribution.py` with the expected counts entered alongside the calls. This checks the arithmetic only. The CLI reported `unknown` for each overall reconciliation; no independent token totals were available. No provider supplied a confirmed cost.
+
+| Review | Included calls | Projected tokens |
+|---|---:|---:|
+| Go summary (`5ff331f84`) | 4 reviewers | 82,786 |
+| CI (`8b4994939`, `f3073517b`) | 4 reviewers, 1 refuter, 1 validator | 97,183 |
+| Pinned shell lint (`b2a246a78`) | 3 reviewers | 26,431 |
+| Selected child calls only | 13 | 206,400 |
+
+A correction is not a second copy of the original four calls. Never add an aggregate to the same calls counted individually. This sample is not a per-user-request total and does not include the coordinator, other workers, compactions or failed measurement attempts.

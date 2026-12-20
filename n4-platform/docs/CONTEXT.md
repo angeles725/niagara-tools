@@ -8,6 +8,23 @@ optimize the build); an immediately negated phrase does not route, and signing a
 short budget. Its selector is
 [go/internal/modulecontext](../../go/internal/modulecontext/modulecontext.go).
 
+## Check the live-work citations offline
+
+After editing [NEXT-GATES](NEXT-GATES.md), check the full checkout. The dispatch export includes the Go tests and synthetic documents, not the real operational guides. Exit 0 alone can hide `anchor_missing`. From the NEXT root in the [lab environment](../README.md), set `N4KIT` to the absolute path of the lab-built binary:
+
+```bash
+export N4KIT_ROOT="$PWD/build-n4-module-kit"
+"$N4KIT" --context-json 'Install it on the test station' | /usr/bin/python3 -I -B -c '
+import json, sys
+p = json.load(sys.stdin)
+assert not p["omissions"], p["omissions"]
+assert [e["need"] for e in p["evidence"]] == ["test-window", "mcp-n4", "install-order", "console"]
+assert all(not e["clipped"] for e in p["evidence"])
+'
+```
+
+This selects guidance. It never contacts a station or authorizes an install.
+
 ## Dashboard handoff check
 
 Compare the final answer with the selected evidence. In the [role trial](AGENT-TRIAL.md), a model cited the right example but still omitted the actual dependencies.

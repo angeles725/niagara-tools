@@ -6,16 +6,16 @@ Run `scripts/ci-local.sh --next` to compare committed `HEAD` with Stable. See [l
 
 ## Runtime evidence
 
-- [Supervisor trial](docs/SUPERVISOR-415.md): signed artifacts and a confirmed start, not authenticated runtime certification.
-- [Console summary](docs/CONSOLE-SUMMARY.md): count station and Workbench diagnostics from separate captures without echoing messages. Exit 0 means a report was produced, not that a station is healthy.
-- [Request attribution](docs/ATTRIBUTION.md): reconcile explicit request boundaries and model counters with [metrics](docs/METRICS.md). No chat content or session files are inputs.
+- [Supervisor trial](docs/SUPERVISOR-415.md): signed artifacts and a confirmed start. [MinimalDash](docs/MINIMALDASH-LIVE-415.md): live facade, servlet health and offline configuration rollback verified; authenticated HTML/XHR still open.
+- [Console summary](docs/CONSOLE-SUMMARY.md): use Go `triage-console --summary --source station` or `--source workbench` with stdin to count diagnostics from separate captures without echoing messages. Exit 0 means a report was produced, not that a station is healthy.
+- [Request attribution](docs/ATTRIBUTION.md): reconcile explicit request boundaries and model counters with [metrics](docs/METRICS.md). No chat content or session files are inputs. Two requests matched counters; compaction and billing remain unknown. Use numeric replay only.
 
 ## Non-regression rules
 
 - Never replace the installed skill, change its configuration or register global agents from NEXT.
 - No global PATH or NIAGARA_HOME changes, shared binary installation, mirror replacement or personal signing configuration. Do not source a developer environment.
 - Use only synthetic fixtures and isolated outputs. Do not edit customer projects, access live stations or deploy automatically. Build success is not deployment permission.
-- Worktrees share Git objects, refs, configuration and hooks. Do not change shared configuration, run install/sync commands or pull into Stable for an experiment. A worktree is not an OS sandbox.
+- Worktrees share Git objects, refs, configuration and hooks. [Use ordinary Git caches and isolate tests](docs/ISOLATION-POLICY.md#which-caches-can-be-shared). Do not change shared configuration, run install/sync commands or pull into Stable for an experiment. A worktree is not an OS sandbox.
 - Keep temporary results under the ignored `.lab/` directory, never in an installed skill. A bare shell in this folder is **not** isolated: use a clean process environment for every experiment.
 
 ## First local check (Bash, from the NEXT root)

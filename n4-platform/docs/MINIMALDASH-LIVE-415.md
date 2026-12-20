@@ -11,6 +11,12 @@
 
 The expected authenticated result is HTTP 200 for the [HTML shell](../../build-n4-module-kit/fixtures/MinimalDash/MinimalDash/MinimalDash-ux/src/rc/index.html) and HTTP 200 JSON `{"status":"ok"}` for the XHR. [StatusHandler](../../build-n4-module-kit/fixtures/MinimalDash/MinimalDash/MinimalDash-ux/src/com/angeles/MinimalDash/ux/route/StatusHandler.java) returns a constant, not the bean's setpoint. Do not count a login page, a mock response or this string alone as proof of data binding. Do not export cookies or browser archives.
 
+## What remains for the browser
+
+The installed ux archive still matched SHA-256 `395ed5b4315cfb118b30003c3cf9dabcc1d986219a717920b2e07e8d3fa38e34`. An isolated Java 8 run used the archive's `MinimalDashDispatch*.class` and `StatusHandler.class` bytes, not rebuilt application classes. The fixture's `MinimalDashDispatchTest` and `StatusHandlerTest` passed all nine cases under JUnit 4.13.2. From the ux fixture, `node srcTest/rc/spec/MinimalDashContractSpec.js` confirmed one consumer route. These are offline checks, not HTTP responses.
+
+To finish the live check, use the operator's already signed-in browser on the approved station origin. With Network open, load `/minimaldash/` or `/minimaldash/index.html`. Confirm 200 HTML, the MinimalDash title and a displayed `status: ok`. The page requests `/minimaldash/api/status` with `X-Requested-With: XMLHttpRequest` automatically. Confirm 200, JSON content type, no redirect and exactly `{"status":"ok"}`. Opening the API in the address bar is not the same test: it lacks the XHR header. Record only status codes, media types and match booleans. Never export request headers, a HAR or browser state.
+
 ## Offline configuration restore and rollback
 
 | UTC save | Batch | Backup ZIP SHA-256 | `config.bog` SHA-256 |

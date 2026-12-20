@@ -25,7 +25,7 @@
 
 ## Follow-up: artifact removal and return
 
-**Both original JARs are back. Station configuration recovery and application behavior remain unverified.** The follow-up on the same lab installation tested file removal and return, not a downgrade, a restore from a station backup or a repeatable deployment procedure.
+**Both original JARs are back. This removal trial alone did not verify station configuration recovery or application behavior.** See the later [configuration restore](MINIMALDASH-LIVE-415.md#offline-configuration-restore-and-rollback). The follow-up on the same lab installation tested file removal and return, not a downgrade, a restore from a station backup or a repeatable deployment procedure.
 
 - After an orderly station shutdown and Workbench closure, both installed files were absent. The retained pair matched the deployment digests. The next boot reported `Module removed` for ux and reached `Station Started` (141,137 ms total).
 - After another orderly shutdown the original pair was returned. The next boot reported `Module added` for rt and reached `Station Started` (159,627 ms total). Each separate startup capture contained one startup marker. Registry notices do not establish runtime use of either part. These are single observations, not a performance comparison.

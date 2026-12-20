@@ -23,6 +23,14 @@ The operator separately authorized the disposable **Prueba_4_15** lab (local Sup
 
 Use real Java 8 for this kit, the project wrapper and matching vendor plugin. Do not replace them with system Gradle or a newer JDK to make checks pass. Missing dependencies block the relevant test. Never use `deploy`, live `verify`, station probes or installation commands as a smoke test.
 
+## Which caches can be shared?
+
+- **Ordinary Git operations:** use normal Git and the existing hooks. A hook may build `kit-state` in a shared, source-keyed binary cache. That is expected, not a Stable installation. Do not redirect all commits through a lab wrapper, change `core.hooksPath`, enable worktree-specific settings or edit hook scripts. No cache purge is part of this policy.
+- **Builds, tests and measurements:** start with an explicit environment and private `.lab/` paths for HOME, TMPDIR, XDG, Go and Gradle. Keep reports separate from rebuildable caches. Never run `git add`, a concurrent build or a commit while a comparison is sampling status. `GOCACHE_TRIM=0`, when needed, belongs to a single invocation only.
+- **Tool settings are not caches.** Changing HOME alone cannot isolate an inherited agent directory. Never send settings mutations to a configured client from a benchmark. `--no-session` does not prevent that write. See the [measurement incident](ATTRIBUTION.md#two-request-experiment). No automated recovery is authorized.
+
+The [local comparison](CI-LOCAL.md) runs with private caches and ignores global Git settings. In a shared checkout requiring personal `safe.directory` entries, normal branch selection can succeed but the isolated comparison can still refuse the checkout. Use a checkout owned by the test user, not a global trust change.
+
 ## Temporary files
 
 Run `/usr/bin/python3 -I -B n4-platform/test_scratch.py` from NEXT after creating the private lab. It simulates a cached Python default in a separate lab directory and checks the Java recipe. The [dispatch](DISPATCH.md) and [workload](WORKLOADS.md) suites require their own lab `TMPDIR`, even under test discovery. Pass explicit lab destinations to `mktemp` and `tempfile`; an interpreter can cache a previous default. For Java 8 set `java.io.tmpdir` and disable HotSpot perf data on both `java` and `javac` (`-J` for the compiler). Keep worker logs in a run-specific lab directory too.

@@ -20,7 +20,7 @@ T5 S4,S7–8 · worker · done · P5 structured CLI · d85bfe5ae, 290ec776d
 T6 S5,S7–8 · worker · done · P6 dashboard evidence · f2f98c44d, 3c67cbb07
 T7 S6,S7–8 · existing roles · done (pilot) · P7 paired evaluation · 1f5dbc6d2
 T7d S5–8 · worker + parent · done for pilot · dashboard dependency citation and matched P7 follow-up · 14f4e6d21, 23d44a6a3
-T7x S6–8 · blocked · model, time and cost attribution unavailable · no commit
+T7x S6–8 · blocked · two requests reconciled; complete parentage, compaction and billing unavailable · c9cf12119
 T8 S1–8 · parent · done · comparison and recommendations · 5b258ff27
 ## Log
 L1 Quiero iniciar el MASTER GOAL de N4 Engineering Platform — NEXT.
@@ -208,3 +208,4 @@ L37 Dispatch-ox7azfwp PASS 12 cases, 3 negative controls, matched fingerprint. F
 L38 es una station de pruebas
  por lo que puedes hacer lo que quieras
 L39 Current scope: see next-lab-audit.md L1 for the NEXT task allowlist. L2–L5 record prior session decisions, not current permission to publish or grant native consent. T2x superseded by next-certification T1; T7x still needs end-to-end events.
+L40 next-live-closure supersedes the Git wrapper recommendation: standard caches for Git, isolated .lab for testing. Two new measurements do not retroactively account for the role pilot. The operator owns Pi settings; do not rerun RPC or access settings. See next-live-closure T1–T6 before resuming.

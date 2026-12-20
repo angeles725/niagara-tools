@@ -8,7 +8,7 @@ S3 «Validar componentes, acciones, servlets y comportamiento mediante las inter
 T1 S1 · parent + explorer · done · operational, no source commit
 T2 S2 · parent · done · operational, no source commit
 T3a S3 · parent + independent check · done for files and startup only · 0465f488e
-T3 S3 · parent · pending · MinimalDash component, authenticated HTTP/XHR and full configuration recovery · operational, no source commit
+T3 S3 · parent · partial · MinimalDash placement and offline configuration rollback verified; authenticated HTML/XHR still needed · 308f45cba
 ## Log
 L1 Tienes permitido esto: │ P12 — Firma y estación   │ 🔒 Bloqueado                              │ Requiere mecanismo protegido de firma                 │ y esto no recuerdas como se hacia con niagara-research  Para completar la certificación real sigue siendo necesario:
 
@@ -36,3 +36,4 @@ L16 MCP available only with project override, disabled by default. n4_describe_s
 L17 Strict TLS verifier callback preserved rejection: non-expired self-signed leaf, one DNS SAN, neither localhost nor 127.0.0.1 matches. The source guard go/internal/mcpn4/readtools/connect.go refuses insecure TLS before credential lookup absent a separate opt-in. No bypass; running build is modified. That historical inference about MCP is superseded by L18; no global policy change. T7x requires a fresh attributed event source separate from MCP.
 L18 --insecure-tls for Prueba_4_15 is a deliberate operator decision for the local lab; not a blocker (user, 2026-12-19)
 L19 n4_connect succeeded on the configured build. Backup and extracted BOG verified, NextProbe saved (7ee742ffa) and recovered on restart (f7b3d76b5). Neither proves MinimalDash behavior or a complete restore. 2c42ef02 is the isolated kit revision, not a NEXT change.
+L20 Follow-up: next-live-closure T1–T2. Five verified batches; BOG restored and rolled back offline, never over the running station. Java route/handler tests 9/9 and one JS contract passed; anonymous 302 is not authenticated evidence.

@@ -10,6 +10,9 @@
 
 - [Supervisor 4.15](SUPERVISOR-415.md): a separate authorized run built, signed and installed both fixture parts and started the test station. [Console summaries](CONSOLE-SUMMARY.md) separate site signals from evidence of application behavior. [Request reconciliation](ATTRIBUTION.md) can flag missing or inconsistent counters but does not collect Pi events.
 
+- [Local CI](CI-LOCAL.md): `scripts/ci-local.sh --next` at `390ded228` matched Stable on 12 dispatch contracts and 10 workloads, including compiler and dependency errors and interrupted compilation. All seven negative controls detected their perturbations. All workload medians were within the declared margins; this is parity, not a speedup. The final records are `.lab/dispatch-lc2v3f6a/record.json` and `.lab/workloads-2n00lsaq/record.json`. Both CLI fingerprints were `89c09a4b21d6262dbb5e8f5bcb3b56f70b82bb1172756c54dc3dcadf1becec05`.
+- [MinimalDash](MINIMALDASH-LIVE-415.md) was placed, edited and saved. Both complete configuration graphs were restored offline and the older one reinstated in a disposable directory. A live HTTP response was not authenticated. [Two new requests](ATTRIBUTION.md#two-request-experiment) reconciled with host counters, not a full provider bill.
+
 ## Decisions and rollback
 
 | Capability | Evidence and difference | Decision / rollback |
@@ -20,7 +23,7 @@
 | Structured diagnostics | [Plan JSON](PLAN-JSON.md) adds an opt-in read-only result, planned vs applied effects and explicit unknowns. Not a complete execution or station API. | Extend behind explicit options. Omit the new option to use the legacy interface; a legacy build can have effects, so it is not a dry-run substitute. |
 | Dashboard context | [Selector](CONTEXT.md) routes EN/ES requests to fixed local sources, constraints and a byte budget. PX and existing-facade controls narrow scope. | Pilot alongside full guides. Remove the option and read the pinned guide to roll back. Do not infer negation, target version or permissions. |
 | Existing roles | [Paired pilot and follow-up](AGENT-TRIAL.md): after correcting dependency evidence, one NEXT answer named the dependencies and one still did not. No proven cost advantage. | Keep existing roles and human review. Stop supplying the packets if they mislead. No agent installation. |
-| Real build, signing, live operations | [Offline build](GRADLE-415.md) stopped at signing. A separate [authorized Supervisor run](SUPERVISOR-415.md) built, signed and installed both parts and confirmed station startup. | The original JARs were removed and returned with matching digests and startup checks. Defer adoption: authenticated module read-back and station configuration recovery remain unverified. See [remaining gates](NEXT-GATES.md). |
+| Real build, signing, live operations | [Offline build](GRADLE-415.md) stopped at signing. A separate [authorized Supervisor run](SUPERVISOR-415.md) built, signed and installed both parts and confirmed station startup. | The original JARs were removed and returned with matching digests and startup checks. Defer adoption: authenticated HTML and XHR, and boot from a restored copy, remain unverified. See [remaining gates](NEXT-GATES.md). |
 
 ## Final offline checks
 
@@ -53,7 +56,7 @@ Use the lab-built candidate binary for read-only examples. Set `N4KIT_ROOT` to t
 - Verify runtime behavior over trusted TLS and rehearse station recovery before adoption. Three matched pairs with 55 vendor JARs and a synthetic dependency did not reproduce #1748. Before `9d034843f`, the selected real layout exposed a separate adapter compile failure on both original revisions: `modules/*` omits `bin/ext` dependencies. Do not confuse this with a timeout or flatten the production layout.
 - Repeat the role comparison with known model identities and measured parent, child, retry and compaction counters. Check explicit dependencies and servlet registration in the final plan, not only in the evidence packet.
 - Review source drift, intermediate symlinks, literal phrase matching, evidence clipping and untested input boundaries before broader use. No hostile-filesystem guarantee is made.
-- Preserve evidence until reviewed. Lab exports and caches accumulated about 19 GiB at an intermediate snapshot. Earlier hooks created one shared cache entry before isolation; seven worker logs were moved back into the lab. Two early quota trials signaled possible WSL crash capture outside the lab; capture was not confirmed. Do not use those trials as evidence. Stable status remained unchanged; that does not certify zero external writes.
+- Preserve evidence until reviewed. Lab exports and caches accumulated about 19 GiB at an intermediate snapshot. Earlier hooks created one shared cache entry before isolation; seven worker logs were moved back into the lab. The [current policy](ISOLATION-POLICY.md#which-caches-can-be-shared) shares caches for ordinary Git operations only. Two early quota trials signaled possible WSL crash capture outside the lab; capture was not confirmed. Do not use those trials as evidence. Stable status remained unchanged; that does not certify zero external writes.
 
 Adoption, packaging and deployment are separate decisions. No installed skill, global profile or customer project needs to change for this evaluation.
 
