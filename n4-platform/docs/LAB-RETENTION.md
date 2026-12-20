@@ -1,23 +1,91 @@
-# Reclaim reproducible source copies, not evidence
+# Preview NEXT lab retention before requesting removal
 
-Use this Linux command for **one finished, inactive run**. It is not a fix for [ignored files causing ambiguous citations (#1753)](https://github.com/angeles725/niagara-tools/issues/1753). Never clear a lab just to pass a push gate. Leave the resolver and hooks intact.
-
-From the NEXT root in the [private test environment](../README.md), pass a single directory **name**, not a path. Substitute an actual old run for the example:
+From the NEXT root on Linux, **preview only**. Nothing schedules cleanup. Do not use removal to work around
+[ambiguous citations (#1753)](https://github.com/angeles725/niagara-tools/issues/1753).
 
 ```bash
-/usr/bin/python3 -I -B n4-platform/lab_retention.py dispatch-abcdefgh
+/usr/bin/python3 -I -B n4-platform/lab_retention.py --all
 ```
 
-The default is a **preview**: `preview: N files, B bytes` counts eligible copies, not guaranteed disk savings. Do not proceed if anyone is using the lab or needs the original exported tree. After independent authorization only, adding `--apply` recomputes eligibility, unlinks only matching files and prints `removed: N files, B bytes`. The development trial runs `--apply` exclusively in temporary synthetic repositories. No automatic cleanup, Git hook or CI task invokes it.
+For the first cleanup only, `--all --first-cleanup-preview` models **24 hours** instead of seven days.
+This simulation still protects citations, the latest two per type and unsafe runs. It rejects `--apply`.
+The age is bound into the ID, so a simulated plan cannot be used with the ordinary seven-day command.
+Show the exact files and GB by type and wait for the owner's separate confirmation. No cron or default changes.
 
-## What qualifies
+Read the JSON before making a decision:
 
-- One ignored `dispatch-`, `workloads-` or `java-fixture-timing-` run with the runner's eight-character suffix, no indexed entries and a `PASS` record at least seven days old. Both recorded commits must be ancestors of HEAD and both fresh `git archive` SHA-256 values must match `record.json`. Missing history or a different export blocks the plan.
-- Only regular, single-link `.go` and `.java` files at least seven days old in `baseline/src` and `candidate/src`, at matching archive paths below `go/cmd`, `go/internal` or the timing export's `build-n4-module-kit/toolbelt/java`, excluding `testdata`. File contents must be byte-identical. Links or nested Git roots along a candidate path block traversal.
-- Keep the record, raw streams, logs, review evidence, modified or unrecognized sources, directories, binaries, caches, station kits and backups. The command is deliberately **not** a recursive directory remover. Rebuild missing sources from the recorded commits using the runner's export paths in a separate location.
+| Field | Meaning |
+|---|---|
+| `age_days` | 7 normally, 1 only for the exceptional read-only preview. |
+| `runs` | Every top-level entry, its repository-relative `path`, inferred `type` and retention `reason`. |
+| `files` | Exact repository-relative paths proposed for unlinking and `allocated_bytes` per file. |
+| `allocated_bytes` | Sum of those files' allocated blocks × 512. Divide by 1,000,000,000 for decimal GB. |
+| `deferred_allocated_bytes` | Verified cache bytes in otherwise eligible recent runs. **Not in the plan.** |
+| `plan_id` | Fingerprint of this report and candidate trees, including file identities, changes and hashes. |
 
-Exit 0 includes an empty plan; 2 means invalid arguments. Exit 3 means blocked: check the run name, age, record, local Git history, ignored status and file types. Both sides are planned before deletion. Files are rechecked before each unlink; a late I/O error can leave a partial cleanup. Inspect with a new preview, never retry blindly. Use a trusted local filesystem with no concurrent writers or mount changes. This is not a sandbox against another process changing the tree.
+These are estimates, not guaranteed free space or Windows disk recovery. Never add deferred bytes to the proposal.
+A `recent` row shows its own deferred estimate. A `partial-evidence-retained` run keeps every unlisted file.
 
-## Disposable regression checks
+**Stop here for historical runs.** First preserve cited logs and small results. Review the paths and GB estimate
+with the owner and wait for separate, explicit confirmation. A plan ID is not permission. Do not proceed if the
+lab is in use, evidence is uncertain or a writer or mount could change the tree. Never automate approval.
 
-Run `/usr/bin/python3 -I -B n4-platform/test_lab_retention.py` with `TMPDIR` set to a private lab directory. Each test builds a fresh Git repository there and runs its own copy of the public CLI. The fixture never points the removal command at the original checkout.
+## What stays
+
+- `latest-two`: retain the two newest directories per type by mtime, including ties. Also protect the newest two
+  by `record.json` mtime when available. Types use the prefix before the final `-` or `.` and run ID. Unrecognized
+  names do not compete for recognized slots. This protection also applies to named runs.
+- `cited`: retain the entire run for a cited ID, even a bare short ID. Also keep cited source and Go archive names.
+  Check tracked Markdown, MDX, reStructuredText, AsciiDoc and text in HEAD, the index and the checkout, plus
+  visible untracked documents in `docs/`, `n4-platform/docs/`, `odd/tasks/` and root or `n4-platform/` Markdown.
+  Check external notes separately.
+- `unverified-layout` or `not-directory`: no removal. Pair workspaces, shared caches, `exports-v1` and custom
+  layouts are inventoried by top-level metadata only. Never point this tool at private material.
+- `unsafe-or-unverified`: skip failed or contradictory records, unverifiable history, indexed or nonignored runs,
+  configured cache/home/temp destinations, protected or activity markers, nested Git roots, links, special files
+  and different devices. Metadata cannot identify every active process.
+- `recent`: in all-run mode the entire run must be at least seven days old. A fresh preview is required after aging.
+- `no-reproducible-files`: nothing eligible. Always keep records, streams, logs, review files, modified or unknown
+  sources, executables, fixtures, backups and directories.
+
+## What can qualify
+
+Only regular, single-link files in ignored runs. Go archives are considered only with `--all`. A v1 action must
+reference the package output with matching size, archive header and SHA-256 filename. Go can rebuild the archive
+on a cache miss. No recursive cache purge, arbitrary subdirectory search or directory removal is performed.
+
+| Recognized run | Private Go cache paths |
+|---|---|
+| `dispatch`, `workloads` | `{baseline,candidate}/cache/go-build` |
+| `java-fixture-timing` | `{baseline,candidate}/gocache` |
+| Recordless timing tests | Both sides as above, plus both under `single/` when present |
+| `java-fixture`, `java-fixture-locality`, `verify`, `next-ci`, `real-java-run` | `gocache` |
+| `java-fixture-env`, `java-fixture-{timing,locality}-env`, `real-java-env` | `gocache` or `cache/go-build` |
+
+Standalone and environment names require a six- or eight-character runner suffix. These layouts and paired timing
+**tests** may lack a record. Only verified cache outputs qualify then, never source copies. If present, a record
+must say `PASS`; failed, malformed or contradictory records cannot fall back to recordless handling.
+
+Dispatch, workloads and recorded timing replays require the runner's eight-character suffix and a `PASS` record.
+Both commits must be ancestors of HEAD and both fresh `git archive` SHA-256 values must match. With per-side
+`exported_paths`, verify the shared layout against Git but consider only run-private build objects. Older replays
+can also qualify byte-identical `.go` and `.java` copies below either side's `src/go/cmd`, `src/go/internal` or
+`src/build-n4-module-kit/toolbelt/java`, excluding `testdata`. Reconstruct from the recorded commits elsewhere.
+
+## Apply contract and disposable checks
+
+In an authorized, idle synthetic repository only, supply `--all --apply --plan <plan_id>` to the same command.
+The tool recomputes the plan **before the first unlink**. A missing or stale ID blocks removal, including newly
+eligible paths. Each unlink reopens directories without following links and rechecks file identity and content.
+A late I/O failure may leave partial cleanup. Preview again; never retry blindly. Use a trusted local filesystem.
+
+Legacy `lab_retention.py RUN_NAME` previews one older named replay as `preview: N files, B bytes` (logical bytes).
+Its separate `--apply` removes matching old sources only, without a plan ID. It checks record and source ages,
+not whole-tree inactivity. Never use this exception for historical cleanup.
+
+Exit 0 includes an empty plan; 2 indicates argument parsing errors; 3 means blocked. Unsafe runs are retained in
+an otherwise valid inventory. From NEXT, use existing private scratch; only fresh synthetic repos receive `--apply`:
+
+```bash
+TMPDIR="$PWD/n4-platform/.lab/tmp" /usr/bin/python3 -I -B n4-platform/test_lab_retention.py
+```
