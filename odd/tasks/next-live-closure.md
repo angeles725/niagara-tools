@@ -16,7 +16,7 @@ T3 S3,S6 · parent · blocked · two reconciled requests; no live compaction or 
 T4 S4,S6 · worker + verifier · done · Go summary, Unicode caveat, review-69d6c8bba25d8046 · 5ff331f84
 T5 S5,S6 · worker + verifier · done · focused and automatic comparisons passed · 8b4994939, f3073517b, b2a246a78
 T5a S5,S6 · parent · done · file-size PASS; unchanged declaration blocks and 22 CLI comparisons · be5145351, 390ded228
-T6 S6 · parent · active · policy, seam checks and final evidence · pending
+T6 S6 · parent · done · shared Git caches, isolated tests, verified citations and evidence · 0bacb3465
 
 ## Log
 L1 Si tienes permitido realizar todo eso
@@ -32,3 +32,4 @@ L10 scripts/ci-local.sh --changed --range 1433906bd..390ded228 -j 2: zero blocki
 L11 scripts/ci-local.sh --next at 390ded228: dispatch-lc2v3f6a and workloads-2n00lsaq in n4-platform/.lab, 12 contracts, 10 workloads and seven negative controls PASS. Git status identical. Hook binary resolved into the shared cache. Two stray verifier status snapshots matched the expected bytes and owner and were removed. This does not establish global isolation.
 L12 T6 integration: the real selector returned 0 but omitted test-window and install-order with anchor_missing after earlier wording changes. Restore both phrases without changing the lab exception. No deployment follows from selection.
 L13 Eight public queries with the full source tree resolved all excerpts; the new CONTEXT.md check passed at default budget. Go test (n4kit, filesize, triageconsole), vet and 90 local links passed. The Java router/handler tests (9/9) and JS contract (one route) are offline only. The additional 13-call projection has no independent token total; never count it as end-to-end telemetry. L2 supersedes the historical Git wrapper recommendation in next-lab-audit L6.
+L14 1433906bd..0bacb3465: --changed passed with zero blocking failures, PR-size warning 1655 changed lines across 30 files. Stable 2dfa6344b and its status digest unchanged. No shared hook or hosted workflow diff. No adoption or publication. T1 and T3 still blocked; no more station operations or RPC tests.
