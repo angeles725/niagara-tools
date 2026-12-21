@@ -47,13 +47,15 @@ func Main(args []string, s cli.Stdio) int {
 	if code := r.checkPackage(file, class); code != ExitOK {
 		return code
 	}
-	return r.build(t, sourcePath(t.rt, []string{root}, s.Env(kitJavaEnv)), []string{file}, class)
+	return r.build(t, t.deps.sourcePath(sourcePath(t.rt, []string{root}, s.Env(kitJavaEnv))), []string{file}, class)
 }
 
-// toolset is what a run needs from its host: the module part (absolute) and the jars it compiles and runs with.
+// toolset is what a run needs from its host: the module part (absolute), the jars it compiles and runs with and
+// what the part's gradle.kts declares.
 type toolset struct {
 	rt                string
 	junits, hamcrests []string
+	deps              deps
 }
 
 // tools checks the module dir, javac and the two jars, and makes the part dir absolute: the compile and the
@@ -66,10 +68,11 @@ func (r *run) tools(rt string) (toolset, int) {
 		return toolset{}, r.die(ExitEnv, msgNoJavac)
 	}
 	cache := r.s.Env("HOME") + "/" + gradleDir
-	t := toolset{rt, findJar(cache, junitJar), findJar(cache, hamcrestJar)}
+	t := toolset{rt: rt, junits: findJar(cache, junitJar), hamcrests: findJar(cache, hamcrestJar)}
 	if abs, err := filepath.Abs(rt); err == nil {
 		t.rt = abs
 	}
+	t.deps = declaredDeps(t.rt, cache)
 	if len(t.junits) == 0 {
 		return t, r.die(ExitEnv, msgNoJUnit)
 	}
@@ -99,7 +102,7 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 	defer os.RemoveAll(tmp)
 	defer removeOnSignal(tmp)()
 	probe := &javacProbe{} // this build's only: nothing about javac outlives it
-	if r.compile(probe, tmp, t.junits[0], sourcepath, sources) != 0 {
+	if r.compile(probe, tmp, t.deps.classPath(t.junits[0]), sourcepath, sources) != 0 {
 		// Exit 1 is kept for a JUnit failure: a test that does not compile proves nothing.
 		return r.die(ExitEnv, msgNoCompile, strings.Join(classes, " "))
 	}
@@ -107,7 +110,7 @@ func (r *run) build(t toolset, sourcepath string, sources []string, classes ...s
 		return code
 	}
 	// From the module dir, so a test that reads src/… by a relative path finds it wherever the tool was called.
-	args := append([]string{"-cp", tmp + ":" + t.junits[0] + ":" + t.hamcrests[0], runner}, classes...)
+	args := append([]string{"-cp", t.deps.classPath(tmp, t.junits[0], t.hamcrests[0]), runner}, classes...)
 	return r.exec(t.rt, java, args...)
 }
 
@@ -133,9 +136,9 @@ func sourcePath(rt string, roots []string, kitJava string) string {
 
 // compile runs javac on the test source; -sourcepath brings in the pure classes it references, compiled
 // together so package-private members stay reachable.
-func (r *run) compile(probe *javacProbe, out, junit, sourcepath string, sources []string) int {
+func (r *run) compile(probe *javacProbe, out, classpath, sourcepath string, sources []string) int {
 	args := probe.compileFlags(javac)
-	args = append(args, "-cp", junit, "-sourcepath", sourcepath, "-d", out)
+	args = append(args, "-cp", classpath, "-sourcepath", sourcepath, "-d", out)
 	args = append(args, sources...)
 	return r.exec("", javac, args...)
 }

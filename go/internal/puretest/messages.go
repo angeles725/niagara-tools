@@ -55,7 +55,11 @@ const (
 	// goes (#1510 item 3): it lands in the system temporary directory (/tmp), wiped by a WSL restart.
 	msgTmpFallback = "WARN — TMPDIR is not set and no --scratch: the compile output goes to the system temporary directory " +
 		"(/tmp, wiped by a WSL restart and shared with other sessions); pass --scratch <dir> or export TMPDIR"
-	msgNoCompile = "%s does not compile (javac failed above) — fix the test or the pure sources; a compile error is not a RED"
+	msgNoCompile   = "%s does not compile (javac failed above) — fix the test or the pure sources; a compile error is not a RED"
+	msgSkipStation = "SKIP %s — a TestNG station test, run it with niagaraTest on a Niagara install"
+	msgSkipJar     = "SKIP %s — needs %s, declared in the gradle.kts of %s or a part it depends on and not found (run one gradle build to fetch it)"
+	msgAllSkipped  = "no test left to run under %s: every *Test.java was skipped (see the SKIP lines)"
+
 	msgNoCommand = "%s: command not found"
 	msgCannotRun = "%s: %s"
 )

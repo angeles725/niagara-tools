@@ -3,8 +3,10 @@
  * Poll: self-scheduled with setTimeout after each read settles (never setInterval), one read in flight at a
  * time, paused while the page is hidden and resumed with an immediate read when it is shown again
  * (types/dashboard.md, Poll loop reliability; types/frontend-standard.md, Network and transfer).
- * Recovery: a read failure after reloadAfterMs without a successful read reloads the page, so a kiosk does
- * not stay blank after a station restart (types/dashboard.md, kiosk recovery ladder).
+ * Recovery: the loop keeps polling through an outage. The first read that succeeds after an outage longer than
+ * reloadAfterMs reloads the page once, so a kiosk picks up the restarted station. It never reloads while reads
+ * fail: the browser would replace the page with its own error page, and nothing would poll again
+ * (types/dashboard.md, kiosk recovery ladder).
  * Session loss: an api error with sessionEnded set (the login page answered instead of JSON) runs endSession()
  * once: the loop stops (no pending timer, no visibility listener, no new read is scheduled), one message is
  * published, the page goes to login (types/dashboard.md, poll loop reliability). A later poll sends nothing and
@@ -22,6 +24,7 @@ var MinimalDashStore = (function () {
     var state = { status: null, error: null, sessionEnded: false, message: null };
     var subscribers = [];
     var lastOkAt = Date.now();
+    var failing = false;   // a read failed since the last success
     var timer = null;
     var ended = false;
     var inFlight = false;
@@ -39,13 +42,16 @@ var MinimalDashStore = (function () {
       if (ended) { return Promise.resolve(); }
       return api.status(cfg).then(function (d) {
         if (ended) { return; }
+        var back = failing && Date.now() - lastOkAt > cfg.reloadAfterMs;
+        failing = false;
         lastOkAt = Date.now();
         publish({ status: d, error: null, sessionEnded: false, message: null });
+        if (back) { location.reload(); }
       }).catch(function (e) {
         if (e && e.sessionEnded) { endSession(); return; }
         if (ended) { return; }
+        failing = true;
         publish({ status: state.status, error: String(e), sessionEnded: false, message: null });
-        if (Date.now() - lastOkAt > cfg.reloadAfterMs) { location.reload(); }
       });
     }
     function schedule() {

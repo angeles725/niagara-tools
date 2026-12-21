@@ -3,6 +3,7 @@
  */
 package com.angeles.MinimalDash.ux.route;
 
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
@@ -116,5 +117,27 @@ final class MinimalDashDispatch
     // Other static paths: strip leading slash
     String stripped = path.startsWith("/") ? path.substring(1) : path;
     return new RouteAction.StaticResource(stripped);
+  }
+
+  /**
+   * The Content-Type of a bundle file, from its extension: with {@code nosniff} a browser refuses a script or a style
+   * sheet that names no type. An extension this list does not have is {@code application/octet-stream}. The same
+   * method is in every dashboard servlet's router; change them together.
+   */
+  static String contentType(String path)
+  {
+    int dot = path.lastIndexOf('.');
+    String ext = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
+    switch (ext) {
+      case "html":  return "text/html;charset=UTF-8";
+      case "js":    return "text/javascript;charset=UTF-8";
+      case "css":   return "text/css;charset=UTF-8";
+      case "json":
+      case "map":   return "application/json;charset=UTF-8";
+      case "svg":   return "image/svg+xml";
+      case "png":   return "image/png";
+      case "woff2": return "font/woff2";
+      default:      return "application/octet-stream";
+    }
   }
 }

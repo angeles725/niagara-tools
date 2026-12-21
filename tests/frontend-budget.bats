@@ -57,7 +57,7 @@ run_seeded() {
   has_line "PASS overlappingPolls 0 (budget <= 0)"
   has_line "PASS intervalPolls 0 (budget <= 0)"
   has_line "PASS leakedSubscriptions 0 (budget <= 0)"
-  has_line "PASS jsBytes 7174 (budget <= 307200)"
+  has_line "PASS jsBytes 7501 (budget <= 307200)"
   has_line "PASS scriptFiles 6 (budget <= 10)"
   has_line "PASS timeToFirstDataMs 50 (budget <= 1500)"
   has_line "frontend-budget: PASS (8 of 8 metrics within budget)"
@@ -114,7 +114,7 @@ run_seeded() {
 @test "FB6: 400 kB of added script fails jsBytes only" {
   { printf '/*'; head -c 400000 /dev/zero | tr '\0' 'x'; printf '*/\n'; } >> "$RC/js/config.js"
   run_seeded
-  has_line "FAIL jsBytes 407179 (budget <= 307200)"
+  has_line "FAIL jsBytes 407506 (budget <= 307200)"
   only_failing jsBytes
 }
 
@@ -136,7 +136,7 @@ run_seeded() {
   run_seeded
   has_line "budget: $RC/frontend-budget.json over kit defaults ($KIT/frontend-budget.defaults.json)"
   has_line "FAIL requestsPerMinuteVisible 12 (budget <= 5)"
-  has_line "PASS jsBytes 7174 (budget <= 307200)"
+  has_line "PASS jsBytes 7501 (budget <= 307200)"
   only_failing requestsPerMinuteVisible
 }
 

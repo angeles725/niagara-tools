@@ -29,7 +29,7 @@ import javax.baja.sys.Sys;
  * this class only opens the connection, asks the database for the window and feeds the records in.
  *
  * <ul>
- *   <li><b>The window is pushed down.</b> {@code timeQuery(history, from, to)} reads only the window; nothing here
+ *   <li><b>The window is pushed down.</b> {@code timeQuery(history, from, to, true)} reads only the window, newest first; nothing here
  *       filters records by time in Java. [CERT-doc] {@code niagara-help/versions/4.15.6.20/devguide-clean/history.txt}
  *       (the Niagara 4 "History Query" example) and {@code HistorySpaceConnection.timeQuery}, which is inclusive of
  *       both end points. [ev: code HistorySpaceConnection.java:119-155]</li>
@@ -51,7 +51,7 @@ import javax.baja.sys.Sys;
  */
 public final class HistoryReader
 {
-  /** The most records one request reads, whatever the window holds. */
+  /** The most records one request reads: the newest of the window. */
   static final int RECORD_CAP = 200_000;
 
   private HistoryReader() {}
@@ -89,7 +89,7 @@ public final class HistoryReader
         req.maxPoints(), RECORD_CAP);
     BAbsTime from = BAbsTime.make(req.fromMillis());
     BAbsTime to = BAbsTime.make(req.toMillis());
-    BITable<BHistoryRecord> table = conn.timeQuery(history, from, to);
+    BITable<BHistoryRecord> table = conn.timeQuery(history, from, to, true);   // newest first
     if (table != null) {
       try (TableCursor<BHistoryRecord> cursor = table.cursor()) {
         while (cursor.next()) {

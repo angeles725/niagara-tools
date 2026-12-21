@@ -3,7 +3,6 @@
 # compiles now is reported as stale (remove it). Regenerate with: stub-compile --update-baseline (review the
 # diff: a new entry is a new debt).
 # Format: <key> | <reason>   key = file:<repo path> or snippet:<guide path>:<hash of the snippet text>
-file:build-n4-module-kit/fixtures/MinimalPan/MinimalPan/MinimalPan-rt/srcTest/test/com/angeles/MinimalPan/BMinimalPanOffloadTest.java | unreported exception InterruptedException; must be caught or declared to be thrown
 file:build-n4-module-kit/templates/station-test/srcTest/test/com/example/ModuleA/BModuleALinkTest.java | <identifier> expected || illegal start of expression || package com.example.ModuleA does not exist || cannot find symbol (class BModuleA)
 file:build-n4-module-kit/templates/ws-placement/station-test/BWsRelayoutLinkTest.java | cannot find symbol (class BModuleAStationTestBase) || cannot find symbol (method mount(String,BComponent)) || cannot find symbol (method await(()->((BDou[...] sent,long))
 snippet:build-n4-module-kit/types/issues-and-gotchas.md:853f6ccd | cannot find symbol (method getParent()) || cannot find symbol (variable UNITS_EXPONENT) || cannot find symbol (variable histImport)

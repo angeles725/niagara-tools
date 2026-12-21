@@ -305,3 +305,119 @@ make_adapter() {
   [ "$status" -eq 0 ]
   [[ "$output" != *"TMPDIR is not set"* ]]
 }
+
+# --all over a part that also holds station tests and tests of a third-party library.
+station_test() {
+  cat > "$RT/srcTest/test/com/example/demo/$1.java" <<JAVA
+package com.example.demo;
+import org.testng.annotations.Test;
+public class $1 { @Test public void onAStation() {} }
+JAVA
+}
+
+# A home with JUnit, Hamcrest and, when $1 is "with-lib", com.acme:acme-lib:1.0 built here.
+dep_home() {
+  FAKE="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$FAKE/.gradle/caches" "$BATS_TEST_TMPDIR/lib/src/com/acme/lib" "$BATS_TEST_TMPDIR/lib/out"
+  cp "$(find "$HOME/.gradle/" -name junit-4.13.2.jar | sort | head -1)" "$FAKE/.gradle/caches/"
+  cp "$(find "$HOME/.gradle/" -name hamcrest-core-1.3.jar | sort | head -1)" "$FAKE/.gradle/caches/"
+  [ "${1:-}" = with-lib ] || return 0
+  printf 'package com.acme.lib;\npublic final class Acme { public static int two() { return 2; } }\n' \
+    > "$BATS_TEST_TMPDIR/lib/src/com/acme/lib/Acme.java"
+  javac -nowarn -d "$BATS_TEST_TMPDIR/lib/out" "$BATS_TEST_TMPDIR/lib/src/com/acme/lib/Acme.java"
+  jar cf "$FAKE/.gradle/caches/acme-lib-1.0.jar" -C "$BATS_TEST_TMPDIR/lib/out" .
+}
+
+# A library part (<name>) whose wrapper needs acme-lib, and a test of the wrapper.
+lib_part() {
+  local part="$BATS_TEST_TMPDIR/$1"
+  mkdir -p "$part/src/com/example/demo" "$part/srcTest/test/com/example/demo"
+  printf 'dependencies {\n  nre(":nre")\n  uberjar("com.acme:acme-lib:1.0")\n}\n' > "$part/$1.gradle.kts"
+  printf 'package com.example.demo;\npublic final class Wrapper { public static int two() { return com.acme.lib.Acme.two(); } }\n' \
+    > "$part/src/com/example/demo/Wrapper.java"
+  cat > "$part/srcTest/test/com/example/demo/WrapperTest.java" <<'JAVA'
+package com.example.demo;
+import org.junit.Test; import static org.junit.Assert.*;
+public class WrapperTest { @Test public void t() { assertEquals(2, Wrapper.two()); } }
+JAVA
+}
+
+@test "ST1: --all skips a TestNG station test with one SKIP line per file and runs the rest" {
+  make_test "Adder.add(2,2) == 4"
+  station_test LinkTest
+  station_test OffloadTest
+  run "$RUN" --all "$RT"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [ "$(grep -c '^run-pure-test: SKIP ' <<<"$output")" -eq 2 ]
+  [[ "$output" == *"SKIP srcTest/test/com/example/demo/LinkTest.java"*"TestNG station test"* ]]
+  [[ "$output" == *"SKIP srcTest/test/com/example/demo/OffloadTest.java"*"TestNG station test"* ]]
+  [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
+}
+
+@test "ST2: --all with a station test still exits 3 when a pure test does not compile" {
+  make_test "Adder.missing() == 4"
+  station_test LinkTest
+  run "$RUN" --all "$RT"
+  [ "$status" -eq 3 ] || { echo "$output"; false; }
+  [[ "$output" == *"does not compile"* ]]
+}
+
+@test "ST3: --all over station tests only is exit 3, never a pass with nothing run" {
+  station_test LinkTest
+  run "$RUN" --all "$RT"
+  [ "$status" -eq 3 ] || { echo "$output"; false; }
+  [[ "$output" == *"SKIP srcTest/test/com/example/demo/LinkTest.java"* ]]
+  [[ "$output" == *"no test left to run"* ]]
+}
+
+@test "DEP1: a jar the part's gradle.kts declares is on the test class path" {
+  dep_home with-lib
+  lib_part lib-rt
+  HOME="$FAKE" run "$RUN" --all "$BATS_TEST_TMPDIR/lib-rt"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
+  HOME="$FAKE" run "$RUN" "$BATS_TEST_TMPDIR/lib-rt" com.example.demo.WrapperTest
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+}
+
+@test "DEP2: a project(\":x\") dependency brings the sibling part's sources and declared jars" {
+  dep_home with-lib
+  lib_part lib-rt
+  local use="$BATS_TEST_TMPDIR/use-rt"
+  mkdir -p "$use/src" "$use/srcTest/test/com/example/use"
+  printf 'dependencies {\n  api(project(":lib-rt"))\n}\n' > "$use/use-rt.gradle.kts"
+  cat > "$use/srcTest/test/com/example/use/UseTest.java" <<'JAVA'
+package com.example.use;
+import org.junit.Test; import static org.junit.Assert.*;
+public class UseTest { @Test public void t() { assertEquals(2, com.example.demo.Wrapper.two()); } }
+JAVA
+  HOME="$FAKE" run "$RUN" --all "$use"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
+}
+
+@test "DEP3: a declared jar that is not in the cache skips the test that needs it, naming the jar, and runs the rest" {
+  dep_home
+  lib_part lib-rt
+  cat > "$BATS_TEST_TMPDIR/lib-rt/srcTest/test/com/example/demo/PlainTest.java" <<'JAVA'
+package com.example.demo;
+import org.junit.Test;
+public class PlainTest { @Test public void t() {} }
+JAVA
+  HOME="$FAKE" run "$RUN" --all "$BATS_TEST_TMPDIR/lib-rt"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"SKIP srcTest/test/com/example/demo/WrapperTest.java"*"acme-lib-1.0.jar"* ]]
+  [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
+}
+
+@test "DEP4: a missing jar does not hide a test that fails to compile for another reason" {
+  dep_home
+  lib_part lib-rt
+  cat > "$BATS_TEST_TMPDIR/lib-rt/srcTest/test/com/example/demo/BrokenTest.java" <<'JAVA'
+package com.example.demo;
+public class BrokenTest { int x = nothing(); }
+JAVA
+  HOME="$FAKE" run "$RUN" --all "$BATS_TEST_TMPDIR/lib-rt"
+  [ "$status" -eq 3 ] || { echo "$output"; false; }
+  [[ "$output" == *"BrokenTest.java"*"cannot find symbol"* ]]
+}

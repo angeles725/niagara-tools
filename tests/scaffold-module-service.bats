@@ -144,9 +144,8 @@ usage_types() { sed -n 's/.*\[--type <\([^>]*\)>\].*/\1/p' <<<"$1" | tr '|' '\n'
   # the check runs before a row is written, and the refused run takes its own temp file out again
   [ "$(grep -n 'requireMayWrite' "$job" | head -1 | cut -d: -f1)" -lt "$(grep -n 'out.write(' "$job" | head -1 | cut -d: -f1)" ]
   grep -q 'files.delete(tmpPath);' "$job"
-  # the slot is an operator flag that defaults to false, and has a lexicon name
-  grep -q '@NiagaraProperty(name = "overwrite", type = "boolean", defaultValue = "false", flags = Flags.OPERATOR)' \
-    "$P/BAcmeService.java"
+  # the slot defaults to false and needs admin to write (no operator flag), and has a lexicon name
+  grep -q '@NiagaraProperty(name = "overwrite", type = "boolean", defaultValue = "false")' "$P/BAcmeService.java"
   grep -q '^overwrite=' "$OUT/Acme/Acme/Acme-rt/module.lexicon"
   grep -q 'requireMayWrite("export-1.csv", true, false)' "$OUT/Acme/Acme/Acme-rt/srcTest/test/com/example/Acme/model/AcmeExportTest.java"
   run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" "$OUT/Acme/Acme/Acme-rt" com.example.Acme.model.AcmeExportTest

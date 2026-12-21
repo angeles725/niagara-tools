@@ -24,6 +24,14 @@
 #   --all            every *Test.java under srcTest/ in one javac and one JUnitCore (each class named from its
 #                    package line), then one line on stderr "run-pure-test: N classes, M tests, F failures";
 #                    exit 3 when there is no test. The exit code is JUnit's.
+#                    A TestNG station test (it imports org.testng or com.tridium.testng) is not run: one
+#                    "run-pure-test: SKIP <file> — …" line on stderr each. When a declared jar (below) is missing, a
+#                    test that does not compile for want of it is skipped the same way, naming the jar; any other
+#                    compile error is still exit 3. Nothing left to run is exit 3, never a pass.
+#
+# DEPENDENCIES: the part's <part>.gradle.kts, and that of each sibling part it names with project(":x"), adds that
+# sibling's src/ and the jars it declares ("group:artifact:version" looked up in ~/.gradle, files("x.jar") under the
+# part) to the class path. Nothing is downloaded.
 #
 # A -ux or -wb part (<Mod>-ux, <Mod>-wb) also gets the sibling <Mod>-rt/src on the source path, after its own src/
 # and test root, so a ux test that uses a pure rt class (a model both parts read) compiles through the wrapper

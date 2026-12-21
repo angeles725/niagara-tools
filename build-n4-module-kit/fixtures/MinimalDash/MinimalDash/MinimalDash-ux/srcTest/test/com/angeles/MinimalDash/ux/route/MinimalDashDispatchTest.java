@@ -121,4 +121,18 @@ public class MinimalDashDispatchTest
     assertEquals("css/main.css",
         ((MinimalDashDispatch.RouteAction.StaticResource) a).path);
   }
+
+  // --- a static file's Content-Type follows its extension --------------------
+
+  @Test
+  public void contentType_followsTheExtension()
+  {
+    String[][] cases = {
+        { "index.html", "text/html;charset=UTF-8" }, { "js/store.js", "text/javascript;charset=UTF-8" },
+        { "css/main.css", "text/css;charset=UTF-8" }, { "js/contract.json", "application/json;charset=UTF-8" },
+        { "img/fan.svg", "image/svg+xml" }, { "img/fan.PNG", "image/png" }, { "font/a.woff2", "font/woff2" },
+        { "js/app.js.map", "application/json;charset=UTF-8" }, { "a.bin", "application/octet-stream" },
+        { "js", "application/octet-stream" }, { "a.js/readme", "application/octet-stream" } };
+    for (String[] c : cases) assertEquals(c[0], c[1], MinimalDashDispatch.contentType(c[0]));
+  }
 }

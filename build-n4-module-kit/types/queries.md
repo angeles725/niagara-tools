@@ -322,11 +322,11 @@ and the JS client); open `<servlet>/index.html?id=/<station>/<history>` after a 
 
 | Rule | Where it lives | What pins it |
 |---|---|---|
-| The range is pushed to the database: `timeQuery(history, from, to)`, no time filter in Java | `HistoryReader` (adapter) | `TC-HC3` source check |
+| The range is pushed to the database: `timeQuery(history, from, to, true)`, newest first, no time filter in Java | `HistoryReader` (adapter) | `TC-HC3` source check |
 | The range is an allow-list (`1h 6h 24h 7d 30d`), the window ends "now", a bad value is a 400 before any query | `HistoryRequest` | `HistoryRequestTest` |
 | The id is checked for its shape (`/station/history`) before it becomes a `BHistoryId`, so it never carries query text | `HistoryRequest` | `HistoryRequestTest` |
 | Rollup when the window holds more than the budget: the count and the first and last timestamp give an estimate, the bucket is the smallest step that fits | `RollupPlan` | `RollupPlanTest` |
-| The record cap (200 000) stops the read and the answer says `truncated`; the point budget (default 1000, at most 5000) thins whatever is left | `SeriesBuilder`, `PointBudget` | `SeriesBuilderTest`, `PointBudgetTest` |
+| The record cap (200 000) stops the read, so a larger window keeps its **newest** records, and the answer says `truncated`; the point budget (default 1000, at most 5000) thins whatever is left | `SeriesBuilder`, `PointBudget` | `SeriesBuilderTest`, `PointBudgetTest` |
 | The caller's Context is passed through, never null; operator read on the history is tested first | `HistoryReader` | `TC-HC3`, `lint-history-null-context` |
 | The connection and the cursor are try-with-resources; `getHistory`'s result is closed in a `finally` | `HistoryReader` | `TC-HC3` |
 | The work runs on a servlet thread, never the engine thread | `BModuleAHistoryServlet` | § 2 |

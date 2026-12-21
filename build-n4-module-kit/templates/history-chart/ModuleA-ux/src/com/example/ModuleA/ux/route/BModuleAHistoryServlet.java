@@ -80,6 +80,7 @@ public class BModuleAHistoryServlet
         rsp.sendError(HttpServletResponse.SC_NOT_FOUND);
         return;
       }
+      rsp.setContentType(HistoryRoute.contentType(path));   // before the first byte, or it is not sent
       byte[] buf = new byte[8192];
       int n;
       while ((n = in.read(buf)) != -1) rsp.getOutputStream().write(buf, 0, n);

@@ -112,6 +112,8 @@ public class BMinimalDashServlet
       return;
     }
     try {
+      // before the first byte, or it is not sent
+      op.getResponse().setContentType(MinimalDashDispatch.contentType(path));
       byte[] buf = new byte[8192];
       int n;
       while ((n = in.read(buf)) != -1) {

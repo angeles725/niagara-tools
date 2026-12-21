@@ -108,8 +108,9 @@ How it fits together, in the order things happen:
 3. **The work item is the `Invocation`.** It holds the component, the action, the argument and the **Context** of the
    caller. The worker thread runs it, `Invocation.run()` calls `doInvoke`, and the do-method is entered with that
    Context: `doSubmit(BString payload, Context cx)`. A do-method that takes a parameter and a Context is a normal action
-   shape (`BLoggingService.doReloadSettings(BNameMap, Context)`). Pass `cx` to every write and invoke so each has a user
-   and an audit record, and the user's permission check on the action still ran. An item that throws is logged by
+   shape (`BLoggingService.doReloadSettings(BNameMap, Context)`). Pass `cx` to every write on another component and to every
+   invoke so each has a user and an audit record (the worker's own read-only status slot is written without it: the
+   submitter may hold no write permission on that slot `[ev: code BUser.java:902-911]`), and the user's permission check on the action still ran. An item that throws is logged by
    `EngineUtil.doInvoke`; a bare `Runnable` that throws is only `printStackTrace`d by `Worker`, so catch and log inside
    it. `[ev: code javax/baja/util/Invocation.java:15-26]` `[ev: code javax/baja/util/Worker.java:117-135]`
    `[ev: code EngineUtil.java:33-41]` `[ev: code BLoggingService.java:122]`

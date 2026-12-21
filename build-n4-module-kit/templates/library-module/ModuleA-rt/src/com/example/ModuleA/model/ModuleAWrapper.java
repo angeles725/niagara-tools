@@ -3,6 +3,7 @@
  */
 package com.example.ModuleA.model;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -14,10 +15,11 @@ public final class ModuleAWrapper
 {
   private ModuleAWrapper() {}
 
-  /** Reads the string member {@code member} of the JSON object {@code json}; null when it is absent. */
+  /** Reads the string member {@code member} of the JSON object {@code json}; null when it is absent or JSON null. */
   public static String text(String json, String member)
   {
     JsonObject o = JsonParser.parseString(json).getAsJsonObject();
-    return o.has(member) ? o.get(member).getAsString() : null;
+    JsonElement value = o.get(member);
+    return value == null || value.isJsonNull() ? null : value.getAsString();
   }
 }

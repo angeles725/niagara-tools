@@ -13,11 +13,11 @@ public class SeriesBuilderTest
   private static final RollupPlan RAW = RollupPlan.choose(MIN, 1, 1000);
 
   @Test
-  public void aRawReadKeepsEveryRecordInOrder()
+  public void aNewestFirstReadIsAnsweredOldestFirst()
   {
     SeriesBuilder b = new SeriesBuilder(RAW, 1000, 100);
-    assertTrue(b.add(10L, 1.5));
-    assertTrue(b.add(20L, 2.5));
+    b.add(20L, 2.5);
+    b.add(10L, 1.5);
     SeriesBuilder.Series s = b.finish();
     assertArrayEquals(new long[] { 10L, 20L }, s.times);
     assertArrayEquals(new double[] { 1.5, 2.5 }, s.values, 0.0);
@@ -33,9 +33,9 @@ public class SeriesBuilderTest
     long step = plan.intervalMs();
     assertTrue(step > MIN);
     SeriesBuilder b = new SeriesBuilder(plan, 20, 1000);
-    b.add(step + 1, 10.0);
-    b.add(step + 2, 20.0);
     b.add(3 * step, 4.0);                       // the bucket in between holds no record: no point
+    b.add(step + 2, 20.0);
+    b.add(step + 1, 10.0);
     SeriesBuilder.Series s = b.finish();
     assertArrayEquals(new long[] { step, 3 * step }, s.times);
     assertArrayEquals(new double[] { 15.0, 4.0 }, s.values, 0.0);
@@ -47,9 +47,9 @@ public class SeriesBuilderTest
   public void aValueJsonCannotCarryIsSkippedAndCounted()
   {
     SeriesBuilder b = new SeriesBuilder(RAW, 1000, 100);
-    b.add(1L, Double.NaN);
-    b.add(2L, Double.POSITIVE_INFINITY);
     b.add(3L, 7.0);
+    b.add(2L, Double.POSITIVE_INFINITY);
+    b.add(1L, Double.NaN);
     SeriesBuilder.Series s = b.finish();
     assertArrayEquals(new long[] { 3L }, s.times);
     assertEquals(2, s.skipped);
@@ -57,26 +57,25 @@ public class SeriesBuilderTest
   }
 
   @Test
-  public void theRecordCapStopsTheReadAndSaysSo()
+  public void theRecordCapKeepsTheNewestRecordsAndSaysSo()
   {
     SeriesBuilder b = new SeriesBuilder(RAW, 1000, 3);
-    assertTrue(b.add(1L, 1.0));
-    assertTrue(b.add(2L, 2.0));
-    assertTrue(b.add(3L, 3.0));
-    assertFalse(b.add(4L, 4.0));                // the fourth record is over the cap and is not taken
+    for (long t = 8L; t > 5L; t--) assertTrue(b.add(t, t));
+    assertFalse(b.add(5L, 5.0));                // the reader stops here: the cap also bounds the read
     SeriesBuilder.Series s = b.finish();
-    assertTrue(s.truncated);
+    assertArrayEquals(new long[] { 6L, 7L, 8L }, s.times);
+    assertArrayEquals(new double[] { 6.0, 7.0, 8.0 }, s.values, 0.0);
     assertEquals(3, s.records);
-    assertArrayEquals(new long[] { 1L, 2L, 3L }, s.times);
+    assertTrue(s.truncated);
   }
 
   @Test
   public void aSeriesWithinTheCapIsNotTruncated()
   {
     SeriesBuilder b = new SeriesBuilder(RAW, 1000, 3);
-    b.add(1L, 1.0);
-    b.add(2L, 2.0);
     b.add(3L, 3.0);
+    b.add(2L, 2.0);
+    b.add(1L, 1.0);
     assertFalse(b.finish().truncated);
   }
 
@@ -84,7 +83,7 @@ public class SeriesBuilderTest
   public void aRawReadThatTheEstimateUnderCountedIsThinnedToTheBudget()
   {
     SeriesBuilder b = new SeriesBuilder(RAW, 5, 100);
-    for (int i = 0; i < 20; i++) b.add(i, i);
+    for (int i = 19; i >= 0; i--) b.add(i, i);
     SeriesBuilder.Series s = b.finish();
     assertEquals(5, s.times.length);
     assertEquals(5, s.values.length);
