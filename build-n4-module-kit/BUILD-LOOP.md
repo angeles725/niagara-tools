@@ -195,7 +195,7 @@ non-skippable check floor (§5) applies to every tier.
 - For a dashboard: the facade slots (display link-in + writable config), the servlet routes, the JSON `{v,st}` contract,
   the HMI resolution.
 - **New module skeleton:** run
-  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb] [--with-doc] [--with-offload]`
+  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb] [--with-doc] [--with-offload] [--with-sample export]`
   to emit a pre-slotomatic tree from `fixtures/MinimalPan` (logic, the default), `fixtures/MinimalDash`,
   `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
   `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6; `--type history-chart` also starts
@@ -210,7 +210,9 @@ non-skippable check floor (§5) applies to every tier.
   no option value is read as a sed replacement (`go/internal/scaffoldmodule` `TestOptionValueIsLiteral`) `[ev: retro go-scaffold-module-port Δ1]`.
   `--with-offload` (logic only, else exit 2) adds the fixture's async-offload component (`BPanOffload`), its two
   station tests and their `moduleTest-include.xml` entries, the `MANAGE_EXECUTION` request, and the palette, lexicon,
-  `module-include.xml` and module-map rows (`types/actions.md` § 2). `--vendor` is
+  `module-include.xml` and module-map rows (`types/actions.md` § 2). `--type service` is a minimal service with one
+  pure class and no `kitCommon`; `--with-sample export` (service only, else exit 2) emits the export-job sample with
+  `kitCommon` instead (`types/service.md`) `[ev: issue #1747]`. `--vendor` is
   validated before anything is written: lowercased it must be one Java package segment (no `/`, `..`, whitespace or
   leading digit), else exit 2 naming the value `[ev: retro go-scaffold-module-port Δ3]`. A failed emit removes the
   partial `<out-dir>/<ModuleName>` it created and says so (`TestFailedEmitRemovesThePartialTree`,

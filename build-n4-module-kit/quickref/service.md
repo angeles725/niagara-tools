@@ -56,14 +56,10 @@ bash scripts/ng-deploy.sh --mode C
 From `scaffold-module.sh --type service`, under `<out-dir>/<Module>/`:
 
 - `<Module>/<Module>-rt/` — <Module>-rt.gradle.kts, module-include.xml, module-permissions.xml (+2 more)
-- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>ExportJob.java, B<Module>Service.java (+1 more)
+- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>Service.java, model/<Module>Gate.java
 - `<Module>/<Module>-rt/srcTest/` — 1 file
 - `<Module>/` — MODULE-MAP.md
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
-- `kitCommon/` — MODULE-MAP.md
-- `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
-- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+4 more)
-- `kitCommon/kitCommon-rt/srcTest/` — 6 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links

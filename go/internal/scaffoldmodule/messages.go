@@ -23,7 +23,7 @@ func typeNames() []string {
 // usageFor is the usage for the given --type names: "[--type <a|b|c>]".
 func usageFor(names []string) string {
 	return "usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] " +
-		"[--plugin-version <x.y.z>] [--type <" + strings.Join(names, "|") + ">] [--with-doc] [--with-offload]\n" +
+		"[--plugin-version <x.y.z>] [--type <" + strings.Join(names, "|") + ">] [--with-doc] [--with-offload] [--with-sample export]\n" +
 		"       scaffold-module.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]\n"
 }
 
@@ -54,6 +54,8 @@ const (
 	stationTestMissing = "scaffold-module: station-test template not found: %s\n"
 	docNeedsType       = "scaffold-module: --with-doc needs a type that registers a component type; %s has none\n"
 	offloadNeedsType   = "scaffold-module: --with-offload needs --type logic; %s has no async-offload component\n"
+	sampleNeedsType    = "scaffold-module: --with-sample needs --type service; %s has no sample\n"
+	unknownSample      = "scaffold-module: unknown --with-sample: %s (--type %s has: %s)\n"
 	overlayMissing     = "scaffold-module: %s template not found: %s\n"
 	docMissing         = "scaffold-module: doc template not found: %s\n"
 	loginMissing       = "scaffold-module: dashboard-login template not found: %s\n"

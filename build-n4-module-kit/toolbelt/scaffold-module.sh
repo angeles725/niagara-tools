@@ -3,7 +3,7 @@
 # Fixture-driven (D1): copies the bundled fixtures/<Type> tree and substitutes
 # the fixture type name → <ModuleName> in paths and content (B790/B793 proven tree).
 #
-# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload]
+# Usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload] [--with-sample export]
 #   ModuleName       Java identifier: uppercase-first, alphanumeric only (e.g. ModuleA)
 #   out-dir          parent directory; emitted root is <out-dir>/<ModuleName>
 #   --vendor <v>     REQUIRED: the vendor (copyright, vendor) and, lowercased, the Java package segment; no default,
@@ -24,6 +24,10 @@
 #                    comments and rows ending ` <!-- offload:line -->`; a malformed block is exit 3. The scaffold never
 #                    emits a marker. Internal, not for modules: `scaffold-module.sh --strip-offload-markers <dir>` removes
 #                    the markers in place (CI and tests/scaffold-module.bats compare a --with-offload run to a stripped copy)
+#   --with-sample export  service only: emit the export-job sample instead of the minimal service (templates/service-job:
+#                    a station service + a background export job (BSimpleJob) + the pure class and test, the kitCommon
+#                    module and the dependency on it; types/logic-authoring.md § Job contract); any other type or sample
+#                    name is exit 2 [ev: issue #1747]
 #   --type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>  scaffold type (default: logic)
 #                    logic     — single-profile -rt skeleton (MinimalPan fixture) + station-test overlay
 #                    dashboard — two-profile -rt facade + -ux servlet skeleton (MinimalDash fixture) + station-test overlay
@@ -36,10 +40,9 @@
 #                                that form, so name a node test `*.test.js` (types/frontend-standard.md § 11)
 #                    driver    — NDriver -rt (UDP comm config subclass, codec, discovery) + -wb point manager
 #                                (MinimalDriver fixture; types/driver-authoring.md § 1.6-§ 1.11, § 5, § 12)
-#                    service   — a station service + a background export job (BSimpleJob) + the pure class and test, the
-#                                library fixture's root with templates/service-job laid over its -rt part
-#                                (types/service.md; types/logic-authoring.md § Job contract); also gets the kitCommon module
-#                                and the dependency on it, as the dashboard does (its export cells are kitCommon's CsvCell)
+#                    service   — a minimal station service (getServiceTypes, lifecycle stubs) + one pure class and test, the
+#                                library fixture's root with templates/service laid over its -rt part; no kitCommon
+#                                (types/service.md); --with-sample export for the export-job sample
 #                    rpc-endpoint — a component with a read-only and a write @NiagaraRpc method, their pure payload bounds,
 #                                permission decisions and reply shape, and a BajaScript caller (baja.rpc); the library fixture's
 #                                root with templates/rpc-endpoint laid over its -rt part (types/security.md § 2.7;
@@ -81,7 +84,7 @@
 # templates/signing-profile.xml, a throwaway profile to copy (fully qualified profileType, store keys, keytool command).
 # This script is VCS-free by design. version control is never invoked.
 #
-# Exit: 0 ok · 2 usage, invalid ModuleName, unknown --type, no --vendor or a refused option value · 3 env (skeleton missing,
+# Exit: 0 ok · 2 usage, invalid ModuleName, unknown --type, no --vendor, a refused option value or sample · 3 env (skeleton missing,
 #        out-dir not creatable, or <out-dir>/<ModuleName> already exists) · 129, 130, 143 SIGHUP, SIGINT or SIGTERM
 #        while the module is emitted (`interrupted (<signal>)`; the partial tree is removed as below)
 # A run that fails after it created <out-dir>/<ModuleName> (a failed write, a missing template) removes that

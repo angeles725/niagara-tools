@@ -49,7 +49,7 @@ Omitting `--type` selects `logic`. Omitting `--target-version` targets Niagara 4
 | `dashboard` | Runtime facade and browser dashboard | [Dashboard card](quickref/dashboard.md) |
 | `driver` | NDriver codec and Workbench point manager | [Driver card](quickref/driver.md) |
 | `library` | Classpath carrier with no registered types | [Library card](quickref/library.md) |
-| `service` | Station service and export job | [Service card](quickref/service.md) |
+| `service` | Station service; an export job with `--with-sample export` | [Service card](quickref/service.md) |
 | `background-worker` | Worker with a bounded queue | [Worker card](quickref/background-worker.md) |
 | `rpc-endpoint` | RPC methods and a BajaScript caller | [Data access card](quickref/data-access.md) |
 | `servlet-data` | JSON endpoint for point data | [Servlet template](templates/servlet-data/README.md) |

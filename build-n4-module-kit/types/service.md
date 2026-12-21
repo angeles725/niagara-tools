@@ -5,9 +5,11 @@ instance with `Sys.getService(Type)` instead of an ORD. Author one for a station
 gateway, a shared connection); a thing that exists per room or per device and is reached by slot path stays a plain
 `BComponent`. `[ev: corpus B757 §757.2]`
 
-Scaffold: `scaffold-module.sh <Mod> <out> --vendor <v> --type service` emits a service, its background export
-job (`types/logic-authoring.md` § Job contract) and a pure class with its test, in a strict module map; `--with-doc`
-adds a help part.
+Scaffold: `scaffold-module.sh <Mod> <out> --vendor <v> --type service` emits a minimal service (`getServiceTypes`,
+empty lifecycle stubs, `mayWork()`), one pure class (`model/<Mod>Gate`) with its test, a strict module map and no
+`kitCommon` dependency; `--with-doc` adds a help part. `[ev: issue #1747]`
+Add `--with-sample export` for the worked export service instead: a background export job
+(`types/logic-authoring.md` § Job contract), its pure class and test, and `kitCommon-rt`.
 
 Related cards: the other author-side SPIs (ORD scheme, subscription, job) are in `types/logic-authoring.md`
 § Author-side SPIs; licensing a service is `types/security.md` § 5; a driver network is a service-like component
@@ -153,8 +155,8 @@ Covered once in `types/security.md` § 5 and § 5.1; what a service author must 
 
 ## 6 · Testing
 
-- The scaffold (`--type service`) emits `<group>/kitCommon` beside the module's root and the `-rt` gradle file has
-  `api(project(":kitCommon-rt"))`: the export's formula-safe CSV cells are `CsvCell.quote` there, and
+- The export sample (`--with-sample export`) emits `<group>/kitCommon` beside the module's root and the `-rt` gradle
+  file has `api(project(":kitCommon-rt"))`: the export's formula-safe CSV cells are `CsvCell.quote` there, and
   `ModuleAExport.line` is a thin adapter (`templates/kit-common`, issue #1572). Its cores have their own pure tests
   (`run-pure-test.sh --all <group>/kitCommon/kitCommon-rt`); an older module's own copy is found by
   `toolbelt/template-drift.sh`.
