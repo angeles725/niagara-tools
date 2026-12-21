@@ -21,6 +21,7 @@ Building a Niagara N4 module — control logic (rt), a browser dashboard for an 
 - `BUILD-LOOP.md` — the operational cycle the launcher runs.
 - `build-verify.md` — the Java-8 + slotomatic build command and how to verify.
 - `types/` — per-type guides: `dashboard.md` (mature), `frontend-standard.md` (seed — the SPA side of a dashboard), `logic.md` (growing), `wb-widgets.md` (Workbench: the ladder, managers, field editors, views, PX; `--type wb` scaffolds a field editor), `hx-px.md` (Hx, Px and bajaux in a module: which to use, file layout, binding ORDs and their audit, theming, events, permissions), `history-transforms.md` (seriesTransform graphs and custom aggregate functions), `service.md` (a station service: registration, lookup, lifecycle order, licence behaviour, testing), `diagnostics.md` (triage of a running station, thread dumps, a remote debugger, launcher flags),
+  `algorithms.md` (tested pure classes for run hours, tariff periods, sunrise and sunset),
   `queries.md` (reading data from module code: BQL, NEQL, history and alarm reads, lease; the safe recipe, what each
   query scans, paging, slot-add idioms).
   `data-access.md` (which channel a browser or off-station client uses: BOX limits, gzip, the 30-day file cache, audio,
