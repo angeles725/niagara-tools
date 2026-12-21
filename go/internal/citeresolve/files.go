@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -69,8 +70,8 @@ func (f *files) names(dir string) ([]string, error) {
 	return n, nil
 }
 
-// index maps each base name below dir to its paths, in walk order, entering no directory named in skip and
-// no other tree root (cached; a missing dir is empty).
+// index maps each base name below dir to its paths, in walk order, entering no directory named in skip, no other
+// tree root and nothing Git ignores there (cached; a missing dir is empty).
 func (f *files) index(dir string, skip, roots map[string]bool) (map[string][]string, error) {
 	if f.idx == nil {
 		f.idx = map[string]map[string][]string{}
@@ -83,14 +84,15 @@ func (f *files) index(dir string, skip, roots map[string]bool) (map[string][]str
 		f.idx[dir] = m
 		return m, err
 	}
+	ignored := gitIgnored(dir)
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && path != dir && (skip[d.Name()] || roots[path]) {
+		if d.IsDir() && path != dir && (skip[d.Name()] || roots[path] || ignored[path]) {
 			return filepath.SkipDir
 		}
-		if !d.IsDir() {
+		if !d.IsDir() && !ignored[path] {
 			m[d.Name()] = append(m[d.Name()], path)
 		}
 		return nil
@@ -100,4 +102,26 @@ func (f *files) index(dir string, skip, roots map[string]bool) (map[string][]str
 	}
 	f.idx[dir] = m
 	return m, nil
+}
+
+// gitIgnored holds the files and whole directories below dir that Git ignores: local copies no commit holds. It is
+// empty outside a checkout. The GIT_* variables a hook sets name another directory's repository, so they are dropped.
+func gitIgnored(dir string) map[string]bool {
+	m := map[string]bool{}
+	cmd := exec.Command("git", "-C", dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	for _, v := range os.Environ() {
+		if !strings.HasPrefix(v, "GIT_") {
+			cmd.Env = append(cmd.Env, v)
+		}
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return m
+	}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			m[filepath.Join(dir, p)] = true
+		}
+	}
+	return m
 }

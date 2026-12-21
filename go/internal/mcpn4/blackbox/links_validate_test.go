@@ -147,3 +147,35 @@ func TestWithoutValidateTheReplyHasNoValidationKeys(t *testing.T) {
 		}
 	}
 }
+
+// checkLinks answers whether the link could be added, so a healthy installed link is refused as a duplicate of
+// itself (#1752). It is a real duplicate only when the listing holds the same link twice.
+func TestValidateDoesNotCallAnInstalledLinkADuplicateOfItself(t *testing.T) {
+	const duplicate = "ValueError: Duplicate link already exists"
+	r := stationRig(t)
+	a1, a2, b := r.AddWithOut("A1", 1), r.AddWithOut("A2", 2), r.AddWithOut("B", 0)
+	r.Link(a1, "out", b, "in10")
+	r.Link(a2, "out", b, "in10") // another source into the same slot is not the same link
+	r.Station.RefuseLinkCheck(a1.Handle, "out", b.Handle, "in10", duplicate)
+	r.Station.RefuseLinkCheck(a2.Handle, "out", b.Handle, "in10", duplicate)
+	out := r.Srv.OK("n4_list_links", Args{"ord": Folder, "validate": true})
+	for _, l := range objects(out["links"]) {
+		if v, has := l["valid"]; !has || v != nil || l["reason"] != duplicate ||
+			!strings.Contains(l["validation_note"].(string), "installed") {
+			t.Errorf("installed link = %v", l)
+		}
+	}
+	if Dig(out, "validation", "invalid") != 0.0 || Dig(out, "validation", "not_checked") != 2.0 {
+		t.Errorf("validation = %v", out["validation"])
+	}
+	r.Link(a1, "out", b, "in10") // now the same link is there twice
+	invalid := 0
+	for _, l := range objects(r.Srv.OK("n4_list_links", Args{"ord": Folder, "validate": true})["links"]) {
+		if l["valid"] == false && l["reason"] == duplicate {
+			invalid++
+		}
+	}
+	if invalid != 2 {
+		t.Errorf("%d links called duplicates, want the 2 equal ones", invalid)
+	}
+}
