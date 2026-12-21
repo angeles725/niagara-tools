@@ -143,6 +143,8 @@ short periods".
 
 ## 3 · Action flags
 
+The flags that matter on an action. Every slot flag and its letter: `types/logic.md` § Slots — flags.
+
 | Flag | Hex | Effect |
 |---|---|---|
 | `HIDDEN` | 0x04 | not shown in the Workbench Actions menu; not exported as an oBIX `<op>` |

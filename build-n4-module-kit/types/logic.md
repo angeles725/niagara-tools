@@ -547,7 +547,7 @@ Distilled from a docSource survey of control-rt/kitControl-rt (BControlPoint, BQ
   thread"; the engine thread serves timer callbacks and async actions). Not documented by Tridium: which thread runs
   `changed()` for each channel.
 - **Timer callbacks are `HIDDEN|ASYNC` actions; cancel-before-reschedule; cancel+null every ticket in `stopped()`.**
-- **Flags**: `TRANSIENT` runtime state · `READONLY` computed outputs (pair both for live outputs) · `SUMMARY`/`OPERATOR` tunables · `DEFAULT_ON_CLONE` for calc state (so a cloned room/evaporator doesn't inherit stale numbers; a copy/paste resets these slots and then runs `started()`, so an id slot flagged so — the course's component UUID — is new on every paste: never key persisted state on a pasted component's id `[ev: corpus B1417 §1417.3 o]` `[ev: retro course-coverage Δ12]`) · `REMOVE_ON_CLONE` for dynamic result slots (discarded by `newCopy()` on clone/export/import — use for runtime-populated search results, learn entries, and transient state bags that must NOT replicate to a copy) `[ev: corpus B4 §4.3.3]` · `ASYNC` timer actions · `FAN_IN` multi-link inputs.
+- **Flags**: `TRANSIENT` runtime state · `READONLY` computed outputs (pair both for live outputs) · `SUMMARY`/`OPERATOR` tunables · `DEFAULT_ON_CLONE` for calc state (so a cloned room/evaporator doesn't inherit stale numbers; a copy/paste resets these slots and then runs `started()`, so an id slot flagged so — the course's component UUID — is new on every paste: never key persisted state on a pasted component's id `[ev: corpus B1417 §1417.3 o]` `[ev: retro course-coverage Δ12]`) · `REMOVE_ON_CLONE` for dynamic result slots (discarded by `newCopy()` on clone/export/import — use for runtime-populated search results, learn entries, and transient state bags that must NOT replicate to a copy) `[ev: corpus B4 §4.3.3]` · `ASYNC` timer actions · `FAN_IN` multi-link inputs. Every flag and its letter: § Slots — flags.
   - **TRANSIENT trap:** never combine `TRANSIENT` with `OPERATOR` on the same slot — `TRANSIENT` means not persisted to the `.bog`; `OPERATOR` means operator-writable config. The operator sets a setpoint, the station restarts, the setpoint silently reverts to default. `verify-module.sh --src` WARN: `transient-operator`. `[ev: corpus B755 §755.5, B4 §4.1.2]`
 - **`getSlotFacets` projection** of a `facets` config slot onto outputs (units/precision once) + **range facets** on inputs, still clamp defensively in code.
 - **Pure-logic split for reusable formulas** (like `RoomControl.decideCall`) — the only part that gets real unit tests; everyday logic stays inline.
@@ -565,6 +565,37 @@ Three authoring choices determine the wire-sheet rendering and together produce 
 **Practical rule:** curate SUMMARY on every real I/O slot, add units facets to every numeric pin slot, set `BStatus` on every output. All three are already best-practice for independent reasons; together they make the wire sheet a live diagnostic surface for free.
 
 Verify with METHODOLOGY.md + build-verify.md. TODO: deepen the `execute()` / `changed()` cycle timing and multi-stage coordination from further builds.
+
+## Slots — flags
+
+Every flag of `javax.baja.sys.Flags` in 4.15.6.20, with the letter that `Flags.encodeToString` writes. `[CERT-doc]`
+Letters: `niagara-help/versions/4.15.6.20/source/baja/javax/baja/sys/Flags.java:183-203`.
+Meanings: `niagara-help/versions/4.15.6.20/source/baja/javax/baja/sys/Flags.java:24-160`.
+The table in that Javadoc prints `c` for `operator`; the code writes `o`.
+
+| Name (`Flags.*`) | Letter | Meaning |
+|---|---|---|
+| `READONLY` | `r` | Users cannot write it |
+| `TRANSIENT` | `t` | Not saved with the station |
+| `HIDDEN` | `h` | Not shown to users; for Java code |
+| `SUMMARY` | `s` | A primary property: table column, wire sheet pin |
+| `ASYNC` | `a` | Action invocations are coalesced and run later on the engine thread |
+| `NO_RUN` | `n` | Start and stop do not recurse into the property |
+| `DEFAULT_ON_CLONE` | `d` | `newCopy()` resets it to the default; copy hints can change this |
+| `CONFIRM_REQUIRED` | `c` | A user who invokes the action must confirm first |
+| `OPERATOR` | `o` | Operator security level; clear means admin level. On a `BStruct` slot it covers every child |
+| `EXECUTE_ON_CHANGE` | `x` | A change should execute the component (program objects and others use it) |
+| `FAN_IN` | `f` | More than one link may target the property |
+| `NO_AUDIT` | `A` | Changes and invocations are not audited |
+| `COMPOSITE` | `p` | Set by the framework on a slot made by the composite feature |
+| `REMOVE_ON_CLONE` | `R` | `newCopy()` removes the dynamic slot from the copy |
+| `METADATA` | `m` | Marks a property as metadata of its parent, for queries |
+| `LINK_TARGET` | `L` | A link targets the slot; the framework sets it, code never does |
+| `NON_CRITICAL` | `N` | Changes are not recorded in the data recovery store; on a component, its direct properties too |
+| `USER_DEFINED_1` | `1` | User defined; no meaning from the framework |
+| `USER_DEFINED_2` | `2` | User defined; no meaning from the framework |
+| `USER_DEFINED_3` | `3` | User defined; no meaning from the framework |
+| `USER_DEFINED_4` | `4` | User defined; no meaning from the framework |
 
 ## Slots — BStatus producers `[ev: corpus B736 §736.2–736.4]`
 

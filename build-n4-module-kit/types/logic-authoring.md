@@ -273,6 +273,10 @@ never a bare `nav:` path. [CERT] `javax/baja/nav/BNavScheme.java:80-124` (corpus
   Consume with `entity.relations().get(Id, dir)` / `getAll(Id, dir)` — each `Relation`'s endpoint is the far component. Register it through the dictionary's slots, not its constructor: define it in `relationDefinitions` (`BRelationInfoList`) and attach it to a `BTagRule`'s `relationList`, the same no-override recipe as the tags (`types/logic.md` § Ship a tag dictionary). [CERT] `tagdictionary-rt/decompiled/javax/baja/tagdictionary/BTagDictionary.java:116`, `BTagRule.java:74`. `[ev: corpus B758 §758.2]` `[ev: corpus B1311 §1311.2 C1]`
 - **Relation IDs come from a tag dictionary; the System DB is a station-home store:** the Relation Manager (web editor) accepts only a relation ID defined in an installed tag dictionary the user can read — an invented ID fails validation, so define a custom relation in a dictionary first. The SystemDb service (palettes `systemDb` / `niagaraSystemIndex`, a Supervisor) keeps an embedded OrientDB under `<station home>/orientSystemDb`, which station backups exclude. `[ev: corpus B1420 §1420.9]` `[ev: corpus B1419 §1419.2 d-e]` `[ev: retro course-coverage Δ7]`
 - **Hierarchy:** compose a `BHierarchy` root + ordered `BLevelDef` children (`BQueryLevelDef`/`BRelationLevelDef` entity levels, `BGroupLevelDef`/`BListLevelDef` grouping) under `BHierarchyService`; subclass `BLevelDef`+`getElements` only for a bespoke level. `[ev: corpus B781]`
+- **A hierarchy cache is a snapshot you build yourself:** one action per hierarchy definition. An edit to the definition
+  or to permissions does not reach it until it is built again, so a user keeps seeing what was taken away. It costs
+  station heap and is not saved; Cache On Station Started rebuilds it at start. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/Hierarchies/CachingHierarchies-174DDD3A.txt:9,11,22`.
 
 ## Query/search/index surface
 
@@ -1319,7 +1323,7 @@ When a module WRITES to a proxy point (a `BBooleanWritable` or `BNumericWritable
 - WARN — `writeOnUp=false` on any tuning policy we control (defaults true; explicit false is a hazard).
 - REVIEW — synchronous I/O in the write path (a `write()` callback that blocks on device I/O can freeze the engine thread).
 
-**NOTE:** `writeOnUp`, `writeOnStart`, and `writeOnEnabled` all default `true` in `BTuningPolicy` — the DOWN self-correction behavior is ON by default. A fresh out-of-box proxy point is self-correcting; do not override these flags unless you understand the consequence.
+**NOTE:** `writeOnUp`, `writeOnStart`, and `writeOnEnabled` all default `true` in `BTuningPolicy` — the DOWN self-correction behavior is ON by default. A fresh out-of-box proxy point is self-correcting: keep Write On Up and Write On Enabled true, and choose Write On Start by rule 6 of § Output across restart.
 
 ## Output across restart `[ev: corpus B1481 §1481.8]`
 
@@ -1365,10 +1369,15 @@ device saved as down) `[ev: corpus B1481 §1481.3]`:
 5. **One level per writer on BACnet.** Keep automatic logic on one fixed level per point, never move it between
    levels, and after an outage read the device's active level (the `priorityArray` facet) on points where operators
    use overrides (the time line above, G3).
-6. **Write On Start per output type.** True for outputs whose device may have lost its value or that must follow the
-   schedule at once (setpoints, enables): the cost is one write per point 5 to 25 s after steady state `[INFER]` (G1).
-   False only where a start-up write is harmful or the network is large, and then the device keeps its old value until
-   the command changes. Never false on NRIO outputs: the image restarts at OFF and 0 V (G2).
+6. **Write On Start per point.** The default is true. Keep it true on critical proxy points: outputs whose device may
+   have lost its value or that must follow the schedule at once (setpoints, enables); the cost is one write per point 5
+   to 25 s after steady state `[INFER]` (G1). On a large network consider false for the other points, because the start
+   writes can overflow the write queue (the BACnet guide's advice). `[CERT-doc]`
+   `niagara-help/versions/4.15.6.20/guides-clean/Bacnet/bacnet-BacnetTuningPolicy.txt:17`. False also fits where a start-up
+   write is harmful. With false, that point gets no write at steady state: after a station restart the device keeps what
+   it already holds (on BACnet, the old command in its priority array; its own start value if it restarted too) until
+   the command changes `[INFER]`. A device saved as down still gets the up write (rule 7). Never false on NRIO outputs:
+   the image restarts at OFF and 0 V (G2).
 7. **Write On Up true** on anything that commands (the `writeOnUp` item of § Authoring a driver); after a restart it is
    also the flag that acts for a device saved as down (G4).
 8. **Min on and off.** For compressors and motors set Min Active Time, Min Inactive Time and Set Min Inactive Time On

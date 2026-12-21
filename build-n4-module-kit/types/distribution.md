@@ -588,6 +588,10 @@ Backup Station, which saves first; a provisioning backup does not save first (it
 `[ev: organized/provisioningNiagara/provisioningNiagara-wb/vineflower/javax/baja/provisioningNiagara/backup/BProvisioningBackupStep.java:103]`
 `[ev: organized/backup/backup-rt/vineflower/com/tridium/backup/BFoxBackupJob.java:90]`
 
+**JACE-9000: read the host id before a restore** if a microSD card was inserted, removed or replaced: the id and
+the licence bound to it follow the card (`types/security.md` § 5.2). `[CERT-doc]`
+`niagara-help/versions/4.15.6.20/guides-clean/J9BackupRestore/AboutHostID-4869323B.txt:7-13`.
+
 **Read a backup `.dist` before a restore.** `toolbelt/dist-manifest-report.sh <file.dist> [--facts restore_facts.json]`
 prints what the file's `META-INF/dist.xml` says, from the file alone: installable name (`backupdist`), host id, licence
 mode, target OS, every exact dependency, the number of platform accounts (never a name or a hash), the directory rules

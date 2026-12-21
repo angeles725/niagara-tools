@@ -666,6 +666,10 @@ contract; corpus B1144, the 4.14.0.162 code behind it. They agree; where the cod
 - **A licence file** is an XML file ending in `.license` in the `licenses` directory of the Niagara home, valid for
   **one host**: its root element names the `vendor`, the `hostId`, a `generated` date and an `expiration`
   (`never` or a date), and ends with the vendor's digital `<signature>`.
+- **A JACE-9000 host id follows the microSD card:** without a card it comes from the CPU (`ATLAS-…`), with one from the
+  card (`ATLAS-SD-…`), and the licence is bound to the id. Read the host id again after a card is inserted, removed or
+  replaced, and before a restore. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/J9BackupRestore/AboutHostID-4869323B.txt:7-13`.
 - **A certificate** is a file ending in `.certificate` in the `certificates` directory: it binds a vendor id to that
   vendor's public key, and is granted and signed by Tridium. So the vendor id in `getFeature("yourVendor", …)` is
   the id of a vendor certificate, not a free string: without that certificate on the host no licence of that vendor
