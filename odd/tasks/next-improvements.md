@@ -73,7 +73,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T4 | S2 | done | - | #1752 duplicate-link verdict; #1753 citations resolve tracked files only | deabeb402 |
 | T5 | S2 | done | - | #1744 empty part, #1745 skipped part, #1749 sibling drift, placeholder licence text | `824614dc6` |
 | T20 | S2 | done | T19 | #1747 minimal service scaffold; the export sample on request | `1fa57705a` |
-| T6 | S1 | doing | - | Matrices as data with a checker: module type coverage; Niagara version, CVE and fixed version | |
+| T6 | S1 | done | - | Matrices as data with a checker: module type coverage; Niagara version, CVE and fixed version | `2f75b544f` |
 | T7 | S1 | done | T2 | Agent evaluation cases: same prompts and scoring for any agent | `6ab9cd9f8` |
 | T8 | S1 | open | - | MCP: per-station request budget with a cost per tool; Px BFormat validation; Px diff; history anomaly statistics | |
 | T9 | S1 | done | - | Tested algorithm examples: run hours, tariff slots, sunrise and sunset | `1e983ff52` |
