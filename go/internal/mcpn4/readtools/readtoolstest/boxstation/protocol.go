@@ -92,6 +92,8 @@ func (st *Station) ssc(key string, arg map[string]any) (any, error) {
 		return []any{st.checkLink(arg)}, nil
 	case "invokeAction":
 		return st.invoke(arg)
+	case "sub", "unsub": // the station answers null; the fake pushes no subscription events
+		return nil, nil
 	}
 	return nil, fmt.Errorf("ValueError: unknown ssc key %s", key)
 }

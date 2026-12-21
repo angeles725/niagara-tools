@@ -7,6 +7,16 @@ import (
 	"sync"
 )
 
+// rejections is the client's count of 401 answers and the error that names them; a client that does
+// not count them answers 0. A tool that keeps a failed read as a note compares the count before and
+// after its reads, so a rejected login fails the call instead of leaving a partial reply.
+func (t *Tools) rejections() (int, error) {
+	if c, ok := t.Ctx.Session.Client.(interface{ Rejections() (int, error) }); ok {
+		return c.Rejections()
+	}
+	return 0, nil
+}
+
 // runPool calls work(0) .. work(n-1), at most haWorkers at once, and returns when all returned.
 // Each call writes only its own slot of the caller's results, so the caller merges them in index
 // order and the outcome does not depend on which call finished first. A call that panics does not

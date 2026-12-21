@@ -44,6 +44,26 @@ func intArg(args *pyjson.Object, key string, def int) int {
 	return def
 }
 
+// floatArg is args.get(key, def) for a number the schema bounds.
+func floatArg(args *pyjson.Object, key string, def float64) float64 {
+	if v, ok := args.Get(key); ok {
+		if f, err := v.(pyjson.Number).Float64(); err == nil {
+			return f
+		}
+	}
+	return def
+}
+
+// boolArg is args.get(key, def) for a boolean the schema checked.
+func boolArg(args *pyjson.Object, key string, def bool) bool {
+	if v, ok := args.Get(key); ok {
+		if b, ok := v.(bool); ok {
+			return b
+		}
+	}
+	return def
+}
+
 // isComponent is _is_component: a child with no simple value that is not a link or a Status
 // complex. A type that is not a str, on a node without "v", is Python's AttributeError.
 func isComponent(node *pyjson.Object) (bool, error) {

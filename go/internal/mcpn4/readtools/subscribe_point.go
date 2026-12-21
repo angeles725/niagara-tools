@@ -63,6 +63,9 @@ func (t *Tools) SubscribePoint(args *pyjson.Object) (out *pyjson.Object, err err
 		out.Set("unsubscribed", true)
 	}()
 	after, ended, waited, readErr := t.watchPoint(ord, before, float64(secs))
+	if failsCall(readErr) { // a lost or refused session is not a finding about the point
+		return nil, readErr
+	}
 	out = obj("ord", ord, "seconds", secs, "waited_s", round3(waited), "ended", ended,
 		"before", before.entry(), "after", after.entry())
 	if readErr != nil {

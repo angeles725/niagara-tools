@@ -117,6 +117,9 @@ func knownStations(c plan.Client, network string) ([]knownStation, error) {
 			continue
 		}
 		addr := box.Node(nodes, name+"/address")
+		if addr == nil { // a station leaves a slot at its default out of a load
+			addr = pyjson.NewObject()
+		}
 		text := ""
 		if v, ok := addr.Get("v"); ok {
 			text = pyjson.Str(v)

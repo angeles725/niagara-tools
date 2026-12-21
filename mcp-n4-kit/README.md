@@ -99,6 +99,9 @@ login, and does not latch):
 every station call is refused for `--auth-cooldown` seconds (default and minimum 30), with
 the reason and the seconds left; `n4_describe_session` shows `auth_paused`. Only an
 `n4_connect` with other credentials may try during the cooldown; a good login clears it.
+A 401 also pauses the client inside the call that met it (#1780): once it is seen, the requests not yet sent,
+parallel reads included, are refused without being sent (only those already in flight reach the station), and
+`n4_histories_audit` fails instead of turning each refused read into a note. A 403 does not pause.
 
 Per-call secrets (`n4_create_user`'s password): the server hides every secret it has sent in every spelling a station
 could echo it in (as is, JSON-, HTML- and URL-escaped, base64) from replies, audit lines, errors and the journal. A
@@ -415,6 +418,9 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
 `batch_id` for `n4_rollback`. It reads the journal only and needs no session.
+The intent record is flushed to disk (fsync) before the write request is sent. A line torn by a write that was
+cut short (#1781) is listed as unreadable and blocks only the rollback of a batch whose id its text mentions; the
+next record starts on its own line, so it is not lost with the torn one.
 
 For an inventory, use `n4_inventory` (networks, devices and points under `/Drivers`, with the
 network's built-in `localDevice` flagged `local` and counted apart) or `n4_bql_query` first.
@@ -1366,7 +1372,8 @@ credential and lock-out checks run again) and retries a read or a dry run once, 
 (#1536); an execution
 (`dry_run=false`) is not retried, because its token belonged to the lost session: the reply says
 so, ops sent before the loss may have applied, so check `n4_list_batches`, read the targets
-back and redo the dry run. `n4_describe_session` lists the
+back and redo the dry run. That reply, also when the reconnect fails, ends with what the write itself reported
+(#1783): the batch id, the ops sent and their inverse. `n4_describe_session` lists the
 configured station names and, with or without a session, a `server` block: `build` (the git
 revision the binary was built from, `+modified` for a dirty tree, `unknown` without a VCS
 stamp), `built_at` (the commit time, else the binary's mtime at start), `started_at` and
@@ -4250,9 +4257,11 @@ lease, so one left behind would keep the point polled until the session ends. `e
 `not_stale` (the point was never stale; `after` holds the value the subscription refreshed),
 `not_polled` (the point is down, disabled or in fault: the driver does not poll it, so the
 subscription cannot clear stale; ping the device ext with `n4_invoke_action`), `read_failed`
-or `timeout` (still stale, with a note on the device and the poll rate). `before` and `after`
-are `{value, status_flags, proxy_ext, proxy_status_flags}`; `unsubscribed` is true, or false
-with `unsubscribe_error`. It writes no slot; the only effect is the driver's normal poll
+or `timeout` (still stale, with a note on the device and the poll rate). A session lost or a login rejected at a
+re-read is not `read_failed`: the call fails like any other read, and a lost session reconnects once and repeats
+the call (#1782). `before` and `after`
+are `{value, status_flags, proxy_ext, proxy_status_flags}` (the proxy fields are left out on a component with no
+proxy ext); `unsubscribed` is true, or false with `unsubscribe_error`. It writes no slot; the only effect is the driver's normal poll
 traffic for that point while it is subscribed.
 
 `n4_job_leftovers(children_limit=1000, max_jobs=200)` (#1318) lists what the station's JobService still holds, which no

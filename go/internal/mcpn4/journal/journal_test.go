@@ -179,7 +179,8 @@ func TestANonUtf8LineIsUnreadableNotAFailedJournal(t *testing.T) {
 	fh.Close()
 	appendAll(t, j.File, `{"batch_id": "b2", "phase": "intent"}`)
 	views, bad, err := j.Scan()
-	if err != nil || len(views) != 1 || len(bad) != 1 || bad[0] != (Unreadable{Line: 2, Reason: "UnicodeDecodeError"}) {
+	if err != nil || len(views) != 2 || len(bad) != 2 || bad[0] != (Unreadable{Line: 2, Reason: "UnicodeDecodeError"}) ||
+		bad[1] != (Unreadable{Line: 3, Reason: "JSONDecodeError", Torn: "{"}) {
 		t.Fatalf("%d views, %+v, %v", len(views), bad, err)
 	}
 }

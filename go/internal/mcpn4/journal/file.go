@@ -6,14 +6,19 @@
 package journal
 
 import (
-	"bytes"
 	"errors"
 	"io/fs"
 	"os"
-	"unicode/utf8"
+	"path/filepath"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
+)
+
+// Test seams: how a line is decoded and how a file is flushed to disk.
+var (
+	loads    = pyjson.Loads
+	syncFile = (*os.File).Sync
 )
 
 // PermissionError is the PermissionError an append raises on an existing file that is not
@@ -51,13 +56,17 @@ func (f File) CheckPrivate() error {
 
 // Append writes json.dumps(entry) and a newline in one write. The state dir is created 0700
 // when missing; a new file is created 0600 (O_EXCL), an existing one must already be private.
-func (f File) Append(entry *pyjson.Object) error {
+func (f File) Append(entry *pyjson.Object) error { return f.append(entry, false) }
+
+// append is Append; with durable it returns only once the line is on disk.
+func (f File) append(entry *pyjson.Object, durable bool) error {
 	if err := safety.PrivateDir(f.StateDir); err != nil {
 		return err
 	}
-	fh, err := os.OpenFile(f.Path, os.O_WRONLY|os.O_APPEND|os.O_CREATE|os.O_EXCL, 0o600)
+	fh, err := os.OpenFile(f.Path, os.O_RDWR|os.O_APPEND|os.O_CREATE|os.O_EXCL, 0o600)
+	created := err == nil
 	if errors.Is(err, fs.ErrExist) {
-		if fh, err = os.OpenFile(f.Path, os.O_WRONLY|os.O_APPEND, 0); err == nil {
+		if fh, err = os.OpenFile(f.Path, os.O_RDWR|os.O_APPEND, 0); err == nil {
 			info, serr := fh.Stat()
 			if serr != nil {
 				fh.Close()
@@ -77,45 +86,46 @@ func (f File) Append(entry *pyjson.Object) error {
 	if err != nil {
 		return err
 	}
-	_, err = fh.Write(append(line, '\n'))
-	return err
-}
-
-// line is one line of lines: its 1-based number and its JSON object, nil when it is not UTF-8.
-type line struct {
-	n     int
-	entry *pyjson.Object
-}
-
-// lines is _JsonlFile._lines: the file split as bytes.splitlines splits it (LF, CRLF and CR,
-// the line ends readlines() honours) and decoded line by line, so one bad byte costs one line,
-// not the file (issues #448, #466). A missing file or a torn line is skipped.
-func (f File) lines() []line {
-	data, err := os.ReadFile(f.Path)
+	line = append(line, '\n')
+	torn, err := endsMidLine(fh)
 	if err != nil {
-		return nil
+		return err
 	}
-	var out []line
-	for n := 1; len(data) > 0; n++ {
-		raw, end := data, len(data)
-		if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
-			raw, end = data[:i], i+1
-			if data[i] == '\r' && i+1 < len(data) && data[i+1] == '\n' {
-				end++
-			}
-		}
-		data = data[end:]
-		if !utf8.Valid(raw) { // strict UTF-8, as bytes.decode("utf-8") (surrogates refused)
-			out = append(out, line{n, nil})
-			continue
-		}
-		if v, err := pyjson.Loads(raw); err == nil {
-			if o, ok := v.(*pyjson.Object); ok {
-				out = append(out, line{n, o})
-			}
-		}
+	if torn { // close it, or it would swallow this record
+		line = append([]byte{'\n'}, line...)
 	}
-	return out
+	if _, err = fh.Write(line); err != nil || !durable {
+		return err
+	}
+	if err := syncFile(fh); err != nil {
+		return err
+	}
+	if created {
+		syncDir(f.StateDir)
+		syncDir(filepath.Dir(f.StateDir))
+	}
+	return nil
+}
+
+// endsMidLine is whether the file's last line has no end: a crash or a full disk cut it.
+func endsMidLine(fh *os.File) (bool, error) {
+	info, err := fh.Stat()
+	if err != nil || info.Size() == 0 {
+		return false, err
+	}
+	last := make([]byte, 1)
+	if _, err := fh.ReadAt(last, info.Size()-1); err != nil {
+		return false, err
+	}
+	return last[0] != '\n' && last[0] != '\r', nil
+}
+
+// syncDir flushes a new file's name to disk. Best effort: not every system can sync a directory.
+func syncDir(path string) {
+	if dir, err := os.Open(path); err == nil {
+		_ = syncFile(dir)
+		dir.Close()
+	}
 }
 
 // AuditLog is the append-only record of every write call: planned, executed or refused.
@@ -124,14 +134,14 @@ type AuditLog struct{ File }
 // NewAuditLog is AuditLog(state_dir): <state_dir>/audit.jsonl.
 func NewAuditLog(stateDir string) *AuditLog { return &AuditLog{newFile(stateDir, "audit.jsonl")} }
 
-// Scan is AuditLog.scan: every JSON object line, and each line that is not UTF-8 as an
-// Unreadable (Reason "UnicodeDecodeError"), left out of the entries (issue #466).
+// Scan is AuditLog.scan: every JSON object line, and each unreadable line (not UTF-8, or torn)
+// as an Unreadable, left out of the entries (issue #466).
 func (a *AuditLog) Scan() ([]*pyjson.Object, []Unreadable) {
 	var entries []*pyjson.Object
 	var bad []Unreadable
 	for _, l := range a.lines() {
 		if l.entry == nil {
-			bad = append(bad, Unreadable{Line: l.n, Reason: "UnicodeDecodeError"})
+			bad = append(bad, Unreadable{Line: l.n, Reason: l.reason})
 			continue
 		}
 		entries = append(entries, l.entry)

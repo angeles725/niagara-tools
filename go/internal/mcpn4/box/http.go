@@ -59,8 +59,12 @@ func (c *deadlineConn) Write(b []byte) (int, error) {
 }
 
 // do sends one request on ctx and reads at most limit bytes of a 2xx body. It returns *response,
-// or an error: *httpStatus, *Error (a refused redirect) or *transportFailure.
+// or an error: *httpStatus, *Error (a refused redirect, or nothing sent after a 401) or
+// *transportFailure.
 func (c *Client) do(ctx context.Context, method, path string, body []byte, header map[string]string, timeout float64, limit int) (*response, error) {
+	if refused := c.pauseRefusal(); refused != nil {
+		return nil, refused
+	}
 	if timeout <= 0 {
 		timeout = c.timeout
 	}
@@ -89,7 +93,8 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, heade
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
-		c.forgetSession() // a refused login: the next request starts a session of its own
+		c.reject()
+		c.forgetSession() // a refused login: the next request sent starts a session of its own
 	}
 	switch code := resp.StatusCode; {
 	case code >= 200 && code < 300:
