@@ -75,9 +75,6 @@ func (p Property) String() string { return name(propertyNames, p, "property") }
 // ParseProperty finds a property by name.
 func ParseProperty(text string) (Property, bool) { return find(propertyNames, text) }
 
-// PropertyNames lists the names ParseProperty knows, in identifier order.
-func PropertyNames() []string { return sortedNames(propertyNames) }
-
 // Values of the enumerations the simulator's properties hold.
 const (
 	SegmentationNone   = 3 // BACnetSegmentation no-segmentation

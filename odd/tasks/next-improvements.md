@@ -155,3 +155,8 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: structure audit (T23) of `c4ec64c57`. Reproduced by the parent: a parenthesis inside a text default (#1788),
   ignored `--strict` and extra folders (#1789), the JavaScript reader (#1790). Order: readers and arguments first, then the
   shared Bash reader (#1792), the cache (#1793, after #1788) and #1794. Independent review of `9d9e43891`: approved, follow-ups in #1787.
+- 2026-12-21, user, on the recommendations of the structure audit: "vamos con tu recomendacion". So: a function is not split
+  only because it is complex; and with #1789 an argument that was ignored now counts or is refused, even if a badly written
+  command that "passed" starts to fail.
+- 2026-12-21: #1794. Only the type index had the fault: `module-map` already removes its temporary file, and the marker of
+  `niagara-test` is written in a folder of its own run. Two unused functions of `mcpn4` wait for the work on #1787.

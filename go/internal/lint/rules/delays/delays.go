@@ -101,9 +101,6 @@ const sigLines = 20
 // num prints an awk number the way awk turns an integral value into a string.
 func num(v float64) string { return strconv.FormatFloat(v, 'f', 0, 64) }
 
-// awkIndex is awk's index(s, t): the 1-based position of t in s, 0 when absent (1 for an empty t).
-func awkIndex(s, t string) int { return strings.Index(s, t) + 1 }
-
 func padRight(s string, n int) string {
 	if len(s) >= n {
 		return s

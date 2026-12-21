@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/atomicfile"
 )
 
 // ErrNotAvailable is the one answer for a missing index: a lint prints it and exits with ExitNoIndex, never a pass.
@@ -49,11 +51,7 @@ func Save(dir string, x *Index) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(dir, x.Version+".json")
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
-		return "", err
-	}
-	return path, os.Rename(tmp, path)
+	return path, atomicfile.Write(path, append(data, '\n'))
 }
 
 // Open reads the index of a version: the file <dir>/<version>.json, or, for a prefix of whole components ("4.15"),
