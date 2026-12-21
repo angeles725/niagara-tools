@@ -85,7 +85,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T18 | S7 | done | - | BQL type check: F8 | 1abb726fe |
 | T19 | S8 | doing | - | Template and fixture defects P1 to P10, one test each | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
-| T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
+| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
 
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
@@ -123,3 +123,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - Refuted: "`report-module` runs neither `lint-type-spec` nor `lint-slot-name`". Both are in
   `go/internal/reportmodule/members.go:119,121`. A type index without lexicon keys is a visible SKIP row naming the
   rebuild command; the local cache was old and was rebuilt.
+- User decision, 2026-12-21: commit, push, pull request, issues, merge and worktrees are allowed in this session, and all
+  work is recorded as issues. «primero tener todo integrado»: nothing is merged into `main` before every task is finished
+  and the full CI is green, because the merge makes NEXT the version the agents use. The user is told just before it.
