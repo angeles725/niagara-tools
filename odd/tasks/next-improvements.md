@@ -18,7 +18,7 @@ S5. «checa los jar de doc, que nos pueda servir para saber que estamos haciendo
 | T1 | S1 S3 | done | - | Defects in the context excerpt, cost output, timing report, cache key, usage exits and branch guard; one test each | d24638ae9 |
 | T2 | S1 | done | T1 | Any-agent entry: root `AGENTS.md`, one active task in the handoff, one gate definition, a checked task index | 8c40d94dd |
 | T3 | S2 | done | - | Issue forms with acceptance, reproduction, paths and test command; pull request template; `kit-ticket` area label | a5392a309 |
-| T4 | S2 | open | - | #1752 duplicate-link verdict; #1753 citations resolve tracked files only | |
+| T4 | S2 | done | - | #1752 duplicate-link verdict; #1753 citations resolve tracked files only | deabeb402 |
 | T5 | S2 | open | - | #1744 empty part, #1745 skipped part, #1749 sibling drift, #1747 minimal service, placeholder licence text | |
 | T6 | S1 | open | - | Matrices as data with a checker: module type coverage; Niagara version, CVE and fixed version | |
 | T7 | S1 | open | T2 | Agent evaluation cases: same prompts and scoring for any agent | |
@@ -52,3 +52,6 @@ whole minutes.
 L6. `nh` on 4.15.6.20 agreed with the jars for the slots and flags of `BNumericWritable`, its type, palettes and module,
 and its self test passed. `nh freshness` is STALE for one index only: `class-jar-index.txt` was built from 1,613 jars and
 the install holds 1,638, so `nh jar` can miss a class of a newer jar. Rebuild it before trusting a miss from `nh jar`.
+L7. More audit claims refuted: the servlet template does check CSRF (in 4.15.6.20 `CsrfUtil.verifyCsrfToken` throws on a
+missing or wrong token and only ever returns true); `Flags.ASYNC` and its coalescing are taught in `types/actions.md`.
+T4: #1752 is proved on the fake station only; the issue stays open until a live 4.15 read confirms it.
