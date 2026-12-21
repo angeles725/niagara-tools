@@ -22,11 +22,12 @@ build-n4-module-kit/toolbelt/n4kit.sh --context-json "Investigate why it fails."
 ## Help (`n4kit --context-json --help`)
 
 ```text
-usage: n4kit --context-json [--px-only] [--existing-facade] [--budget <bytes>] <request ...>
+usage: n4kit --context-json [--px-only] [--existing-facade] [--budget <bytes>] [--module <dir>] <request ...>
 
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object
 on stdout, diagnostics on stderr. Read-only and offline: it never runs a tool, a model, gradle or a
-deploy, and reads only eight fixed tracked files below the repository of $N4KIT_ROOT (never a key,
+deploy, and reads eight fixed tracked files below the repository of $N4KIT_ROOT and, only with --module,
+that module's *.java, *.js, module-include.xml and BUILD-STATE.md and the type index (never a key,
 profile, password, store or .env file). The request is never echoed or used as a path. Intents:
   dashboard   the keyword dashboard or tablero
   operations  these literal requests (Spanish or English), which combine with each other and with dashboard:
@@ -47,6 +48,12 @@ place, not the signer). Live work, installation and signing stay separate, autho
                      (also when the request says "existing facade" or "fachada existente")
   --budget <bytes>   evidence budget, 1-65536 (default 4096); the constraints are always kept, and
                      signing and gate evidence comes before secondary excerpts
+  --module <dir>     add types: the framework types the module under <dir> names (Java imports and slot
+                     annotations, module:Type strings, <on type>), most used first, with the kind, type and
+                     default of their slots (flags are not in the index), for the niagara_target that
+                     <dir>/BUILD-STATE.md records; at most 4096 bytes, outside --budget. The index is read
+                     from $NIAGARA_TYPEINDEX_DIR or the kit's cache; without it, or without a target, types
+                     is one "not verified" line and the status and exit stay the same
 
 Flags come first. A separate argument after the request that starts with - (for example a late
 --budget 400) is a usage error, never request text or a silent default; quote prose that holds one.
@@ -61,7 +68,8 @@ Exits (shared classes):
 Fields: schema, producer, revision, operation "context", mode "select", sharedExit, status, intent,
 topics (with an operation request), controls, complete, truncated, needs, constraints, evidence [{need, source, line, grade, excerpt,
 bytes, clipped}], omissions [{need, source, reason}], exclusions, unknowns, disagreements, corpus
-{status (not_queried without dashboard), versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied}.
+{status (not_queried without dashboard), versions, locator}, budget {unit, limit, used}, findings, effects {station, local, applied};
+types (lines of text, only with --module).
 An excerpt holds at most 480 bytes; clipped marks a cut one, and truncated is then set.
 ```
 
@@ -129,6 +137,31 @@ so a build-only request never sees an alias. The check folds case and accents an
 (`Los Ángeles`). Each topic adds its own unknowns, such as `target-patch`, `approved-signer`, `signing-profile`,
 `test-station`, `authorization` or `failing-command`.
 
+## Type facts of a module (`--module <dir>`)
+
+`types` is a list of lines about the module under `<dir>`: each framework `module:Type` that its Java imports and slot
+annotations, its `module:Type` strings and the `<on type>` of `module-include.xml` name, most used first, with the
+kind, type and default of each slot as the [type index](../../build-n4-module-kit/toolbelt/type-index.sh) holds them.
+The index records no slot flags, and the section says so. A type the index lacks is a `not found in the index` row.
+
+The index version is the `niagara_target` that `<dir>/BUILD-STATE.md` records for the module:
+
+```text
+<!-- build-state.v1 -->
+module: <Module>
+niagara_target: 4.15.6.20
+<!-- /build-state.v1 -->
+```
+
+With no recorded target, no index for it or an unreadable one, `types` is a single `type facts: not verified:` line
+(it names the build command when the index is the problem). Status, exit code and every other field are those of the
+same request without `--module`.
+
+The section holds at most 4096 bytes, outside `--budget`, and at most 12 slots per type (the type's own slots first).
+Its last line counts the types that did not fit. The rows of types the index lacks take their room first; if even
+those do not fit, the count says how many of the left-out types were not found. Limits: a type named only by its
+fully qualified name, built at run time, or written in a `.bog`, `.px` or palette is not read.
+
 ## Missing evidence stays explicit
 
 - **Budget:** the constraints are counted first. Packets are then taken greedily in priority order; one that does not
@@ -186,7 +219,7 @@ right example but still omitted the actual dependencies.
 
 Keyword routing for `dashboard`, six literal operation requests (only an immediate negation is understood),
 literal control phrases and a request of at most 512 bytes. The command reads `$N4KIT_ROOT` only to locate the
-repository and never takes a path argument. It performs no write, build, signing, deploy, station access or tool
+repository; its one path argument is `--module`. It performs no write, build, signing, deploy, station access or tool
 run, and reads no key, profile, password, store or `.env` file.
 
 Intentional wording changes in this version: the help lists the operation requests, and the `unrouted` diagnostic

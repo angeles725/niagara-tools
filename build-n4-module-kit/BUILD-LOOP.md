@@ -30,6 +30,8 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
 - Roots of one client pin their own `niagara_home`: `toolbelt/preflight.sh` WARNs `sibling-home` on a mismatch.
 - A newer version of a related tree (the same module, directory or repository) is its `version-drift` WARN, which
   names the relation: check you are in the checkout that was delivered before you edit. `[ev: issue #1749]`
+- Before you change an existing module, run `toolbelt/n4kit.sh --context-json --module <module-root> "<request>"` and
+  read `types`: the slots of the framework types the module uses, taken from the type index. `[ev: issue #1771]`
 
 ### 0.a Orient from BUILD-STATE (before touching anything)
 - Run **`toolbelt/orient-guard.sh <module-root>`** — asserts that the module root is under the sole legal build prefix

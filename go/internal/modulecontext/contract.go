@@ -65,6 +65,8 @@ type Request struct {
 	Text     string
 	Controls []Control
 	Budget   int
+	Module   string // module root for the type facts; empty: none
+	IndexDir string // the type index directory (typeindex.Dir)
 }
 
 type Citation struct {
@@ -129,4 +131,5 @@ type Result struct {
 	Corpus        Corpus       `json:"corpus"`
 	Budget        Budget       `json:"budget"`
 	Findings      []string     `json:"findings"`
+	Types         []string     `json:"types,omitempty"` // type facts of Request.Module, outside Budget
 }

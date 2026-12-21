@@ -1,7 +1,8 @@
 // Package modulecontext selects bounded, cited kit evidence for one module request: route the intent, plan the
 // evidence the intent needs (minus what the controls exclude), read it from a fixed allowlist of kit sources and fit
 // it to a byte budget. The authoritative constraints are always returned, even when the budget cannot hold them.
-// It never writes, runs a tool or reads a path the caller names. A corpus lookup (niagara-go) is optional and injected.
+// It never writes or runs a tool; the one caller-named path it reads is Request.Module, for the type facts of
+// typefacts.go. A corpus lookup (niagara-go) is optional and injected.
 package modulecontext
 
 import (
@@ -40,6 +41,9 @@ func Select(req Request, src Source, look Lookup) Result {
 			return nil, "too_large"
 		}
 		return nil, "unavailable"
+	}
+	if req.Module != "" { // its own bound: it takes nothing from the budget or the ranking
+		r.Types = typeFacts(req)
 	}
 	isDash, ts := Route(req.Text) != "", Topics(req.Text)
 	cs := constraints // the dashboard set, also on an unrouted request
