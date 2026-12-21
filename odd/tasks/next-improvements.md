@@ -60,7 +60,7 @@ Checked against the 4.15.6.20 documentation. Cite the official file and line in 
 | T13 | S1 S5 | open | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
 | T14 | S2 S5 | doing | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced | |
 | T15 | S6 | doing | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | |
-| T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 |
+| T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 9bffc537c |
 | T17 | S7 | doing | - | Official facts missing from or contradicted by our cards: F1 to F7 | |
 | T18 | S7 | doing | - | BQL type check: F8 | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
