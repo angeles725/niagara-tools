@@ -91,6 +91,9 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
 retention and metrics Python tools to Go.
 
+Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. Smaller ones without a task: #1755 and
+#1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
+
 ## Log
 L1. Oye vamos a retomar la sesion anterior, vamos a seguir trabajando con la sesion de n4-engineering-platform para que
 quede muy perfecta, mejoras, algoritmos buenos, mas cosas, matrices, y que se pueda completar con cualquier agente, etc
