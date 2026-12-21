@@ -14,7 +14,7 @@ S4. External repositories: «Solo es para ver que nos puede serviri de eso». Id
 | ID | Specs | Status | Needs | Work and proof | Commit |
 |---|---|---|---|---|---|
 | T1 | S1 S3 | done | - | Defects in the context excerpt, cost output, timing report, cache key, usage exits and branch guard; one test each | d24638ae9 |
-| T2 | S1 | doing | T1 | Any-agent entry: root `AGENTS.md`, one active task in the handoff, one gate definition, a checked task index | |
+| T2 | S1 | done | T1 | Any-agent entry: root `AGENTS.md`, one active task in the handoff, one gate definition, a checked task index | 8c40d94dd |
 | T3 | S2 | done | - | Issue forms with acceptance, reproduction, paths and test command; pull request template; `kit-ticket` area label | a5392a309 |
 | T4 | S2 | open | - | #1752 duplicate-link verdict; #1753 citations resolve tracked files only | |
 | T5 | S2 | open | - | #1744 empty part, #1745 skipped part, #1749 sibling drift, #1747 minimal service, placeholder licence text | |
