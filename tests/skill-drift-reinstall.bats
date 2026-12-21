@@ -109,3 +109,15 @@ pull() { g "$C" pull -q --no-rebase origin main; }
   [[ "$output" != *"reinstalled"* ]]
   grep -qF 'new tool note' "$CLAUDE"
 }
+
+@test "SDR-branch: a commit on a branch never installs a skill origin/main does not have; the WARN stays (#1779)" {
+  # Mutation: SDR-branch -- without the origin/main check an unmerged branch replaces the skill every agent uses.
+  before="$(cat "$CLAUDE")"
+  g "$C" checkout -q -b topic
+  printf '\nunmerged note\n' >> "$C/mcp-n4-kit/skill/SKILL.md"
+  run g "$C" commit -qam "docs: unmerged skill change"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"reinstalled mcp-n4"* ]]
+  [[ "$output" == *"installed mcp-n4 differs from the tracked copy (claude, pi)"* ]]
+  [ "$(cat "$CLAUDE")" = "$before" ]
+}
