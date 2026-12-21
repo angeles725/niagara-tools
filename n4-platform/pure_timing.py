@@ -372,7 +372,8 @@ def measure(run_dir, sides, rounds, timeout, single=False):
             vals = {side: [s["wall_s"] if n == "wall_s" else stage_total(s, n) for s in warm[side]]
                     for side in SIDES}
             v, why = margin(vals["baseline"], vals["candidate"], clean, quiet)
-            per[n] = {"verdict": v, "reason": why}
+            per[n] = {"verdict": v, "reason": why, "paired_ratio": dispatch.paired_ratio(
+                vals["baseline"], vals["candidate"], MARGIN_FACTOR)}
         mrg["WITH_HOME" if home else "WITHOUT_HOME"] = per
     checks = {"both sides built": built(sides),
               "every sample met its exact expectations": clean,
@@ -470,7 +471,8 @@ def main(argv=None):
     for name, ok in record.get("checks", {}).items():
         print(f"{'PASS' if ok else 'FAIL'}  {name}")
     for home, per in record.get("margin", {}).items():
-        print(f"timing {home}: " + ", ".join(f"{n} {m['verdict']}" for n, m in per.items()))
+        print(f"timing {home}: " + ", ".join(f"{n} {m['verdict']}{dispatch.slower(m['paired_ratio'])}"
+                                             for n, m in per.items()))
     if "trial" in record:
         print(f"trial (L20): {record['trial']['verdict']}")
     print(f"speed claim: {record.get('speed_claim', 'none')}")

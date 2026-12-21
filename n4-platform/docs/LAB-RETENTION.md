@@ -102,7 +102,7 @@ Legacy `lab_retention.py RUN_NAME` previews one older named replay as `preview: 
 Its separate `--apply` removes matching old sources only, without a plan ID. It checks record and source ages,
 not whole-tree inactivity. Never use this exception for historical cleanup.
 
-Exit 0 includes an empty plan; 2 indicates argument parsing errors; 3 means blocked. Unsafe runs are retained in
+Exit 0 includes an empty plan; 2 indicates a usage error, including options that do not go together; 3 means blocked. Unsafe runs are retained in
 an otherwise valid inventory. From NEXT, use existing private scratch; only fresh synthetic repos receive `--apply`:
 
 ```bash

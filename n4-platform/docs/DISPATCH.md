@@ -32,7 +32,7 @@ Only sources are shared. The per-run byte count excludes this cache.
 
 ## What one run does
 
-1. **Preflight, read-only.** The script's worktree is its Git top level, the branch is `feature/n4-engineering-platform`, the baseline tree is `fad5954ba8010f464db28725dc57fef0fe1f305e`, `n4-platform/.lab/` is ignored and Java 8 is at `/usr/lib/jvm/java-8-openjdk-amd64`. Git runs with no system or personal configuration.
+1. **Preflight, read-only.** The script's worktree is its Git top level, the branch contains the first NEXT commit `e439ec287` and is not `main` or a detached HEAD, the baseline tree is `fad5954ba8010f464db28725dc57fef0fe1f305e`, `n4-platform/.lab/` is ignored and Java 8 is at `/usr/lib/jvm/java-8-openjdk-amd64`. Git runs with no system or personal configuration.
 2. **Fresh private lab.** A new `n4-platform/.lab/dispatch-*` directory (mode 0700) holds one `baseline/` and one
    `candidate/` tree, each with its own HOME, XDG, TMPDIR, Gradle home, Go cache and output. A lab path that is or
    crosses a symlink is refused.

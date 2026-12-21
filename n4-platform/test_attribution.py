@@ -98,6 +98,13 @@ class Report(unittest.TestCase):
             "r3": req("unsettled", None, field(None, 1, "unknown"), field(None, 2, "unknown")),
             "r4": req("match", None, field(0, 0, "match"), field(0, 0, "match"))})
 
+    def test_a_cost_keeps_every_digit_it_was_given(self):
+        given = "0.1234567890123456789"
+        code, out, err = run(jsonl(start("r1"), call("c1")).replace('"cost": 0.1', '"cost": ' + given))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(f'"cost": {given}', out)
+        self.assertNotIn('"cost": 0.12345678901234568', out)
+
     def test_output_is_deterministic_and_sorted(self):
         stdin = jsonl(start("r2"), start("r1"), call("b", request="r2"), call("a"))
         first = run(stdin)

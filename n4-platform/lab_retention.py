@@ -390,9 +390,13 @@ def main():
     parser.add_argument('--plan', help='exact reviewed preview ID; required with --all --apply')
     parser.add_argument('--apply', action='store_true', help='unlink verified files only (default: preview)')
     args = parser.parse_args()
+    if args.all == (args.run is not None):
+        parser.error('give one run name or --all')
+    if args.first_cleanup_preview and (args.apply or not args.all):
+        parser.error('--first-cleanup-preview needs --all and never --apply')
+    if (args.plan is not None) != (args.all and args.apply):
+        parser.error('--plan goes with --all --apply, and only there')
     try:
-        require(not args.first_cleanup_preview or (args.all and not args.apply))
-        require(args.all != (args.run is not None) and (args.plan is not None) == (args.all and args.apply))
         require(Path(git('rev-parse', '--show-toplevel').decode().strip()) == ROOT)
         with directory(None, ()) as root, directory(root, LAB.split('/')) as lab:
             refs = citations(root)

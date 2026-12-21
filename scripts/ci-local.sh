@@ -161,7 +161,7 @@ fi
 
 if [ "$AUTO_NEXT" -eq 1 ] && [ -e "$ROOT/.git" ]; then
   branch="$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR; git -C "$ROOT" branch --show-current)" || exit 3
-  if [ "$branch" = feature/n4-engineering-platform ]; then
+  if [[ "$branch" == feature/n4-engineering-platform || "$branch" == feature/next-* ]]; then
     NAMES+=('NEXT black-box comparisons') BODIES+=('scripts/ci-local.sh --next') VERDICTS+=(RUN)
   fi
 fi

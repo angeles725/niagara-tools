@@ -163,6 +163,8 @@ class PerfTest(unittest.TestCase):
         p = workloads.perf(self.walls([1.0, 2.0, 1.1]), self.walls([1.6, 1.0, 1.5]), loaded=False, failed=False)
         self.assertEqual((p["verdict"], p["baseline_median_s"], p["candidate_median_s"]), ("WITHIN_MARGIN", 1.1, 1.5))
         self.assertEqual(p["candidate_range_s"], [1.0, 1.6])
+        self.assertEqual(p["paired_ratio"], {"rounds": 3, "median": 1.364, "min": 0.5, "max": 1.6,
+                                             "slower_every_round": False})
         self.assertEqual(workloads.perf(self.walls([1.0] * 3), self.walls([1.51] * 3), False, False)["verdict"],
                          "OUTSIDE_MARGIN")
 

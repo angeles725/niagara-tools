@@ -161,6 +161,12 @@ def build(data):
             "elapsed_ns": state["elapsed_ns"]}
 
 
+def dumps(report):
+    """The report as JSON; a Decimal keeps every digit, where a float would round it."""
+    text = json.dumps(report, indent=2, sort_keys=True, default=lambda d: f"\0{d}\0")  # no input text holds NUL
+    return re.sub(r'"\\u0000([^"\\]*)\\u0000"', r"\1", text) + "\n"
+
+
 def main(argv, stdin, out, err):
     if argv in (["-h"], ["--help"]):
         out.write(USAGE_TEXT)
@@ -173,7 +179,7 @@ def main(argv, stdin, out, err):
     except Rejected as e:
         err.write(f"metrics: {e}\n")
         return 1
-    out.write(json.dumps(report, indent=2, sort_keys=True, default=float) + "\n")
+    out.write(dumps(report))
     return 0
 
 

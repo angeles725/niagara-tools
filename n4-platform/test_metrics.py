@@ -73,6 +73,12 @@ class Report(unittest.TestCase):
                            "r2": {"totals": agg(1, 0, 1, 2, 3, 4, 1, 10, 0.3),
                                   "by_role": {"main": agg(1, 0, 1, 2, 3, 4, 1, 10, 0.3)}}}})
 
+    def test_a_cost_keeps_every_digit_it_was_given(self):
+        given = "0.1234567890123456789"
+        code, out, err = run(jsonl(call("c1")).replace('"cost": 0.01', '"cost": ' + given))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(4, out.count(f'"cost": {given}'))  # totals, by role, by request, by request and role
+
     def test_unknown_usage_cost_or_reasoning_stays_null(self):
         rep = self.report(jsonl(call("c1", use=None, cost=None) | {"usage": None},
                                 call("c2", request="r2", use=usage(1, 2, 3, 4, 10), cost=0.5)))

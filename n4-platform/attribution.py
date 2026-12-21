@@ -145,7 +145,7 @@ def main(argv, stdin, out, err):
     except Rejected as e:
         err.write(f"attribution: {e}\n")
         return 1
-    out.write(json.dumps(report, indent=2, sort_keys=True, default=float) + "\n")
+    out.write(m.dumps(report))
     return 0
 
 

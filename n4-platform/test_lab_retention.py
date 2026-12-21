@@ -64,6 +64,23 @@ class Retention(unittest.TestCase):
         return {p.relative_to(self.lab): (os.readlink(p) if p.is_symlink() else p.read_bytes())
                 for p in self.lab.rglob('*') if p.is_symlink() or p.is_file()}
 
+    def usage(self, *args):
+        result = subprocess.run([sys.executable, '-I', '-B', self.cli, *args], env=self.env,
+                                cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('error: ', result.stderr)
+        self.assertNotIn('BLOCKED', result.stderr)
+
+    def test_invalid_argument_combinations_are_usage_errors_and_change_nothing(self):
+        run = self.old()
+        before = self.snapshot()
+        for args in ((), ('--all', '--apply'), ('--all', '--plan', 'a' * 64), ('--all', run.name),
+                     (run.name, '--plan', 'a' * 64), (run.name, '--first-cleanup-preview'),
+                     ('--all', '--first-cleanup-preview', '--apply', '--plan', 'a' * 64)):
+            with self.subTest(args=args):
+                self.usage(*args)
+        self.assertEqual(before, self.snapshot())
+
     def check(self, *args, expected=(3, '', 'BLOCKED: unsafe or unverifiable lab run\n')):
         result = subprocess.run([sys.executable, '-I', '-B', self.cli, *args], env=self.env,
                                 cwd=self.repo, capture_output=True, text=True)
@@ -268,7 +285,7 @@ class Retention(unittest.TestCase):
         self.assertEqual({'dispatch-daytest3'}, {p['path'].split('/')[2] for p in data['files']})
         self.assertEqual(3, len(data['files']))
         self.assertEqual(data['allocated_bytes'], sum(p['allocated_bytes'] for p in data['files']))
-        self.check('--all', '--first-cleanup-preview', '--apply', '--plan', data['plan_id'])
+        self.usage('--all', '--first-cleanup-preview', '--apply', '--plan', data['plan_id'])
         self.check('--all', '--apply', '--plan', data['plan_id'])
         self.assertEqual(self.report(), normal)
         self.assertEqual(self.snapshot(), before)
@@ -355,8 +372,9 @@ class Retention(unittest.TestCase):
         plan = self.report()['plan_id']
         self.age(self.fixture(suffix='added001'))
         before = self.snapshot()
-        for args in ([], ['--plan', '0'*64], ['--plan', plan]):
-            self.check('--all', '--apply', *args)
+        self.usage('--all', '--apply')
+        for wrong in ('0'*64, plan):
+            self.check('--all', '--apply', '--plan', wrong)
             self.assertEqual(self.snapshot(), before)
         plan = self.report()['plan_id']
         self.age(self.put(run / 'candidate/src' / self.java, 'tracked'))  # same path, bytes and mtime

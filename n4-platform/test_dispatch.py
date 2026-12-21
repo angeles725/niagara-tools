@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -426,6 +427,54 @@ class MainTest(Scratch):
         self.assertEqual(err, "dispatch: BLOCKED: no Java 8\ndispatch: record not written: PermissionError: [Errno 13] "
                               "Permission denied: '<run>/record.json'\n")
         self.assertFalse((self.run_dir / "record.json").exists())
+
+
+class PreflightBranchTest(unittest.TestCase):
+    """A real repository: main -> phase 1 of NEXT -> work, and an unrelated line from main."""
+
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp(prefix="branch-"))
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.git("init", "-q", "-b", "main")
+        self.commit()
+        self.git("switch", "-q", "-c", dispatch.BRANCH)
+        self.phase1 = self.commit()
+
+    def git(self, *args):
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(self.repo), "GIT_CONFIG_NOSYSTEM": "1"}
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=self.repo,
+                              env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def branch(self):
+        with mock.patch.object(dispatch, "PHASE1", self.phase1):
+            return dispatch.next_branch(self.repo)
+
+    def test_next_and_a_branch_cut_from_it_are_accepted(self):
+        self.assertEqual(dispatch.BRANCH, self.branch())
+        self.git("switch", "-q", "-c", "feature/next-anything")
+        self.commit()
+        self.assertEqual("feature/next-anything", self.branch())
+
+    def test_every_other_checkout_is_blocked(self):
+        def blocked(reason):
+            with self.assertRaisesRegex(dispatch.Blocked, reason):
+                self.branch()
+        self.git("switch", "-q", "main")
+        blocked("branch is 'main'")
+        self.git("switch", "-q", "-c", "feature/unrelated")
+        blocked("does not contain NEXT")
+        self.git("branch", "-q", "-D", dispatch.BRANCH)
+        self.git("switch", "-q", "-c", dispatch.BRANCH)  # the right name on the wrong history
+        blocked("does not contain NEXT")
+        self.git("branch", "-q", "-f", "main", self.phase1)
+        self.git("switch", "-q", "main")  # even when main contains NEXT
+        blocked("branch is 'main'")
+        self.git("switch", "-q", "--detach", self.phase1)
+        blocked("branch is ''")
 
 
 def scratch_in_lab():

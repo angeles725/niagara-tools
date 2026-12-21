@@ -105,6 +105,13 @@ echo stub > "$2/synth/baja/BStub.class"
         self.prepare('patch')
         self.assertEqual(6, self.builds())
 
+    def test_a_change_of_the_cache_format_code_invalidates_the_key(self):
+        self.prepare('a')
+        real = jf.sha_file
+        with patch.object(jf, 'sha_file', lambda p: 'edited' if str(p).endswith('fixture_cache.py') else real(p)):
+            self.prepare('b')
+        self.assertEqual(2, self.builds())
+
     def test_even_hits_require_verified_offline_inputs_and_changed_pins_rebuild(self):
         self.prepare('a')
         self.jar.write_bytes(b'changed')

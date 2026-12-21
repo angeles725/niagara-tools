@@ -17,6 +17,7 @@ import resource
 import shutil
 import signal
 import stat
+import statistics
 import subprocess
 import sys
 import tarfile
@@ -30,6 +31,7 @@ import lab_exports  # noqa: E402
 BASELINE = "2dfa6344b600b1ce6c5eea40416b0395ae3d450b"
 BASELINE_TREE = "fad5954ba8010f464db28725dc57fef0fe1f305e"
 BRANCH = "feature/n4-engineering-platform"
+PHASE1 = "e439ec287c424f460967546f5fb6e668ba778d13"  # the first NEXT commit: every NEXT branch contains it
 LAUNCHER = "build-n4-module-kit/toolbelt/n4kit.sh"
 EXIT_TABLE = "build-n4-module-kit/EXIT-CODES.md"
 # Common inputs for all three replays; still no verb tools. Optional docs depend on the revision.
@@ -95,6 +97,21 @@ def expectations(args, result, exit_table):
     if result.timed_out:
         fails.append("timed out")
     return fails
+
+
+def paired_ratio(base, cand, factor):
+    """Candidate / baseline of each round, both lists in round order: advisory, it changes no verdict. A slowdown
+    above factor in every round is visible here even when an absolute margin hides it. None without full pairs."""
+    if not base or len(base) != len(cand) or None in base + cand or min(base) <= 0:
+        return None
+    r = [c / b for b, c in zip(base, cand)]
+    return {"rounds": len(r), "median": round(statistics.median(r), 3), "min": round(min(r), 3),
+            "max": round(max(r), 3), "slower_every_round": min(r) > factor}
+
+
+def slower(ratio):
+    """A note for the console when every round was slower than the factor."""
+    return f" (slower in every round, median x{ratio['median']})" if ratio and ratio["slower_every_round"] else ""
 
 
 def side_view(r):
@@ -350,12 +367,23 @@ def fingerprint(results):
     return sha(json.dumps(rows).encode())
 
 
+def next_branch(repo):
+    """The current branch, when it is NEXT's or was cut from it. The history decides, not the name alone; main and a
+    detached HEAD are refused whatever they contain."""
+    branch = git(repo, "branch", "--show-current").decode().strip()
+    if branch in ("", "main"):
+        raise Blocked(f"branch is {branch!r}, expected {BRANCH} or a branch cut from it")
+    try:
+        git(repo, "merge-base", "--is-ancestor", PHASE1, "HEAD")
+    except Blocked:
+        raise Blocked(f"branch {branch!r} does not contain NEXT ({PHASE1[:9]})") from None
+    return branch
+
+
 def preflight(repo):
     if git(repo, "rev-parse", "--show-toplevel").decode().strip() != str(repo):
         raise Blocked(f"{repo} is not the top of its worktree")
-    branch = git(repo, "branch", "--show-current").decode().strip()
-    if branch != BRANCH:
-        raise Blocked(f"branch is {branch!r}, expected {BRANCH}")
+    branch = next_branch(repo)
     tree = git(repo, "rev-parse", f"{BASELINE}^{{tree}}").decode().strip()
     if tree != BASELINE_TREE:
         raise Blocked(f"baseline tree {tree} is not the pinned {BASELINE_TREE}")

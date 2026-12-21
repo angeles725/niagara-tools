@@ -127,6 +127,13 @@ PY
   [ "$(<calls)" = $'dispatch\nworkloads' ]
 }
 
+@test "NEXT8: a branch cut from NEXT replays the comparisons by default" {
+  echo feature/next-improvements > branch
+  run "$ci"
+  [ "$status" -eq 0 ]
+  [ "$(<calls)" = $'dispatch\nworkloads' ]
+}
+
 @test "NEXT5: --list, --only, explicit workflows, --changed ranges and other branches stay CI-only" {
   run "$ci" --list
   [ "$status" -eq 0 ]

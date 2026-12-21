@@ -186,6 +186,7 @@ def perf(base, cand, loaded, failed):
     for side, xs in (("baseline", bw), ("candidate", cw)):
         p[f"{side}_median_s"] = round(statistics.median(xs), 3) if xs else None
         p[f"{side}_range_s"] = [min(xs), max(xs)] if xs else None
+    p["paired_ratio"] = dispatch.paired_ratio(bw, cw, MARGIN_RATIO)
     why = [m for m, bad in (("concurrent load", loaded), ("a failed or timed-out sample", failed),
                             (f"fewer than {MIN_SAMPLES} samples", min(len(bw), len(cw)) < MIN_SAMPLES)) if bad]
     if why:

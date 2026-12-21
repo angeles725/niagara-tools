@@ -4,7 +4,7 @@
 
 ## Before any mutation
 
-1. Confirm `pwd -P`, `git rev-parse --show-toplevel`, `git branch --show-current`, `git status --short` and `git worktree list`. Match the path and branch in [the handoff](SESSION-HANDOFF.md). Stop if operating in Stable or if paths resolve outside the intended tree.
+1. Confirm `pwd -P`, `git rev-parse --show-toplevel`, `git branch --show-current`, `git status --short` and `git worktree list`. Match the path and branch in [the handoff](SESSION-HANDOFF.md), or work in your own worktree on a `feature/next-*` branch cut from NEXT. Stop if operating in Stable or if paths resolve outside the intended tree.
 2. Preserve unrelated files and existing local changes. Record Stable's HEAD and status read-only. If Stable moved independently, keep the pinned baseline; never reset, clean or switch Stable to match it.
 3. Verify `git check-ignore n4-platform/.lab/results/probe` succeeds. Keep lab directories private. Check output paths and symlink destinations before writes. Never stage `.lab/`, `.atl/`, `.pi/`, customer material or machine-generated state. For NEXT, stage only reviewed, sanitized task records matching `odd/tasks/next-*.md`, `odd/tasks/nextprobe.md` or `odd/tasks/n4-next-isolation.md` under `odd/tasks/`. Select files explicitly.
 4. Use the clean subshell in the [lab README](../README.md) as the starting point for each experiment. Replace only its final command with a reviewed offline invocation. Never source a personal environment. Keep HOME, XDG directories, temporary files, Go caches and Gradle home local. Check actual binary resolution, not only environment variables.

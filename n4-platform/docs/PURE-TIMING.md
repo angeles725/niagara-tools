@@ -64,6 +64,9 @@ BLOCKED. Timing never sets the exit code.
   `+ 0.25 s`. It is `INCONCLUSIVE` when a side has fewer than 3 warm samples, a sample failed or timed out, or the
   1-minute load average at the start or end is above `0.5 ×` the CPU count. The record's `speed_claim` is always
   `none`.
+- **Paired ratio, advisory only.** `paired_ratio` holds the median, minimum and maximum of NEXT / Stable per warm round.
+  `slower_every_round` is true when every round exceeds `1.25 ×`. It changes no verdict. It exists because the absolute
+  `0.25 s` hides large changes in short stages: 0.5 s against 0.7 s is `WITHIN_MARGIN` and 40 % slower.
 - **Cold and warm.** Cold is each side/home cell's first sample (round 0). Warm is every later round. The OS page
   cache is not dropped, because that would be a global change. So cold means "first in this run", not "OS-cold".
 - **Order.** The sides swap every round, and the home order swaps every two rounds (B C, C B, then home first).

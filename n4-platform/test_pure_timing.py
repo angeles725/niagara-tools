@@ -119,6 +119,16 @@ class Units(unittest.TestCase):
             self.assertEqual("INCONCLUSIVE", verdict)
             self.assertIn(why, reason)
 
+    def test_paired_ratios_show_a_slowdown_the_absolute_margin_hides(self):
+        base, cand = [0.5, 0.5, 0.5, 0.5], [0.7, 0.7, 0.7, 0.7]
+        self.assertEqual("WITHIN_MARGIN", pt.margin(base, cand, True, True)[0])  # the declared margin is unchanged
+        self.assertEqual({"rounds": 4, "median": 1.4, "min": 1.4, "max": 1.4, "slower_every_round": True},
+                         pt.dispatch.paired_ratio(base, cand, pt.MARGIN_FACTOR))
+        mixed = pt.dispatch.paired_ratio([1.0, 2.0, 1.0], [2.0, 2.0, 1.5], pt.MARGIN_FACTOR)  # by round, not sorted
+        self.assertEqual({"rounds": 3, "median": 1.5, "min": 1.0, "max": 2.0, "slower_every_round": False}, mixed)
+        for b, c in (([], []), ([1.0], [1.0, 1.0]), ([None, 1.0], [1.0, 1.0]), ([0.0, 1.0], [1.0, 1.0])):
+            self.assertIsNone(pt.dispatch.paired_ratio(b, c, pt.MARGIN_FACTOR))
+
     def test_compare_detects_any_changed_byte_except_the_junit_elapsed_value(self):
         a = {"status": 0, "stdout": b"Time: 0.5\nOK (1 test)\n", "stderr": b"e\n", "effects": {"changed": []},
              "tools": ["javac", "java"]}
@@ -286,6 +296,7 @@ class Measured(unittest.TestCase):
         self.assertEqual({"WITHOUT_HOME", "WITH_HOME"}, set(REC["margin"]))
         for per_home in REC["margin"].values():
             self.assertEqual({"INCONCLUSIVE"}, {m["verdict"] for m in per_home.values()})
+            self.assertEqual(1, per_home["wall_s"]["paired_ratio"]["rounds"])
         self.assertEqual({"cold": 1, "warm": 1}, {k: REC["cells"]["baseline/home"][k]["n"] for k in ("cold", "warm")})
         for key in ("discovery", "classpath", "shutdown"):
             self.assertIn(key, REC["unobservable"])

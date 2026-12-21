@@ -241,7 +241,7 @@ def prepare(dest, variant="pass", gradle_files=None):
         home / "modules/synth-rt.jar",
     ]
     log = root / "jvm/calls.log"
-    identity = (GENERATOR_VERSION, sha_file(__file__), variant, DEPENDENCIES, fixture_cache.toolchain(JDK))
+    identity = (GENERATOR_VERSION, sha_file(__file__), sha_file(fixture_cache.__file__), variant, DEPENDENCIES, fixture_cache.toolchain(JDK))
 
     def start():
         check_dest(root).mkdir(mode=0o700, exist_ok=True)

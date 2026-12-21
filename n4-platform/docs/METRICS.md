@@ -42,7 +42,7 @@ when no batch event was sent. Each aggregate has `calls`, `errors` (stop `error`
   `cacheRead` and `cacheWrite` are shown separately and never added to the total again.
 - **Unknown stays unknown.** A call with `usage: null`, `cost: null` or no `reasoning` sets that field to `null` in
   every aggregate it belongs to. A partial sum is never presented as a total.
-- Costs are added as decimals, so `0.1 + 0.2` gives `0.3`.
+- Costs are added and printed as decimals, so `0.1 + 0.2` gives `0.3` and no digit is rounded away.
 
 ## Mapping from Pi's public interfaces
 
