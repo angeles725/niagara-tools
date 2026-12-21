@@ -228,6 +228,9 @@ non-skippable check floor (§5) applies to every tier.
   the stale ones (advisory: `ci-local` WARNs, nothing fails). The data-access card shows the `rpc-endpoint` scaffold
   tree (`servlet-data` and `bajascript-data` are the other two types of its guide).
   Never edit a card by hand. `[ev: issue #1575]`
+- **Matrices:** `toolbelt/kit-matrix.sh` rewrites `matrices/*.md` from their JSON (what each module type has and lacks;
+  what changes between 4.13, 4.14 and 4.15) and `--check` fails on a stale table. `toolbelt/kit-matrix.sh cve <version>`
+  lists the known CVEs of a station's exact version. `[ev: issue #1772]`
 - **Toolbelt launchers that repeat one stanza are generated:** `toolbelt/gen-launchers.sh` rewrites their body (from
   `set -u` to the end; the `#` header stays hand-written) from `toolbelt/launchers.tsv`, and
   `toolbelt/gen-launchers.sh --check` exits 1 naming a hand-edited one (a hard `ci-local` gate). A new plain launcher

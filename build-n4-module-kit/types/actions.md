@@ -191,9 +191,13 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
 handler passes the Context on:
 
 ```java
+@NiagaraType
+@NiagaraProperty(name = "limit", type = "double", defaultValue = "0.0", flags = Flags.OPERATOR)
 @NiagaraAction(name = "applyLimit", parameterType = "BDouble", defaultValue = "BDouble.DEFAULT", flags = Flags.OPERATOR)
-
-public void doApplyLimit(BDouble value, Context cx) { set(limit, value, cx); }   // limit is an OPERATOR property
+public class BLimit extends BComponent
+{
+  public void doApplyLimit(BDouble value, Context cx) { set("limit", value, cx); }   // cx: the operator, for the audit
+}
 ```
 
 `[ev: issue #1773]`

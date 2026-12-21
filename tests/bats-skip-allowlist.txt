@@ -35,6 +35,7 @@
 ^no Chrome \(set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH\)$
 ^no Niagara modules \(baja.jar, driver-rt.jar, alarm-rt.jar\) for the spy recipe compile \(local-only\)$
 ^launcher not installed on this machine$
+^gson-2\.10\.1\.jar is not in ~/\.gradle: run one gradle build of a third-party module to fetch it$
 ^WS_TEMPLATE_N4_HOME is not set to an installation$
 ^nre\.jar or a testng jar was not found$
 

@@ -63,6 +63,9 @@ The nine cards are generated from `BUILD-LOOP.md`, lint headers, `types/` guides
 Regenerate them with `toolbelt/gen-quickref.sh` rather than editing them by hand.
 `toolbelt/gen-quickref.sh --check` lists stale cards (a `ci-local` WARN).
 
+Coverage of each type: [module types](matrices/module-types.md). What changes between versions, and known CVEs:
+[Niagara versions](matrices/niagara-versions.md), or `toolbelt/kit-matrix.sh cve <version>`.
+
 ## Status
 v0.2, GROWING. The dashboard and build/verify paths are proven end-to-end (ModuleB + ModuleA, 2026-08/09) and gated by toolbelt/verify-module.sh. The wb path: `types/wb-widgets.md` is an evidence-backed guide, and `scaffold-module.sh --type wb` emits its rung-1 field editor (an `-rt` struct and a `-wb` editor), compile-checked against the 4.15.6.20 stubs and linted, but not yet built into a jar or run in Workbench; a manager or a view has no scaffold. Feed it from real builds via retros/.
 
