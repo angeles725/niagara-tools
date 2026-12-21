@@ -23,4 +23,4 @@ PATH=@DIR@/.tools
 | Δ | Delta | Target file / § | Token |
 |---|---|---|---|
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`

@@ -4,7 +4,7 @@ fix the timer leak
 r.md
 -- want --
 exit 4
-gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [kit,from-run,campaign-9] [--body-file] [BODY]
+gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [area:build-n4-module] [--body-file] [BODY]
 [kit] fix the timer leak
 
 **Retro**: r.md
@@ -19,7 +19,7 @@ l5
 |---|---|---|---|
 | Δ1 | d | f | t |
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`
 none of the git hosts are configured; no known GitHub host
 ticket  LOCAL  r.md  gh issue create failed; wrote retros/tickets/2026-01-02-fix-the-timer-leak.md (file it by hand)
 -- stderr --
@@ -71,4 +71,4 @@ l5
 |---|---|---|---|
 | Δ1 | d | f | t |
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`

@@ -68,7 +68,7 @@ func (t ticket) runGh(gh ghPath, body, out string) int {
 	if t.req.repo != "" {
 		args = append(args, splitGlob("--repo "+t.req.repo)...)
 	}
-	args = append(args, "--title", "[kit] "+t.req.title, "--label", "kit,from-run,campaign-9", "--body-file", body)
+	args = append(args, "--title", "[kit] "+t.req.title, "--label", "area:build-n4-module", "--body-file", body)
 	if !gh.exec {
 		fmt.Fprintf(f, "%s: line 157: %s: Permission denied\n", t.script, gh.path)
 		return 126

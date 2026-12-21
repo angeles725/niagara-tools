@@ -4,7 +4,7 @@ fix the timer leak
 r.md
 -- want --
 exit 0
-gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [kit,from-run,campaign-9] [--body-file] [BODY]
+gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [area:build-n4-module] [--body-file] [BODY]
 [kit] fix the timer leak
 
 **Retro**: r.md
@@ -13,7 +13,7 @@ gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [kit,from-run
 **Proposed kit deltas**
 | Δ | Delta | Target file / § | Token |
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`
 -- stderr --
 awk: fatal: cannot open file `r.md' for reading: Permission denied
 awk: fatal: cannot open file `r.md' for reading: Permission denied

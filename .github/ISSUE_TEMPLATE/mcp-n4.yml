@@ -17,6 +17,42 @@ body:
     validations:
       required: true
   - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce, or how it is done today
+      description: Exact commands from a clean checkout, with versions. For a new capability, today's workaround. Write "needs a station" when no offline step shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checks that decide it is done, one per line, each with an observable result (output, exit code, file). Include what must stay unchanged.
+      placeholder: |
+        - [ ] `<command>` exits 0 and prints ...
+        - [ ] an invalid ... exits 2 and changes no file
+        - [ ] existing ... behaves as before
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Affected files and test command
+      description: Paths you know are involved and the focused test to run. Write "unknown" rather than guess.
+    validations:
+      required: true
+  - type: dropdown
+    id: needs
+    attributes:
+      label: What finishing it needs
+      options:
+        - Nothing else, offline work
+        - A test station
+        - Special hardware or software
+        - A decision from the maintainer
+    validations:
+      required: true
+  - type: textarea
     id: proposal
     attributes:
       label: Proposed fix or decision needed

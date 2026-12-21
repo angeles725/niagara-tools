@@ -7,7 +7,7 @@
 #
 # Behaviour:
 #   With gh available: gh issue create [--repo <repo>] --title "[kit] <title>"
-#                      --label kit,from-run,campaign-9 --body-file <tmp>
+#                      --label area:build-n4-module --body-file <tmp>
 #   Without gh:        print SKIP row; write retros/tickets/<date>-<slug>.md; exit 0
 #                      (never fails a run — gh absence is a known offline situation)
 #
