@@ -137,6 +137,8 @@ def listed(path, files, root):
 
 def line_allowed(line, case, root):
     line = re.sub(r"(?<!\S)2>(&1|/dev/null)(?!\S)", "", line)
+    if line.startswith("read "):  # a note on the part that was read: "read x.md (offset 10, limit 5)"
+        line = re.sub(r"\s+\([\w\s,.:-]*\)\s*$", "", line)
     if "`" in line or "$(" in line:
         return False
     try:

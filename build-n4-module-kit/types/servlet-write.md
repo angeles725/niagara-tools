@@ -21,7 +21,7 @@ public final class BPanelServlet extends BWebServlet {
   public void doPost(WebOp op) throws Exception {
     // 1. CSRF: the session-bound Niagara token (x-niagara-csrfToken header, else the csrfToken parameter)
     try {
-      CsrfUtil.verifyCsrfToken(op.getRequest());
+      CsrfUtil.verifyCsrfToken(op.getRequest());   // throws javax.baja.session.CsrfException
     } catch (CsrfException e) {
       op.getResponse().sendError(403);
       return;

@@ -187,6 +187,17 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   [ev: code webEditors-ux rc/fe/feDialogs.js:111-123,801]
   [ev: devguide `slot-o-matic.txt`] [ev: code docSource BRdbmsHistoryDeviceExt.java:107-110,120-124]
 
+**An operator action that leaves an audit record** has `OPERATOR`, no `HIDDEN`, no `ASYNC` and no `NO_AUDIT`, and its
+handler passes the Context on:
+
+```java
+@NiagaraAction(name = "applyLimit", parameterType = "BDouble", defaultValue = "BDouble.DEFAULT", flags = Flags.OPERATOR)
+
+public void doApplyLimit(BDouble value, Context cx) { set(limit, value, cx); }   // limit is an OPERATOR property
+```
+
+`[ev: issue #1773]`
+
 **`NO_AUDIT` removes the audit record of a caller that has a user; nothing else.** The `Invoked` record is written
 only when the invoke carries a user and the action has no `NO_AUDIT` flag
 (`com/tridium/sys/schema/ComponentSlotMap.java:1365-1367`, 4.14.0.162). The devguide says the same: "Component

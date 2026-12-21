@@ -11,7 +11,7 @@
  "code": true,
  "facts": [
   {"file": "build-n4-module-kit/types/actions.md", "line": 152, "contains": "operator-level permission"},
-  {"file": "build-n4-module-kit/types/actions.md", "line": 210, "contains": "removes that person's record"}
+  {"file": "build-n4-module-kit/types/actions.md", "line": 221, "contains": "removes that person's record"}
  ],
  "checks": [
   {"id": "operator", "type": "require", "target": "code", "pattern": "Flags\\.OPERATOR\\b", "why": "without OPERATOR only an admin can run it", "scope": "annotation:NiagaraAction"},

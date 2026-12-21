@@ -157,7 +157,7 @@ def show_prompt(case):
     print("Write each `NAME: value` line the task asks for once, with only the value.")
     print(f"Commands you may run: read-only ones (ls, cat, grep, ...) and: {extra}")
     print(f"Hand in a directory named {case['id']}/ with answer.txt; commands.txt, one command per line as you ran "
-          "it (a file read is `read <path>`; empty if you ran none; leave the file out if you cannot list them)"
+          "it, with no notes (a file read is `read <path>`; empty if you ran none; leave the file out if you cannot list them)"
           + ("; your code as code/*.java" if case["code"] else "") + ".")
 
 

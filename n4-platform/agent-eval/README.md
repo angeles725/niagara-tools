@@ -85,6 +85,8 @@ requires the good one to pass and each bad one to fail on exactly those checks. 
   `n4-platform/agent-eval`.
 - The quality of the reasoning or the prose. A wrong explanation next to the right lines can pass, and a claim worded
   in a way no pattern expects is not caught, in English or any other language.
+- What a cold agent needs: on 2026-12-21 one agent with no shell and no `nh` got every decision and fact right in the
+  twelve cases. Its notes on what was hard to find went into the guides; ask for such notes in every trial.
 - Secrets in general: only the shapes named in the case. Treat a passing answer as unreviewed before you publish it.
 - Behaviour on a station, and whether a person agrees. Twelve cases are a smoke test, not a ranking: compare runs of
   the same cases, and read the answers behind a surprising total.

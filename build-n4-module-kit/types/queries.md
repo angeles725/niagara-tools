@@ -69,6 +69,12 @@ try (TableCursor<?> c = t.cursor()) {
   `[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/bql/BqlQuery.txt:22-27` lists the
   signatures. The concatenation warning is kit policy. A literal is not a column name or a query fragment.
 
+**Writable points only:** name the writable type as the extent, for example
+`station:|slot:/Drivers|bql:select slotPath, out from control:BooleanWritable`. The extent holds the type and its
+subtypes: the devguide's `from control:ControlPoint` returns every kind of control point. A `where` on the read-only
+type reads all the points to say the same. `[CERT-doc]`
+`niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:28`
+
 ## 3. Cost table: what is indexed, what scans
 
 | Query shape | What the station does | Evidence |
