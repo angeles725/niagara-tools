@@ -1,0 +1,10 @@
+-- args --
+--from
+-- want --
+exit 2
+-- stderr --
+kit-ticket: the title comes first, and this is an option: --from
+-- @kind --
+truth: the bash took an option as the title (#1755)
+-- @env --
+PATH=@DIR@/.tools

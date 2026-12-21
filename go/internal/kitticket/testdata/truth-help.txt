@@ -1,0 +1,10 @@
+-- args --
+--help
+-- want --
+exit 0
+usage: kit-ticket.sh "<title>" [--from <retro-file>] [--repo <owner/repo>]
+-- stderr --
+-- @kind --
+truth: the bash published a ticket titled "--help" (#1755)
+-- @env --
+PATH=@DIR@/.tools

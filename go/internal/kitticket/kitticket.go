@@ -54,6 +54,10 @@ func Main(args []string, s cli.Stdio) int {
 // Command is kit-ticket over h.
 func Command(h Host) cli.Main {
 	return func(args []string, s cli.Stdio) int {
+		if len(args) > 0 && (args[0] == "-h" || args[0] == "--help") {
+			fmt.Fprint(s.Out, usage)
+			return ExitOK
+		}
 		r, msg := parse(args)
 		if msg != "" {
 			fmt.Fprint(s.Err, msg)
@@ -78,6 +82,9 @@ type request struct{ title, from, repo string }
 func parse(args []string) (request, string) {
 	if len(args) < 1 {
 		return request{}, usage
+	}
+	if strings.HasPrefix(args[0], "-") && !strings.ContainsAny(args[0], " \t\n") { // a mistyped option is never published as a title
+		return request{}, "kit-ticket: the title comes first, and this is an option: " + args[0] + "\n"
 	}
 	r := request{title: args[0]}
 	for rest := args[1:]; len(rest) > 0; {
