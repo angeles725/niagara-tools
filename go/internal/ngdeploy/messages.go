@@ -48,6 +48,7 @@ const (
 	msgBackupRecordLine = "backup record: %s held the line \"%s\" for target %s before this deploy " +
 		"(roll back with the jars: put that line back in the place of the %s %s line)"
 	msgBackupFailed = "backup failed: %s"
+	warnBackupLeft  = "WARN the unfinished archive %s could not be removed (%s); delete it, or it counts as a backup"
 	msgPurgeFailed  = "backup written (%s), but an older backup could not be purged: %s: %s"
 	msgBackupCheck  = "backup failed: cannot check %s: %s"
 

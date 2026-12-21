@@ -48,7 +48,7 @@ type deploy struct {
 	childEnv     map[string]string // set over this process's environment for every command after the mirror isolation (isolate.go)
 	isolation    []string          // the gradlew arguments of a mirror build after the tasks: --no-daemon (isolate.go)
 	locks        []string          // the run locks this run took, in order (lock.go)
-	signals      *interrupts       // the watch for SIGINT and SIGTERM, from the first lock on
+	signals      *interrupts       // the watch for the endingSignals, from the first lock on
 	saidTwoSteps bool              // the NOTICE of a lock made in two steps was printed (lock.go)
 	backedUp     bool              // the backup step wrote an archive
 	copied       bool              // the copy went through: the station holds the built jars

@@ -89,7 +89,8 @@ Backups:
   absolute path, however GRADLEW_PATH is spelled; the newest KEEP_N of the module are kept there (backups an older
   version wrote under the directory it ran from are not looked at: move or delete them). It is written,
   and the older ones purged, just before the copy, after the build and every check (with --no-deploy: after
-  the build), so a run that stops before then leaves _backups as it was. When STATION_MODULES_DIR is
+  the build), so a run that stops before then leaves _backups as it was. An archive tar did not finish is removed
+  (exit 20): it is no backup and does not count for KEEP_N. When STATION_MODULES_DIR is
   <NIAGARA_HOME>/modules it holds the jars that were there before the build, under their jar names. The step
   prints "backup: <archive>" and "backup ok: <archive>" only when it writes one. It writes none when the station
   already holds every jar of the mode byte for byte as built (a repeat of a deploy: nothing is replaced): one
@@ -196,8 +197,8 @@ NIAGARA_HOME and its modules directory:
   -Dmaven.repo.local=$HOME/.m2/repository unless set), GRADLE_USER_HOME pinned, and --no-daemon on every gradlew
   call, so the signing plugin cannot read the real ~/.tridium keystore; a mirror path or $HOME with whitespace
   is exit 10 before gradle runs. In both cases the module's own -rt/-ux/-wb jars there are moved
-  aside (<jar>.ng-deploy-old) before the build, and when the build, a check or the copy fails, or SIGINT or
-  SIGTERM arrives before the copy, they are moved back and the jars the build added are removed: the directory
+  aside (<jar>.ng-deploy-old) before the build, and when the build, a check or the copy fails, or SIGINT,
+  SIGTERM or SIGHUP arrives before the copy, they are moved back and the jars the build added are removed: the directory
   holds what it held before the build, and a NOTICE says so ("the jars the build installed ... were taken out
   again" only when every jar was put back or removed; one that names the jar of another origin left in place
   otherwise; or, when the build installed none, "the build installed no jar ...; the module jars moved aside for
@@ -217,8 +218,8 @@ The run lock:
   therefore holds a lock file, .ng-deploy.lock, in every modules directory it changes: <NIAGARA_HOME>/modules,
   then STATION_MODULES_DIR when that is another directory and the run deploys (always in that order). The
   locks are taken before the run looks at either directory and removed when it ends, however it ends: success,
-  any failure, SIGINT or SIGTERM (from its first lock on, the run catches both and ends with 130 or 143 after it
-  put things back). The file holds four lines: "pid <pid>", "host <host>", "started <UTC time>", "command
+  any failure, SIGINT, SIGTERM or SIGHUP (from its first lock on, the run catches them and ends with 130, 143 or
+  129 after it put things back; a run started with SIGHUP ignored, as under nohup, goes on ignoring it). The file holds four lines: "pid <pid>", "host <host>", "started <UTC time>", "command
   <program>" (the name ps -p <pid> -o comm= prints for the run: ng-deploy).
   A lock that is there stops the deploy (exit 10): "another ng-deploy run holds <file> (pid <pid> on host
   <host>, started <time>, <age> ago): ...". A lock is never removed for the run that made it, so a run that was
@@ -297,7 +298,7 @@ Exit codes at a glance (the list after this table has every case):
   build                 15, 30        slotomatic (15) or gradlew (30) failed
   verify, before copy   50 to 55      a check on build/libs refused the jar; nothing reached the station
   copy                  40, 41        the copy failed (undone), or it went through and the record failed
-  signal                130, 143      SIGINT or SIGTERM; the run put things back first
+  signal                129, 130, 143 SIGHUP, SIGINT or SIGTERM; the run put things back first
   Code 50 is the verify stage and the same number build.sh gives when the verify-module gate or report-module
   FAILs (build-verify.md, "Exit codes of build.sh"); here it also covers the type count, a module.xml that cannot
   be read, BUILD_ID, and a gate binary that is missing (no gate is not a pass). The meaning is one: a verification
@@ -354,7 +355,7 @@ Exit codes:
       fix: compare the two, keep the one the station should load under the jar's name, delete the other; a
       <jar>.ng-probe that is not a regular file (a directory, a symbolic link) is exit 40 naming what it is,
       left in place: a run never leaves one
-  130, 143  SIGINT or SIGTERM during the copy: the copy was undone as for exit 40 and the line says so; or between
+  129, 130, 143  SIGHUP, SIGINT or SIGTERM during the copy: the copy was undone as for exit 40 and the line says so; or between
       the first run lock and the copy: nothing was copied, <NIAGARA_HOME>/modules was put back and the locks
       were removed
   41  the jars were copied, but the deployed commit could not be read (git rev-parse HEAD) or written to

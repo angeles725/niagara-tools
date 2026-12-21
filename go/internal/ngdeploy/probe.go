@@ -29,7 +29,7 @@ func (d *deploy) probeStation() int {
 		return proceed
 	}
 	held := make(chan os.Signal, 1)
-	signal.Notify(held, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(held, endingSignals()...)
 	defer signal.Stop(held)
 	for _, profile := range profilesOf[d.raw[optMode]] {
 		if code := d.probeJar(d.jarName(profile)); code != proceed {

@@ -29,7 +29,7 @@ type stagedJar struct {
 // after every precheck, verify and the gate passed. Each jar is copied with cp to a staged name beside its
 // target; then the station's jars are moved aside, the staged ones renamed in, and the ones aside removed.
 // Every step after the cp is a rename within one directory, so a jar is replaced whole or not at all, and
-// a step that fails, or a SIGINT or SIGTERM between two steps (interrupt.go), is undone from the jars
+// a step that fails, or one of the endingSignals between two steps (interrupt.go), is undone from the jars
 // moved aside (restore.go), with or without a backup. A failure is exit 40 with a line that says what the
 // station holds; no staged file outlives the run, and a jar stays aside only when it could not be moved
 // back or removed. The copy starts only in a station that holds no jar aside and nothing odd under the

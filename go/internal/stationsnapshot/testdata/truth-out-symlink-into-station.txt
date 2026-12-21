@@ -1,0 +1,23 @@
+-- args --
+demo
+out
+-- want --
+exit 3
+-- stderr --
+station-snapshot: <out-dir> must not be inside <station-dir>
+-- @kind --
+truth: an out dir that is a link into the station is refused; the bash
+compared the spelled path and wrote into the station
+-- @env --
+PATH=@DIR@/.tools
+-- demo/config.bog --
+<bajaObjectGraph/>
+-- demo/console_1.txt --
+INFO station started
+-- demo/console_2.txt --
+WARNING something
+-- demo/history/old.log --
+old history data
+-- demo/snap (dir) --
+-- out (symlink) --
+demo/snap

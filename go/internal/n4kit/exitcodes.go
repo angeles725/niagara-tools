@@ -73,6 +73,7 @@ var Rows = []Row{
 	{"deploy", 54, "refused", "version-bump precheck: the built vendorVersion is lower (a downgrade)"},
 	{"deploy", 55, "refused", "target-version precheck: another major.minor than the installation"},
 	{"deploy", 56, "failed", "the deploy went through, but the opt-in --verify-live step did not pass"},
+	{"deploy", 129, "interrupted", "SIGHUP during the copy (undone) or between the lock and the copy"},
 	{"deploy", 130, "interrupted", "SIGINT during the copy (undone) or between the lock and the copy"},
 	{"deploy", 143, "interrupted", "SIGTERM during the copy (undone) or between the lock and the copy"},
 	{"lint", 0, "ok", "clean (zero FAIL)"},

@@ -42,7 +42,7 @@ const (
 	// directory and why; then the jar, the directory, its file aside and why.
 	warnHomeAsideLeft = "WARN the previous jar %s in %s could not be removed (%s): delete it, the next deploy refuses while it is there"
 	warnHomeNotBack   = "WARN %s in %s could not be moved back from %s (%s): rename it back, the next deploy refuses while it is there"
-	// msgInterrupted takes SIGINT or SIGTERM; the exit code is 128 + the signal.
+	// msgInterrupted takes SIGINT, SIGTERM or SIGHUP; the exit code is 128 + the signal.
 	msgInterrupted = "interrupted (%s) before the copy; nothing was copied to the station"
 	// msgCopySame takes the jars and the directory; msgCopyNotInstalled the jar.
 	msgCopySame         = "copy: nothing to copy, the build installed %s in %s (the same bytes as build/libs)"

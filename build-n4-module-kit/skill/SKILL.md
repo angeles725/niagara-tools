@@ -83,7 +83,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
   from the jars it moved aside, backup or not), or it names the jar that is NEW or MISSING and the `<jar>.ng-deploy-old`
   file to rename back before any restart. A `.ng-deploy-old` file a deploy that did not finish left in the station is
   never deleted by the tool: the next deploy is exit 40 with nothing changed until you rename it over its jar (go back)
-  or delete it (keep what is there); a SIGINT or SIGTERM during the copy undoes it and exits 130 or 143
+  or delete it (keep what is there); a SIGINT, SIGTERM or SIGHUP during the copy undoes it, exit 130, 143 or 129
   `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Exit 21: the backup exists but an older one
   could not be purged, nothing was copied; the backup and its purge run just before the copy, so a run that stops
   earlier leaves `_backups/` as it was (coordination-stretch retro D4). Exit 41: the jars are copied but

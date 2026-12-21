@@ -25,7 +25,6 @@ type lwc struct {
 	server     []string // the mcp-n4 command line after "--"
 	bound      string   // while set (the cleanup sets it) every n4call runs under timeout(1)
 	ctx        context.Context
-	cancel     context.CancelFunc
 	sig        atomic.Int32 // the exit code of the signal caught: 130, 143 or 129; 0 for none
 	started    bool         // the fixture was started: the cleanup rolls it back
 	pass, fail int
@@ -63,14 +62,15 @@ func Main(args []string, s cli.Stdio) int {
 // watchSignals turns INT, TERM and HUP into an exit code the run checks between steps (as the shell's traps did)
 // and cancels what is running; ignore makes the cleanup deaf to them.
 func (l *lwc) watchSignals() (ignore func()) {
-	l.ctx, l.cancel = context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
+	l.ctx = ctx // the goroutine below holds its own cancel: the cleanup replaces l.ctx while it runs
 	ch := make(chan os.Signal, 4)
 	signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	codes := map[os.Signal]int32{syscall.SIGINT: 130, syscall.SIGTERM: 143, syscall.SIGHUP: 129}
 	go func() {
 		for sg := range ch {
 			l.sig.CompareAndSwap(0, codes[sg])
-			l.cancel()
+			cancel()
 		}
 	}()
 	return func() { signal.Ignore(syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP) }

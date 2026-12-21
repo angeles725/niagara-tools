@@ -11,7 +11,7 @@ const (
 	// The outcomes take the holder of a site and what its jars are compared with.
 	outcomeUnchanged = "nothing was replaced: %s holds the jars it held before %s"
 	outcomeUndone    = "what was already replaced was put back: %s holds the jars it held before %s"
-	// msgCopyInterrupted takes SIGINT or SIGTERM and the same outcomes; the exit code is 128 + the signal.
+	// msgCopyInterrupted takes SIGINT, SIGTERM or SIGHUP and the same outcomes; the exit code is 128 + the signal.
 	msgCopyInterrupted = "copy interrupted (%s); %s"
 	// hintHeldOpen follows, indented, a jar that could not be replaced or moved with EBUSY or ETXTBSY, or with
 	// EACCES or EPERM in a directory this user may write (the Windows sharing violation on a WSL mount).

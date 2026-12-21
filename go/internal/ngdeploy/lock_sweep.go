@@ -14,7 +14,7 @@ import (
 // .ng-deploy.lock.<random>.tmp older than lockTempStale, each with a NOTICE. A younger one may be the file
 // of a run taking its lock now and is left; one that cannot be removed gets the warning a run gives for its own.
 func (d *deploy) sweepLockTemps(dir string) {
-	temps, _ := filepath.Glob(filepath.Join(dir, lockName+".*"+lockTempSuffix)) // a pattern error is impossible: the pattern is fixed
+	temps, _ := filepath.Glob(literalPath(dir) + "/" + lockName + ".*" + lockTempSuffix) // a pattern error is impossible: dir is escaped
 	for _, temp := range temps {
 		st, err := os.Lstat(temp)
 		if err != nil || !st.Mode().IsRegular() || time.Since(st.ModTime()) < lockTempStale {

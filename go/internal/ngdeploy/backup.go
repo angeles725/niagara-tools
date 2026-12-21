@@ -1,7 +1,9 @@
 package ngdeploy
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -65,7 +67,7 @@ func (d *deploy) backupName() string {
 	}
 }
 
-// archive writes the backup under backupsDir. A tar that fails is exit 20. The
+// archive writes the backup under backupsDir. A tar that fails is exit 20, and what it wrote is removed. The
 // archive is named, and backupDir made, only once there is something to archive: a module with no jar in the
 // station gets one line that says so.
 //
@@ -103,6 +105,7 @@ func (d *deploy) archive() int {
 	d.say(msgBackup, name)
 	args := append(append([]string{"-czf", name}, options...), "-C", from)
 	if d.run(d.s.Out, io.Discard, "tar", append(args, members...)...) != 0 {
+		d.removeUnfinished(name)
 		return d.fail(ExitBackup, msgBackupFailed, name)
 	}
 	if failed, err := d.purgeBackups(name); err != nil {
@@ -112,4 +115,12 @@ func (d *deploy) archive() int {
 	d.sayRecords()
 	d.backedUp = true
 	return proceed
+}
+
+// removeUnfinished removes the archive a failed tar left: the purge would count it as a backup and remove a good
+// one in its place.
+func (d *deploy) removeUnfinished(name string) {
+	if err := os.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		d.warn(warnBackupLeft, name, strerror.Text(err))
+	}
 }
