@@ -12,7 +12,7 @@ An existing module keeps the old code: compare it with the template before you c
 - `field-editor` honours read-only and disabled.
 - `library-module`: the wrapper reads a JSON `null` member as `null` instead of throwing.
 - `history-chart`: past the record cap the answer holds the newest records, not the oldest, and the page says so. The
-  read now walks the whole window; memory stays bounded by the cap.
+  window is read newest first and the read stops at the cap.
 
 ### Changed — `run-pure-test.sh` skips station tests and uses a part's declared jars
 

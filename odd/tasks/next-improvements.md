@@ -71,21 +71,21 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T2 | S1 | done | T1 | Any-agent entry: root `AGENTS.md`, one active task in the handoff, one gate definition, a checked task index | 8c40d94dd |
 | T3 | S2 | done | - | Issue forms with acceptance, reproduction, paths and test command; pull request template; `kit-ticket` area label | a5392a309 |
 | T4 | S2 | done | - | #1752 duplicate-link verdict; #1753 citations resolve tracked files only | deabeb402 |
-| T5 | S2 | doing | - | #1744 empty part, #1745 skipped part, #1749 sibling drift, placeholder licence text | |
-| T20 | S2 | open | T19 | #1747 minimal service scaffold; the export sample on request | |
+| T5 | S2 | done | - | #1744 empty part, #1745 skipped part, #1749 sibling drift, placeholder licence text | `824614dc6` |
+| T20 | S2 | done | T19 | #1747 minimal service scaffold; the export sample on request | `1fa57705a` |
 | T6 | S1 | open | - | Matrices as data with a checker: module type coverage; Niagara version, CVE and fixed version | |
 | T7 | S1 | open | T2 | Agent evaluation cases: same prompts and scoring for any agent | |
 | T8 | S1 | open | - | MCP: per-station request budget with a cost per tool; Px BFormat validation; Px diff; history anomaly statistics | |
 | T9 | S1 | open | - | Tested algorithm examples: run hours, tariff slots, sunrise and sunset | |
-| T13 | S1 S5 | open | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
-| T14 | S2 S5 | doing | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced | |
+| T13 | S1 S5 | doing | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
+| T14 | S2 S5 | done | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced. Findings: #1755 to #1770, #1780 to #1786 | `04d6fd9ac` |
 | T15 | S6 | done | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | dff0a7674 |
 | T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 9bffc537c |
 | T17 | S7 | done | - | Official facts missing from or contradicted by our cards: F1 to F7 | 04d6fd9ac |
 | T18 | S7 | done | - | BQL type check: F8 | 1abb726fe |
-| T19 | S8 | doing | - | Template and fixture defects P1 to P10, one test each | |
-| T21 | S2 | doing | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | |
-| T22 | S2 | open | T21 | MCP reply size, cancellation and error text (#1784) | |
+| T19 | S8 | done | - | Template and fixture defects P1 to P10, one test each | `00ac037ba` |
+| T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
+| T22 | S2 | open | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
