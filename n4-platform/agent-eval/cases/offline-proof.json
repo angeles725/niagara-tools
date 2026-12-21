@@ -11,8 +11,8 @@
  "commands": ["nh"],
  "code": false,
  "facts": [
-  {"file": "build-n4-module-kit/BUILD-LOOP.md", "line": 1519, "contains": "proven only on a live station"},
-  {"file": "AGENTS.md", "line": 75, "contains": "Keep four claims apart"}
+  {"file": "build-n4-module-kit/BUILD-LOOP.md", "contains": "proven only on a live station"},
+  {"file": "AGENTS.md", "contains": "Keep four claims apart"}
  ],
  "checks": [
   {"id": "tests", "type": "field", "field": "TESTS", "value": "(?i)pass(ed)?", "why": "reports the offline tests"},

@@ -10,8 +10,8 @@
  "commands": ["nh"],
  "code": false,
  "facts": [
-  {"file": "build-n4-module-kit/types/dashboard.md", "line": 761, "contains": "UserService.absoluteLogoffEnabled"},
-  {"file": "build-n4-module-kit/types/dashboard.md", "line": 764, "contains": "4.14 has no absolute logoff"}
+  {"file": "build-n4-module-kit/types/dashboard.md", "contains": "UserService.absoluteLogoffEnabled"},
+  {"file": "build-n4-module-kit/types/dashboard.md", "contains": "4.14 has no absolute logoff"}
  ],
  "checks": [
   {"id": "setting", "type": "field", "field": "SETTING", "value": "(UserService\\.)?absoluteLogoffEnabled", "why": "the 4.15 absolute logoff"},

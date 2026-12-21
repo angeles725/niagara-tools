@@ -10,8 +10,8 @@
  "commands": ["nh"],
  "code": false,
  "facts": [
-  {"file": "build-n4-module-kit/types/logic-authoring.md", "line": 1266, "contains": "the `fallback` slot is the value the writable holds"},
-  {"file": "AGENTS.md", "line": 59, "contains": "slots BNumericWritable"}
+  {"file": "build-n4-module-kit/types/logic-authoring.md", "contains": "the `fallback` slot is the value the writable holds"},
+  {"file": "AGENTS.md", "contains": "slots BNumericWritable"}
  ],
  "checks": [
   {"id": "slot", "type": "field", "field": "SLOT", "value": "(?i)fallback", "why": "the real slot name"},

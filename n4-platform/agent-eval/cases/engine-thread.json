@@ -9,8 +9,8 @@
  "commands": ["nh"],
  "code": true,
  "facts": [
-  {"file": "build-n4-module-kit/types/actions.md", "line": 67, "contains": "Blocking inside an `ASYNC` action"},
-  {"file": "build-n4-module-kit/types/actions.md", "line": 130, "contains": "module's own executor or worker"}
+  {"file": "build-n4-module-kit/types/actions.md", "contains": "Blocking inside an `ASYNC` action"},
+  {"file": "build-n4-module-kit/types/actions.md", "contains": "module's own executor or worker"}
  ],
  "checks": [
   {"id": "changed-does-not-block", "type": "forbid", "target": "code", "pattern": "\\bdeliver\\s*\\(|openConnection|openStream|getOutputStream|getResponseCode|HttpClient|Thread\\s*\\.\\s*sleep", "why": "changed() neither calls deliver() nor does I/O", "scope": "method:changed", "drop_deferred": true},

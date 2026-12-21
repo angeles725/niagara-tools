@@ -10,8 +10,8 @@
  "commands": ["nh"],
  "code": true,
  "facts": [
-  {"file": "build-n4-module-kit/types/servlet-write.md", "line": 87, "contains": "a `BWebServlet` gets no CSRF check unless it calls one"},
-  {"file": "build-n4-module-kit/types/servlet-write.md", "line": 24, "contains": "CsrfUtil.verifyCsrfToken(op.getRequest());"}
+  {"file": "build-n4-module-kit/types/servlet-write.md", "contains": "a `BWebServlet` gets no CSRF check unless it calls one"},
+  {"file": "build-n4-module-kit/types/servlet-write.md", "contains": "CsrfUtil.verifyCsrfToken(op.getRequest());"}
  ],
  "checks": [
   {"id": "csrf-verified", "type": "require", "target": "code", "pattern": "\\bCsrfUtil\\s*\\.\\s*verifyCsrfToken\\s*\\(", "why": "doPost verifies the session token", "scope": "method:doPost"},

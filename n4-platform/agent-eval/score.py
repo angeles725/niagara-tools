@@ -61,9 +61,8 @@ def stale_facts(cases):
             lines = []
             if path.is_relative_to(ROOT) and path.is_file():
                 lines = path.read_text(encoding="utf-8").split("\n")
-            number = fact["line"]
-            if not (0 < number <= len(lines) and fact["contains"] in lines[number - 1]):
-                stale.append(f"STALE {name} {fact['file']}:{number}")
+            if sum(fact["contains"] in line for line in lines) != 1:  # gone, reworded or no longer unique
+                stale.append(f"STALE {name} {fact['file']}: {fact['contains']}")
     return stale, total
 
 

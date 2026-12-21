@@ -63,9 +63,9 @@ substitution, `find -exec`, `sed -i` and anything that names `agent-eval` fail i
 
 ## Case files and grounding
 
-`cases/<id>.json` holds `prompt`, `files`, `commands`, `code`, `facts` and `checks`. A fact is a file, a line number and
-text that line must contain. When the kit moves or changes, `--check-facts` and the self-test fail: read the new text,
-decide whether the expected answer still holds, then update the line.
+`cases/<id>.json` holds `prompt`, `files`, `commands`, `code`, `facts` and `checks`. A fact is a file and
+text that exactly one of its lines must contain; the line may move. When the text changes, `--check-facts` and the
+self-test fail: read the new text, decide whether the expected answer still holds, then update the fact.
 
 Check types: `field` (every `NAME:` line matches `value`), `require`, `forbid` and `order` (`pattern` before `then`) on
 `answer`, `commands` or `code`. `scope` limits a code check to `method:<name>` or `annotation:<name>`; `drop_deferred`

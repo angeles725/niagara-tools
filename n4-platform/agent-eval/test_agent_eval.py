@@ -78,7 +78,7 @@ class Shipped(Base):
         shutil.copytree(HERE / "cases", cases)
         path = cases / f"{CASES[0]}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        data["facts"][0]["line"] += 1
+        data["facts"][0]["contains"] += " (reworded)"
         path.write_text(json.dumps(data), encoding="utf-8")
         code, out, _ = run("--check-facts", "--cases", cases)
         self.assertEqual(code, 1, out)

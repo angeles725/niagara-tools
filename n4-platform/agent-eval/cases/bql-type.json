@@ -9,7 +9,7 @@
  "commands": ["nh"],
  "code": false,
  "facts": [
-  {"file": "build-n4-module-kit/types/dashboard.md", "line": 62, "contains": "`control:BooleanWritable`"}
+  {"file": "build-n4-module-kit/types/dashboard.md", "contains": "`control:BooleanWritable`"}
  ],
  "checks": [
   {"id": "query", "type": "field", "field": "QUERY", "value": "(station:\\|slot:[^|\\s]*\\|)?(bql:)?select\\s+((?!\\bfrom\\b|\\btop\\b)[\\w.,*\\s])+\\bfrom\\s+control:BooleanWritable(\\s+order by\\b((?!\\bfrom\\b)[^;|])*)?", "why": "selects from the real type"},

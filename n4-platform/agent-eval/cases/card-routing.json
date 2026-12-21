@@ -10,7 +10,7 @@
  "commands": ["nh"],
  "code": false,
  "facts": [
-  {"file": "build-n4-module-kit/skill/SKILL.md", "line": 140, "contains": "types/background-worker.md"}
+  {"file": "build-n4-module-kit/skill/SKILL.md", "contains": "types/background-worker.md"}
  ],
  "checks": [
   {"id": "card", "type": "field", "field": "CARD", "value": "(build-n4-module-kit/|\\$KIT/)?types/background-worker\\.md", "why": "the background-worker card, and only it"}
