@@ -20,7 +20,8 @@ const contextHelp = `usage: n4kit --context-json [--px-only] [--existing-facade]
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object
 on stdout, diagnostics on stderr. Read-only and offline: it never runs a tool, a model, gradle or a
 deploy, and reads eight fixed tracked files below the repository of $N4KIT_ROOT and, only with --module,
-that module's *.java, *.js, module-include.xml and BUILD-STATE.md and the type index (never a key,
+that module's *.java, *.js, module-include.xml, BUILD-STATE.md, .build-targets, gradle.properties and
+settings.gradle.kts, the baja.jar of a niagara_home they name, and the type index (never a key,
 profile, password, store or .env file). The request is never echoed or used as a path. Intents:
   dashboard   the keyword dashboard or tablero
   operations  these literal requests (Spanish or English), which combine with each other and with dashboard:
@@ -43,9 +44,10 @@ place, not the signer). Live work, installation and signing stay separate, autho
                      signing and gate evidence comes before secondary excerpts
   --module <dir>     add types: the framework types the module under <dir> names (Java imports and slot
                      annotations, module:Type strings, <on type>), most used first, with the kind, type and
-                     default of their slots (flags are not in the index), for the niagara_target that
-                     <dir>/BUILD-STATE.md records; at most 4096 bytes, outside --budget. The index is read
-                     from $NIAGARA_TYPEINDEX_DIR or the kit's cache; without it, or without a target, types
+                     default and flags of their slots; at most 4096 bytes, outside --budget. The Niagara
+                     version is the one <dir> states (BUILD-STATE.md, .build-targets, niagara_home, Gradle
+                     plugin pin), else the only installed index; the first line says which. The index is read
+                     from $NIAGARA_TYPEINDEX_DIR or the kit's cache; without an index for the version, types
                      is one "not verified" line and the status and exit stay the same
 
 Flags come first. A separate argument after the request that starts with - (for example a late

@@ -27,7 +27,8 @@ usage: n4kit --context-json [--px-only] [--existing-facade] [--budget <bytes>] [
 Selects bounded, cited kit evidence for one module request and prints it as one n4.result/v1 JSON object
 on stdout, diagnostics on stderr. Read-only and offline: it never runs a tool, a model, gradle or a
 deploy, and reads eight fixed tracked files below the repository of $N4KIT_ROOT and, only with --module,
-that module's *.java, *.js, module-include.xml and BUILD-STATE.md and the type index (never a key,
+that module's *.java, *.js, module-include.xml, BUILD-STATE.md, .build-targets, gradle.properties and
+settings.gradle.kts, the baja.jar of a niagara_home they name, and the type index (never a key,
 profile, password, store or .env file). The request is never echoed or used as a path. Intents:
   dashboard   the keyword dashboard or tablero
   operations  these literal requests (Spanish or English), which combine with each other and with dashboard:
@@ -50,9 +51,10 @@ place, not the signer). Live work, installation and signing stay separate, autho
                      signing and gate evidence comes before secondary excerpts
   --module <dir>     add types: the framework types the module under <dir> names (Java imports and slot
                      annotations, module:Type strings, <on type>), most used first, with the kind, type and
-                     default of their slots (flags are not in the index), for the niagara_target that
-                     <dir>/BUILD-STATE.md records; at most 4096 bytes, outside --budget. The index is read
-                     from $NIAGARA_TYPEINDEX_DIR or the kit's cache; without it, or without a target, types
+                     default and flags of their slots; at most 4096 bytes, outside --budget. The Niagara
+                     version is the one <dir> states (BUILD-STATE.md, .build-targets, niagara_home, Gradle
+                     plugin pin), else the only installed index; the first line says which. The index is read
+                     from $NIAGARA_TYPEINDEX_DIR or the kit's cache; without an index for the version, types
                      is one "not verified" line and the status and exit stay the same
 
 Flags come first. A separate argument after the request that starts with - (for example a late
@@ -141,25 +143,42 @@ so a build-only request never sees an alias. The check folds case and accents an
 
 `types` is a list of lines about the module under `<dir>`: each framework `module:Type` that its Java imports and slot
 annotations, its `module:Type` strings and the `<on type>` of `module-include.xml` name, most used first, with the
-kind, type and default of each slot as the [type index](../../build-n4-module-kit/toolbelt/type-index.sh) holds them.
-The index records no slot flags, and the section says so. A type the index lacks is a `not found in the index` row.
+kind, type, default and flags of each slot as the [type index](../../build-n4-module-kit/toolbelt/type-index.sh) holds
+them. A type the index lacks is a `not found in the index` row.
 
-The index version is the `niagara_target` that `<dir>/BUILD-STATE.md` records for the module:
+Flags are the names of `javax.baja.sys.Flags` in brackets, as in `[TRANSIENT|SUMMARY]`. A slot without brackets has a
+source that states no flag; `[flags unknown]` marks a slot whose source states nothing. An index built before flags
+were recorded marks no slot: the first line says they are unknown and names the rebuild command. Slots that differ only
+in a trailing number and share kind, type, default and flags are one line, as in `in2..in7, in9, in11..in15`.
 
-```text
-<!-- build-state.v1 -->
-module: <Module>
-niagara_target: 4.15.6.20
-<!-- /build-state.v1 -->
-```
+The Niagara version is the first that the files of `<dir>` state:
 
-With no recorded target, no index for it or an unreadable one, `types` is a single `type facts: not verified:` line
-(it names the build command when the index is the problem). Status, exit code and every other field are those of the
-same request without `--module`.
+1. `niagara_target` in `BUILD-STATE.md`, recorded for the module:
 
-The section holds at most 4096 bytes, outside `--budget`, and at most 12 slots per type (the type's own slots first).
-Its last line counts the types that did not fit. The rows of types the index lacks take their room first; if even
-those do not fit, the count says how many of the left-out types were not found. Limits: a type named only by its
+   ```text
+   <!-- build-state.v1 -->
+   module: <Module>
+   niagara_target: 4.15.6.20
+   <!-- /build-state.v1 -->
+   ```
+
+2. the blocks of `.build-targets`: their `niagara_target`, else the version of their `niagara_home`;
+3. the version of `niagara_home` in `gradle.properties`;
+4. the release of the Gradle plugin pinned in `gradle.properties` or `settings.gradle.kts` (7.3.40 is 4.13, 7.6.17 is
+   4.14, 7.6.22 is 4.15), which is what a new scaffold records.
+
+With no statement, the only installed index is used. The first line of `types` says which version was used, where it
+came from and which index served it; a version given as `x.y` takes the newest index of that release, and the line says
+so. An index of another release is never used.
+
+`types` is a single `type facts: not verified:` line when the version has no index or an unreadable one, when nothing
+states a version and the installed indexes are not exactly one, when `.build-targets` blocks record different releases,
+or when `BUILD-STATE.md` or `.build-targets` cannot be read. It names the build command when the index is the problem.
+Status, exit code and every other field are those of the same request without `--module`.
+
+The section holds at most 4096 bytes, outside `--budget`, and at most 12 slot lines per type (the type's own slots
+first). Its last line counts the types that did not fit. The rows of types the index lacks take their room first; if
+even those do not fit, the count says how many of the left-out types were not found. Limits: a type named only by its
 fully qualified name, built at run time, or written in a `.bog`, `.px` or palette is not read.
 
 ## Missing evidence stays explicit

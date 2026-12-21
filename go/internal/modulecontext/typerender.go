@@ -9,7 +9,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/typeindex"
 )
 
-// Bounds of the types section, in bytes, slots per type and bytes of a default literal.
+// Bounds of the types section, in bytes, slot lines per type and bytes of a default literal.
 const (
 	maxTypeBytes = 4096
 	maxTypeSlots = 12
@@ -19,14 +19,12 @@ const (
 
 // renderTypes writes the section, most used first, within maxTypeBytes: the rows of the types the index lacks are
 // placed before any slot block takes room, and the last line counts what did not fit.
-func renderTypes(x *typeindex.Index, target string, uses map[string]*use) []string {
+func renderTypes(x *typeindex.Index, header string, uses map[string]*use) []string {
 	names := make([]string, 0, len(uses))
 	for n := range uses {
 		names = append(names, n)
 	}
 	slices.SortFunc(names, func(a, b string) int { return cmp.Or(uses[b].n-uses[a].n, cmp.Compare(a, b)) })
-	header := "Type facts for niagara_target " + target + " (type index " + x.Version + "), most used first. " +
-		"Each slot: kind, type and default as the index holds them; slot flags are not in the index."
 	if len(names) == 0 {
 		return []string{header, "the module names no framework type"}
 	}
@@ -78,7 +76,7 @@ func renderTypes(x *typeindex.Index, target string, uses map[string]*use) []stri
 	return out
 }
 
-// typeBlock is one type with its own slots first, then the inherited ones, up to maxTypeSlots.
+// typeBlock is one type with its own slots first, then the inherited ones, up to maxTypeSlots lines.
 func typeBlock(x *typeindex.Index, spec string, u *use) []string {
 	head := fmt.Sprintf("%s (%d uses)", spec, u.n)
 	if u.n == 1 {
@@ -93,11 +91,16 @@ func typeBlock(x *typeindex.Index, spec string, u *use) []string {
 		return []string{head + ": no slots"}
 	}
 	out := []string{head}
-	for _, s := range slots[:min(len(slots), maxTypeSlots)] {
-		out = append(out, "  "+slotLine(s))
+	more := 0
+	for i, f := range families(slots) {
+		if i < maxTypeSlots {
+			out = append(out, "  "+slotLine(f, x.Flags))
+		} else {
+			more += f.slots()
+		}
 	}
-	if len(slots) > maxTypeSlots {
-		out = append(out, fmt.Sprintf("  +%d more slots", len(slots)-maxTypeSlots))
+	if more > 0 {
+		out = append(out, fmt.Sprintf("  +%d more slots", more))
 	}
 	if lookup == typeindex.Unknown {
 		out = append(out, "  some inherited slots are not indexed")
@@ -105,8 +108,10 @@ func typeBlock(x *typeindex.Index, spec string, u *use) []string {
 	return out
 }
 
-func slotLine(s typeindex.Named) string {
-	line := s.Name + ": " + s.Kind
+// slotLine is one line of a family; flags marks them when the index records any.
+func slotLine(f family, flags bool) string {
+	s := f.slot
+	line := f.names() + ": " + s.Kind
 	if s.Type != "" {
 		line += " " + s.Type
 	}
@@ -115,6 +120,11 @@ func slotLine(s typeindex.Named) string {
 			d = clip(d, maxDefault) + "..."
 		}
 		line += " = " + d
+	}
+	if names := typeindex.FlagNames(s.Flags); len(names) > 0 {
+		line += " [" + strings.Join(names, "|") + "]"
+	} else if flags && s.Flags == "" {
+		line += " [flags unknown]"
 	}
 	return line
 }

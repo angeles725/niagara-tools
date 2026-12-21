@@ -8,8 +8,8 @@ import (
 )
 
 // A .bajadoc file is XML: <bajadoc><class qualifiedName=...> with <extends><type class=.../></extends> and one
-// <property>, <action> or <topic> element per frozen slot. Only names and classes are read; descriptions and tags are
-// not.
+// <property>, <action> or <topic> element per frozen slot, with its flags letters. Only names, classes and flags are
+// read; descriptions and tags are not.
 
 // slotType is where a slot's value class sits under the class element: a property's <type>, the <type> of an action's
 // first <parameter>, the <type> of a topic's <eventType>.
@@ -57,10 +57,12 @@ func parseBajadoc(data []byte, x *Index) error {
 			case len(path) == 3 && slotType[path[2]] != "":
 				name, kind, typed = attr(t, "name"), path[2], false
 				if name != "" {
-					c.Slots[name] = Slot{Kind: kind}
+					c.Slots[name] = Slot{Kind: kind, Flags: bajadocFlags(t)}
 				}
 			case kind != "" && !typed && name != "" && (rel == slotType[kind] || rel == parameterized(kind)):
-				c.Slots[name] = Slot{Kind: kind, Type: attr(t, "class")}
+				s := c.Slots[name]
+				s.Type = attr(t, "class")
+				c.Slots[name] = s
 				typed = true
 			}
 		case xml.EndElement:

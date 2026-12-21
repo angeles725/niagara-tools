@@ -18,7 +18,7 @@ func TestTypeFactsStayInsideTheirBoundAndCountWhatIsLeftOut(t *testing.T) {
 	for i := range 80 {
 		slots := map[string]typeindex.Slot{}
 		for j := range maxTypeSlots + 3 {
-			slots[fmt.Sprintf("slot%02d", j)] = typeindex.Slot{Kind: typeindex.Property, Type: "x.sys.BString",
+			slots[fmt.Sprintf("slot%c", 'a'+j)] = typeindex.Slot{Kind: typeindex.Property, Type: "x.sys.BString",
 				Default: strings.Repeat("d", 200)}
 		}
 		class := fmt.Sprintf("x.alpha.BT%02d", i)
@@ -52,7 +52,7 @@ func TestTypeFactsReadTheTargetRecordedForTheNameOfTheParts(t *testing.T) {
 	files := maps.Clone(usedModule)
 	files["BUILD-STATE.md"] = state
 	got := facts(t, moduleDir(t, files), "", saveIndex(t, factIndex()))
-	if len(got) < 2 || !strings.HasPrefix(got[0], "Type facts for niagara_target "+factVersion) {
+	if len(got) < 2 || !strings.HasPrefix(got[0], "Type facts for Niagara "+factVersion+" (niagara_target") {
 		t.Errorf("got %q", got)
 	}
 }
@@ -89,7 +89,7 @@ func TestTypeFactsAreDeterministicAndFollowTheIndex(t *testing.T) {
 	if _, err := typeindex.Save(dir, x); err != nil {
 		t.Fatal(err)
 	}
-	if got := facts(t, root, factVersion, dir); slices.Equal(got, first) || !slices.Contains(got, "  rate: property") {
+	if got := facts(t, root, factVersion, dir); slices.Equal(got, first) || !slices.Contains(got, "  rate: property [flags unknown]") {
 		t.Errorf("a rebuilt index did not change the section: %q", got)
 	}
 }

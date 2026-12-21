@@ -9,7 +9,7 @@ import (
 
 // docSource Java files carry the slots of a BComponent subclass as annotations (@NiagaraProperty, @NiagaraAction,
 // @NiagaraTopic), with the default as a Java expression in a string. Only the annotation attributes name, type,
-// parameterType, eventType and defaultValue are read, as the strings they are.
+// parameterType, eventType, defaultValue and flags are read, as the strings they are.
 
 var (
 	pkgRe   = regexp.MustCompile(`(?m)^\s*package\s+([\w.]+)\s*;`)
@@ -39,7 +39,7 @@ func Annotations(code string) []Annotation {
 }
 
 // parseSource adds to x the slot declarations and defaults of one docSource file named name (BFoo.java). A slot with
-// no bajadoc entry is added; one with an entry takes the default. It returns the number of defaults read.
+// no bajadoc entry is added; one with an entry takes the default, and the flags its bajadoc does not state. It returns the number of defaults read.
 func parseSource(name string, lines []string, x *Index) int {
 	stripped, _ := javasrc.Strip(lines)
 	code := strings.Join(stripped, "\n")
@@ -68,6 +68,9 @@ func parseSource(name string, lines []string, x *Index) int {
 		if d, ok := at["defaultValue"]; ok && s.Kind != Topic {
 			s.Default = d
 			n++
+		}
+		if s.Flags == "" {
+			s.Flags = sourceFlags(at["flags"])
 		}
 		c.Slots[slotName] = s
 		x.Classes[class] = c

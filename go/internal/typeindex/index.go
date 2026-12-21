@@ -1,8 +1,8 @@
 // Package typeindex is the version-keyed index of an install's types and slots (issue #1557). It holds facts only:
 // the module:Type -> class map of every module.xml, and per class its superclass and its property, action and topic
-// slots with the value type and the @NiagaraProperty default where known. Tridium text (descriptions, source) never
-// enters it, and the file lives in a cache directory outside any repository (store.go). cmd/type-index builds it from
-// an install (build.go), and the lints lint-type-spec and lint-slot-name read it. The unit of slot truth is the
+// slots with the value type, the flags and the @NiagaraProperty default where known. Tridium text (descriptions,
+// source) never enters it, and the file lives in a cache directory outside any repository (store.go).
+// cmd/type-index builds it from an install (build.go); lint-type-spec and lint-slot-name read it. The unit of slot truth is the
 // bajadoc (<property>, <action>, <topic> of a class); the docSource annotations add the default literals and the
 // slots of a class that has no bajadoc. The lexicon key names of every module sit beside them (lexicon.go).
 package typeindex
@@ -18,11 +18,13 @@ const (
 
 // Slot is one frozen slot of a class: its kind, the class of its value (a property's type, an action's argument, a
 // topic's event; a simple source name when only docSource knows it) and the @NiagaraProperty/@NiagaraAction default
-// literal as written.
+// literal as written. Flags are the letters of javax.baja.sys.Flags: "-" when the source states the slot has
+// none, "" when it states nothing (unknown, or an index built before flags were recorded).
 type Slot struct {
 	Kind    string `json:"kind"`
 	Type    string `json:"type,omitempty"`
 	Default string `json:"default,omitempty"`
+	Flags   string `json:"flags,omitempty"`
 }
 
 // Class is one class: its superclass (empty at the root) and the slots it declares itself.
@@ -42,7 +44,9 @@ type Module struct {
 
 // Index is one install's index.
 type Index struct {
-	Version string            `json:"version"`
+	Version string `json:"version"`
+	// Flags says the builder of the index recorded slot flags.
+	Flags   bool              `json:"flags,omitempty"`
 	Modules map[string]Module `json:"modules"`
 	Types   map[string]string `json:"types"`
 	Classes map[string]Class  `json:"classes"`

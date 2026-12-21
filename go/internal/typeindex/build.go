@@ -36,7 +36,7 @@ func Build(s Sources) (*Index, error) {
 // be parsed.
 func BuildStats(s Sources) (*Index, Stats, error) {
 	var st Stats
-	x := &Index{Modules: map[string]Module{}, Types: map[string]string{}, Classes: map[string]Class{},
+	x := &Index{Flags: true, Modules: map[string]Module{}, Types: map[string]string{}, Classes: map[string]Class{},
 		Lexicon: map[string][]string{}}
 	if err := readModules(s.Home, x); err != nil {
 		return nil, st, err

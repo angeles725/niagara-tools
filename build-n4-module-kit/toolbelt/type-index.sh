@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# type-index.sh — builds and queries the per-version index of an install's types, slots and defaults (issue #1557).
+# type-index.sh — builds and queries the per-version index of an install's types, slots, flags and defaults (issue #1557).
 #
 # lint-type-spec and lint-slot-name read it: a module:Type, a slot name or a default that is not in the install's own registry is found when the
-# lint runs, not when the module loads. The index is facts only (names, classes, slot kinds, value classes and the @NiagaraProperty default
+# lint runs, not when the module loads. The index is facts only (names, classes, slot kinds, value classes, flags and the @NiagaraProperty default
 # literal, and each module's lexicon key names), never Tridium source text or a lexicon value, and it is written to ${NIAGARA_TYPEINDEX_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/typeindex}/<version>.json,
 # outside every repository. [ev: issue #1557] [ev: issue #1271]
 #
@@ -10,6 +10,8 @@
 # lexicon (<module.xml name>.lexicon, else module.lexicon) for the key names only (language lexicon jars name other modules' files and are not read);
 # the .bajadoc XML (class, superclass, <property>, <action>, <topic>) of docDeveloper-doc.jar, or of each --bajadoc <dir>; and, with --source <dir>, the
 # docSource Java files for the defaultValue of @NiagaraProperty and @NiagaraAction and the slots of a class with no bajadoc.
+# A slot's flags are the letters of javax.baja.sys.Flags its .bajadoc states ("-": none), else those of its annotation; unknown when
+# neither states them. An index built before this has no flags: run build again. `slots` does not print them.
 #
 # Usage:  type-index.sh [build] --niagara-home <dir> [--bajadoc <dir>]... [--source <dir>] [--out <dir>]
 #         type-index.sh check [--version <v>] [--index-dir <dir>]

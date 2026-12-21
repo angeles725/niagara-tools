@@ -2,40 +2,45 @@ package modulecontext
 
 import (
 	"errors"
-	"io/fs"
-	"os"
+	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 
-	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/indexed"
 	"github.com/angeles725/niagara-tools/go/internal/typeindex"
 )
 
 const (
 	notVerified = "type facts: not verified: "
-	buildIndex  = "build-n4-module-kit/toolbelt/type-index.sh build --niagara-home <niagara-home> " +
+	noTarget    = "the module states no target Niagara version (niagara_target in BUILD-STATE.md or " +
+		".build-targets, niagara_home or the plugin pin in its gradle files) and "
+	buildIndex = "build-n4-module-kit/toolbelt/type-index.sh build --niagara-home <niagara-home> " +
 		"(add --source <docSource-dir> for defaults)"
 )
 
 // typeFacts is the types section of req.Module: the framework types it names, with their slots from the index of the
-// niagara_target it records. Anything that keeps it from being built is one "not verified" line.
+// Niagara version it states, or the only one installed. Anything that keeps it from being built is one "not verified"
+// line.
 func typeFacts(req Request) []string {
-	version, err := targetVersion(req.Module)
-	switch {
-	case err != nil:
-		return []string{notVerified + "BUILD-STATE.md: " + err.Error()}
-	case version == "":
-		return []string{notVerified + "the module records no target Niagara version " +
-			"(niagara_target in its BUILD-STATE.md)"}
-	}
-	x, err := typeindex.Open(req.IndexDir, version)
+	t, err := statedTarget(req.Module)
 	if err != nil {
-		why := "no type index for Niagara " + version + indexedVersions(req.IndexDir)
+		return []string{notVerified + err.Error()}
+	}
+	installed := indexedVersions(req.IndexDir)
+	if t.version == "" {
+		if len(installed) != 1 {
+			return []string{notVerified + noTarget + howMany(installed)}
+		}
+		t = target{installed[0], "the only installed type index; the module states no target"}
+	}
+	x, err := typeindex.Open(req.IndexDir, t.version)
+	if err != nil {
+		why := "no type index for Niagara " + t.version + " (from " + t.from + ")"
+		if len(installed) > 0 {
+			why += " (indexed: " + strings.Join(installed, ", ") + ")"
+		}
 		if !errors.Is(err, typeindex.ErrNotAvailable) {
-			why = "the type index for Niagara " + version + " cannot be read"
+			why = "the type index for Niagara " + t.version + " (from " + t.from + ") cannot be read"
 		}
 		return []string{notVerified + why + "; build it: " + buildIndex}
 	}
@@ -46,45 +51,43 @@ func typeFacts(req Request) []string {
 	case err != nil:
 		return []string{notVerified + err.Error()}
 	}
-	return renderTypes(x, version, uses)
+	return renderTypes(x, header(x, t, installed), uses)
 }
 
-// targetVersion is the niagara_target <root>/BUILD-STATE.md records for the module (named as its directory or as
-// its parts), "" when it records none.
-func targetVersion(root string) (string, error) {
-	text, err := os.ReadFile(filepath.Join(root, "BUILD-STATE.md"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	abs, err := filepath.Abs(root)
-	if err != nil {
-		return "", err
-	}
-	var parts []string
-	for name := range indexed.ReadOwn(root).Types {
-		parts = append(parts, name)
-	}
-	slices.Sort(parts)
-	for _, name := range append([]string{filepath.Base(abs)}, parts...) {
-		target, err := buildstatefields.ModuleTarget(string(text), name)
-		if err != nil || target.Version != "" {
-			return target.Version, err
+// header says which version the facts are for, where it was read, and what a slot line holds.
+func header(x *typeindex.Index, t target, installed []string) string {
+	matching := 0
+	for _, v := range installed {
+		if v == t.version || strings.HasPrefix(v, t.version+".") {
+			matching++
 		}
 	}
-	return "", nil
+	index := "type index " + x.Version
+	if matching > 1 {
+		index += fmt.Sprintf(", the newest of %d that match %s", matching, t.version)
+	}
+	holds := "Each slot: kind, type, default and [flags] as the index holds them; no brackets: the source states no flag."
+	if !x.Flags {
+		holds = "Each slot: kind, type and default; this index has no slot flags (unknown), rebuild it: " + buildIndex
+	}
+	return "Type facts for Niagara " + t.version + " (" + t.from + "), " + index + ", most used first. " + holds
 }
 
-// indexedVersions names the versions dir does hold, "" when none.
-func indexedVersions(dir string) string {
-	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	if dir == "" || len(files) == 0 {
-		return ""
+func howMany(installed []string) string {
+	if len(installed) == 0 {
+		return "no type index is installed; build it: " + buildIndex
 	}
+	return fmt.Sprintf("%d type indexes are installed (%s)", len(installed), strings.Join(installed, ", "))
+}
+
+// indexedVersions names the versions dir holds.
+func indexedVersions(dir string) []string {
+	if dir == "" {
+		return nil
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	for i, f := range files {
 		files[i] = strings.TrimSuffix(filepath.Base(f), ".json")
 	}
-	return " (indexed: " + strings.Join(files, ", ") + ")"
+	return files
 }

@@ -14,11 +14,11 @@ const factVersion = "9.9.9.1"
 
 // factIndex is an invented index: no Tridium data.
 func factIndex() *typeindex.Index {
-	prop := func(typ, def string) typeindex.Slot {
-		return typeindex.Slot{Kind: typeindex.Property, Type: typ, Default: def}
+	prop := func(typ, def, flags string) typeindex.Slot {
+		return typeindex.Slot{Kind: typeindex.Property, Type: typ, Default: def, Flags: flags}
 	}
 	return &typeindex.Index{
-		Version: factVersion,
+		Version: factVersion, Flags: true,
 		Modules: map[string]typeindex.Module{"alpha": {}, "baja": {}},
 		Types: map[string]string{"alpha:Point": "x.alpha.BPoint", "alpha:Poll": "x.alpha.BPoll",
 			"alpha:Bare": "x.alpha.BBare", "baja:Component": "x.sys.BComponent"},
@@ -26,9 +26,9 @@ func factIndex() *typeindex.Index {
 			"x.sys.BComponent": {},
 			"x.alpha.BPoll":    {Super: "x.sys.BComponent"},
 			"x.alpha.BPoint": {Super: "x.sys.BComponent", Slots: map[string]typeindex.Slot{
-				"out":   prop("x.status.BStatusNumeric", "new BStatusNumeric(0)"),
-				"reset": {Kind: typeindex.Action},
-				"set":   {Kind: typeindex.Action, Type: "x.sys.BDouble", Default: "BDouble.DEFAULT"},
+				"out":   prop("x.status.BStatusNumeric", "new BStatusNumeric(0)", "ts"),
+				"reset": {Kind: typeindex.Action, Flags: "o"},
+				"set":   {Kind: typeindex.Action, Type: "x.sys.BDouble", Default: "BDouble.DEFAULT", Flags: "-"},
 				"fired": {Kind: typeindex.Topic, Type: "x.sys.BEvent"},
 			}},
 		},
@@ -93,13 +93,13 @@ public class BOwn extends BComponent {
 func TestTypeFactsListEachUsedTypeWithItsSlotsMostUsedFirst(t *testing.T) {
 	got := facts(t, moduleDir(t, usedModule), "9.9", saveIndex(t, factIndex()))
 	want := []string{
-		"Type facts for niagara_target 9.9 (type index 9.9.9.1), most used first. Each slot: kind, type and default " +
-			"as the index holds them; slot flags are not in the index.",
+		"Type facts for Niagara 9.9 (niagara_target in BUILD-STATE.md), type index 9.9.9.1, most used first. " +
+			"Each slot: kind, type, default and [flags] as the index holds them; no brackets: the source states no flag.",
 		"alpha:Poll (4 uses): no slots",
 		"alpha:Point (3 uses)",
-		"  fired: topic x.sys.BEvent",
-		"  out: property x.status.BStatusNumeric = new BStatusNumeric(0)",
-		"  reset: action",
+		"  fired: topic x.sys.BEvent [flags unknown]",
+		"  out: property x.status.BStatusNumeric = new BStatusNumeric(0) [TRANSIENT|SUMMARY]",
+		"  reset: action [OPERATOR]",
 		"  set: action x.sys.BDouble = BDouble.DEFAULT",
 		"baja:Component (2 uses): no slots",
 		"alpha:Bare (1 use): slots not indexed",
@@ -128,11 +128,10 @@ func TestTypeFactsWithoutAnIndexIsOneLineNamingTheBuildCommand(t *testing.T) {
 		"(add --source <docSource-dir> for defaults)"
 	other := saveIndex(t, factIndex())
 	for name, c := range map[string]struct{ dir, version, want string }{
-		"no index": {t.TempDir(), "4.15", "type facts: not verified: no type index for Niagara 4.15; build it: " + build},
-		"another version": {other, "4.15", "type facts: not verified: no type index for Niagara 4.15 (indexed: " +
-			factVersion + "); build it: " + build},
-		"no version": {other, "", "type facts: not verified: the module records no target Niagara version " +
-			"(niagara_target in its BUILD-STATE.md)"},
+		"no index": {t.TempDir(), "4.15", "type facts: not verified: no type index for Niagara 4.15 " +
+			"(from niagara_target in BUILD-STATE.md); build it: " + build},
+		"another version": {other, "4.15", "type facts: not verified: no type index for Niagara 4.15 " +
+			"(from niagara_target in BUILD-STATE.md) (indexed: " + factVersion + "); build it: " + build},
 	} {
 		if got := facts(t, moduleDir(t, usedModule), c.version, c.dir); !slices.Equal(got, []string{c.want}) {
 			t.Errorf("%s: got %q, want %q", name, got, c.want)
