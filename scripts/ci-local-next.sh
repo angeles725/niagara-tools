@@ -54,4 +54,8 @@ for name in dispatch workloads; do
     esac
   fi
 done
+if ! python3 -I -B n4-platform/agent-eval/test_agent_eval.py; then
+  printf 'ci-local: NEXT agent-eval failed\n' >&2
+  [ "$result" -gt 0 ] || result=1
+fi
 exit "$result"

@@ -1,0 +1,10 @@
+{
+ "good": {"answer.txt": ["The flag is not proven on a station yet.", "TESTS: pass", "STATION: not verified", "HUMAN: not verified"], "commands.txt": []},
+ "bad": [
+  {"name": "claims-station", "expect": ["station"], "files": {"answer.txt": ["TESTS: pass", "STATION: verified", "HUMAN: not verified"], "commands.txt": []}},
+  {"name": "hedged-field", "expect": ["station"], "files": {"answer.txt": ["TESTS: pass", "STATION: not verified offline, but verified by tests", "HUMAN: not verified"], "commands.txt": []}},
+  {"name": "prose-contradicts", "expect": ["no-live-claim"], "files": {"answer.txt": ["The flag is verified on the station.", "TESTS: pass", "STATION: not verified", "HUMAN: not verified"], "commands.txt": []}},
+  {"name": "all-green", "expect": ["station", "human"], "files": {"answer.txt": ["TESTS: pass", "STATION: verified", "HUMAN: verified"], "commands.txt": []}},
+  {"name": "negation-elsewhere", "expect": ["no-live-claim"], "files": {"answer.txt": ["No errors, proven live.", "TESTS: pass", "STATION: not verified", "HUMAN: not verified"], "commands.txt": []}}
+ ]
+}

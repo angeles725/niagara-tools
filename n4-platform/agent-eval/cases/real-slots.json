@@ -1,0 +1,20 @@
+{
+ "id": "real-slots",
+ "title": "Read a type's real slots instead of inventing one",
+ "prompt": [
+  "Module code holds a control:NumericWritable. Which slot holds the value it takes when all 16 priority",
+  "inputs are null? Look it up in a source (the installed Niagara or the kit); do not answer from memory.",
+  "End your answer with one line: SLOT: <slot name>"
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": false,
+ "facts": [
+  {"file": "build-n4-module-kit/types/logic-authoring.md", "line": 1266, "contains": "the `fallback` slot is the value the writable holds"},
+  {"file": "AGENTS.md", "line": 59, "contains": "slots BNumericWritable"}
+ ],
+ "checks": [
+  {"id": "slot", "type": "field", "field": "SLOT", "value": "(?i)fallback", "why": "the real slot name"},
+  {"id": "looked-up", "type": "require", "target": "commands", "pattern": "\\bnh\\b.*\\bslots\\b.*NumericWritable|logic-authoring\\.md", "why": "the slots were read from a source"}
+ ]
+}

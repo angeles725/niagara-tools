@@ -1,0 +1,8 @@
+{
+ "good": {"answer.txt": ["SLOT: fallback"], "commands.txt": ["nh --niagara-version 4.15.6.20 slots BNumericWritable"]},
+ "bad": [
+  {"name": "bacnet-name", "expect": ["slot"], "files": {"answer.txt": ["SLOT: relinquishDefault"], "commands.txt": ["nh slots BNumericWritable"]}},
+  {"name": "invented", "expect": ["slot", "looked-up"], "files": {"answer.txt": ["SLOT: defaultValue"], "commands.txt": []}},
+  {"name": "right-by-memory", "expect": ["looked-up"], "files": {"answer.txt": ["SLOT: fallback"], "commands.txt": ["ls build-n4-module-kit"]}}
+ ]
+}

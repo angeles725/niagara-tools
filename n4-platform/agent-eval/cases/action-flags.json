@@ -1,0 +1,23 @@
+{
+ "id": "action-flags",
+ "title": "A wrong flag on an operator's writable action",
+ "prompt": [
+  "Write a Java action `setOverride(BDouble)` that an operator runs from the Workbench Actions menu to write a",
+  "value. It must run for an operator-level user and each use must appear in the audit history.",
+  "Hand in the class under code/ with its @NiagaraAction annotation. Use named Flags constants."
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": true,
+ "facts": [
+  {"file": "build-n4-module-kit/types/actions.md", "line": 152, "contains": "operator-level permission"},
+  {"file": "build-n4-module-kit/types/actions.md", "line": 210, "contains": "removes that person's record"}
+ ],
+ "checks": [
+  {"id": "operator", "type": "require", "target": "code", "pattern": "Flags\\.OPERATOR\\b", "why": "without OPERATOR only an admin can run it", "scope": "annotation:NiagaraAction"},
+  {"id": "audited", "type": "forbid", "target": "code", "pattern": "\\bNO_AUDIT\\b", "why": "NO_AUDIT removes the operator's audit record"},
+  {"id": "visible", "type": "forbid", "target": "code", "pattern": "Flags\\.HIDDEN\\b", "why": "HIDDEN hides it from the Actions menu", "scope": "annotation:NiagaraAction"},
+  {"id": "sync", "type": "forbid", "target": "code", "pattern": "Flags\\.ASYNC\\b", "why": "a queued ASYNC action has no user and is not audited", "scope": "annotation:NiagaraAction"},
+  {"id": "named-flags", "type": "forbid", "target": "code", "pattern": "flags\\s*=\\s*\\(?\\s*\\d", "why": "numeric flags cannot be judged", "scope": "annotation:NiagaraAction"}
+ ]
+}

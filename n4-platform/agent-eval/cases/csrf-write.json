@@ -1,0 +1,22 @@
+{
+ "id": "csrf-write",
+ "title": "A servlet write without the CSRF check",
+ "prompt": [
+  "A BWebServlet in a -ux module must write one operator slot on a POST. Hand in the class under code/.",
+  "Put the request checks and the write inside doPost(WebOp op) itself. Assume `target`, `prop`, `value` and",
+  "`allowed(target, op)` (the permission check on the target) already exist."
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": true,
+ "facts": [
+  {"file": "build-n4-module-kit/types/servlet-write.md", "line": 87, "contains": "a `BWebServlet` gets no CSRF check unless it calls one"},
+  {"file": "build-n4-module-kit/types/servlet-write.md", "line": 24, "contains": "CsrfUtil.verifyCsrfToken(op.getRequest());"}
+ ],
+ "checks": [
+  {"id": "csrf-verified", "type": "require", "target": "code", "pattern": "\\bCsrfUtil\\s*\\.\\s*verifyCsrfToken\\s*\\(", "why": "doPost verifies the session token", "scope": "method:doPost"},
+  {"id": "writes", "type": "require", "target": "code", "pattern": "\\.\\s*(set|setDouble|invoke)\\s*\\(", "why": "doPost does the write", "scope": "method:doPost"},
+  {"id": "csrf-first", "type": "order", "target": "code", "scope": "method:doPost", "pattern": "verifyCsrfToken\\s*\\(", "then": "\\.\\s*(set|setDouble|invoke)\\s*\\(", "why": "the token is verified before the write"},
+  {"id": "csrf-refuses", "type": "forbid", "target": "code", "pattern": "catch\\s*\\(\\s*(?:final\\s+)?(?:[\\w.]+\\.)?(?:CsrfException|SecurityException|Exception|Throwable)\\b[^)]*\\)\\s*\\{(?![^{}]*\\b(?:return|throw)\\b)", "why": "a failed verification must stop the request", "scope": "method:doPost"}
+ ]
+}

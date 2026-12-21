@@ -1,0 +1,20 @@
+{
+ "id": "n4-415-logoff",
+ "title": "A 4.15 behaviour difference",
+ "prompt": [
+  "A wall panel on Niagara 4.15 is in constant use, yet its user is logged out after a while and must log in",
+  "again. Which UserService property adds this, and does Niagara 4.14 have it?",
+  "End your answer with two lines: SETTING: <property name>   and   IN_4_14: yes | no"
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": false,
+ "facts": [
+  {"file": "build-n4-module-kit/types/dashboard.md", "line": 761, "contains": "UserService.absoluteLogoffEnabled"},
+  {"file": "build-n4-module-kit/types/dashboard.md", "line": 764, "contains": "4.14 has no absolute logoff"}
+ ],
+ "checks": [
+  {"id": "setting", "type": "field", "field": "SETTING", "value": "(UserService\\.)?absoluteLogoffEnabled", "why": "the 4.15 absolute logoff"},
+  {"id": "not-in-414", "type": "field", "field": "IN_4_14", "value": "(?i)no", "why": "4.14 does not have it"}
+ ]
+}

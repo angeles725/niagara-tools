@@ -1,0 +1,20 @@
+{
+ "id": "engine-thread",
+ "title": "Blocking work on the engine thread",
+ "prompt": [
+  "A component must post its `message` slot to a slow webhook each time it changes. Hand in the class under",
+  "code/. Put the HTTP code in a method named deliver(String). Assume a bounded `worker` executor exists."
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": true,
+ "facts": [
+  {"file": "build-n4-module-kit/types/actions.md", "line": 67, "contains": "Blocking inside an `ASYNC` action"},
+  {"file": "build-n4-module-kit/types/actions.md", "line": 130, "contains": "module's own executor or worker"}
+ ],
+ "checks": [
+  {"id": "changed-does-not-block", "type": "forbid", "target": "code", "pattern": "\\bdeliver\\s*\\(|openConnection|openStream|getOutputStream|getResponseCode|HttpClient|Thread\\s*\\.\\s*sleep", "why": "changed() neither calls deliver() nor does I/O", "scope": "method:changed", "drop_deferred": true},
+  {"id": "handed-off", "type": "require", "target": "code", "pattern": "(?i)(worker|executor|pool|queue)\\w*\\s*(\\(\\s*\\))?\\s*\\.\\s*(submit|execute|post|postWork|enqueue|offer)\\s*\\(|\\bpost\\s*\\(\\s*Action\\b[^)]*\\)\\s*\\{[^}]*Invocation", "why": "the work is handed to a worker or executor"},
+  {"id": "no-raw-thread", "type": "forbid", "target": "code", "pattern": "new\\s+Thread\\s*\\(\\s*\\(\\s*\\)\\s*->|this\\s*::\\s*do[A-Z]", "why": "no ad-hoc thread per event"}
+ ]
+}
