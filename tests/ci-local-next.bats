@@ -63,6 +63,27 @@ if rc.exists():
     sys.exit(int(rc.read_text()))
 PY
   cp n4-platform/{dispatch,workloads}.py
+  mkdir n4-platform/agent-eval
+  cat > n4-platform/agent-eval/test_agent_eval.py <<'PY'
+import sys
+from pathlib import Path
+assert sys.flags.isolated and sys.dont_write_bytecode
+Path('eval-calls').open('a').write('x')
+sys.exit(int(Path('eval.rc').read_text()) if Path('eval.rc').exists() else 0)
+PY
+}
+
+@test "NEXT9: the agent evaluation self-test runs after the comparisons and never lowers their verdict" {
+  run --separate-stderr "$ci" --next
+  [ "$status" -eq 0 ]
+  [ "$(<eval-calls)" = x ]
+  echo 1 > eval.rc
+  run --separate-stderr "$ci" --next
+  [ "$status" -eq 1 ]
+  [ "$stderr" = 'ci-local: NEXT agent-eval failed' ]
+  echo 3 > workloads.rc
+  run --separate-stderr "$ci" --next
+  [ "$status" -eq 3 ]
 }
 
 @test "NEXT1: --next alone pins both isolated comparisons to one commit without replaying CI" {
