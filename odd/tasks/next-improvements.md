@@ -81,7 +81,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T15 | S6 | doing | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | |
 | T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 9bffc537c |
 | T17 | S7 | done | - | Official facts missing from or contradicted by our cards: F1 to F7 | 04d6fd9ac |
-| T18 | S7 | doing | - | BQL type check: F8 | |
+| T18 | S7 | done | - | BQL type check: F8 | 1abb726fe |
 | T19 | S8 | doing | - | Template and fixture defects P1 to P10, one test each | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
