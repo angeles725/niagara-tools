@@ -1,7 +1,7 @@
 // Package preflight is the BUILD-LOOP §0.b environment preflight of toolbelt/preflight.sh: before a
 // gradle build it checks the paths (win-path), the JDK (jdk8), the Niagara plugin pin (plugin-pin),
-// module jars held by a running station (jar-lock), a sibling checkout at a higher module version
-// (version-drift), a sibling module root pinning another niagara_home (sibling-home), the Niagara version the
+// module jars held by a running station (jar-lock), a related tree (the same module, directory or
+// repository) at a higher module version (version-drift), a sibling module root pinning another niagara_home (sibling-home), the Niagara version the
 // latest row of the client's VERSION-LEDGER.md names (ledger-niagara), a .build-targets home of another
 // Niagara line than its block records (build-target), a checkout whose commits are on this disk only
 // (remote-backup, WARN only when it applies),

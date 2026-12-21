@@ -33,7 +33,7 @@ func (r *report) verifyModule(a artifact) {
 		r.envFault(a.name, "verify-module", "env fault (exit 3)")
 		return
 	}
-	r.memberRows(a.name, out, filter{sel: "PASS|FAIL|SKIP|WARN", mode: ws})
+	r.memberRows(a.name, out, filter{sel: "PASS|FAIL|SKIP|WARN|INFO  bytecode", mode: ws})
 }
 
 // firstJar is the jar verify-module checks: among the entries of libs (a directory that is not a symlink, as

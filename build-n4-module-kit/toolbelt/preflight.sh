@@ -29,6 +29,11 @@
 #               when given, else the first "x.y.z" quoted string in settings.gradle.kts -> PASS|FAIL
 #   plugin-ships  after a passing plugin-pin: `plugin <v> shipped by <niagara_home>` (plural for several), read from
 #               <niagara_home>/etc/m2 (#1487); no row when etc/m2 holds no plugin directory -> PASS
+#   version-drift  WARN only when a related tree beside <gradle-root> (the dirs of its parent and of the next two
+#               ancestors) declares a higher defaultModuleVersion. Related, and named at the end of the row: both
+#               build the same module (a <name>-rt|ux|wb|se|doc.gradle.kts), else they share the directory, else
+#               the repository (the nearest .git, never one at a home or temporary directory). `<repo>-worktrees/`
+#               dirs are skipped; the exit code is unchanged. (#1749)
 #   sibling-home  WARN only when a sibling module root (an immediate dir of <gradle-root>'s parent holding
 #               settings.gradle.kts or settings.gradle) pins a different niagara_home than <niagara_home>: its
 #               gradle.properties `niagara_home=` line, the one place the kit's templates set it (a comment, a

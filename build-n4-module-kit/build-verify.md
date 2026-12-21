@@ -69,6 +69,10 @@ Details of the codes:
   names the command that creates it, and `--schema-baseline-ref <deployed-ref>` runs it for the build, §Schema-risk
   deploy workflow; see BUILD-LOOP §5
 
+Without `--profiles`, `build.sh` builds the `rt`, `ux`, `wb` and `doc` parts that have sources, and prints one
+`build.sh: WARN — part <MOD>-<p> not built (...); pass --profiles <list> to build it` line for each other part with a
+`<MOD>-<p>.gradle.kts` (test parts excepted); the exit code is unchanged. `[ev: issue #1745]`
+
 `--plugin-version` is also forwarded to `preflight.sh --plugin-version`
 `[ev: retro continuous-fan-post-defrost-delay Δ1]`; `--ui-profile`/`--legacy` are forwarded to
 `report-module.sh --profile`/`--legacy`. It runs `verify-module.sh --src <module-root>/<MOD>` on every produced jar;
@@ -436,6 +440,7 @@ One row per check for each built jar (`<artifact>/build/libs`), `<artifact>  PAS
 | `niagara-home` | `<niagara-home>/modules/baja.jar` vendorVersion: the Niagara it was compiled against | its release line is newer than the target (an older line WARNs; SKIP without `--niagara-home`) |
 | `signer` | the complete `META-INF/<SIGNER>.SF` signatures | unsigned, the development signer `NIAGARA4`, or not `--expect-signer` (WARN without the flag) |
 | `verify-module` | the gate run with `--expected-signer` and `--target-version` when given | the gate FAILs (its first FAIL line is the evidence) |
+| `licence` | a `LICENSE`/`NOTICE` entry of the jar that is still the scaffold's `REPLACE THIS FILE`; no row otherwise (the punch-list's `lint-third-party-jar` only WARNs it) | one row per such entry |
 | `schema-risk` | the verdict against `<artifact>/.deploy-baseline` | OUTAGE, or no baseline (the row prints the command that creates it from the deployed ref, § Schema-risk deploy workflow); `--first-deploy` makes it a SKIP |
 | `sha256` | the jar's full sha256 | the jar cannot be read (ERROR) |
 | `mirror` | whether `<mirror>/modules/<jar>` is the deployed jar again | never; a WARN prints the `build.sh --restore-mirror <kept jar>` line (§ Mirror) |

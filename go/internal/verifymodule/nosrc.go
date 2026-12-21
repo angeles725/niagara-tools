@@ -25,6 +25,9 @@ func (r *run) layoutHint(pd string) {
 	if r.hinted {
 		return
 	}
+	if _, stale, declared := r.emptyDecl(); declared && stale == "" && lint.IsDir(pd) {
+		return // a declared empty part has no src/ (#1744)
+	}
 	r.hinted = true
 	fmt.Fprintf(r.s.Err, "verify-module: --src %s has no %s/src: expected <src>/<jar basename>/src, "+
 		"where <src> is the dir that holds the profile dirs, not a gradle root\n", r.src, pd)

@@ -33,7 +33,7 @@ func TestVersionDrift(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(d+"/w/p/c/locked", 0o755) })
 	_, out, errOut := pf((&fakeHost{}).host(), nil, "--jvm-dir", d, d+"/nh", d+"/w/p/me")
-	want := "WARN  version-drift  " + d + "/w/p/me version 1.0.0 < sibling " + d + "/w/p/a version 1.5.0\n"
+	want := "WARN  version-drift  " + d + "/w/p/me version 1.0.0 < sibling " + d + "/w/p/a version 1.5.0 (same directory)\n"
 	if !strings.Contains(out, want) || strings.Contains(out, "6.0.0") || strings.Contains(out, "0.9.0") {
 		t.Errorf("rows\n%s\nwant %q and no row for b (depth 4) or c (lower)", out, want)
 	}
@@ -48,7 +48,7 @@ func TestVersionDrift(t *testing.T) {
 func TestVersionDriftDoesNotWalkASharedDirectory(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("TMPDIR", d)
-	mk(t, d, "nh/", "x/out/me/build.gradle.kts=defaultModuleVersion(\"1.0.0\")",
+	mk(t, d, "nh/", "x/.git/HEAD", "x/out/me/build.gradle.kts=defaultModuleVersion(\"1.0.0\")",
 		"x/other/build.gradle.kts=defaultModuleVersion(\"1.2.0\")", "stranger/build.gradle.kts=defaultModuleVersion(\"9.9.9\")")
 	_, out, _ := pf((&fakeHost{}).host(), nil, "--jvm-dir", d, d+"/nh", d+"/x/out/me")
 	if want := "sibling " + d + "/x/other version 1.2.0"; !strings.Contains(out, want) || strings.Contains(out, "9.9.9") {

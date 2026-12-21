@@ -11,14 +11,15 @@ import (
 // of the module root, with everything checked by hand before an operator loads a module on a production
 // station: the module and its version, the target Niagara (the baja floor of META-INF/module.xml and the
 // Niagara of the home it was compiled against), the signer, the verify-module gate, schema-risk against the
-// deployed baseline, the jar's sha256 and whether the mirror holds the deployed jar again. No lint member runs
+// deployed baseline, a licence entry still holding the scaffold's placeholder, the jar's sha256 and whether the mirror holds the deployed jar again. No lint member runs
 // and the FAIL baseline (.report-baseline) is not read: this is a load decision, not a punch-list.
 
 // readyUsage is the --ready paragraph of the usage text.
 const readyUsage = "  --ready [--niagara-home <dir>] [--expect-niagara <ver>] [--expect-signer <alias>] [--json]\n" +
 	"    the ready-to-load report of each built jar (<artifact>/build/libs): module, niagara-target, niagara-home,\n" +
 	"    signer, verify-module, schema-risk, sha256 and mirror rows (an artifact with no built jar is one FAIL jar\n" +
-	"    row), then \"READY TO LOAD: <MOD> <version> for Niagara <x> (sha256 <12>)\" and the post-load read-back,\n" +
+	"    row; a licence entry that is still the scaffold's REPLACE THIS FILE is a FAIL licence row), then\n" +
+	"    \"READY TO LOAD: <MOD> <version> for Niagara <x> (sha256 <12>)\" and the post-load read-back,\n" +
 	"    or \"NOT READY\" with the failing rows; exit 0 ready, 1 not ready, 3 env (an ERROR row, a module root that\n" +
 	"    cannot be listed, or no built jar). --target-version and --first-deploy apply; it refuses every lint-run\n" +
 	"    option (--lint-only, --write-baseline, --no-baseline, --console-dir, --profile, --legacy, --wiring-map,\n" +
@@ -89,6 +90,9 @@ func assess(o options, x runner, a artifact, jar string) readyJar {
 	add(niagaraHome(o.niagaraHome, home, o.expectNiagara))
 	add(signerRow(jar, o.expectSigner))
 	add(verifyGate(x, o, jar))
+	if info.why == "" {
+		j.Rows = append(j.Rows, licenceRows(jar)...)
+	}
 	v := schemaRiskVerdict(x, a.dir, o.firstDeploy)
 	if v.missingBaseline {
 		v.status = failed // no deployed baseline: the load would not be checked against what the station runs

@@ -123,6 +123,26 @@ public class BMyService extends BComponent {
 canonical identity token used everywhere — type comparisons, agent lookup, and ORD resolution
 all go through `BX.TYPE` [INFER]. `[ev: organized/docSource/docSource-doc/extracted/baja/javax/baja/sys/Sys.java:443-446]`
 
+### 2.1 · A part left empty on purpose `[ev: issue #1744]`
+
+A part that registers no type (`<types/>`, no class, no rc file) FAILs the `bytecode` row of `verify-module.sh` and,
+for `-wb`/`-ux`, L9 of `lint-structure.sh`. To keep it, declare it in the header of `<module-root>/MODULE-MAP.md`,
+before the first table row:
+
+```
+empty-part: ux — the web views ship with a later version
+```
+
+- The profile is `rt`, `ux`, `wb`, `se` or `doc`, and the reason is required; anything else is refused and the FAIL
+  stays.
+- A held declaration turns both FAILs into an INFO row that quotes the reason, for that part only, and `verify-module.sh
+  --src` prints no error when that part has no `src/`.
+- A declared part that holds classes, rc files or types is reported as a stale declaration (WARN) and judged as
+  usual: remove the line.
+
+`build.sh` still builds only parts with sources; for a declared part without `src/` it prints the not-built WARN
+(`build-verify.md`) unless `--profiles` names it.
+
 ---
 
 ## 3 · Agent-on registration — two equivalent paths

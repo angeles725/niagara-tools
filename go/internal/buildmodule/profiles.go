@@ -2,6 +2,7 @@ package buildmodule
 
 import (
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/findwalk"
@@ -25,7 +26,28 @@ func (b *build) selectProfiles() int {
 		return ExitEnv
 	}
 	b.profiles = plan.Selected
+	if !b.profileRequest().Explicit {
+		b.warnPartsNotBuilt()
+	}
 	return proceed
+}
+
+// warnPartsNotBuilt names each part with a <MOD>-<profile>.gradle.kts that this auto-detected build leaves out
+// (#1745). A test part (its profile name holds "test") is not one a delivery is missing.
+func (b *build) warnPartsNotBuilt() {
+	entries, _ := os.ReadDir(b.root + "/" + b.opt.mod) // the selected parts were just read from it
+	for _, e := range entries {
+		p, ok := strings.CutPrefix(e.Name(), b.opt.mod+"-")
+		if !ok || slices.Contains(b.profiles, p) || strings.Contains(strings.ToLower(p), "test") ||
+			!lint.IsFile(b.profileDir(p)+"/"+b.jarName(p)+".gradle.kts") {
+			continue
+		}
+		why := whyNotDetected
+		if slices.Contains(autoProfiles, p) {
+			why = whyNoSources
+		}
+		b.warn(msgPartNotBuilt, b.jarName(p), why, strings.Join(append(slices.Clone(b.profiles), p), ","))
+	}
 }
 
 // profileRequest is the planning input of this run; an empty --profiles auto-detects, as no --profiles does.

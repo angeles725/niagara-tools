@@ -113,11 +113,11 @@
 #                   check skipped" line, no exit 51. No record, an unreadable one or another digest: exit 51 as before.
 #                   Gitignore .build/ in the module repository (the kit fixtures' .gitignore ignore build/ only).
 #   $JAVA8          JDK 8 path (default /usr/lib/jvm/java-8-openjdk-amd64; the --target block's jdk wins over it)
-# Profiles: by default every <MOD>-<p> dir (p = rt, ux, wb, doc, in that order) that has a gradle file AND sources
-#   under src/ is built; a scaffold (gradle file, no sources) is reported "skipped". --profiles replaces
-#   auto-detection entirely. The -doc help part (scaffold-module.sh --with-doc) gets :<MOD>-doc:clean and :jar and
-#   no slotomatic (it registers no type), so its jar exists for the verify gate and report-module reaches CLEAN
-#   instead of INCOMPLETE. [ev: retro wymx-planta3-module Δ1]
+# Profiles: by default each <MOD>-<p> dir (p = rt, ux, wb, doc) with a gradle file AND sources under src/ is built (no
+#   sources: "skipped"); --profiles replaces auto-detection. The -doc help part (scaffold-module.sh --with-doc) gets
+#   :clean and :jar, no slotomatic (no type), so it is verified and report-module reaches CLEAN, not INCOMPLETE. [ev:
+#   retro wymx-planta3-module Δ1] Without --profiles, each part with a <MOD>-<p>.gradle.kts that is left out gets one
+#   "build.sh: WARN — part <MOD>-<p> not built (...)" line naming the list (no test part); exit unchanged. (#1745)
 # After gradle, verify-module.sh (same dir) runs on every produced jar with --src <module-root>/<MOD>.
 # Expected signer: the gate also gets --expected-signer <alias>, so a jar signed with another key (the signing
 #   plugin's default development key) FAILs its `signed` row (exit 50). The alias is the niagaraSigningAlias gradle

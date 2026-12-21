@@ -4,6 +4,10 @@
 # Checks (each guards a failure seen on a real build — build-n4-module-kit/retros/):
 #   bytecode    every .class has major 52 (Java 8). 65 = built with the default JDK 21.          [default]
 #               META-INF/versions/** (multi-release) is skipped and counted: Java 8 never loads it.
+#               A class-less jar FAILs, unless --src's MODULE-MAP.md header declares its part empty on purpose
+#               (`empty-part: <profile> — <reason>`, types/module-wiring.md § 2.1): then one INFO bytecode row
+#               quotes the reason and the part needs no src/. A declared part that holds classes, rc files or
+#               types gets a WARN empty-part row (stale); a refused declaration is named on the FAIL row. (#1744)
 #   auditor-tamper a class whose constant pool refers to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor
 #               (the three names of lint-auditor-tamper, read in bytecode so a jar nobody here wrote is checked
 #               too): one row naming each class and the names it refers to — WARN, or FAIL under --strict; no row

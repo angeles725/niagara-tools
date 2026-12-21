@@ -2,6 +2,7 @@ package thirdpartyjar
 
 import (
 	"archive/zip"
+	"bytes"
 	"path"
 	"strings"
 
@@ -9,8 +10,23 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/thirdparty"
 )
 
-// maxPom bounds how much of a pom.xml is read to find its <licenses>.
-const maxPom = 256 << 10
+// maxText bounds the size of a pom.xml or a licence entry that is read.
+const maxText = 256 << 10
+
+// Placeholder is the text a scaffold leaves where a library's licence goes.
+const Placeholder = "REPLACE THIS FILE"
+
+// Placeholders are the licence entries of the jar at p that still hold Placeholder.
+func Placeholders(p string) ([]string, error) {
+	f, err := inspect(p, nil)
+	if err == nil {
+		err = f.unread
+	}
+	if err != nil {
+		return nil, err
+	}
+	return f.placeholders, nil
+}
 
 // group is what one package root of a jar holds.
 type group struct {
@@ -28,6 +44,8 @@ type facts struct {
 	licFiles bool              // a LICENSE or NOTICE entry in the jar root, META-INF/ or META-INF/licenses/
 	licensed map[string]bool   // slash maven groups whose pom.xml has a <licenses> block
 	unread   error             // the first entry that could not be read
+
+	placeholders []string // the licence entries that still hold Placeholder
 }
 
 func isLicenceEntry(name string) bool {
@@ -68,7 +86,7 @@ func inspect(p string, own []string) (*facts, error) {
 		case strings.HasSuffix(n, ".class"):
 			f.addClass(n, first[n])
 		case isLicenceEntry(n):
-			f.licFiles = true
+			f.addLicence(n, first[n])
 		case strings.HasPrefix(n, "META-INF/maven/") && strings.HasSuffix(n, "/pom.xml"):
 			f.addPom(n, first[n])
 		}
@@ -118,9 +136,24 @@ func (f *facts) addClass(name string, zf *zip.File) {
 	}
 }
 
+// addLicence records a licence entry, and that it is no licence when it is the scaffold's placeholder.
+func (f *facts) addLicence(name string, zf *zip.File) {
+	f.licFiles = true
+	if zf.UncompressedSize64 > maxText {
+		return
+	}
+	data, err := jarversion.Read(zf)
+	switch {
+	case err != nil && f.unread == nil:
+		f.unread = err
+	case bytes.Contains(data, []byte(Placeholder)):
+		f.placeholders = append(f.placeholders, name)
+	}
+}
+
 // addPom records the maven group of a pom.xml that has a <licenses> block.
 func (f *facts) addPom(name string, zf *zip.File) {
-	if zf.UncompressedSize64 > maxPom {
+	if zf.UncompressedSize64 > maxText {
 		return
 	}
 	data, err := jarversion.Read(zf)

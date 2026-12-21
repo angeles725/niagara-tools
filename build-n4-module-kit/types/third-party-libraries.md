@@ -223,6 +223,7 @@ uberjar configuration will be automatically included in the generated module".
 | Row | Severity | Meaning |
 |---|---|---|
 | `class major N (> 52 = Java 8)` | FAIL | an embedded class needs Java 9+; the station throws `UnsupportedClassVersionError` at load. `META-INF/versions/` is not read |
+| `licence:` the template's placeholder LICENSE is still in the jar | WARN; `report-module.sh --ready` FAILs it | replace it with the library's real licence text `[ev: issue #1770]` |
 | `licence: third-party package root <root>` | WARN | no `LICENSE`/`NOTICE` file and no `META-INF/maven/<group>/<artifact>/pom.xml` with `<licenses>` for that package root |
 | `unrelocated: <root>` | WARN | `org/apache/commons`, `com/fasterxml/jackson`, `com/google/gson`, `org/slf4j`, `okhttp3` or `com/github/jknack` is embedded under its own name |
 

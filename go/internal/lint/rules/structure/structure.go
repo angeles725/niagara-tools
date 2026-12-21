@@ -40,6 +40,7 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	s.hostPaths()
 	s.types = s.declaredTypes(profiles)
 	s.kind = s.declaredKind()
+	s.readEmptyParts()
 	if s.mode = lint.ModuleMode(root); s.mode == lint.ModularityStrict {
 		s.packages = s.modulePackages(profiles)
 	}

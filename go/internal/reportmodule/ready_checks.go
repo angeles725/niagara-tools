@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/thirdpartyjar"
 	"github.com/angeles725/niagara-tools/go/internal/modjar"
 	"github.com/angeles725/niagara-tools/go/internal/vendorversion"
 	"github.com/angeles725/niagara-tools/go/internal/verifymodule"
@@ -93,6 +94,22 @@ func signerRow(jar, expect string) (string, string, string) {
 	default:
 		return failed, check, names + ", expected " + expect + " (" + want + ")"
 	}
+}
+
+// licenceRows FAILs each licence entry of the jar that still holds the scaffold's placeholder, since a delivery
+// would ship a library without its licence; a jar with none has no licence row.
+func licenceRows(jar string) []readyRow {
+	const check = "licence"
+	entries, err := thirdpartyjar.Placeholders(jar)
+	if err != nil {
+		return []readyRow{{errored, check, "cannot read the licence entries: " + errText(err)}}
+	}
+	var rows []readyRow
+	for _, e := range entries {
+		rows = append(rows, readyRow{failed, check, e + " still holds the scaffold placeholder (" + thirdpartyjar.Placeholder +
+			"), not the library's licence text"})
+	}
+	return rows
 }
 
 // verifyGate runs the verify-module gate on the jar (with --target-version and the expected signer when given)

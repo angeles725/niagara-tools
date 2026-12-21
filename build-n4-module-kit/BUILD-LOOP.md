@@ -28,6 +28,8 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   not just this session's. No ledger yet → create it from the template at this session's close.
   `[ev: retro panccadia-version-defect-ledger Δ2]`
 - Roots of one client pin their own `niagara_home`: `toolbelt/preflight.sh` WARNs `sibling-home` on a mismatch.
+- A newer version of a related tree (the same module, directory or repository) is its `version-drift` WARN, which
+  names the relation: check you are in the checkout that was delivered before you edit. `[ev: issue #1749]`
 
 ### 0.a Orient from BUILD-STATE (before touching anything)
 - Run **`toolbelt/orient-guard.sh <module-root>`** — asserts that the module root is under the sole legal build prefix
@@ -450,7 +452,8 @@ Run it with `NIAGARA_HOME` set before each work-unit commit that touches an adap
 Name the class from the test file's own `package` line, not from its path (`test.com.x.FooTest` compiles but JUnit
 cannot load it: exit 3, `class <name> not found; the package line of <file> says <pkg>`); a relative part dir is
 made absolute. `run-pure-test.sh --all <part dir>` runs every `*Test.java` under `srcTest/` in one JVM and prints
-`run-pure-test: N classes, M tests, F failures`; the exit code is JUnit's. `[ev: issue #1115]`
+`run-pure-test: N classes, M tests, F failures`; the exit code is JUnit's. A test that needs a station (TestNG) is
+skipped with a notice, and the jars the part declares are on the class path. `[ev: issue #1115]` `[ev: issue #1769]`
 `[ev: code go/internal/puretest/adapters.go]`
 `[ev: retro client-e-dashboard-live-check Δ30]` `[ev: issue #1075]`
 
