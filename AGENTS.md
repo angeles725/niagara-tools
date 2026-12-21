@@ -48,6 +48,22 @@ umask 022; scripts/ci-local.sh                                    # the whole ga
 
 A `umask` of 077 makes permission tests fail for no fault of the code.
 
+### Look Niagara facts up, never recall them
+
+A type, slot, default, lexicon key or method you remember may not exist. `nh` answers from the jars and the official
+documentation of an installed Niagara. Name the target version: the default is only the newest one indexed.
+
+```bash
+nh versions list                                             # the versions indexed on this machine
+nh --niagara-version <version> type control:NumericWritable  # module, class, palettes, agents
+nh --niagara-version <version> slots BNumericWritable        # slots, defaults and flags from Tridium's source
+nh --niagara-version <version> lexicon --text acknowledge    # texts; without --text it matches the key only
+nh --niagara-version <version> guide-search 'override'       # the official guides
+```
+
+Exit 1 means nothing matched in the scope it prints. That is not proof of absence: try the commands it suggests. Without
+`nh`, read `META-INF/module.xml` in the module's jar for types, and mark what you could not check `not verified`.
+
 ## 4. Ask a person first
 
 Stop and ask before you: push, open or merge a pull request, or close an issue; deploy, sign, or write to a station;

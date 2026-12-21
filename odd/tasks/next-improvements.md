@@ -9,6 +9,8 @@ S1. «para que quede muy perfecta, mejoras, algoritmos buenos, mas cosas, matric
 S2. «Checa todo lo que se pueda mejorar, todo, issues, plantillas, cosas que ya se tengan»
 S3. «primero ya tener todo muy bien NEXT para que ya sea la mejora» «terminar todo bien el NEXT»
 S4. External repositories: «Solo es para ver que nos puede serviri de eso». Ideas only; no third-party code is copied.
+S5. «checa los jar de doc, que nos pueda servir para saber que estamos haciendo bien, nuestros defectos, etc» «verificar
+    que podemos estar haciendo mal, que podemos estar usando mal, que no estamos utilizando»
 
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
@@ -22,6 +24,8 @@ S4. External repositories: «Solo es para ver que nos puede serviri de eso». Id
 | T7 | S1 | open | T2 | Agent evaluation cases: same prompts and scoring for any agent | |
 | T8 | S1 | open | - | MCP: per-station request budget with a cost per tool; Px BFormat validation; Px diff; history anomaly statistics | |
 | T9 | S1 | open | - | Tested algorithm examples: run hours, tariff slots, sunrise and sunset | |
+| T13 | S1 S5 | open | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
+| T14 | S2 S5 | doing | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
@@ -45,3 +49,6 @@ already changes the key); PubGeoSun leaks timers (it cancels them).
 L5. T1: four sample requests gave byte-identical context packets before and after, so the excerpt defect was latent.
 `funcTime` is not a model for T9: it books a midnight crossing on the second day, drops an open run and truncates to
 whole minutes.
+L6. `nh` on 4.15.6.20 agreed with the jars for the slots and flags of `BNumericWritable`, its type, palettes and module,
+and its self test passed. `nh freshness` is STALE for one index only: `class-jar-index.txt` was built from 1,613 jars and
+the install holds 1,638, so `nh jar` can miss a class of a newer jar. Rebuild it before trusting a miss from `nh jar`.
