@@ -84,8 +84,10 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T17 | S7 | done | - | Official facts missing from or contradicted by our cards: F1 to F7 | 04d6fd9ac |
 | T18 | S7 | done | - | BQL type check: F8 | 1abb726fe |
 | T19 | S8 | doing | - | Template and fixture defects P1 to P10, one test each | |
+| T21 | S2 | doing | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | |
+| T22 | S2 | open | T21 | MCP reply size, cancellation and error text (#1784) | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
-| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
+| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
 
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
