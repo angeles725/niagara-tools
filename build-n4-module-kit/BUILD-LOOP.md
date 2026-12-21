@@ -800,8 +800,9 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   next deploy changes nothing and is exit 40 with what the station holds per jar and the two ways out (rename each
   `.ng-deploy-old` over its jar to go back, or delete them to keep what is there). A directory or a dangling link under
   the name of a jar is exit 40 too, before anything is staged, and a SIGINT, SIGTERM or SIGHUP in the copy undoes it
-  the same way and exits 130, 143 or 129 `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Two exits are not
-  of that kind: 21 means the backup was written but an older backup could not be purged (nothing was built), and 41
+  the same way and exits 130, 143 or 129 `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Two
+  exits are not of that kind: 21 means the backup was written but an older backup could not be purged (nothing was
+  built), and 41
   means the jars WERE copied but the deployed commit could not be read or written to `.last-deploy-sha` (or, with
   `--target`, its line to `.deploy-targets`): restart the station as the last line says, then fix the
   record. A `.last-deploy-sha` that is a directory or cannot be written is found before the copy instead (exit 10,
