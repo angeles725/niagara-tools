@@ -1,7 +1,9 @@
 # Start here — NEXT session handoff
 
-**Current scope:** [NEXT storage](../../odd/tasks/next-storage.md) and offline comparison; no Stable or shared launcher
-changes. T6 is complete: 44,488 files, 2,172,153,856 allocated bytes. Never replay that one-day exception.
+**Active work:** [NEXT improvements](../../odd/tasks/next-improvements.md) is the only active task list. Start from
+[AGENTS.md](../../AGENTS.md). Everything below is the record of finished work and its limits.
+
+**Storage, finished:** [NEXT storage](../../odd/tasks/next-storage.md). T6 is complete: 44,488 files, 2,172,153,856 allocated bytes. Never replay that one-day exception.
 T7 [results-only inventory](LAB-RETENTION.md) and T8 confirmed subset complete. The second exception removed
 443,477 regenerable files (8,477,958,144 B). All 55 records and eight latest runs were verified unchanged.
 No cleanup approval remains. Exclude the active pair entirely, including reads. Keep seven days and latest two.
@@ -21,8 +23,8 @@ partial-export failures. The NEXT-only storage validation is not a clean run of 
 
 ## Frozen offline comparison
 
-Keep Stable in service. Start with [the active tasks](../../odd/tasks/next-engineering-rules.md), Engram
-`niagara-tools` #23780 and the [paired results](COMPARISON.md). Do not start with the historical live work below.
+Keep Stable in service. For this finished comparison read its [task record](../../odd/tasks/next-engineering-rules.md)
+and the [paired results](COMPARISON.md); Engram `niagara-tools` #23780 is an optional aid. Do not start with the historical live work below.
 Historical evidence: `n4-platform/.lab/pair.WFgEIKrV`. Do not access. Stable `2dfa6344b` and NEXT `74b52a192`
 are fixed even if this documentation moves HEAD. The exports intentionally omit paths outside the public allowlist.
 
@@ -64,7 +66,7 @@ cache growth, file limits, token accounting and evidence requirements.
 
 ## Open the right workspace
 
-Open Gentle Shell in `~/modulos_niagara_n4/n4-engineering-platform`, branch `feature/n4-engineering-platform`. The sibling `../niagara-tools` is Stable. Read the [goal](MASTER-GOAL.md) and [isolation policy](ISOLATION-POLICY.md) first. The separate `niagara-research` session cannot register this worktree as part of its own clone.
+With any agent, open `~/modulos_niagara_n4/n4-engineering-platform`, branch `feature/n4-engineering-platform`. The sibling `../niagara-tools` is Stable. Read the [goal](MASTER-GOAL.md) and [isolation policy](ISOLATION-POLICY.md) first. The separate `niagara-research` session cannot register this worktree as part of its own clone.
 
 ```bash
 pwd -P

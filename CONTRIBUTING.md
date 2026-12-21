@@ -15,7 +15,7 @@ are no public consumers yet, so that formalism stays deferred.
 ## 1. Quick path (4 steps)
 
 1. Make your change (edit code, docs, KB topic, etc.).
-2. Run the gate: `bats tests/*.bats && shellcheck scripts/*.sh build-n4-module-kit/toolbelt/*.sh tests/*.bats tests/helpers/*.bash`. Both must exit 0.
+2. Run the gate: `scripts/ci-local.sh`, the same steps as CI. It must exit 0.
 3. Commit using Conventional Commits (see §6 Pre-commit checklist).
 4. If the change touches `scripts/ng-deploy.sh`'s flag/exit/env surface OR you've accumulated
    2+ MINOR features, run the Release process (§5).
@@ -285,7 +285,7 @@ When a release is warranted (per §1 step 4):
    newest section and move the folded `[Unreleased]` content into it, leaving `## [Unreleased]` empty. Populate `### Added` / `### Changed` / `### Fixed` / `### Removed` /
    `### Deprecated` / `### Security` subsections that apply (omit the others). Include the
    `### References` subsection with SDD slug + engram observation IDs (mirrors the consumer-module style).
-3. Run the gate: `bats tests/*.bats && shellcheck scripts/*.sh build-n4-module-kit/toolbelt/*.sh tests/*.bats tests/helpers/*.bash`. Both must exit 0.
+3. Run the gate: `scripts/ci-local.sh`, the same steps as CI. It must exit 0.
 4. Commit the version bump + CHANGELOG entry + any code that motivated the bump together.
    Conventional commit subject: `chore(release): vX.Y.Z` if release-only; otherwise fold into
    the `feat:` / `fix:` commit that motivated the release.
