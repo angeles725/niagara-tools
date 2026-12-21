@@ -69,6 +69,8 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 - Tangled code is corrected and modular: smaller functions with one job, no copy kept in two places, no dead code.
 - No test exists "just because": a test that cannot fail, or that repeats another one, is fixed, merged or removed, with
   the behaviour it protected still covered.
+- No code stays on a wrong base: where a shared part is flawed and its callers work around it, the shared part is
+  corrected and the workarounds are removed. A small unrelated change must not make other parts fail.
 - Speed: measured before and after, on the paths people wait for; no optimization without a number.
 - New tools only where they help real module or station work.
 - Behaviour stays the same in every restructure: same output and exit codes, shown by a differential run.
@@ -147,3 +149,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   que tambien este todo bien, programacion modular, que no esten test solo porque si, tambien necesitmaos optimziacion,
   velocidad, etc". Baseline measured that day: 212,738 lines of Go and 164,339 of Go tests, 8,985 functions, 420 with a
   cyclomatic complexity over 15 (worst 55), 337 bats files with 49,444 lines.
+- 2026-12-21, user, verbatim: "Cosas asi como limpieza de codigo, que este solo porque si, o cosas como por ejemplo la
+  parte de que hay codigo que esta mal y nuestro propio codigo esta sobre eso, no se si me este explicnado, que con
+  cualquier cosa empieza a fallar, si me explico?"
