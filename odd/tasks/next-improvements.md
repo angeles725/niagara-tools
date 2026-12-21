@@ -64,6 +64,15 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 - P10 `run-pure-test.sh --all` compiles TestNG station tests and exits 3 on logic, dashboard and driver scaffolds, and
   cannot run the third-party tests.
 
+**S9. Quality stage** (user, 2026-12-21; the request is quoted in the log)
+
+- Tangled code is corrected and modular: smaller functions with one job, no copy kept in two places, no dead code.
+- No test exists "just because": a test that cannot fail, or that repeats another one, is fixed, merged or removed, with
+  the behaviour it protected still covered.
+- Speed: measured before and after, on the paths people wait for; no optimization without a number.
+- New tools only where they help real module or station work.
+- Behaviour stays the same in every restructure: same output and exit codes, shown by a differential run.
+
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
 |---|---|---|---|---|---|
@@ -86,8 +95,13 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T19 | S8 | done | - | Template and fixture defects P1 to P10, one test each | `00ac037ba` |
 | T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
 | T22 | S2 | doing | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | |
+| T23 | S9 | doing | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | |
+| T24 | S9 | open | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
+| T25 | S9 | open | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | |
+| T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
+| T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
-| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
+| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
 
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
@@ -128,3 +142,8 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - User decision, 2026-12-21: commit, push, pull request, issues, merge and worktrees are allowed in this session, and all
   work is recorded as issues. «primero tener todo integrado»: nothing is merged into `main` before every task is finished
   and the full CI is green, because the merge makes NEXT the version the agents use. The user is told just before it.
+- 2026-12-21, user, verbatim: "sigue mejorando todo lo que se pueda NEXT, todo l que veas de mejoras, issues, desarrollos
+  nuevos, nuevas herramientas, que veas que si sirvan, y tambien checa el codigo, que codigo es spaguetti, corregirlo,
+  que tambien este todo bien, programacion modular, que no esten test solo porque si, tambien necesitmaos optimziacion,
+  velocidad, etc". Baseline measured that day: 212,738 lines of Go and 164,339 of Go tests, 8,985 functions, 420 with a
+  cyclomatic complexity over 15 (worst 55), 337 bats files with 49,444 lines.
