@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/jsonrpc"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/ord"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
@@ -93,6 +92,17 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if !ok {
 		return nil, "", &PyError{Type: "AttributeError", Msg: "the station client cannot write"}
 	}
+	release, owned := func() {}, true
+	if impl.Claim != nil && !dry {
+		if release, err = impl.Claim(w, args); err != nil {
+			return nil, "", err
+		}
+	}
+	defer func() {
+		if owned { // else the write's run releases it: it may go on after the reply
+			release()
+		}
+	}()
 	var planned *Planned
 	if impl.PlanWith != nil {
 		planned, err = impl.PlanWith(client, args, w, sess)
@@ -151,7 +161,9 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	// unexpected exception) too.
 	sent = true                // the batch owns the secret from here: sendAll clears it
 	budget := w.budgetReport() // read here: the write may still run when the reply goes out
+	owned = false
 	run := func() (*pyjson.Object, error) {
+		defer release()
 		out, err := jsonrpc.Recover(func() (*pyjson.Object, error) { return e.execute(client, impl, args, planned, batchID) })
 		var doubt *InDoubt
 		var refused *Refused
@@ -166,23 +178,4 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	}
 	out, err = e.within(name, args, batchID, budget, run)
 	return out, batchID, err
-}
-
-// checkScope is the scope step of a write: the tool's own rule when it has one, else every ORD it
-// lists under a prefix, and at least one prefix configured when it lists none (whole-station or
-// journal-driven writes).
-func checkScope(impl Impl, scope *ord.Scope, args *pyjson.Object) error {
-	if impl.ScopeCheck != nil {
-		return impl.ScopeCheck(scope, args)
-	}
-	ords := impl.ScopeOrds(args)
-	for _, o := range ords {
-		if err := scope.Check(o); err != nil {
-			return err
-		}
-	}
-	if len(ords) == 0 {
-		return scope.RequireAny()
-	}
-	return nil
 }

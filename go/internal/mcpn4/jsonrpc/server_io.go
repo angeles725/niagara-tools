@@ -13,6 +13,10 @@ import (
 // Lines end at "\n" only, as Python's stdin splits them on POSIX; a last line without one is
 // still handled. A read or write error ends the loop and is returned. However the loop ends, the
 // station session is closed.
+//
+// A tools/call runs apart from the loop, one at a time, and lines are read while it does: a ping
+// is answered at once and notifications/cancelled stops the call it names (calls.go). Every other
+// request waits its turn, so replies keep the order of their requests except those pings.
 func (s *Server) Serve(in io.Reader, out io.Writer) error {
 	return s.ServeContext(context.Background(), in, out)
 }
@@ -25,18 +29,67 @@ func (s *Server) ServeContext(ctx context.Context, in io.Reader, out io.Writer) 
 		defer s.Ctx.Close()
 	}
 	defer s.Background.Wait() // before the session closes: a running write still holds it
-	type read struct {
-		line []byte
-		err  error
-	}
-	lines, done := make(chan read), make(chan struct{})
+	done := make(chan struct{})
 	defer close(done)
+	l := &serveLoop{s: s, ctx: ctx, out: out}
+	defer l.finish() // first: the call in progress uses the session too
+	lines := readLines(in, done)
+	var end error
+	for {
+		for l.running == nil && len(l.queue) > 0 && ctx.Err() == nil {
+			next := l.queue[0]
+			l.queue = l.queue[1:]
+			if err := l.start(next); err != nil {
+				return err
+			}
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if l.running == nil && end != nil {
+			if errors.Is(end, io.EOF) {
+				return nil
+			}
+			return end
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case next := <-lines:
+			if ctx.Err() != nil { // both were ready: the interrupt wins
+				return nil
+			}
+			if next.err != nil {
+				end, lines = next.err, nil
+			}
+			if err := l.receive(next.line); err != nil {
+				return err
+			}
+		case reply, more := <-l.events():
+			if ctx.Err() != nil {
+				return nil
+			}
+			if err := l.advance(reply, more); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+type inputLine struct {
+	line []byte
+	err  error
+}
+
+// readLines sends every line of in, the last one with the read's error, until done.
+func readLines(in io.Reader, done <-chan struct{}) <-chan inputLine {
+	lines := make(chan inputLine)
 	go func() {
 		r := bufio.NewReader(in)
 		for {
 			line, err := r.ReadBytes('\n')
 			select {
-			case lines <- read{line, err}:
+			case lines <- inputLine{line, err}:
 			case <-done:
 				return
 			}
@@ -45,54 +98,44 @@ func (s *Server) ServeContext(ctx context.Context, in io.Reader, out io.Writer) 
 			}
 		}
 	}()
-	for {
-		var next read
-		select {
-		case <-ctx.Done():
-			return nil
-		case next = <-lines:
-		}
-		if ctx.Err() != nil { // both were ready: the interrupt wins
-			return nil
-		}
-		if len(next.line) > 0 {
-			reply, ok := s.HandleLine(next.line)
-			if ctx.Err() != nil {
-				return nil
-			}
-			if ok {
-				if _, werr := out.Write(append(reply, '\n')); werr != nil {
-					return werr
-				}
-			}
-			s.Background.Wait() // the next request waits for a write that answered early (#925)
-		}
-		if errors.Is(next.err, io.EOF) {
-			return nil
-		}
-		if next.err != nil {
-			return next.err
-		}
+	return lines
+}
+
+// decode is one input line as a message. An unreadable line has its parse error reply in bad; a
+// blank one is not ok.
+func decode(line []byte) (msg any, bad []byte, ok bool) {
+	line = Strip(line)
+	if len(line) == 0 {
+		return nil, nil, false
 	}
+	err := errTooDeep
+	if !NestsDeeper(line, MaxNesting) { // checked first: the decoder recurses per level
+		msg, err = pyjson.Unmarshal(line)
+	}
+	if err != nil {
+		return nil, encode(errorReply(nil, ParseError, "parse error")), true
+	}
+	return msg, nil, true
+}
+
+// answer is the reply line of a decoded message, false for a notification.
+func (s *Server) answer(msg any) ([]byte, bool) {
+	reply := s.Dispatch(msg)
+	if reply == nil {
+		return nil, false
+	}
+	return encode(reply), true
 }
 
 // HandleLine is Server.handle_line: the reply line (without "\n") and true, or false for a
 // blank line or a notification.
 func (s *Server) HandleLine(line []byte) ([]byte, bool) {
-	line = Strip(line)
-	if len(line) == 0 {
+	msg, bad, ok := decode(line)
+	switch {
+	case !ok:
 		return nil, false
+	case bad != nil:
+		return bad, true
 	}
-	var msg any
-	err := errTooDeep
-	if !NestsDeeper(line, MaxNesting) { // checked first: the decoder recurses per level
-		msg, err = pyjson.Unmarshal(line)
-	}
-	var reply *pyjson.Object
-	if err != nil {
-		reply = errorReply(nil, ParseError, "parse error")
-	} else if reply = s.Dispatch(msg); reply == nil {
-		return nil, false
-	}
-	return encode(reply), true
+	return s.answer(msg)
 }

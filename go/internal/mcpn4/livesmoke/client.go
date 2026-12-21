@@ -158,7 +158,7 @@ func (c *Client) Start() error {
 }
 
 // Call is one tools/call: the error text when the result is an error, else its
-// structuredContent.
+// payload (payload.go).
 func (c *Client) Call(tool string, args *pyjson.Object) (bool, any, error) {
 	res, err := c.Request("tools/call", kwargs("name", tool, "arguments", args))
 	if err != nil {
@@ -172,7 +172,7 @@ func (c *Client) Call(tool string, args *pyjson.Object) (bool, any, error) {
 		text, err := errorText(res)
 		return true, text, err
 	}
-	sc, err := item(res, "structuredContent")
+	sc, err := payload(res)
 	return false, sc, err
 }
 

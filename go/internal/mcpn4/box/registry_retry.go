@@ -19,7 +19,7 @@ const RegistryNoAnswer = "the station's type registry did not answer (it may hav
 // asking twice changes nothing on the station.
 func (c *Client) callRegistry(body any) (any, error) {
 	reply, err := c.Call(RegistryChannel, "loadTypes", body)
-	if !noAnswer(err) || c.interrupt.Err() != nil {
+	if !noAnswer(err) || c.ctx().Err() != nil {
 		return reply, err
 	}
 	c.Sleep(RegistryRetryDelay)

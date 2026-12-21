@@ -27,8 +27,8 @@ const NotImplemented = "is not implemented in this version of the Go server"
 // ReasonNotConnected is safety.REASON_NOT_CONNECTED.
 const ReasonNotConnected = safety.ReasonNotConnected
 
-// Handler runs one tool on validated arguments. Its result becomes structuredContent and the
-// text content. A *ToolError, *box.Error or *pyjson.ValueError is shown to the model (an auth
+// Handler runs one tool on validated arguments. Its result becomes the text content and, unless
+// it is over LargeReplyBytes, structuredContent. A *ToolError, *box.Error or *pyjson.ValueError is shown to the model (an auth
 // *box.Error latches the Context first); *pyjson.OverflowError and any other error become
 // "internal error (<Python type>)".
 type Handler func(args *pyjson.Object) (*pyjson.Object, error)
@@ -72,6 +72,8 @@ type Server struct {
 	// lastConnect is the arguments of the last n4_connect that succeeded: a lost BOX session is
 	// reopened with them (session_loss.go).
 	lastConnect *pyjson.Object
+	// scope is the context of the call in progress (calls.go).
+	scope callScope
 	// writes is --allow-writes; profiles is --tools (none: every tool). Both decide which of the
 	// registry's tools are listed and served (profiles.go).
 	writes   bool

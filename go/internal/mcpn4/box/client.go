@@ -38,6 +38,9 @@ type Config struct {
 	// Interrupt cancels every request in flight or to come when done (the server's Ctrl-C or
 	// SIGTERM); nil never cancels. The session's del outlives it: see Close.
 	Interrupt context.Context
+	// CallContext is the context of the tool call in progress (nil, or returning nil: Interrupt),
+	// so that a cancelled call stops its requests. It derives from Interrupt.
+	CallContext func() context.Context
 	// AuthPause is the seconds no request is sent after a 401; zero takes DefaultAuthPause.
 	AuthPause float64
 }
@@ -69,6 +72,7 @@ type Client struct {
 	jar              http.CookieJar
 	clients          map[time.Duration]*http.Client
 	interrupt        context.Context
+	callContext      func() context.Context
 	seq              int
 	frames           int // BOX frames POSTed: Call is one, CallMany one per FrameCap messages
 	sid              any
@@ -92,6 +96,7 @@ func New(cfg Config) (*Client, error) {
 		timeout: cfg.Timeout, insecureTLS: cfg.InsecureTLS, LoadWait: cfg.LoadWait,
 		MaxReplyBytes: cfg.MaxReplyBytes,
 		interrupt:     cfg.Interrupt,
+		callContext:   cfg.CallContext,
 		auth:          "Basic " + base64.StdEncoding.EncodeToString([]byte(cfg.Username+":"+cfg.Password)),
 		Sleep:         func(s float64) { time.Sleep(time.Duration(s * float64(time.Second))) },
 		now:           time.Now,
@@ -137,7 +142,17 @@ func (c *Client) authError(code int, channel, key string) *Error {
 
 // Call is BoxClient.call: one BOX frame, the reply's first message body.
 func (c *Client) Call(channel, key string, body any) (any, error) {
-	return c.call(c.interrupt, channel, key, body)
+	return c.call(c.ctx(), channel, key, body)
+}
+
+// ctx is what every request but the session's del runs on.
+func (c *Client) ctx() context.Context {
+	if c.callContext != nil {
+		if ctx := c.callContext(); ctx != nil {
+			return ctx
+		}
+	}
+	return c.interrupt
 }
 
 // call is Call on ctx: the request is cancelled when ctx is done.

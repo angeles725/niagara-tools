@@ -86,10 +86,11 @@ func newServer(interrupt context.Context, cfg Config) (*jsonrpc.Server, error) {
 	srv.Runbooks = runbooks.All()
 	ctx := NewContext(cfg)
 	factory := func(bc box.Config, onAuthError func(*box.Error)) (readtools.Client, error) {
-		bc.Interrupt = interrupt
+		bc.Interrupt, bc.CallContext = interrupt, srv.CallContext
 		return readtools.BoxFactory(bc, onAuthError)
 	}
-	tools := &readtools.Tools{Ctx: ctx, NewClient: factory, ServerVersion: reg.Version, NiagaraHomes: niagaraHomes(cfg)}
+	tools := &readtools.Tools{Ctx: ctx, NewClient: factory, ServerVersion: reg.Version, NiagaraHomes: niagaraHomes(cfg),
+		Sleep: srv.Pause} // a cancelled call stops waiting between samples
 	if cfg.AllowWrites {
 		state, err := NewWriteState(cfg)
 		if err != nil {

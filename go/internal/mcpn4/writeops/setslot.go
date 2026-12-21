@@ -124,6 +124,7 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	return &plan.Planned{
 		Ops:     []any{setOp(h, slot, op)},
 		Inverse: []any{setOp(h, slot, inverse)},
+		Undoes:  []int{0},
 		Notes:   notes, Targets: targets, Keys: withKeys(obj("incoming_links", links), keys), Data: setSlotData{requested, wireType, slotKey(h, nodes, slot), config}}, nil
 }
 

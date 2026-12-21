@@ -89,7 +89,7 @@ func (c *Client) CallMany(msgs []Msg) ([]Reply, error) {
 	}
 	out := make([]Reply, 0, len(msgs))
 	for start := 0; start < len(msgs); start += limit {
-		part, err := c.frame(c.interrupt, msgs[start:min(start+limit, len(msgs))])
+		part, err := c.frame(c.ctx(), msgs[start:min(start+limit, len(msgs))])
 		if err != nil {
 			return nil, err
 		}

@@ -164,7 +164,7 @@ func planTarget(c plan.Client, o string, req *tagRequest, p *plan.Planned, d *ta
 // setTagsInverse is the journaled inverse: each op's inverse, last op first, an added relation's
 // remove naming the slot the station answered ("nn"), else the planned "r?".
 func setTagsInverse(p *plan.Planned, replies []any) ([]any, error) {
-	fwd := append([]any{}, p.Data.(*tagData).fwd...)
+	fwd := append([]any{}, p.Data.(*tagData).fwd[:len(p.Ops)]...) // one per op: the sent ones of a stopped batch
 	for i, e := range fwd {
 		inv := e.(*pyjson.Object)
 		if get(inv, "nm") != "v" || get(inv, "n") != "r?" || i >= len(replies) {

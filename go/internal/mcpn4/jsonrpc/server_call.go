@@ -57,8 +57,7 @@ func (s *Server) call(params any) (any, error) {
 	if err != nil {
 		return s.toolError(ErrorText(err)), nil
 	}
-	return obj("content", []any{obj("type", "text", "text", string(encode(out)))},
-		"structuredContent", out), nil
+	return toolResult(out), nil
 }
 
 func (s *Server) authBlock() string {

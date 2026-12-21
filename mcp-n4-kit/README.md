@@ -136,6 +136,24 @@ lists, which their tools check themselves; so do the untyped `value`, `arg`, `de
 `capacity` (a number or `"unlimited"`). `capacity_records` is the same argument as a number of records,
 refused together with `capacity`.
 
+A successful reply carries its data as JSON text in `content` and, when that text is at most 64 KiB
+(`jsonrpc.LargeReplyBytes`), as `structuredContent` too. A longer one (a large file, spy page or
+query) is sent once, in `content` only: every protocol version the server speaks has and requires
+`content`, and `structuredContent` is optional for a tool without an `outputSchema` (no tool here
+declares one). A client that reads `structuredContent` must fall back to the JSON of
+`content[0].text`, as `live-smoke` does; one that reads only `structuredContent` gets no data from a
+reply over 64 KiB.
+
+Tool calls run one at a time, and the server keeps reading while one runs. A `ping` is answered at
+once, so it can overtake the call's reply; every other request waits its turn.
+`notifications/cancelled` with the id of the running call stops its station requests and its waits
+between samples, and the call gets no reply; naming a queued call drops it unrun. A cancelled write
+is treated like an interrupted one (Ctrl-C): no further op is sent, none is sent twice, and the
+journal says what is known, so read `n4_list_batches` before you redo it. A cancellation that comes
+after the reply (a write already answered `state: running`) is ignored. A cancelled `n4_connect`
+leaves no session, and a cancelled save may still check the local `config.bog` for up to 30 s
+before the next call starts.
+
 ### Install to a stable path and register a station per harness
 
 A harness should never run `go/bin/mcp-n4` from a worktree: removing or rebuilding it changes or
@@ -2724,7 +2742,11 @@ Every write call goes through these layers:
    intent is written is reported with its `batch_id` (reply and audit line, outcome
    `error`). When op k of a multi-op batch fails, the error names the ops already
    sent, their replies and their inverse, and an in-doubt `result` record
-   (`sent`, `failed_op`, partial `accepted` and `inverse`) is journaled; a rollback
+   (`sent`, `failed_op`, partial `accepted` and `inverse`) is journaled. That inverse
+   holds the sent ops only, never an op that was not sent. Op k itself is in doubt:
+   the error lists its inverse apart (apply it only if a read-back shows that op was
+   applied), or says that none is listed (an inverse built from the station's reply,
+   which never came; an action such as compile); a rollback
    that stops after re-creating components lists the components that now exist.
    One exception: when the station answers the first op with its own error reply
    (`Illegal parent`, `Slot ... already exists`, `Could not find Source Slot`,
@@ -3401,7 +3423,7 @@ Tool rules:
   COV histories with a 0.5 A tolerance and 50000 records: one dry run, one token).
   A station failure at op k stops the batch: the ops before it stand and the batch is
   journaled in-doubt; the error names the inverse of the sent ops, which you apply by
-  hand (`n4_rollback` refuses in-doubt batches).
+  hand (`n4_rollback` refuses in-doubt batches), and marks op k as in doubt.
 - `n4_add_alarm(points)` adds one alarm extension per point (1 to 50), configured,
   in one batch under one confirmation token. See "Alarm extension recipe" below.
 - `n4_copy_component(parent_ord, name, new_names)` adds the configuration of one
@@ -3588,7 +3610,14 @@ Destructive tools use the same pipeline:
   intent so a human decides; an in-doubt `n4_replicate_points` batch whose failed add is journaled
   is the exception: see that tool), a `refused` batch (the station applied nothing, so
   there is nothing to roll back) and a batch from another station. A refused
-  rollback does not count as an earlier rollback. The current
+  rollback does not count as an earlier rollback. Two servers that share a `--state-dir`
+  never both roll back one batch: the executing call (`dry_run: false`) first claims it, and
+  while another process holds that claim the call is refused (`a rollback of batch <id> is
+  already running (claimed by pid <n>, since <time>)`) with nothing sent. The claim is a
+  kernel lock (`flock`) on `<state-dir>/rollback-<batch_id>.lock`, held until the write has ended
+  and is journaled, also past the reply budget. The kernel drops it when its process ends, so a
+  server that crashed or was killed never blocks a later rollback; the `.lock`
+  files stay, and you do not need to delete them. The current
   `--write-scope` is enforced on every ORD the batch touched, and each recorded
   handle must still belong to its ORD. Before restoring a slot or fallback it reads
   the slot and refuses when it no longer holds what the batch wrote (a later change is
@@ -4639,6 +4668,15 @@ The draft is the server's own drafting code (`go/internal/mcpn4/retro`).
 The whole suite is Go. `go/internal/mcpn4/blackbox` drives the real server as a separate process
 over stdio against the `boxstation` fake (the test binary re-executes itself as the server, so
 no prebuilt `go/bin` is needed). CI runs it in the `go` job (`go test -count=1 ./...`).
+
+The race detector needs its own time limit for that package: `go test` stops a package after 10
+minutes by default, and `blackbox` under `-race` takes about 33 minutes (issue #1784). Run it with
+
+```
+(cd go && go test -race -count=1 -timeout 60m ./internal/mcpn4/blackbox)
+```
+
+The other packages finish inside the default limit.
 
 Test isolation rules:
 

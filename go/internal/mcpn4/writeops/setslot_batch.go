@@ -41,6 +41,9 @@ func setSlotBatchPlan(c plan.Client, entries []*pyjson.Object) (*plan.Planned, e
 				entryName(i), pyjson.StrRepr(str(e, "slot")), str(e, "ord"), entryName(j)))
 		}
 		seen[key] = i
+		for _, at := range p.Undoes {
+			out.Undoes = append(out.Undoes, len(out.Ops)+at)
+		}
 		out.Ops, out.Inverse = append(out.Ops, p.Ops...), append(out.Inverse, p.Inverse...)
 		for _, n := range p.Notes {
 			out.Notes = append(out.Notes, entryName(i)+" ("+str(e, "ord")+" "+str(e, "slot")+"): "+pyjson.Str(n))

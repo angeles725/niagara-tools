@@ -3,6 +3,7 @@ package box
 import (
 	"fmt"
 	"html"
+	"regexp"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -54,11 +55,18 @@ func entryBody(msg *pyjson.Object, channel, key string) (any, error) {
 	return b, nil
 }
 
+var missingOrd = regexp.MustCompile(`^KeyError: 'station:\|slot:[^']*'$`)
+
 // stationError is the BoxError of the station's own error reply ("t": "e"): its text with the
 // HTML entities the station escapes (&quot;, &lt;, &amp; ...) decoded, flagged as an explicit
-// station answer rather than a transport or protocol failure.
+// station answer rather than a transport or protocol failure. A KeyError of an ORD is how the
+// station says nothing is there: that is added in words (#1784).
 func stationError(text, channel, key string) *Error {
-	e := boxError(html.UnescapeString(text), channel, key)
+	text = html.UnescapeString(text)
+	if missingOrd.MatchString(text) {
+		text += ": the component (or slot) at that ORD does not exist"
+	}
+	e := boxError(text, channel, key)
 	e.Station = true
 	return e
 }

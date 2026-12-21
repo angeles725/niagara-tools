@@ -29,7 +29,8 @@ func twice(r *rig) {
 	impl.Plan = func(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		p, err := setPlan(c, args)
 		if err == nil {
-			p.Ops = []any{p.Ops[0], p.Ops[0]}
+			p.Ops, p.Inverse = []any{p.Ops[0], p.Ops[0]}, []any{p.Inverse[0], p.Inverse[0]}
+			p.Undoes = []int{0, 1}
 		}
 		return p, err
 	}
@@ -47,6 +48,8 @@ func TestAMultiOpBatchThatFailsMidWayNamesTheSentOpsAndTheirInverse(t *testing.T
 	last := lines[len(lines)-1]
 	if !isErr || !strings.HasSuffix(text, ": Exception; op 2 of 2 failed: op 1 was sent and accepted by the station "+
 		"(replies: [[]]), op 2 may or may not have been applied and no later op was sent. Inverse of the sent ops: "+
+		`[{"b":{"nm":"p","s":[{"n":"value","nm":"p","t":"baja:Double","v":"1.0"},{"n":"status","nm":"p","t":"baja:Status","v":"0"}],"t":"baja:StatusNumeric"},"h":"10","n":"out","nm":"s"}]`+
+		". Inverse of op 2, in doubt (apply it only if a read-back shows that op was applied): "+
 		`[{"b":{"nm":"p","s":[{"n":"value","nm":"p","t":"baja:Double","v":"1.0"},{"n":"status","nm":"p","t":"baja:Status","v":"0"}],"t":"baja:StatusNumeric"},"h":"10","n":"out","nm":"s"}]`) ||
 		get(last, "in_doubt") != true || pyjson.Repr(get(last, "sent")) != "1" || pyjson.Repr(get(last, "failed_op")) != "1" {
 		t.Fatalf("%s\n%s", text, pyjson.Repr(last))

@@ -13,13 +13,7 @@ import (
 // to it. A re-created subtree gets one add per nested component and its links back as ops of
 // the same batch (Run); the read-back reports what the snapshot could not bring back.
 var Rollback = plan.Impl{ScopeOrds: func(*pyjson.Object) []any { return nil }, PlanWith: rollbackPlan,
-	Run: rollbackRuns, Inverse: rollbackInverse, Readback: rollbackReadbackCopies}
-
-// batchJournal is what the rollback reads of the journal (journal.Journal).
-type batchJournal interface {
-	RollbackTarget(batchID any) (*pyjson.Object, error)
-	EarlierRollbacks(batchID string) error
-}
+	Run: rollbackRuns, Inverse: rollbackInverse, Readback: rollbackReadbackCopies, Claim: claimRollback}
 
 // rollbackData is the plan's private data; the runs fill created, the frozen checks, the
 // skipped relinks and the relink report for the read-back.

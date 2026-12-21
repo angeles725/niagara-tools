@@ -21,7 +21,8 @@ func (e *StartupError) Error() string {
 }
 
 // Server is a long-lived mcp-n4 process spoken to one JSON line per request. Each exchange
-// writes the line, then a ping sentinel, and reads up to the sentinel's reply: zero lines
+// writes the line, then a sentinel request the server refuses in its turn (not a ping, which it
+// answers while a call still runs), and reads up to the sentinel's reply: zero lines
 // before it mean "no reply" (a notification), one is the reply, more is a protocol error.
 type Server struct {
 	t      testing.TB
@@ -65,7 +66,7 @@ func (s *Server) Exchange(line string) (reply string, ok bool, err error) {
 	}
 	s.sync++
 	id := fmt.Sprintf("__blackbox_sync_%d", s.sync)
-	sentinel := fmt.Sprintf(`{"jsonrpc":"2.0","id":%q,"method":"ping"}`, id)
+	sentinel := fmt.Sprintf(`{"jsonrpc":"2.0","id":%q,"method":"blackbox/sync"}`, id)
 	payload := sentinel
 	if line != "" {
 		payload = line + "\n" + sentinel
