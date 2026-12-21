@@ -160,3 +160,8 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   command that "passed" starts to fail.
 - 2026-12-21: #1794. Only the type index had the fault: `module-map` already removes its temporary file, and the marker of
   `niagara-test` is written in a folder of its own run. Two unused functions of `mcpn4` wait for the work on #1787.
+- 2026-12-21, user, verbatim: "que no sean cosas tan complejas, que sea facil de poder manejar, para no tener algo que solo
+  se vaya construyendo sin entenderlo bien". For S9 this means: prefer deleting and joining over new layers; no tool or
+  abstraction without a defect that asks for it.
+- 2026-12-21: relations measured (no cycle, 95 groups of equal functions, `staticcheck` 36 rows). The snapshot that ends well
+  with part of the history unread was reproduced. Issues opened for both; the helpers wait for #1788.
