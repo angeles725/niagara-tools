@@ -540,7 +540,7 @@ other exit is nre's own, passed through. Per tool:
 [--query <bql>]... [<file|dir>...]` runs the install's own `com.tridium.bql.compiler.BqlTokenizer` on every BQL string
 literal of the `.java` and `.js` it reads, the `bql:` ORDs of `.bog` and `.px` files and the code of `.md` guides, in
 one JVM start (a helper class is compiled once into `${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/bql-lex/`, never
-into the repository). One row per query: `OK` or `FAIL <tokenizer error>: <query>`, each with `file:line`, then a
+into the repository). One row per query: `OK` or `FAIL <error>: <query>` (also a `from` name with no module, a query cut short), with `file:line`, then a
 `SUMMARY` (`skipped` counts a query built at run time and a guide's sketch with `…`, `...` or a `<placeholder>`:
 never lexed, never guessed). The install is `--niagara-home` or `NIAGARA_HOME` (`modules/bql-rt.jar`,
 `modules/baja.jar`, `bin/ext/nre.jar`); a JDK on `PATH` or `JAVA_HOME`. Exit: 0 all OK, 1 any FAIL, 2 usage, 3 no

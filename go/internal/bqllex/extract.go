@@ -1,8 +1,9 @@
 // Package bqllex checks BQL query strings with the lexer the Niagara install ships, com.tridium.bql.compiler.
 // BqlTokenizer, on a bare JVM (no station), issue #1556. It reads the queries out of Java and JavaScript string
 // literals, bql: ORDs in .bog and .px files, and the code of markdown guides (extract*.go), runs them all through
-// one JVM (helper.go) and prints one OK or FAIL row per query. It is a lexer only: an unterminated string or a
-// stray symbol is found, a type spec with no module prefix, a wrong slot name or a bad where clause are not.
+// one JVM (helper.go) and prints one OK or FAIL row per query. The lexer finds an unterminated string or a stray
+// symbol; shape.go adds a from name with no module prefix and a query that ends too early. It is no parser: a wrong
+// slot name or a bad expression are not found.
 package bqllex
 
 import (
@@ -11,11 +12,13 @@ import (
 	"strings"
 )
 
-// Query is one BQL text found in a file: the text after "bql:", and the 1-based line its literal starts on.
+// Query is one BQL text found in a file: the text after "bql:", and the 1-based line its literal starts on. Shape is
+// the shape error the tokenizer cannot see (shape.go), or "".
 type Query struct {
-	File string
-	Line int
-	Text string
+	File  string
+	Line  int
+	Text  string
+	Shape string
 }
 
 // Found is what one file holds: the queries it spells out, and how many it builds at run time (a literal added to

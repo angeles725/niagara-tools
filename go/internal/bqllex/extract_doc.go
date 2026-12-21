@@ -72,7 +72,8 @@ func fromXMLText(path, src string) Found {
 	var f Found
 	for _, m := range xmlAttr.FindAllStringSubmatchIndex(src, -1) {
 		if q, ok := queryOf(html.UnescapeString(src[m[2]:m[3]]), false); ok {
-			f.Queries = append(f.Queries, Query{File: path, Line: 1 + strings.Count(src[:m[2]], "\n"), Text: q})
+			f.Queries = append(f.Queries, Query{File: path, Line: 1 + strings.Count(src[:m[2]], "\n"), Text: q,
+				Shape: shapeError(q, use{ord: true, whole: true})})
 		}
 	}
 	return f
@@ -90,7 +91,8 @@ func markdown(path, src string) Found {
 		if m == nil {
 			for _, s := range inlineMd.FindAllStringSubmatch(lines[i], -1) {
 				if q, ok := queryOf(s[1], true); ok {
-					f.Queries = append(f.Queries, Query{File: path, Line: i + 1, Text: q})
+					f.Queries = append(f.Queries, Query{File: path, Line: i + 1, Text: q,
+						Shape: shapeError(q, use{ord: ordQuery.MatchString(s[1])})})
 				}
 			}
 			continue
@@ -108,7 +110,7 @@ func markdown(path, src string) Found {
 			g = fromJS(path, body, i+1)
 		case "bql":
 			if q, ok := queryOf(strings.TrimSpace(body), true); ok {
-				g.Queries = []Query{{File: path, Line: i + 2, Text: q}}
+				g.Queries = []Query{{File: path, Line: i + 2, Text: q, Shape: shapeError(q, use{whole: true})}}
 			}
 		}
 		f.Queries, f.Dynamic = append(f.Queries, g.Queries...), f.Dynamic+g.Dynamic

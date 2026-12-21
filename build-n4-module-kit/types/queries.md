@@ -299,10 +299,10 @@ The Tridium course ships ten classes and a test twin for each (`BTestNgStation` 
 `toolbelt/bql-lex.sh` lexes the BQL of your sources with the install's own `BqlTokenizer`, on a bare JVM with no
 station (the bql-lex paragraph of `BUILD-LOOP.md`). `[ev: code BqlLexHelper.java:24-36]`
 
-- **Reach: lexing only.** It finds what the tokenizer rejects: an unterminated string
-  (`invalid.string.unterminated`), a symbol BQL has no token for (`?`, `|` inside a query, `…`). It does NOT parse, so
-  a type spec with no module prefix (`from Component`), a slot that does not exist, a bad `where`, a missing `from`
-  or a `top` placed wrong all pass. Semantics need a station: `BqlParser` has a `main` but dies initialising
+- **Reach: the lexer and two shape checks.** It finds what the tokenizer rejects: an unterminated string
+  (`invalid.string.unterminated`), a symbol BQL has no token for (`?`, `|` inside a query, `…`). It also fails a `from`
+  name with no module prefix (`from Component`) and a whole query that ends too early (`... where x =`). It does NOT
+  parse, so a slot that does not exist, a bad expression, a missing `from` or a `top` placed wrong all pass. Semantics need a station: `BqlParser` has a `main` but dies initialising
   `OrdQuery` with no booted `Sys`, and `BOrd.make`/`parse` hit the same wall (an integrator's note, Sep 26, `[INFER]`
   here: the kit did not run it). `lint-bql-unbounded.sh` and `lint-bql-string-concat.sh` stay the checks on cost and
   on a query built from input.
