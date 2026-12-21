@@ -96,7 +96,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T18 | S7 | done | - | BQL type check: F8 | 1abb726fe |
 | T19 | S8 | done | - | Template and fixture defects P1 to P10, one test each | `00ac037ba` |
 | T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
-| T22 | S2 | doing | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | |
+| T22 | S2 | done | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | `469cc27f2` |
 | T23 | S9 | doing | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | |
 | T24 | S9 | open | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
 | T25 | S9 | open | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | |
@@ -109,7 +109,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
 retention and metrics Python tools to Go.
 
-Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. Smaller ones without a task: #1755 and
+Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794. Smaller ones without a task: #1755 and
 #1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
 
 ## Log
@@ -152,3 +152,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21, user, verbatim: "Cosas asi como limpieza de codigo, que este solo porque si, o cosas como por ejemplo la
   parte de que hay codigo que esta mal y nuestro propio codigo esta sobre eso, no se si me este explicnado, que con
   cualquier cosa empieza a fallar, si me explico?"
+- 2026-12-21: structure audit (T23) of `c4ec64c57`. Reproduced by the parent: a parenthesis inside a text default (#1788),
+  ignored `--strict` and extra folders (#1789), the JavaScript reader (#1790). Order: readers and arguments first, then the
+  shared Bash reader (#1792), the cache (#1793, after #1788) and #1794. Independent review of `9d9e43891`: approved, follow-ups in #1787.
