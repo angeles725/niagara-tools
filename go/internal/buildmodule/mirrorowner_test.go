@@ -1,11 +1,8 @@
 package buildmodule
 
 import (
-	"crypto/rand"
 	"fmt"
 	"os"
-	"os/exec"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -122,26 +119,16 @@ func exists(path string) bool {
 	return err == nil
 }
 
-// bigPayload is incompressible, so that a jar holding it is larger than fileLimit.
-func bigPayload(t *testing.T) string {
-	data := make([]byte, 2*fileLimit)
-	if _, err := rand.Read(data); err != nil {
+// readOnly makes path refuse writes until the test ends.
+func readOnly(t *testing.T, path string, mode, back os.FileMode) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only file")
+	}
+	if err := os.Chmod(path, mode); err != nil {
 		t.Fatal(err)
 	}
-	return string(data)
-}
-
-// fileLimit is the file size past which a write of this process fails midway while limited.
-const fileLimit = 1 << 20
-
-// restoreFileLimit puts the process file size limit back when the test ends.
-func restoreFileLimit(t *testing.T) syscall.Rlimit {
-	var was syscall.Rlimit
-	if err := syscall.Getrlimit(syscall.RLIMIT_FSIZE, &was); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = syscall.Setrlimit(syscall.RLIMIT_FSIZE, &was) })
-	return was
+	t.Cleanup(func() { _ = os.Chmod(path, back) })
 }
 
 // TestARestoreNeverWritesThroughAMirrorLink pins B5 for a build's restore: whatever gradle left at the mirror
@@ -150,16 +137,12 @@ func TestARestoreNeverWritesThroughAMirrorLink(t *testing.T) {
 	restored := func(f *fixture) string {
 		return "  Restored the previously-deployed Foo-rt.jar into " + f.home + "/modules.\n"
 	}
-	t.Run("link left alone, writes fail midway", func(t *testing.T) {
-		if _, err := exec.LookPath("prlimit"); err != nil {
-			t.Skip("no prlimit")
-		}
+	t.Run("link left alone", func(t *testing.T) {
 		f := newFixture(t)
 		f.signs()
-		install := f.installedJar(bigPayload(t))
+		install := f.installedJar("old")
 		f.jar(f.built("rt"), "1.0.1", "new")
-		restoreFileLimit(t)
-		f.does("gradlew", fmt.Sprintf(`prlimit --pid $PPID --fsize=%d:`, fileLimit))
+		readOnly(t, install.path, 0o444, 0o644) // a restore that opens it for writing fails and says so
 		f.does(gateScript, "exit 1")
 		f.wants("gate FAIL", f.run(f.root, "Foo", f.home), ExitGate, restored(f))
 		install.untouched("gate FAIL")
@@ -199,22 +182,18 @@ func TestARestoreNeverWritesThroughAMirrorLink(t *testing.T) {
 // real install and the link as they were, and one that succeeds replaces the link, not what it points at.
 func TestRestoreMirrorNeverWritesThroughAMirrorLink(t *testing.T) {
 	f := newFixture(t)
-	install := f.installedJar(bigPayload(t))
-	f.jar(f.dir+"/kept.jar", "0.9.0", bigPayload(t))
+	install := f.installedJar("old")
+	f.jar(f.dir+"/kept.jar", "0.9.0", "kept")
 	kept := f.home + "/.mirror-replaced/Foo-rt.jar." + sha12(t, f.dir+"/kept.jar")
 	f.write(kept, f.read(f.dir+"/kept.jar"))
 
-	was := restoreFileLimit(t)
-	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &syscall.Rlimit{Cur: fileLimit, Max: was.Max}); err != nil {
+	readOnly(t, f.home+"/modules", 0o555, 0o755) // nothing can be renamed there, and the linked jar is still writable
+	f.wants("failed restore", f.run("--restore-mirror", kept), ExitFault, "build.sh: --restore-mirror: could not write "+f.deployed("rt")+" (", "Permission denied")
+	install.untouched("failed restore")
+	install.linked("failed restore", f.deployed("rt"))
+	if err := os.Chmod(f.home+"/modules", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	code := f.run("--restore-mirror", kept)
-	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &was); err != nil {
-		t.Fatal(err)
-	}
-	f.wants("write fails midway", code, ExitFault, "build.sh: --restore-mirror: could not write "+f.deployed("rt")+" (", "File too large")
-	install.untouched("write fails midway")
-	install.linked("write fails midway", f.deployed("rt"))
 	if left, _ := os.ReadDir(f.home + "/modules"); len(left) != 1 {
 		t.Errorf("a failed restore left %v in modules/", left)
 	}

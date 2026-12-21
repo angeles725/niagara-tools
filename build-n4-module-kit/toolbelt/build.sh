@@ -100,8 +100,7 @@
 #   --restore-mirror <kept-jar>  builds nothing: copies a jar a mirror build kept (below) back into that mirror's
 #                   modules/, leaves the kept copy and ends the cycle (below). Refuses a path not shaped
 #                   <mirror>/.mirror-replaced/<name>.<sha12> (exit 2); a missing kept jar, one whose sha256 prefix is
-#                   not <sha12>, a home without .niagara-mirror, or a mirror in use (exit 10, nothing written); a failed
-#                   copy is exit 1. A symlink in modules/ is replaced by the jar: the real install is never written.
+#                   not <sha12>, a home without .niagara-mirror or a mirror in use (exit 10); a failed copy is exit 1.
 #   --no-drift-check  skip the deployed-baseline drift gate below (Δ2) — fix the version bump, don't skip, unless
 #                   you have a real reason (e.g. this niagara_home was never the deploy target)
 #                   The mirror is a build sandbox, not a station: a jar it holds is not a release. After a passing mirror
@@ -201,12 +200,10 @@
 #   this cycle" is the first jar replaced since the last --restore-mirror, recorded in
 #   <mirror>/.mirror-replaced/<MOD>-<p>.jar.first; nothing else ends the cycle, so AFTER DEPLOYING a build to the
 #   station delete that .first file (the mirror then holds what the station runs), or the next build still names
-#   the pre-deploy jar. A pointer that cannot be written is one WARN, and that line names no first jar (list
-#   .mirror-replaced/ and pick the one the station runs). A jar that cannot be kept is one WARN ("was NOT kept").
-# One run at a time owns a mirror, from the snapshot to its end (lock: <mirror>/.mirror-build.lock, dropped when the
-#   process ends however it ends; leave the file there). A second build or --restore-mirror is exit 10, naming the owner.
-#   The exit code never changes. Nothing is kept for a
-#   real niagara_home, under --no-drift-check (no snapshot), on a first deploy, or when the run restored modules/.
+#   the pre-deploy jar. A pointer that cannot be written is one WARN and names no first jar (pick the one the station
+#   runs); a jar that cannot be kept is one WARN ("was NOT kept"). One run at a time owns a mirror (.mirror-build.lock,
+#   dropped when it ends): a second one is exit 10, naming the owner. The exit code never
+#   changes. Nothing is kept for a real niagara_home, under --no-drift-check, on a first deploy, or after a restore.
 # Mirror source line (Δ2): a mirror is NOT the installation it was made from, so a passing mirror build ends (after the
 #   line above, when there is one) with one "==> mirror: <mirror> was made from <installation> (Niagara <version>); the
 #   jars built this run were NOT installed in <installation>/modules — to install them, stop the station and close

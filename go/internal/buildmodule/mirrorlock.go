@@ -16,6 +16,13 @@ import (
 // removed: a run that waits on a removed file would lock an inode nobody else sees.
 const mirrorLockFile = ".mirror-build.lock"
 
+// msgMirrorInUse takes the mirror and its owner.
+const (
+	msgMirrorInUse      = "build.sh: the mirror %[1]s is in use by another build (%[2]s); run again when it has ended, or build against another mirror"
+	msgMirrorLockFailed = "build.sh: cannot lock the mirror (%[1]s): %[2]s"
+	noOwnerRecorded     = "owner not recorded"
+)
+
 // lockMirror makes this run the owner of the modules/ of the mirror at home until it ends, so no other run
 // snapshots a jar this one has not verified, or puts one back over its work. The flock is the one of newretro's
 // lock: the kernel drops it with the process, so a killed run blocks nobody. A mirror already owned is refused
