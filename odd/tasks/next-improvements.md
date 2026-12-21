@@ -45,6 +45,25 @@ Checked against the 4.15.6.20 documentation. Cite the official file and line in 
 - F8 `bql-lex.sh` accepts `select * from NoPrefix where x =`: it checks tokens only. A `from` name that is neither a
   `module:Type` nor a history path must be reported, and an incomplete `where` too.
 
+### S8 Template and fixture defects
+Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a scaffold copies them.
+- P1 `templates/service-job` `BModuleAService.java:31-32`: an operator can set `fileName` to `config.bog` and
+  `overwrite` to true. The export must only write `.csv` names, and `overwrite` must need admin.
+- P2 `templates/service-job` `BModuleAExportJob.java:64`: two exports share one `.tmp`, and a truncated file is installed
+  as a success. One export at a time per file, or a temporary file of its own.
+- P3 `fixtures/MinimalDash` `store.js`: after 61 s of failed reads the page reloads into the browser's error page and
+  never recovers. Reload only when the station answers again.
+- P4 `BMinimalDashServlet.serveStatic` and the history chart servlet send no `Content-Type`; with `nosniff` a browser
+  refuses the script.
+- P5 `templates/background-worker` `BModuleAWorker.java:183` writes a non-operator slot with the caller's Context, so an
+  operator's own action may be refused. Prove the permission rule in the framework source before changing it.
+- P6 `fixtures/MinimalPan` `BMinimalPanOffloadTest.java:29` does not compile: unreported `InterruptedException`.
+- P7 `templates/field-editor/FieldEditor.js` ignores read-only and disabled.
+- P8 `templates/library-module` `ModuleAWrapper.java:21` throws on `{"name":null}`.
+- P9 `templates/history-chart` `SeriesBuilder.java:64` keeps the oldest records when it truncates; keep the newest.
+- P10 `run-pure-test.sh --all` compiles TestNG station tests and exits 3 on logic, dashboard and driver scaffolds, and
+  cannot run the third-party tests.
+
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
 |---|---|---|---|---|---|
@@ -63,6 +82,7 @@ Checked against the 4.15.6.20 documentation. Cite the official file and line in 
 | T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 9bffc537c |
 | T17 | S7 | doing | - | Official facts missing from or contradicted by our cards: F1 to F7 | |
 | T18 | S7 | doing | - | BQL type check: F8 | |
+| T19 | S8 | doing | - | Template and fixture defects P1 to P10, one test each | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
