@@ -109,7 +109,8 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
 retention and metrics Python tools to Go.
 
-Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794. Smaller ones without a task: #1755 and
+Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794 #1795 #1796 #1797 #1798
+#1799 #1800 #1801. Smaller ones without a task: #1755 and
 #1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
 
 ## Log
@@ -165,3 +166,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   abstraction without a defect that asks for it.
 - 2026-12-21: relations measured (no cycle, 95 groups of equal functions, `staticcheck` 36 rows). The snapshot that ends well
   with part of the history unread was reproduced. Issues opened for both; the helpers wait for #1788.
+- 2026-12-21: rules audit (T23), 629 Tridium files. Reproduced by the parent: `@Override` on an action, the servlet `auth` row, a
+  line break that hides three FAIL rows. Issues by cause: #1797 to #1801. No rewrite: one shared statement helper, then one helper
+  for calls inside a class. #1793 loses priority: the largest template takes 0.6 s.
