@@ -77,7 +77,7 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T7 | S1 | done | T2 | Agent evaluation cases: same prompts and scoring for any agent | `6ab9cd9f8` |
 | T8 | S1 | open | - | MCP: per-station request budget with a cost per tool; Px BFormat validation; Px diff; history anomaly statistics | |
 | T9 | S1 | done | - | Tested algorithm examples: run hours, tariff slots, sunrise and sunset | `1e983ff52` |
-| T13 | S1 S5 | doing | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
+| T13 | S1 S5 | done | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | `fe65af966` `bc4224604` |
 | T14 | S2 S5 | done | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced. Findings: #1755 to #1770, #1780 to #1786 | `04d6fd9ac` |
 | T15 | S6 | done | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | dff0a7674 |
 | T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 9bffc537c |
