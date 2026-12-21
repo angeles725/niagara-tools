@@ -11,6 +11,19 @@ S3. «primero ya tener todo muy bien NEXT para que ya sea la mejora» «terminar
 S4. External repositories: «Solo es para ver que nos puede serviri de eso». Ideas only; no third-party code is copied.
 S5. «checa los jar de doc, que nos pueda servir para saber que estamos haciendo bien, nuestros defectos, etc» «verificar
     que podemos estar haciendo mal, que podemos estar usando mal, que no estamos utilizando»
+S6. «Tambien checa sus fallos, analizalo, cosas como bugs» Reproduced on `b7aff9253` with synthetic data (paths under
+    `go/internal/`). A refused or interrupted command leaves every existing file unchanged and never reports success.
+    B1 `ngdeploy/interrupt.go:24` SIGHUP during a deploy exits 129 with no jars left in the station and the lock held.
+    B2 `stationpull/local.go:137` a symlinked `config.bog` is missing from the zip, yet exit 0 and `verified=1`.
+    B3 `ngdeploy/backup.go:105` a failed archive stays on disk and rotation then deletes the good older one.
+    B4 `buildmodule/baseline.go:47` two builds on one mirror: the second restores the first one's unverified jar.
+    B5 `buildmodule/baseline.go:133` the restore writes through a mirror symlink and can truncate the real install's jar.
+    B6 `stationsnapshot/stationsnapshot.go:65` an output that links to the station is accepted and overwrites its files.
+    B7 `stationsnapshot/stationsnapshot.go:131` a manifest that could not be written is reported written, exit 0.
+    B8 `mirrorhome/build.go:62` a rerun deletes the jars kept in `.mirror-replaced/` without a warning.
+    B9 `livewrite/n4.go:46` and `cleanup.go:49` read and write `l.ctx` concurrently.
+    B10 `stationpull/local.go:125` a symlinked station directory fails with a raw zip error.
+    B11 `ngdeploy/purge.go:16` glob characters in the module path delete a sibling module's backups.
 
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
@@ -26,6 +39,8 @@ S5. «checa los jar de doc, que nos pueda servir para saber que estamos haciendo
 | T9 | S1 | open | - | Tested algorithm examples: run hours, tariff slots, sunrise and sunset | |
 | T13 | S1 S5 | open | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
 | T14 | S2 S5 | doing | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced | |
+| T15 | S6 | doing | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | |
+| T16 | S6 | doing | - | Build mirror bugs B4 B5, one regression test each | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
