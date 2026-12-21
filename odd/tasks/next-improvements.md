@@ -25,6 +25,26 @@ S6. «Tambien checa sus fallos, analizalo, cosas como bugs» Reproduced on `b7af
     B10 `stationpull/local.go:125` a symlinked station directory fails with a raw zip error.
     B11 `ngdeploy/purge.go:16` glob characters in the module path delete a sibling module's backups.
 
+### S7 Official facts to add or correct
+Checked against the 4.15.6.20 documentation. Cite the official file and line in each edit.
+- F1 `types/logic-authoring.md` "do not override these flags" contradicts the official Write On Start note: consider
+  false except for critical proxy points, or a large network may overflow its write queue
+  (`guides-clean/Bacnet/bacnet-BacnetTuningPolicy.txt:17`). The card's own restart section already allows false.
+- F2 A JACE-9000 host ID changes when a microSD card is inserted or removed (`ATLAS-...` against `ATLAS-SD-...`), and the
+  licence is bound to it (`guides-clean/J9BackupRestore/AboutHostID-4869323B.txt:7-13`). Missing from the kit.
+- F3 A station save writes `config.bog`, `alarm.zip` and `history.zip`
+  (`guides-clean/DataRecoverySvc/aOverviewSRAM_StationSave.txt:9`); the MCP proof of a save names only the first.
+- F4 A JSON relative schema's base query must be narrow and never include the schema's own output
+  (`guides-clean/JsonToolkit/RelativeSchemaConstruction-94DD3616.txt:15,33`).
+- F5 A hierarchy cache is built by hand, is not refreshed on edit and uses heap
+  (`guides-clean/Hierarchies/CachingHierarchies-174DDD3A.txt:9,11,22`).
+- F6 HttpClient has a request throttle and needs its licence feature
+  (`guides-clean/HttpClient/httpClient-RequestThrottle.txt:7,17`, `LicensingHttpDriver-EE561AB4.txt:11,19`).
+- F7 The slot flags as one table: name, Slot Sheet letter, meaning. `COMPOSITE`, `EXECUTE_ON_CHANGE` and
+  `USER_DEFINED_1` to `_4` are in no card.
+- F8 `bql-lex.sh` accepts `select * from NoPrefix where x =`: it checks tokens only. A `from` name that is neither a
+  `module:Type` nor a history path must be reported, and an incomplete `where` too.
+
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
 |---|---|---|---|---|---|
@@ -40,7 +60,9 @@ S6. «Tambien checa sus fallos, analizalo, cosas como bugs» Reproduced on `b7af
 | T13 | S1 S5 | open | T2 | Fact checks: official sources reach the context packet; invented types, slots and BQL types fail a check | |
 | T14 | S2 S5 | doing | - | Bug hunt in MCP, toolbelt and templates; our rules against the official 4.15.6.20 guides; fix what is reproduced | |
 | T15 | S6 | doing | - | Deploy and backup bugs B1 B2 B3 B6 B7 B8 B9 B10 B11, one regression test each | |
-| T16 | S6 | doing | - | Build mirror bugs B4 B5, one regression test each | |
+| T16 | S6 | done | - | Build mirror bugs B4 B5, one regression test each | b3150dba4 |
+| T17 | S7 | doing | - | Official facts missing from or contradicted by our cards: F1 to F7 | |
+| T18 | S7 | doing | - | BQL type check: F8 | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | blocked | user | Push, pull request, merge, closing issues, installing the skill | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
@@ -70,3 +92,10 @@ the install holds 1,638, so `nh jar` can miss a class of a newer jar. Rebuild it
 L7. More audit claims refuted: the servlet template does check CSRF (in 4.15.6.20 `CsrfUtil.verifyCsrfToken` throws on a
 missing or wrong token and only ever returns true); `Flags.ASYNC` and its coalescing are taught in `types/actions.md`.
 T4: #1752 is proved on the fake station only; the issue stays open until a live 4.15 read confirms it.
+- Fact check, 2026-12-21. `nh` against the 4.15.6.20 jars: 8753 of 8753 types and all 354 palettes match. 1771 of 8066
+  slots had lost their flags and 182 inherited defaults were the ancestor's; both are fixed in `niagara-go`, branch
+  `fix/slot-flags-from-bajadoc` (`da7d21f8`, `f0db51c2`), not installed. After the fix one slot differs,
+  `BRelation.inbound`, where Tridium's source and its documentation disagree.
+- Refuted: "`report-module` runs neither `lint-type-spec` nor `lint-slot-name`". Both are in
+  `go/internal/reportmodule/members.go:119,121`. A type index without lexicon keys is a visible SKIP row naming the
+  rebuild command; the local cache was old and was rebuilt.
