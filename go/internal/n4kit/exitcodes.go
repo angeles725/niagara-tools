@@ -45,7 +45,7 @@ var Rows = []Row{
 	{"build", 0, "ok", "chain passed (or mirror restored)"},
 	{"build", 1, "failed", "a copy the run needs failed (temporary dir, baseline, --restore-mirror)"},
 	{"build", 2, "usage", "usage, and the --schema-baseline-ref refusals"},
-	{"build", 10, "prerequisite", "environment: preflight FAIL, no JDK 8, not a niagara_home, no profile"},
+	{"build", 10, "prerequisite", "environment: preflight FAIL, no JDK 8, not a niagara_home, no profile, mirror in use"},
 	{"build", 30, "build", "gradle failed (under --compile-only: javac failed)"},
 	{"build", 31, "build", ":clean locked"},
 	{"build", 32, "build", "post-jar modules/ copy locked"},

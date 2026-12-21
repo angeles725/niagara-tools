@@ -100,7 +100,8 @@
 #   --restore-mirror <kept-jar>  builds nothing: copies a jar a mirror build kept (below) back into that mirror's
 #                   modules/, leaves the kept copy and ends the cycle (below). Refuses a path not shaped
 #                   <mirror>/.mirror-replaced/<name>.<sha12> (exit 2); a missing kept jar, one whose sha256 prefix is
-#                   not <sha12>, or a home without .niagara-mirror (exit 10, nothing written); a failed copy is exit 1.
+#                   not <sha12>, a home without .niagara-mirror, or a mirror in use (exit 10, nothing written); a failed
+#                   copy is exit 1. A symlink in modules/ is replaced by the jar: the real install is never written.
 #   --no-drift-check  skip the deployed-baseline drift gate below (Δ2) — fix the version bump, don't skip, unless
 #                   you have a real reason (e.g. this niagara_home was never the deploy target)
 #                   The mirror is a build sandbox, not a station: a jar it holds is not a release. After a passing mirror
@@ -202,6 +203,8 @@
 #   station delete that .first file (the mirror then holds what the station runs), or the next build still names
 #   the pre-deploy jar. A pointer that cannot be written is one WARN, and that line names no first jar (list
 #   .mirror-replaced/ and pick the one the station runs). A jar that cannot be kept is one WARN ("was NOT kept").
+# One run at a time owns a mirror, from the snapshot to its end (lock: <mirror>/.mirror-build.lock, dropped when the
+#   process ends however it ends; leave the file there). A second build or --restore-mirror is exit 10, naming the owner.
 #   The exit code never changes. Nothing is kept for a
 #   real niagara_home, under --no-drift-check (no snapshot), on a first deploy, or when the run restored modules/.
 # Mirror source line (Δ2): a mirror is NOT the installation it was made from, so a passing mirror build ends (after the
@@ -257,7 +260,7 @@
 #   CI); $BUILD_N4_KIT_RESOLVE names another resolver (tests). -h and --restore-mirror skip it. The Go binary never sees these lines.
 # Exit: 0 chain passed (or mirror restored) · 1 a copy the run needs failed (temporary dir, baseline, --restore-mirror,
 #   --schema-baseline-ref extraction) · 2 usage (and the --schema-baseline-ref refusals above) · 10 environment (preflight FAIL, no JDK 8, not a niagara_home, a real niagara_home
-#   without --install-into-home, no profile) ·
+#   without --install-into-home, no profile, a mirror in use by another run) ·
 #   30 gradle failed (under --compile-only: javac failed) · 31 :clean locked · 32 post-jar modules/ copy locked · 33 mirror path or $HOME has whitespace ·
 #   34 Slot-o-Matic skipped a file in a passing gradle run · 35 gradle's cache holds a lock or a damaged checksum file a killed
 #   build left (names the cache path and the recovery) · 50 gate or report-module FAIL ·

@@ -87,6 +87,13 @@ const (
 	msgInterruptedNoSnapshot = "build.sh: interrupted (%[1]s) under --no-drift-check: no pre-build snapshot, %[2]s/modules is left as the build left it"
 )
 
+// One run at a time owns a mirror's modules/ (mirrorlock.go). msgMirrorInUse takes the mirror and its owner.
+const (
+	msgMirrorInUse      = "build.sh: the mirror %[1]s is in use by another build (%[2]s); run again when it has ended, or build against another mirror"
+	msgMirrorLockFailed = "build.sh: cannot lock the mirror (%[1]s): %[2]s"
+	noOwnerRecorded     = "owner not recorded"
+)
+
 // The mirror jar a build replaced (retro row B6). keepReplaced: %[1]s module-profile, %[2]s niagara_home, then
 // the old and new vendorVersion and sha256 prefix, those of the first jar replaced this cycle, the build.sh path
 // and that first kept jar.

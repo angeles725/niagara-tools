@@ -5,7 +5,7 @@ const (
 	ExitOK            = 0  // the whole chain passed
 	ExitFault         = 1  // a step the chain cannot run without failed (temporary directory, baseline copy)
 	ExitUsage         = 2  // usage
-	ExitEnv           = 10 // environment: preflight FAIL, no JDK 8, not a niagara_home, a real one without the opt-in, no profile
+	ExitEnv           = 10 // environment: preflight FAIL, no JDK 8, not a niagara_home, a real one without the opt-in, no profile, a mirror in use
 	ExitGradle        = 30 // gradle failed
 	ExitCleanLocked   = 31 // :clean could not delete a locked modules/<jar>
 	ExitCopyLocked    = 32 // the plugin's post-jar copy into modules/ was locked

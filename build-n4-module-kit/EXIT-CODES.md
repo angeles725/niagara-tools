@@ -31,7 +31,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `build` | `build.sh` | 0 | ok | chain passed (or mirror restored) |
 | `build` | `build.sh` | 1 | failed | a copy the run needs failed (temporary dir, baseline, --restore-mirror) |
 | `build` | `build.sh` | 2 | usage | usage, and the --schema-baseline-ref refusals |
-| `build` | `build.sh` | 10 | prerequisite | environment: preflight FAIL, no JDK 8, not a niagara_home, no profile |
+| `build` | `build.sh` | 10 | prerequisite | environment: preflight FAIL, no JDK 8, not a niagara_home, no profile, mirror in use |
 | `build` | `build.sh` | 30 | build | gradle failed (under --compile-only: javac failed) |
 | `build` | `build.sh` | 31 | build | :clean locked |
 | `build` | `build.sh` | 32 | build | post-jar modules/ copy locked |
