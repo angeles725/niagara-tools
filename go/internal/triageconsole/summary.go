@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 const (
@@ -122,7 +123,7 @@ func summarize(data []byte, source string) (map[string]any, string) {
 			if signatureWarning.MatchString(msg) {
 				signatures.add(n)
 			}
-			if strings.HasPrefix(lower(m[1]), "bacnet") && bacnetTimeout.MatchString(msg) {
+			if strings.HasPrefix(lint.ASCIILower(m[1]), "bacnet") && bacnetTimeout.MatchString(msg) {
 				timeouts.add(n)
 			}
 			if markers.start.MatchString(msg) {

@@ -117,9 +117,11 @@ def template(lab, identity, paths, build):
             try:
                 with os.fdopen(tmp, 'wb') as stage:
                     stage.write(data)
-                os.link(name, key, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
-            finally:
+                # One step: a run killed here never leaves a template with a second link, which load() refuses.
+                os.rename(name, key, src_dir_fd=fd, dst_dir_fd=fd)
+            except BaseException:
                 os.unlink(name, dir_fd=fd)  # Only our own exclusive staging name.
+                raise
             return None
     except OSError as e:
         raise FixtureError(f'Java fixture cache: {e}') from e

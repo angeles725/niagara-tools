@@ -61,17 +61,6 @@ func norm(s string) string {
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 
-// lower is awk tolower() under LC_ALL=C: ASCII letters only.
-func lower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if c >= 'A' && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
-}
-
 // fields123 is awk's $1, $2 and $3 under the default FS: blank-separated (space, tab, newline), leading blanks
 // skipped.
 func fields123(line string) (f1, f2, f3 string) {

@@ -246,6 +246,28 @@ class Retention(unittest.TestCase):
             self.assertEqual(self.snapshot(), before)
         self.check(old.name, '--apply', expected=(0, 'removed: 2 files, 14 bytes\n', ''))
 
+    def test_one_named_run_with_an_active_or_lock_mark_is_never_removed(self):
+        run = self.old()
+        for marker in ('RUNNING', '.lock', 'baseline/out/running'):
+            with self.subTest(marker=marker):
+                path = self.put(run / marker, '1')
+                self.age(run)
+                before = self.snapshot()
+                self.check(run.name)
+                self.check(run.name, '--apply')
+                self.assertEqual(self.snapshot(), before)
+                path.unlink()
+        self.age(run)
+        self.check(run.name, '--apply', expected=(0, 'removed: 2 files, 14 bytes\n', ''))
+
+    def test_a_long_run_of_name_characters_does_not_stall_the_citation_scan(self):
+        self.old()
+        self.put(self.platform / 'docs/blob.md', 'a' * 400_000 + ' x-BqlLexHelper.java. end')
+        result = subprocess.run([sys.executable, '-I', '-B', self.cli, '--all'], env=self.env,
+                                cwd=self.repo, capture_output=True, text=True, timeout=30)
+        self.assertEqual((result.returncode, result.stderr), (0, ''))
+        self.assertEqual(len(json.loads(result.stdout)['files']), 2)
+
     def test_all_exact_reviewed_files_allocations_and_two_per_type(self):
         files = []
         for kind in ('dispatch', 'workloads', 'java-fixture-timing'):

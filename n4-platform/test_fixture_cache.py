@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fixture_cache  # noqa: E402
 import java_fixture as jf  # noqa: E402
 
 
@@ -150,6 +151,26 @@ echo stub > "$2/synth/baja/BStub.class"
         self.prepare('retry')
         self.prepare('hit')
         self.assertEqual(2, self.builds())
+
+    def test_a_run_killed_right_after_publishing_leaves_a_usable_template(self):
+        script = self.files / 'killed.py'
+        script.write_text('''import os, sys
+sys.path.insert(0, sys.argv[1])
+import fixture_cache
+def killed(publish):
+    def run(*args, **kwargs):
+        publish(*args, **kwargs)
+        os._exit(9)
+    return run
+os.link, os.rename = killed(os.link), killed(os.rename)
+fixture_cache.template(fixture_cache.Path(sys.argv[2]), 'identity', ['one'], lambda: [b'built'])
+''')
+        source = str(Path(__file__).resolve().parent)
+        result = subprocess.run([sys.executable, '-I', '-B', script, source, self.lab])
+        self.assertEqual(9, result.returncode)
+        rebuilt = []
+        found = fixture_cache.template(self.lab, 'identity', ['one'], lambda: rebuilt.append(1) or [b'again'])
+        self.assertEqual(([b'built'], []), (found, rebuilt))
 
     def test_refuse_linked_namespace_before_staging(self):
         self.cache.symlink_to(self.files, target_is_directory=True)

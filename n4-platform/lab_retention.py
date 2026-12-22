@@ -178,7 +178,8 @@ def citations(root):
                         end = start + width
                         if end <= len(token) and not token[end:].strip('_'):
                             tokens.add(token[start:end])
-        tokens.update(re.findall(r'[a-z0-9_.-]+\.(?:java|go)|[0-9a-f]{64}-d', text))
+        # A file name is read from the start of its run only: retrying inside a long run is quadratic.
+        tokens.update(re.findall(r'(?<![a-z0-9_.-])[a-z0-9_.-]+\.(?:java|go)|[0-9a-f]{64}-d', text))
         tokens.update(re.findall(r'(?:dispatch|workloads|java-fixture-timing)-([a-z0-9_]{8})', text))
 
     scan(docs)
@@ -407,6 +408,7 @@ def main():
             require(kind and dict(inventory(lab, refs))[args.run]['reason'] is None)
             check_run(args.run)
             with directory(lab, [args.run]) as run:
+                inspect_tree(run, hashlib.sha256())  # Refuses the running and .lock marks, as --all does.
                 plan = sources(run, kind[1] == 'java-fixture-timing', time.time() - AGE, refs)
                 if args.apply:
                     remove(run, plan)

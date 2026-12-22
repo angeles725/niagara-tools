@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/awkorder"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
@@ -43,11 +44,11 @@ func fileMain(args []string, s cli.Stdio) int {
 		fmt.Fprint(s.Err, "usage: triage-console.sh [...] <console.txt>...\n")
 		return 3
 	}
-	subject := basename(dirname(files[0]))
+	subject := lint.Basename(lint.Dirname(files[0]))
 	if dirArg != "" {
-		subject = basename(dirArg)
+		subject = lint.Basename(dirArg)
 	} else if len(files) == 1 {
-		subject = basename(files[0])
+		subject = lint.Basename(files[0])
 	}
 	// The bash handed these to awk with -v, which processes backslash escapes in that order.
 	esc := &escaper{warn: func(w string) { fmt.Fprint(s.Err, w) }}
@@ -144,32 +145,6 @@ func list(operands []string, s cli.Stdio) (files []string, dirArg string) {
 		}
 	}
 	return files, dirArg
-}
-
-// basename and dirname are the coreutils commands (no path cleaning: x/y/.. names "..").
-func basename(p string) string {
-	if t := strings.TrimRight(p, "/"); t != "" {
-		return t[strings.LastIndexByte(t, '/')+1:]
-	}
-	if p == "" {
-		return ""
-	}
-	return "/"
-}
-
-func dirname(p string) string {
-	t := strings.TrimRight(p, "/")
-	i := strings.LastIndexByte(t, '/')
-	if t == "" || i < 0 {
-		if strings.HasPrefix(p, "/") {
-			return "/"
-		}
-		return "."
-	}
-	if d := strings.TrimRight(t[:i], "/"); d != "" {
-		return d
-	}
-	return "/"
 }
 
 // rows renders the own rows in gawk for-in order and the SITE rows count descending, then by their text up
