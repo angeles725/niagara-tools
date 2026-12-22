@@ -116,7 +116,10 @@ HINT=" -- take it from a slot, a station-relative ORD, an environment variable o
   # Mutation: MDP10 -- a real user directory in docs/GOTCHAS.md, CLAUDE.md, README.md or CONTRIBUTING.md exits 1 here
   root="$BATS_TEST_DIRNAME/.."
   mkdir -p "$BATS_TEST_TMPDIR/guides"
-  cp "$root/CLAUDE.md" "$root/README.md" "$root/CONTRIBUTING.md" "$BATS_TEST_TMPDIR/guides/"
+  cp "$root/CLAUDE.md" "$root/CONTRIBUTING.md" "$BATS_TEST_TMPDIR/guides/"
+  if [ -e "$root/README.md" ]; then
+    cp "$root/README.md" "$BATS_TEST_TMPDIR/guides/"
+  fi
   for dir in "$root/docs" "$BATS_TEST_TMPDIR/guides"; do
     run "$MDP" --strict "$dir"
     [ "$status" -eq 0 ]
