@@ -49,16 +49,9 @@ type rule struct{ cur, next *list }
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Fail }
 
-func last(vals []string) string {
-	if len(vals) == 0 {
-		return ""
-	}
-	return vals[len(vals)-1]
-}
-
 // Configure loads the lists of --version and --next from --data.
 func (rule) Configure(a lint.Args) (lint.Configured, error) {
-	dir, v, w := last(a.Values["--data"]), last(a.Values["--version"]), last(a.Values["--next"])
+	dir, v, w := lint.Last(a.Values["--data"]), lint.Last(a.Values["--version"]), lint.Last(a.Values["--next"])
 	if v == "" { // a root with no *.java is clean without it (report-module runs the rule on every artifact): CheckRoot says it is missing
 		return rule{}, nil
 	}

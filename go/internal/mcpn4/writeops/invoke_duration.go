@@ -31,7 +31,8 @@ type durationPlan struct {
 }
 
 // facetMs is the RelTime facet key holds in a Facets text such as "a=s:x|maxOverrideDuration=r:60000":
-// found is false when the key is absent, ok when its value is a whole number of ms.
+// found is false when the key is absent, ok when its value is a whole number of ms. readtools has the same two
+// functions: neither package imports the other, and one copy would live in mcpn4/box.
 func facetMs(facets, key string) (ms int64, found, ok bool) {
 	for _, part := range strings.Split(facets, "|") {
 		k, v, has := strings.Cut(part, "=")

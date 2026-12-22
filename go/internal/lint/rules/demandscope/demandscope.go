@@ -77,7 +77,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		before := depth
 		depth += braces(ln)
 		if before == 1 && !strings.Contains(ln, "(") && strings.Contains(ln, ";") && !keyword(ln, "class") &&
-			!keyword(ln, "interface") && demandShaped(lower(ln)) {
+			!keyword(ln, "interface") && demandShaped(lint.ASCIILower(ln)) {
 			classDemand = true
 		}
 	}
@@ -99,12 +99,12 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if !ctrl.MatchString(body) {
 			continue
 		}
-		pv := readsPV(lower(body))
+		pv := readsPV(lint.ASCIILower(body))
 		if pv == "" || classDemand {
 			continue
 		}
 		params := paramList(ln)
-		if demandShaped(lower(params)) || inBoolean.MatchString(params) {
+		if demandShaped(lint.ASCIILower(params)) || inBoolean.MatchString(params) {
 			continue
 		}
 		out = append(out, lint.Finding{Check: check, Line: i + 1,
@@ -152,15 +152,4 @@ func name(ln string) string {
 		return "unknown"
 	}
 	return strings.TrimRight(m, " \t\n\v\f\r")
-}
-
-// lower is gawk's tolower under LC_ALL=C: ASCII letters only, every other byte unchanged.
-func lower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
 }

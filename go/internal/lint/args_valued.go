@@ -32,3 +32,11 @@ func (a Args) Last(option string) string {
 	}
 	return ""
 }
+
+// Last is the value a repeated valued option keeps: the last one, "" when it was not given.
+func Last(vals []string) string {
+	if len(vals) == 0 {
+		return ""
+	}
+	return vals[len(vals)-1]
+}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // report-module --ready (retro row P4, a client A module 2026-11-16): one "ready to load" report per built jar
@@ -32,7 +33,7 @@ func readyMain(o options, s cli.Stdio, environ []string) int {
 		fmt.Fprintf(s.Err, "report-module: --ready: cannot list %s: %s\n", o.root, errText(err))
 		return ExitEnv
 	}
-	tb := toolbelt(s)
+	tb := lint.ToolbeltDir(s.Env(ToolbeltEnv))
 	if !fsutil.IsDir(tb) {
 		fmt.Fprintf(s.Err, "report-module: toolbelt not found: %s\n", tb)
 		return ExitEnv

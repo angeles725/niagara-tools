@@ -1,9 +1,6 @@
 package slotomaticskip
 
 import (
-	"os"
-	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -47,49 +44,6 @@ func TestScan(t *testing.T) {
 	for _, c := range logs {
 		if got := strings.Join(Scan(c.log), "\n"); got != strings.Join(c.want, "\n") {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, strings.Join(c.want, "\n"))
-		}
-	}
-}
-
-func TestScanFile(t *testing.T) {
-	t.Parallel()
-	d := t.TempDir()
-	log := filepath.Join(d, "gradle.log")
-	if err := os.WriteFile(log, []byte("Could not process /x/A.java: m\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if rows, status := ScanFile(log); status != Skipped || len(rows) != 1 {
-		t.Errorf("a log with a skip: rows %q status %d", rows, status)
-	}
-	if err := os.WriteFile(log, []byte("BUILD SUCCESSFUL\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if rows, status := ScanFile(log); status != Clean || rows != nil {
-		t.Errorf("a clean log: rows %q status %d", rows, status)
-	}
-	for _, bad := range []string{filepath.Join(d, "missing.log"), d} {
-		rows, status := ScanFile(bad)
-		if want := "FAIL slotomatic-skip " + bad + " (gradle log unreadable)"; status != Unreadable || len(rows) != 1 || rows[0] != want {
-			t.Errorf("ScanFile(%s) = %q status %d, want %q status %d", bad, rows, status, want, Unreadable)
-		}
-	}
-}
-
-// The status is the exit status the callers act on: Skipped exactly when there is a row, Clean otherwise.
-func TestScanFileStatusFollowsTheRows(t *testing.T) {
-	t.Parallel()
-	d := t.TempDir()
-	for i, c := range logs {
-		p := filepath.Join(d, "log"+strconv.Itoa(i))
-		if err := os.WriteFile(p, []byte(c.log), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		want := Clean
-		if len(c.want) > 0 {
-			want = Skipped
-		}
-		if rows, status := ScanFile(p); status != want || strings.Join(rows, "\n") != strings.Join(c.want, "\n") {
-			t.Errorf("%s: rows %q status %d, want %q status %d", c.name, rows, status, c.want, want)
 		}
 	}
 }

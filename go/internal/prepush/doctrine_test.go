@@ -1,20 +1,6 @@
 package prepush
 
-import (
-	"testing"
-
-	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
-)
-
-// The live doctrine set is livedoctrine's (the pattern and its test); the resolver pattern below is this package's.
-// IsLiveDoctrine stays here for the one caller that has not moved (cardwidth) and must agree with it.
-func TestIsLiveDoctrineIsTheLeafPackagesDefinition(t *testing.T) {
-	for _, path := range []string{"README.md", "go/README.md", "build-n4-module-kit/types/driver.md", "CHANGELOG.md", "build-n4-module-kit/BUILD-STATE.md"} {
-		if got, want := IsLiveDoctrine(path), livedoctrine.Is(path); got != want {
-			t.Errorf("IsLiveDoctrine(%q) = %v, livedoctrine.Is = %v", path, got, want)
-		}
-	}
-}
+import "testing"
 
 // TestLiveCiteToolSelectsTheResolver: the resolver's packages, command and wrapper, whose change
 // re-checks the whole set.

@@ -2,7 +2,7 @@ package verifymodule
 
 import (
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -90,18 +90,7 @@ func (t grepText) count(re *regexp.Regexp) int {
 }
 
 // sortU is sort -u in byte order (C.UTF-8 collation of valid UTF-8).
-func sortU(xs []string) []string {
-	out := append([]string(nil), xs...)
-	sort.Strings(out)
-	n := 0
-	for i, x := range out {
-		if i == 0 || x != out[n-1] {
-			out[n] = x
-			n++
-		}
-	}
-	return out[:n]
-}
+func sortU(xs []string) []string { return slices.Compact(slices.Sorted(slices.Values(xs))) }
 
 // awkFields is awk's default field split: runs of blanks, tabs and newlines.
 func awkFields(s string) []string {

@@ -168,7 +168,7 @@ func properties(raw []string, emit func(name, flags string)) {
 
 // allowlisted is the bash surface-name allowlist, matched on the lower-cased name.
 func allowlisted(name string) bool {
-	n := asciiLower(name)
+	n := lint.ASCIILower(name)
 	if strings.Contains(n, "skip") {
 		return true
 	}
@@ -255,16 +255,6 @@ func awkSplit(s string) []string {
 
 // inList is the bash in_list(): word between single spaces in " " list " ".
 func inList(word, list string) bool { return strings.Contains(" "+list+" ", " "+word+" ") }
-
-func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
-}
 
 // cap1 is toupper(substr(s,1,1)) substr(s,2) in the C locale.
 func cap1(s string) string {

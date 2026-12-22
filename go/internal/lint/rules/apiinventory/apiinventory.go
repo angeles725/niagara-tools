@@ -45,17 +45,10 @@ type rule struct {
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Info }
 
-func last(vals []string) string {
-	if len(vals) == 0 {
-		return ""
-	}
-	return vals[len(vals)-1]
-}
-
 // Configure reads the options and the flag and configures lint-deprecated-api with them (its errors, an unknown version, are printed
 // as they are).
 func (rule) Configure(a lint.Args) (lint.Configured, error) {
-	r := rule{version: last(a.Values["--version"]), next: last(a.Values["--next"]), stateLine: a.Flags["--state-line"]}
+	r := rule{version: lint.Last(a.Values["--version"]), next: lint.Last(a.Values["--next"]), stateLine: a.Flags["--state-line"]}
 	pages := a.Values["--next-pages"]
 	if len(pages) != 0 && r.next == "" {
 		return nil, errors.New("api-inventory: --next-pages needs --next\n")
@@ -72,7 +65,7 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	}
 	r.dep = c.(lint.RootRule)
 	if len(pages) != 0 {
-		r.pages, err = loadPages(last(pages), last(a.Values["--data"]), c)
+		r.pages, err = loadPages(lint.Last(pages), lint.Last(a.Values["--data"]), c)
 		if err != nil {
 			return nil, err
 		}

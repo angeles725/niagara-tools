@@ -8,7 +8,6 @@ package slotcoverage
 import (
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -19,18 +18,7 @@ func subst(lines []string) string { return strings.TrimRight(strings.Join(lines,
 func here(v string) []string { return strings.Split(v, "\n") }
 
 // sortU is sort -u in byte order (LC_ALL=C or C.UTF-8).
-func sortU(xs []string) []string {
-	out := append([]string(nil), xs...)
-	sort.Strings(out)
-	n := 0
-	for i, x := range out {
-		if i == 0 || x != out[n-1] {
-			out[n] = x
-			n++
-		}
-	}
-	return out[:n]
-}
+func sortU(xs []string) []string { return slices.Compact(slices.Sorted(slices.Values(xs))) }
 
 // minus is comm -23: the lines of a not in b.
 func minus(a, b []string) []string {

@@ -121,8 +121,8 @@ func params(d javasrc.Decl, want []string) bool {
 	return true
 }
 
-// statements splits a body into its top-level statements: a block statement (if, for, ...) runs to the end of its
-// last block or its terminating semicolon at depth 0, as the next statement starts after it.
+// statements splits a body at each top-level closing brace and semicolon (an else is a piece of its own: only the
+// condition of the first statement after the super calls is read).
 func statements(body []javasrc.Token) [][]javasrc.Token {
 	var out [][]javasrc.Token
 	depth, start := 0, 0
@@ -133,7 +133,7 @@ func statements(body []javasrc.Token) [][]javasrc.Token {
 		case ")", "]":
 			depth--
 		case "}":
-			if depth--; depth == 0 && !elseFollows(body, k) {
+			if depth--; depth == 0 {
 				out, start = append(out, body[start:k+1]), k+1
 			}
 		case ";":
@@ -146,18 +146,6 @@ func statements(body []javasrc.Token) [][]javasrc.Token {
 		out = append(out, body[start:])
 	}
 	return out
-}
-
-// elseFollows keeps an if-else chain (and a try's catch/finally) one statement.
-func elseFollows(body []javasrc.Token, k int) bool {
-	if k+1 >= len(body) {
-		return false
-	}
-	switch body[k+1].Text {
-	case "else", "catch", "finally":
-		return true
-	}
-	return false
 }
 
 // superCall: the statement is super.<name>(...);.

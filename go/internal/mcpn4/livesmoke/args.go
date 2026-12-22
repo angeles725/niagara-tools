@@ -79,7 +79,7 @@ type classified struct {
 	shortRun bool // "-h<rest>": a joined short flag, not "-h=<rest>"
 }
 
-func lookup(name string) *option {
+func lookup(name string) *option { // cli.lookupOption over another option type: joining links the server here
 	for i := range options {
 		for _, n := range options[i].names {
 			if n == name {

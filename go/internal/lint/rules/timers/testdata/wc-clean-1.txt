@@ -24,6 +24,7 @@ public final class BB extends BComponent {
     t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null);
     BRelTime r = BRelTime.makeMinutes(3);
     t = Clock.schedule(this, r, tick, null);
+    t = Clock.schedulePeriodically(this, BRelTime.make(Clock.time().getMillis() % 1000), tick, null);
   }
   public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
 }

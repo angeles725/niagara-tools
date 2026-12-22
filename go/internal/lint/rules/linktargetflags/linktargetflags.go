@@ -106,7 +106,7 @@ func tableTwo(text string) map[string]bool {
 			}
 			continue
 		}
-		slot, src := cell(c, 1), lower(cell(c, scol))
+		slot, src := cell(c, 1), lint.ASCIILower(cell(c, scol))
 		src = trim(strings.ReplaceAll(src, "`", ""))
 		if !slotCell.MatchString(slot) || !letter.MatchString(src) || src == "_(fill)_" || selfCell.MatchString(src) {
 			continue
@@ -163,7 +163,7 @@ func (r *rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 		if m := nameAttr.FindStringSubmatch(nbuf); m != nil {
 			name := m[1]
-			linked, mapped := linkText.MatchString(lower(cmt)), r.targets[name]
+			linked, mapped := linkText.MatchString(lint.ASCIILower(cmt)), r.targets[name]
 			if strings.Contains(buf, "READONLY") && (linked || mapped || marked[name]) {
 				why := "wiring-map Table 2" // "(wiring-map Table 2)" is matched by report-module.sh and commissioning-verify.sh
 				switch {
@@ -196,7 +196,7 @@ func harvest(cmt string, marked map[string]bool) {
 		if len(names) == 0 {
 			continue
 		}
-		low := lower(s)
+		low := lint.ASCIILower(s)
 		for _, k := range nameKey.FindAllStringIndex(low, -1) {
 			before, after := -1, -1
 			for j, n := range names {
@@ -224,14 +224,3 @@ func harvest(cmt string, marked map[string]bool) {
 
 // trim is the awk trim(): leading and trailing [[:space:]] removed.
 func trim(s string) string { return strings.Trim(s, " \t\n\v\f\r") }
-
-// lower is tolower under LC_ALL=C: ASCII letters only.
-func lower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
-}

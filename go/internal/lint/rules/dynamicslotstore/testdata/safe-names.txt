@@ -10,6 +10,7 @@ WARN  lint-dynamic-slot-store  @DIR@/src/A.java:20  unescaped-name: add(id + "?"
 WARN  lint-dynamic-slot-store  @DIR@/src/A.java:21  unescaped-name: add("x" + i + id, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
 WARN  lint-dynamic-slot-store  @DIR@/src/A.java:22  unescaped-name: add("p" + name(i), ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
 WARN  lint-dynamic-slot-store  @DIR@/src/A.java:23  unescaped-name: add(name(i), ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:24  unescaped-name: add("a" + "?" + i, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
 -- stderr --
 -- src/A.java --
 package com.x;
@@ -35,5 +36,6 @@ public class A extends BComponent {
     add("x" + i + id, v);
     add("p" + name(i), v);
     add(name(i), v);
+    add("a" + "?" + i, v);
   }
 }

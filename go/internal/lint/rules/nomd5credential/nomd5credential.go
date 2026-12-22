@@ -54,7 +54,7 @@ func md5Line(toks []javasrc.Token) int {
 			continue
 		}
 		// ASCII case folding, as the bash grep -i matched: the algorithm and the class and method names.
-		class, name := lower(toks[k].Text), lower(toks[k+2].Text)
+		class, name := lint.ASCIILower(toks[k].Text), lint.ASCIILower(toks[k+2].Text)
 		switch {
 		case class == "messagedigest" && name == "getinstance" && toks[k+3].Text == "(":
 			if k+4 < len(toks) && toks[k+4].Kind == javasrc.TokLiteral && algo(toks[k+4].Text) == "md5" {
@@ -69,7 +69,7 @@ func md5Line(toks []javasrc.Token) int {
 
 // algo is a string literal's text without its quotes, spaces and case: "MD5" -> md5.
 func algo(lit string) string {
-	return lower(strings.TrimSpace(strings.Trim(lit, `"`)))
+	return lint.ASCIILower(strings.TrimSpace(strings.Trim(lit, `"`)))
 }
 
 // hasCredential: an identifier or a literal holds a credential word.
@@ -90,16 +90,4 @@ func hasCredential(toks []javasrc.Token) bool {
 		}
 	}
 	return false
-}
-
-// lower folds ASCII letters only, as grep -i does in the C locale (strings.ToLower would also fold
-// non-ASCII letters).
-func lower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
 }

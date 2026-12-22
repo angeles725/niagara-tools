@@ -156,3 +156,20 @@ func ModuleMode(path string) Modularity {
 		dir = Dirname(dir)
 	}
 }
+
+// ToolbeltDir is the directory of the kit's wrappers: override (the command's own environment variable) when set,
+// else build-n4-module-kit/toolbelt beside the go/ module this binary was built in (go/bin/<tool>); "" when the
+// executable cannot be resolved.
+func ToolbeltDir(override string) string {
+	if override != "" {
+		return override
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(exe), "..", "..", "build-n4-module-kit", "toolbelt")
+}

@@ -47,24 +47,9 @@ const (
 // tlsTypes are the connection types that run over TLS; an absent connectionType is the first.
 var tlsTypes = map[string]bool{"UserLoginOverSSL": true, "AnonymousOverSSL": true}
 
-// CheckTree reads each bog; a malformed or unreadable one fails the scan (exit 3) after the other bogs' rows, and
-// what Niagara reads although XML 1.0 forbids it (xmlsrc.Doc.Warnings) is one WARN row before the bog's own.
+// CheckTree reads each bog (lint.CheckBogs).
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	var out []lint.Finding
-	var bad error
-	for _, f := range files {
-		doc, err := xmlsrc.Open(f.Path)
-		if err != nil {
-			bad = err
-			continue
-		}
-		for _, w := range lint.XMLWarnings(doc) {
-			w.Path = f.Path
-			out = append(out, w)
-		}
-		out = append(out, check(f.Path, doc)...)
-	}
-	return out, bad
+	return lint.CheckBogs(files, check)
 }
 
 func check(path string, doc *xmlsrc.Doc) []lint.Finding {

@@ -7,10 +7,10 @@ package commissioningverify
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // Exit codes of commissioning-verify (unchanged from the bash tool).
@@ -115,7 +115,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		return fail("no -rt/src or src/ found under %s", o.root)
 	}
 	r := &report{out: s.Out, n: map[string]int{}, env: environ}
-	tb := toolbelt(s)
+	tb := lint.ToolbeltDir(s.Env(ToolbeltEnv))
 	for _, src := range srcs {
 		u.tree(src.path)
 		r.sourceChecks(tb, src, o.strict, o.wmap)
@@ -150,20 +150,4 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	fmt.Fprintf(s.Out, "commissioning-verify: %d PASS · %d FAIL · %d WARN · %d SKIP · %d MANUAL  ->  %s\n",
 		r.n[pass], r.n[failed], r.n[warn], r.n[skip], r.n[manual], verdict)
 	return code
-}
-
-// toolbelt is the directory of the lint wrappers: ToolbeltEnv, else build-n4-module-kit/toolbelt beside the go/
-// module this binary was built in (go/bin/<tool>).
-func toolbelt(s cli.Stdio) string {
-	if d := s.Env(ToolbeltEnv); d != "" {
-		return d
-	}
-	exe, err := os.Executable()
-	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
-	}
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(filepath.Dir(exe), "..", "..", "build-n4-module-kit", "toolbelt")
 }

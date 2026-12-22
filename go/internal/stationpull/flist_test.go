@@ -22,14 +22,14 @@ func TestParseFlistReadsNamesWithSpacesAndTheLastFieldCRC(t *testing.T) {
 		{Name: "my station file.bog", CRC: 42},
 		{Name: "notes v2 final.txt", CRC: 0},
 	}
-	got := ParseFlist(flistFixture)
+	got, _ := parseFlist(flistFixture)
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("rows\n got %#v\nwant %#v", got, want)
 	}
 }
 
 func TestParseFlistSingleSpacedColumns(t *testing.T) {
-	got := ParseFlist("my file.bog 1,024 2026-11-25 10:00:01 AM 77\nplain.txt 5 2026-11-25 10:00:01 0\n")
+	got, _ := parseFlist("my file.bog 1,024 2026-11-25 10:00:01 AM 77\nplain.txt 5 2026-11-25 10:00:01 0\n")
 	want := []Row{{Name: "my file.bog", CRC: 77}, {Name: "plain.txt", CRC: 0}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("rows\n got %#v\nwant %#v", got, want)
@@ -37,7 +37,7 @@ func TestParseFlistSingleSpacedColumns(t *testing.T) {
 }
 
 func TestParseFlistIgnoresLinesWithoutACRC(t *testing.T) {
-	if got := ParseFlist("Platform summary\nDaemon Version:  4.14.0.162\n\nName  Size  CRC\n"); len(got) != 0 {
+	if got, _ := parseFlist("Platform summary\nDaemon Version:  4.14.0.162\n\nName  Size  CRC\n"); len(got) != 0 {
 		t.Fatalf("rows %#v, want none", got)
 	}
 }

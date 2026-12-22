@@ -7,11 +7,11 @@ package reportmodule
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // ToolbeltEnv names the toolbelt directory whose members run. toolbelt/report-module.sh sets it to its own
@@ -68,7 +68,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		fmt.Fprintf(s.Err, "report-module: no artifacts found under %s\n", o.root)
 		return ExitEnv
 	}
-	tb := toolbelt(s)
+	tb := lint.ToolbeltDir(s.Env(ToolbeltEnv))
 	if !fsutil.IsDir(tb) { // every member would exit 127: refuse before any runs
 		fmt.Fprintf(s.Err, "report-module: toolbelt not found: %s\n", tb)
 		return ExitEnv
@@ -148,21 +148,4 @@ func errText(err error) string {
 	}
 	msg := err.Error()
 	return strings.ToUpper(msg[:1]) + msg[1:]
-}
-
-// toolbelt is the directory of the member wrappers: ToolbeltEnv, else build-n4-module-kit/toolbelt beside the
-// go/ module this binary was built in (go/bin/<tool>); "" when the executable cannot be resolved. Main refuses
-// one that is not a directory.
-func toolbelt(s cli.Stdio) string {
-	if d := s.Env(ToolbeltEnv); d != "" {
-		return d
-	}
-	exe, err := os.Executable()
-	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
-	}
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(filepath.Dir(exe), "..", "..", "build-n4-module-kit", "toolbelt")
 }
