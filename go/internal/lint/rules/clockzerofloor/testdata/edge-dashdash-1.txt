@@ -2,10 +2,9 @@
 --
 @DIR@/m
 -- want --
-exit 3
+exit 0
+WARN  lint-clock-zero-floor  @DIR@/m/A.java:2  zero-floor: long d = Math.max(0L, delay); Clock.schedule(this, BRelTime.make(d), t, null);
 -- stderr --
-lint-clock-zero-floor: unexpected argument: --
-usage: lint-clock-zero-floor.sh <src-root>
 -- m/A.java --
 class A {
   long d = Math.max(0L, delay); Clock.schedule(this, BRelTime.make(d), t, null);

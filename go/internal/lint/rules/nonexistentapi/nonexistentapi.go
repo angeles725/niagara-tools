@@ -36,7 +36,6 @@ const ID = "lint-nonexistent-api"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-nonexistent-api.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},

@@ -20,7 +20,6 @@ const id = "lint-post-permission"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Trailing,
 		Usage:      "usage: lint-post-permission.sh <src-dir> [--strict]",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		RelPaths:   true,

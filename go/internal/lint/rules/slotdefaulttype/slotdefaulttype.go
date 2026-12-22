@@ -28,7 +28,7 @@ const ID = "lint-slot-default-type"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Raw,
+		NoStrict:   true,
 		Usage:      "usage: lint-slot-default-type.sh <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},

@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-recovery-path: unexpected argument: --strict
+lint-recovery-path: unknown option: --strict
 usage: lint-recovery-path.sh <java-src-dir>
 -- a/G.java --
 package com.x;

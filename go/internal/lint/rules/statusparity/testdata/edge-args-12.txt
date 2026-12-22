@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-status-parity: unexpected argument: @DIR@/nope
 usage: lint-status-parity.sh [--strict] <java-src-dir>
 -- A.java --
 class A {

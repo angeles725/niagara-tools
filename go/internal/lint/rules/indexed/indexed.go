@@ -12,7 +12,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/typeindex"
 )
 
-// Options are the Mode Valued options of a lint that reads the index.
+// Options are the value options of a lint that reads the index.
 var Options = []string{"--version", "--index-dir"}
 
 // Load opens the index for --version (a version or its major.minor), in --index-dir or in typeindex.Dir. No --version

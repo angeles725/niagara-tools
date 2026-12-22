@@ -35,7 +35,6 @@ const ID = "lint-migration-readiness"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Root:       rule{},
-		Mode:       lint.One,
 		ModuleRoot: true,
 		Usage:      "usage: lint-migration-readiness.sh [--strict] <module-root>",
 		EmptyError: lint.EmptyRow{Msg: "no *.java and no build file under the root (wrong path: pass the module root)"},

@@ -28,11 +28,10 @@ const ID = "lint-private-api-import"
 // defaultAllow is the NDriver framework: every NDriver module imports it (the course driver: 60 imports).
 var defaultAllow = []string{"com.tridium.ndriver.**", "com.tridium.driver.util.DrUtil"}
 
-// Spec registers the rule: [--strict] [--allow <glob>]... [--no-default-allow] <module-root> in any order
-// (Mode Valued), WARN rows (exit 1 under --strict), left out of n4lint --all (a module root).
+// Spec registers the rule: [--strict] [--allow <glob>]... [--no-default-allow] <module-root>, WARN rows (exit 1 under --strict), left out of n4lint --all (a module root).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Tree: &rule{}, Mode: lint.Valued, Options: []string{"--allow"}, Flags: []string{"--no-default-allow"}, ValuedStrict: true, ModuleRoot: true,
+		Tree: &rule{}, Options: []string{"--allow"}, Flags: []string{"--no-default-allow"}, ModuleRoot: true,
 		Usage:      "usage: lint-private-api-import.sh [--strict] [--allow <glob>]... [--no-default-allow] <module-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest", "test", "build"}},
 		EmptyError: lint.EmptyRow{Msg: emptyMsg},

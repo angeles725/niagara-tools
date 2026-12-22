@@ -20,13 +20,12 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-recovery-path"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-recovery-path.sh: no flag is parsed
-// and only the first argument is read (Raw); an incomplete walk or a root with no *.java stops the lint
+// Spec registers the rule with the argument contract of toolbelt/lint-recovery-path.sh: no --strict; an incomplete walk or a root with no *.java stops the lint
 // (scan_files_nonempty_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Raw,
+		NoStrict:   true,
 		Usage:      "usage: lint-recovery-path.sh <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

@@ -21,17 +21,14 @@ const ID = "lint-ext-writable-shape"
 // check is the check column of every row, as the bash lint printed it.
 const check = "ext-writable-shape"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-ext-writable-shape.sh: flags, then
-// one root (later arguments ignored), a usage error prints the usage line alone and exits 3, and a root
+// Spec registers the rule with the argument contract of toolbelt/lint-ext-writable-shape.sh: a root
 // with no .java file is the K20 ERROR row. The walk stops on an unreadable directory (scan_files_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-ext-writable-shape.sh [--strict] <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Check: check, Msg: "no Java sources found (K20: wrong path or empty scaffold)"},
-		BareUsage:  true,
 	}
 }
 

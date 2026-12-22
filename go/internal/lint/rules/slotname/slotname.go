@@ -65,7 +65,7 @@ var selection = lint.Selection{
 // Spec registers the rule: [--strict] --version <v> [--index-dir <d>] <root>, run by name (it takes a module root).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Root: rule{}, Mode: lint.Valued, Options: indexed.Options, ValuedStrict: true, ModuleRoot: true, Usage: usage,
+		Root: rule{}, Options: indexed.Options, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no " + files + " to scan (K20: wrong path or empty scaffold)"},
 	}
 }

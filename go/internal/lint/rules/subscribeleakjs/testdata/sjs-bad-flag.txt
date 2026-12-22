@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-subscribe-js: unknown flag: -x
+lint-subscribe-js: unknown option: -x
 usage: lint-subscribe-js.sh [--strict] <src-root>
 -- m/a.js --
 var x = 1;

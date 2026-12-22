@@ -61,7 +61,7 @@ const ID = "lint-bql-unbounded"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:        rule{},
-		Mode:        lint.Each,
+		ManyRoots:   true,
 		Joined:      true,
 		Usage:       "usage: lint-bql-unbounded.sh [--help] [--strict] <src-root>...",
 		Select:      lint.Selection{Names: []string{"*.java", "*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},

@@ -2,9 +2,8 @@
 --
 @DIR@/a
 -- want --
-exit 3
+exit 0
 -- stderr --
-lint-write-path: unknown option: --
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

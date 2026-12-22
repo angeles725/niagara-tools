@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-subscribe-without-unsubscribe: unknown flag: -h
+exit 0
 usage: lint-subscribe-without-unsubscribe.sh [--strict] <src-root>
+-- stderr --
 -- m/A.java --
 class A {
   void started() { sub.subscribe(c); }

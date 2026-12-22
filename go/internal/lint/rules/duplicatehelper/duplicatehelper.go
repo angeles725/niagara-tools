@@ -42,7 +42,7 @@ const minStatements = 8
 // compared on its own), *.java outside srcTest/ and build/, and a root with no part src/ file is the
 // ERROR row (exit 3). Its roots are module roots, so n4lint --all leaves it out (Spec.ModuleRoot).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-duplicate-helper.sh [--strict] <module-root>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-duplicate-helper.sh [--strict] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest", "build"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -rt, -ux or -wb part's src/ (wrong path: pass the module root)"}}
 }

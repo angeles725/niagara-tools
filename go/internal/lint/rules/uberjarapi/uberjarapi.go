@@ -22,7 +22,7 @@ const ID = "lint-uberjar-api-conflict"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:        rule{},
-		Mode:        lint.Raw,
+		NoStrict:    true,
 		Usage:       "usage: lint-uberjar-api-conflict.sh <src-root>",
 		Select:      lint.Selection{Names: []string{"*.gradle.kts"}},
 		BarePathRow: true,

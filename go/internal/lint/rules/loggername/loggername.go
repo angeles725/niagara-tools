@@ -27,7 +27,7 @@ const ID = "lint-logger-name"
 // Spec registers the rule: [--strict] [--] <module-root>... (each root on its own), WARN rows (exit 1 under
 // --strict), left out of n4lint --all (a module root).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-logger-name.sh [--strict] <module-root>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-logger-name.sh [--strict] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java", "*.gradle", "*.gradle.kts"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -rt, -ux, -wb or -se part's src/ (wrong path: pass the module root)"}}
 }

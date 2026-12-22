@@ -24,7 +24,6 @@ const ID = "lint-bformat-call"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.One,
 		Usage:  "usage: lint-bformat-call.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java", "*.lexicon", "*.bog", "*.palette"}},
 		// Reason: bash used awk_lint_run, which scans the partial list (env line, then rows, exit 3).

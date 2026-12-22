@@ -5,53 +5,30 @@ import (
 	"strings"
 )
 
-// scanValued is Mode Valued: the bash `while [ $# -gt 0 ]; case "$1" in <option>) [ $# -ge 2 ] || usage; v=$2;
-// shift 2 ;; -*) usage ;; *) [ -z "$root" ] || usage; root=$1 ;; esac`. It returns at most one root.
-func scanValued(name, usage string, vo ValueOptions, args []string) (Args, []string, error) {
-	var a Args
-	var roots []string
-	for i := 0; i < len(args); i++ {
-		switch arg := args[i]; {
-		case arg != "" && (arg == vo.Option || slices.Contains(vo.Repeat, arg)):
-			if i+1 >= len(args) {
-				return Args{}, nil, valuedError(vo, usage, name+": "+arg+" requires a file argument")
-			}
-			if arg == vo.Option {
-				a.Option = args[i+1]
-			} else {
-				if a.Values == nil {
-					a.Values = map[string][]string{}
-				}
-				a.Values[arg] = append(a.Values[arg], args[i+1])
-			}
-			i++
-		case slices.Contains(vo.Flags, arg):
-			if a.Flags == nil {
-				a.Flags = map[string]bool{}
-			}
-			a.Flags[arg] = true
-		case arg == "--strict" && vo.Strict:
-			a.Strict = true
-		case strings.HasPrefix(arg, "-"):
-			return Args{}, nil, valuedError(vo, usage, name+": unknown option: "+arg)
-		case vo.Named && len(roots) == 1 && roots[0] == "": // `[ -z "$ROOT" ]`: an empty root is unset
-			roots[0] = arg
-		case len(roots) == 1:
-			return Args{}, nil, valuedError(vo, usage, name+": unexpected argument: "+arg)
-		default:
-			roots = append(roots, arg)
-		}
-	}
-	if vo.Named && len(roots) == 1 && roots[0] == "" {
-		roots = nil // the usage line
-	}
-	return a, roots, nil
+func (sp Spec) takesInt(arg string) bool {
+	return slices.ContainsFunc(sp.IntFlags, func(f IntFlag) bool { return f.Name == arg })
 }
 
-// valuedError is a Mode Valued argument error: the usage line alone, or under vo.Named the named text.
-func valuedError(vo ValueOptions, usage, named string) error {
-	if vo.Named {
-		return &UsageError{named + "\n"}
+// addValue records rest[0] as a value of option; why is the fault when there is none or it is not the
+// non-negative integer an IntFlags option takes.
+func (a *Args) addValue(sp Spec, option string, rest []string) (why string) {
+	switch {
+	case sp.takesInt(option) && (len(rest) == 0 || rest[0] == "" || strings.Trim(rest[0], "0123456789") != ""):
+		return option + " needs a non-negative integer"
+	case len(rest) == 0:
+		return option + " requires a value"
 	}
-	return &UsageError{usage + "\n"}
+	if a.Values == nil {
+		a.Values = map[string][]string{}
+	}
+	a.Values[option] = append(a.Values[option], rest[0])
+	return ""
+}
+
+// Last is the last value given for the value option, "" when it was not given.
+func (a Args) Last(option string) string {
+	if vs := a.Values[option]; len(vs) > 0 {
+		return vs[len(vs)-1]
+	}
+	return ""
 }

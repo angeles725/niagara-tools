@@ -27,12 +27,12 @@ import (
 // convention; the deferred spec's row wrote "inline-site-literal").
 const ID = "lint-inline-site-literal"
 
-// Spec registers the rule: [--strict] [--site-table <path>]... [--site-pattern <regex>]... <module-root> in any
-// order (Mode Valued), WARN rows (exit 1 under --strict), left out of n4lint --all (a module root, and its
+// Spec registers the rule: [--strict] [--site-table <path>]... [--site-pattern <regex>]... <module-root>,
+// WARN rows (exit 1 under --strict), left out of n4lint --all (a module root, and its
 // options exist only when it runs alone).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Tree: &rule{}, Mode: lint.Valued, Options: []string{"--site-table", "--site-pattern"}, ValuedStrict: true, ModuleRoot: true,
+		Tree: &rule{}, Options: []string{"--site-table", "--site-pattern"}, ModuleRoot: true,
 		Usage:      "usage: lint-inline-site-literal.sh [--strict] [--site-table <path>]... [--site-pattern <regex>]... <module-root>",
 		Select:     lint.Selection{Names: []string{"*.java", "*.js"}, Prune: []string{"srcTest", "build", "node_modules"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -rt or -ux part's src/ and no *.js under an rc/ (wrong path: pass the module root)"},

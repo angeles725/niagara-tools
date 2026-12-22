@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-spa-poll-no-recovery: unknown flag: -h
+exit 0
 usage: lint-spa-poll-no-recovery.sh [--strict] <ux-src-root>
+-- stderr --
 -- a/app.js --
 function poll() {
   fetch("/x").then(r => r.json()).catch(e => show(e));

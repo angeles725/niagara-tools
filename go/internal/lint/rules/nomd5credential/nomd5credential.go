@@ -19,7 +19,6 @@ const ID = "lint-no-md5-credential-digest"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.First,
 		Usage:  "usage: lint-no-md5-credential-digest.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_strip_run (awk_lint_list), which scans the partial list (env line, rows, exit 3).

@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-se-display: unexpected argument: -x
+lint-se-display: unknown option: -x
 usage: lint-se-display.sh <se-src-root>
 -- m/A.java --
 class A {

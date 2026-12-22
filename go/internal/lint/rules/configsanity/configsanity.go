@@ -24,14 +24,13 @@ import (
 
 const id = "lint-config-sanity"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-config-sanity.sh: no flag is parsed
-// and only the first argument is read (Raw), and an incomplete walk stops the lint (scan_files_or_exit).
+// Spec registers the rule with the argument contract of toolbelt/lint-config-sanity.sh: no --strict, and an incomplete walk stops the lint (scan_files_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Raw,
-		Usage:  "usage: lint-config-sanity.sh <java-src-dir>",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:     rule{},
+		NoStrict: true,
+		Usage:    "usage: lint-config-sanity.sh <java-src-dir>",
+		Select:   lint.Selection{Names: []string{"*.java"}},
 	}
 }
 

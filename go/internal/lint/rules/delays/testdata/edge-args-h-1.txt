@@ -1,6 +1,6 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-delays.sh <java-src-dir>
 -- stderr --
-lint-delays: not a directory: -h

@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-no-md5-credential-digest: unknown flag: -x
+lint-no-md5-credential-digest: unknown option: -x
 usage: lint-no-md5-credential-digest.sh [--strict] <src-root>
 -- m/A.java --
 class A {

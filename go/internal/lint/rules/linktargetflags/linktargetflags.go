@@ -28,9 +28,8 @@ const ID = "lint-link-target-flags"
 // [--wiring-map <file>] <java-src-dir> in any order, a fail-closed walk, and the K20 ERROR row.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:       &rule{},
-		Mode:       lint.Valued,
-		Option:     "--wiring-map",
+		Rule: &rule{}, NoStrict: true,
+		Options:    []string{"--wiring-map"},
 		Usage:      "usage: lint-link-target-flags.sh [--wiring-map <docs/wiring-map.md>] <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no Java sources found (K20: wrong path or empty scaffold)"},
@@ -69,15 +68,16 @@ const (
 // Configure reads the --wiring-map file. A path that is not a regular file is the bash lint's error; a
 // file that cannot be read is an env error too (the bash awk printed its error and went on with no target).
 func (*rule) Configure(a lint.Args) (lint.Configured, error) {
-	if a.Option == "" {
+	path := a.Last("--wiring-map")
+	if path == "" {
 		return &rule{targets: map[string]bool{}}, nil
 	}
-	if st, err := os.Stat(a.Option); err != nil || !st.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: --wiring-map file not found: %s\n", ID, a.Option)
+	if st, err := os.Stat(path); err != nil || !st.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s: --wiring-map file not found: %s\n", ID, path)
 	}
-	data, err := os.ReadFile(a.Option)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("%s: cannot read --wiring-map %s: %v\n", ID, a.Option, err)
+		return nil, fmt.Errorf("%s: cannot read --wiring-map %s: %v\n", ID, path, err)
 	}
 	return &rule{targets: tableTwo(strings.TrimSuffix(string(data), "\n"))}, nil
 }

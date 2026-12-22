@@ -28,10 +28,10 @@ const ID = "lint-subscribe-in-loop"
 // Spec registers the rule with the argument contract of toolbelt/lint-subscribe-in-loop.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-subscribe-in-loop.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-subscribe-in-loop.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 

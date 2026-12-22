@@ -17,7 +17,7 @@ test and `go build -o bin/ ./cmd/...`.
 | `internal/javasrc/` | the Java scanner only: `Strip` (and `StripComments`, which also returns each line's comment text), `Methods`, `Lines`, `BlankLiterals` and `BlankLine` (literal contents blanked, quotes kept), `MaskLiterals` (the same contents replaced by blanks, line lengths kept), `AnnotationSkip` (an annotation and its argument list read past char by char), `NiagaraProperties` (each `@NiagaraProperty` annotation joined to its balanced `)`) over `Annotations`, the one reader of slot annotations, `Tokens` (Strip output as tokens, a literal or text block one token), `Decls` (the method and constructor bodies of each class body, with class, parameter types and `@Override`), `Statements` and `Shape` (a body's statement count and normalized token sequence), `Unescape` (the \\ \" \' \` escapes of a literal's text read) — the lint rules share these — and `File` (one file's lines plus its scan results, computed once; `File.Marker`: a Slot-o-Matic `RegionBegin`/`RegionEnd` marker inside a comment, never in a literal) |
 | `internal/jssrc/` | the JavaScript tokenizer only: `Tokens` (comments dropped; strings, template literals with their `${...}` nesting and regex literals as single tokens, each with its line; a template's `Subs` hold each substitution's tokens), `Code`, `HTMLScripts`, and over tokens `Match` (each bracket's closer), `Expr` (where an expression ends, ASI included) and `Bindings` / `Lookup` (lexical const/let/var, parameter and for-of names with the token range each is visible in), for a rule that reads `rc/**/*.js` or a page's scripts |
 | `internal/props/` | `Read`: a `.properties` file as `java.util.Properties.load` reads it (continuations, `#`/`!` comments, `=`/`:`/space separators, escapes), each entry with the line it starts on |
-| `internal/lint/` | the lint engine: `Rule` (per file), `TreeRule` (all the files under a root at once), `Finding` + `Row()`, `Parse` (the `awk_lint_parse` modes `One`/`First`/`Each`/`Raw`, plus `Exact`: one argument, no flag parsed, and `Leading`: only a first `--strict` is a flag, as a bash lint's `[ "${1:-}" = "--strict" ] && shift`), `Walk` (the fail-closed walk of toolbelt/lib/scan-files.sh; dot and `*-worktrees` sub-directories are never entered; a `Selection` takes find `-name` patterns, `Except` (`-not -name`), `Paths` (`-path` on the file) and `PrunePaths` (`--prune-path`)), `Run` (exit 0 / 1 on a FAIL row or a WARN/FAIL row under `--strict` / 3 env, which wins over 1; PASS and ADVISORY rows never count) and `Command` (n4lint) |
+| `internal/lint/` | the lint engine: `Rule` (per file), `TreeRule` (all the files under a root at once), `Finding` + `Row()`, `Parse` (the one command line of every rule, from what its `Spec` declares), `Walk` (the fail-closed walk of toolbelt/lib/scan-files.sh; dot and `*-worktrees` sub-directories are never entered; a `Selection` takes find `-name` patterns, `Except` (`-not -name`), `Paths` (`-path` on the file) and `PrunePaths` (`--prune-path`)), `Run` (exit 0 / 1 on a FAIL row or a WARN/FAIL row under `--strict` / 3 env, which wins over 1; PASS and ADVISORY rows never count) and `Command` (n4lint) |
 | `internal/lint/gradledeps.go` | `DeclaredDeps`: the module names a `*.gradle.kts` token stream declares (`api`, `nre`, `implementation` with a `":X"` or `project(":X")` argument, comments and string contents no code); the one reader, called by verify-module's phantom-dep check and by lint-ntpl-manifest-deps |
 | `internal/modulejars/` | `Names` and `Regular`: the one reader of an installation's `modules/` (the non-dot `*.jar` entries in name order; `Regular` keeps a regular file, a link followed, and drops a dangling link or a directory; a directory that cannot be listed is the error, never an empty list); read by mirror-niagara-home, preflight's jar-lock check and lint-ntpl-manifest-deps, which each keep only the predicate that is theirs |
 | `internal/lint/rules/<rule>/` | one lint rule: its `Check`, its `Spec()` and its table tests |
@@ -240,7 +240,7 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
 ## Adding a lint rule
 
 1. Create `internal/lint/rules/<name>/` with a type that implements `lint.Rule` (`ID`, `Severity`,
-   `Check(*javasrc.File) ([]lint.Finding, error)`), plus `Spec() lint.Spec` carrying the parse mode,
+   `Check(*javasrc.File) ([]lint.Finding, error)`), plus `Spec() lint.Spec` carrying what its command line takes,
    usage line and file selection of the bash lint it replaces. `Check` sets `Line` and `Msg`, and
    `Severity` only on a finding that differs from the rule's `Severity()` (a rule that emits WARN and
    FAIL rows); the engine fills an unset one. Return a non-nil error only when the file cannot be
@@ -265,30 +265,27 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    `Spec.StrictFails` prints the rule's WARN rows as FAIL under `--strict`, for a bash lint that rewrote its
    severity column (`v = strict ? "FAIL" : "WARN"`); the exit code is 1 either way. `Spec.RelPaths` prints a
    per-file rule's row path as `${file#"$root/"}` (relative to the root; a root given with a trailing `/`
-   keeps the whole path, as the expansion does). `Mode` `Trailing` parses `<root> [--strict]...`: the first
-   argument is the root as given, every later one must be `--strict`, and anything else prints
-   `<lint>: unknown option: <arg>` (exit 3) before the root is checked (reference: `rules/servlet`).
-   `Mode` `Valued` parses `[<option> <value>]... <root>` for a lint with one value option (`Spec.Option`,
-   e.g. `--wiring-map`): the option and the root in any order, the last value wins, and a missing value, any
-   other `-` argument or a second root prints the usage line alone. The rule reads the value by implementing
-   `lint.Configurer`: run alone, it gets the parsed `Args` after the root check and before the walk and
-   returns a new rule value of its kind holding what it read, which runs instead (never mutate the
+   keeps the whole path, as the expansion does). Every rule reads one command
+   line (`lint.Parse`): its options and one root, the options anywhere before `--`, which ends them (a path
+   spelled like an option is given as `./--strict`). `-h`/`--help` print the usage line and exit 0. An unknown
+   option, an operand too many, or an option without its value prints `<lint>: <what and which argument>` and
+   the usage line, and a missing operand the usage line alone; both exit `Spec.UsageExit` (3 when unset). A
+   root that is no directory is `<lint>: not a directory: <root>`, exit 3. A rule declares only what differs:
+   `ManyRoots` (one or more roots), `NoStrict` (no `--strict`; the bash lint had none), `Options` (value
+   options, e.g. `--wiring-map`: every value kept in `Args.Values`, `Args.Last` for the last), `Flags` (boolean
+   ones, e.g. `--no-default-allow`: `Args.Flags`), `IntFlags` and `FileOperand`. A rule reads its options by
+   implementing `lint.Configurer`: run alone, it gets the parsed `Args` after the root check and before the
+   walk and returns a new rule value of its kind holding what it read, which runs instead (never mutate the
    registered rule: a later run in the same process, or a rule list, would see the values); a non-nil error
-   is printed verbatim on stderr and exits 3 (reference: `rules/linktargetflags`). Repeatable
-   value options go in `Spec.Options` (every value, in order, in `Args.Values[<option>]`) and `--strict` is a
-   flag only with `Spec.ValuedStrict` (reference: `rules/inlinesiteliteral`). Boolean flags go in `Spec.Flags`
-   (e.g. `--no-default-allow`): anywhere, no value, `Args.Flags[<flag>]` true when given; `<flag>=<v>` is an
-   unknown option (reference: `rules/privateapiimport`).
-   `Mode` `Anywhere` takes `--strict` before or after the root; another `-` argument prints
-   `<lint>: unknown option: <arg>` and a second root `<lint>: unexpected argument: <arg>` (exit 3, no usage
-   line), and no root the usage line (reference: `rules/wbthreading`). `Spec.CheckFirst` prints a finding as
+   is printed verbatim on stderr and exits 3 (reference: `rules/linktargetflags`). A rule list and `--all`
+   take `--strict` and one or more roots.
+   `Spec.CheckFirst` prints a finding as
    `<check>  <SEV>  <path>:<line>  <msg>` (the check before the severity), the row lint-wb-threading always
    printed; the empty-root ERROR row keeps the standard shape.
-   `Mode` `FileFirst` parses `[--strict] <file> <root>...` for a lint whose first operand is a file (only a
-   first `--strict` is a flag; the file must be a regular file, its error `<lint>: <Spec.Option> not found:
-   <file>` printed before any root is checked; every later operand is a root). `Spec.Option` is the file's
-   noun here, read by the same `ParseValued`/`ValueOptions.Option` as a `Valued` option; the rule reads the
-   file (`Args.Option`) in `Configure`; `n4lint --all` leaves it out and a rule list refuses it. `Spec.Joined` gives
+   `Spec.FileOperand` is for a lint whose first
+   operand is a file (only a noun, `manual`): the file must be a regular file, its error `<lint>: <noun> not
+   found: <file>` printed before any root is checked, the rule reads it (`Args.File`) in `Configure`, `n4lint
+   --all` leaves it out and a rule list refuses it. `Spec.Joined` gives
    a `TreeRule` the files of every root in one `CheckTree` call after the last root, and a finding with
    `Line` 0 and no `Path` prints `<SEV>  <check>  <msg>`; severity `Summary` prints `SUMMARY` and never
    affects the exit code (reference: `rules/manuallabels`, one UI haystack and one total over its roots).
@@ -303,11 +300,9 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    `Spec.OptionalInAll` applies that opt-out under `n4lint --all` only, for a rule whose files belong to one
    profile (`rules/spapoll` reads a -ux root's `*.html`/`*.js`; `--all` also runs on -rt roots without them);
    run by name or in a rule list the rule keeps the ERROR row.
-   It is decided per root after the walk, so a walk error wins and prints no ERROR row. `Spec.BareUsage` prints only the usage line on an unknown flag
-   (`-h` included), for a bash lint whose `-*)` case printed the usage alone; the exit stays `UsageExit`.
-   `Spec.IntFlags` (with `Spec.Configure`) takes a bash lint's own numeric options (`--max-class <n>`, its
-   `AL_FLAG_HOOK`) among the leading flags and builds the rule from their values; a bad value prints
-   `<lint>: <flag> needs a non-negative integer` and the usage line (exit 3).
+   It is decided per root after the walk, so a walk error wins and prints no ERROR row. `Spec.IntFlags` (with `Spec.Configure`) takes a
+   bash lint's own numeric options (`--max-class <n>`, its `AL_FLAG_HOOK`) and builds the rule from their
+   values; a bad value is `<lint>: <option> needs a non-negative integer`.
    `Spec.ShortScanError` words an unreadable file as `awk_lint_each` did (`<lint>: cannot scan <path>: <reason>`)
    instead of `awk_lint_run`'s awk error (reference: `rules/agentonshape`).
    Every engine feature lands as one `Spec` field (or severity) plus a doc and a table test; a rule opts
@@ -336,7 +331,7 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    }
 
    func Spec() lint.Spec {
-   	return lint.Spec{Tree: rule{}, Mode: lint.One, Usage: "usage: lint-x.sh <src-root>", UsageExit: 2,
+   	return lint.Spec{Tree: rule{}, Usage: "usage: lint-x.sh <src-root>", UsageExit: 2,
    		Select: lint.Selection{Names: []string{"*.java"}}}
    }
    ```
@@ -347,11 +342,7 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    (`Msg` required) and exits 3 like any empty root; it reads files itself and returns a non-nil error, which
    fails closed like a `TreeRule` error, for anything it cannot read. `n4lint --all` (source roots) leaves it
    out; it runs by name or in a rule list.
-   `Spec.ValuedNamed` gives Mode `Valued` lint-write-path's named errors instead of the usage line alone
-   (`<lint>: unknown option: <arg>`, `<lint>: <option> requires a file argument`, `<lint>: unexpected
-   argument: <arg>`, all exit 3) and lets an empty argument leave the root unset; with `Spec.Options` and
-   `ValuedStrict` it parses `<root>` with `--strict` and several value options anywhere, and the rule reads
-   the last value of each (`Args.Values`) through `lint.Configurer` (reference port: `rules/writepath`). A `TreeRule`
+   A `TreeRule`
    or `RootRule` error that is a `*lint.RowError` prints its `Row` on stdout (after the findings returned
    with it) instead of `<lint>: <error>` on stderr, still exit 3, for a bash lint whose env errors were
    stdout rows. `Finding.Status` prints another first column (`STALE`, `DRIFT`) for a row that counts as

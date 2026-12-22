@@ -6,5 +6,6 @@
 exit 3
 -- stderr --
 lint-servlet: unknown option: -x
+usage: lint-servlet.sh <src-dir> [--strict]
 -- m/A.java --
 class A {}

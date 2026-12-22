@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-uberjar-api-conflict: unexpected argument: --strict
+lint-uberjar-api-conflict: unknown option: --strict
 usage: lint-uberjar-api-conflict.sh <src-root>
 -- a/b-rt.gradle.kts --
 dependencies {

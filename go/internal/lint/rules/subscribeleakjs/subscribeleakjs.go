@@ -50,7 +50,6 @@ const ID = "lint-subscribe-js"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.First,
 		Usage:  "usage: lint-subscribe-js.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},
 		// Spelled out: rules_test.go reads a rule's empty-root row from Spec.EmptyError, else it expects "*.java".

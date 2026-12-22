@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-license-isoperational-gate: unknown flag: -h
+exit 0
 usage: lint-license-isoperational-gate.sh [--strict] <src-root>
+-- stderr --
 -- Mod/src/com/x/BS.java --
 package com.x;
 public class BS extends BAbstractService {

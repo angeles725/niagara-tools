@@ -27,7 +27,7 @@ const ID = "lint-mqtt-tls-port"
 // Spec registers the rule: [--strict] [--] <station-dir>... (each on its own), WARN rows (exit 1 under
 // --strict), left out of n4lint --all (its roots are station directories, not source roots).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-mqtt-tls-port.sh [--strict] <station-dir>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-mqtt-tls-port.sh [--strict] <station-dir>...",
 		Select:     lint.Selection{Names: []string{"*.bog"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.bog under the root (wrong path: pass a station directory)"}}
 }

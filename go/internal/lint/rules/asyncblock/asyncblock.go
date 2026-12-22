@@ -32,10 +32,10 @@ const ID = "lint-async-blocking"
 // Spec registers the rule with the argument contract of toolbelt/lint-async-blocking.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-async-blocking.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-async-blocking.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 

@@ -2,63 +2,28 @@ package lint
 
 import (
 	"errors"
-	"slices"
-	"strings"
+	"os"
 )
 
-// takeStrict takes every "--strict" before the first "--" out of args and reports whether there was one.
-func takeStrict(args []string) (bool, []string) {
-	end := slices.Index(args, "--")
-	if end < 0 {
-		end = len(args)
+// operandCount is the fewest operands sp takes: its root, after its file when it has one.
+func (sp Spec) operandCount() int {
+	if sp.FileOperand != "" {
+		return 2
 	}
-	rest := slices.DeleteFunc(slices.Clone(args[:end]), func(arg string) bool { return arg == "--strict" })
-	return len(rest) < end, append(rest, args[end:]...)
+	return 1
 }
 
-// scanPositional splits args into the flags and the operands of a mode that takes no value option.
-func scanPositional(mode Mode, name, usage string, args []string) (Args, []string, error) {
-	var a Args
-	switch mode {
-	case Raw, Exact:
-		return a, args, nil
-	case Anywhere:
-		return scanAnywhere(name, usage, args)
-	}
-	a.Strict, args = takeStrict(args)
-	switch {
-	case mode == Trailing && len(args) > 1:
-		return Args{}, nil, &UsageError{name + ": unknown option: " + args[1] + "\n"}
-	case mode == Trailing || mode == Leading:
-		return a, args, nil
-	}
-	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
-		if args[0] == "--" {
-			return a, args[1:], nil
+// withOperands sets a.File and a.Roots from the operands, each of which must exist.
+func (a Args) withOperands(sp Spec, name string, operands []string) (Args, error) {
+	if sp.FileOperand != "" {
+		if st, err := os.Stat(operands[0]); err != nil || !st.Mode().IsRegular() {
+			return Args{}, errors.New(name + ": " + sp.FileOperand + " not found: " + operands[0] + "\n")
 		}
-		return Args{}, nil, &UsageError{name + ": unknown flag: " + args[0] + "\n" + usage + "\n"}
+		a.File, operands = operands[0], operands[1:]
 	}
-	return a, args, nil
-}
-
-// scanAnywhere is Mode Anywhere: a bad argument is an env error that names it, not a usage error.
-func scanAnywhere(name, usage string, args []string) (Args, []string, error) {
-	if len(args) == 0 {
-		return Args{}, nil, &UsageError{usage + "\n"}
+	a.Roots = operands
+	if err := checkRoots(name, a.Roots, sp.FileRoot); err != nil {
+		return Args{}, err
 	}
-	var a Args
-	var roots []string
-	for _, arg := range args {
-		switch {
-		case arg == "--strict":
-			a.Strict = true
-		case strings.HasPrefix(arg, "-"):
-			return Args{}, nil, errors.New(name + ": unknown option: " + arg + "\n")
-		case len(roots) == 1:
-			return Args{}, nil, errors.New(name + ": unexpected argument: " + arg + "\n")
-		default:
-			roots = append(roots, arg)
-		}
-	}
-	return a, roots, nil
+	return a, nil
 }

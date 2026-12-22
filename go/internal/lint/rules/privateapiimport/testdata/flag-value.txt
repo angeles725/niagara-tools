@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-private-api-import: unknown option: --no-default-allow=off
 usage: lint-private-api-import.sh [--strict] [--allow <glob>]... [--no-default-allow] <module-root>
 -- M/M-rt/src/A.java --
 class A {}

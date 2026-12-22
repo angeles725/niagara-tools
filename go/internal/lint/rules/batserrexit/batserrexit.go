@@ -44,7 +44,7 @@ const (
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Each,
+		ManyRoots:  true,
 		ModuleRoot: true,
 		Usage:      "usage: lint-bats-errexit.sh [--strict] <bats-dir>...",
 		Select:     lint.Selection{Names: []string{"*.bats"}, Prune: []string{"testdata", "fixtures"}},

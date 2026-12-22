@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-no-md5-credential-digest: unknown flag: -h
+exit 0
 usage: lint-no-md5-credential-digest.sh [--strict] <src-root>
+-- stderr --
 -- m/A.java --
 class A {
   MessageDigest md = MessageDigest.getInstance("MD5"); // password

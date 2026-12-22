@@ -25,7 +25,6 @@ const ID = "lint-lexicon-apostrophe"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:    rule{},
-		Mode:    lint.One,
 		Usage:   "usage: lint-lexicon-apostrophe.sh [--strict] <module-root>",
 		Select:  lint.Selection{Names: []string{"*.lexicon"}},
 		EmptyOK: true,

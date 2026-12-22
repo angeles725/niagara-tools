@@ -23,12 +23,10 @@ import (
 // ID is the lint name n4lint accepts.
 const ID = "lint-wb-threading"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-wb-threading.sh: --strict before or after
-// the root (Mode Anywhere), check-first rows, a fail-closed walk and the K20 ERROR row.
+// Spec registers the rule with the argument contract of toolbelt/lint-wb-threading.sh: check-first rows, a fail-closed walk and the K20 ERROR row.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Anywhere,
 		Usage:      "usage: lint-wb-threading.sh [--strict] <wb-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		CheckFirst: true,

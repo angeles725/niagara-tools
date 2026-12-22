@@ -40,10 +40,10 @@ const ID = "lint-slotomatic-markers"
 // Spec registers the rule with the argument contract of toolbelt/lint-slotomatic-markers.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-slotomatic-markers.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-slotomatic-markers.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 

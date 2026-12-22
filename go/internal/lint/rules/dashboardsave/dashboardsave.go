@@ -43,7 +43,7 @@ const msg = "writes station state with the request Context and nothing in the mo
 
 // Spec registers the rule: one module root, *.java outside srcTest/ and build/.
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.One, ModuleRoot: true, Usage: "usage: lint-dashboard-write-save.sh [--strict] <module-root>",
+	return lint.Spec{Tree: rule{}, ModuleRoot: true, Usage: "usage: lint-dashboard-write-save.sh [--strict] <module-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest", "build"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -ux part's src/ (wrong path: pass the module root; a module with no -ux part has no dashboard writes)"}}
 }

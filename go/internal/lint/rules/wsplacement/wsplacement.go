@@ -24,7 +24,7 @@ const ID = "lint-ws-placement"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Each,
+		ManyRoots:  true,
 		Usage:      "usage: lint-ws-placement.sh [--strict] <src-root>...",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

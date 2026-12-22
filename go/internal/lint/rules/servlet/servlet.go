@@ -19,12 +19,10 @@ import (
 
 const id = "lint-servlet"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-servlet.sh: the root first, then
-// only --strict; rows name the file relative to the root; --strict prints WARN rows as FAIL.
+// Spec registers the rule with the argument contract of toolbelt/lint-servlet.sh: rows name the file relative to the root; --strict prints WARN rows as FAIL.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:        rule{},
-		Mode:        lint.Trailing,
 		Usage:       "usage: lint-servlet.sh <src-dir> [--strict]",
 		Select:      lint.Selection{Names: []string{"*.java"}},
 		StrictFails: true,

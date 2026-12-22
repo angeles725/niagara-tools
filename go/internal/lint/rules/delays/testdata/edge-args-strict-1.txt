@@ -4,5 +4,5 @@ regex
 -- want --
 exit 3
 -- stderr --
-lint-delays: unexpected argument: --strict
+lint-delays: unknown option: --strict
 usage: lint-delays.sh <java-src-dir>

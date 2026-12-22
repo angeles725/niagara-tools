@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-wb-file-chooser: unknown flag: -h
+exit 0
 usage: lint-wb-file-chooser.sh [--strict] <wb-src-root>
+-- stderr --
 -- m/A.java --
 class A {
   void f() { BWbFieldEditor.dialog(p, t, BOrd.NULL); }

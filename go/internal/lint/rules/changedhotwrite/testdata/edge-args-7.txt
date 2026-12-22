@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-changed-hot-write: unknown flag: -h
+exit 0
 usage: lint-changed-hot-write.sh [--strict] <src-root>
+-- stderr --
 -- a/A.java --
 class A {
   static final Property xHours = newProperty(0, 0.0, null);

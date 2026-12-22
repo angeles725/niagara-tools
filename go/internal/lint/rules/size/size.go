@@ -29,12 +29,11 @@ const (
 	space     = " \t\n\v\f\r" // awk's [[:space:]] in the C locale
 )
 
-// Spec registers the rule with the argument contract of toolbelt/lint-size.sh: [--strict] [--max-class <n>]
-// [--max-method <n>] [--] and exactly one root (One).
+// Spec registers the rule with the argument contract of toolbelt/lint-size.sh: the --max-class and
+// --max-method limits.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{maxClass: 800, maxMethod: 80},
-		Mode:       lint.One,
 		Usage:      "usage: lint-size.sh [--strict] [--max-class <n>] [--max-method <n>] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

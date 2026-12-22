@@ -19,10 +19,10 @@ const ID = "lint-arbitrary-ord"
 // rows, exit 0 (3 on a usage or env error).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Raw,
-		Usage:  "usage: lint-arbitrary-ord.sh <src-root>",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:     rule{},
+		NoStrict: true,
+		Usage:    "usage: lint-arbitrary-ord.sh <src-root>",
+		Select:   lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_list + awk_lint_each, which scan the partial list (env line, rows, exit 3)
 		// and word an unreadable file "<lint>: cannot scan <path>: <reason>".
 		ContinueOnWalkError: true,

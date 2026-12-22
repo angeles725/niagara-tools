@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-jasmine-ux: unexpected argument: --strict
+lint-jasmine-ux: unknown option: --strict
 usage: lint-jasmine-ux.sh <ux-module-root>
 -- src/rc/a.html --
 x

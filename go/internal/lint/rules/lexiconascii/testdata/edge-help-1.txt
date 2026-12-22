@@ -1,9 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-lexicon-ascii.sh <module-root>
 -- stderr --
-lint-lexicon-ascii: not a directory: -h
 -- Mod/Mod-rt/module.lexicon --
 a=b
 bad=café

@@ -153,8 +153,7 @@ func TestIssue282(t *testing.T) {
 	}
 }
 
-// TestArgs: the argument contract of lint-driver-scaffold.sh (awk_lint_parse raw: no flag is parsed,
-// only the first root counts, usage exits 3), recorded from the bash lint.
+// TestArgs: the command line of lint-driver-scaffold.sh (one root, no --strict, usage exits 3).
 func TestArgs(t *testing.T) {
 	dir := writeTree(t, map[string]string{"x.txt": "", "A.java": "class A {}\n"})
 	file := filepath.Join(dir, "x.txt")
@@ -164,8 +163,8 @@ func TestArgs(t *testing.T) {
 		out, err string
 	}{
 		{nil, "exit 3\n", "usage: lint-driver-scaffold.sh <src-root>\n"},
-		{[]string{"-h"}, "exit 3\n", "lint-driver-scaffold: not a directory: -h\n"},
-		{[]string{"--strict", dir}, "exit 3\n", "lint-driver-scaffold: unexpected argument: --strict\nusage: lint-driver-scaffold.sh <src-root>\n"},
+		{[]string{"-h"}, "exit 0\nusage: lint-driver-scaffold.sh <src-root>\n", ""},
+		{[]string{"--strict", dir}, "exit 3\n", "lint-driver-scaffold: unknown option: --strict\nusage: lint-driver-scaffold.sh <src-root>\n"},
 		{[]string{file}, "exit 3\n", "lint-driver-scaffold: not a directory: " + file + "\n"},
 		{[]string{missing}, "exit 3\n", "lint-driver-scaffold: not a directory: " + missing + "\n"},
 		{[]string{dir, missing}, "exit 3\n", "lint-driver-scaffold: unexpected argument: " + missing + "\nusage: lint-driver-scaffold.sh <src-root>\n"},

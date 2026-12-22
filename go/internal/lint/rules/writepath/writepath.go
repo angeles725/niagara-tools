@@ -23,17 +23,9 @@ type rule struct{ bog, matrix string }
 func (*rule) ID() string              { return id }
 func (*rule) Severity() lint.Severity { return lint.Fail }
 
-// Configure is the rule with the last --bog and --matrix values (Mode Valued: each is a repeatable option,
-// and the bash loop kept the last one given).
+// Configure is the rule with the last --bog and --matrix values, as the bash loop kept them.
 func (*rule) Configure(a lint.Args) (lint.Configured, error) {
-	return &rule{bog: last(a.Values["--bog"]), matrix: last(a.Values["--matrix"])}, nil
-}
-
-func last(vs []string) string {
-	if len(vs) == 0 {
-		return ""
-	}
-	return vs[len(vs)-1]
+	return &rule{bog: a.Last("--bog"), matrix: a.Last("--matrix")}, nil
 }
 
 // CheckRoot prints the bash lint's rows in its order: FAIL per profile, the audit-call WARN rows per
@@ -102,9 +94,9 @@ func (r *rule) CheckRoot(root string) ([]lint.Finding, error) {
 // order; FAIL rows "<profile>  slot <name>: no matrix row", STALE/DRIFT "<matrix>:<line>  slot <name>: ...";
 // exit 1 on a FAIL (or a STALE/DRIFT under --strict), 3 on a usage or env error.
 func Spec() lint.Spec {
-	return lint.Spec{Root: &rule{}, Mode: lint.Valued, Options: []string{"--bog", "--matrix"}, ValuedStrict: true,
-		ValuedNamed: true, BarePathRow: true,
-		Usage: "usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]"}
+	return lint.Spec{Root: &rule{}, Options: []string{"--bog", "--matrix"},
+		BarePathRow: true,
+		Usage:       "usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]"}
 }
 
 // scan is one run over a module root; files caches each Java file, read and stripped once (the

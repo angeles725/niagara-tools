@@ -5,7 +5,7 @@ extra
 -- want --
 exit 3
 -- stderr --
-lint-arbitrary-ord: unexpected argument: extra
+lint-arbitrary-ord: unknown option: --strict
 usage: lint-arbitrary-ord.sh <src-root>
 -- a/src/A.java --
 class A { void f(String q){ BOrd.make(q); } }

@@ -34,7 +34,6 @@ const minIntervalFlag = "--min-interval-ms"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:          rule{floor: 2000},
-		Mode:          lint.One,
 		Usage:         "usage: lint-spa-poll-rate.sh [--strict] [--min-interval-ms <n>] <ux-src-root>",
 		Select:        lint.Selection{Names: []string{"*.html", "*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},
 		EmptyError:    lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

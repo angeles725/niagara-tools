@@ -20,12 +20,11 @@ import (
 // ID is the rule ID: the n4lint rule name and the prefix of its stderr lines.
 const ID = "lint-timers"
 
-// Spec registers lint-timers with the argument contract of toolbelt/lint-timers.sh: exactly one root,
-// no flags, a usage error exits 2.
+// Spec registers lint-timers with the argument contract of toolbelt/lint-timers.sh: no --strict, a wrong call exits 2.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:      rule{},
-		Mode:      lint.Exact,
+		NoStrict:  true,
 		Usage:     "usage: lint-timers.sh <java-root>",
 		UsageExit: 2,
 		Select:    lint.Selection{Names: []string{"*.java"}},

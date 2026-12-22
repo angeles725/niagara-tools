@@ -26,7 +26,6 @@ const minBranches = 6
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-changed-hot-write.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

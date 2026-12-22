@@ -29,7 +29,6 @@ const ID = "lint-gradle-userhome"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		ModuleRoot: true, // a gradle or module root, not a source root: n4lint --all leaves it out
 		Usage:      "usage: lint-gradle-userhome.sh [--strict] <root>",
 		Select:     lint.Selection{Names: []string{"gradle.properties"}, Prune: []string{"build", "node_modules"}},

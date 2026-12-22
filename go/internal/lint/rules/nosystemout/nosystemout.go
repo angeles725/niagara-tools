@@ -19,10 +19,10 @@ const ID = "lint-no-system-out"
 // Spec registers the rule with the argument contract of toolbelt/lint-no-system-out.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Raw,
-		Usage:  "usage: lint-no-system-out.sh <src-root>",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:     rule{},
+		NoStrict: true,
+		Usage:    "usage: lint-no-system-out.sh <src-root>",
+		Select:   lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_list + awk_lint_each, which scan the partial list (env line, rows, exit 3).
 		ContinueOnWalkError: true,
 	}

@@ -148,7 +148,7 @@ func TestSpec(t *testing.T) {
 	s := Spec()
 	if s.Rule.ID() != "lint-null-context-write" || s.Usage != "usage: lint-null-context-write.sh [--strict] <src-root>" ||
 		!reflect.DeepEqual(s.Select.Names, []string{"*.java"}) || len(s.Select.Prune) != 0 ||
-		s.Mode != lint.Leading || s.Rule.Severity() != lint.Warn {
+		s.ManyRoots || s.NoStrict || s.Rule.Severity() != lint.Warn {
 		t.Errorf("Spec() = %+v", s)
 	}
 }

@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-silent-protection: unexpected argument: @DIR@/m
 usage: lint-silent-protection.sh [--strict] <java-src-dir>
 -- m/com/x/S.java --
 package com.x;

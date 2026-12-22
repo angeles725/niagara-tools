@@ -40,7 +40,7 @@ const ID = "lint-machine-default-path"
 // *.js and *.properties files outside srcTest/ (test sources), build/ (Gradle output, unpacked jars) and
 // node_modules/ (third-party), and the engine's empty-root ERROR.
 func Spec() lint.Spec {
-	return lint.Spec{Rule: rule{}, Mode: lint.Each, Usage: "usage: lint-machine-default-path.sh [--strict] <module-root>...",
+	return lint.Spec{Rule: rule{}, ManyRoots: true, Usage: "usage: lint-machine-default-path.sh [--strict] <module-root>...",
 		Select: lint.Selection{Names: []string{"*.java", "*.js", "*.properties", "*.md"}, Prune: []string{"srcTest", "build", "node_modules"}},
 		// The engine's default text for these Names, stated so a reader (and rules_test, which assumes the
 		// *.java default for a rule without EmptyError) sees the three file kinds.

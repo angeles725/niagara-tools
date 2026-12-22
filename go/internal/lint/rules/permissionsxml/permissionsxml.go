@@ -31,7 +31,7 @@ const ID = "lint-permissions-xml"
 // Spec registers the rule: [--strict] [--] <module-root>... (each root on its own), FAIL and WARN rows (exit 1 on
 // any FAIL, and on a WARN under --strict), left out of n4lint --all (a module root).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-permissions-xml.sh [--strict] <module-root>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-permissions-xml.sh [--strict] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java", "module-permissions.xml"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: emptyMsg}}
 }

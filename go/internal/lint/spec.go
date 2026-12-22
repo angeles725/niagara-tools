@@ -2,6 +2,8 @@ package lint
 
 import (
 	"errors"
+	"math"
+	"strconv"
 	"strings"
 )
 
@@ -12,9 +14,8 @@ type Spec struct {
 	Rule      Rule      // a per-file rule, or
 	Tree      TreeRule  // a whole-tree rule, or
 	Root      RootRule  // a rule that reads its root itself
-	Mode      Mode      // how the rule's arguments are parsed when it runs alone
-	Usage     string    // printed verbatim on a usage error when it runs alone
-	UsageExit int       // the exit code of that usage error; 0 means 3
+	Usage     string    // printed after the message of a wrong call, and alone on -h
+	UsageExit int       // the exit code of a wrong call; 0 means 3
 	Select    Selection // the files under a root the rule reads
 	// ShortScanError words an unreadable file as awk_lint_each did ("<lint>: cannot scan <path>: <reason>")
 	// instead of awk_lint_run's awk error text (lint-agent-on-shape).
@@ -42,23 +43,14 @@ type Spec struct {
 	// every part's src/): n4lint --all, which runs on source roots, leaves it out as it leaves out a
 	// RootRule; it runs by name or in a rule list.
 	ModuleRoot bool
-	// Option is the value option Mode Valued parses (e.g. "--wiring-map"), or the noun of the file operand of
-	// Mode FileFirst ("manual"); the rule reads its value (Args.Option) by implementing Configurer.
-	Option string
-	// Options are further Mode Valued value options, each repeatable (every value in Args.Values), and
-	// ValuedStrict accepts --strict in Mode Valued.
-	Options      []string
-	ValuedStrict bool
-	// RawOptionUsage opts a Raw rule into Valued parsing with this usage line only when the first
-	// argument names one of Options. Otherwise it keeps its raw roots and original usage verbatim.
-	RawOptionUsage string
-	// Flags are Mode Valued boolean flags (e.g. "--no-default-allow"), anywhere in the arguments; the rule
-	// reads Args.Flags by implementing Configurer.
-	Flags []string
-	// ValuedNamed gives Mode Valued lint-write-path's named errors instead of the usage line alone: "<name>:
-	// unknown option: <arg>", "<name>: <option> requires a file argument", "<name>: unexpected argument:
-	// <arg>"; and an empty argument leaves the root unset, so a later one takes its place (`[ -z "$ROOT" ]`).
-	ValuedNamed bool
+	// The command line of the rule run alone (Parse): one root and --strict, unless ManyRoots or NoStrict say
+	// otherwise. FileOperand is the noun of a regular file it takes before its roots ("manual"), Options its
+	// value options ("--wiring-map"), each repeatable, and Flags its boolean ones; a Configurer reads them.
+	ManyRoots   bool
+	NoStrict    bool
+	FileOperand string
+	Options     []string
+	Flags       []string
 	// ContinueOnWalkError keeps scanning the files that were listed when the walk could not read a
 	// directory (env line, rows, next root, exit 3), as awk_lint_run does. Its zero value stops the rule
 	// (env line only, no rows, no later root, exit 3), as scan_files_or_exit does. Set it only with a
@@ -75,9 +67,6 @@ type Spec struct {
 	// BarePathRow prints a file-level finding (Line 0) as "<path>  <msg>", two spaces and no colon, as
 	// lint-structure printed its file and directory rows; a line finding keeps "<path>:<line>  <msg>".
 	BarePathRow bool
-	// BareUsage prints only Usage on an unknown flag (no "<lint>: unknown flag: <flag>" line), as a bash
-	// lint with its own `-*) usage; exit 3` case does; the exit code stays UsageExit.
-	BareUsage bool
 	// StrictFails prints a WARN row as FAIL under --strict, for a bash lint that rewrote the severity
 	// column itself (`v = strict ? "FAIL" : "WARN"`). The exit code is the same either way (1).
 	StrictFails bool
@@ -85,13 +74,9 @@ type Spec struct {
 	// printed ${file#"$root/"} did (a root given with a trailing "/" keeps the whole path, as there). Env
 	// lines on stderr keep the walk path.
 	RelPaths bool
-	// IntFlags are the "<name> <n>" options (n a non-negative integer, e.g. "--max-class 800") the rule takes
-	// when it runs alone, as a bash lint's AL_FLAG_HOOK took them: among the leading flags, before "--" and
-	// the roots, any order with --strict, the last one given winning. A value that is missing or not all
-	// digits prints "<lint>: <name> needs a non-negative integer" and the usage line (exit 3); an unknown flag
-	// before it stays Parse's unknown-flag error. Configure (required with IntFlags) builds the rule from
-	// the values, every flag not given at its Default; in a rule list or under --all the rule runs as
-	// registered (its defaults).
+	// IntFlags are value options that take a non-negative integer ("--max-class 800"), the last one given
+	// winning. Configure (required with IntFlags) builds the rule from the values, every one not given at its
+	// Default; in a rule list or under --all the rule runs as registered.
 	IntFlags  []IntFlag
 	Configure func(vals map[string]int) Rule
 }
@@ -132,6 +117,26 @@ func (sp Spec) rule() Configured {
 	return sp.Rule
 }
 
+// withInts is sp with the rule Configure builds from the IntFlags values of a.
+func (sp Spec) withInts(a Args) Spec {
+	if len(sp.IntFlags) == 0 {
+		return sp
+	}
+	vals := map[string]int{}
+	for _, fl := range sp.IntFlags {
+		vals[fl.Name] = fl.Default
+		if v := a.Last(fl.Name); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil {
+				n = math.MaxInt // all digits but past int: awk compared it as a huge number
+			}
+			vals[fl.Name] = n
+		}
+	}
+	sp.Rule = sp.Configure(vals)
+	return sp
+}
+
 func (sp Spec) usageExit() int {
 	if sp.UsageExit != 0 {
 		return sp.UsageExit
@@ -150,9 +155,6 @@ func (sp Spec) validate() error {
 	_, isRoot := r.(RootRule)
 	if count(isRule, isTree, isRoot) != 1 {
 		return errors.New("lint: rule " + r.ID() + " implements more than one of Rule, TreeRule and RootRule")
-	}
-	if sp.Mode == FileFirst && sp.Option == "" {
-		return errors.New("lint: rule " + r.ID() + " has Mode FileFirst without an Option noun")
 	}
 	if len(sp.IntFlags) > 0 && (sp.Configure == nil || sp.Rule == nil) {
 		return errors.New("lint: rule " + r.ID() + " has IntFlags without a per-file Rule and Configure")

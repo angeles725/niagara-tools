@@ -24,7 +24,7 @@ import (
 
 // Spec registers the rule. A root with no jar is the ERROR row (exit 3); n4lint --all leaves a RootRule out.
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{ownOption}, ValuedStrict: true, Usage: usage,
+	return lint.Spec{Root: rule{}, Options: []string{ownOption}, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: emptyRoot}, FileRoot: namedJar}
 }
 

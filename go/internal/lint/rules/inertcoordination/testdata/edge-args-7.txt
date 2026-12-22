@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-inert-coordination: unknown flag: -h
+exit 0
 usage: lint-inert-coordination.sh [--strict] <src-root>
+-- stderr --
 -- a/H.java --
 class H {
   private long staggerDelay = 5;

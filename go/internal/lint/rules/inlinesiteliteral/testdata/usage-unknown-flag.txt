@@ -5,4 +5,5 @@ x
 -- want --
 exit 3
 -- stderr --
+lint-inline-site-literal: unknown option: --wiring-map
 usage: lint-inline-site-literal.sh [--strict] [--site-table <path>]... [--site-pattern <regex>]... <module-root>
