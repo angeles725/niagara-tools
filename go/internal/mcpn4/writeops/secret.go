@@ -35,17 +35,22 @@ func isSecret(ct *plan.Contracts, owner *pyjson.Object, name string, node *pyjso
 // carries the type written) and the slot a templateConfig binding copies the value to.
 func refuseSecretSlot(c plan.Client, nodes *pyjson.Object, ordText, slot string, node *pyjson.Object,
 	config *configTarget) error {
+	owner, name := "", slot
+	if i := strings.LastIndex(slot, "/"); i >= 0 {
+		owner, name = slot[:i], slot[i+1:]
+	}
+	holder := box.Node(nodes, owner)
+	if holder == nil {
+		holder = pyjson.NewObject()
+	}
+	_, component := holder.Get("h")
 	own := get(node, "t")
 	if tl, ok := c.(plan.TypeLoader); ok && own == nil {
-		owner, name := "", slot
-		if i := strings.LastIndex(slot, "/"); i >= 0 {
-			owner, name = slot[:i], slot[i+1:]
-		}
-		own = declaredType(plan.NewContracts(tl), get(box.Node(nodes, owner), "t"), name)
+		own = declaredType(plan.NewContracts(tl), get(holder, "t"), name)
 	}
 	what := "slot " + pyjson.StrRepr(slot) + " of " + ordText + " holds a secret"
 	switch {
-	case box.SecretSlot(slot, own):
+	case box.SecretSlot(box.Judged(slot, get(holder, "t"), component), own):
 	case config != nil && box.SecretSlot(config.slot, nil):
 		what = "slot " + pyjson.StrRepr(slot) + " of " + ordText + " is copied to " + config.ord + " slot " +
 			config.slot + ", which holds a secret"
@@ -56,9 +61,14 @@ func refuseSecretSlot(c plan.Client, nodes *pyjson.Object, ordText, slot string,
 		"journal and the audit log; set it in Workbench")
 }
 
-// secretSetting reports whether a template setting writes a slot that holds a secret.
-func secretSetting(e *tplExposed, target *tplNode) bool {
-	return box.SecretSlot(e.slot, target.typ) || e.srcType != "" && box.SecretSlot("", e.srcType)
+// tplSecret reports whether the template node at path, held by holder, is a secret: by the type
+// declared for it when the template omits its own, before its name.
+func tplSecret(ct *plan.Contracts, holder, n *tplNode, path string) bool {
+	typ := any(n.typ)
+	if n.typ == "" {
+		typ = declaredType(ct, holder.typ, n.name)
+	}
+	return box.SecretSlot(box.Judged(path, holder.typ, holder.handle != ""), typ)
 }
 
 // secretNote is the note about the secret slots a plan leaves out; nil when there is none.
@@ -67,15 +77,6 @@ func secretNote(paths []string, what string) []any {
 		return nil
 	}
 	return []any{"slot(s) holding a secret are " + what + ": " + strings.Join(paths, ", ")}
-}
-
-// secretsReply is what a rollback's reply adds for the slots its batch did not record.
-func secretsReply(view *pyjson.Object) *pyjson.Object {
-	paths, ok := get(view, plan.SecretsKey).([]any)
-	if !ok || len(paths) == 0 {
-		return nil
-	}
-	return obj(plan.SecretsKey, paths)
 }
 
 // rollbackSecrets refuses the rollback of a batch whose journal holds a secret value (replaying it

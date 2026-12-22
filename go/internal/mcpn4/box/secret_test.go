@@ -1,6 +1,10 @@
 package box
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
+)
 
 // TestSecretSlotOnStationSlots holds real slots of Niagara 4.15: Tridium keeps some passwords in plain strings.
 func TestSecretSlotOnStationSlots(t *testing.T) {
@@ -31,9 +35,6 @@ func TestSecretSlotOnStationSlots(t *testing.T) {
 		{"private_key2", "baja:String", true},
 		{"refreshToken", nil, true},
 		{"tst$3apassword", "baja:String", true},
-		{"statusPassword/value", "baja:String", true},
-		{"net/statusPassword/value", nil, true},
-		{"statusPassword/status", "baja:Status", false},
 		{"communityName", "baja:String", false},
 		{"secretariaNombre", "baja:String", false},
 		{"credentialStatus", "baja:String", false},
@@ -49,9 +50,68 @@ func TestSecretSlotOnStationSlots(t *testing.T) {
 		{"useExtendedMasterSecret", nil, false},
 		{"name", "aapup:StoredCredential", true},
 		{"name", "baja:UsernameAndPassword", true},
+		{"devicepassword", "baja:String", true}, // the word anywhere in the name
+		{"userPasswords", nil, true},
+		{"SmtpPassWord", "baja:String", true},
+		{"wifipassword", nil, true},
+		{"contrase$f1aSmtp", "baja:String", true},
+		{"apiTokens", "baja:String", true},
+		{"claveSmtp", "baja:String", true},
+		{"communityString", "baja:String", true},
+		{"communityRoom", "baja:String", true}, // community as the first word
+		{"mqttPass", "baja:String", true},
+		{"highPass", nil, false},
+		{"bandPass", nil, false},
+		{"masterPassword", nil, true},
+		{"passwordHistory", nil, true},      // the hashes of the earlier passwords
+		{"password", "baja:Boolean", false}, // a known type that is no text decides alone
+		{"transactionsPerToken", nil, false},
+		{"passwordRequired", "baja:String", false},
+		{"secureOnlyPasswordSet", nil, false}, // a flag: "set" as the last word
+		{"readOnlyCommunity", "baja:String", true},
+		{"userCredential", "baja:String", false}, // credential counts in a type only
+		{"net/password", nil, true},
 	} {
 		if got := SecretSlot(c.name, c.typ); got != c.want {
 			t.Errorf("SecretSlot(%q, %v) = %v, want %v", c.name, c.typ, got, c.want)
 		}
+	}
+}
+
+// loaded is the flat tree of one component, hidden as a load hides it.
+func loaded(t *testing.T, tree string) *pyjson.Object {
+	t.Helper()
+	out := pyjson.NewObject()
+	if err := flatten(mustObject(t, tree), "", out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestOnlyAStatusStringNamesItsValueSlot(t *testing.T) {
+	out := loaded(t, `{"h":"1","t":"baja:Folder","s":[
+		{"n":"statusPassword","t":"baja:StatusString","s":[{"n":"value","v":"FAKE-typed"}]},
+		{"n":"statusPasswd","s":[{"n":"value","v":"FAKE-untyped"}]},
+		{"n":"Community","h":"2","t":"baja:Folder","s":[{"n":"value","t":"baja:String","v":"plain"}]},
+		{"n":"Pass","h":"3","s":[{"n":"value","v":"plain"}]}]}`)
+	for path, want := range map[string]string{"statusPassword/value": Masked, "statusPasswd/value": Masked,
+		"Community/value": "plain", "Pass/value": "plain"} {
+		if got, _ := Node(out, path).Get("v"); got != want {
+			t.Errorf("%s = %v, want %v", path, got, want)
+		}
+	}
+}
+
+// The mask is known by the marker of the load, not by its text.
+func TestRecordedHoldsAMarkedValueNotThreeStars(t *testing.T) {
+	ordinary := mustObject(t, `{"nm":"s","n":"banner","b":{"nm":"p","t":"baja:String","v":"***"}}`)
+	if _, held := Recorded(ordinary); len(held) != 0 {
+		t.Errorf("a text of three stars is held: %v", held)
+	}
+	copied := Carry(mustObject(t, `{"nm":"p","t":"baja:String","v":"***"}`),
+		Node(loaded(t, `{"h":"1","s":[{"n":"statusPassword","s":[{"n":"value","v":"FAKE-v"}]}]}`), "statusPassword/value"))
+	op := obj("nm", "s", "n", "banner", "b", copied)
+	if _, held := Recorded(op); len(held) != 1 {
+		t.Errorf("a copy of a masked value is not held: %v", held)
 	}
 }

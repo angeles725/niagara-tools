@@ -203,7 +203,7 @@ func (c *Client) LoadTree(ord string, depth int, opt LoadOptions) (*pyjson.Objec
 	}
 	b, _ := op.Get("b")
 	nodes := pyjson.NewObject()
-	if err := flatten(b.(*pyjson.Object), "", nodes); err != nil {
+	if err := flatten(hide(b.(*pyjson.Object), ""), "", nodes); err != nil {
 		return nil, err
 	}
 	root, _ := nodes.Get("")
@@ -216,7 +216,7 @@ func (c *Client) LoadTree(ord string, depth int, opt LoadOptions) (*pyjson.Objec
 // flatten is box._flatten: node under path, then each child (its "n" joined with "/"). "s" must
 // be a list of objects, each with a non-empty string "n"; anything else is a malformed reply.
 func flatten(node *pyjson.Object, path string, out *pyjson.Object) error {
-	out.Set(path, hide(node, path))
+	out.Set(path, node)
 	where := "slot " + path
 	if path == "" {
 		where = "slot (root)"
@@ -242,7 +242,7 @@ func flatten(node *pyjson.Object, path string, out *pyjson.Object) error {
 		if path != "" {
 			name = path + "/" + name
 		}
-		if err := flatten(child, name, out); err != nil {
+		if err := flatten(hide(child, judgedUnder(name, node)), name, out); err != nil {
 			return err
 		}
 	}

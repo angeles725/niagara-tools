@@ -25,41 +25,67 @@ func hide(node *pyjson.Object, path string) *pyjson.Object {
 	return node
 }
 
+// judgedUnder is Judged for the slot at path held by the node parent.
+func judgedUnder(path string, parent *pyjson.Object) string {
+	t, _ := parent.Get("t")
+	_, component := parent.Get("h")
+	return Judged(path, t, component)
+}
+
+// Carry is body, holding the value of the loaded node from, with from's mark: the text of a masked
+// value does not tell it apart.
+func Carry(body, from *pyjson.Object) *pyjson.Object {
+	if mark, ok := from.Get(HiddenKey); ok {
+		body.Set(HiddenKey, mark)
+	}
+	return body
+}
+
 // Recorded is a copy of a BOX body, an op or a journaled value with each secret value masked, and the
 // paths of the slots that hold one, or the mask that stands for one.
 func Recorded(v any) (any, []string) {
 	var found []string
-	var walk func(path string, v any) any
-	walk = func(path string, v any) any {
+	var walk func(path string, parent *pyjson.Object, v any) any
+	walk = func(path string, parent *pyjson.Object, v any) any {
 		switch x := v.(type) {
 		case []any:
 			out := make([]any, len(x))
 			for i, item := range x {
-				out[i] = walk(path, item)
+				out[i] = walk(path, parent, item)
 			}
 			return out
 		case *pyjson.Object:
+			judged := path
 			if n, _ := x.Get("n"); n != nil {
 				if name, _ := n.(string); path == "" {
 					path = name
 				} else {
 					path += "/" + name
 				}
+				judged = path
+				if parent != nil {
+					judged = judgedUnder(path, parent)
+				}
 			}
 			t, _ := x.Get("t")
+			_, marked := x.Get(HiddenKey)
 			out := pyjson.NewObject()
 			for _, k := range x.Keys() {
 				item, _ := x.Get(k)
-				if s, ok := item.(string); k == "v" && ok && s != "" && (s == Masked || SecretSlot(path, t)) {
+				if s, ok := item.(string); k == "v" && ok && s != "" && (marked || SecretSlot(judged, t)) {
 					found = append(found, path)
 					out.Set(k, Masked)
 					continue
 				}
-				out.Set(k, walk(path, item))
+				var holder *pyjson.Object // only "s" holds the children of x
+				if k == "s" {
+					holder = x
+				}
+				out.Set(k, walk(path, holder, item))
 			}
 			return out
 		}
 		return v
 	}
-	return walk("", v), found
+	return walk("", nil, v), found
 }

@@ -119,9 +119,10 @@ func TestCopyAndReplicateLeaveSecretsOut(t *testing.T) {
 		dry := r.Srv.Dry(tool, args)
 		namesSlots(t, planOf(dry)["notes"], "pwd, password, auth/password")
 		done := r.Srv.OK(tool, Execute(args, dry["confirmation_token"]))
-		if done["verdict"] != "verified" {
+		if done["verdict"] != "partial" {
 			t.Errorf("%s verdict = %v (%v)", tool, done["verdict"], done)
 		}
+		namesSlots(t, done["secrets_not_written"], "pwd", "auth/password")
 		noSecret(t, r, dry, done)
 	}
 }

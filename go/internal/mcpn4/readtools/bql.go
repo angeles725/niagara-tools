@@ -109,12 +109,12 @@ func (t *Tools) BqlQuery(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 	}
 	q := strArg(args, "query", "")
-	columns, rows, truncated, elapsed, err := t.queryWith(bql.ComposeBaseOrd, base, q,
+	columns, rows, truncated, elapsed, err := t.queryWith(composeCallerQuery, base, q,
 		intArg(args, "max_rows", bql.DefaultMaxRows), intArg(args, "timeout_s", 60))
 	if err != nil {
 		return nil, err
 	}
-	maskSecretColumns(q, columns, rows)
+	maskSecretColumns(columns, rows)
 	t.recordRead("n4_bql_query", "base", args, len(rows))
 	out := obj("base", base, "query", bql.Strip(q), "columns", strs(columns), "row_count", len(rows),
 		"truncated", truncated, "elapsed_ms", elapsed)

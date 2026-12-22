@@ -26,6 +26,9 @@ type Planned struct {
 	Undoes        []int
 	Targets, Keys *pyjson.Object
 	Data          any
+	// LeftOut are the secret slots the batch did not write: the executing reply names them and its
+	// verdict is partial at best.
+	LeftOut []any
 	// Writes is what executing the batch spends of --max-writes: 0 counts as one write, the
 	// cost of an ordinary batch; a bulk tool sets one per station change (n4_replicate_points).
 	Writes int

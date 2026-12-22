@@ -34,7 +34,7 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	if len(runs.Frozen) > 0 {
 		out.Set("frozen_children_not_restored", runs.Frozen)
 	}
-	withKeys(out, planned, []string{"snapshot_truncated"}) // what a remove's snapshot could not keep
+	withKeys(out, planned, []string{"snapshot_truncated", SecretsKey}) // what a rollback cannot bring back
 	var accepted any
 	if len(replies) > 0 {
 		accepted = replies[0]
@@ -80,6 +80,12 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	if planned.ReplyKeys != nil { // what the tool says about the batch beyond its read-back
 		for _, k := range planned.ReplyKeys.Keys() {
 			out.Set(k, get(planned.ReplyKeys, k))
+		}
+	}
+	if len(planned.LeftOut) > 0 { // the read-back compares only what was sent
+		out.Set("secrets_not_written", planned.LeftOut)
+		if get(out, "verdict") == "verified" {
+			out.Set("verdict", "partial")
 		}
 	}
 	inverse = restored(append(list(runs.Inverse), inverse...)) // links first: undoing must precede removing their ends

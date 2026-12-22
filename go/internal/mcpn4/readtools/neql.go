@@ -44,7 +44,7 @@ func (t *Tools) NeqlQuery(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	out := obj("base_ord", strArg(args, "base_ord", RootOrd), "neql", q)
 	if sel != "" {
-		maskSecretColumns(sel, columns, rows)
+		maskSecretColumns(columns, rows)
 		out.Set("bql", sel)
 		out.Set("columns", strs(columns))
 		out.Set("rows", list(rows))
@@ -72,10 +72,16 @@ func neqlOrd(args *pyjson.Object) (string, string, string, error) {
 	if err != nil {
 		return "", "", "", err
 	}
+	if err := refuseSecretQuery(q); err != nil {
+		return "", "", "", err
+	}
 	ord := bql.StationSlot + slot + "|" + tags.NeqlScheme + q
 	sel := ""
 	if v, ok := args.Get("bql"); ok && v != nil {
 		if sel, err = tags.ValidateSelect(v); err != nil {
+			return "", "", "", err
+		}
+		if err := refuseSecretQuery(sel); err != nil {
 			return "", "", "", err
 		}
 		ord += "|bql:" + sel

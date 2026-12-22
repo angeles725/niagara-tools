@@ -173,7 +173,8 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if len(own) == len(ops) {
 		planInverse = own
 	}
-	keys := obj("rollback_of", bid, "relinks", list(relinks), "unlinked_inputs", list(unlinked), "components", list(components))
+	keys := obj("rollback_of", bid, "relinks", list(relinks), "unlinked_inputs", list(unlinked), "components", list(components),
+		plan.SecretsKey, get(view, plan.SecretsKey))
 	notes := rollbackNotes(view, bid, relinks, unlinked, components, own, ops)
 	if len(outgoing) > 0 {
 		notes = append(notes, outgoingNote(len(outgoing)))
@@ -188,7 +189,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if chainText != "" {
 		notes = append(notes, chainText)
 	}
-	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys, ReplyKeys: secretsReply(view),
+	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys,
 		Data: &rollbackData{rollbackOf: bid, targets: targets, relinks: relinks, unlinked: unlinked,
 			components: components, ordOf: ordOf, outgoing: outgoing, unrecorded: len(unrecorded) > 0}}, nil
 }

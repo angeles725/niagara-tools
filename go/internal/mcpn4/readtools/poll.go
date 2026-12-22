@@ -43,6 +43,9 @@ func (t *Tools) Poll(args *pyjson.Object) (*pyjson.Object, error) {
 	case float64(n-1)*interval > pollMaxSpan:
 		return nil, toolError(pollSpanRefused, float64(n-1)*interval, pollMaxSpan)
 	}
+	if err := refuseSecretQuery(q); err != nil {
+		return nil, err
+	}
 	clock, err := t.stationClock()
 	if err != nil {
 		return nil, err
@@ -75,7 +78,7 @@ func (t *Tools) Poll(args *pyjson.Object) (*pyjson.Object, error) {
 		if cut {
 			s.Set("truncated", true)
 		}
-		maskSecretColumns(q, columns, rows)
+		maskSecretColumns(columns, rows)
 		s.Set("rows", list(rows))
 		series.add(columns, rows)
 		samples = append(samples, s)

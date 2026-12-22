@@ -3,7 +3,7 @@ package writeops
 import (
 	"strings"
 
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
@@ -20,13 +20,14 @@ type tplLink struct{ holder, source, sourceSlot, targetSlot string }
 type tplLeftOut struct {
 	links                               []tplLink
 	handleOrds, passwords, facets, cats []string
+	ct                                  *plan.Contracts
 }
 
 // tplBody is the add body of base (no name: the op names it), without each node tplLeftOut
 // lists and without the template configuration; paths maps each template handle to its path,
 // the source a link names.
-func tplBody(base *tplNode, paths map[string]string) (*pyjson.Object, *tplLeftOut) {
-	out := &tplLeftOut{}
+func tplBody(ct *plan.Contracts, base *tplNode, paths map[string]string) (*pyjson.Object, *tplLeftOut) {
+	out := &tplLeftOut{ct: ct}
 	return tplNodeBody(base, "", paths, out), out
 }
 
@@ -62,8 +63,10 @@ func tplNodeBody(n *tplNode, path string, paths map[string]string, out *tplLeftO
 		case k.typ == "baja:Ord" && strings.HasPrefix(k.value, "h:"):
 			out.handleOrds = append(out.handleOrds, p+" ("+k.value+")")
 			continue
-		case len(k.kids) == 0 && box.SecretSlot(k.name, k.typ): // a struct is walked: its parts decide
-			out.passwords = append(out.passwords, p)
+		case len(k.kids) == 0 && tplSecret(out.ct, n, k, p): // a struct is walked: its parts decide
+			if k.value != "" { // an empty one is the default the station gives it
+				out.passwords = append(out.passwords, p)
+			}
 			continue
 		}
 		kids = append(kids, tplNodeBody(k, p, paths, out))

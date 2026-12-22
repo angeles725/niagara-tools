@@ -1,4 +1,4 @@
-### Fixed: the dashboard guide taught the global write bit (#1810)
+### Fixed — `build-n4-module`: the dashboard guide taught the global write bit (#1810)
 
 - `types/dashboard.md` asks for the caller's permission on the component being written, as `types/servlet-write.md` and
   `lint-servlet-write-guards` do. The user's global bit alone is no longer given as the check.

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -33,7 +34,7 @@ func tplApplySettings(tl plan.TypeLoader, base *tplNode, exposed []*tplExposed, 
 				tplNames(exposed))
 		}
 	}
-	lines := []string{}
+	lines, ct := []string{}, plan.NewContracts(tl)
 	for _, e := range exposed {
 		raw, isGiven := given.Get(e.name)
 		if e.pseudo {
@@ -56,7 +57,9 @@ func tplApplySettings(tl plan.TypeLoader, base *tplNode, exposed []*tplExposed, 
 		if err != nil {
 			return nil, err
 		}
-		if secretSetting(e, target) { // before the value is encoded: an encode refusal repeats it
+		// before the value is encoded: an encode refusal repeats it
+		if tplSecret(ct, tplAt(base, e.holder), target, joinPath(e.holder, e.slot)) ||
+			e.srcType != "" && box.SecretSlot("", e.srcType) {
 			if isGiven {
 				return nil, plan.ToolError("setting " + pyjson.StrRepr(e.name) + " writes a secret, which this tool " +
 					"does not set; set it in Workbench after the deploy")

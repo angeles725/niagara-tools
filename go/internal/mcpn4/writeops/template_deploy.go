@@ -71,8 +71,8 @@ func deployPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		return nil, plan.ToolError("a deploy needs the station's type definitions (registry channel) to " +
 			"check the template's modules; this client cannot read them")
 	}
-	handles := tplHandles(bog.base)
-	pre, _ := tplBody(bog.base, handles) // modules first: the settings read the types' contracts
+	handles, ct := tplHandles(bog.base), plan.NewContracts(tl)
+	pre, _ := tplBody(ct, bog.base, handles) // modules first: the settings read the types' contracts
 	if err := tplModulesInstalled(tl, pre, m.deps); err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func deployPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	if err != nil {
 		return nil, err
 	}
-	body, left := tplBody(bog.base, handles)
+	body, left := tplBody(ct, bog.base, handles)
 	targets := pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
 	return &plan.Planned{
@@ -93,6 +93,7 @@ func deployPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		Notes:   append(deployNotes(m, bog, name, parentOrd, lines, left), depNotes...),
 		Targets: targets,
 		Data:    deployData{parentH, name, body, childNames(parentNodes)},
+		LeftOut: anyStrs(left.passwords),
 	}, nil
 }
 

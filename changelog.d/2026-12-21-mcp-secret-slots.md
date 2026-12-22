@@ -5,11 +5,13 @@
   with writes allowed; `n4_read_slots`, the copy tools, `n4_apply` and template settings reached the same values.
 - `n4_set_tags` removing a String tag such as `tst:password` and `n4_rollback` afterwards wrote `***` to the station
   and said `verified`; changing such a tag put its new value in the reply, the journal and the audit log.
-- A slot holds a secret by its type, or by the words of its name when it is a string or the station omits the type. Its
-  value is masked at load. One check for every write tool now refuses a plan that writes such a slot, or `***`, before
-  anything is recorded or sent. Remove, copy, replicate, apply, deploy and tag removal leave a secret out and say so; a
-  rollback lists `secrets_not_restored` and answers `partial`.
-- `n4_bql_query`, `n4_poll` and `n4_neql_query` mask a column whose selected slot or header names a secret.
+- A slot holds a secret by its type, or by the words of its name when it is a string or its type is not known. Its
+  value is masked at load. One check for every write tool now refuses a plan that writes such a slot, or a masked value,
+  before anything is recorded or sent. A text of `***` that no load masked is ordinary.
+- Copy, replicate, apply and deploy leave a secret slot out, list `secrets_not_written` in the executed reply and answer
+  `partial`. Remove and tag removal list `secrets_not_restored`; a rollback of them answers `partial`.
+- `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot. A `select *` column is masked
+  by its header only, so a localized header can escape it.
 - The audit line of a call refused before its plan was made no longer keeps the values it was asked to write.
 - The journal intent record no longer keeps the server's own password when a station slot holds that text (the
   result record already did not), so `n4_list_batches` does not show it for a batch stopped halfway.

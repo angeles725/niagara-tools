@@ -117,7 +117,8 @@ func applyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	notes = append(notes, licenceNotes...)
 	targets := pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
-	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: targets, Data: d, Writes: len(ops)}, nil
+	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: targets, Data: d, Writes: len(ops),
+		LeftOut: anyStrs(src.secrets)}, nil
 }
 
 // applyNotes are the notes every plan of n4_apply carries.
