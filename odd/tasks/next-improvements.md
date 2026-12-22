@@ -125,7 +125,7 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
-| T28 | S10 | open | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
+| T28 | S10 | doing | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
@@ -140,9 +140,9 @@ Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #17
 ## Where to continue
 Read this section, S9, S10 and the last log entries; nothing else is needed to start.
 
-Order: 1. #1805: a third independent attack on `e2b510e4e` (the first two found leaks); 2. #1801 (rows that are not defects); 3. #1800 (writes in private
-methods: one level inside the class, one helper, no call graph); 4. the rest of #1796 (`staticcheck` pinned in CI, the test of the
-relations, the one page about the base); 5. T28; 6. T8, T26, T27; 7. T10; 8. tell the user, then T11.
+Order: 1. finish T24 and the points of T28 that failed, then run point 6 (full CI twice); 2. without a fix yet: #1811 (the local replay
+runs the citation and retro gates), #1746 (lowerCamel module names), #1793 (T26: tokens of a file computed once), #1776 and #1777
+(T8), #1775 (T8: keep it only if a real case needs it), #1754 (needs a station for its proof); 3. T27; 4. T10; 5. tell the user, then T11.
 
 Not over-engineered (user): "Tambien checa la sobreingenieria, ten cuidado eso". A helper, option or layer needs two real uses today.
 A fix that adds more code than it corrects says why. Delete before improving. A check that finds nothing in its first run is not
@@ -267,3 +267,12 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   called like `coolingPass` is taken for a secret and left out of a copy, and the reply says so. The installed mcp-n4 has none of this.
 - 2026-12-21: full CI green on `409b760e2` (28 passed, 0 failed; 19 steps are skipped by the local replay on purpose). Branch pushed as a
   backup, no pull request yet. The last session ends here.
+- 2026-12-21: #1800 `de838fb27` `ff74d5d7f`, #1801 `4e45f3db6`, #1805 `912b9f308` `955ffd3c1` `7f5367f36`, #1796 `9b603b043`. #1805 closes on
+  four guarantees (no password-typed value leaves; `***` is never written; what was left out is never `verified`; other slots behave as
+  before). A native review of `c8764dd19..338d72608` approved it; seven of its eight notes are fixed in `7f5367f36`, the eighth cannot happen.
+- 2026-12-21: T28, point 5: an agent that started cold added a rule with `go/BASE.md` and broke nothing unrelated, but had to look for
+  eight things outside the page; they are in the page now. Its rule found nothing in the Tridium sources and was not kept.
+- 2026-12-21: T28, point 2: 59 new defects, 55 caught; tests for the other four under way. Point 7: of the 30 most complex functions, five
+  do several jobs and are being split; ten copies or unused pieces are being removed. Points 1, 3 and 4 are still running.
+- 2026-12-21: user, verbatim: "tu continua con la parte de NEXT, continua con todo lo que nos falta por trabajar". The large-project module
+  (find devices, name them, add histories, alarms and tags) was a question about reach, not a task.
