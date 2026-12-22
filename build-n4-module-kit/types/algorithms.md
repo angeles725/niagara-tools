@@ -5,7 +5,7 @@ no Niagara import). Copy the class and its test into the module's `-rt` part, re
 `toolbelt/run-pure-test.sh --all <module-rt-dir>`. `[ev: issue #1774]`
 
 **Markers:** `[CERT]` a code line read · `[CERT-doc]` a help line · `[INFER]` derived, not run on a station.
-`G/` is `niagara-help/versions/4.15.6.20/guides-clean/` and `O/` is `organized/`, both under niagara-research.
+`O/` is `organized/` under niagara-research.
 
 ## 1 · Use the framework object when it answers the question
 
@@ -19,14 +19,16 @@ no Niagara import). Copy the class and its test into the module's `-rt` part, re
 The facts behind those three:
 
 - `DiscreteTotalizerExt` accumulates runtime and change-of-state counts, with reset actions. `[CERT-doc]`
-  `G/User/control-DiscreteTotalizerExt.txt:7,22`. It adds `Clock.ticks()` differences while the point is active, so it
+  `niagara-help/versions/4.15.6.20/guides-clean/User/control-DiscreteTotalizerExt.txt:7,22`.
+  It adds `Clock.ticks()` differences while the point is active, so it
   holds one running total and no per-day split. `[CERT]`
   `[ev: code javax/baja/control/ext/BDiscreteTotalizerExt.java:362-366]` A history of that total, or a reset at
   midnight, gives days from now on only `[INFER]`.
 - Schedule outputs are Boolean, enum, numeric or string weekly schedules. `[CERT-doc]`
   `niagara-help/versions/4.15.6.20/devguide-clean/schedule.txt:34-36`. Writing them from code: `types/schedules.md`.
 - `SunPosition` computes from latitude, longitude and the station's clock, without the WeatherService. `[CERT-doc]`
-  `G/Weather/weather-SunPosition.txt:9,37`. Its `doRecalculate(BAbsTime)` takes another instant and overwrites the
+  `niagara-help/versions/4.15.6.20/guides-clean/Weather/weather-SunPosition.txt:9,37`.
+  Its `doRecalculate(BAbsTime)` takes another instant and overwrites the
   slots. `[CERT]` `[ev: code javax/baja/weather/BSunPosition.java:384-389]` It takes `asin` of a value that leaves
   -1..1 near the poles `[ev: code javax/baja/weather/BSunPosition.java:444]`; NaN and no polar result there `[INFER]`.
 
@@ -67,14 +69,15 @@ The facts behind those three:
    `[ev: code javax/baja/sys/BAbsTime.java:286]`
 5. **Zone:** `ZoneId.of(BTimeZone.getLocal().getId())`, caught and reported when the id is unknown to `java.time`.
    `[CERT]` `[ev: code javax/baja/timezone/BTimeZone.java:127,527]` Niagara 4 takes its zones from the host Java
-   `[CERT-doc]` `G/Platform/DST.txt:25`, so the two should agree `[INFER]`.
+   `[CERT-doc]` `niagara-help/versions/4.15.6.20/guides-clean/Platform/DST.txt:25`, so the two should agree `[INFER]`.
 
 ## 4 · Limits
 
 - A hole in a history (station down) holds the last state in `RunHours`. Add an off entry where you know it was off.
 - A numeric trend record stores its value as a `float`, about 7 digits: a large energy counter loses resolution.
   `[CERT]` `[ev: code javax/baja/history/BNumericTrendRecord.java:83]` for the float; the loss is `[INFER]`.
-- A Java time zone database on a JACE is historically accurate back to 2010 only. `[CERT-doc]` `G/Platform/DST.txt:19`
+- A Java time zone database on a JACE is historically accurate back to 2010 only. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/Platform/DST.txt:19`
 - `TariffTable` prices nothing, has no demand (kW) charge and no tier by consumption; it ships no utility's tariff.
 - `SunTimes` assumes sea level, a flat horizon and standard refraction: no terrain. Next to the first or last polar day
   one of the two events may not happen in the sky although both are returned `[INFER]`.
