@@ -6,6 +6,7 @@ package stationsnapshot
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"syscall"
 	"time"
@@ -19,7 +20,7 @@ import (
 // Exit codes of station-snapshot (unchanged from the bash tool).
 const (
 	ExitOK     = 0 // every listed file copied, manifest written
-	ExitFailed = 1 // config.bog missing, a listed file unreadable or not copied, or manifest.json not written
+	ExitFailed = 1 // config.bog missing, a listed file unreadable or not copied, part of the station unreadable, or manifest.json not written
 	ExitUsage  = 2 // usage: fewer than two arguments
 	ExitEnv    = 3 // environment error: no station dir or sha256sum, an <out-dir> that overlaps it (overlap) or is not creatable (K20)
 )
@@ -166,6 +167,9 @@ func (r *run) snapshot(stamp string) int {
 	} else {
 		r.row("FAIL", "config.bog", "not found")
 		r.failed = true
+	}
+	if _, err := os.ReadDir(r.station); err != nil {
+		r.unreadable(r.station) // its console logs are not known
 	}
 	for _, name := range consoles(r.station) {
 		r.snapFile(name)

@@ -17,7 +17,7 @@
 #       "pointers": [ {"relpath":"…","bytes":<n>} … ] }
 #
 #   Row format:  printf '%-4s  %-14s  %s  %s\n' STATUS station-snap relpath detail
-#   Exits:       0 ok · 1 a listed file could not be copied · 2 usage (fewer than two arguments) · 3 environment (K20), including no Go toolchain
+#   Exits:       0 ok · 1 a listed file could not be copied, or part of the station could not be read (FAIL row; the manifest leaves it out) · 2 usage (fewer than two arguments) · 3 environment (K20), including no Go toolchain
 #                or a failed build
 #
 # Source is opened read-only (no write, no chmod, no temp file in station-dir).

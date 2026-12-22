@@ -2,8 +2,9 @@
 demo
 out
 -- want --
-exit 0
+exit 1
 PASS  station-snap    config.bog  sha256=4795c60e2b422c87f84c0f0c58b1eb315ab780b201e72e5be306825e981b391e bytes=4
+FAIL  station-snap    history/locked  unreadable
 station-snapshot: 1 file(s) copied; manifest.json written to out
 -- stderr --
 find: '@DIR@/demo/history/locked': Permission denied
