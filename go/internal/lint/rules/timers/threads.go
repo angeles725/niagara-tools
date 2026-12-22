@@ -50,7 +50,7 @@ func (r *run) threadPass(srcs []*source) error {
 // threadFacts is threads.awk over one file.
 type threadFacts struct {
 	class   string // the B* class name; "" when the file holds none (no rows)
-	jdk     int    // the first line using ExecutorService, Executors., ExecutorUtil. or new Thread( (0: none)
+	jdk     int    // the first line using ExecutorService, Executors., ExecutorUtil. or new Thread( or new <subclass>( (0: none)
 	modify  string // "<call>()": the first thread-modifying call (read only when jdk != 0)
 	modLine int    // the line of that call
 	jobLoop int    // the first loop line of a BSimpleJob run() with no isAlive() (the last such run() wins)
@@ -84,8 +84,9 @@ func (r *run) threadFacts(s *source) threadFacts {
 	if t.class == "" {
 		return t
 	}
+	newThread := newThreadCode(javasrc.Tokens(s.lines()))
 	for i, c := range code {
-		if t.jdk == 0 && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+notWord+`new`+sp+`+Thread`+sp+`*\(`) {
+		if t.jdk == 0 && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+newThread) {
 			t.jdk = i + 1
 		}
 		if t.modify != "" || !strings.Contains(c, ".") {

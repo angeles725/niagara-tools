@@ -12,7 +12,6 @@ import (
 // that holds the call; anything they cannot follow leaves the row in place.
 
 var (
-	ordArg   = regexp.MustCompile(`BOrd\.make\([[:space:]]*([a-z][A-Za-z0-9_]*)[[:space:]]*\)`)
 	ident    = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 	constant = regexp.MustCompile(`^[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*\.)*[A-Z][A-Z0-9_]*|"[^"]*")[[:space:]]*\+`)
 )
@@ -32,17 +31,6 @@ type tracer struct {
 func at(f *javasrc.File, i int) (*tracer, bool) {
 	scope, in := javasrc.Enclosing(f.Scopes(), i+1)
 	return &tracer{f: f, text: f.Stripped(), scope: scope, line: i}, in
-}
-
-// newTracer is the tracer of the BOrd.make(<v>) on 0-based line i and its variable v, ok false when the
-// call is outside every scope or its argument is not a plain variable.
-func newTracer(f *javasrc.File, i int) (t *tracer, v string, ok bool) {
-	m := ordArg.FindStringSubmatch(f.Stripped()[i])
-	t, in := at(f, i)
-	if m == nil || !in {
-		return nil, "", false
-	}
-	return t, m[1], true
 }
 
 // assigned is the right-hand side of v's last assignment (or declaration) before the call in the scope.

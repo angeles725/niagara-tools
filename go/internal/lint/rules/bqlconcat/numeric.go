@@ -12,31 +12,40 @@ var numeric = map[string]bool{"byte": true, "short": true, "int": true, "long": 
 var notType = map[string]bool{"return": true, "throw": true, "case": true, "new": true, "assert": true,
 	"yield": true, "else": true, "instanceof": true}
 
-// numericOnly reports whether every "+" on 0-based line i joins only literals, numbers, true/false and simple
+// numericOnly reports whether every "+" of toks[first:end] joins only literals, numbers, true/false and simple
 // names declared with a numeric type (and no other type) in the innermost method or constructor holding the
-// line, its parameters included. What it cannot prove stays a finding: a field, a call, a field access, an
-// array element, a cast or a parenthesized expression, "++"/"+=", a name declared outside the method.
-func numericOnly(toks []javasrc.Token, decls []javasrc.Decl, i int) bool {
+// "+", its parameters included, and an element of an array declared there with a numeric type. What it cannot prove
+// stays a finding: a field, a call, a field access, a cast or a parenthesized expression, "++"/"+=", a name declared
+// outside the method.
+func numericOnly(toks []javasrc.Token, decls []javasrc.Decl, first, end int) bool {
 	seen := false
-	for k, t := range toks {
-		if t.Line != i || t.Kind != javasrc.TokPunct || t.Text != "+" {
+	for k := first; k < end; k++ {
+		if t := toks[k]; t.Kind != javasrc.TokPunct || t.Text != "+" {
 			continue
 		}
 		seen = true
 		if k == 0 || k+1 >= len(toks) || toks[k-1].Text == "+" || toks[k+1].Text == "+" || toks[k+1].Text == "=" {
 			return false
 		}
-		from, to, ok := scope(toks, decls, k)
-		if !ok {
-			return false
-		}
+		from, to, _ := scope(toks, decls, k) // outside a method no name is proven; literals still are
 		left := k-2 < 0 || toks[k-2].Text != "."
 		right := k+2 >= len(toks) || (toks[k+2].Text != "(" && toks[k+2].Text != "." && toks[k+2].Text != "[")
-		if !safe(toks, from, to, toks[k-1], left) || !safe(toks, from, to, toks[k+1], right) {
+		indexed := k+2 < len(toks) && toks[k+2].Text == "[" && numericArray(toks[from:to], toks[k+1].Text)
+		if !indexed && !safe(toks, from, to, toks[k+1], right) || !safe(toks, from, to, toks[k-1], left) {
 			return false
 		}
 	}
 	return seen
+}
+
+// numericArray reports whether toks declares name as an array of a numeric type, so an element of it is a number.
+func numericArray(toks []javasrc.Token, name string) bool {
+	for j := 0; j+3 < len(toks); j++ {
+		if numeric[toks[j].Text] && toks[j+1].Text == "[" && toks[j+2].Text == "]" && toks[j+3].Text == name {
+			return true
+		}
+	}
+	return false
 }
 
 // safe reports whether operand t (a simple name only when bare is set) is a literal, a number, a boolean
