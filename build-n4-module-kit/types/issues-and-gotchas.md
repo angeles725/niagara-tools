@@ -503,7 +503,7 @@ with an explicit bypass for any input that must act immediately (e.g. a `faultRe
 Keep integrating elapsed time (`ctl.step(Clock.millis(), …)`); limit call frequency, not the elapsed interval.
 A graph save omits transient properties.
 `[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/sys/Flags.txt:10-12`
-**Kit check:** `lint-changed-hot-write.sh` WARNs when `changed()` has at least six `p ==` branches, calls `execute()`,
+**Kit check:** `lint-changed-hot-write.sh` WARNs when `changed()` has at least six `p ==` or `p.equals(` branches, calls `execute()`,
 has no `Clock.millis()` or `Clock.schedule` guard and writes a non-transient property directly or via `execute()`.
 The branch count is a lint threshold, not a framework limit. See the callback at lines 1850-1871 and the hours writes
 at 2019-2021 in the historical example quoted in B1158. [ev: corpus B1158 §1158.2]
