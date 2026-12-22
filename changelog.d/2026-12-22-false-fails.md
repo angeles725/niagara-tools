@@ -1,4 +1,4 @@
-### Fixed: eight lint rules no longer FAIL correct code (issue #1813)
+### Fixed — eight lint rules no longer FAIL correct code (issue #1813)
 
 A FAIL now needs the file to show the defect; what a file cannot decide is a WARN, so a module that failed on one of
 these may now pass with a WARN to read.
