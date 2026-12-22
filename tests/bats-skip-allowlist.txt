@@ -41,3 +41,4 @@
 
 # A guard over a retired mechanism (every awk_lint_each lint is ported to Go).
 ^no awk_lint_each lint left \(all ported to n4lint\)$
+^root reads a mode-000 file$

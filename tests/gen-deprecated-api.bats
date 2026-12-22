@@ -69,7 +69,7 @@ setup() {
 }
 
 @test "GDA6: --all does not skip a version folder, or a versions folder, that cannot be read" {
-  [ "$(id -u)" -ne 0 ] || skip "root reads a mode 000 path"
+  [ "$(id -u)" -ne 0 ] || skip "root reads a mode-000 file"
   help="$BATS_TEST_TMPDIR/help"
   mkdir -p "$help/bajadoc" "$help/versions/4.98.0.2/bajadoc"
   cp "$FX/bajadoc/deprecated-list.html" "$help/bajadoc/"
