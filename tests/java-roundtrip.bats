@@ -29,7 +29,7 @@ case $(<"${0%/bin/*}/fault") in
   mkdir) [[ $1 == */CFR ]] && exit 1;;
   cd) [[ $1 == */CFR ]] && exit 0;;
   classes) [[ $PWD == */CFR && $1 == classes ]] && exit 1;;
-  log) [[ $1 == */CFR ]] && exec /bin/mkdir -p "$1/log";;
+  log|api|outputs) [[ $1 == */CFR ]] && exec /bin/mkdir -p "$1/$(<"${0%/bin/*}/fault")";;
 esac
 exec /bin/mkdir "$@"
 STUB
@@ -167,4 +167,22 @@ Matched 3/4' ]
 
 @test "log open failure never reports the previous stage" {
   fail_setup log log
+}
+
+@test "API evidence open failure stops before the next engine" {
+  fail_setup api api
+}
+
+@test "output evidence open failure stops before the next engine" {
+  fail_setup outputs outputs
+}
+
+@test "comparison IO failure is not an unequal API" {
+  cat > bin/cmp <<'STUB'
+#!/bin/bash
+if [[ $PWD == */CFR ]]; then exit 2; fi
+exec /usr/bin/cmp "$@"
+STUB
+  chmod +x bin/cmp
+  fail_setup cmp 'compare api'
 }

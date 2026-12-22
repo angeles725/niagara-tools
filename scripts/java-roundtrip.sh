@@ -45,6 +45,13 @@ echo "Evidence: $work" >&2
 original=$work/Original
 input=$original/classes/sample/Control.class
 
+compare_evidence() {
+  local status=0
+  cmp "$1" "$original/$1" || status=$?
+  if ((status > 1)); then die "$engine FAIL setup: compare $1" 2>&4; fi
+  return "$status"
+}
+
 measure() {
   local source=$fixture/Control.java args sources
   if [[ $engine != Original ]]; then
@@ -68,12 +75,14 @@ measure() {
   stage=compile
   jvm "$bin/javac" -proc:none -encoding UTF-8 -cp classes -d classes "$source" "$fixture/Check.java" || return 1
   stage=api
-  jvm "$bin/javap" -public -classpath classes sample.Control > api || return 1
+  jvm "$bin/javap" -public -classpath classes sample.Control >&5 || return 1
   [[ -s api ]] || return 1
-  cmp api "$original/api" || return 1
+  compare_evidence api || return 1
   stage=outputs
-  jvm "$bin/java" -cp classes Check > outputs || return 1
-  [[ $(wc -l < outputs) == 1024 ]] && cmp outputs "$original/outputs"
+  jvm "$bin/java" -cp classes Check >&6 || return 1
+  local lines
+  lines=$(wc -l < outputs) || die "$engine FAIL setup: read outputs" 2>&4
+  [[ $lines == 1024 ]] && compare_evidence outputs
 }
 
 matched=0
@@ -82,7 +91,9 @@ for engine in Original CFR VF Procyon JADX; do
   prepare cd "$work/$engine"
   prepare mkdir classes src
   { exec 3> log; } 2>/dev/null || die "$engine FAIL setup: log"
-  if measure >&3 2>&1; then
+  { exec 5> api; } 2>/dev/null || die "$engine FAIL setup: api"
+  { exec 6> outputs; } 2>/dev/null || die "$engine FAIL setup: outputs"
+  if measure 4>&2 >&3 2>&1; then
     echo "$engine PASS 1024"
     if [[ $engine != Original ]]; then ((matched+=1)); fi
   else
