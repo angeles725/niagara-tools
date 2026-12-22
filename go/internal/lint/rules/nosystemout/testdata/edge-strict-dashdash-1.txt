@@ -5,7 +5,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-no-system-out: not a directory: --strict
+lint-no-system-out: unexpected argument: --strict
+usage: lint-no-system-out.sh <src-root>
 -- m/A.java --
 class A {
   void f() { System.out.println("x"); }

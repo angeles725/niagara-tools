@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-arbitrary-ord: not a directory: --
+lint-arbitrary-ord: unexpected argument: --
+usage: lint-arbitrary-ord.sh <src-root>
 -- a/src/A.java --
 class A { void f(String q){ BOrd.make(q); } }

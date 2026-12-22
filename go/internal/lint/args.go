@@ -1,26 +1,25 @@
 package lint
 
 import (
-	"errors"
 	"slices"
 	"strings"
 )
 
-// Mode is how a lint takes its arguments; each one is an awk_lint_parse arity of the former bash lib toolbelt/lib/awk-lint.sh,
-// so a ported lint keeps the argument contract of the bash lint it replaces.
+// Mode is how a lint takes its arguments. In every mode that knows --strict the flag counts in any position before
+// "--" (a path of that name is given as ./--strict), and no mode drops an argument: one it does not take is an error.
 type Mode int
 
 const (
 	One       Mode = iota // [--strict] [--] <root>: exactly one root
-	First                 // [--strict] [--] <root>...: only the first root is checked and scanned
+	First                 // as One
 	Each                  // [--strict] [--] <root>...: every root is checked first, then scanned in order
-	Raw                   // <root>...: no flag is parsed (-h, -- or --strict is a root); only the first counts
+	Raw                   // <root>: exactly one argument; no flag is parsed (-h, -- or --strict alone is the root)
 	Exact                 // <root>: exactly one argument, no flag is parsed (-h, -- or --strict is the root)
-	Trailing              // <root> [--strict]...: the root as given first; only --strict may follow
-	Leading               // [--strict] <root>...: only a first --strict is a flag (-h, -- or a second --strict is a root); only the first root counts
-	Anywhere              // [--strict] <root> [--strict]: --strict anywhere; another "-" argument or a second root is an env error naming it (lint-wb-threading)
+	Trailing              // <root> [--strict]: the root as given; any other argument is an unknown option
+	Leading               // [--strict] <root>: -h and -- are roots, not flags
+	Anywhere              // [--strict] <root>: another "-" argument or a second root is an env error naming it (lint-wb-threading)
 	Valued                // [<option> <value>]... <root>: Spec.Option in any position, the last value wins; each Spec.Options option keeps every value; each Spec.Flags flag sets Args.Flags; --strict only with Spec.ValuedStrict; any other "-" argument, a missing value or a second root is the usage line alone
-	FileFirst             // [--strict] <file> <root>...: only a first --strict is a flag; the file (Spec.Option names it in its error) must be a regular file, then every root is checked; Args.Option is the file
+	FileFirst             // [--strict] <file> <root>...: the file (Spec.Option names it in its error) must be a regular file, then every root is checked; Args.Option is the file
 )
 
 // withRawOptions switches a raw command to its opt-in valued syntax only for a leading
@@ -75,117 +74,41 @@ func ParseOption(mode Mode, name, usage, option string, args []string) (Args, er
 
 // ParseValued is Parse under the full Mode Valued contract (vo); Mode FileFirst reads vo.Option as its file noun.
 func ParseValued(mode Mode, name, usage string, vo ValueOptions, args []string) (Args, error) {
-	var a Args
-	if mode == FileFirst {
-		return parseFileFirst(name, usage, vo.Option, args)
-	}
-	if mode == Valued {
-		// the bash `while [ $# -gt 0 ]; case "$1" in <option>) [ $# -ge 2 ] || usage; v=$2; shift 2 ;;
-		// -*) usage ;; *) [ -z "$root" ] || usage; root=$1 ;; esac`
-		var roots []string
-		for i := 0; i < len(args); i++ {
-			switch arg := args[i]; {
-			case arg != "" && (arg == vo.Option || slices.Contains(vo.Repeat, arg)):
-				if i+1 >= len(args) {
-					return Args{}, valuedError(vo, usage, name+": "+arg+" requires a file argument")
-				}
-				if arg == vo.Option {
-					a.Option = args[i+1]
-				} else {
-					if a.Values == nil {
-						a.Values = map[string][]string{}
-					}
-					a.Values[arg] = append(a.Values[arg], args[i+1])
-				}
-				i++
-			case slices.Contains(vo.Flags, arg):
-				if a.Flags == nil {
-					a.Flags = map[string]bool{}
-				}
-				a.Flags[arg] = true
-			case arg == "--strict" && vo.Strict:
-				a.Strict = true
-			case strings.HasPrefix(arg, "-"):
-				return Args{}, valuedError(vo, usage, name+": unknown option: "+arg)
-			case vo.Named && len(roots) == 1 && roots[0] == "": // `[ -z "$ROOT" ]`: an empty root is unset
-				roots[0] = arg
-			case len(roots) == 1:
-				return Args{}, valuedError(vo, usage, name+": unexpected argument: "+arg)
-			default:
-				roots = append(roots, arg)
-			}
+	switch mode {
+	case FileFirst:
+		strict, rest := takeStrict(args)
+		a, err := parseFileFirst(name, usage, vo.Option, rest)
+		a.Strict = strict && err == nil
+		return a, err
+	case Valued:
+		a, roots, err := scanValued(name, usage, vo, args)
+		if err != nil {
+			return Args{}, err
 		}
-		if vo.Named && len(roots) == 1 && roots[0] == "" {
-			roots = nil // the usage line below
-		}
-		args, mode = roots, Raw // the root check below
+		return withRoots(a, Raw, name, usage, vo.FileRoot, roots) // one root, as typed
 	}
-	if mode == Trailing && len(args) > 0 {
-		for _, arg := range args[1:] {
-			if arg != "--strict" {
-				return Args{}, &UsageError{name + ": unknown option: " + arg + "\n"}
-			}
-			a.Strict = true
-		}
-		args = args[:1]
+	a, roots, err := scanPositional(mode, name, usage, args)
+	if err != nil {
+		return Args{}, err
 	}
-	if mode == Anywhere {
-		// the bash `while [ $# -gt 0 ]; case "$1" in --strict) ;; -*) unknown option ;; *) [ -z "$SRC" ] ||
-		// unexpected argument ;; esac` after a `[ $# -lt 1 ]` usage check
-		if len(args) == 0 {
-			return Args{}, &UsageError{usage + "\n"}
-		}
-		var roots []string
-		for _, arg := range args {
-			switch {
-			case arg == "--strict":
-				a.Strict = true
-			case strings.HasPrefix(arg, "-"):
-				return Args{}, errors.New(name + ": unknown option: " + arg + "\n")
-			case len(roots) == 1:
-				return Args{}, errors.New(name + ": unexpected argument: " + arg + "\n")
-			default:
-				roots = append(roots, arg)
-			}
-		}
-		args, mode = roots, Raw // the usage and root checks below
-	}
-	if mode == Leading && len(args) > 0 && args[0] == "--strict" {
-		// the bash `[ "${1:-}" = "--strict" ] && { STRICT=1; shift; }`: one optional flag, then raw roots
-		a.Strict, args = true, args[1:]
-	}
-flags:
-	for mode != Raw && mode != Exact && mode != Trailing && mode != Leading && len(args) > 0 {
-		switch arg := args[0]; {
-		case arg == "--strict":
-			a.Strict = true
-			args = args[1:]
-		case arg == "--":
-			args = args[1:]
-			break flags
-		case strings.HasPrefix(arg, "-"):
-			return Args{}, &UsageError{name + ": unknown flag: " + arg + "\n" + usage + "\n"}
-		default:
-			break flags
-		}
-	}
-	if len(args) < 1 || ((mode == One || mode == Exact || mode == Trailing) && len(args) != 1) {
+	return withRoots(a, mode, name, usage, vo.FileRoot, roots)
+}
+
+// withRoots sets a.Roots to the operands left after the flags: one, or under Mode Each any number; each must exist.
+func withRoots(a Args, mode Mode, name, usage string, fileRoot func(string) bool, roots []string) (Args, error) {
+	if len(roots) == 0 {
 		return Args{}, &UsageError{usage + "\n"}
 	}
-	a.Roots = args[:1]
-	if mode == Each {
-		a.Roots = args
+	if mode != Each && len(roots) > 1 {
+		extra := roots[1]
+		if strings.HasPrefix(roots[0], "-") { // -x <root>: the option is the one too many
+			extra = roots[0]
+		}
+		return Args{}, &UsageError{name + ": unexpected argument: " + extra + "\n" + usage + "\n"}
 	}
-	if err := checkRoots(name, a.Roots, vo.FileRoot); err != nil {
+	a.Roots = roots
+	if err := checkRoots(name, a.Roots, fileRoot); err != nil {
 		return Args{}, err
 	}
 	return a, nil
-}
-
-// valuedError is a Mode Valued argument error: the usage line alone, or under vo.Named the named text.
-func valuedError(vo ValueOptions, usage, named string) error {
-	if vo.Named {
-		return &UsageError{named + "\n"}
-	}
-	return &UsageError{usage + "\n"}
 }

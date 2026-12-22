@@ -4,9 +4,10 @@ declared difference (row text 2026-10-24): the row names every reset method the 
 @DIR@/a
 @DIR@/nope
 -- want --
-exit 1
-FAIL  lint-recovery-path  @DIR@/a/G.java:5  LRP: HeatOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
+exit 3
 -- stderr --
+lint-recovery-path: unexpected argument: @DIR@/nope
+usage: lint-recovery-path.sh <java-src-dir>
 -- a/G.java --
 package com.x;
 public class G extends BComponent {

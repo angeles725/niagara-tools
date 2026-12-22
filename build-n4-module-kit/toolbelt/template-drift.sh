@@ -20,7 +20,9 @@
 #              unknown  <fix-id>  <File>.java: matches no known shape of the template (edited by hand)
 #          template-drift: roots=<n> drift=<n> dashboard-login-old=<n> service-job-old=<n>
 # Exit:   0 every template copy found is current (or no module holds template code) · 1 an old shape was found ·
-#         2 usage · 3 no module root below any path given
+#         2 usage · 3 no module root below any path given · 4 INCOMPLETE: a folder or source that exists could not
+#         be read (stderr names it and the cause, without the path under --summary; the last line ends
+#         `unreadable=<n>  ->  INCOMPLETE`). An old shape found in what was read still exits 1.
 # To fix a module: replace the copied code with the adapters of the current template (templates/dashboard-login,
 # templates/service-job) and the kitCommon module (templates/kit-common, its UPGRADE.md); build-n4-module-kit/BUILD-LOOP.md.
 #

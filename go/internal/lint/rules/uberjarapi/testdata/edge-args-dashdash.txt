@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-uberjar-api-conflict: not a directory: --
+lint-uberjar-api-conflict: unexpected argument: --
+usage: lint-uberjar-api-conflict.sh <src-root>
 -- a/b-rt.gradle.kts --
 dependencies {
   api("g.x:lib-a:1.0")

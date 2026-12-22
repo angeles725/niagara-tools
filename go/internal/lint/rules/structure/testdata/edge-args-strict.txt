@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-structure: not a directory: --strict
+lint-structure: unexpected argument: --strict
+usage: lint-structure.sh <module-root>
 -- empty/.git/HEAD --
 x
 -- empty/README --

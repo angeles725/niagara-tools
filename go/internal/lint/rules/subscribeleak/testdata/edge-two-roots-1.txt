@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 0
-WARN  lint-subscribe-without-unsubscribe  @DIR@/m/A.java:2  void started() { sub.subscribe(c); }
+exit 3
 -- stderr --
+lint-subscribe-without-unsubscribe: unexpected argument: @DIR@/n
+usage: lint-subscribe-without-unsubscribe.sh [--strict] <src-root>
 -- m/A.java --
 class A {
   void started() { sub.subscribe(c); }

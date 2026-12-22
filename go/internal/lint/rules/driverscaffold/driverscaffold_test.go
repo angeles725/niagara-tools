@@ -165,10 +165,10 @@ func TestArgs(t *testing.T) {
 	}{
 		{nil, "exit 3\n", "usage: lint-driver-scaffold.sh <src-root>\n"},
 		{[]string{"-h"}, "exit 3\n", "lint-driver-scaffold: not a directory: -h\n"},
-		{[]string{"--strict", dir}, "exit 3\n", "lint-driver-scaffold: not a directory: --strict\n"},
+		{[]string{"--strict", dir}, "exit 3\n", "lint-driver-scaffold: unexpected argument: --strict\nusage: lint-driver-scaffold.sh <src-root>\n"},
 		{[]string{file}, "exit 3\n", "lint-driver-scaffold: not a directory: " + file + "\n"},
 		{[]string{missing}, "exit 3\n", "lint-driver-scaffold: not a directory: " + missing + "\n"},
-		{[]string{dir, missing}, "exit 0\n", ""},
+		{[]string{dir, missing}, "exit 3\n", "lint-driver-scaffold: unexpected argument: " + missing + "\nusage: lint-driver-scaffold.sh <src-root>\n"},
 	} {
 		if out, err := runLint(t, tc.args...); out != tc.out || err != tc.err {
 			t.Errorf("args %q: got %q %q, want %q %q", tc.args, out, err, tc.out, tc.err)

@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-recovery-path: not a directory: --strict
+lint-recovery-path: unexpected argument: --strict
+usage: lint-recovery-path.sh <java-src-dir>
 -- a/G.java --
 package com.x;
 public class G extends BComponent {

@@ -63,7 +63,7 @@ func TestSigningSelectorArguments(t *testing.T) {
 		{"extra root", []string{"--rule", "L15", root, dir}, 3, "", usage},
 		{"bad root", []string{"--rule", "L15", root + "/absent"}, 3, "", "lint-structure: not a directory: " + root + "/absent\n"},
 		{"no profiles", []string{"--rule", "L15", dir}, 3, "ERROR  lint-structure  " + dir + "  no module profiles found (no *-rt/-ux/-wb/-se/-doc or build-file sub-directory: wrong path or not a module root)\n", ""},
-		{"raw ignores later args", []string{root, "--rule", "L15"}, 1, "FAIL  lint-structure  A-rt  " + l5Missing + "\n", ""},
+		{"raw refuses later args", []string{root, "--rule", "L15"}, 3, "", "lint-structure: unexpected argument: --rule\nusage: lint-structure.sh <module-root>\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if code, out, stderr := run(tt.args...); code != tt.code || out != tt.out || stderr != tt.err {

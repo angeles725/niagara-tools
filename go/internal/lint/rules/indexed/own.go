@@ -12,10 +12,11 @@ import (
 
 // Own is the types the module being linted declares in its module-include.xml files, by module name. Found is false
 // when none was read, and then nothing is judged about the module's own specs (its types may be registered by the
-// annotation processor alone).
+// annotation processor alone). Unread is the module's sources that could not be read (Cannot).
 type Own struct {
-	Types map[string]map[string]bool
-	Found bool
+	Types  map[string]map[string]bool
+	Found  bool
+	Unread []string
 }
 
 var skipDir = map[string]bool{"build": true, "node_modules": true}
@@ -33,8 +34,10 @@ func ReadOwn(root string) Own {
 			return
 		}
 		seen[dir] = true
-		doc, err := xmlsrc.Open(filepath.Join(dir, "module-include.xml"))
+		path := filepath.Join(dir, "module-include.xml")
+		doc, err := xmlsrc.Open(path)
 		if err != nil {
+			own.Cannot(path, err)
 			return
 		}
 		name := part.ReplaceAllString(filepath.Base(dir), "$1")

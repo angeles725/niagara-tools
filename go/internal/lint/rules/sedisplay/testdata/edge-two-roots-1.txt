@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 1
-FAIL  lint-se-display  @DIR@/m/A.java:2  display class: import javax.swing.JFrame;
+exit 3
 -- stderr --
+lint-se-display: unexpected argument: @DIR@/n
+usage: lint-se-display.sh <se-src-root>
 -- m/A.java --
 class A {
 import javax.swing.JFrame;

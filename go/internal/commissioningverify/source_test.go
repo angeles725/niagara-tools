@@ -19,18 +19,18 @@ func TestSourceDirs(t *testing.T) {
 	testutil.Must(t, os.Symlink(filepath.Join(d, "r"), filepath.Join(d, "link")))
 	r := d + "/r/"
 	want := []srcDir{{r + "A/A-rt/src", "A-rt"}, {r + "B/B-rt/src", "B-rt"}}
-	if got := sourceDirs(r); !reflect.DeepEqual(got, want) {
+	if got := sourceDirs(r, new(unread)); !reflect.DeepEqual(got, want) {
 		t.Errorf("sourceDirs(%q) = %q, want %q (sorted, the symlink r/L not followed)", r, got, want)
 	}
-	if got := sourceDirs(d + "/link"); len(got) != 2 || got[0].path != d+"/link/A/A-rt/src" {
+	if got := sourceDirs(d+"/link", new(unread)); len(got) != 2 || got[0].path != d+"/link/A/A-rt/src" {
 		t.Errorf("a symlinked root is followed like find -H: got %q", got)
 	}
 	testutil.Must(t, os.MkdirAll(filepath.Join(d, "plain/q/q-rt"), 0o755))
-	if got := sourceDirs(d + "/plain/q/.."); len(got) != 0 {
+	if got := sourceDirs(d+"/plain/q/..", new(unread)); len(got) != 0 {
 		t.Errorf("no -rt/src and no src/: got %q, want none", got)
 	}
 	testutil.Must(t, os.MkdirAll(filepath.Join(d, "plain/src"), 0o755))
-	if got, want := sourceDirs(d+"/plain/q/.."), []srcDir{{d + "/plain/q/../src", ".."}}; !reflect.DeepEqual(got, want) {
+	if got, want := sourceDirs(d+"/plain/q/..", new(unread)), []srcDir{{d + "/plain/q/../src", ".."}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("fallback src/ keeps the root spelling: got %q, want %q", got, want)
 	}
 }

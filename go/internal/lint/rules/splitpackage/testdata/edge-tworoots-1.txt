@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+split-package-check: unexpected argument: @DIR@/proj
 usage: split-package-check.sh [--strict] <project-root>
 -- proj/A/A-rt/build.gradle.kts --
 -- proj/A/A-rt/src/.keep --

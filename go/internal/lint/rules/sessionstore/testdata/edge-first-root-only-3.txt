@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-session-store-lazy-evict: not a directory: @DIR@/missing
+lint-session-store-lazy-evict: unexpected argument: @DIR@/Mod
+usage: lint-session-store-lazy-evict.sh [--strict] <src-root>
 -- Mod/src/com/x/E.java --
 class E {
   private static final Map<String, Entry> SESSIONS = new ConcurrentHashMap<String, Entry>();

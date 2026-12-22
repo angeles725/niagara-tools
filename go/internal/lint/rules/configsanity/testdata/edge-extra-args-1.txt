@@ -3,11 +3,10 @@
 /nonexistent
 --strict
 -- want --
-exit 1
-FAIL  lint-config-sanity  @DIR@/one/Z.java:2  CS1: interval<=duration: pollInterval(1s) <= pollDuration(2s)
-FAIL  lint-config-sanity  @DIR@/one/a/X.java:2  CS1: interval<=duration: pollInterval(1s) <= pollDuration(2s)
-FAIL  lint-config-sanity  @DIR@/one/b/c/X.java:2  CS1: interval<=duration: pollInterval(1s) <= pollDuration(2s)
+exit 3
 -- stderr --
+lint-config-sanity: unexpected argument: /nonexistent
+usage: lint-config-sanity.sh <java-src-dir>
 -- one/.hidden/X.java --
 class X {
   @NiagaraProperty(name = "pollInterval", defaultValue = "BRelTime.makeSeconds(1)")

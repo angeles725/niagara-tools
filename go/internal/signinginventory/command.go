@@ -22,7 +22,7 @@ import (
 const (
 	ExitOK    = 0 // every row is PASS, INFO or WARN
 	ExitFail  = 1 // a FAIL row
-	ExitUsage = 2 // bad arguments or an unreadable input
+	ExitUsage = 2 // bad arguments, or an input that could not be read (it wins over a FAIL row)
 )
 
 // ToolbeltEnv is set by the wrapper to the kit's toolbelt directory: the kit's BUILD-STATE.src.md is
@@ -42,7 +42,9 @@ security/ *.signing.xml. The keystore is listed with the keytool of $JAVA_HOME, 
 else the kit's BUILD-STATE.src.md) for module --module-name (default: the directory name), the signer and the
 Niagara version of each <module-root>/**/build/libs/*.jar. FAIL when the expected signer is in no listed store
 or only expired, or a built jar is signed by another.
-Rows: PASS|WARN|FAIL|INFO, a check id, the detail. Exit 0 / 1 a FAIL row / 2 usage or unreadable input.
+Rows: PASS|WARN|FAIL|INFO, a check id, the detail.
+Exit 0 / 1 a FAIL row / 2 usage or an input that could not be read (INCOMPLETE: a WARN unreadable row and a
+stderr line name it and the cause; it wins over a FAIL).
 `
 
 type options struct {
@@ -100,6 +102,10 @@ func Main(args []string, s cli.Stdio) int {
 			code = ExitFail
 		}
 	}
+	for _, u := range r.unread {
+		fmt.Fprintf(s.Err, "signing-inventory: INCOMPLETE: cannot read %s\n", u)
+		code = ExitUsage
+	}
 	return code
 }
 
@@ -110,9 +116,10 @@ type run struct {
 	javaHome string
 	rows     []signingdoctor.Row
 	found    []alias
-	listed   int    // stores listed
-	locked   int    // stores that could not be listed
-	target   string // the module's recorded niagara_target, "" when none
+	listed   int      // stores listed
+	locked   int      // stores that could not be listed
+	unread   []string // inputs that exist and could not be read, "<path>: <cause>"
+	target   string   // the module's recorded niagara_target, "" when none
 }
 
 func (r *run) add(status, check, format string, a ...any) {

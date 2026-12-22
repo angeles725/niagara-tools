@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 0
-WARN  lint-wb-external-ord-value  @DIR@/m/A.java:3  a() resolves an external ORD and reads its value/status with no registerForComponentEvents(target,0) lease in scope -- subject-subtree depth does not cover it; add loadSlots() + registerForComponentEvents(target,0) for the resolved target
+exit 3
 -- stderr --
+lint-wb-external-ord-value: unexpected argument: @DIR@/n
+usage: lint-wb-external-ord-value.sh [--strict] <wb-src-root>
 -- m/A.java --
 class A {
   void a() {

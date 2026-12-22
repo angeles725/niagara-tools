@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-agent-on-shape: not a directory: --strict
+lint-agent-on-shape: unexpected argument: --strict
+usage: lint-agent-on-shape.sh <src-root>
 -- M/Mod-rt/module-include.xml --
 <types><type name="X"><agent><on type="Bad"/></agent></type></types>

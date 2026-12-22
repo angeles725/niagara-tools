@@ -151,7 +151,7 @@ func TestArgs(t *testing.T) {
 		out, err string
 	}{
 		{nil, "exit 2\n", "usage: lint-timers.sh <java-root>\n"},
-		{[]string{dir, dir}, "exit 2\n", "usage: lint-timers.sh <java-root>\n"},
+		{[]string{dir, dir}, "exit 2\n", "lint-timers: unexpected argument: " + dir + "\nusage: lint-timers.sh <java-root>\n"},
 		{[]string{"-h"}, "exit 3\n", "lint-timers: not a directory: -h\n"},
 		{[]string{"--strict"}, "exit 3\n", "lint-timers: not a directory: --strict\n"},
 		{[]string{file}, "exit 3\n", "lint-timers: not a directory: " + file + "\n"},

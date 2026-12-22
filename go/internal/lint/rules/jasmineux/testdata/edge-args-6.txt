@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-jasmine-ux: not a directory: --
+lint-jasmine-ux: unexpected argument: --
+usage: lint-jasmine-ux.sh <ux-module-root>
 -- src/rc/a.html --
 x

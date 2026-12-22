@@ -2,9 +2,8 @@
 @DIR@
 --strict
 -- want --
-exit 3
+exit 0
 -- stderr --
-usage: lint-size.sh [--strict] [--max-class <n>] [--max-method <n>] <src-root>
 -- P.java --
 package com.x;
 public class P {

@@ -21,8 +21,9 @@ const lexGuide = " (types/module-wiring.md § 4.9)"
 // ownLexicons reads the key names of the module's own lexicon files by module name: a module.lexicon (the module is its
 // directory's name without the part suffix) or a <module>.lexicon, under root (three levels deep, no build/,
 // node_modules or dot directory) and directly in the directories above it and in the sibling parts of a part
-// directory, as indexed.ReadOwn finds module-include.xml. A module with no file read has no entry.
-func ownLexicons(root string) map[string]map[string]bool {
+// directory, as indexed.ReadOwn finds module-include.xml. A module with no file read has no entry; a file that
+// could not be read is recorded in own.
+func ownLexicons(root string, own *indexed.Own) map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	abs, err := filepath.Abs(root)
 	if err != nil {
@@ -31,6 +32,7 @@ func ownLexicons(root string) map[string]map[string]bool {
 	add := func(path string) {
 		data, err := os.ReadFile(path)
 		if err != nil {
+			own.Cannot(path, err)
 			return
 		}
 		name := strings.TrimSuffix(filepath.Base(path), ".lexicon")
@@ -59,9 +61,10 @@ func ownLexicons(root string) map[string]map[string]bool {
 	for i := 0; i < 4 && dir != filepath.Dir(dir); i++ {
 		add(filepath.Join(dir, "module.lexicon"))
 		if m := part.FindStringSubmatch(filepath.Base(dir)); m != nil {
-			sibs, _ := filepath.Glob(filepath.Join(filepath.Dir(dir), m[1]+"-*", "module.lexicon"))
+			// the parts, not their lexicons: Glob would drop one inside a folder that cannot be read
+			sibs, _ := filepath.Glob(filepath.Join(filepath.Dir(dir), m[1]+"-*"))
 			for _, s := range sibs {
-				add(s)
+				add(filepath.Join(s, "module.lexicon"))
 			}
 		}
 		dir = filepath.Dir(dir)

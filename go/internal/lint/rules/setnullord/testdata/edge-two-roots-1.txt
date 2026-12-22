@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-set-null-ord: unexpected argument: @DIR@/m
 usage: lint-set-null-ord.sh [--strict] <src-root>
 -- m/A.java --
 class B {

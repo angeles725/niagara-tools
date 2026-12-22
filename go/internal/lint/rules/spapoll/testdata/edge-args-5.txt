@@ -2,8 +2,10 @@
 @DIR@/b
 @DIR@/a
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-spa-poll-no-recovery: unexpected argument: @DIR@/a
+usage: lint-spa-poll-no-recovery.sh [--strict] <ux-src-root>
 -- a/app.js --
 function poll() {
   fetch("/x").then(r => r.json()).catch(e => show(e));

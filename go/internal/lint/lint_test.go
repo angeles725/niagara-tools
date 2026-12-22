@@ -157,6 +157,7 @@ func TestParse(t *testing.T) {
 	if err := os.WriteFile(file, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	extra := func(arg string) string { return name + ": unexpected argument: " + arg + "\n" + usage + "\n" }
 	for _, tc := range []struct {
 		mode   Mode
 		args   []string
@@ -166,21 +167,21 @@ func TestParse(t *testing.T) {
 	}{
 		{Raw, nil, false, nil, usage + "\n"},
 		{Raw, []string{dir}, false, []string{dir}, ""},
-		{Raw, []string{dir, "extra", "--strict"}, false, []string{dir}, ""},
-		{Raw, []string{"--strict", dir}, false, nil, name + ": not a directory: --strict\n"},
+		{Raw, []string{dir, "extra", "--strict"}, false, nil, extra("extra")},
+		{Raw, []string{"--strict", dir}, false, nil, extra("--strict")},
 		{Raw, []string{"-h"}, false, nil, name + ": not a directory: -h\n"},
 		{Raw, []string{file}, false, nil, name + ": not a directory: " + file + "\n"},
 		{Exact, nil, false, nil, usage + "\n"},
 		{Exact, []string{dir}, false, []string{dir}, ""},
-		{Exact, []string{dir, dir}, false, nil, usage + "\n"},
+		{Exact, []string{dir, dir}, false, nil, extra(dir)},
 		{Exact, []string{"-h"}, false, nil, name + ": not a directory: -h\n"},
 		{Exact, []string{"--strict"}, false, nil, name + ": not a directory: --strict\n"},
-		{Exact, []string{"--strict", dir}, false, nil, usage + "\n"},
+		{Exact, []string{"--strict", dir}, false, nil, extra("--strict")},
 		{One, []string{"--strict", dir}, true, []string{dir}, ""},
-		{One, []string{dir, dir}, false, nil, usage + "\n"},
+		{One, []string{dir, dir}, false, nil, extra(dir)},
 		{One, []string{"--", "--strict"}, false, nil, name + ": not a directory: --strict\n"},
 		{One, []string{"-x", dir}, false, nil, name + ": unknown flag: -x\n" + usage + "\n"},
-		{First, []string{dir, "missing"}, false, []string{dir}, ""},
+		{First, []string{dir, "missing"}, false, nil, extra("missing")},
 		{First, []string{"--strict"}, true, nil, usage + "\n"},
 		{Each, []string{dir, dir}, false, []string{dir, dir}, ""},
 		{Each, []string{dir, "missing"}, false, nil, name + ": not a directory: missing\n"},
@@ -189,17 +190,17 @@ func TestParse(t *testing.T) {
 		{Trailing, []string{dir, "--strict", "--strict"}, true, []string{dir}, ""},
 		{Trailing, []string{dir, "--strict", "-x"}, false, nil, name + ": unknown option: -x\n"},
 		{Trailing, []string{dir, dir}, false, nil, name + ": unknown option: " + dir + "\n"},
-		{Trailing, []string{"--strict", dir}, false, nil, name + ": unknown option: " + dir + "\n"}, // options are checked before the root
-		{Trailing, []string{"--strict"}, false, nil, name + ": not a directory: --strict\n"},
+		{Trailing, []string{"--strict", dir}, true, []string{dir}, ""},
+		{Trailing, []string{"--strict"}, false, nil, usage + "\n"},
 		{Trailing, []string{"--", dir}, false, nil, name + ": unknown option: " + dir + "\n"},
 		{Trailing, []string{"-h"}, false, nil, name + ": not a directory: -h\n"},
 		{Leading, nil, false, nil, usage + "\n"},
 		{Leading, []string{"--strict"}, true, nil, usage + "\n"},
-		{Leading, []string{"--strict", dir, "missing"}, true, []string{dir}, ""},
-		{Leading, []string{dir, "--strict"}, false, []string{dir}, ""},
-		{Leading, []string{"--strict", "--strict", dir}, true, nil, name + ": not a directory: --strict\n"},
-		{Leading, []string{"--", dir}, false, nil, name + ": not a directory: --\n"},
-		{Leading, []string{"-h", dir}, false, nil, name + ": not a directory: -h\n"},
+		{Leading, []string{"--strict", dir, "missing"}, false, nil, extra("missing")},
+		{Leading, []string{dir, "--strict"}, true, []string{dir}, ""},
+		{Leading, []string{"--strict", "--strict", dir}, true, []string{dir}, ""},
+		{Leading, []string{"--", dir}, false, nil, extra("--")},
+		{Leading, []string{"-h", dir}, false, nil, extra("-h")},
 		{Leading, []string{""}, false, nil, name + ": not a directory: \n"},
 	} {
 		got, err := Parse(tc.mode, name, usage, tc.args)
@@ -520,8 +521,8 @@ func TestCommand(t *testing.T) {
 	if code, o, _ := run("-h"); code != 0 || !strings.Contains(o, "lint-a\n") || !strings.Contains(o, "lint-b\n") {
 		t.Errorf("-h: %d %q", code, o)
 	}
-	// One rule: its own mode, name and usage (Raw takes --strict as the root).
-	if code, _, e := run("lint-a", "--strict", root); code != 3 || e != "lint-a: not a directory: --strict\n" {
+	// One rule: its own mode, name and usage (Raw knows no --strict).
+	if code, _, e := run("lint-a", "--strict", root); code != 3 || e != "lint-a: unexpected argument: --strict\nusage: lint-a.sh <src-root>\n" {
 		t.Errorf("raw rule: %d %q", code, e)
 	}
 	if code, _, e := run("lint-a"); code != 3 || e != "usage: lint-a.sh <src-root>\n" {
@@ -617,7 +618,7 @@ func TestCommandUsageExit(t *testing.T) {
 		t.Errorf("default usage exit %d %q, want 3", code, e)
 	}
 	s, _, e = stdio()
-	if code := main([]string{"lint-u", "a", "b"}, s); code != 2 || e.String() != "usage: lint-u.sh <src-root>\n" {
+	if code := main([]string{"lint-u", "a", "b"}, s); code != 2 || e.String() != "lint-u: unexpected argument: b\nusage: lint-u.sh <src-root>\n" {
 		t.Errorf("UsageExit 2: exit %d %q", code, e)
 	}
 	s, _, _ = stdio()
@@ -658,7 +659,7 @@ func TestParseExactUsageError(t *testing.T) {
 	main := Command(Spec{Tree: treeFake{id: "lint-e"}, Mode: Exact, Usage: "usage: lint-e.sh <java-root>", UsageExit: 2,
 		Select: Selection{Names: []string{"*.java"}}})
 	s, _, e := stdio()
-	if code := main([]string{"lint-e", "--strict", "x"}, s); code != 2 || e.String() != "usage: lint-e.sh <java-root>\n" {
+	if code := main([]string{"lint-e", "--strict", "x"}, s); code != 2 || e.String() != "lint-e: unexpected argument: --strict\nusage: lint-e.sh <java-root>\n" {
 		t.Errorf("Exact two args: exit %d %q, want 2 and the usage line", code, e)
 	}
 	s, _, e = stdio()
@@ -772,7 +773,7 @@ func TestCommandIntFlags(t *testing.T) {
 		{"empty value", []string{"lint-f", "--max", "", root}, 3, "", bad("--max")},
 		{"unknown flag first", []string{"lint-f", "--bogus", "--max", "x", root}, 3, "",
 			"lint-f: unknown flag: --bogus\nusage: lint-f.sh <src-root>\n"},
-		{"after --", []string{"lint-f", "--", "--max", root}, 3, "", "lint-f: not a directory: --max\n"},
+		{"after --", []string{"lint-f", "--", "--max", root}, 3, "", "lint-f: unexpected argument: --max\nusage: lint-f.sh <src-root>\n"},
 		{"rule list", []string{"lint-f,lint-a", "--max", "5", root}, 3, "",
 			"n4lint: unknown flag: --max\n" + usage + "\n"},
 	} {
@@ -1011,9 +1012,9 @@ func TestParseFileFirst(t *testing.T) {
 	}{
 		{"file and roots", []string{file, dir, dir}, false, []string{dir, dir}, ""},
 		{"strict first", []string{"--strict", file, dir}, true, []string{dir}, ""},
-		{"a second --strict is the file", []string{"--strict", "--strict", file, dir}, false, nil, "lint-f: manual not found: --strict\n"},
+		{"--strict twice", []string{"--strict", "--strict", file, dir}, true, []string{dir}, ""},
 		{"-- is the file", []string{"--", file, dir}, false, nil, "lint-f: manual not found: --\n"},
-		{"a flag after the file is a root", []string{file, "--strict"}, false, nil, "lint-f: not a directory: --strict\n"},
+		{"a late --strict is no root", []string{file, "--strict"}, false, nil, use + "\n"},
 		{"no root", []string{file}, false, nil, use + "\n"},
 		{"strict and no root", []string{"--strict", file}, false, nil, use + "\n"},
 		{"none", nil, false, nil, use + "\n"},

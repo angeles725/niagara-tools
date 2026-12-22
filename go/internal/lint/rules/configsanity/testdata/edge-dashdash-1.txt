@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-config-sanity: not a directory: --
+lint-config-sanity: unexpected argument: --
+usage: lint-config-sanity.sh <java-src-dir>
 -- one/.hidden/X.java --
 class X {
   @NiagaraProperty(name = "pollInterval", defaultValue = "BRelTime.makeSeconds(1)")

@@ -56,6 +56,10 @@
 # Row format: STATUS  commissioning  <check>  <detail>
 # Summary:    commissioning-verify: P PASS · F FAIL · W WARN · S SKIP · M MANUAL  ->  CLEAN|ISSUES
 # Exit:       0 clean (zero FAIL) · 1 any FAIL · 2 usage (an unknown option, a missing value or root, --bog without --module) · 3 environment
+# INCOMPLETE: a folder or file that exists and could not be read (a source tree, docs/, the wiring map, the --bog,
+#             also a malformed one) is a `SKIP  commissioning  source-read  cannot read <path>: <cause>` row, the
+#             summary ends `INCOMPLETE` (`ISSUES (+INCOMPLETE)` with a FAIL) and the exit is 3, over 1. A check
+#             skipped because its optional input was not given stays CLEAN. [ev: issue #1791]
 # VCS-free by design (kit-links.bats L2). Named in BUILD-LOOP.md (kit-links.bats L5).
 # [ev: retro live-commissioning-verification-gaps]
 #

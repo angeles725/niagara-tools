@@ -19,16 +19,16 @@ import (
 type srcDir struct{ path, label string }
 
 // sourceDirs lists <root>/*/*-rt/src like `find -H <root> -mindepth 3 -maxdepth 3 -type d -name src | grep --
-// '-rt/src$' | sort` (the root followed, no symlink below it, unreadable directories skipped), else <root>/src
-// when that is a directory (labelled with the root's base name).
-func sourceDirs(root string) []srcDir {
+// '-rt/src$' | sort` (the root followed, no symlink below it), else <root>/src
+// when that is a directory (labelled with the root's base name). A directory that cannot be listed is recorded in u.
+func sourceDirs(root string, u *unread) []srcDir {
 	var out []srcDir
-	for _, a := range subdirs(root) {
-		for _, b := range subdirs(join(root, a)) {
+	for _, a := range subdirs(root, u) {
+		for _, b := range subdirs(join(root, a), u) {
 			if !strings.HasSuffix(b, "-rt") {
 				continue
 			}
-			for _, c := range subdirs(join(join(root, a), b)) {
+			for _, c := range subdirs(join(join(root, a), b), u) {
 				if c == "src" {
 					out = append(out, srcDir{join(join(join(root, a), b), c), b})
 				}
@@ -47,8 +47,9 @@ func sourceDirs(root string) []srcDir {
 }
 
 // subdirs names the entries of dir that are directories themselves (a symlink is not).
-func subdirs(dir string) []string {
-	entries, _ := os.ReadDir(dir)
+func subdirs(dir string, u *unread) []string {
+	entries, err := os.ReadDir(dir)
+	u.add(dir, err)
 	var names []string
 	for _, e := range entries {
 		if e.IsDir() {

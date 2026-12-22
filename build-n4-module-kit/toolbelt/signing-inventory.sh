@@ -16,8 +16,11 @@
 # Usage:  signing-inventory.sh [--home <niagara_home>]... [--profile <profile.xml>]...
 #                              [--module <module-root> [--module-name <MOD>] [--build-state <file>]]
 # Output: one row per fact: PASS|WARN|FAIL|INFO, the check id (install, profile, store, store-locked, store-unreadable,
-#         alias, validity, usage, ca, expected-signer, expected-signer-known, jar, jar-signer) and what it found.
-# Exit:   0 (WARN rows allowed) · 1 a FAIL row · 2 usage or an unreadable input · 3 no Go toolchain
+#         alias, validity, usage, ca, expected-signer, expected-signer-known, jar, jar-signer, unreadable) and what it found.
+# Exit:   0 (WARN rows allowed) · 1 a FAIL row · 2 usage or an input that could not be read · 3 no Go toolchain
+# An input that exists and could not be read (a profile folder or file, a keystore, the module tree, a built jar,
+# BUILD-STATE.md) makes the inventory INCOMPLETE: a `WARN unreadable` row and a stderr line with the path and the
+# cause, exit 2 (over a FAIL). A missing keystore or a locked store stays a WARN. [ev: issue #1791]
 set -u
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 GO_DIR="$(cd "$here/../.." && pwd)/go"

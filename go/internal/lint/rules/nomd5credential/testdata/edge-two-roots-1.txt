@@ -2,8 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-no-md5-credential-digest: unexpected argument: @DIR@/n
+usage: lint-no-md5-credential-digest.sh [--strict] <src-root>
 -- m/A.java --
 class A {
   MessageDigest md = MessageDigest.getInstance("MD5"); // password

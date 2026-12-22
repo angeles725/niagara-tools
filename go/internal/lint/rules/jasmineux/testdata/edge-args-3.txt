@@ -2,8 +2,9 @@
 @DIR@
 @DIR@/nope
 -- want --
-exit 0
-WARN  lint-jasmine-ux  @DIR@  ux ships src/rc but no srcTest/rc/spec/*.js
+exit 3
 -- stderr --
+lint-jasmine-ux: unexpected argument: @DIR@/nope
+usage: lint-jasmine-ux.sh <ux-module-root>
 -- src/rc/a.html --
 x

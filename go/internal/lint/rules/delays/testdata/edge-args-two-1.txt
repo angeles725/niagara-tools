@@ -2,13 +2,10 @@
 @DIR@/t
 walk
 -- want --
-exit 1
-FAIL  lint-delays     @DIR@/t/Use.java:6  zero-floor  helper bad has no visible strictly-positive floor
-FAIL  lint-delays     @DIR@/t/Use.java:11  zero-floor  helper bad has no visible strictly-positive floor
-FAIL  lint-delays     @DIR@/t/Use.java:13  zero-floor  helper bad has no visible strictly-positive floor
-FAIL  lint-delays     @DIR@/t/Use.java:17  zero-floor  helper unknownFn has no visible strictly-positive floor
-FAIL  lint-delays     @DIR@/t/Use.java:19  zero-floor  helper unknown has no visible strictly-positive floor
+exit 3
 -- stderr --
+lint-delays: unexpected argument: walk
+usage: lint-delays.sh <java-src-dir>
 -- t/Helpers.java --
 package demo;
 public final class Helpers {

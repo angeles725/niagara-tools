@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 0
-WARN  lint-wb-file-chooser  @DIR@/m/A.java:2  void f() { BWbFieldEditor.dialog(p, t, BOrd.NULL); }
+exit 3
 -- stderr --
+lint-wb-file-chooser: unexpected argument: @DIR@/n
+usage: lint-wb-file-chooser.sh [--strict] <wb-src-root>
 -- m/A.java --
 class A {
   void f() { BWbFieldEditor.dialog(p, t, BOrd.NULL); }

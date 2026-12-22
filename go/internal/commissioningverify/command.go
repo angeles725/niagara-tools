@@ -18,7 +18,7 @@ const (
 	ExitClean = 0 // no FAIL row
 	ExitFail  = 1 // any FAIL row
 	ExitUsage = 2 // usage: an unknown option, a missing value or root, --bog without --module
-	ExitEnv   = 3 // environment error: a missing or unreadable root, table or source directory
+	ExitEnv   = 3 // environment error: a missing or unreadable root or table; a source that could not be read
 )
 
 // ToolbeltEnv names the toolbelt directory whose lint wrappers run. toolbelt/commissioning-verify.sh sets it to
@@ -78,6 +78,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	if !fsutil.IsDir(o.root) {
 		return fail("not a directory: %s", o.root)
 	}
+	var u unread
 	for _, f := range []struct {
 		path      *string
 		def, what string
@@ -87,7 +88,7 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		if *f.path != "" && !fsutil.IsFile(*f.path) {
 			return fail("%s not found: %s", f.what, *f.path)
 		}
-		if *f.path == "" && fsutil.IsFile(o.root+f.def) {
+		if *f.path == "" && u.isFile(o.root+f.def) {
 			*f.path = o.root + f.def
 		}
 	}
@@ -103,13 +104,20 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 		fmt.Fprint(s.Err, usage)
 		return ExitUsage
 	}
-	srcs := sourceDirs(o.root)
+	if o.wmap != "" {
+		u.open(o.wmap)
+	}
+	srcs := sourceDirs(o.root, &u)
 	if len(srcs) == 0 {
+		if len(u) > 0 {
+			return fail("cannot read %s", u[len(u)-1])
+		}
 		return fail("no -rt/src or src/ found under %s", o.root)
 	}
 	r := &report{out: s.Out, n: map[string]int{}, env: environ}
 	tb := toolbelt(s)
 	for _, src := range srcs {
+		u.tree(src.path)
 		r.sourceChecks(tb, src, o.strict, o.wmap)
 	}
 	r.emit(pass, "wiring-map", "run generate-wiring-map.sh <facade-src-dir> to scaffold docs/wiring-map.md before commissioning")
@@ -120,15 +128,24 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	} else if !fsutil.IsFile(o.bog) {
 		return fail("bog not found: %s", o.bog)
 	} else {
-		r.stationChecks(o)
+		r.stationChecks(o, &u)
 	}
 	r.valuesOwed(o.owed, string(owedText))
+	for _, s := range u {
+		r.emit(skip, "source-read", "cannot read "+s+" — not checked")
+	}
 	for _, m := range footer {
 		r.emit(manual, m[0], m[1])
 	}
 	verdict, code := "CLEAN", ExitClean
 	if r.n[failed] > 0 {
 		verdict, code = "ISSUES", ExitFail
+	}
+	switch {
+	case len(u) > 0 && r.n[failed] > 0:
+		verdict, code = "ISSUES (+INCOMPLETE)", ExitEnv
+	case len(u) > 0:
+		verdict, code = "INCOMPLETE", ExitEnv
 	}
 	fmt.Fprintf(s.Out, "commissioning-verify: %d PASS · %d FAIL · %d WARN · %d SKIP · %d MANUAL  ->  %s\n",
 		r.n[pass], r.n[failed], r.n[warn], r.n[skip], r.n[manual], verdict)

@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-bql-string-concat: not a directory: -x
+lint-bql-string-concat: unexpected argument: -x
+usage: lint-bql-string-concat.sh <src-root>
 -- m/A.java --
 class A {
   q = BqlQuery.make("select * where n=" + u);

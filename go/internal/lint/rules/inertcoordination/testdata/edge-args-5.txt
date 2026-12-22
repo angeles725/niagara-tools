@@ -2,8 +2,10 @@
 @DIR@/b
 @DIR@/a
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-inert-coordination: unexpected argument: @DIR@/a
+usage: lint-inert-coordination.sh [--strict] <src-root>
 -- a/H.java --
 class H {
   private long staggerDelay = 5;
