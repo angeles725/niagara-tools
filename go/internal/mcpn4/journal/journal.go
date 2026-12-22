@@ -25,11 +25,12 @@ func New(stateDir string) *Journal { return &Journal{File: newFile(stateDir, "jo
 // never sent ahead of its record. A lost result only leaves its batch in-doubt.
 func (j *Journal) Append(entry *pyjson.Object) error {
 	phase, _ := get(entry, "phase").(string)
-	return j.File.append(entry, strings.HasSuffix(phase, "intent"))
+	return j.File.append(entry, strings.HasSuffix(phase, "intent"), true)
 }
 
 // Unreadable is one journal line the views leave out (issue #448): not UTF-8 (Reason
-// "UnicodeDecodeError", its batch unknown), torn (Reason "JSONDecodeError", Torn its text), or a line of a batch phase whose batch_id or
+// "UnicodeDecodeError", its batch unknown), changed after it was written (Reason
+// "ChecksumError", its batch unknown, #1820), torn (Reason "JSONDecodeError", Torn its text), or a line of a batch phase whose batch_id or
 // rollback_of cannot key a dict or whose component ops cannot extend a list ("TypeError", its
 // batch known: BatchID and RollbackOf are the line's values).
 type Unreadable struct {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -247,6 +248,7 @@ func TestASaveIsJournaledWithoutTargetsOrInverse(t *testing.T) {
 	r := newSRig(t, "bog")
 	r.save(t)
 	data, _ := os.ReadFile(filepath.Join(r.dir, "journal.jsonl"))
+	data = regexp.MustCompile(`, "crc": "[0-9a-f]{8}"`).ReplaceAll(data, nil) // the line checksum
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 	for i, want := range []string{`"inverse_plan": [], "station_name": "FakeStation", "phase": "intent", "targets": {}}`,
 		`"phase": "result", "accepted": null, "inverse": [], "verdict": "verified"}`} {

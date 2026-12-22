@@ -23,7 +23,7 @@ func TestDeeperNestingIsAParseErrorAndTheServerKeepsServing(t *testing.T) {
 	t.Parallel()
 	s := New(registry.Default())
 	const parseError = `{"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}`
-	for _, depth := range []int{MaxNesting + 1, 1 << 20} {
+	for _, depth := range []int{MaxNesting + 1, 1 << 19} { // both lines under MaxLineBytes
 		for _, line := range []string{nestedPing(depth), strings.Repeat(`{"a":`, depth) + "1" + strings.Repeat("}", depth)} {
 			if got := handle(t, s, line); got != parseError {
 				t.Errorf("depth %d: %.80s", depth, got)

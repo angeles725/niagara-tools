@@ -124,6 +124,9 @@ MCP_N4_USER=<user> MCP_N4_PASSWORD=<secret> \
   go/bin/mcp-n4 --station MyStation=https://10.0.0.5
 ```
 
+A request line is at most 4 MiB (4194304 bytes, the newline not counted; #1820). A longer one is not parsed or
+run: the reply is JSON-RPC -32600 with `id` null, and the session goes on.
+
 Every `tools/call` is checked against the tool's `inputSchema` before anything reaches a station,
 read and write tools alike. A missing required argument, a wrong type, a number out of its
 `minimum`/`maximum`, a value outside its `enum` (`argument full_policy must be one of roll, stop;
@@ -442,7 +445,10 @@ that stopped after some of its ops also holds `sent` (how many the station accep
 entry of it only where a read-back shows its op was applied) (#1787).
 The intent record is flushed to disk (fsync) before the write request is sent. A line torn by a write that was
 cut short (#1781) is listed as unreadable and blocks only the rollback of a batch whose id its text mentions; the
-next record starts on its own line, so it is not lost with the torn one. A torn line does not block that batch
+next record starts on its own line, so it is not lost with the torn one. Every journal line ends with the CRC-32 of
+its text (`crc`, #1820): a line that no longer matches was changed after it was written, is listed as unreadable
+(`ChecksumError`) and refuses every rollback, because it may have recorded one; compare what it records with the
+station before you repair or remove it. A line written by an earlier version has no `crc` and is read as before. A torn line does not block that batch
 when it proves to be the intent of its rollback that was never sent (#1787): its text says `intent`, it holds no
 zero bytes and nothing else in the file shows its batch. Otherwise the refusal says what to read on the station
 before the line is removed by hand.
@@ -2094,7 +2100,8 @@ sets `parseAllMetrics` and never invokes `getStatistics` or `resetCounters`.
   (`lag_note`).
 - `classification` is a lead, labelled `inferred from the Tokens help page` (Niagara's own page of the
   component, not code, and no threshold is sourced), with the counters it used in
-  `classification_counters`: `no_traffic_heard` (`solemaster` 1 with `rxbytestotal` flat over the window,
+  `classification_counters` (first and second reading of each; `null` when the second reading lacks the counter):
+  `no_traffic_heard` (`solemaster` 1 with `rxbytestotal` flat over the window,
   or `validframes` 0 without one: nothing is heard on the wire, which does not mean the trunk is
   healthy), `noisy` (CRC, framing or overflow counters rising), `slow_device` (a `t_usage_85_plus` or
   `t_usage_35_85ms` bucket growing), `ring_unstable` (`pollstation` or `nextstation` changing together
@@ -2862,7 +2869,8 @@ just `***` on another slot is an ordinary value. The display string of a struct 
 - `n4_remove_component` and `n4_set_tags` (removing a tag) remove the secret but do not record it. The executed reply
   lists `secrets_not_restored`; the removal itself is complete. A rollback does not bring it back: it lists
   `secrets_not_restored` and its verdict is `partial`. A batch that only removed secrets has nothing to roll back.
-  What was deeper than the recorded depth is not named one by one; its rollback is `partial` too.
+  What was deeper than the recorded depth is not named one by one; its rollback is `partial` too. A `templateConfig`
+  slot bound to a secret, removed alone or with its component, is left out the same way (#1820).
 - `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot, in the select list, `where` or
   `order by`. A single-quoted string, a double-quoted one after a comparison or `like`, the queried type and the ORD before
   the query are not read (a `base` that is itself a secret slot is not refused). For `select *` a column is
@@ -3699,7 +3707,8 @@ Destructive tools use the same pipeline:
   its rollback acts by name; a write that stopped halfway (in doubt) gives no such warning. A batch journaled without identities is rolled back by
   name and the dry run and reply list `identity_not_recorded`. The station can give a removed component's handle
   out again after a restart, which this check cannot tell apart. A removal records the flags of the slots it takes
-  (`slot_flags`), but its rollback sets none: after the re-add, each recorded flag the component does not hold is
+  (`slot_flags`, those of links and their slots included, so a change to one of them after the dry run refuses the
+  token), but its rollback sets none: after the re-add, each recorded flag the component does not hold is
   listed in `flags_not_restored` (`path`, `flags`) and the verdict is `partial`. Set those again by hand in
   Workbench. A default flag comes back with the re-add and is not listed. Before restoring a slot or fallback it reads
   the slot and refuses when it no longer holds what the batch wrote (a later change is

@@ -41,7 +41,6 @@ type snapshot struct {
 	oracle     *plan.RegistryOracle // tells a struct (part of its parent's body) from a component; nil: none
 	taken      map[string]bool      // the paths take visited (snapshot_struct.go)
 	secrets    []string             // the paths of the secret slots left out (secret.go)
-	flags      []any                // {path, f} of every flagged slot met (rollback_slot_flags.go)
 }
 
 // linkKids are the slots of link c met at depth: one more level than depth allows when wholeLinks.
@@ -92,6 +91,7 @@ func (s *snapshot) take(node *pyjson.Object, path string, depth int) (*pyjson.Ob
 	}
 	if _, hidden := node.Get(box.HiddenKey); hidden { // only a root: hidden children are skipped below
 		s.secrets = append(s.secrets, path)
+		return out, nil // a hidden status value keeps its text in its slots
 	} else if v := get(node, "v"); v != nil {
 		out.Set("v", v)
 	}
@@ -110,9 +110,6 @@ func (s *snapshot) take(node *pyjson.Object, path string, depth int) (*pyjson.Ob
 		childPath := n
 		if path != "" {
 			childPath = path + "/" + n
-		}
-		if f, _ := get(child, "f").(string); f != "" { // the body carries no flags
-			s.flags = append(s.flags, obj("path", childPath, "f", f))
 		}
 		if s.leftOut(node, child, childPath, driven["s"+n]) {
 			continue

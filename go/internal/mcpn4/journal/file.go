@@ -56,10 +56,11 @@ func (f File) CheckPrivate() error {
 
 // Append writes json.dumps(entry) and a newline in one write. The state dir is created 0700
 // when missing; a new file is created 0600 (O_EXCL), an existing one must already be private.
-func (f File) Append(entry *pyjson.Object) error { return f.append(entry, false) }
+func (f File) Append(entry *pyjson.Object) error { return f.append(entry, false, false) }
 
-// append is Append; with durable it returns only once the line is on disk.
-func (f File) append(entry *pyjson.Object, durable bool) error {
+// append is Append; with durable it returns only once the line is on disk, with sealed the line
+// carries its checksum (seal.go).
+func (f File) append(entry *pyjson.Object, durable, sealed bool) error {
 	if err := safety.PrivateDir(f.StateDir); err != nil {
 		return err
 	}
@@ -85,6 +86,9 @@ func (f File) append(entry *pyjson.Object, durable bool) error {
 	line, err := pyjson.Marshal(entry, pyjson.Options{})
 	if err != nil {
 		return err
+	}
+	if sealed {
+		line = seal(line)
 	}
 	line = append(line, '\n')
 	torn, err := endsMidLine(fh)

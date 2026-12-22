@@ -227,6 +227,9 @@ func TestUndoCreateOfAStringSlotWhoseValueWasEdited(t *testing.T) {
 
 var identitiesField = regexp.MustCompile(`,\s*"identities":\s*\[[^\[\]]*\]`)
 
+// sealField is the line checksum, which no earlier version wrote.
+var sealField = regexp.MustCompile(`, "crc": "[0-9a-f]{8}"`)
+
 // A journal line of the version that recorded no identity rolls back as before and says so.
 func TestARollbackOfAnOldJournalLineSaysIdentityWasNotRecorded(t *testing.T) {
 	t.Parallel()
@@ -240,7 +243,7 @@ func TestARollbackOfAnOldJournalLineSaysIdentityWasNotRecorded(t *testing.T) {
 	if !identitiesField.Match(raw) {
 		t.Fatalf("the journal records no identity: %s", raw)
 	}
-	if err := os.WriteFile(path, identitiesField.ReplaceAll(raw, nil), 0o600); err != nil {
+	if err := os.WriteFile(path, sealField.ReplaceAll(identitiesField.ReplaceAll(raw, nil), nil), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	args := Args{"batch_id": made["batch_id"]}

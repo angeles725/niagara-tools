@@ -115,11 +115,9 @@ func (p *xparser) fail(pos int, msg string) error {
 	line, col := 1, 0
 	for i := 0; i < pos && i < p.n; i++ {
 		switch p.r[i] {
-		case '\n':
+		case '\n', '\r':
 			line, col = line+1, 0
-		case '\r':
-			line, col = line+1, 0
-			if i+1 < pos && p.at(i+1) == '\n' {
+			if p.r[i] == '\r' && i+1 < pos && p.at(i+1) == '\n' {
 				i++
 			}
 		default:

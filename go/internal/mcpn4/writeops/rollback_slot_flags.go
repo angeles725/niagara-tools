@@ -11,6 +11,17 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
+// slotFlags is {path, f} of every flagged slot below the top of a loaded subtree, those the body
+// does not carry included (a link and its slots): the token covers them.
+func slotFlags(nodes *pyjson.Object) (out []any) {
+	for _, path := range nodes.Keys() {
+		if f, _ := get(box.Node(nodes, path), "f").(string); path != "" && f != "" {
+			out = append(out, obj("path", path, "f", f))
+		}
+	}
+	return out
+}
+
 // flagParts is the validated {path, f} entries of a recorded "slot_flags"; none when absent.
 func flagParts(recorded any) ([]any, error) {
 	entries, ok := recorded.([]any)

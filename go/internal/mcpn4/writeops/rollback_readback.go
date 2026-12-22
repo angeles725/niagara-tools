@@ -123,7 +123,7 @@ func restored(nodes, op *pyjson.Object) (bool, error) {
 	}
 	t, isStr := tv.(string)
 	if !isStr {
-		return false, &plan.PyError{Type: "AttributeError", Msg: "'" + plan.TypeName(tv) + "' object has no attribute 'startswith'"}
+		return false, noStartswith(tv)
 	}
 	now, err := observeValue(nodes, n.(string), t)
 	if err != nil {

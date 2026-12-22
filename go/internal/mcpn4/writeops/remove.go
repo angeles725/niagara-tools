@@ -55,6 +55,9 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 	if err != nil {
 		return nil, err
 	}
+	if err := hideRemovedConfigs(c, nodes, holder, plain, parentOrd, nm, childOrd); err != nil {
+		return nil, err
+	}
 	ct, contractsNote := snapshotContracts(c, box.Node(nodes, ""))
 	s := &snapshot{handles: map[string]string{}, ct: ct, wholeLinks: scope != nil, oracle: structOracle(ct)}
 	body, err := s.take(box.Node(nodes, ""), "", SnapshotDepth)
@@ -113,11 +116,12 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 	}
 	targets, keys := pyjson.NewObject(), pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
+	flags := slotFlags(nodes)
 	if f, _ := get(box.Node(parentNodes, nm), "f").(string); f != "" && !plain { // a plain slot's add carries them
-		s.flags = append([]any{obj("path", "", "f", f)}, s.flags...)
+		flags = append([]any{obj("path", "", "f", f)}, flags...)
 	}
-	if len(s.flags) > 0 {
-		keys.Set("slot_flags", s.flags)
+	if len(flags) > 0 {
+		keys.Set("slot_flags", flags)
 	}
 	if len(s.secrets) > 0 {
 		if s.secrets[0] == "" { // the removed component is itself the secret

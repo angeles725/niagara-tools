@@ -192,7 +192,13 @@ func (r *rig) lines(t *testing.T, name string) []*pyjson.Object {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, v.(*pyjson.Object))
+		entry := pyjson.NewObject() // without the journal's line checksum
+		for _, k := range v.(*pyjson.Object).Keys() {
+			if k != "crc" {
+				entry.Set(k, get(v.(*pyjson.Object), k))
+			}
+		}
+		out = append(out, entry)
 	}
 	return out
 }
