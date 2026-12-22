@@ -177,7 +177,7 @@ func TestHeldResponsesAreBounded(t *testing.T) {
 	if e.Result != reqlog.ResultNoResponse || e.Reason != reasonBusy || e.InvokeID == nil {
 		t.Fatalf("the response past the %d held ones: %+v, want none", maxDelayed, e)
 	}
-	refused := *e.InvokeID
+	refused := byte(*e.InvokeID)
 	close(release)
 	answered := map[byte]bool{}
 	for range maxDelayed {
