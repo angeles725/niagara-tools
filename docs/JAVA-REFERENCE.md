@@ -31,3 +31,5 @@ different types and qualified spelling can differ for the same type.
 rows; `candidate-only` rows follow. A parser error (`syntax`), missing expected owner (`owner-mismatch`)
 or duplicate owner/signature (`ambiguous`) replaces the pair with one status row and no declarations.
 Cross-check artifact and version separately as in [JavaReading](JAVA-READING.md).
+
+For a separate, non-authoritative explanation of unmatched rows, see [JavaDifferences](JAVA-DIFFERENCES.md).
