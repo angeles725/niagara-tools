@@ -1101,6 +1101,7 @@ JAVA
   public void doTick() { double d = src.getX(); }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"tick-resolves-ord"* ]]
   _wt_src BPoll <<'JAVA'
   public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
@@ -1110,6 +1111,7 @@ JAVA
   }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"tick-resolves-ord"* ]]
 }
 
@@ -1163,6 +1165,7 @@ JAVA
   public void pulse() { long dt = Clock.millis() - last; if (dt > 50000) { slow(); } }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"wall-elapsed"* ]]
   _wt_src BAge <<'JAVA'
   public void pulse() {
@@ -1171,5 +1174,6 @@ JAVA
   }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"wall-elapsed"* ]]
 }

@@ -2,9 +2,8 @@
 # scripts/bats-shard.sh balances the CI shards by it; scripts/gen-shard-weights.sh --check says when it drifts.
 185.533 ci-local-kitlinks.bats
 144.878 ci-local-gates.bats
-105.776 ci-local-skips.bats
 104.409 check-skill-drift.bats
-75.017 lint-doc-citations.bats
+72.573 ci-local-skips.bats
 72.158 build-retro-sync.bats
 71.300 skill-drift-reinstall.bats
 54.111 ci-local.bats
@@ -40,6 +39,7 @@
 9.404 lint-migration-readiness.bats
 8.766 go-tool.bats
 8.734 lint-config-sanity.bats
+8.642 lint-doc-citations.bats
 8.220 rc-scan.bats
 8.073 client-names.bats
 7.847 lint-timers.bats
@@ -326,7 +326,3 @@
 0.025 kit-api-pins.bats
 0.020 kit-p1-control-pins.bats
 0.014 kit-k15-pins.bats
-0 c10-close.bats
-0 c11-close.bats
-0 c8-close.bats
-0 c9-close.bats

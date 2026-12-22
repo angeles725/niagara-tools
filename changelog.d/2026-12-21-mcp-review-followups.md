@@ -1,4 +1,4 @@
-### mcp-n4: write journal and reply follow-ups of two reviews (#1787)
+### Fixed — `mcp-n4`: write journal and reply follow-ups of two reviews (#1787)
 
 - A journal intent that cannot be written or synced to disk sends nothing and is now recorded as `not-sent`
   instead of reading as `in-doubt`; `n4_rollback` refuses it and it no longer blocks another rollback.

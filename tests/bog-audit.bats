@@ -422,12 +422,6 @@ XML
   [[ "$output" != *"CHECK6"* ]] && [[ "$output" != *"CHECK5"* ]]
 }
 
-@test "CHECK12-pin: CHECK12 (dashboard-write-link WARN) is present in bog-audit.sh (R19.5 idempotent guard — PR10 merged)" {
-  # Task 19.4: since PR10 is already merged, assert CHECK12 is in bog-audit.sh; do NOT re-add it.
-  grep -qF 'CHECK12' "$KIT/toolbelt/bog-audit.sh"
-  grep -qF 'LINK_TARGET' "$KIT/toolbelt/bog-audit.sh"
-}
-
 # ================================================================
 # CHECK13-CHECK19 station-logic pins (campaign 8 PR20, wave3 R20/D17)
 # Station-logic pins (CHECK13-19). QA's standalone RED file tests/station-logic.bats (qa/c8-station-logic 1a31cf4)
@@ -620,6 +614,8 @@ XML
 </bajaObjectGraph>
 XML
   run "$BA" "$T/c20sl_clean.bog" --module MyModule
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"CHECK1  PASS  MyModule  components=3"* ]]
   [ "$(printf '%s\n' "$output" | grep -c 'CHECK20.*FAIL')" -eq 0 ]
 }
 

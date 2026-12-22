@@ -68,16 +68,14 @@ setup() {
 @test "SK7: the committed allowlist accepts every skip the CI bats job is known to take" {
   # the reasons CI took on main before the npm tools were installed, minus the eslint/acorn ones the bats job
   # now installs for; anonymized shapes of the client-tree reasons
-  printf '%s\n' '1..9' \
-    'ok 1 a # skip campaign-9 close gate — run with C9_CLOSE=1 at close' \
-    'ok 2 b # skip C11 close gate — set C11_CLOSE=1 to run' \
-    'ok 3 c # skip client read tree not on this machine (set C9_CLIENT_ROOT)' \
-    'ok 4 d # skip no niagara_home/JDK 8 for the real round-trip (local-only bless evidence, never a fake PASS)' \
-    'ok 5 e # skip no Chrome (set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH)' \
-    'ok 6 f # skip SiteA bog not on this machine (set C8_SITEA_BOG)' \
-    'ok 7 g # skip the pinned eslint is installed under toolbelt/eslint; the PATH fallback is not reached' \
-    'ok 8 h # skip launcher not installed on this machine' \
-    'ok 9 i # skip ModA-ux rc not on this machine (local-only real smoke)' > "$TAP"
+  printf '%s\n' '1..7' \
+    'ok 1 c # skip client read tree not on this machine (set C9_CLIENT_ROOT)' \
+    'ok 2 d # skip no niagara_home/JDK 8 for the real round-trip (local-only bless evidence, never a fake PASS)' \
+    'ok 3 e # skip no Chrome (set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH)' \
+    'ok 4 f # skip SiteA bog not on this machine (set C8_SITEA_BOG)' \
+    'ok 5 g # skip the pinned eslint is installed under toolbelt/eslint; the PATH fallback is not reached' \
+    'ok 6 h # skip launcher not installed on this machine' \
+    'ok 7 i # skip ModA-ux rc not on this machine (local-only real smoke)' > "$TAP"
   run bash "$CHK" "$TAP" "$REPO/tests/bats-skip-allowlist.txt"
   [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
   printf '%s\n' '1..2' 'ok 1 a # skip acorn not installed' \

@@ -23,7 +23,8 @@ setup() {
   R="$BATS_TEST_TMPDIR/r"
   export TMPDIR="$BATS_TEST_TMPDIR"
   mkdir -p "$R" "$BATS_TEST_TMPDIR/cg/init.scope" "$BATS_TEST_TMPDIR/gocache"
-  git -C "$REPO" archive HEAD -- ':(exclude)go' | tar -x -C "$R"
+  # without shell-hygiene.bats: a changed bats file selects it, and here it would only re-lint the whole tree per run
+  git -C "$REPO" archive HEAD -- ':(exclude)go' ':(exclude)tests/shell-hygiene.bats' | tar -x -C "$R"
   ci_local_link_go "$REPO" "$R"
   rm -rf "$R/scripts/lib"
   cp "$REPO/scripts/ci-local.sh" "$R/scripts/"
@@ -59,6 +60,7 @@ reason() {
   [[ "$output" == *"1 of 1 changed skip(s) match no line of tests/bats-skip-allowlist.txt"* ]]
   [[ "$output" == *"FAIL check-bats-skips (changed bats skip reasons)"* ]]
   [[ "$output" == *"ci-local: --changed: 1 check(s) failed"* ]]
+  [[ "$output" == *"PASS bats tests/shell-hygiene.bats"* ]]   # selected for the changed file; its command finds no suite here
 }
 
 @test "CLS2: an allowed reason passes, and so does a pushed range that holds it" {

@@ -132,6 +132,7 @@ setup() {
   printf 'test\n' > "$ROOT/Foo-rt/module.palette"
   run "$LS" "$ROOT"
   rm -rf "$ROOT"
+  [ "$status" -eq 1 ]                        # the empty lexicon and palette FAIL L4/L5
   [[ "$output" != *"L12"* ]]
 }
 
@@ -172,6 +173,7 @@ setup() {
   printf 'test\n' > "$GROUP/ModA/Foo-rt/module.palette"
   run "$LS" "$GROUP/ModA"
   rm -rf "$ROOT"
+  [ "$status" -eq 1 ]                        # the empty lexicon and palette FAIL L4/L5
   [[ "$output" != *"L13"* ]]
 }
 
@@ -262,6 +264,7 @@ _ls14_tree() {
   _ls14_tree "$ROOT" '  // val gradlePluginVersion: String = "7.6.17"'
   run "$LS" "$ROOT/Group/Mod"
   rm -rf "$ROOT"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"L14"* ]]
 }
 

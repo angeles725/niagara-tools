@@ -1,4 +1,4 @@
-### Four lints no longer reject correct code (#1797)
+### Fixed — four lints no longer reject correct code (#1797)
 
 - `lint-action-handler`: an annotation before a method or parameter (`@Override public void doGo()`) no longer hides
   the modifiers or the type that follow it.

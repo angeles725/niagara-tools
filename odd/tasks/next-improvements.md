@@ -210,3 +210,5 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21, user, verbatim: "De igual forma, checa el codigo complejo, para no volver a tener problemas, y si se tiene que
   hacer algo, hazlo". The complex functions are read and probed for defects, not only judged by their history. Order agreed with
   the user: corrections and tests, then refactoring, then S10, then new development.
+- 2026-12-21: #1803 removed the campaign close tests. One of them was the only reminder that the Windows niagaraTest session
+  (CRA1/2/3 live, CPB5, R14 lockout and AuditEvent; `qa/c9-harness-procedure.md`) is still owed: it belongs to T12.

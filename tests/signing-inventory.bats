@@ -121,13 +121,21 @@ _state() {
   _jar GOOD
   _state good
   _profile wrong-Canary-1 >"$BATS_TEST_TMPDIR/wrong.xml"
-  printf '<properties><entry key="niagara.signing.storepass">%s</nope></entry>' "$CANARY" >"$BATS_TEST_TMPDIR/broken.xml"
-  for args in "--profile $PROFILE --module $MOD --build-state $BATS_TEST_TMPDIR/state.md" "--profile $BATS_TEST_TMPDIR/wrong.xml" \
-    "--profile $BATS_TEST_TMPDIR/broken.xml" "--profile $PROFILE --nope" "--profile $PROFILE --module $MOD --build-state /none"; do
-    # shellcheck disable=SC2086  # the words of one case are the arguments (no path here holds a space)
-    run --separate-stderr "$SI" $args
+  printf '<properties><entry key="niagara.signing.storepass">%s' "$CANARY" >"$BATS_TEST_TMPDIR/broken.xml"   # truncated: not XML
+  # expect <exit> <text of the path reached> <argument>...
+  expect() {
+    local code="$1" text="$2"
+    shift 2
+    run --separate-stderr "$SI" "$@"
+    [ "$status" -eq "$code" ]
+    [[ "$output$stderr" == *"$text"* ]]
     [[ "$output$stderr" != *"$CANARY"* ]]
     [[ "$output$stderr" != *"wrong-Canary-1"* ]]
     [[ "$output$stderr" != *"PrivateKeyEntry"* ]]
-  done
+  }
+  expect 0 "PASS  expected-signer-known  good" --profile "$PROFILE" --module "$MOD" --build-state "$BATS_TEST_TMPDIR/state.md"
+  expect 0 "WARN  store-unreadable  " --profile "$BATS_TEST_TMPDIR/wrong.xml"
+  expect 0 "broken.xml: not valid properties XML" --profile "$BATS_TEST_TMPDIR/broken.xml"
+  expect 2 "usage: signing-inventory" --profile "$PROFILE" --nope
+  expect 2 "/none: no such file or directory" --profile "$PROFILE" --module "$MOD" --build-state /none
 }

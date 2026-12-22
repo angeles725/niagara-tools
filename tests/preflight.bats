@@ -99,9 +99,12 @@ teardown() {
 # Named mutation: resolve JVM via $HOME -> HOME=/nonexistent output diverges
 # ---------------------------------------------------------------------------
 @test "PF2: output is identical under HOME=/nonexistent (no \$HOME coupling)" {
-  out_real=$(HOME=/tmp "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH_NO_PIN" "$GR" 2>&1) || true
-  out_none=$(HOME=/nonexistent "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH_NO_PIN" "$GR" 2>&1) || true
-  [ "$out_real" = "$out_none" ]
+  HOME=/tmp run "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH_NO_PIN" "$GR"
+  [ "$status" -eq 1 ]
+  out_real="$output"
+  HOME=/nonexistent run "$PREFLIGHT" --jvm-dir "$JVMDIR" "$NH_NO_PIN" "$GR"
+  [ "$status" -eq 1 ]
+  [ "$out_real" = "$output" ]
 }
 
 # ---------------------------------------------------------------------------
@@ -578,6 +581,8 @@ sample_nh() { SNH="$TMPDIR_T/niagara-4.15.6.20"; cp -r "$NH" "$SNH"; }
   sample_nh
   sample_tree "$TMPDIR_T/tls" 'c:\\niagara\\niagara-4.15.4.24' 'C:\\Users\\<username>\\x' 0 1
   run "$PREFLIGHT" --jvm-dir "$JVMDIR" "$SNH" "$TMPDIR_T/tls"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS  jdk8"* ]]
   [[ "$output" != *"sample-"* ]]
 }
 

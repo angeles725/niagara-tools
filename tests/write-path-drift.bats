@@ -54,6 +54,8 @@ MD
 | `hoaMode` [concept] | Engine link | n/a | — |
 MD
   run "$LW" --strict "$d"
+  [ "$status" -eq 1 ]                        # the covered setpoint has no row in this matrix
+  [[ "$output" == *"FAIL  lint-write-path  drifttrue  slot setpoint: no matrix row"* ]]
   [[ "$output" != *"DRIFT"* ]] && [[ "$output" != *"STALE"* ]]
 }
 
@@ -65,5 +67,6 @@ MD
 | `setpoint` | D | mid <!-- [concept] --> | w1 |
 MD
   run "$LW" --strict "$d"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"DRIFT"* ]]
 }
