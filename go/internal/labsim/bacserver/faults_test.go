@@ -172,15 +172,18 @@ func TestHeldResponsesAreBounded(t *testing.T) {
 		s.unicast(c, readRequest(byte(i), supply))
 	}
 	s.await(maxDelayed + 1)
-	if e := s.last(); e.Result != reqlog.ResultNoResponse || e.Reason != reasonBusy || *e.InvokeID != maxDelayed {
-		t.Errorf("the response past the %d held ones: %+v, want none", maxDelayed, e)
+	// UDP keeps no order, so the request over the bound need not be the last one sent.
+	e := s.last()
+	if e.Result != reqlog.ResultNoResponse || e.Reason != reasonBusy || e.InvokeID == nil {
+		t.Fatalf("the response past the %d held ones: %+v, want none", maxDelayed, e)
 	}
+	refused := *e.InvokeID
 	close(release)
 	answered := map[byte]bool{}
 	for range maxDelayed {
 		answered[s.recv(c).apdu.InvokeID] = true
 	}
-	if len(answered) != maxDelayed || answered[maxDelayed] {
-		t.Errorf("%d requests were answered once released (the one over the bound among them: %v)", len(answered), answered[maxDelayed])
+	if len(answered) != maxDelayed || answered[refused] {
+		t.Errorf("%d requests were answered once released (the one over the bound among them: %v)", len(answered), answered[refused])
 	}
 }

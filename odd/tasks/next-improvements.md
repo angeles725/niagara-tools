@@ -329,3 +329,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   sources are read or named; four other walks still skip links (`splitpackage`, `writepath`, `vendorfloor`, `stationsnapshot`). #1821 fixed.
   #1761 closes as a documented limit. The 56 Go files over 200 lines are divided; none is left. The before/after comparison of the
   tools of T32 on the repository was not run (its agent was stopped); Go and bats suites cover them.
+- 2026-12-22: full CI on `90acb4652`: 26 passed, 2 failed. One was `TestHeldResponsesAreBounded`, which took the order of UDP datagrams for
+  granted (test fixed; the server was right). The other, "NEXT black-box comparisons", did not run: less than 60 GB free on C:. Run the
+  full CI again after the disk is compacted; until then this branch has no green run.
