@@ -43,7 +43,6 @@ func Bindings(toks []Token, match []int) []Binding {
 		return len(toks)
 	}
 	is := func(i int, text string) bool { return at(toks, i, text) }
-	pattern := func(i int) bool { return is(i, "{") || is(i, "[") }
 	for i := 0; i < len(toks); i++ {
 		t := toks[i]
 		switch {
@@ -54,44 +53,10 @@ func Bindings(toks []Token, match []int) []Binding {
 				braces = braces[:n-1]
 			}
 		case t.Kind == Ident && (t.Text == "const" || t.Text == "let" || t.Text == "var"):
-			last := i + 1 // the last token of the first declared name or pattern
-			if pattern(last) {
-				last = match[last]
-			}
-			if is(i-2, "for") && is(i-1, "(") && is(last+1, "of") {
-				end := match[i-1]
-				body := min(end+1, len(toks))
-				to := Expr(toks, body)
-				if is(body, "{") {
-					to = match[body]
-				}
-				if pattern(i + 1) {
-					out = append(out, hidden(toks, i+1, last, body, to)...)
-				} else {
-					out = append(out, Binding{Name: toks[i+1].Text, Kind: Of, Const: t.Text == "const", At: i + 1,
-						From: body, To: to, Init: [2]int{i + 3, end}})
-				}
-				continue
-			}
-			for j := i + 1; j < len(toks) && (toks[j].Kind == Ident || pattern(j)); {
-				b := Binding{Name: toks[j].Text, Kind: Decl, Const: t.Text == "const", At: j, From: j, To: blockEnd()}
-				next := j + 1
-				if pattern(j) {
-					next = match[j] + 1
-				}
-				if is(next, "=") {
-					b.Init = [2]int{next + 1, Expr(toks, next+1)}
-					next = b.Init[1]
-				}
-				if pattern(j) {
-					out = append(out, hidden(toks, j, match[j], j, b.To)...)
-				} else {
-					out = append(out, b)
-				}
-				if !is(next, ",") {
-					break
-				}
-				j = next + 1
+			if bs, ok := forOf(toks, match, i); ok {
+				out = append(out, bs...)
+			} else {
+				out = append(out, declarators(toks, match, i, blockEnd())...)
 			}
 		case t.Kind == Ident && t.Text == "function":
 			p := i + 1
@@ -107,56 +72,8 @@ func Bindings(toks []Token, match []int) []Binding {
 			body := match[i] + 1
 			out = append(out, hidden(toks, i+1, match[i], body, match[body])...)
 		case t.Kind == Punct && t.Text == "=>" && i > 0:
-			body := i + 1
-			to := Expr(toks, body)
-			if is(body, "{") {
-				to = match[body]
-			}
-			if toks[i-1].Kind == Ident {
-				out = append(out, Binding{Name: toks[i-1].Text, Kind: Param, At: i - 1, From: body, To: to, Fn: i - 1})
-			} else if is(i-1, ")") {
-				start := open[i-1]
-				out = append(out, params(toks, match, start, start, body, to)...)
-			}
+			out = append(out, arrow(toks, match, open, i)...)
 		}
-	}
-	return out
-}
-
-// blockHeads are the words whose (...) before a { declares no parameter.
-var blockHeads = map[string]bool{"if": true, "for": true, "while": true, "switch": true, "with": true, "await": true}
-
-// hidden is the opaque bindings, visible in [from, to), of the names a pattern or parameter list toks[a:b]
-// declares: every name that is no property key, member or default value.
-func hidden(toks []Token, a, b, from, to int) []Binding {
-	var out []Binding
-	for j := a; j < b && j < len(toks); j++ {
-		if at(toks, j, "=") { // a default value declares nothing
-			j = Expr(toks, j+1) - 1
-		} else if toks[j].Kind == Ident && !at(toks, j+1, ":") && !at(toks, j-1, ".") {
-			out = append(out, Binding{Name: toks[j].Text, Kind: opaque, At: j, From: from, To: to})
-		}
-	}
-	return out
-}
-
-// params is the bindings of the parameter list opened at toks[lp], visible in [from, to); fn is the token the
-// function starts with. A default value is skipped; a destructured or rest parameter only hides.
-func params(toks []Token, match []int, lp, fn, from, to int) []Binding {
-	var out []Binding
-	idx := 0
-	for j := lp + 1; j < match[lp] && j < len(toks); idx++ {
-		end := Expr(toks, j)
-		if toks[j].Kind == Ident {
-			out = append(out, Binding{Name: toks[j].Text, Kind: Param, At: j, From: from, To: to, Fn: fn, Index: idx})
-		} else {
-			out = append(out, hidden(toks, j, end, from, to)...)
-		}
-		j = end
-		if j >= match[lp] || !at(toks, j, ",") {
-			break
-		}
-		j++
 	}
 	return out
 }

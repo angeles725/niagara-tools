@@ -13,11 +13,7 @@
 package permissionsxml
 
 import (
-	"bytes"
-	"encoding/xml"
-	"errors"
 	"fmt"
-	"io"
 	"regexp"
 	"strings"
 
@@ -54,7 +50,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	read := false
 	for _, f := range files {
 		switch {
-		case baseName(f.Path) == "module-permissions.xml":
+		case lint.Basename(f.Path) == "module-permissions.xml":
 			read = true
 			fs, err := checkXML(f)
 			out = append(out, fs...)
@@ -70,140 +66,6 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		return nil, lint.ErrEmptyRoot
 	}
 	return out, nil
-}
-
-func baseName(p string) string { return p[strings.LastIndexByte(p, '/')+1:] }
-
-// charsetReader decodes the non-UTF-8 encodings Niagara writes: ISO-8859-1 maps each byte to the rune of the same
-// value, and US-ASCII is its subset. Any other declared encoding is an error (exit 3), never a raw pass-through.
-func charsetReader(label string, r io.Reader) (io.Reader, error) {
-	switch strings.ToLower(label) {
-	case "iso-8859-1", "iso8859-1", "iso_8859-1", "latin1", "latin-1", "l1", "us-ascii", "ascii":
-		b, err := io.ReadAll(r)
-		if err != nil {
-			return nil, err
-		}
-		var u strings.Builder
-		u.Grow(len(b))
-		for _, c := range b {
-			u.WriteRune(rune(c))
-		}
-		return strings.NewReader(u.String()), nil
-	}
-	return nil, fmt.Errorf("unsupported encoding %q (UTF-8, ISO-8859-1 or US-ASCII)", label)
-}
-
-// request is an open <req-permission> or <opt-permission>: its line and the children seen so far.
-type request struct {
-	tag, name string
-	line      int
-	hasName   bool
-	hasKey    bool
-}
-
-// checkXML parses one module-permissions.xml; a document that does not parse is an error (exit 3).
-func checkXML(f *javasrc.File) ([]lint.Finding, error) {
-	d := xml.NewDecoder(bytes.NewReader([]byte(strings.Join(f.Raw, "\n"))))
-	// Niagara writes UTF-8, ISO-8859-1 or US-ASCII. encoding/xml reads UTF-8 itself; the other two are decoded
-	// byte for byte (US-ASCII is a subset of ISO-8859-1), so a non-ASCII name prints as its character.
-	d.CharsetReader = charsetReader
-	var out []lint.Finding
-	add := func(sev lint.Severity, line int, msg string) {
-		out = append(out, lint.Finding{Severity: sev, Path: f.Path, Line: line, Msg: msg})
-	}
-	depth := 0
-	rooted := false // a root element was read
-	var req *request
-	var child string // the local name of the open child element of req
-	var text strings.Builder
-	for {
-		tok, err := d.Token()
-		if errors.Is(err, io.EOF) {
-			// Mutation: PX-noroot -- an empty or comment-only file read as clean grants nothing and FAILs nothing
-			if !rooted {
-				add(lint.Fail, 1, "no root element: baja reads only a <permissions> root (NModule), so the file grants nothing")
-			}
-			return out, nil
-		}
-		if err != nil {
-			return out, err
-		}
-		line, _ := d.InputPos()
-		switch t := tok.(type) {
-		case xml.StartElement:
-			depth++
-			rooted = true
-			name := t.Name.Local
-			switch {
-			case depth == 1 && name != "permissions":
-				add(lint.Fail, line, fmt.Sprintf("root element <%s> is not <permissions>: baja reads only <permissions> (NModule), so every request is ignored", name))
-			case name == "niagara-permission-groups":
-				typ, ok := attr(t, "type")
-				if !ok {
-					add(lint.Fail, line, "<niagara-permission-groups> has no type (station, workbench or all)")
-				} else if !groupTypes[typ] {
-					add(lint.Fail, line, fmt.Sprintf("<niagara-permission-groups type=%q> is not station, workbench or all", typ))
-				}
-			case name == "req-permission" || name == "opt-permission":
-				req = &request{tag: name, line: line}
-			case req != nil && depth > 0:
-				child = name
-				text.Reset()
-			}
-		case xml.CharData:
-			if child != "" {
-				text.Write(t)
-			}
-		case xml.EndElement:
-			depth--
-			name := t.Name.Local
-			switch {
-			case req != nil && name == req.tag:
-				if msg := req.missing(); msg != "" {
-					add(lint.Warn, req.line, msg)
-				}
-				req = nil
-			case req != nil && name == child:
-				v := strings.TrimSpace(text.String())
-				if child == "name" && v != "" {
-					req.hasName, req.name = true, v
-				}
-				if child == "purposeKey" && v != "" {
-					req.hasKey = true
-				}
-				child = ""
-			}
-		}
-	}
-}
-
-// missing words the WARN of a request without <name> or <purposeKey>, or "" when it has both.
-func (r *request) missing() string {
-	var what string
-	switch {
-	case !r.hasName && !r.hasKey:
-		what = "<name> or <purposeKey>"
-	case !r.hasName:
-		what = "<name>"
-	case !r.hasKey:
-		what = "<purposeKey>"
-	default:
-		return ""
-	}
-	label := "<" + r.tag + ">"
-	if r.name != "" {
-		label += " " + r.name
-	}
-	return label + " has no " + what + " (both <name> and <purposeKey> are required)"
-}
-
-func attr(e xml.StartElement, name string) (string, bool) {
-	for _, a := range e.Attr {
-		if a.Name.Local == name {
-			return a.Value, true
-		}
-	}
-	return "", false
 }
 
 // absolutePaths finds new File("/…") and Paths.get("/…") whose first argument is an absolute string literal.

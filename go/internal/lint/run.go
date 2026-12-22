@@ -4,11 +4,10 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"io"
-	"sort"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
@@ -29,89 +28,21 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 	r := &report{name: name, out: bufio.NewWriter(s.Out), err: s.Err, held: make([][]event, len(specs)), strict: a.Strict}
 	defer r.flushAnd(beginSidecars())
 	sel, walks := union(specs)
-	stopped := make([]bool, len(specs)) // rules a walk error has stopped (Spec.ContinueOnWalkError unset)
-	joined := joinedScans(specs)
-	live := len(specs)
+	p := &pass{report: r, specs: specs, stopped: make([]bool, len(specs)), joined: joinedScans(specs), live: len(specs)}
 	for _, root := range a.Roots {
-		var files []string
-		var err error
-		if walks {
-			files, err = Walk(root, sel)
-		}
-		if err != nil {
-			r.envError(0, fmt.Sprintf("cannot list every file under %s: %s", root, err))
-			for i, sp := range specs {
-				if sp.Root == nil && !sp.ContinueOnWalkError && !stopped[i] {
-					stopped[i], live = true, live-1
-				}
-			}
-		} else { // a walk error wins: scan_files_or_exit exits before the K20 check
-			for i, sp := range specs {
-				if sp.Root == nil && !stopped[i] && !sp.EmptyOK && !selectsAny(sp.Select, root, files) {
-					r.empty(i, sp, root)
-					stopped[i], live = true, live-1
-				}
-			}
-		}
-		if live == 0 {
+		files := p.list(root, sel, walks)
+		if p.live == 0 {
 			break // every rule exited: no file is scanned and no later root is walked
 		}
-		trees := rootScans(specs, stopped)
-		for _, p := range files {
-			f, ok := r.load(specs, root, p)
-			if !ok {
-				continue
-			}
-			for i, sp := range specs {
-				if stopped[i] || sp.Root != nil || !sp.Select.keeps(root, p) {
-					continue
-				}
-				if sp.Joined {
-					joined[i].Add(f)
-					continue
-				}
-				if sp.Tree != nil {
-					trees[i].Add(f)
-					continue
-				}
-				fds, err := sp.Rule.Check(f)
-				shown := p
-				if sp.RelPaths {
-					shown = strings.TrimPrefix(p, root+"/")
-				}
-				r.findings(i, sp, shown, fds)
-				if err != nil {
-					var xe *xmlsrc.Error
-					if errors.As(err, &xe) { // it names its own path:line:col: print it once
-						r.envError(i, xe.Error())
-					} else {
-						r.envError(i, fmt.Sprintf("cannot scan %s: %s: %s", p, sp.ID(), err))
-					}
-				}
-			}
+		trees := rootScans(specs, p.stopped)
+		for _, path := range files {
+			p.scan(root, path, trees)
 		}
-		for i, sp := range specs {
-			if stopped[i] || sp.Joined {
-				continue
-			}
-			var fds []Finding
-			var err error
-			switch {
-			case sp.Tree != nil:
-				fds, err = trees[i].Finish()
-			case sp.Root != nil:
-				fds, err = sp.Root.CheckRoot(root)
-			default:
-				continue
-			}
-			if r.finish(i, sp, fds, err, root) {
-				stopped[i], live = true, live-1
-			}
-		}
+		p.finishRoot(root, trees)
 	}
 	for i, sp := range specs {
-		if sp.Joined && !stopped[i] {
-			fds, err := joined[i].Finish()
+		if sp.Joined && !p.stopped[i] {
+			fds, err := p.joined[i].Finish()
 			r.finish(i, sp, fds, err, a.Roots...)
 		}
 	}
@@ -125,258 +56,100 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 	return 0
 }
 
-// event is one held output line: a row on stdout or, when err is set, a message on stderr.
-type event struct {
-	err  bool
-	text string
+// pass is the state one Run keeps across its roots.
+type pass struct {
+	*report
+	specs   []Spec
+	stopped []bool // rules a walk error has stopped (Spec.ContinueOnWalkError unset)
+	live    int    // how many specs are not stopped
+	joined  []JoinedScan
 }
 
-// report prints the first spec's output as it comes and holds every other spec's until release.
-type report struct {
-	name                 string
-	out                  *bufio.Writer
-	err                  io.Writer
-	held                 [][]event
-	envErr, rows, failed bool
-	strict               bool // --strict: a Spec.StrictFails rule prints WARN rows as FAIL
+func (p *pass) stop(i int) { p.stopped[i], p.live = true, p.live-1 }
+
+// list walks root for the files any spec selects, and stops the specs an incomplete walk or an empty selection
+// ends; an incomplete walk still returns what it listed.
+func (p *pass) list(root string, sel Selection, walks bool) []string {
+	var files []string
+	var err error
+	if walks {
+		files, err = Walk(root, sel)
+	}
+	if err != nil {
+		p.envError(0, fmt.Sprintf("cannot list every file under %s: %s", root, err))
+		for i, sp := range p.specs {
+			if sp.Root == nil && !sp.ContinueOnWalkError && !p.stopped[i] {
+				p.stop(i)
+			}
+		}
+		return files
+	}
+	// a walk error wins: scan_files_or_exit exits before the K20 check
+	for i, sp := range p.specs {
+		if sp.Root == nil && !p.stopped[i] && !sp.EmptyOK && !selectsAny(sp.Select, root, files) {
+			p.empty(i, sp, root)
+			p.stop(i)
+		}
+	}
+	return files
 }
 
-func (r *report) emit(i int, e event) {
-	if i > 0 {
-		r.held[i] = append(r.held[i], e)
+// scan reads one listed file and feeds it to every running spec that selects it.
+func (p *pass) scan(root, path string, trees []JoinedScan) {
+	f, ok := p.load(p.specs, root, path)
+	if !ok {
 		return
 	}
-	if !e.err {
-		fmt.Fprintln(r.out, e.text)
-		return
-	}
-	r.out.Flush() // keep stdout and stderr in the order the bash lint printed them
-	fmt.Fprintln(r.err, r.name+": "+e.text)
-}
-
-func (r *report) envError(i int, msg string) {
-	r.envErr = true
-	r.emit(i, event{err: true, text: msg})
-}
-
-// finish prints what a tree, root or joined check returned over roots. A *RowError is its row on stdout and any
-// other error "<lint>: <error>" on stderr; either fails the scan closed (exit 3). ErrEmptyRoot is each root's
-// ERROR row only, and finish reports it: the rule stops.
-func (r *report) finish(i int, sp Spec, fds []Finding, err error, roots ...string) (empty bool) {
-	if errors.Is(err, ErrEmptyRoot) {
-		for _, root := range roots {
-			r.empty(i, sp, root)
-		}
-		return true
-	}
-	r.findings(i, sp, "", fds)
-	var re *RowError
-	switch {
-	case errors.As(err, &re):
-		r.envErr = true
-		r.emit(i, event{text: re.Row})
-	case err != nil:
-		r.envError(i, err.Error())
-	}
-	return false
-}
-
-// findings fills each finding's Rule, an Unset Severity and an empty Path, then emits its row.
-func (r *report) findings(i int, sp Spec, path string, fds []Finding) {
-	for _, fd := range fds {
-		fd.Rule = sp.ID()
-		if fd.Path == "" {
-			fd.Path = path
-		}
-		if fd.Severity == Unset {
-			fd.Severity = sp.severity()
-		}
-		if fd.Severity == Warn && r.strict && sp.StrictFails {
-			fd.Severity = Fail
-		}
-		r.failed = r.failed || fd.Severity == Fail
-		r.rows = r.rows || fd.Severity == Warn || fd.Severity == Fail
-		r.emit(i, event{text: fd.row(sp.BarePathRow, sp.CheckFirst)})
-	}
-}
-
-// empty prints the EmptyError row of a root where spec i selects no file.
-func (r *report) empty(i int, sp Spec, root string) {
-	check := sp.EmptyError.Check
-	if check == "" {
-		check = sp.ID()
-	}
-	r.envErr = true
-	r.emit(i, event{text: "ERROR  " + check + "  " + root + "  " + sp.emptyMsg()})
-}
-
-// release prints the held output of every spec after the first, in spec order.
-func (r *report) release() {
-	for i := 1; i < len(r.held); i++ {
-		for _, e := range r.held[i] {
-			r.emit(0, e)
-		}
-	}
-}
-
-// union selects what any walking spec (every spec but a RootRule) selects and prunes what every walking
-// spec prunes; walks reports whether there is a walking spec at all.
-func union(specs []Spec) (u Selection, walks bool) {
-	count := map[string]int{}
-	n := 0
-	for _, sp := range specs {
-		if sp.Root != nil {
-			continue
-		}
-		n++
-		u.Names = append(u.Names, sp.Select.Names...)
-		for _, d := range sp.Select.Prune {
-			count[d]++
-		}
-	}
-	for d, c := range count {
-		if c == n {
-			u.Prune = append(u.Prune, d)
-		}
-	}
-	sort.Strings(u.Prune)
-	return u, n > 0
-}
-
-// selectsAny reports whether sel selects any of the listed files under root (read or not, as the
-// bash lints count their file list).
-func selectsAny(sel Selection, root string, files []string) bool {
-	for _, p := range files {
-		if sel.keeps(root, p) {
-			return true
-		}
-	}
-	return false
-}
-
-func baseName(p string) string { return p[strings.LastIndexByte(p, '/')+1:] }
-
-// prunedFor reports whether a directory between root and file p is one sel prunes.
-func prunedFor(sel Selection, root, p string) bool {
-	if len(sel.Prune) == 0 && len(sel.PrunePaths) == 0 {
-		return false
-	}
-	base := strings.TrimSuffix(root, "/") + "/"
-	rel := strings.TrimPrefix(p, base)
-	dirs := strings.Split(rel, "/")
-	full := p[:len(p)-len(rel)]
-	for _, d := range dirs[:len(dirs)-1] {
-		full += d
-		if d != "" && sel.prunes(d, full) {
-			return true
-		}
-		full += "/"
-	}
-	return false
-}
-
-const usage = "usage: n4lint <rule>[,<rule>...] <args>... | n4lint --all [--strict] [--] <src-root>..."
-
-// Command is the n4lint entry point over specs. "n4lint <rule> <args>..." runs one rule with the
-// command line its Spec declares and the usage line and message prefix of its toolbelt wrapper; "n4lint <rule>,<rule>..."
-// and "n4lint --all" run several rules over one walk with the n4lint contract (several roots and
-// --strict, n4lint prefix), in the requested (or registry) order with each rule's rows contiguous. --all takes source
-// roots, so it leaves out every RootRule (whose root is a module root, e.g. lint-structure's): such a
-// rule runs only by name. Usage errors exit the spec's UsageExit (3 by default, always 3 for a rule list
-// or --all), environment errors 3. A duplicate rule ID or a spec that is not exactly one of Rule,
-// TreeRule and RootRule panics (a registration bug).
-func Command(specs ...Spec) cli.Main {
-	byID := map[string]Spec{}
-	for _, sp := range specs {
-		if err := sp.validate(); err != nil {
-			panic(err.Error())
-		}
-		if _, dup := byID[sp.ID()]; dup {
-			panic("lint: duplicate rule ID " + sp.ID())
-		}
-		byID[sp.ID()] = sp
-	}
-	return func(args []string, s cli.Stdio) int {
-		if len(args) == 0 {
-			fmt.Fprintln(s.Err, usage)
-			return 3
-		}
-		if args[0] == "-h" || args[0] == "--help" {
-			fmt.Fprintf(s.Out, "%s\nrules:\n", usage)
-			for _, sp := range specs {
-				fmt.Fprintln(s.Out, sp.ID())
-			}
-			return 0
-		}
-		var selected []Spec
-		if args[0] == "--all" {
-			for _, sp := range specs {
-				if sp.Root == nil && !sp.ModuleRoot && sp.FileOperand == "" { // --all runs on source roots
-					sp.EmptyOK = sp.EmptyOK || sp.OptionalInAll
-					selected = append(selected, sp)
-				}
-			}
-		} else {
-			for _, id := range strings.Split(args[0], ",") {
-				sp, ok := byID[id]
-				if !ok {
-					fmt.Fprintf(s.Err, "n4lint: unknown rule: %s\n%s\n", id, usage)
-					return 3
-				}
-				selected = append(selected, sp)
-			}
-			for _, sp := range selected {
-				if sp.FileOperand != "" && len(selected) > 1 {
-					fmt.Fprintf(s.Err, "n4lint: %s runs only alone (it takes a %s operand)\n%s\n", sp.ID(), sp.FileOperand, usage)
-					return 3
-				}
-			}
-		}
-		alone := len(selected) == 1 && args[0] != "--all"
-		line, name := Spec{ManyRoots: true, Usage: usage}, "n4lint"
-		if alone {
-			line = selected[0]
-			name = line.ID()
-		}
-		a, err := Parse(line, name, args[1:])
-		var ue *UsageError
+	for i, sp := range p.specs {
 		switch {
-		case errors.Is(err, ErrHelp):
-			fmt.Fprintln(s.Out, line.Usage)
-			return 0
-		case errors.As(err, &ue):
-			fmt.Fprint(s.Err, err)
-			return line.usageExit()
-		case err != nil:
-			fmt.Fprint(s.Err, err)
-			return 3
+		case p.stopped[i] || sp.Root != nil || !sp.Select.keeps(root, path):
+		case sp.Joined:
+			p.joined[i].Add(f)
+		case sp.Tree != nil:
+			trees[i].Add(f)
+		default:
+			p.check(i, sp, root, f, path)
 		}
-		if alone {
-			selected[0] = line.withInts(a)
-			if c, ok := selected[0].rule().(Configurer); ok {
-				r, err := c.Configure(a)
-				if err != nil {
-					fmt.Fprint(s.Err, err)
-					return ExitCode(err, 3)
-				}
-				selected = []Spec{selected[0].withRule(r)}
-			}
-		}
-		return Run(selected, name, a, s)
 	}
 }
 
-// shortScanError reports that every walking spec selecting file p words its read error as awk_lint_each did.
-func shortScanError(specs []Spec, root, p string) bool {
-	any := false
-	for _, sp := range specs {
-		if sp.Root != nil || !sp.Select.keeps(root, p) {
+// check prints the rows of the per-file rule of spec i on f, and the error that stopped it.
+func (p *pass) check(i int, sp Spec, root string, f *javasrc.File, path string) {
+	fds, err := sp.Rule.Check(f)
+	shown := path
+	if sp.RelPaths {
+		shown = strings.TrimPrefix(path, root+"/")
+	}
+	p.findings(i, sp, shown, fds)
+	if err == nil {
+		return
+	}
+	var xe *xmlsrc.Error
+	if errors.As(err, &xe) { // it names its own path:line:col: print it once
+		p.envError(i, xe.Error())
+	} else {
+		p.envError(i, fmt.Sprintf("cannot scan %s: %s: %s", path, sp.ID(), err))
+	}
+}
+
+// finishRoot finishes the tree and root rules on root.
+func (p *pass) finishRoot(root string, trees []JoinedScan) {
+	for i, sp := range p.specs {
+		if p.stopped[i] || sp.Joined {
 			continue
 		}
-		if !sp.ShortScanError {
-			return false
+		var fds []Finding
+		var err error
+		switch {
+		case sp.Tree != nil:
+			fds, err = trees[i].Finish()
+		case sp.Root != nil:
+			fds, err = sp.Root.CheckRoot(root)
+		default:
+			continue
 		}
-		any = true
+		if p.finish(i, sp, fds, err, root) {
+			p.stop(i)
+		}
 	}
-	return any
 }
