@@ -226,3 +226,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   open); #1805 `515eaa69d` (secret slots; the type index showed plain string passwords in Tridium drivers, so a string slot is
   judged by its name too); #1808 repaired `5142e931e`; #1802 and #1804 `6c5835a6c` (MCP black-box tests 188 s to 35 s). #1798
   is still being reworked. Not proven on a station: #1805.
+- 2026-12-21: #1809 `228dfb39e`; #1798 reworked `e57fe35a2`, second adversarial check running. The adversarial check of #1805
+  FAILED: the rollback of a removed secret-named tag wrote the mask `***` to the station and said `verified` (a regression of
+  `515eaa69d`), and `n4_set_tags` recorded a secret. Cause: protection tool by tool. It moves to one point before any op is sent.
+  #1806 runs on branch `refactor/argument-modes` in `next-review`.
