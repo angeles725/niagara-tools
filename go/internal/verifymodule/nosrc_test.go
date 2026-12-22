@@ -1,6 +1,8 @@
 package verifymodule
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -46,20 +48,32 @@ func TestNoSrcOnANonRtJar(t *testing.T) {
 	}
 }
 
-// TestRequireSrc: --require-src turns the missing --src into a failed run, exit 1; with --src it changes nothing.
+// TestRequireSrc: --require-src fails a run whose source checks read nothing, without --src or without the
+// jar's <part>/src (#1817), exit 1; a part with its src, or one declared empty, passes.
 func TestRequireSrc(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"Foo-rt.jar": signedJar("ACMESIGN.SF", "ACMESIGN.RSA"), "mod/keep.txt": ""})
-	code, out, stderr := runMain(dir, "--require-src", "@DIR@/Foo-rt.jar")
-	if code != 1 || stderr != "" {
-		t.Errorf("exit %d stderr %q, want 1 and none", code, stderr)
+	write(t, dir, map[string]string{"Foo-rt.jar": signedJar("ACMESIGN.SF", "ACMESIGN.RSA"), "mod/keep.txt": "",
+		"good/Foo-rt/src/A.java": "class A {}\n", "Foo-ux.jar": emptyMx,
+		"empty/MODULE-MAP.md": emptyPartMap("empty-part: ux — kept")})
+	for _, tc := range []struct {
+		name    string
+		args    []string
+		code    int
+		verdict string
+	}{
+		{"no --src", []string{"@DIR@/Foo-rt.jar"}, 1, "FAILED (--require-src: --src not given)"},
+		{"no part src", []string{"--src", "@DIR@/mod", "@DIR@/Foo-rt.jar"}, 1, "FAILED (--require-src: no @DIR@/mod/Foo-rt/src)"},
+		{"one jar of two without", []string{"--src", "@DIR@/good", "@DIR@/Foo-ux.jar", "@DIR@/Foo-rt.jar"}, 1, "FAILED"},
+		{"part src", []string{"--src", "@DIR@/good", "@DIR@/Foo-rt.jar"}, 0, "ALL PASS"},
+		{"declared empty", []string{"--src", "@DIR@/empty", "@DIR@/Foo-ux.jar"}, 0, "ALL PASS"},
+	} {
+		code, out, _ := runMain(dir, append([]string{"--require-src"}, tc.args...)...)
+		if code != tc.code || !strings.HasSuffix(out, "-> "+tc.verdict+"\n") {
+			t.Errorf("%s: exit %d, want %d and verdict %q:\n%s", tc.name, code, tc.code, tc.verdict, out)
+		}
 	}
-	if want := "-> FAILED (--require-src: --src not given)\n"; !strings.HasSuffix(out, want) {
-		t.Errorf("want the verdict %q at the end of\n%s", want, out)
-	}
-	code, out, _ = runMain(dir, "--require-src", "--src", "@DIR@/mod", "@DIR@/Foo-rt.jar")
-	if code != 0 || strings.Contains(out, "FAILED") || strings.Contains(out, "source checks not run") {
-		t.Errorf("with --src: exit %d, want 0 and a plain verdict:\n%s", code, out)
+	if code, out, _ := runMain(dir, "--src", "@DIR@/mod", "@DIR@/Foo-rt.jar"); code != 0 {
+		t.Errorf("without --require-src: exit %d, want 0:\n%s", code, out)
 	}
 }
 
@@ -75,5 +89,20 @@ func TestSrcAtTheWrongLevelPrintsTheLayoutOnce(t *testing.T) {
 	}
 	if !strings.Contains(out, "SKIP  facets") || !strings.Contains(out, "no @DIR@/mod/Foo-rt/src") {
 		t.Errorf("the per-check rows must stay when --src is given:\n%s", out)
+	}
+}
+
+// TestLinkedSourceFolder (#1817): a folder of sources linked into src/ from outside it is not a clean run:
+// the verdict is INCOMPLETE and names the link.
+func TestLinkedSourceFolder(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"Foo-rt.jar": signedJar("ACMESIGN.SF", "ACMESIGN.RSA"),
+		"mod/Foo-rt/src/A.java": "class A {}\n", "common/B.java": "class B {}\n"})
+	if err := os.Symlink("../../../common", filepath.Join(dir, "mod/Foo-rt/src/linked")); err != nil {
+		t.Fatal(err)
+	}
+	code, out, stderr := runMain(dir, "--require-src", "--src", "@DIR@/mod", "@DIR@/Foo-rt.jar")
+	if code != 3 || !strings.Contains(out, "INCOMPLETE") || !strings.Contains(stderr, "@DIR@/mod/Foo-rt/src/linked") {
+		t.Errorf("exit %d, want 3, INCOMPLETE and the link named:\n%s%s", code, out, stderr)
 	}
 }

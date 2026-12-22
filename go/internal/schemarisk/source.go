@@ -14,6 +14,7 @@ type javaClass struct {
 	super          string   // the superclass as written
 	imports        []string // the file's, as javasrc.Header gives them
 	slots          []Slot   // those its own annotations and fields declare
+	options        []option // the range of its @NiagaraEnum, nil when none is read
 	undeclared     bool     // no declaration: only annotations that belong to no class
 }
 
@@ -28,8 +29,9 @@ func join(prefix, name string) string {
 var kinds = map[string]string{"Property": "property", "Action": "action", "Topic": "topic"}
 
 // readClasses is the classes of one source of the snapshot in dir with the slots of each, and the 1-based lines
-// of the slot annotations that never close, or whose name (or a property's type) is not one string literal. A
-// slot annotation that belongs to no class goes to the class the file is named after.
+// of the slot annotations that never close, or whose name (or a property's type) is not one string literal, and
+// of the enum ones whose range is not read. An annotation that belongs to no class goes to the class the file is
+// named after.
 func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []int) {
 	toks := javasrc.Tokens(f.Stripped())
 	pkg, imports := javasrc.Header(toks)
@@ -86,19 +88,23 @@ func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []
 	}
 	for i, t := range toks {
 		kind, at := kinds[strings.TrimPrefix(t.Text, "Niagara")], -1
-		if kind != "" && strings.HasPrefix(t.Text, "Niagara") {
+		if t.Text == "NiagaraEnum" || kind != "" && strings.HasPrefix(t.Text, "Niagara") {
 			at = javasrc.AnnotationStart(toks, i)
 		}
 		if at < 0 {
 			continue
 		}
-		var args []javasrc.Token
-		if i+1 < len(toks) && toks[i+1].Text == "(" {
-			if shut := javasrc.CloseOf(toks, i+1); shut < len(toks) {
-				args = toks[i+2 : shut]
+		args := arguments(toks, i)
+		if t.Text == "NiagaraEnum" {
+			if read, ok := options(args); ok {
+				owner(at).options = read
+			} else {
+				unparsed = append(unparsed, toks[at].Line+1)
 			}
+			continue
 		}
-		s := Slot{Kind: kind, Name: literal(argument(args, "name")), Override: argument(args, "override") == "true"}
+		s := Slot{Kind: kind, Name: literal(argument(args, "name")), Override: argument(args, "override") == "true",
+			Flags: text(parameter(args, "flags"))}
 		if kind == "property" {
 			s.Type = literal(argument(args, "type"))
 		}
@@ -113,25 +119,6 @@ func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []
 		addFields(classes[i], toks, d)
 	}
 	return classes, unparsed
-}
-
-// argument is the value that the annotation arguments give to param itself, not to a nested annotation; "" when
-// they give none or it is more than one token.
-func argument(args []javasrc.Token, param string) string {
-	depth := 0
-	for i, t := range args {
-		switch t.Text {
-		case "(", "{":
-			depth++
-		case ")", "}":
-			depth--
-		case param:
-			if depth == 0 && i+2 < len(args) && args[i+1].Text == "=" && (i+3 == len(args) || args[i+3].Text == ",") {
-				return args[i+2].Text
-			}
-		}
-	}
-	return ""
 }
 
 // literal is the content of the string literal v, "" when v is none.
@@ -151,7 +138,7 @@ func addFields(c *javaClass, toks []javasrc.Token, d javasrc.Class) {
 			continue
 		}
 		if !slices.ContainsFunc(c.slots, func(o Slot) bool { return o.Name == f.Name }) {
-			c.slots = append(c.slots, Slot{Kind: kind, Name: f.Name})
+			c.slots = append(c.slots, Slot{Kind: kind, Name: f.Name, Flags: fieldFlags(toks[f.Init[0]:f.Init[1]])})
 		}
 	}
 }

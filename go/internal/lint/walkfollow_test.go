@@ -38,7 +38,7 @@ func joined(s []string) string { return strings.Join(s, "\n") }
 
 // TestWalkFollowListsWhatALinkHides: a symlinked file and the files under a symlinked directory, both
 // inside the root, are listed under the link's path, each file once (the first spelling in name order), a
-// link's own name is what is selected, and Walk on the same tree still lists no link.
+// link's own name is what is selected, and Walk on the same tree lists every path (#1817).
 func TestWalkFollowListsWhatALinkHides(t *testing.T) {
 	t.Parallel()
 	root, _ := followTree(t)
@@ -51,8 +51,8 @@ func TestWalkFollowListsWhatALinkHides(t *testing.T) {
 		t.Errorf("WalkFollow = %v, %v, %v; want %v and no link left out", got, out, err, want)
 	}
 	plain, err := Walk(root, Selection{Names: []string{"*.txt"}, PrunePaths: PartOutputs()})
-	if err != nil || joined(plain) != joined([]string{root + "/part/src/a.txt", root + "/store/dir/d.txt", root + "/store/file.txt"}) {
-		t.Errorf("Walk = %v, %v; want only the regular files (unchanged)", plain, err)
+	if every := append(want, root+"/store/dir/d.txt", root+"/store/file.txt"); err != nil || joined(plain) != joined(every) {
+		t.Errorf("Walk = %v, %v; want %v (#1817)", plain, err, every)
 	}
 }
 

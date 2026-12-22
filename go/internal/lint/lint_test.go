@@ -250,7 +250,8 @@ func TestWalkOrderAndSelection(t *testing.T) {
 	}
 	sel := Selection{Names: []string{"*.java"}, Prune: []string{"build"}}
 	got, err := Walk(root, sel)
-	want := []string{root + "/.dot.java", root + "/A.java", root + "/a/A.java", root + "/a/B.java", root + "/b/Z.java"}
+	want := []string{root + "/.dot.java", root + "/A.java", root + "/L.java", root + "/a/A.java", root + "/a/B.java",
+		root + "/b/Z.java", root + "/link/A.java", root + "/link/B.java"} // links inside the root are read (#1817)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("Walk = %q, %v\nwant %q", got, err, want)
 	}
@@ -261,14 +262,15 @@ func TestWalkOrderAndSelection(t *testing.T) {
 	if got, _ := Walk(root+"//", sel); len(got) == 0 || got[0] != root+"//.dot.java" {
 		t.Errorf("Walk(root//) first = %q", got)
 	}
-	// A symlinked root is followed like find -H (issue #329), spelled as given; links below it are not.
+	// A symlinked root is followed like find -H (issue #329), spelled as given.
 	// Mutation: WALK-symroot -- os.Lstat instead of os.Stat on the root lists nothing under a symlinked root.
 	outer := t.TempDir()
 	if err := os.Symlink(root, filepath.Join(outer, "mod")); err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(outer, "mod")
-	want = []string{link + "/.dot.java", link + "/A.java", link + "/a/A.java", link + "/a/B.java", link + "/b/Z.java"}
+	want = []string{link + "/.dot.java", link + "/A.java", link + "/L.java", link + "/a/A.java", link + "/a/B.java",
+		link + "/b/Z.java", link + "/link/A.java", link + "/link/B.java"} // #1817
 	if got, err := Walk(link, sel); err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("Walk(symlink root) = %q, %v\nwant %q", got, err, want)
 	}

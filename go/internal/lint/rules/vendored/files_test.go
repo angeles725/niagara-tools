@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
@@ -37,8 +38,20 @@ func TestLedgerPathsAndNotes(t *testing.T) {
 	}
 
 	var out, stderr bytes.Buffer
-	code := lint.Command(Spec())([]string{ID, "--strict", "--defects", rc + "/defects.md", rc + "/"},
-		cli.Stdio{Out: &out, Err: &stderr})
+	run := func() int {
+		out.Reset()
+		stderr.Reset()
+		return lint.Command(Spec())([]string{ID, "--strict", "--defects", rc + "/defects.md", rc + "/"},
+			cli.Stdio{Out: &out, Err: &stderr})
+	}
+	// #1817: lib/link.js leaves the walked folder lib/, so the run is incomplete and names it.
+	if code := run(); code != 3 || !strings.Contains(stderr.String(), rc+"/lib/link.js': symbolic link out of") {
+		t.Fatalf("exit %d, stderr %q; want exit 3 naming lib/link.js", code, stderr.String())
+	}
+	if err := os.Remove(rc + "/lib/link.js"); err != nil {
+		t.Fatal(err)
+	}
+	code := run()
 	row := func(path, name string) string {
 		return "WARN  lint-vendored  " + rc + "/" + path + "  not listed in rc/vendor/VENDORED.md; add a row: | " +
 			name + " | <library> | <version> | <source URL> |\n"

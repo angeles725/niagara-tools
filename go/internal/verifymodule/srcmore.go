@@ -18,7 +18,7 @@ import (
 // test-type-in-prod sub-check (agentonincludesync.PartTestLeaks). A clean part prints no row for it.
 func (r *run) moduleTest() bool {
 	if r.src != "" {
-		if ok, done := r.testTypesInProd(r.src + "/" + basename(r.jar.path, ".jar")); done {
+		if ok, done := r.testTypesInProd(r.partDir()); done {
 			return ok
 		}
 	}

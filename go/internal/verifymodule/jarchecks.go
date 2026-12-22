@@ -20,7 +20,8 @@ func (j *jarFile) classes() []string {
 	return out
 }
 
-// bytecode reads each class entry's CAFEBABE magic and two-byte major (jarversion.ClassMajor). The bash
+// bytecode reads each class entry whole, so its CRC is verified (#1817), then its CAFEBABE magic and
+// two-byte major (jarversion.ClassMajor). The bash
 // read byte 7 alone with od, so a major of 308 passed as 52, and so did an entry without the magic; it also
 // named a class shorter than 6 bytes on stderr (od's error), which this does not (declared difference,
 // truth-bytecode-magic and edge-bytecode-mixed).
@@ -32,8 +33,8 @@ func (r *run) bytecode() bool {
 			continue
 		}
 		n++
-		h, err := jarversion.Head(r.jar.first[c])
-		major, isClass := jarversion.ClassMajor(h)
+		data, err := jarversion.Read(r.jar.first[c])
+		major, isClass := jarversion.ClassMajor(data)
 		if err == nil && isClass && major == jarversion.Java8Major {
 			continue
 		}

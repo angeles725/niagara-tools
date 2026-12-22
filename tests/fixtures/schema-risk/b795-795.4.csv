@@ -6,6 +6,7 @@ change_default,SAFE,B754-754.6-r3,adopt-new-default
 change_facets,SAFE,B754-754.6-r3,display-only
 remove_slot_complex,SAFE,B754-754.6-r6,shunt-to-dynamic
 remove_slot_simple,LOSSY,B754-754.6-r7,value-dropped
+add_transient,LOSSY,docSource-Flags.java-L32-L33,value-not-persisted
 remove_action_or_topic,LOSSY,B754-754.6-r8,warn-skip
 remove_slot_unknown,LOSSY,B754-754.6-r6r7-failsafe,use-when-subtype-unknown
 remove_type,LOSSY,B754-754.6-r12,subtree-skipped

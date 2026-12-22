@@ -3,6 +3,7 @@
 #
 # Checks (each guards a failure seen on a real build — build-n4-module-kit/retros/):
 #   bytecode    every .class has major 52 (Java 8). 65 = built with the default JDK 21.          [default]
+#               Each class is read whole: a damaged one (bad CRC) FAILs as unreadable.
 #               META-INF/versions/** (multi-release) is skipped and counted: Java 8 never loads it.
 #               A class-less jar FAILs, unless --src's MODULE-MAP.md header declares its part empty on purpose
 #               (`empty-part: <profile> — <reason>`, types/module-wiring.md § 2.1): then one INFO bytecode row
@@ -77,11 +78,15 @@
 #   derived from each jar's basename (ModuleA-rt.jar -> ModuleA-rt/, sources in <profile>/src).
 #   Without --src the [--src] checks do not run: ONE row `SKIP src-checks <jar> --src not given: N checks not
 #   run (<names>)` names them and a passing run ends `ALL PASS (source checks not run)`, exit 0;
-#   --require-src turns that into `FAILED (--require-src: --src not given)`, exit 1. A --src whose profile
-#   dir is missing prints the expected layout once on stderr.
+#   --require-src turns that into `FAILED (--require-src: --src not given)`, exit 1, and likewise fails a jar
+#   whose <profile>/src is not there (`FAILED (--require-src: no <module-dir>/<profile>/src)`) unless the part
+#   is declared empty. A --src whose profile dir is missing prints the expected layout once on stderr.
+#   A link to sources inside a walked folder is read under its own path; one that leaves the folder is not
+#   read, and the verdict is INCOMPLETE.
 # Report: one row per check per jar: PASS|FAIL|SKIP  <check>  <jar>  <detail>; a summary line closes it.
 # Exit: 0 every executed check passed · 1 at least one check FAILED · 2 usage · 3 environment (tool missing, jar unreadable,
-#   or a --src sub-directory the walk could not enter: the rows still print, the verdict is INCOMPLETE).
+#   or a --src walk that was incomplete — a folder it cannot enter or a link out of it: the rows still print,
+#   the verdict is INCOMPLETE).
 # Needs no JDK.
 #
 # Implementation: the Go module at <repo>/go (go/internal/verifymodule, over the shared lint.Walk and the

@@ -23,8 +23,15 @@
 #   L3  An annotation whose parentheses never balance in its file, or whose name (or a property's type) is not
 #       one string literal, and a slot-kind swap (property, action, topic at same name) emit UNKNOWN -> OUTAGE (`<unparsed>@<file>:<line>`
 #       for the annotation; the lines after an unbalanced one are still read). No silent skips.
-#   L4  @Range enum-tag changes (add/remove/rename tag on a BFrozenEnum @Range) are NOT auto-detected from snapshots; only slot annotations are harvested, never @Range. Manually diff @Range declarations before deploy.
-#   L5  Adding Flags.TRANSIENT (the value is no longer saved) is not detected: flags are not read.
+#   L4  The range of a @NiagaraEnum is compared by tag, what a .bog saves (BFrozenEnum.java:181-196): a removed or
+#       renamed tag is remove_or_rename_enum_tag (OUTAGE: loading it throws, BEnumRange.java:326-338), a new one
+#       add_enum_tag and a new ordinal renumber_enum_ordinals (both SAFE). A BDynamicEnum saves the ordinal
+#       (BDynamicEnum.java:20): what a renumber does to one that uses this range is not detected. A range or tag
+#       that is not read, or a range on one side only, is UNKNOWN (OUTAGE); a hand-written enum with no
+#       @NiagaraEnum on either side has no range to compare.
+#   L5  A property whose flags newly name TRANSIENT is add_transient (LOSSY: not saved, Flags.java:32-33); new
+#       flags that are not Flags constants are UNKNOWN (OUTAGE). The flags of a field-only property that is
+#       assigned outside its declaration, or added inside a helper method, are not read.
 #   L6  A property that only a field declares has no known type: its retype is not detected.
 #   L7  An annotation removed while its generated field stays reads as still there: run Slot-o-Matic first.
 #   L8  A superclass not in the snapshot ends the chain: its slots are not compared; compare the part that holds it
