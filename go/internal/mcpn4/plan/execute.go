@@ -103,7 +103,11 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	}
 	result := obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", e.scrubbed(get(out, "accepted")),
 		"inverse", e.scrubbed(inverse), "verdict", get(out, "verdict"))
-	if ids := recordable(c, planned.Targets, inverse); ids != nil { // what a rollback must find again
+	ids, err := recordable(c, planned.Targets, inverse) // what a rollback must find again
+	if err != nil {
+		out.Set("warnings", []any{"what this batch made could not be identified, so its rollback acts by name: check first"})
+	}
+	if ids != nil {
 		result.Set("identities", ids)
 	}
 	if runs.Report != nil {

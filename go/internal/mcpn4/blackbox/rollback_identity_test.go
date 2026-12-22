@@ -90,7 +90,7 @@ func TestARollbackOfARenameRefusesAnUnrelatedComponent(t *testing.T) {
 	renamed := d.Srv.RunWrite("n4_rename_component", rename("Pump", "Pump2"))
 	d.drop("3", "Pump2")
 	h := d.Add("3", "Pump2", "kitControl:NumericConst").Handle
-	wantAll(t, d.refusedRollback(renamed["batch_id"]), Folder+"/Pump2", "nothing")
+	wantAll(t, d.refusedRollback(renamed["batch_id"]), Folder+"/Pump2", "n4_rename_component", "nothing")
 	d.keeps(h, "Pump2")
 }
 
@@ -126,19 +126,103 @@ func TestARollbackOfALinkRefusesAnotherLinkOfItsName(t *testing.T) {
 	if d.node("Tgt", "Link") == nil {
 		t.Errorf("the unrelated link was removed")
 	}
+	d.Srv.RunWrite("n4_remove_component", Args{"parent_ord": Folder + "/Tgt", "name": "Link"}) // as the refusal says
+	if d.node("Tgt", "Link") != nil {
+		t.Errorf("the named tool does not remove a link")
+	}
 }
 
-func TestARollbackOfATagRefusesAnotherValueUnderItsName(t *testing.T) {
+// A tag has no handle: its type tells it apart, not the value somebody may have edited since.
+func TestARollbackOfATagComparesItsTypeNotItsValue(t *testing.T) {
 	t.Parallel()
-	d, c := tagRig(t)
-	pt := c.Handle
-	tagged := d.Srv.RunWrite("n4_set_tags", Args{"ords": []any{Folder + "/Pt"},
-		"add": []any{map[string]any{"id": "tst:label", "value": "made"}}})
-	d.Set(pt, "tst$3alabel", map[string]any{"t": "baja:String", "v": "another"})
-	wantAll(t, d.refusedRollback(tagged["batch_id"]), Folder+"/Pt/tst$3alabel", "nothing")
-	if d.node("Pt", "tst$3alabel") == nil {
-		t.Errorf("the other tag was removed")
+	for how, c := range map[string]struct {
+		typ, value string
+		refused    bool
+	}{"another type": {"baja:Double", "1.0", true}, "edited": {"baja:String", "edited", false}} {
+		t.Run(how, func(t *testing.T) {
+			d, pt := tagRig(t)
+			tagged := d.Srv.RunWrite("n4_set_tags", Args{"ords": []any{Folder + "/Pt"},
+				"add": []any{map[string]any{"id": "tst:label", "value": "made"}}})
+			d.drop(pt.Handle, "tst$3alabel")
+			d.Set(pt.Handle, "tst$3alabel", map[string]any{"t": c.typ, "v": c.value})
+			if c.refused {
+				wantAll(t, d.refusedRollback(tagged["batch_id"]), Folder+"/Pt/tst$3alabel", "n4_set_tags", "nothing")
+			} else if out := d.rollback(tagged["batch_id"]); out["verdict"] != "verified" {
+				t.Errorf("rollback = %v", out)
+			}
+			if there := d.node("Pt", "tst$3alabel") != nil; there != c.refused {
+				t.Errorf("tag present = %v", there)
+			}
+		})
 	}
+}
+
+// A removal's rollback gives the component a new handle, so undoing its creation is refused: the
+// refusal names the other way.
+func TestARollbackOfACreateAfterAnUndoneRemovalNamesTheWayOut(t *testing.T) {
+	t.Parallel()
+	d := destructiveRig(t, nil)
+	made := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
+	removed := d.Srv.RunWrite("n4_remove_component", removeArgs("Pump"))
+	d.rollback(removed["batch_id"])
+	h := d.node("Pump").Handle
+	wantAll(t, d.refusedRollback(made["batch_id"]), Folder+"/Pump", "n4_remove_component", "nothing was changed")
+	d.keeps(h, "Pump")
+}
+
+// The write whose own read of what it made fails says that its rollback cannot check it.
+func TestAWriteWhoseIdentityCannotBeReadSaysSo(t *testing.T) {
+	t.Parallel()
+	d := destructiveRig(t, nil)
+	args := createArgs("Pump")
+	dry := d.Srv.Dry("n4_create_component", args)
+	added, loads := false, 0
+	d.Station.SetFaults(boxstation.Faults{Refuse: func(_ *boxstation.Station, sck string, arg map[string]any) error {
+		if sck == "syncTo" {
+			added = true
+		} else if added && sck == "loadSlots" && arg["o"] == Folder {
+			if loads++; loads == 2 {
+				return errors.New("IOException: identity load refused")
+			}
+		}
+		return nil
+	}})
+	out := d.Srv.OK("n4_create_component", Execute(args, dry["confirmation_token"]))
+	if got := jsonText(out["warnings"]); !strings.Contains(got, "by name") {
+		t.Errorf("warnings = %s", got)
+	}
+}
+
+func rvRollback(t *testing.T, r *Rig, id any) {
+	t.Helper()
+	args := Args{"batch_id": id}
+	dry := r.Srv.Call("n4_rollback", args)
+	if dry.IsError {
+		t.Fatalf("legitimate rollback refused: %s", dry.Text)
+	}
+	done := r.Srv.Call("n4_rollback", Execute(args, dry.Structured["confirmation_token"]))
+	if done.IsError || done.Structured["verdict"] != "verified" {
+		t.Fatalf("rollback: %s %v", done.Text, done.Structured["verdict"])
+	}
+}
+
+func TestUndoRenameOfAPropertyWhoseValueWasEdited(t *testing.T) {
+	d := destructiveRig(t, nil)
+	pt := d.Add("3", "Pt", "control:NumericWritable")
+	if _, err := d.Station.AddSlot(pt.Handle, "note", map[string]any{"nm": "p", "t": "baja:String", "v": "v1"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	a := d.Srv.RunWrite("n4_rename_component", Args{"items": []any{map[string]any{"parent_ord": Folder + "/Pt",
+		"name": "note", "new_name": "memo"}}})
+	d.Set(pt.Handle, "memo", map[string]any{"nm": "p", "t": "baja:String", "v": "v2"})
+	rvRollback(t, d.Rig, a["batch_id"])
+}
+
+func TestUndoCreateOfAStringSlotWhoseValueWasEdited(t *testing.T) {
+	d := destructiveRig(t, nil)
+	a := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "Label", "type": "baja:String"})
+	d.Set("3", "Label", map[string]any{"nm": "p", "t": "baja:String", "v": "x"})
+	rvRollback(t, d.Rig, a["batch_id"])
 }
 
 var identitiesField = regexp.MustCompile(`,\s*"identities":\s*\[[^\[\]]*\]`)

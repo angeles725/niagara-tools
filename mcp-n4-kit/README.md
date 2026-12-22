@@ -2849,7 +2849,12 @@ just `***` on another slot is an ordinary value. The display string of a struct 
 - No write tool writes such a slot or a masked value: each plan is checked before its confirmation token, its journal
   intent and its first request (`go/internal/mcpn4/plan/guard.go`). Set the value in Workbench. `n4_create_user` keeps
   its own password path.
-- `n4_set_slot` and `n4_apply` also refuse a `templateConfig` slot that the station copies to a secret slot.
+- A `templateConfig` slot that the station copies to a secret slot is a secret too: `n4_set_slot` and `n4_apply`
+  refuse it, `n4_copy_component`, `n4_replicate_points` and `n4_deploy_template` leave it out. Every `ConfigBinding` of
+  the slot counts, and a target that is itself a bound config slot is followed on. **A binding whose end cannot be
+  judged counts as secret**: the target is not found (for example outside what was loaded, or a slot ORD left behind by
+  a rename), or the type of its slot (of the last field, for a struct) is neither loaded nor declared. A binding to
+  `#Name` or `#DisplayName` makes no secret.
 - `n4_rename_component` refuses to give a string known as a secret by its name a name that does not say so.
 - `n4_copy_component`, `n4_replicate_points`, `n4_apply` and `n4_deploy_template` leave a secret slot out. The plan
   names it, and the executed reply lists `secrets_not_written` with the verdict `partial`. A deploy refuses a secret
@@ -2951,6 +2956,8 @@ Tool rules:
   under the write scope too, and the read-back reads the value there as well (`mismatch` when it did not
   arrive). A binding to `#Name` or `#DisplayName` would rename the target, so it is refused: rename with
   `n4_rename_component`. A target handle not found in the instance is refused. [ev: issue #990]
+  The slot may be named from the config (`ord=<instance>/templateConfig`, `slot=<name>`) or from the instance
+  (`ord=<instance>`, `slot=templateConfig/<name>`).
   A `targetOrd` that is a slot ORD inside the instance (what `n4_apply` leaves on its copies) is followed
   the same way; one outside the instance is refused. [ev: issue #934]
 - `n4_create_link(links: [{source_ord, source_slot, target_ord, target_slot}, ...])` is the
@@ -3683,8 +3690,13 @@ Destructive tools use the same pipeline:
   files stay, and you do not need to delete them. The current
   `--write-scope` is enforced on every ORD the batch touched, and each recorded
   handle must still belong to its ORD. Before a remove or rename it checks that the name still holds what the
-  batch made (a component by its handle; a link, tag or relation by what it holds) and otherwise refuses the
-  whole rollback, names the path and changes nothing. A batch journaled without identities is rolled back by
+  batch made (a component by its handle; a slot without a handle by its type, and for a link or relation also by its
+  source and its slots or id) and otherwise refuses the whole rollback, names the path and changes nothing. No value is
+  compared or journaled for this: a tag, property or component edited since the batch is still removed or renamed back.
+  A component that was removed and then restored by a rollback has a new handle, so undoing its creation (or a link
+  from it) is refused: if it is the one you mean, use `n4_remove_component` (`n4_set_tags` for a tag) or
+  `n4_rename_component`. When the identity cannot be read at the write, the write's reply says so in `warnings` and
+  its rollback acts by name; a write that stopped halfway (in doubt) gives no such warning. A batch journaled without identities is rolled back by
   name and the dry run and reply list `identity_not_recorded`. The station can give a removed component's handle
   out again after a restart, which this check cannot tell apart. A removal records the flags of the slots it takes
   (`slot_flags`), but its rollback sets none: after the re-add, each recorded flag the component does not hold is

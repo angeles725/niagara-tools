@@ -17,7 +17,8 @@
 - `n4_set_slot` on a slot that the station loads with no type records its declared type, so `n4_rollback` restores that
   type and not `None`. It refuses when the declared type cannot be read.
 - A rollback of a removal whose snapshot was cut at its depth answers `partial`, not `verified`.
-- A copy of a template instance leaves out a `templateConfig` value that the station copies to a secret slot.
+- A `templateConfig` value that the station copies to a secret slot, directly or through other config slots, is refused
+  or left out by set, apply, copy, replicate and deploy. A binding whose target or type cannot be found counts as secret.
 - The audit line of a call refused before its plan was made no longer keeps the values it was asked to write.
 - The journal intent record no longer keeps the server's own password when a station slot holds that text (the
   result record already did not), so `n4_list_batches` does not show it for a batch stopped halfway.

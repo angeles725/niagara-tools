@@ -1,8 +1,7 @@
 package plan
 
 import (
-	"crypto/sha256"
-	"fmt"
+	"slices"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/jsonrpc"
@@ -11,7 +10,7 @@ import (
 
 // Identities is, for each op of ops (entries without "nm" are skipped), what it would delete or
 // rename if they ran in order on the station as it stands: a component by its handle, a slot that
-// has none (a link, a tag, a relation) by a digest of what it holds; nil for any other op and for a
+// has none (a link, a tag, a relation) by identityOf; nil for any other op and for a
 // name that is not there. A handle belongs to the component and survives a rename: baja
 // javax/baja/sys/BComponent.java:241 (getHandle reads the slot map) and :1022 (rename). It is not
 // unique for ever: a mount rebuilds the next handle from the highest one present
@@ -70,43 +69,36 @@ func slotIdentities(c Client, targets *pyjson.Object, h any) (map[string]any, er
 			if own := get(node, "h"); pyjson.Truthy(own) {
 				out[n] = "h:" + pyjson.Str(own)
 			} else {
-				out[n] = fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(canonical(holding(node)))))
+				out[n] = identityOf(node)
 			}
 		}
 		return out, nil
 	}
-	return nil, ToolError("no recorded ORD for handle " + pyjson.Str(h))
+	return map[string]any{}, nil // no ORD recorded for h, as in a rollback's own inverse
 }
 
-// holding is what a slot without a handle holds: type, value and children; for a link only its
-// source and slots.
-func holding(node *pyjson.Object) *pyjson.Object {
-	t, held := get(node, "t"), []any{}
-	link := t == "baja:Link" || t == "baja:ConversionLink"
+// identityOf is what a slot without a handle is: its type, and for a link or a relation also what it
+// joins. Not what it holds: an edit does not make it another thing, and no value reaches the journal.
+func identityOf(node *pyjson.Object) string {
+	id := "t:" + pyjson.Str(get(node, "t"))
 	kids, _ := get(node, "s").([]any)
 	for _, k := range kids {
-		kid, ok := k.(*pyjson.Object)
-		if !ok {
-			continue
-		}
-		if n := get(kid, "n"); !link || n == "sourceOrd" || n == "sourceSlotName" || n == "targetSlotName" {
-			held = append(held, obj("n", n, "s", holding(kid)))
+		if kid, ok := k.(*pyjson.Object); ok {
+			switch n := pyjson.Str(get(kid, "n")); n {
+			case "sourceOrd", "sourceSlotName", "targetSlotName", "relationId":
+				id += " " + n + "=" + pyjson.Str(get(kid, "v"))
+			}
 		}
 	}
-	return obj("t", t, "v", get(node, "v"), "s", held)
+	return id
 }
 
-// recordable is the identities journaled beside an inverse; nil when the station cannot say or
-// there is nothing to identify (the rollback then says identity was not recorded).
-func recordable(c Client, targets *pyjson.Object, inverse []any) []any {
+// recordable is the identities journaled beside an inverse, nil when there is nothing to identify (the
+// rollback then says identity was not recorded); the error is a station that could not be read.
+func recordable(c Client, targets *pyjson.Object, inverse []any) ([]any, error) {
 	ids, err := jsonrpc.Recover(func() ([]any, error) { return Identities(c, targets, inverse) })
-	if err != nil {
-		return nil
+	if err != nil || !slices.ContainsFunc(ids, func(id any) bool { return id != nil }) {
+		return nil, err
 	}
-	for _, id := range ids {
-		if id != nil {
-			return ids
-		}
-	}
-	return nil
+	return ids, nil
 }

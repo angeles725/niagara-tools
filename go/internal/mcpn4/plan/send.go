@@ -124,7 +124,7 @@ func (e *Engine) journalPartial(c Client, planned *Planned, err *InDoubt, batchI
 	record := obj("batch_id", batchID, "ts", session.Now(), "phase", "result",
 		"accepted", e.scrubbed(replies), "inverse", e.scrubbed(inverse), "verdict", "unverified", "in_doubt", true,
 		"sent", sent, "failed_op", sent)
-	if ids := recordable(c, planned.Targets, inverse); ids != nil {
+	if ids, _ := recordable(c, planned.Targets, inverse); ids != nil {
 		record.Set("identities", ids)
 	}
 	if e.State.Journal.Append(record) != nil {

@@ -37,7 +37,12 @@ func sameThings(c plan.Client, targets *pyjson.Object, ops, made []any) (unrecor
 		case now[i] == nil:
 			why = " is gone"
 		case !box.PyEqual(now[i], made[i]):
-			why = " is not what the batch made: another component or slot has that name now"
+			tool := "n4_remove_component (n4_set_tags for a tag)"
+			if get(op, "nm") == "r" {
+				tool = "n4_rename_component"
+			}
+			why = " is not what the batch made: another component or slot has that name now (if this is the one " +
+				"you mean, use " + tool + ")"
 		}
 		if why != "" {
 			return nil, plan.ToolError(path + why + "; refusing the whole rollback, nothing was changed")

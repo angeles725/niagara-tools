@@ -21,6 +21,14 @@ func declaredType(ct *plan.Contracts, ownerType any, name string) any {
 	return get(asObj(get(slot, "v")), "t")
 }
 
+// contractsOf reads the station's types on demand; nil when the client cannot.
+func contractsOf(c plan.Client) *plan.Contracts {
+	if tl, ok := c.(plan.TypeLoader); ok {
+		return plan.NewContracts(tl)
+	}
+	return nil
+}
+
 // isSecret reports whether the loaded child node named name of owner holds a secret: hidden by the
 // load, or, when the load left it untyped, of a secret declared type.
 func isSecret(ct *plan.Contracts, owner *pyjson.Object, name string, node *pyjson.Object) bool {
@@ -45,20 +53,16 @@ func refuseSecretSlot(c plan.Client, nodes *pyjson.Object, ordText, slot string,
 	}
 	_, component := holder.Get("h")
 	own := get(node, "t")
-	var ct *plan.Contracts
-	if tl, ok := c.(plan.TypeLoader); ok {
-		ct = plan.NewContracts(tl)
-	}
 	if own == nil {
-		own = declaredType(ct, get(holder, "t"), name)
+		own = declaredType(contractsOf(c), get(holder, "t"), name)
 	}
 	what := "slot " + pyjson.StrRepr(slot) + " of " + ordText + " holds a secret"
 	_, hidden := node.Get(box.HiddenKey) // the plan then has no previous value to record
 	switch {
 	case hidden, box.SecretSlot(box.Judged(slot, get(holder, "t"), component), own):
-	case config != nil && boundSecret(ct, config.node, config.slot):
+	case config != nil && config.secret:
 		what = "slot " + pyjson.StrRepr(slot) + " of " + ordText + " is copied to " + config.ord + " slot " +
-			config.slot + ", which holds a secret"
+			config.slot + ", which holds a secret or may (a further binding, or a type not known)"
 	default:
 		return nil
 	}
@@ -140,4 +144,44 @@ func changedSince(view, node *pyjson.Object, slot, where string, wrote, now any)
 	return plan.ToolError(head + " changed since batch " + bid + " wrote it (the batch wrote " + canonical(wrote) +
 		", the station now holds " + canonical(now) + "): refusing to overwrite a later change. " +
 		"Restore it by hand with n4_set_slot if that is still wanted")
+}
+
+// boundSecret says whether what the templateConfig at cfg of nodes (the load of rootOrd by path)
+// copies from its slot source may be a secret. Every binding of the slot counts, followed on while
+// its target is a bound config slot itself; a target that is not found, or a slot of no known type,
+// is a secret. A #Name target is a component's name, which every tool shows.
+func boundSecret(ct *plan.Contracts, nodes *pyjson.Object, rootOrd, cfg, source string) bool {
+	seen := map[[2]string]bool{}
+	var follow func(cfg, source string) bool
+	follow = func(cfg, source string) bool {
+		if seen[[2]string{cfg, source}] {
+			return false
+		}
+		seen[[2]string{cfg, source}] = true
+		for _, b := range bindingsOf(nodes, cfg, source) {
+			target, path := boundTarget(nodes, rootOrd, b[0])
+			cut := strings.LastIndexByte(b[1], '/')
+			if target == nil || !strings.HasPrefix(b[1], "#") && (secretTyped(ct, nodes, path, b[1]) ||
+				follow(strings.Trim(path+"/"+b[1][:max(cut, 0)], "/"), b[1][cut+1:])) {
+				return true
+			}
+		}
+		return false
+	}
+	return follow(cfg, source)
+}
+
+// secretTyped judges slot below the component at path by the type of its last part, loaded or
+// declared.
+func secretTyped(ct *plan.Contracts, nodes *pyjson.Object, path, slot string) bool {
+	typ, _ := get(box.Node(nodes, path), "t").(string)
+	for _, part := range strings.Split(slot, "/") {
+		path = joinPath(path, part)
+		own, _ := get(box.Node(nodes, path), "t").(string)
+		if own == "" {
+			own, _ = declaredType(ct, typ, part).(string)
+		}
+		typ = own
+	}
+	return typ == "" || box.SecretSlot(slot, typ)
 }

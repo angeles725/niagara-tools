@@ -21,49 +21,66 @@ const (
 	cfgInstanceDepth = 6
 )
 
-// configTarget is the slot a templateConfig slot propagates to; node is its component as loaded, nil
-// when the binding's slot ORD names none.
+// configTarget is the slot a templateConfig slot propagates to; secret says boundSecret holds for it.
 type configTarget struct {
 	ord, slot string
-	node      *pyjson.Object
+	secret    bool
 }
 
 func (t *configTarget) object() *pyjson.Object { return obj("ord", t.ord, "slot", t.slot) }
 
-// configTargetOf is the target the slot of the component at ordText propagates to: the first binding whose
-// sourceSlot names it, as BTemplateConfig.changed returns after the first match; nil when the
-// component is no templateConfig or no binding names the slot. A #Name/#DisplayName binding and a
-// target handle not found inside the instance (the templateConfig's parent) are refused.
-func configTargetOf(c plan.Client, ordText, slot string, nodes *pyjson.Object) (*configTarget, error) {
-	// the plan's load (slotDepth 2 for a top-level slot) reaches each binding's own slots, as the
-	// depth-2 load of n4_list_templates does
-	if pyjson.Str(get(box.Node(nodes, ""), "t")) != templateConfigType || strings.Contains(slot, "/") {
-		return nil, nil
+// bindingsOf are the targetOrd and targetSlot of each ConfigBinding that copies slot source of the
+// templateConfig at cfg in nodes, in slot order; none when cfg is no templateConfig.
+func bindingsOf(nodes *pyjson.Object, cfg, source string) (out [][2]string) {
+	if pyjson.Str(get(box.Node(nodes, cfg), "t")) != templateConfigType {
+		return nil
 	}
-	kids := box.Children(nodes, "")
+	kids := box.Children(nodes, cfg)
 	for _, name := range kids.Keys() {
-		if pyjson.Str(get(box.Node(kids, name), "t")) != configBindingType {
-			continue
+		b := box.Children(nodes, joinPath(cfg, name))
+		if pyjson.Str(get(box.Node(kids, name), "t")) == configBindingType &&
+			pyjson.Str(box.ChildValue(b, "sourceSlot", "")) == source {
+			out = append(out, [2]string{pyjson.Str(box.ChildValue(b, "targetOrd", "")),
+				pyjson.Str(box.ChildValue(b, "targetSlot", ""))})
 		}
-		b := box.Children(nodes, name)
-		if pyjson.Str(box.ChildValue(b, "sourceSlot", "")) != slot {
-			continue
-		}
-		targetOrd, targetSlot := pyjson.Str(box.ChildValue(b, "targetOrd", "")), pyjson.Str(box.ChildValue(b, "targetSlot", ""))
-		if strings.HasPrefix(targetSlot, "#") {
-			return nil, plan.ToolError(fmt.Sprintf(msgConfigAttribute, pyjson.StrRepr(slot), targetSlot, targetOrd))
-		}
-		path, node, err := instanceTarget(c, ordText, targetOrd)
-		if err != nil {
-			return nil, err
-		}
-		return &configTarget{path, targetSlot, node}, nil
 	}
-	return nil, nil
+	return out
 }
 
-// instanceTarget is the station ORD and the loaded node of the component the binding's target ORD
-// names, looked for in the instance root (the templateConfig's parent) and below it. A slot ORD
+// configTargetOf is the target the slot (a path below the component at ordText) propagates to: the
+// first binding of its templateConfig whose sourceSlot names it, as BTemplateConfig.changed returns
+// after the first match; nil when no templateConfig holds the slot or no binding names it. A
+// #Name/#DisplayName binding and a target handle not found inside the instance (the
+// templateConfig's parent) are refused.
+func configTargetOf(c plan.Client, ordText, slot string, nodes *pyjson.Object) (*configTarget, error) {
+	// the plan's load (slotDepth) reaches each binding's own slots, as the depth-2 load of
+	// n4_list_templates does
+	holder, name := "", slot
+	if i := strings.LastIndexByte(slot, '/'); i >= 0 {
+		holder, name = slot[:i], slot[i+1:]
+	}
+	bindings := bindingsOf(nodes, holder, name)
+	if len(bindings) == 0 {
+		return nil, nil
+	}
+	if holder != "" {
+		ordText += "/" + holder
+	}
+	targetOrd, targetSlot := bindings[0][0], bindings[0][1]
+	if strings.HasPrefix(targetSlot, "#") {
+		return nil, plan.ToolError(fmt.Sprintf(msgConfigAttribute, pyjson.StrRepr(slot), targetSlot, targetOrd))
+	}
+	path, instance, err := instanceTarget(c, ordText, targetOrd)
+	if err != nil {
+		return nil, err
+	}
+	cut := strings.LastIndexByte(ordText, '/')
+	return &configTarget{path, targetSlot,
+		boundSecret(contractsOf(c), instance, ordText[:cut], ordText[cut+1:], name)}, nil
+}
+
+// instanceTarget is the station ORD of the component the binding's target ORD names and the load of
+// the instance, looked for in the instance root (the templateConfig's parent) and below it. A slot ORD
 // inside the instance is kept even when no component of the load has it.
 func instanceTarget(c plan.Client, ordText, targetOrd string) (string, *pyjson.Object, error) {
 	cut := strings.LastIndexByte(ordText, '/')
@@ -82,13 +99,13 @@ func instanceTarget(c plan.Client, ordText, targetOrd string) (string, *pyjson.O
 	node, path := boundTarget(nodes, root, targetOrd)
 	switch {
 	case bySlot != "":
-		return bySlot, node, nil
+		return bySlot, nodes, nil
 	case node == nil:
 		return "", nil, plan.ToolError(fmt.Sprintf(msgConfigTarget, targetOrd, root, cfgInstanceDepth))
 	case path == "":
-		return root, node, nil
+		return root, nodes, nil
 	}
-	return root + "/" + path, node, nil
+	return root + "/" + path, nodes, nil
 }
 
 // boundTarget is the component a ConfigBinding's targetOrd names in nodes, the load of rootOrd by
@@ -111,16 +128,6 @@ func boundTarget(nodes *pyjson.Object, rootOrd, targetOrd string) (*pyjson.Objec
 		path = ""
 	}
 	return box.Node(nodes, path), path
-}
-
-// boundSecret says whether slot of target, the component a ConfigBinding writes, holds a secret: by
-// its loaded or declared type, by its name when neither is known or the target was not resolved.
-func boundSecret(ct *plan.Contracts, target *pyjson.Object, slot string) bool {
-	typ := get(kidNamed(target, slot), "t")
-	if typ == nil {
-		typ = declaredType(ct, get(target, "t"), slot)
-	}
-	return box.SecretSlot(slot, typ)
 }
 
 // configReadback is the verdict of a templateConfig write: the propagated target must hold the

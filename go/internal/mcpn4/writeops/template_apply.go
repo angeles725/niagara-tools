@@ -35,6 +35,10 @@ func tplApplySettings(tl plan.TypeLoader, base *tplNode, exposed []*tplExposed, 
 		}
 	}
 	lines, ct := []string{}, plan.NewContracts(tl)
+	flat, config := tplFlat(base, "", obj()), ""
+	if c, _ := tplConfig(base); c != nil {
+		config = c.name
+	}
 	for _, e := range exposed {
 		raw, isGiven := given.Get(e.name)
 		if e.pseudo {
@@ -59,7 +63,8 @@ func tplApplySettings(tl plan.TypeLoader, base *tplNode, exposed []*tplExposed, 
 		}
 		// before the value is encoded: an encode refusal repeats it
 		if tplSecret(ct, tplAt(base, e.holder), target, joinPath(e.holder, e.slot)) ||
-			e.srcType != "" && box.SecretSlot("", e.srcType) {
+			e.srcType != "" && box.SecretSlot("", e.srcType) ||
+			boundSecret(ct, flat, "", config, e.name) || boundSecret(ct, flat, "", e.holder, e.slot) {
 			if isGiven {
 				return nil, plan.ToolError("setting " + pyjson.StrRepr(e.name) + " writes a secret, which this tool " +
 					"does not set; set it in Workbench after the deploy")
