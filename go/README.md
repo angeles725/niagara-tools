@@ -394,7 +394,8 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    never the raw line cut at its first `//` (string-unaware: a `//` in "http://h" hid the rest of the line).
    An annotation harvest calls `javasrc.Annotations` and never counts parentheses itself; it reads the
    name and flags from the annotation's `Code` (`Text`, which `NiagaraProperties` hands over, keeps the comments of
-   raw lines: give it `f.Stripped()`): on raw lines a `(` in a javadoc or a string literal held the scan open and dropped every
+   raw lines: give it `f.Stripped()`): on raw lines a `(` in a javadoc or a string literal held the scan
+   open and dropped every
    annotation after it, and a flag word in a comment changed the table. `[ev: retro r10-generate-wiring-map-go Δ3]`
 
 Do not copy the walker, the formatter, the argument parser or the comment stripper into a rule package;

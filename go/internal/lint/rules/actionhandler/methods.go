@@ -121,7 +121,7 @@ func header(h []javasrc.Token) (map[string]bool, []javasrc.Token) {
 
 // skipAnnotation is the index after the annotation at h[i]: "@" Name[.Name]... [(...)].
 func skipAnnotation(h []javasrc.Token, i int) int {
-	for i++; i < len(h) && (h[i].Kind == javasrc.TokIdent || h[i].Text == "."); i++ {
+	for i += 2; i < len(h) && h[i].Text == "."; i += 2 { // one dotted name only: modifiers and the type follow it
 	}
 	if i < len(h) && h[i].Text == "(" {
 		for depth := 0; i < len(h); i++ {

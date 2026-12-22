@@ -23,7 +23,8 @@
 #
 # Usage:  lint-nonexistent-api.sh [--strict] <src-root>
 #   Row:  FAIL  lint-nonexistent-api  <file>:<line>  BJobs. | postAsync( on a BWorker <what to use instead> (types/logic-authoring.md, types/logic.md)
-#   Exit: 0  clean · 1  any FAIL (--strict changes nothing: there is no WARN) · 3  usage/env, a root with no *.java
+#   Row:  WARN  the same for getWorker().postAsync( when getWorker() has another type, or may be inherited from another file
+#   Exit: 0  clean or only WARN · 1  any FAIL, or any WARN under --strict · 3  usage/env, a root with no *.java
 # Mutation: NEA1 -- dropping the BJobs. branch passes a module that submits through a class that does not exist
 # Mutation: NEA2 -- flagging every postAsync( FAILs a driver network's own postAsync and its callers
 # Mutation: NEA3 -- reading comments and strings as code FAILs a Javadoc that names BJobs.

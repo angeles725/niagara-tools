@@ -258,7 +258,8 @@ the station cannot load the type: `GRAVE [sys.schema] ... No setter for property
 then `NoClassDefFoundError` on every use (measured on Niagara 4.14.0.162: a `BPointExtension` with three `newProperty`
 slots and getters only was unloadable; adding public setters fixed it). Slot-o-Matic always generates both, so
 prefer `@NiagaraProperty`. Check: `toolbelt/lint-property-accessors.sh <src-root>` (FAIL, one row per missing or
-non-public accessor; a nested class's accessors do not count). `[ev: issue #1159]`
+non-public accessor; WARN when a superclass outside the file may have them, so look there; a nested class's
+accessors do not count). `[ev: issue #1159]` `[ev: issue #1797]`
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:42-52`: a frozen property needs "a
 public getter method with JavaBean conventions" and a public setter, each calling only `get(Property)` /
 `set(Property, ...)`. Not documented by Tridium (`lint-property-accessors`): that a missing accessor still builds and

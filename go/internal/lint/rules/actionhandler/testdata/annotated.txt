@@ -1,0 +1,18 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-action-handler  @DIR@/src/BA.java:4  @NiagaraAction "hide" has no matching do method (found: doHide() not public): declare public void doHide(Context cx), or doHide() -- the station refuses the type with "Missing action do method" (ComplexIntrospector.java:316-343, types/actions.md § 1)
+FAIL  lint-action-handler  @DIR@/src/BA.java:8  @NiagaraAction "stop": doStop must not be static -- the station refuses the type with "Do action method must be not be static" (ComplexIntrospector.java:339)
+-- stderr --
+-- src/BA.java --
+@NiagaraAction(name = "go")
+@NiagaraAction(name = "set", parameterType = "BString")
+@NiagaraAction(name = "stop")
+@NiagaraAction(name = "hide")
+public class BA extends BComponent {
+  @Override public void doGo() {}
+  @SuppressWarnings("x") public void doSet(@Deprecated BString v) {}
+  @java.lang.Override public static void doStop() {}
+  @Override protected void doHide() {}
+}

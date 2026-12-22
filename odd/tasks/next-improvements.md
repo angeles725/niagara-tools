@@ -172,3 +172,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: one annotation reader for six packages (#1788) and the JavaScript lexer (#1790). About 9,000 runs of old against
   new over templates and fixtures: no unwanted difference. Open: an annotation that never closes is still left out without a
   word by some callers.
+- 2026-12-21: #1797 fixed. Over all 2,670 Tridium files the false FAIL rows go from 486 to 0 (`property-accessors`), 8 to 0
+  (`action-handler`), 1 to 0 (`nonexistent-api`), and 110 of `deprecated-api` are gone. What the file cannot show is a WARN.
+  Reviews of `d679c303b` and of `6fcfbbd18` with `4c0a94d70`: approved; their real findings are fixed.

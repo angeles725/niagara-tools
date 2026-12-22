@@ -14,6 +14,9 @@
 // an ADVISORY row naming the lists used. A receiver that does not resolve is not judged (a name-only match is noise: 24 such
 // pairs in the research probe were all false). The row prints the page's deprecation text.
 //
+// A call whose argument for a Collection parameter is a class literal or an array is another overload (args.go); when the
+// file does not show the argument's type the row is a WARN that says so.
+//
 // Limits: a regex-level resolver, not a compiler: a name that is a field of a superclass in another file, a lambda parameter, an
 // overload that differs only by parameter types and a deprecated member reached through a call chain are not resolved.
 package deprecatedapi
@@ -113,15 +116,15 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 		lines, _ := javasrc.Lines(bytesReader(data))
 		f := javasrc.NewFile(path, lines)
 		for _, u := range scan(f, r.cur) {
-			out = append(out, lint.Finding{Severity: lint.Fail, Path: path, Line: u.line + 1, Msg: message(u.e, "deprecated in Niagara "+r.cur.version)})
+			out = append(out, finding(path, u, lint.Fail, "deprecated in Niagara "+r.cur.version))
 		}
 		if r.next == nil {
 			continue
 		}
 		for _, u := range scan(f, r.next) {
 			if !r.cur.byKey[u.e.kind+"\t"+u.e.member] {
-				out = append(out, lint.Finding{Severity: lint.Warn, Path: path, Line: u.line + 1,
-					Msg: message(u.e, "deprecated in the next version, Niagara "+r.next.version+" (the build targets "+r.cur.version+")")})
+				out = append(out, finding(path, u, lint.Warn,
+					"deprecated in the next version, Niagara "+r.next.version+" (the build targets "+r.cur.version+")"))
 			}
 		}
 	}
@@ -135,10 +138,15 @@ func nextNote(n *list) string {
 	return "; next Niagara " + n.version + " (" + strconv.Itoa(n.n) + " entries)"
 }
 
-func message(e entry, when string) string {
-	note := e.note
+// finding is the row of a use: sev, or a WARN that says why when another overload may be the one called.
+func finding(path string, u use, sev lint.Severity, when string) lint.Finding {
+	note := u.e.note
 	if note == "" {
 		note = "no replacement given"
 	}
-	return e.member + " is " + when + ": " + note + " (types/module-wiring.md § Deprecated API)"
+	msg := u.e.member + " is " + when + ": " + note + " (types/module-wiring.md § Deprecated API)"
+	if u.unsure {
+		sev, msg = lint.Warn, "the argument's type is not known from this file, so another overload may be the one called: "+msg
+	}
+	return lint.Finding{Severity: sev, Path: path, Line: u.line + 1, Msg: msg}
 }

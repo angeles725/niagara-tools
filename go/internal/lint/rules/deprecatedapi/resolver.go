@@ -68,17 +68,21 @@ func (r *resolver) receiver(name string, decls []javasrc.Decl, k int) []string {
 	return nil
 }
 
-// member is a method call or a constructor at toks[open]: a use when a class holds an entry of that name with the call's arity.
-func (r *resolver) member(toks []javasrc.Token, open int, classes []string, name string, add func(int, entry), line int) {
+// member judges a method call or a constructor at toks[open] against the entries of that name with the call's arity: the
+// first one the arguments fit, else the first one they may fit, else none.
+func (r *resolver) member(toks []javasrc.Token, open int, classes []string, name string) (found entry, best fit) {
 	n := linescan.Args(toks, open)
 	for _, c := range classes {
 		for _, e := range r.l.members[c][name] {
-			if (e.kind == "method" || e.kind == "constructor") && arity(e) == n {
-				add(line, e)
-				return
+			if (e.kind != "method" && e.kind != "constructor") || len(params(e)) != n {
+				continue
+			}
+			if f := fits(toks, open, params(e)); f > best {
+				found, best = e, f
 			}
 		}
 	}
+	return found, best
 }
 
 // field is a field or enum constant of a class named by a receiver.

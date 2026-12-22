@@ -1,0 +1,49 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-property-accessors  @DIR@/src/com/acme/BHalf.java:3  property a of BHalf: no public setA(...): the station cannot load the type (sys.schema "No setter for property (a)" / "Cannot load type for BHalf", NoClassDefFoundError on every use) (types/structure.md § Property accessors)
+WARN  lint-property-accessors  @DIR@/src/com/acme/BHand.java:3  property facets of BHand: no getter or setter in this file; they may be inherited from BNumericPoint: not judged (types/structure.md § Property accessors)
+FAIL  lint-property-accessors  @DIR@/src/com/acme/BNoParent.java:4  property status of BNoParent: no public getStatus() or isStatus(): the station cannot load the type (sys.schema "No setter for property (status)" / "Cannot load type for BNoParent", NoClassDefFoundError on every use) (types/structure.md § Property accessors)
+FAIL  lint-property-accessors  @DIR@/src/com/acme/BNoParent.java:4  property status of BNoParent: no public setStatus(...): the station cannot load the type (sys.schema "No setter for property (status)" / "Cannot load type for BNoParent", NoClassDefFoundError on every use) (types/structure.md § Property accessors)
+-- stderr --
+-- src/com/acme/BOverride.java --
+package com.acme;
+@NiagaraProperty(name = "status", type = "BStatus", defaultValue = "BStatus.ok", override = true)
+@NiagaraProperty(
+  name = "enabled",
+  type = "boolean",
+  defaultValue = "BBoolean.make(false)",
+  override = true
+)
+public class BOverride extends BAbstractService {
+  public static final Property status = newProperty(0, BStatus.ok, null);
+  public static final Property enabled = newProperty(0, false, null);
+  private boolean getEnabled(Object host) { return false; }
+}
+-- src/com/acme/BSameFile.java --
+package com.acme;
+public class BSameFile extends BMiddle {
+  public static final Property level = newProperty(0, 0, null);
+}
+class BMiddle extends BComponent {
+  public int getLevel() { return 0; }
+  public void setLevel(int v) { }
+}
+-- src/com/acme/BHand.java --
+package com.acme;
+public class BHand extends BNumericPoint {
+  public static final Property facets = newProperty(0, BFacets.NULL, null);
+}
+-- src/com/acme/BHalf.java --
+package com.acme;
+public class BHalf extends BPointExtension {
+  public static final Property a = newProperty(0, 0, null);
+  public int getA() { return getInt(a); }
+}
+-- src/com/acme/BNoParent.java --
+package com.acme;
+@NiagaraProperty(name = "status", type = "BStatus", defaultValue = "BStatus.ok", override = true)
+public class BNoParent extends BComponent {
+  public static final Property status = newProperty(0, BStatus.ok, null);
+}

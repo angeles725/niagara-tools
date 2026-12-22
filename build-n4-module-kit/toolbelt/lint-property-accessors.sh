@@ -9,8 +9,9 @@
 # only was unloadable; adding public setters fixed it). Slot-o-Matic generated code always has both accessors, so
 # only hand-written slots are caught. One FAIL row per missing or non-public accessor, at the Property declaration.
 # Judged: static `Property` fields initialised by `newProperty(` directly in the class body; the accessors must be
-# declared directly in the same class (a nested class's do not count, and its own slots are not judged). A class
-# whose name is not B plus an upper-case letter is not judged. Comments and string literals are not code.
+# declared directly in the same class or a superclass in the same file (a nested class's do not count, and its own
+# slots are not judged). With a superclass declared elsewhere, `override = true` is clean and a slot with neither
+# accessor is a WARN: it may inherit them, or the station may refuse the type. A class whose name is not B plus an upper-case letter is not judged. Comments and string literals are not code.
 # [ev: issue #1159]
 #
 # Implementation: rule package go/internal/lint/rules/propertyaccessors on the shared engine go/internal/lint
@@ -20,7 +21,8 @@
 #
 # Usage:  lint-property-accessors.sh <src-root>
 #   Row:  FAIL  lint-property-accessors  <file>:<line>  property <name> of <Class>: no public set<X>(...): the station cannot load the type ... (types/structure.md § Property accessors)
-#   Exit: 0  clean · 1  any FAIL · 3  usage/env, a root with no *.java
+#   Row:  WARN  the same slot when the accessors may come from a superclass outside the file
+#   Exit: 0  clean or only WARN · 1  any FAIL · 3  usage/env, a root with no *.java
 # Mutation: PA1 -- not requiring a setter passes a slot with a getter and no set<X> (the issue #1159 type)
 # Mutation: PA2 -- accepting a non-public setter (or no getter) passes a slot the station still cannot load
 # VCS-free by design.

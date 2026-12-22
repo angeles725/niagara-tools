@@ -9,7 +9,9 @@
 // A per-file rule over *.java (srcTest/ and a part's own test/ and build/ not entered), read as javasrc tokens. Rows:
 // `BJobs.` (a use of the class); `BWorker.postAsync(`; `<name>.postAsync(` where name is declared in the file with the
 // type BWorker or a same-file subclass of it; `getWorker().postAsync(`; and a bare or this. `postAsync(` inside a
-// same-file subclass of BWorker when the file declares no postAsync method of its own. There is no waiver.
+// same-file subclass of BWorker when the file declares no postAsync method of its own. A getWorker().postAsync( row is a
+// WARN instead when getWorker() is declared with another type, or is not declared and may be inherited from a superclass
+// in another file: that type may declare postAsync. There is no waiver.
 //
 // Token rows such as `BJobs .`, `BICollection` and `BIList` are data (rules/*.tsv, issue #1576, apirules.go); the
 // BWorker receiver check needs context and stays in code.
@@ -18,6 +20,7 @@
 package nonexistentapi
 
 import (
+	"fmt"
 	"sort"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -28,7 +31,8 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-nonexistent-api"
 
-// Spec registers the rule: [--strict] [--] <src-root>, FAIL rows (exit 1 with or without --strict).
+// Spec registers the rule: [--strict] [--] <src-root>, FAIL rows (exit 1 with or without --strict); a WARN fails only
+// under --strict.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
@@ -48,6 +52,8 @@ const (
 	worker = "postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); " +
 		"enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync " +
 		"(types/logic.md § Off-engine blocking I/O)"
+	unjudged = "postAsync( on getWorker(), which %s: whether that type declares postAsync is not known from this " +
+		"file (BWorker declares none): not judged (types/logic.md § Off-engine blocking I/O)"
 )
 
 // Check reports each BJobs. use and each postAsync call that has a BWorker as its receiver, at its line.
@@ -57,7 +63,8 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	workers := javasrc.Descendants(classes, "BWorker")
 	workers["BWorker"] = true
 	own := false
-	for _, d := range javasrc.Decls(toks) {
+	decls := javasrc.Decls(toks)
+	for _, d := range decls {
 		own = own || d.Name == "postAsync"
 	}
 	types := linescan.Declared(toks)
@@ -71,7 +78,13 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		if t.Text == "postAsync" && toks[k+1].Text == "(" && viaWorker(toks, k, workers, types, own, classes) {
-			out = append(out, lint.Finding{Line: t.Line + 1, Msg: worker})
+			row := lint.Finding{Line: t.Line + 1, Msg: worker}
+			if k >= 2 && toks[k-2].Text == ")" { // getWorker().postAsync(
+				if why := narrowed(k, decls, classes, workers, own); why != "" {
+					row.Severity, row.Msg = lint.Warn, fmt.Sprintf(unjudged, why)
+				}
+			}
+			out = append(out, row)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
@@ -109,4 +122,42 @@ func inWorker(k int, workers map[string]bool, classes []javasrc.Class) bool {
 		}
 	}
 	return false
+}
+
+// narrowed says why getWorker() at token k may return more than a Worker, "" when it cannot: the file declares it with
+// another type, or does not declare it and a class around k extends one declared elsewhere (BRdbms.getWorker() returns
+// BRdbmsWorker, which has its own postAsync).
+func narrowed(k int, decls []javasrc.Decl, classes []javasrc.Class, workers map[string]bool, own bool) string {
+	declared := false
+	for _, d := range decls {
+		if d.Name != "getWorker" || len(d.Params) > 0 || d.Anonymous {
+			continue
+		}
+		declared = true
+		if r := d.Result; r != "Worker" && (own && r != "BWorker" || !workers[r]) {
+			return "returns " + r + " here"
+		}
+	}
+	if declared {
+		return ""
+	}
+	parent := map[string]string{}
+	for _, c := range classes {
+		parent[c.Name] = c.Extends
+	}
+	for _, c := range classes {
+		if k < c.Body[0] || k >= c.Body[1] {
+			continue
+		}
+		up := c.Extends
+		for range classes {
+			if next, here := parent[up]; here {
+				up = next
+			}
+		}
+		if _, here := parent[up]; !here && up != "" && up != "BWorker" {
+			return "is not declared here and may be narrowed by " + up
+		}
+	}
+	return ""
 }

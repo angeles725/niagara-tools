@@ -103,18 +103,19 @@ func split(e entry) (class, name string) {
 	return head[:i], head[i+1:]
 }
 
-// arity is the number of parameters a method or constructor entry declares (generic arguments are not separators); -1 for a field.
-func arity(e entry) int {
+// params are the parameter types a method or constructor entry declares (generic arguments are not separators).
+func params(e entry) []string {
 	i := strings.IndexByte(e.member, '(')
 	if i < 0 {
-		return -1
+		return nil
 	}
-	params := strings.TrimSuffix(e.member[i+1:], ")")
-	if strings.TrimSpace(params) == "" {
-		return 0
+	list := strings.TrimSuffix(e.member[i+1:], ")")
+	if strings.TrimSpace(list) == "" {
+		return nil
 	}
-	n, depth := 1, 0
-	for _, c := range params {
+	var out []string
+	from, depth := 0, 0
+	for j, c := range list {
 		switch c {
 		case '<':
 			depth++
@@ -122,9 +123,9 @@ func arity(e entry) int {
 			depth--
 		case ',':
 			if depth == 0 {
-				n++
+				out, from = append(out, strings.TrimSpace(list[from:j])), j+1
 			}
 		}
 	}
-	return n
+	return append(out, strings.TrimSpace(list[from:]))
 }
