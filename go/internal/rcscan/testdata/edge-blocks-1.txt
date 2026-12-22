@@ -4,9 +4,12 @@
 exit 0
 WARN  rc-scan  rc/index.html:304  inline-block-size: inline <style> block of 301 lines (> 300) -- split per DJS1 into rc/js or rc/css files
 WARN  rc-scan  rc/index.html:914  inline-block-size: inline <script> block of 302 lines (> 300) -- split per DJS1 into rc/js or rc/css files
-WARN  rc-scan  rc/index.html:1218  inline-block-size: inline <style> block of 310 lines (> 300) -- split per DJS1 into rc/js or rc/css files
+WARN  rc-scan  rc/index.html:1218  inline-block-size: inline <style> block of 314 lines (> 300) -- split per DJS1 into rc/js or rc/css files
+WARN  rc-scan  rc/index.html:1551  browser-floor: ??= above the Chromium 83 panel floor
+WARN  rc-scan  rc/index.html:1553  browser-floor: gap in a non-grid (flex) rule is above the Chromium 83 panel floor (flex gap = C84)
 WARN  rc-scan  rc/index.html:1553  browser-floor: ??= above the Chromium 83 panel floor
 WARN  rc-scan  rc/index.html:1555  browser-floor: gap in a non-grid (flex) rule is above the Chromium 83 panel floor (flex gap = C84)
+WARN  rc-scan  rc/index.html:1557  browser-floor: ??= above the Chromium 83 panel floor
 WARN  rc-scan  rc/index.html:1560  browser-floor: gap in a non-grid (flex) rule is above the Chromium 83 panel floor (flex gap = C84)
 WARN  rc-scan  rc/unclosed.html:2  browser-floor: ??= above the Chromium 83 panel floor
 -- stderr --

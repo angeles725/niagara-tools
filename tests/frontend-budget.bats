@@ -206,3 +206,30 @@ run_seeded() {
   has_line "PASS requestsPerMinuteVisible 12 (budget <= 15)"
   has_line "PASS timeToFirstDataMs 50 (budget <= 1500)"
 }
+
+@test "FB15: the fake XMLHttpRequest fires what a browser fires on an abort, a timeout and an abort after the load" {
+  cat >> "$RC/js/main.js" <<'JS'
+var seen = [];
+function read(name, timeout) {
+  var x = new XMLHttpRequest();
+  ['readystatechange', 'load', 'abort', 'timeout', 'loadend'].forEach(function (type) {
+    x.addEventListener(type, function () { seen.push(name + ':' + type + ':' + x.readyState + ':' + x.status); });
+  });
+  x.open('GET', '/probe');
+  x.timeout = timeout;
+  x.send();
+  return x;
+}
+var aborted = read('a', 0);
+aborted.abort();
+seen.push('after:' + aborted.readyState);
+read('t', 10);
+var done = read('d', 0);
+setTimeout(function () { done.abort(); }, 100);
+setTimeout(function () { throw new Error(seen.join(' ')); }, 200);
+JS
+  run --separate-stderr "$FB" "$RC"
+  # shellcheck disable=SC2154  # $stderr is set by bats run --separate-stderr
+  output="$stderr"
+  has_line "frontend-budget: note: a:readystatechange:4:0 a:abort:4:0 a:loadend:4:0 after:0 t:readystatechange:4:0 t:timeout:4:0 t:loadend:4:0 d:readystatechange:4:200 d:load:4:200 d:loadend:4:200"
+}

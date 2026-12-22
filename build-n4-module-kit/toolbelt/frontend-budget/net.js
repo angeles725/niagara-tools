@@ -38,7 +38,7 @@ function makeNet(clock, opts) {
       answer(ok, value);
     };
     tid = clock.internal(() => settle(true, bodyFor(p)), opts.latencyMs);
-    return { abort: () => settle(false, null) };
+    return { abort: (why) => settle(false, why) };
   }
 
   const jsonHeaders = { get: (n) => (/^content-type$/i.test(n) ? 'application/json' : null) };
@@ -72,15 +72,17 @@ function makeNet(clock, opts) {
     x.handle = start(x.url, (ok, body) => {
       clock.clear(timer);
       x.readyState = 4;
-      if (!ok) { x.fire('readystatechange'); return; }
-      x.status = 200;
-      x.responseText = JSON.stringify(body);
-      x.response = x.responseType === 'json' ? body : x.responseText;
-      x.fire('readystatechange'); x.fire('load'); x.fire('loadend');
+      x.status = ok ? 200 : 0;
+      x.responseText = ok ? JSON.stringify(body) : '';
+      x.response = !ok ? null : x.responseType === 'json' ? body : x.responseText;
+      x.fire('readystatechange'); x.fire(ok ? 'load' : body); x.fire('loadend');
     });
-    if (x.timeout > 0) { timer = clock.internal(() => { x.handle.abort(); x.fire('timeout'); }, x.timeout); }
+    if (x.timeout > 0) { timer = clock.internal(() => x.handle.abort('timeout'), x.timeout); }
   };
-  XMLHttpRequest.prototype.abort = function () { if (this.handle) { this.handle.abort(); this.fire('abort'); } };
+  XMLHttpRequest.prototype.abort = function () {
+    if (this.handle) { this.handle.abort('abort'); }
+    if (this.readyState === 4) { this.readyState = 0; this.status = 0; }
+  };
 
   function socket() {
     return function Socket() {

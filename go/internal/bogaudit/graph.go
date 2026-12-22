@@ -62,7 +62,7 @@ type frame struct {
 }
 
 // build replays the start and end tags of doc through the bash script's line-scanner state machine:
-// only </p> and </a> pop a frame, an <a> pushes none, an empty-element tag sees no end tag.
+// only </p> pops a frame, an <a> pushes none, an empty-element tag sees no end tag.
 func build(doc *xmlsrc.Doc) *graph {
 	b := &builder{g: &graph{}, prefixes: map[string]string{}}
 	elems := doc.Elements()
@@ -116,7 +116,7 @@ func (b *builder) nearest() *comp {
 }
 
 func (b *builder) end(name string) {
-	if (name != "p" && name != "a") || len(b.stack) == 0 {
+	if name != "p" || len(b.stack) == 0 {
 		return
 	}
 	popped := b.stack[len(b.stack)-1]

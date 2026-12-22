@@ -18,7 +18,8 @@ It is a node script with no npm dependency (`node` on PATH, `PREREQS.md`). It wr
 - **A fake document and window:** `hidden`, `visibilityState`, the `visibilitychange` event, `hashchange` and
   `popstate`, listeners that are counted, elements that take any write, `location`, storage.
 - **A fake station:** `fetch` and `XMLHttpRequest` answer every route of `js/contract.json` with a body built from its
-  declared fields (any other path answers `{}`), after a fixed latency, and honour an abort signal. `EventSource` and
+  declared fields (any other path answers `{}`), after a fixed latency, and honour an abort signal.
+  An `XMLHttpRequest` that is aborted or times out fires `readystatechange`, `abort` or `timeout`, then `loadend`, as in a browser. `EventSource` and
   `WebSocket` exist only to be counted while open.
 
 Two sessions run:

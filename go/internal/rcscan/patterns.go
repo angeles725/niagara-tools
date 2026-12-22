@@ -12,7 +12,6 @@ var (
 	srcAttr     = re(`[[:space:]]src[[:space:]]*=`, "src")
 	scriptClose = re(`</script>`, "</script>")
 	styleClose  = re(`</style>`, "</style>")
-	blockClose  = re(`</(script|style)>`, "</")
 
 	dataURI   = re(`data:[^"')[:space:]]+`, "data:")
 	styleAttr = re(`style[[:space:]]*=[[:space:]]*("[^"]*"|'[^']*')`, "style")
