@@ -41,4 +41,5 @@
 
 # A guard over a retired mechanism (every awk_lint_each lint is ported to Go).
 ^no awk_lint_each lint left \(all ported to n4lint\)$
+# Only when bats runs as root (a container): root opens any file, so "cannot read" cannot be staged. The runner is not root.
 ^root reads a mode-000 file$
