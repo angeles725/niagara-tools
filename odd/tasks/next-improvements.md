@@ -265,3 +265,5 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   BACnet link test on a busy machine (`d72f84790`). The user wants a new session after this one.
 - 2026-12-21: #1805 third form `e2b510e4e`. What the user should know about it: a query that names a secret slot is refused; a text slot
   called like `coolingPass` is taken for a secret and left out of a copy, and the reply says so. The installed mcp-n4 has none of this.
+- 2026-12-21: full CI green on `409b760e2` (28 passed, 0 failed; 19 steps are skipped by the local replay on purpose). Branch pushed as a
+  backup, no pull request yet. The last session ends here.
