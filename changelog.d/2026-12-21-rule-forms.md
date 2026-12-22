@@ -7,5 +7,5 @@
 - The dynamic slot rule reads `else add(name, v)` and `return add(name, v)` as calls, not declarations, unless the class
   declares its own `add` of that arity.
 - The action handler rule sees `new Thread(() -> this.doStart())` and `Outer.this.doStart()`.
-- The history context rule no longer counts `update(` on a variable declared as something other than a connection, so
-  `MessageDigest.update` beside one is no edit.
+- The history context rule no longer counts `update(` on a name the file declares only as something other than a
+  connection, so a digest beside a connection is no edit.

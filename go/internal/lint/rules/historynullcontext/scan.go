@@ -82,14 +82,25 @@ func method(toks []javasrc.Token, d javasrc.Decl) []row {
 	return out
 }
 
-// onOther: the call at k is made on a name (or this.name) last declared, up to here, as something that is no connection,
-// as a MessageDigest. Any other receiver may be one.
+// onOther: the call at k is made on a name (or this.name) that the file declares and never
+// as a connection (or var). Any other receiver may be one.
 func onOther(toks []javasrc.Token, k int) bool {
 	if toks[k-1].Text != "." || toks[k-3].Text == "." && toks[k-4].Text != "this" {
 		return false
 	}
-	t, ok := linescan.Declared(toks[:k])[toks[k-2].Text]
-	return ok && t != "var" && !strings.HasSuffix(t, "Connection")
+	declared := false
+	for i := 1; i+1 < len(toks); i++ {
+		if toks[i].Text != toks[k-2].Text {
+			continue
+		}
+		if t, ok := linescan.Declared(toks[i-1 : i+2])[toks[i].Text]; ok {
+			if t == "var" || strings.HasSuffix(t, "Connection") {
+				return false
+			}
+			declared = true
+		}
+	}
+	return declared
 }
 
 func readMsg(call string) string {

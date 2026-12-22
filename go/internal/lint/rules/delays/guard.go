@@ -31,7 +31,7 @@ func (r *file) conditionGuard(lnum int, expr string) bool {
 		if c.negated {
 			tests, weak = failsTests, "&&"
 		}
-		if strings.Contains(c.text, weak) || negation.MatchString(c.text) {
+		if strings.Contains(c.text, weak) || provesNothing(c.text, expr) {
 			continue
 		}
 		text := turned(c.text)
@@ -57,6 +57,18 @@ func turned(cond string) string {
 		m := numberFirst.FindStringSubmatch(s)
 		return m[1] + m[4] + mirrored[m[3]] + m[2] + m[7]
 	})
+}
+
+// provesNothing: cond compares with true or false, or expr stands in one of its !( ) groups.
+func provesNothing(cond, expr string) bool {
+	for _, at := range negation.FindAllStringIndex(cond, -1) {
+		group := cond[at[1]:]
+		tail, _ := afterCall(group)
+		if nameAt(group[:len(group)-len(tail)], expr) >= 0 {
+			return true
+		}
+	}
+	return boolTest.MatchString(cond)
 }
 
 // guarded looks back to the start of the call's method or lambda body (scopeStart) for a positivity guard on

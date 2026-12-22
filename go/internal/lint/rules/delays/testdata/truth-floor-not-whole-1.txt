@@ -25,6 +25,9 @@ WARN  lint-delays     @DIR@/t/Guards.java:21  unfloored  the ternary condition r
 PASS  lint-delays     @DIR@/t/Guards.java:24  guarded at :24
 PASS  lint-delays     @DIR@/t/Guards.java:27  guarded at :27
 WARN  lint-delays     @DIR@/t/Guards.java:30  unfloored  the ternary condition reads period but does not show it is positive
+PASS  lint-delays     @DIR@/t/Guards.java:33  guarded at :33
+WARN  lint-delays     @DIR@/t/Guards.java:36  unfloored  the ternary condition reads period but does not show it is positive
+WARN  lint-delays     @DIR@/t/Guards.java:39  unfloored  the ternary condition reads period but does not show it is positive
 -- stderr --
 -- t/Floors.java --
 package demo;
@@ -82,5 +85,14 @@ public final class Guards extends BComponent {
   }
   void moved(long period, long x) {
     a = Clock.schedule(this, 0 < period - x ? BRelTime.make(period) : BRelTime.make(5), null, null);
+  }
+  void running(long period) {
+    a = Clock.schedule(this, !(isStopped()) && period > 0 ? BRelTime.make(period) : BRelTime.make(5), null, null);
+  }
+  void isFalse(long period) {
+    a = Clock.schedule(this, (period > 0) == false ? BRelTime.make(period) : BRelTime.make(5), null, null);
+  }
+  void notTrue(long period) {
+    a = Clock.schedule(this, true != (period > 0) ? BRelTime.make(period) : BRelTime.make(5), null, null);
   }
 }
