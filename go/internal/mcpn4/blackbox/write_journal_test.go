@@ -33,7 +33,7 @@ func TestJournalHoldsAWriteAheadIntentAndAResult(t *testing.T) {
 		!reflect.DeepEqual(intent["inverse_plan"], inverse) || Dig(objects(intent["ops"])[0], "nm") != "a" {
 		t.Errorf("intent = %v", intent)
 	}
-	if got := keys(result); !reflect.DeepEqual(got, []string{"accepted", "batch_id", "inverse", "phase", "ts", "verdict"}) {
+	if got := keys(result); !reflect.DeepEqual(got, []string{"accepted", "batch_id", "identities", "inverse", "phase", "ts", "verdict"}) {
 		t.Errorf("result keys = %v", got)
 	}
 	if result["phase"] != "result" || result["batch_id"] != out["batch_id"] || result["verdict"] != "verified" ||

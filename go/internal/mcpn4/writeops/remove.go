@@ -113,6 +113,12 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 	}
 	targets, keys := pyjson.NewObject(), pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
+	if f, _ := get(box.Node(parentNodes, nm), "f").(string); f != "" && !plain { // a plain slot's add carries them
+		s.flags = append([]any{obj("path", "", "f", f)}, s.flags...)
+	}
+	if len(s.flags) > 0 {
+		keys.Set("slot_flags", s.flags)
+	}
 	if len(s.secrets) > 0 {
 		if s.secrets[0] == "" { // the removed component is itself the secret
 			s.secrets[0] = nm

@@ -36,6 +36,10 @@ func readRecord(j batchJournal, sess *session.Session, view *pyjson.Object,
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	flags, err := flagParts(get(view, "slot_flags"))
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	if len(ops) == 0 {
 		return nil, nil, nil, plan.ToolError("batch " + bid + " has no inverse recorded (verdict " +
 			pyjson.Str(get(view, "verdict")) + "): nothing to roll back" + leftOut(unrecorded))
@@ -45,7 +49,7 @@ func readRecord(j batchJournal, sess *session.Session, view *pyjson.Object,
 		return nil, nil, nil, err
 	}
 	return &rollbackData{rollbackOf: bid, targets: targets, relinks: relinks, unlinked: unlinked,
-		outgoing: outgoing, unrecorded: len(unrecorded) > 0}, ops, unrecorded, nil
+		outgoing: outgoing, flags: flags, unrecorded: len(unrecorded) > 0}, ops, unrecorded, nil
 }
 
 // checkSameComponents checks, target by target, that it is inside today's scope (not the batch's)

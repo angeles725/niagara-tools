@@ -22,6 +22,7 @@ type rollbackData struct {
 	outgoingSent, outgoingSkipped []any             // filled by the runs for the read-back
 	ordOf                         map[string]string // handle (as a dict key) -> ORD
 	unrecorded                    bool              // the batch recorded no secret: partial at best
+	flags                         []any             // the slot flags a remove recorded (rollback_slot_flags.go)
 	created, frozenChecks         []any             // created: an ORD per spec, nil when skipped
 	frozenRefused                 map[string][]any  // frozen path -> the frozen-config sets refused
 	hasCreated                    bool
@@ -50,6 +51,11 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 		return nil, err
 	}
 	if err := checkSameComponents(c, w.Scope, view, ops, d.targets); err != nil {
+		return nil, err
+	}
+	ids, _ := get(view, "identities").([]any)
+	unidentified, err := sameThings(c, d.targets, ops, ids)
+	if err != nil {
 		return nil, err
 	}
 	chain, _ := args.Get("chain")
@@ -101,5 +107,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if chainText != "" {
 		notes = append(notes, chainText)
 	}
-	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: d.targets, Keys: keys, Data: d}, nil
+	p := &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: d.targets, Keys: keys, Data: d}
+	sayUnidentified(p, unidentified)
+	return p, nil
 }

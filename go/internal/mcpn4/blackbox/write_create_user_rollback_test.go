@@ -98,8 +98,8 @@ func TestRollbackOfCreateUserRefusesTheLastSuperuser(t *testing.T) {
 	}
 }
 
-// A user an operator already removed: the rollback goes on to the station's own answer.
-func TestRollbackOfCreateUserOfAGoneUserIsTheStationsToReport(t *testing.T) {
+// A user an operator already removed: refused at the dry run, and nothing is sent.
+func TestRollbackOfCreateUserOfAGoneUserIsRefused(t *testing.T) {
 	t.Parallel()
 	r, id := createdUser(t, "operator")
 	r.Station.Do(func(st *boxstation.Station) {
@@ -111,8 +111,15 @@ func TestRollbackOfCreateUserOfAGoneUserIsTheStationsToReport(t *testing.T) {
 			}
 		}
 	})
-	dry := r.Srv.Dry("n4_rollback", Args{"batch_id": id}) // no guard refuses it: nothing of the user is left to compare
-	if text := r.Srv.Err("n4_rollback", Execute(Args{"batch_id": id}, dry["confirmation_token"])); !strings.Contains(text, "KeyError") {
-		t.Errorf("the station's answer = %q", text)
+	sent := 0
+	r.Station.SetFaults(boxstation.Faults{Refuse: func(_ *boxstation.Station, sck string, _ map[string]any) error {
+		if sck == "syncTo" {
+			sent++
+		}
+		return nil
+	}})
+	text := r.Srv.Err("n4_rollback", Args{"batch_id": id})
+	if !strings.Contains(text, "/bob is gone") || !strings.Contains(text, "nothing was changed") || sent != 0 {
+		t.Errorf("sent %d, refusal = %q", sent, text)
 	}
 }

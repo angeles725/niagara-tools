@@ -50,15 +50,22 @@ func rollbackReadback(c plan.Client, _ *pyjson.Object, p *plan.Planned, replies,
 	if len(inputs) > 0 {
 		observed.Set("link_inputs_not_restored", inputs)
 	}
-	verdict := rollbackVerdict(ok, unread, d.unrecorded, frozen, inputs)
+	lost, err := flagsLost(c, p, d, replies)
+	if err != nil {
+		return fail(err)
+	}
+	if len(lost) > 0 {
+		observed.Set("flags_not_restored", lost)
+	}
+	verdict := rollbackVerdict(ok, unread, d.unrecorded || len(lost) > 0, frozen, inputs)
 	return obj("rolled_back", d.rollbackOf), replies, observed, verdict, nil
 }
 
 // rollbackVerdict is the verdict of a rollback's read-back, the first rule that holds:
 //   - mismatch: something reads back wrong (not ok);
 //   - unverified: a frozen child could not be read, so it is unobserved, not lost;
-//   - partial: configuration did not come back (frozen children, link inputs, or what the
-//     batch never recorded);
+//   - partial: configuration did not come back (frozen children, link inputs, slot flags, or
+//     what the batch never recorded);
 //   - verified.
 func rollbackVerdict(ok, unread, unrecorded bool, frozen, inputs []any) string {
 	switch {

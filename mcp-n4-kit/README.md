@@ -2739,12 +2739,12 @@ Every write call goes through these layers:
    `n4_connect`), so a token never executes after a reconnect or on another station.
 7. **Write-ahead journal.** Before any op is sent, an `intent` record
    `{batch_id, ts, tool, ops, inverse_plan, station_name, phase, targets}` (a rollback adds
-   `rollback_of` and, when present, `relinks` and `components`) is appended to
+   `rollback_of` and, when present, `relinks` and `components`; a removal of flagged slots adds `slot_flags`) is appended to
    `<state-dir>/journal.jsonl`; if that fails nothing is sent (the token stays
    spent) and the batch is recorded as `not-sent`; when the journal cannot take that record either, the reply
    says that it may show `in-doubt` (#1787). After the reply a `result` record `{batch_id, phase, accepted, inverse,
    verdict}` follows, holding the real inverse (for example the server-assigned
-   name). An intent without a result, or a result flagged `in_doubt` (the station
+   name) and, for the entries that remove or rename by name, the `identities` of what that name holds. An intent without a result, or a result flagged `in_doubt` (the station
    reply was ambiguous or malformed), is an `in-doubt` batch: the station may or
    may not have applied it, so inspect it before retrying. Any failure after the
    intent is written is reported with its `batch_id` (reply and audit line, outcome
@@ -3682,7 +3682,14 @@ Destructive tools use the same pipeline:
   server that crashed or was killed never blocks a later rollback; the `.lock`
   files stay, and you do not need to delete them. The current
   `--write-scope` is enforced on every ORD the batch touched, and each recorded
-  handle must still belong to its ORD. Before restoring a slot or fallback it reads
+  handle must still belong to its ORD. Before a remove or rename it checks that the name still holds what the
+  batch made (a component by its handle; a link, tag or relation by what it holds) and otherwise refuses the
+  whole rollback, names the path and changes nothing. A batch journaled without identities is rolled back by
+  name and the dry run and reply list `identity_not_recorded`. The station can give a removed component's handle
+  out again after a restart, which this check cannot tell apart. A removal records the flags of the slots it takes
+  (`slot_flags`), but its rollback sets none: after the re-add, each recorded flag the component does not hold is
+  listed in `flags_not_restored` (`path`, `flags`) and the verdict is `partial`. Set those again by hand in
+  Workbench. A default flag comes back with the re-add and is not listed. Before restoring a slot or fallback it reads
   the slot and refuses when it no longer holds what the batch wrote (a later change is
   never overwritten; restore it by hand with `n4_set_slot`). The flags an
   `n4_set_flags` batch set are checked the same way and restored by a set-flags op,

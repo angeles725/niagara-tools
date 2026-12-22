@@ -25,12 +25,12 @@ func (e *Engine) sendAll(c Client, impl Impl, args *pyjson.Object, planned *Plan
 					return nil, refused
 				}
 			}
-			return nil, e.inDoubtPartial(impl, planned, batchID, replies, err)
+			return nil, e.inDoubtPartial(c, impl, planned, batchID, replies, err)
 		}
 		replies = append(replies, reply)
 		if impl.Halt != nil && i+1 < len(planned.Ops) { // an op is still to be sent: may the batch go on?
 			if why := impl.Halt(planned, replies); why != "" {
-				return nil, e.inDoubtHalted(impl, planned, batchID, replies, why)
+				return nil, e.inDoubtHalted(c, impl, planned, batchID, replies, why)
 			}
 		}
 	}
@@ -41,7 +41,7 @@ func (e *Engine) sendAll(c Client, impl Impl, args *pyjson.Object, planned *Plan
 // accepted. Their replies and inverse and an in-doubt result record go to the journal, so the
 // batch never looks completed; a one-op batch keeps the plain in-doubt error (its intent
 // without a result says everything).
-func (e *Engine) inDoubtPartial(impl Impl, planned *Planned, batchID string, replies []any, why error) error {
+func (e *Engine) inDoubtPartial(c Client, impl Impl, planned *Planned, batchID string, replies []any, why error) error {
 	err := inDoubt(batchID, why)
 	total, sent := len(planned.Ops), len(replies)
 	if total == 1 {
@@ -70,16 +70,16 @@ func (e *Engine) inDoubtPartial(impl Impl, planned *Planned, batchID string, rep
 	if impl.Partial != nil {
 		err.Msg += ". " + impl.Partial(planned, sent, why)
 	}
-	e.journalPartial(err, batchID, replies, inverse)
+	e.journalPartial(c, planned, err, batchID, replies, inverse)
 	return err
 }
 
 // inDoubtHalted is the in-doubt error of a batch Impl.Halt stopped after its accepted ops: why is
 // the whole reason, the same record goes to the journal and no later op was sent.
-func (e *Engine) inDoubtHalted(impl Impl, planned *Planned, batchID string, replies []any, why string) error {
+func (e *Engine) inDoubtHalted(c Client, impl Impl, planned *Planned, batchID string, replies []any, why string) error {
 	err := InDoubtBecause(batchID, why)
 	inverse, _, _ := partialInverse(impl, planned, replies) // no op is in doubt: none after these was sent
-	e.journalPartial(err, batchID, replies, inverse)
+	e.journalPartial(c, planned, err, batchID, replies, inverse)
 	return err
 }
 
@@ -119,11 +119,15 @@ func partialInverse(impl Impl, planned *Planned, replies []any) (sent, doubt []a
 // journalPartial appends the in-doubt result record of a batch that stopped after len(replies) ops. The
 // replies and the inverse go through the scrub filter first: a station may echo the secret in the
 // reply of an op it accepted, and the journal is kept.
-func (e *Engine) journalPartial(err *InDoubt, batchID string, replies, inverse []any) {
+func (e *Engine) journalPartial(c Client, planned *Planned, err *InDoubt, batchID string, replies, inverse []any) {
 	sent := len(replies)
-	if e.State.Journal.Append(obj("batch_id", batchID, "ts", session.Now(), "phase", "result",
+	record := obj("batch_id", batchID, "ts", session.Now(), "phase", "result",
 		"accepted", e.scrubbed(replies), "inverse", e.scrubbed(inverse), "verdict", "unverified", "in_doubt", true,
-		"sent", sent, "failed_op", sent)) != nil {
+		"sent", sent, "failed_op", sent)
+	if ids := recordable(c, planned.Targets, inverse); ids != nil {
+		record.Set("identities", ids)
+	}
+	if e.State.Journal.Append(record) != nil {
 		err.Msg += " (the in-doubt result record could not be journaled)"
 	}
 }

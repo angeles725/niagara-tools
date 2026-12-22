@@ -92,7 +92,7 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	out.Set("inverse", inverse)
 	if o, ok := get(out, "observed").(*pyjson.Object); ok { // promote the headline evidence of a tool
 		for _, k := range []string{"persisted", "evidence", "backup", "relinks", "frozen_config_not_restored",
-			"link_inputs_not_restored", "effective_duration", "expires", "audit_note"} {
+			"link_inputs_not_restored", "flags_not_restored", "effective_duration", "expires", "audit_note"} {
 			if v, ok := o.Get(k); ok {
 				out.Set(k, v)
 			}
@@ -103,6 +103,9 @@ func (e *Engine) execute(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	}
 	result := obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", e.scrubbed(get(out, "accepted")),
 		"inverse", e.scrubbed(inverse), "verdict", get(out, "verdict"))
+	if ids := recordable(c, planned.Targets, inverse); ids != nil { // what a rollback must find again
+		result.Set("identities", ids)
+	}
 	if runs.Report != nil {
 		result.Set("relinks", runs.Report)
 	}
