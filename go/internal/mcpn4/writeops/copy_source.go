@@ -10,8 +10,8 @@ import (
 )
 
 // copySource is one source component as n4_copy_component and n4_replicate_points capture it:
-// the loaded tree, its type contracts, the configured body every copy adds, the nodes left out
-// and the links found inside it (never copied).
+// the loaded tree, its type contracts, the configured body every copy adds, the nodes left out,
+// the links found inside it (never copied) and the secret slots (never copied).
 type copySource struct {
 	name     string
 	root     *pyjson.Object
@@ -19,6 +19,7 @@ type copySource struct {
 	body     *pyjson.Object
 	stripped []strippedNode
 	links    int
+	secrets  []string
 }
 
 // loadCopySource loads child source of parentOrd one level deeper than CopyDepth (anything there
@@ -49,14 +50,15 @@ func loadCopySource(c plan.Client, parentOrd, source string, parentNodes *pyjson
 	if err != nil {
 		return nil, err
 	}
-	return &copySource{source, root, ct, body, stripped, len(s.links)}, nil
+	return &copySource{source, root, ct, body, stripped, len(s.links), s.secrets}, nil
 }
 
-// linksNote is the note of a source holding links a copy does not carry; nil when it has none.
-func (s *copySource) linksNote() []any {
+// leftOutNotes are the notes of the links and secrets a copy does not carry.
+func (s *copySource) leftOutNotes() []any {
+	out := secretNote(s.secrets, "NOT copied, each copy keeps the default (set them by hand)")
 	if s.links == 0 {
-		return nil
+		return out
 	}
-	return []any{strconv.Itoa(s.links) + " link(s) inside " + pyjson.StrRepr(s.name) +
-		" are not copied: create them on each copy with n4_create_link"}
+	return append(out, strconv.Itoa(s.links)+" link(s) inside "+pyjson.StrRepr(s.name)+
+		" are not copied: create them on each copy with n4_create_link")
 }

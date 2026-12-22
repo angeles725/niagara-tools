@@ -62,7 +62,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessio
 		}
 		sources[p] = src
 		notes = append(notes, prefixed(p, strippedNotes(src.stripped))...)
-		notes = append(notes, src.linksNote()...)
+		notes = append(notes, src.leftOutNotes()...)
 		notes = append(notes, fallbackNotes(p, src.body)...)
 		exts[p] = hist.find(src)
 		notes = append(notes, prefixed(p, hist.arrival(exts[p]))...)

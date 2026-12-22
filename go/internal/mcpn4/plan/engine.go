@@ -7,14 +7,15 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/token"
 )
 
 // Handler is _make_handler(name): the tool's pipeline plus its audit line.
 func (e *Engine) Handler(name string, impl Impl) jsonrpc.Handler {
 	return func(args *pyjson.Object) (*pyjson.Object, error) {
-		batchID := ""
+		batchID, shown := "", token.HideValues(args)                 // until the plan has read what the call writes
 		out, err := jsonrpc.Recover(func() (*pyjson.Object, error) { // a panic is audited as an error
-			out, id, err := e.process(name, impl, args)
+			out, id, err := e.process(name, impl, args, func() { shown = args })
 			batchID = id
 			return out, err
 		})
@@ -22,7 +23,7 @@ func (e *Engine) Handler(name string, impl Impl) jsonrpc.Handler {
 		if errors.As(err, &running) { // audited when it went out; the background work audits its end
 			return running.Reply, nil
 		}
-		return e.finish(name, args, batchID, out, err)
+		return e.finish(name, shown, batchID, out, err)
 	}
 }
 
@@ -65,7 +66,8 @@ func (e *Engine) finish(name string, args *pyjson.Object, batchID string, out *p
 
 // process is _process: the plan and either its dry run or its execution; batchID is "" for a
 // dry run.
-func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjson.Object, batchID string, err error) {
+func (e *Engine) process(name string, impl Impl, args *pyjson.Object, planRead func()) (out *pyjson.Object,
+	batchID string, err error) {
 	w, sess := e.State, e.Ctx.Session
 	dry := true
 	if v, ok := args.Get("dry_run"); ok {
@@ -115,6 +117,7 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if err != nil {
 		return nil, "", err
 	}
+	planRead()
 	if planned.Nothing != nil {
 		return planned.Nothing, "", nil
 	}
@@ -147,8 +150,8 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if targets == nil {
 		targets = pyjson.NewObject()
 	}
-	intent := obj("batch_id", batchID, "ts", session.Now(), "tool", name, "ops", list(planned.Ops),
-		"inverse_plan", list(planned.Inverse), "station_name", sess.StationName, "phase", "intent", "targets", targets)
+	intent := obj("batch_id", batchID, "ts", session.Now(), "tool", name, "ops", e.scrubbed(list(planned.Ops)),
+		"inverse_plan", e.scrubbed(list(planned.Inverse)), "station_name", sess.StationName, "phase", "intent", "targets", targets)
 	withKeys(intent, planned, IntentKeys)
 	if w.Journal.Append(intent) != nil { // write-ahead: no intent on disk, no op on the wire
 		return nil, "", ToolError("nothing was sent: the journal intent could not be written (batch " + batchID +

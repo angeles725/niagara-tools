@@ -111,7 +111,7 @@ func applyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	ops = append(ops, sets...)
 	notes := append(strippedNotes(src.stripped), applyNotes...)
-	notes = append(notes, src.linksNote()...)
+	notes = append(notes, src.leftOutNotes()...)
 	notes = append(notes, dupNotes...)
 	notes = append(notes, fallbackNotes(golden, src.body)...)
 	notes = append(notes, licenceNotes...)

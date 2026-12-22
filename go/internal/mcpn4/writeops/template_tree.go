@@ -3,6 +3,7 @@ package writeops
 import (
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
@@ -61,7 +62,7 @@ func tplNodeBody(n *tplNode, path string, paths map[string]string, out *tplLeftO
 		case k.typ == "baja:Ord" && strings.HasPrefix(k.value, "h:"):
 			out.handleOrds = append(out.handleOrds, p+" ("+k.value+")")
 			continue
-		case k.typ == "baja:Password":
+		case len(k.kids) == 0 && box.SecretSlot(k.name, k.typ): // a struct is walked: its parts decide
 			out.passwords = append(out.passwords, p)
 			continue
 		}

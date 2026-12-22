@@ -3,6 +3,7 @@ package writeops
 import (
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -39,6 +40,7 @@ type snapshot struct {
 	runtime    map[*pyjson.Object]bool
 	oracle     *plan.RegistryOracle // tells a struct (part of its parent's body) from a component; nil: none
 	taken      map[string]bool      // the paths take visited (snapshot_struct.go)
+	secrets    []string             // the paths of the secret slots left out (secret.go)
 }
 
 // linkKids are the slots of link c met at depth: one more level than depth allows when wholeLinks.
@@ -87,7 +89,9 @@ func (s *snapshot) take(node *pyjson.Object, path string, depth int) (*pyjson.Ob
 	if n, ok := node.Get("n"); path != "" && ok {
 		out.Set("n", n)
 	}
-	if v := get(node, "v"); v != nil {
+	if _, hidden := node.Get(box.HiddenKey); hidden { // only a root: hidden children are skipped below
+		s.secrets = append(s.secrets, path)
+	} else if v := get(node, "v"); v != nil {
 		out.Set("v", v)
 	}
 	children := kidsOf(node, depth)
@@ -121,6 +125,10 @@ func (s *snapshot) take(node *pyjson.Object, path string, depth int) (*pyjson.Ob
 			}
 			s.links = append(s.links, &linkRec{targetPath: path, sourceOrd: get(slots, "sourceOrd"),
 				sourceSlot: get(slots, "sourceSlotName"), targetSlot: get(slots, "targetSlotName")})
+			continue
+		}
+		if isSecret(s.ct, node, n, child) {
+			s.secrets = append(s.secrets, childPath)
 			continue
 		}
 		if runtimeOutputSlots[n] && statusType(get(child, "t")) && !driven["s"+n] && !s.keepsOutput(node, child) {

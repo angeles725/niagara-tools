@@ -2775,7 +2775,8 @@ Every write call goes through these layers:
    `refused`, `not-sent`.
 8. **Audit.** Every write call, dry, executed or refused, appends a line to
    `<state-dir>/audit.jsonl`; arguments whose key contains `pass`, `secret`, `token`
-   or `credential` are replaced by `***`.
+   or `credential` are replaced by `***`, and so are `value`, `arg`, `settings` and `configs` of a call refused
+   before its plan was made (see *Slots that hold a secret*).
    *Who the audit names.* Every write goes in as the one station user the server logs in
    with (over `HTTPBasicScheme`), so the station's AuditHistory (`n4_read_audit`, field
    `user`) names that account for every write made through mcp-n4, not the person at the
@@ -2784,7 +2785,7 @@ Every write call goes through these layers:
    person either: an `n4_list_batches` row holds `batch_id`, `tool`, `station_name`, `ts`,
    `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`, plus
    `sent`, `inverse` and `inverse_plan` for a batch stopped halfway (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
-   rollback keys (`plan/engine.go:140-142`); an `audit.jsonl` line holds `ts`, `tool`,
+   rollback keys (`plan/engine.go:153-155`); an `audit.jsonl` line holds `ts`, `tool`,
    `batch_id`, `dry_run`, `outcome`, `reason` and `args_redacted` (`plan/record.go:15-16`).
    None of them carries the operator, the station user or a client name (read from the
    code of this repository; no station was read).
@@ -2826,6 +2827,35 @@ The state directory is created with mode 0700 and the files with 0600, but only
 when the server creates them. An existing `--state-dir` that is owned by another
 user or is group/world-writable makes write mode refuse to start (exit 2); the
 server never chmods a directory it did not create.
+
+**Slots that hold a secret.** A slot holds a secret when its type name contains `Password`, `Secret`,
+`Credential`, `PrivateKey`, `Passphrase`, `ApiKey` or `Community`, or when it is a string and its own name does: some
+Tridium drivers keep a password in a plain string (`devicePassword`, the SNMP communities). A frozen slot at its
+declared type loads without a type: there its name decides, except for a few settings such as
+`minPasswordChangeInterval` (`settingSlots` in `go/internal/mcpn4/box/secret.go`). The value of such a slot is
+replaced by `***` as soon as it is loaded:
+
+- `n4_set_slot` (every `value_type`), a config of `n4_apply` and a setting of `n4_deploy_template` refuse to write it.
+  Set it in Workbench.
+- `n4_remove_component`, `n4_copy_component`, `n4_replicate_points`, `n4_apply` and `n4_deploy_template` leave it out,
+  and the plan names it. A rollback does not bring it back: its reply lists `secrets_not_restored`.
+- Not covered: `n4_bql_query` columns, `n4_read_file` and the history and audit exports return what the station
+  answers.
+
+**State files written by an earlier version may hold such values** (`n4_set_slot` and `n4_remove_component` recorded
+them). Nothing rewrites those files; `n4_list_batches` masks the values it shows and `n4_rollback` refuses such a
+batch. To find the candidate lines without printing them (only file name and line number are shown):
+
+```bash
+grep -niE 'password|secret|credential|privatekey|passphrase|apikey|community' <state-dir>/journal.jsonl <state-dir>/audit.jsonl | cut -d: -f1,2
+```
+
+A slot whose name says none of these words is found by its type in `journal.jsonl`; its `audit.jsonl` lines name the
+same `ord` and `slot`. If a line holds a value:
+
+1. Change that password on the station. This is what closes the exposure.
+2. Stop the server, copy the file to a place only you can read (mode 0600), and remove the line from the original
+   with an editor. A batch whose journal lines you remove can no longer be rolled back.
 
 Tool rules:
 
@@ -3338,7 +3368,7 @@ Tool rules:
   password is in the plan only as a placeholder naming its source (`<password from env NAME>`); the real value
   goes into the request after the token is accepted and the journal intent is written, and the plan hash holds
   an HMAC of it under the per-process key of the tokens, so a changed source between the dry run and the
-  execution makes the token refuse. `n4_set_slot` still has no `baja:Password` type.
+  execution makes the token refuse. `n4_set_slot` writes no secret slot.
   Refused before any token, each with a fixed text that never holds the password (a password refusal names the
   rule and the number it requires, never a length, a hash, a prefix or an echo): no password source configured;
   a station URL that is not `https://`, also under `--allow-http-for-tests`; a name that is not a plain slot name

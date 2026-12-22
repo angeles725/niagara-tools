@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/jsonrpc"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
@@ -74,13 +75,15 @@ func Batches(views []*pyjson.Object) ([]any, error) {
 
 // halfway adds to the row of a batch that stopped after some of its ops what undoes it: inverse is
 // that of the ops the station accepted, inverse_plan that of the whole batch, the op in doubt too.
-// A cancelled write gets no reply, so this list is where a person finds it.
+// A cancelled write gets no reply, so this list is where a person finds it. An earlier version
+// may have journaled a secret value: it is masked here.
 func halfway(row, view *pyjson.Object) {
 	if _, stopped := view.Get("failed_op"); !stopped || get(view, "state") != "in-doubt" {
 		return
 	}
 	for _, k := range []string{"sent", "inverse", "inverse_plan"} {
-		row.Set(k, get(view, k))
+		shown, _ := box.Recorded(get(view, k))
+		row.Set(k, shown)
 	}
 }
 

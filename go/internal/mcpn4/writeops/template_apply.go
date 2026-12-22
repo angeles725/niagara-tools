@@ -45,22 +45,30 @@ func tplApplySettings(tl plan.TypeLoader, base *tplNode, exposed []*tplExposed, 
 			continue
 		}
 		value, src := e.deflt, "template"
-		if isGiven {
-			v, err := tplEncode(e, raw)
-			if err != nil {
-				return nil, err
-			}
-			value, src = v, "given"
-		} else if e.required && (!e.hasDefault || value == "" || value == "nan") {
+		if !isGiven && e.required && (!e.hasDefault || value == "" || value == "nan") {
 			return nil, plan.ToolError("setting " + pyjson.StrRepr(e.name) + " is required and the template " +
 				"holds no value for it; pass it in settings")
-		} else if !e.hasDefault {
+		} else if !isGiven && !e.hasDefault {
 			lines = append(lines, e.name+" (no template value) left as the slot's default")
 			continue
 		}
 		target, err := tplTarget(tl, base, e)
 		if err != nil {
 			return nil, err
+		}
+		if secretSetting(e, target) { // before the value is encoded: an encode refusal repeats it
+			if isGiven {
+				return nil, plan.ToolError("setting " + pyjson.StrRepr(e.name) + " writes a secret, which this tool " +
+					"does not set; set it in Workbench after the deploy")
+			}
+			lines = append(lines, e.name+" holds a secret: not applied")
+			continue
+		}
+		if isGiven {
+			if value, err = tplEncode(e, raw); err != nil {
+				return nil, err
+			}
+			src = "given"
 		}
 		setSlotValue(target, value)
 		lines = append(lines, e.name+"="+value+" ("+src+tplBounds(e)+") -> "+joinPath(e.holder, e.slot)+nullStatus(target))
@@ -167,33 +175,4 @@ func nullStatus(n *tplNode) string {
 		return ""
 	}
 	return " [status null (" + st.value + "): clear it with n4_set_slot for the value to apply]"
-}
-
-func tplBounds(e *tplExposed) string {
-	out := ""
-	if e.units != "" {
-		out += "; " + e.units
-	}
-	if e.minText != "" || e.maxText != "" {
-		out += "; " + orDash(e.minText) + ".." + orDash(e.maxText)
-	}
-	return out
-}
-
-func orDash(s string) string {
-	if s == "" {
-		return "-"
-	}
-	return s
-}
-
-func tplNames(exposed []*tplExposed) string {
-	names := []string{}
-	for _, e := range exposed {
-		names = append(names, e.name)
-	}
-	if len(names) == 0 {
-		return "(none)"
-	}
-	return strings.Join(names, ", ")
 }

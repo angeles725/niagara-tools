@@ -132,3 +132,32 @@ func fromBSON(name string, o *pyjson.Object) *tplNode {
 	}
 	return n
 }
+
+func tplBounds(e *tplExposed) string {
+	out := ""
+	if e.units != "" {
+		out += "; " + e.units
+	}
+	if e.minText != "" || e.maxText != "" {
+		out += "; " + orDash(e.minText) + ".." + orDash(e.maxText)
+	}
+	return out
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+func tplNames(exposed []*tplExposed) string {
+	names := []string{}
+	for _, e := range exposed {
+		names = append(names, e.name)
+	}
+	if len(names) == 0 {
+		return "(none)"
+	}
+	return strings.Join(names, ", ")
+}

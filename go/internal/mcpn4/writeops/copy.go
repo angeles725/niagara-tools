@@ -80,7 +80,7 @@ func copyPlan(c plan.Client, args *pyjson.Object, _ *plan.State, sess *session.S
 	}
 	notes := append(strippedNotes(src.stripped),
 		"The station may rename on collision; the real inverse uses the assigned name.")
-	notes = append(notes, src.linksNote()...)
+	notes = append(notes, src.leftOutNotes()...)
 	notes = append(notes, dupNotes...)
 	notes = append(notes, fallbackNotes(source, body)...)
 	hist := newHistoryCheck(c, sess)

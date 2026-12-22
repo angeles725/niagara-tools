@@ -1,6 +1,7 @@
 package writeops
 
 import (
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -20,6 +21,8 @@ func (g *applyGolden) configValueType(slot string) (valueType, wire string, err 
 	n := kidNamed(g.cfg, slot)
 	t, _ := get(n, "t").(string)
 	switch {
+	case box.SecretSlot(slot, get(n, "t")):
+		return "", "", plan.ToolError("config slot " + pyjson.StrRepr(slot) + " holds a secret: n4_apply writes no secret")
 	case t == "":
 		return "", "", plan.ToolError("config slot " + pyjson.StrRepr(slot) + " has no type in the golden's templateConfig load")
 	case plan.IsStatusType(t) || get(n, "s") != nil:

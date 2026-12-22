@@ -58,6 +58,10 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if err != nil {
 		return nil, err
 	}
+	unrecorded, err := rollbackSecrets(bid, view, inverse)
+	if err != nil {
+		return nil, err
+	}
 	ops, relinks, unlinked, err := inverseParts(inverse)
 	if err != nil {
 		return nil, err
@@ -173,7 +177,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if len(outgoing) > 0 {
 		notes = append(notes, outgoingNote(len(outgoing)))
 	}
-	notes = append(notes, noAuditRestoreNotes(view, ops, targets)...)
+	notes = append(append(notes, unrecorded...), noAuditRestoreNotes(view, ops, targets)...)
 	if get(view, "tool") == createUserTool {
 		notes = append(notes, msgUserRollNote)
 	}
@@ -183,7 +187,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	if chainText != "" {
 		notes = append(notes, chainText)
 	}
-	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys,
+	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys, ReplyKeys: secretsReply(view),
 		Data: &rollbackData{rollbackOf: bid, targets: targets, relinks: relinks, unlinked: unlinked,
 			components: components, ordOf: ordOf, outgoing: outgoing}}, nil
 }
