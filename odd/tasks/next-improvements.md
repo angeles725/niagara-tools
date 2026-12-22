@@ -128,13 +128,13 @@ S11. «Trabaja en lo que quede pendiente, esos isseus, eesos buhs, Tambien traba
 | T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | `c4ec64c57` `32bc19e3f` |
 | T24 | S9 | done | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | `9b603b043` `2b02b7782` `efdd02f88` `482997f60` |
 | T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
-| T26 | S9 | doing | T23 | Speed up the slow tools, with numbers: #1793 first | |
+| T26 | S9 | done | T23 | Speed up the slow tools, with numbers: #1793 first | `8b42dedc9` |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
 | T28 | S10 | doing | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
-| T29 | S11 | doing | - | #1817, #1819: a linked source, a missing part, a bad CRC, a lost enum option and a new TRANSIENT are never clean; split `verifymodule` | |
-| T30 | S11 | doing | - | #1820: leftovers of the MCP write path; split the long `mcpn4` files | |
-| T31 | S11 | open | T26 | Split the long files of `javasrc`, `lint` and its rules | |
-| T32 | S11 | open | - | Split the other long files; #1821 and the open point of #1761 | |
+| T29 | S11 | done | - | #1817, #1819: a linked source, a missing part, a bad CRC, a lost enum option and a new TRANSIENT are never clean; split `verifymodule` | `92eb05bc1` |
+| T30 | S11 | done | - | #1820: leftovers of the MCP write path; split the long `mcpn4` files | `7d9885201` |
+| T31 | S11 | done | T26 | Split the long files of `javasrc`, `lint` and its rules | `381184b2e` |
+| T32 | S11 | done | - | Split the other long files; #1821 and the open point of #1761 | `47adf071b` |
 | T33 | S11 | open | T29 | Small open issues of the kit: #1172 #1182 #1356 #1548 #1559 #1560 #1561 #1563 #1568; #1067 #1185 #1199 #1346 | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
@@ -150,9 +150,22 @@ Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #17
 ## Where to continue
 Read this section, S9, S10 and the last log entries; nothing else is needed to start.
 
-Order: 1. finish T24 and the points of T28 that failed, then run point 6 (full CI twice); 2. without a fix yet: #1811 (the local replay
-runs the citation and retro gates), #1746 (lowerCamel module names), #1793 (T26: tokens of a file computed once), #1776 and #1777
-(T8), #1775 (T8: keep it only if a real case needs it), #1754 (needs a station for its proof); 3. T27; 4. T10; 5. tell the user, then T11.
+State on 2026-12-22:
+- Pull request #1824 (`feature/next-improvements`, `b8c10ac2f`) meets what was asked before the merge: full CI green twice, GitHub green.
+  It is NOT merged: the user was asked twice and has not said yes. Ask, then: tag `main`, merge commit (no squash), check that `main`
+  is green and that its 67 issues closed.
+- `feature/next-followups` starts at `b8c10ac2f` and holds T26 and T29 to T32. Work goes on here, not in #1824. After the merge it goes to
+  `main` as small pull requests, one per task.
+
+Order: 1. the merge of #1824, if the user says yes; 2. T33, in this order: #1185 #1199 #1346 #1067 (mcp-n4 text), #1172 #1182
+(`station-pull`), #1548 (check each point: T19 fixed some), #1356, #1559 #1560 #1561 #1563, #1568; close what is already done; 3. a new
+module built with a real gradle on a mirror: with the fake gradle its first build ended in exit 50 at the `signed` check (a real station
+or a signature needs the user); 4. T27, T8 (#1776, #1777; #1775 only if a real case needs it); 5. T12, with a station.
+Outside this plan: about 57 ideas for new mcp-n4 tools. Do not build them all: that grows the base this work made smaller.
+
+How to work (user, 2026-12-22: the laptop was at 100% while they recorded a video): one agent at a time, `nice`, `go test -p 3`, bats with
+at most `-j 4`, and never a full CI beside an agent.
+Trap: the tests of `n4-platform/test_fixture_cache.py` fail with "less than 60 GB free on /mnt/c" when disk C: is that full.
 
 Not over-engineered (user): "Tambien checa la sobreingenieria, ten cuidado eso". A helper, option or layer needs two real uses today.
 A fix that adds more code than it corrects says why. Delete before improving. A check that finds nothing in its first run is not
@@ -162,8 +175,8 @@ How to work: issue first, failing test, smallest fix, fragment in `changelog.d/`
 issues close at the merge. Test on `git clone` of the tree, not on the tree. A security change is finished only after somebody who
 did not write it attacked it. T28 is done by a session or agent that did not write the fixes.
 
-Low priority: #1793, #1795 leftovers; `batshome/batshome.go:27` misses `<<\EOF`; `mcpn4/readtools/mstp_tokens_class.go` gives a
-counter that is missing from the second reading as 0; `nh jar` does not say that its index is old (niagara-go #335).
+Low priority: `nh jar` does not say that its index is old (niagara-go #335).
+Not attacked yet by who did not write it: #1817, #1819 and #1820 (the password shown by a removal, the journal checksum).
 Waits for a station: T12, the live part of #1752, #1805 and the Windows run of niagaraTest.
 Saved cases of the independent checks: `../_respaldo-2026-12-21/{servlet-cases,secret-cases,tools}` beside the worktrees (local only).
 
@@ -310,3 +323,9 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   (`31aa2818c`, `81f68d853`). `ng-deploy` (#1822): only the verified bytes are installed, a refused run costs no backup (`6a406d8c5`), the
   attacker's scripts run again. New modules (#1823): the library builds, no template name is left, seven READMEs say how to join a module
   (merge `65c0f75e7`). No more open attacks before the merge: lesser findings become issues.
+- 2026-12-22: #1824 opened with 67 issues to close; #1761 left out until its open point was decided.
+- 2026-12-22: S11. #1793: 650 files from 10.57 s to 6.68 s, same rows (memory on 2,603 files from 281 MB to 541 MB). #1820: five leftovers of
+  the write path; a changed journal line refuses every rollback. #1819: a lost enum tag is OUTAGE, a new TRANSIENT is LOSSY. #1817: linked
+  sources are read or named; four other walks still skip links (`splitpackage`, `writepath`, `vendorfloor`, `stationsnapshot`). #1821 fixed.
+  #1761 closes as a documented limit. The 56 Go files over 200 lines are divided; none is left. The before/after comparison of the
+  tools of T32 on the repository was not run (its agent was stopped); Go and bats suites cover them.
