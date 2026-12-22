@@ -30,42 +30,17 @@ type durationPlan struct {
 	known                bool
 }
 
-// facetMs is the RelTime facet key holds in a Facets text such as "a=s:x|maxOverrideDuration=r:60000":
-// found is false when the key is absent, ok when its value is a whole number of ms. readtools has the same two
-// functions: neither package imports the other, and one copy would live in mcpn4/box.
-func facetMs(facets, key string) (ms int64, found, ok bool) {
-	for _, part := range strings.Split(facets, "|") {
-		k, v, has := strings.Cut(part, "=")
-		if !has || k != key {
-			continue
-		}
-		n, err := strconv.ParseInt(strings.TrimPrefix(v, "r:"), 10, 64)
-		return n, true, err == nil && strings.HasPrefix(v, "r:") && n >= 0
-	}
-	return 0, false, false
-}
-
-// facetsOf is the Facets text of slot name of the loaded nodes ("" when the slot is not sent).
-func facetsOf(nodes *pyjson.Object, name string) string {
-	if n := box.Node(nodes, name); n != nil { // a component at its default facets sends none
-		v, _ := n.Get("v")
-		s, _ := v.(string)
-		return s
-	}
-	return ""
-}
-
 // overrideLimit is the limit the station applies to this point's override in ms and where it comes
 // from; known is false when it cannot be read.
 func overrideLimit(c plan.Client, nodes *pyjson.Object) (ms int64, from string, known bool) {
-	if ms, found, ok := facetMs(facetsOf(nodes, "facets"), limitFacet); found {
+	if ms, found, ok := box.FacetMs(box.TextOf(nodes, "facets"), limitFacet); found {
 		return ms, fromPoint, ok
 	}
 	st, err := c.LoadTree(stationRoot, 1, box.LoadOptions{})
 	if err != nil {
 		return 0, "", false
 	}
-	ms, found, ok := facetMs(facetsOf(st, "sysInfo"), limitFacet)
+	ms, found, ok := box.FacetMs(box.TextOf(st, "sysInfo"), limitFacet)
 	return ms, fromStation, ok || !found
 }
 

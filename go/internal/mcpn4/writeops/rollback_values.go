@@ -212,7 +212,7 @@ func observeOp(nodes, op *pyjson.Object, slot string) (any, error) {
 
 // flatten is _flatten: a nested snapshot body as its own slots and one spec per descendant
 // component, parents first (breadth-first), with paths relative to the top, never handles.
-func flatten(top int, body any, oracle plan.ComponentOracle) (*pyjson.Object, []any, error) {
+func flatten(top int, body any, oracle *plan.RegistryOracle) (*pyjson.Object, []any, error) {
 	var specs []any
 	type item struct {
 		path string
@@ -263,7 +263,7 @@ func flatten(top int, body any, oracle plan.ComponentOracle) (*pyjson.Object, []
 }
 
 // ownSlots is _own_slots: a body without its component children (plain slots, wsAnnotation).
-func ownSlots(body *pyjson.Object, oracle plan.ComponentOracle) (*pyjson.Object, error) {
+func ownSlots(body *pyjson.Object, oracle *plan.RegistryOracle) (*pyjson.Object, error) {
 	out := obj()
 	for _, k := range body.Keys() {
 		if k != "s" && k != "n" {

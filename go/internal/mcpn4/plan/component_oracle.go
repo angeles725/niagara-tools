@@ -7,20 +7,11 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 )
 
-// ComponentOracle says whether a type spec is a component (the station creates it with its own add
-// op) or a slot value (a struct or a simple). known is false when it cannot tell, and the caller
-// then falls back to the naming rule (box.IsComponentType).
-type ComponentOracle interface {
-	IsComponent(spec any) (yes, known bool)
-}
-
 // ClassifyComponent is box.IsComponentType improved by o: the oracle's answer when it has one, else
 // the naming rule. A nil oracle is the naming rule alone (a client without a registry channel).
-func ClassifyComponent(o ComponentOracle, spec any) bool {
-	if o != nil {
-		if yes, known := o.IsComponent(spec); known {
-			return yes
-		}
+func ClassifyComponent(o *RegistryOracle, spec any) bool {
+	if yes, known := o.IsComponent(spec); known {
+		return yes
 	}
 	return box.IsComponentType(spec)
 }
@@ -46,8 +37,8 @@ func NewRegistryOracle(ct *Contracts) *RegistryOracle {
 // that type to the on-demand lookup (and then the naming rule).
 func (o *RegistryOracle) Preload(specs []string) { _ = o.ct.Load(specs) }
 
-// IsComponent is ComponentOracle: known only for a type the table lists or whose chain the
-// registry describes completely.
+// IsComponent says whether spec is a component (the station creates it with its own add op) or a slot value (a
+// struct or a simple): known only for a type the table lists or whose chain the registry describes completely.
 func (o *RegistryOracle) IsComponent(spec any) (yes, known bool) {
 	if o == nil { // a client without a registry channel: the naming rule decides
 		return false, false
