@@ -140,7 +140,8 @@ session to the platform daemon (`PlatformDaemon.make`). Neither asks who is call
 `toolbelt/lint-platform-call.sh <src-root>` WARNs a restart, reboot or daemon-session call in a method that has a caller
 (a servlet method, a `WebOp` or HTTP request handler, `@NiagaraRpc`, or a `do<Action>(…, Context)`) with no permission
 check before it: check `checkInvoke` or `hasAdminInvoke` on the caller's user first, as `lint-post-permission` reads
-them. A private method of the same class that such a method or callback calls is judged from it (one level). It also WARNs a `PlatformDaemon.make(` in `changed()`, `started()`, `stopped()`, `atSteadyState()` or
+them. A private method of the same class that such a method or callback calls is judged from it (one level). It also
+WARNs a `PlatformDaemon.make(` in `changed()`, `started()`, `stopped()`, `atSteadyState()` or
 `onExecute()`; a lambda or anonymous class there is the hand-off to a worker and is not read. [CERT-doc]
 `niagara-help/versions/4.15.6.20/guides-clean/J9Startup/Commissioning-30E1CE0B.txt:39`: the extra platform users "all
 have full equal privileges". Not documented by Tridium (`lint-platform-call`): the rule that a handler checks its caller

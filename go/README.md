@@ -6,6 +6,8 @@ rebase or a checkout that leaves the content alone costs nothing), then execs it
 hash in `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/bin/<hash>/`; `bin/<tool>` is a link to it. CI runs gofmt, vet,
 test and `go build -o bin/ ./cmd/...`.
 
+[BASE.md](BASE.md) is the page to read first: who owns each concept, what may import what and how to add a check.
+
 ## Layout
 
 | Path | Holds |

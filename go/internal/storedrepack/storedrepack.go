@@ -215,12 +215,12 @@ func copyStored(zw *zip.Writer, f *zip.File) error {
 	}
 	defer rc.Close()
 	w, err := zw.CreateRaw(&zip.FileHeader{
-		Name:               f.Name,
-		Comment:            f.Comment,
-		Method:             zip.Store,
-		Flags:              f.Flags & 0x800, // keep only the UTF-8 name flag; no data descriptor
-		ModifiedTime:       f.ModifiedTime,
-		ModifiedDate:       f.ModifiedDate,
+		Name:    f.Name,
+		Comment: f.Comment,
+		Method:  zip.Store,
+		Flags:   f.Flags & 0x800, // keep only the UTF-8 name flag; no data descriptor
+		//lint:ignore SA1019 CreateRaw writes these fields, not Modified: the entry keeps its exact time
+		ModifiedTime: f.ModifiedTime, ModifiedDate: f.ModifiedDate,
 		CreatorVersion:     f.CreatorVersion,
 		ExternalAttrs:      f.ExternalAttrs,
 		CRC32:              f.CRC32,

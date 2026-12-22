@@ -57,9 +57,9 @@ func TestGolden(t *testing.T) {
 		}
 		pair := filepath.Join(fixtures, strings.TrimSuffix(filepath.Base(g), ".golden"))
 		code, out, errs := run(pair+"/before", pair+"/after")
-		last := string(want[bytes.LastIndexByte(want[:len(want)-1], '\n')+1:])
-		if out != string(want) || code != exits[last] || errs != "" {
-			t.Errorf("%s: exit %d out %q err %q\nwant %d %q", g, code, out, errs, exits[last], want)
+		wantExit := exits[string(want[bytes.LastIndexByte(want[:len(want)-1], '\n')+1:])]
+		if out != string(want) || code != wantExit || errs != "" {
+			t.Errorf("%s: exit %d out %q err %q\nwant %d %q", g, code, out, errs, wantExit, want)
 		}
 	}
 }

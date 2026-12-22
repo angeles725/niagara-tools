@@ -41,25 +41,29 @@ func failureDetail(c plan.Client, p *plan.Planned, observed *pyjson.Object, acti
 	if logErr != "" {
 		observed.Set("log_error", logErr)
 	}
-	for _, ordText := range p.Targets.Keys() {
-		nodes, err := c.LoadTree(ordText, 1, box.LoadOptions{})
-		if err != nil {
-			break
-		}
-		state := pyjson.NewObject()
-		kids := box.Children(nodes, "")
-		for _, slot := range spyderErrorSlots {
-			if v := box.ChildValue(kids, slot, nil); v != nil {
-				state.Set(slot, pyjson.Str(v))
-			}
-		}
-		if len(state.Keys()) > 0 {
+	if targets := p.Targets.Keys(); len(targets) > 0 { // the job has one target, its Spyder
+		if state := spyderState(c, targets[0]); len(state.Keys()) > 0 {
 			observed.Set("device_state", state)
 		}
-		break
 	}
 	failureCause(action, job, log, observed)
 	observed.Set("hint", msgJobFailed)
+}
+
+// spyderState is the error slots of the Spyder at ordText; empty when it cannot be read.
+func spyderState(c plan.Client, ordText string) *pyjson.Object {
+	state := pyjson.NewObject()
+	nodes, err := c.LoadTree(ordText, 1, box.LoadOptions{})
+	if err != nil {
+		return state
+	}
+	kids := box.Children(nodes, "")
+	for _, slot := range spyderErrorSlots {
+		if v := box.ChildValue(kids, slot, nil); v != nil {
+			state.Set(slot, pyjson.Str(v))
+		}
+	}
+	return state
 }
 
 // failureCause sets has_errors (the compile job's hasErrors slot, when it has one) and cause, the

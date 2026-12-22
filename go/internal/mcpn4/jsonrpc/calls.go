@@ -182,7 +182,8 @@ func (l *serveLoop) advance(reply []byte, more bool) error {
 func (l *serveLoop) end() {
 	l.running.cancel()
 	l.running = nil
-	l.s.scope.set(nil)
+	var none context.Context // CallContext is nil outside a call
+	l.s.scope.set(none)
 }
 
 // finish waits for the call still in progress when the loop ends; its reply is not written.

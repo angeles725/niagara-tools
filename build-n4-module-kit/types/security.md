@@ -263,7 +263,8 @@ enforces itself (`:138-171`).
   arguments, or a `doXxx(` call.
 - **Lint:** `toolbelt/lint-niagara-rpc.sh <src-root>...` FAILs `unrestricted`, `unguarded-write` and a bare waiver
   (rule `go/internal/lint/rules/niagararpc`). It reads the method body and, one level, the private methods of the class
-  it calls: a write further away, a Slot-o-Matic setter `c.setFoo(v)` and a `permissions` held in a constant are not seen. A reviewed exception carries
+  it calls: a write further away, a Slot-o-Matic setter `c.setFoo(v)` and a `permissions` held in a constant are not
+  seen. A reviewed exception carries
   `// lint-niagara-rpc: reviewed <reason>` on the line above the `@NiagaraRpc` or on a line through the method
   name; the reason is mandatory. The stock schedule RPC's shape is kept as fixtures (`tests/fixtures/lint-niagara-rpc/
   BStockSchedule*.java`): the lint reports `unrestricted` on every method, and the route is the waiver with a reason

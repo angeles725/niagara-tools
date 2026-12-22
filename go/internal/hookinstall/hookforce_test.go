@@ -82,7 +82,7 @@ func TestHooksForceRecordsAndUninstallRestoresThePreviousHooksPath(t *testing.T)
 		t.Errorf("core.hooksPath = %q, %s = %q", f.local("core.hooksPath"), previousKey, f.local(previousKey))
 	}
 	// no record: --uninstall unsets, as before
-	code, out, errText = f.hooks(f.repo, "--force")
+	code, _, errText = f.hooks(f.repo, "--force")
 	if code != 0 || strings.Contains(errText, "REFUSING") {
 		t.Fatalf("exit %d %s", code, errText)
 	}

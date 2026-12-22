@@ -9,8 +9,6 @@
 //     only while running (corpus B1232 §1232.2); the taught first line is if (!isRunning()) return;.
 //   - LG2: a no-argument stationStarted() that does work besides super.stationStarted() in a class with no
 //     no-argument started(), serviceStarted() or descendantsStarted(): the station calls it once at boot, never for a component added to a running station.
-//
-// A -wb part gives no row: a widget's changed() runs in Workbench, where an isRunning() guard would switch it off.
 package lifecycleguard
 
 import (
@@ -57,7 +55,7 @@ var startCallbacks = map[string]bool{"started": true, "serviceStarted": true, "d
 
 // Check reports LG1 at each unguarded callback and LG2 at each stationStarted-only class, at the method name.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if strings.Contains(f.Path, "-wb/") {
+	if strings.Contains(f.Path, "-wb/") { // a widget's changed() runs in Workbench: the guard would switch it off
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())
@@ -76,7 +74,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		body := toks[d.Body[0]:d.Body[1]]
 		switch {
 		case d.Name == "stationStarted" && len(d.Params) == 0:
-			if acts(body) && !started[owner(toks, d)] {
+			if firstAction(body) != nil && !started[owner(toks, d)] {
 				out = append(out, lint.Finding{Line: d.Line + 1, Msg: lg2})
 			}
 		case params(d, callbacks[d.Name]):
@@ -176,9 +174,6 @@ func firstAction(body []javasrc.Token) []javasrc.Token {
 	}
 	return nil
 }
-
-// acts: the body holds a statement besides super calls.
-func acts(body []javasrc.Token) bool { return firstAction(body) != nil }
 
 // guard: the statement is an if whose parenthesized condition calls isRunning (on this or on any receiver) or
 // Sys.atSteadyState() (the station finished loading, so no decode is in flight: a stronger form Tridium uses).

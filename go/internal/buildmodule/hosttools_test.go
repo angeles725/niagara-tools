@@ -1,10 +1,11 @@
 package buildmodule
 
 import (
-	"github.com/angeles725/niagara-tools/go/internal/fstype"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/fstype"
 )
 
 // forbidHostTools puts a shim for each name at the front of PATH that records its call in the returned log

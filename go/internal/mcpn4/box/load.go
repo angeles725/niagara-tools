@@ -8,9 +8,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
-// PollDelays is box.poll_delays: the sleeps between attempts polls: first, doubling, each at
-// most limit, their sum at most total, each rounded to 6 decimals. No sleep follows the last
-// poll. (0.1, 0.8, 3.0, 20) gives 0.1, 0.2, 0.4, 0.8, 0.8, 0.7.
+// PollDelays is box.poll_delays: the sleeps between attempts polls: first, doubling, each at most limit, their sum at
+// most total, rounded to 6 decimals; none follows the last poll. (0.1, 0.8, 3.0, 20) gives 0.1, 0.2, 0.4, 0.8, 0.8, 0.7.
 func PollDelays(first, limit, total float64, attempts int) []float64 {
 	var out []float64
 	slept, delay := 0.0, first
@@ -245,12 +244,7 @@ func flatten(node *pyjson.Object, path string, out *pyjson.Object) error {
 		if err := flatten(hide(child, judgedUnder(name, node)), name, out); err != nil {
 			return err
 		}
-		_, hidden := child.Get(HiddenKey)
-		if d, _ := child.Get("d"); hidden || d == Masked {
-			if _, component := node.Get("h"); !component { // the display of a struct repeats its children
-				hideDisplay(node)
-			}
-		}
+		hideRepeated(node, child)
 	}
 	return nil
 }

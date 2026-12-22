@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/modulemap"
 	"github.com/angeles725/niagara-tools/go/internal/testutil"
 )
@@ -77,7 +76,7 @@ func TestDeclaredEmptyPart(t *testing.T) {
 func TestDeclaredEmptyPartMapPassesModuleMap(t *testing.T) {
 	dir := t.TempDir()
 	testutil.WriteTree(t, dir, emptyPartTree("empty-part: ux — kept", nil))
-	rows, err := modulemap.Spec().Root.(lint.RootRule).CheckRoot(filepath.Join(dir, "M"))
+	rows, err := modulemap.Spec().Root.CheckRoot(filepath.Join(dir, "M"))
 	if err != nil || len(rows) != 0 {
 		t.Errorf("lint-module-map: %v %v", rows, err)
 	}

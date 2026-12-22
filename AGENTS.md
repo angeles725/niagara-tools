@@ -24,6 +24,7 @@ Uncommitted changes you did not make belong to someone else. Leave them, and wor
 | Continue NEXT | Section "Where to continue" of [active work](odd/tasks/next-improvements.md) |
 | Create, change, build or deploy a Niagara module | [The kit skill](build-n4-module-kit/skill/SKILL.md), then the [type card](build-n4-module-kit/types/) for that module |
 | Read or change a live station | [MCP-N4](mcp-n4-kit/README.md), then its [session checklist](mcp-n4-kit/METHODOLOGY.md#4-mandatory-session-checklist): dry run, show the plan, wait. Never by another route |
+| Change the Go code or add a check | [The base](go/BASE.md): who owns what, what may import what, the files to touch |
 | Solve a GitHub issue | The issue's acceptance criteria. Reproduce the problem before changing code |
 | Diagnose a known symptom | [Gotchas](docs/GOTCHAS.md) and [issues and gotchas](build-n4-module-kit/types/issues-and-gotchas.md) |
 

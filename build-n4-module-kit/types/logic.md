@@ -934,7 +934,8 @@ executor in `started()`, shut it down in `stopped()` before `super.stopped()`, a
   `[ev: code javax/baja/util/ExecutorUtil.java:33-67]`
   [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:24`
 - **Permission:** `shutdown()` and `shutdownNow()` modify threads, so the module requests `MANAGE_EXECUTION`
-  (§ Off-engine work above). `lint-timers` `jdk-thread` FAILs that call without the request and gives no row for holding an executor.
+  (§ Off-engine work above). `lint-timers` `jdk-thread` FAILs that call without the request and gives no row for
+  holding an executor.
 
 Template: `templates/named-executor/` (README, `BModuleAExporter`, a pure `BoundedExecutor` with a unit test and the
 permission request). The thread-name format of `ExecutorUtil`'s own factory (`NamedThreadFactory`) is in no source this

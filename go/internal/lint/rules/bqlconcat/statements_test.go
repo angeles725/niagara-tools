@@ -27,7 +27,7 @@ func TestStatements(t *testing.T) {
 		{"format without values", "", `q = String.format("bql:select * from x");`, ""},
 		{"concat in the next statement", "", `q = "bql:select * from x"; log("a " + name);`, ""},
 	} {
-		src := tc.imp + "\n" + fmt.Sprintf("%s", strings.Replace(in, "%s", tc.body, 1))
+		src := tc.imp + "\n" + strings.Replace(in, "%s", tc.body, 1)
 		found, err := rule{}.Check(javasrc.NewFile("A.java", strings.Split(src, "\n")))
 		if err != nil {
 			t.Fatal(err)

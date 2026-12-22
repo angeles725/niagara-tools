@@ -108,7 +108,6 @@ func (r *file) classify(lnum int, arg string) {
 
 	// 6. Unresolved.
 	r.emit(lint.Fail, lnum, "unfloored  cannot verify floor: "+arg)
-	return
 }
 
 // helper reports a delay computed by the method call text starts with: proven floor (what follows the call judged by
@@ -124,7 +123,6 @@ func (r *file) helper(lnum int, call, what string, guard bool) {
 		return
 	}
 	r.emit(lint.Fail, lnum, "zero-floor  helper "+fn+" has no visible strictly-positive floor")
-	return
 }
 
 // scopeStart is the first line (1-based) of the method or lambda body holding line lnum (javasrc.Scopes),

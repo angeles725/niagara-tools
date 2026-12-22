@@ -10,13 +10,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/retrorows"
 )
 
-func state(is retrogh.Issue) string {
-	if is.Closed() {
-		return "closed"
-	}
-	return "open"
-}
-
 func labelsOf(g *group) string { return strings.Join(g.labels(), ", ") }
 
 // report prints what every group would do (or, under --apply, is about to do). It returns ExitFail when a group was

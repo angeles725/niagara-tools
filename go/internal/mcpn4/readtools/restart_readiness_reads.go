@@ -88,7 +88,7 @@ func driverOf(proxyType string) string {
 // readTables reads the five tables; a table the station refuses is left out with its reason.
 func (r *rdyRun) readTables() error {
 	r.reasons, r.networks, r.devices, r.policies = map[string]string{}, map[string]string{}, map[string]any{}, map[string]*rdyPolicy{}
-	rows, ok, err := r.table(rdyNetworks, "select slotPath, type from driver:DeviceNetwork", []string{"path", "type"})
+	rows, _, err := r.table(rdyNetworks, "select slotPath, type from driver:DeviceNetwork", []string{"path", "type"})
 	if err != nil {
 		return err
 	}
@@ -97,13 +97,13 @@ func (r *rdyRun) readTables() error {
 		r.networks[cellText(row, "path")] = cellText(row, "type")
 		nrio = nrio || driverOf(cellText(row, "type")) == "nrio"
 	}
-	if rows, ok, err = r.table(rdyDevices, "select slotPath, health.down from driver:Device", []string{"path", "down"}); err != nil {
+	if rows, _, err = r.table(rdyDevices, "select slotPath, health.down from driver:Device", []string{"path", "down"}); err != nil {
 		return err
 	}
 	for _, row := range rows {
 		r.devices[cellText(row, "path")] = boolCell(cellText(row, "down"))
 	}
-	if rows, ok, err = r.table(rdyPolicies, tuningSelect, tuningColumns); err != nil {
+	if rows, _, err = r.table(rdyPolicies, tuningSelect, tuningColumns); err != nil {
 		return err
 	}
 	for _, row := range rows {
@@ -113,7 +113,7 @@ func (r *rdyRun) readTables() error {
 			up: boolCell(cellText(row, "OnUp")), enabled: boolCell(cellText(row, "OnEnabled")), maxWrite: textOrNull(cellText(row, "MaxWrite")),
 			onNrio: driverOf(r.networks[net]) == "nrio"}
 	}
-	if rows, ok, err = r.table(rdyPointsT, rdyPointsQuery, rdyPointColumns); err != nil {
+	if rows, _, err = r.table(rdyPointsT, rdyPointsQuery, rdyPointColumns); err != nil {
 		return err
 	}
 	for _, row := range rows {
@@ -125,7 +125,7 @@ func (r *rdyRun) readTables() error {
 	if !nrio {
 		return nil
 	}
-	rows, ok, err = r.table(rdyModules, "select slotPath, enableCommLossDefaults from nrio:NrioModule", []string{"path", "commLoss"})
+	rows, ok, err := r.table(rdyModules, "select slotPath, enableCommLossDefaults from nrio:NrioModule", []string{"path", "commLoss"})
 	if ok {
 		r.modules = rows
 	}

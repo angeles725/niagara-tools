@@ -107,7 +107,7 @@ func Bindings(toks []Token, match []int) []Binding {
 			body := match[i] + 1
 			out = append(out, hidden(toks, i+1, match[i], body, match[body])...)
 		case t.Kind == Punct && t.Text == "=>" && i > 0:
-			start, body := i-1, i+1
+			body := i + 1
 			to := Expr(toks, body)
 			if is(body, "{") {
 				to = match[body]
@@ -115,7 +115,7 @@ func Bindings(toks []Token, match []int) []Binding {
 			if toks[i-1].Kind == Ident {
 				out = append(out, Binding{Name: toks[i-1].Text, Kind: Param, At: i - 1, From: body, To: to, Fn: i - 1})
 			} else if is(i-1, ")") {
-				start = open[i-1]
+				start := open[i-1]
 				out = append(out, params(toks, match, start, start, body, to)...)
 			}
 		}

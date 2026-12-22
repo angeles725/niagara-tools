@@ -104,3 +104,30 @@ func leftOut(notes []any) string {
 	}
 	return out
 }
+
+// renameSecret refuses a rename that takes a text known as a secret by its name out of that rule.
+func renameSecret(it renameItem, nodes *pyjson.Object) error {
+	node := box.Node(nodes, it.oldName)
+	if node == nil {
+		return nil
+	}
+	if _, hidden := node.Get(box.HiddenKey); !hidden || box.SecretSlot(it.newName, get(node, "t")) {
+		return nil
+	}
+	return plan.ToolError("slot " + pyjson.StrRepr(it.oldName) + " of " + it.parentOrd + " holds a secret and the name " +
+		pyjson.StrRepr(it.newName) + " does not say so: every tool would then show its value; keep a name that says it, or " +
+		"rename it in Workbench")
+}
+
+// changedSince refuses the rollback of a slot that no longer holds what the batch wrote; the values of a
+// secret slot are not quoted.
+func changedSince(view, node *pyjson.Object, slot, where string, wrote, now any) error {
+	head, bid := "slot "+pyjson.StrRepr(slot)+" on "+where, pyjson.Str(get(view, "batch_id"))
+	if node != nil && box.SecretSlot(slot, get(node, "t")) {
+		return plan.ToolError(head + " holds a secret, so this rollback cannot tell whether it changed since batch " + bid +
+			": refusing; undo it by hand")
+	}
+	return plan.ToolError(head + " changed since batch " + bid + " wrote it (the batch wrote " + canonical(wrote) +
+		", the station now holds " + canonical(now) + "): refusing to overwrite a later change. " +
+		"Restore it by hand with n4_set_slot if that is still wanted")
+}

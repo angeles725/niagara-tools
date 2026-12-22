@@ -50,9 +50,7 @@ func TermOf(info *license.Info, r Rule) Term {
 		term.Note = joinNote(term.Note, fmt.Sprintf(noteExcludedCut, r.ExcludeKey))
 	case ok && !strings.EqualFold(strings.TrimSpace(v), noLimit):
 		// GlobalGroup.parseModules: a StringTokenizer on ",;"
-		for _, m := range strings.FieldsFunc(v, func(c rune) bool { return c == ',' || c == ';' }) {
-			term.Excluded = append(term.Excluded, m)
-		}
+		term.Excluded = append(term.Excluded, strings.FieldsFunc(v, func(c rune) bool { return c == ',' || c == ';' })...)
 	}
 	return term
 }

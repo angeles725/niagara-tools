@@ -896,7 +896,8 @@ add(escaped, BDouble.DEFAULT);
 
 `toolbelt/lint-dynamic-slot-store.sh <src-root>` WARNs an `add(name, ...)` on `this` or a component whose name is not a
 string literal, not `null` and not wrapped in `SlotPath.escape(...)` (`unescaped-name`; `getTypeName()` and a literal or
-constant followed by int indexes or `"?"` are legal and give no row, and `add(int, x)` is a collection's add), and the same add with a
+constant followed by int indexes or `"?"` are legal and give no row, and `add(int, x)` is a collection's add), and the
+same add with a
 non-literal name and no `Flags.TRANSIENT` inside `changed()`, a `do<Action>` handler, a poll or message callback (or a
 same-class method they call) in a class with no `remove(` call (`add-in-callback`): one saved slot per event turns the
 component tree into a database that is saved and reloaded for ever. Keep data in a history or a file, or add it

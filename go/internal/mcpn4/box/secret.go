@@ -29,6 +29,15 @@ func hide(node *pyjson.Object, path string) *pyjson.Object {
 	return node
 }
 
+// hideRepeated hides the display of the struct node when its loaded child is hidden: it repeats its children.
+func hideRepeated(node, child *pyjson.Object) {
+	_, component := node.Get("h")
+	_, hidden := child.Get(HiddenKey)
+	if d, _ := child.Get("d"); !component && (hidden || d == Masked) {
+		hideDisplay(node)
+	}
+}
+
 func hideDisplay(node *pyjson.Object) {
 	if _, has := node.Get("d"); has {
 		node.Set("d", Masked)

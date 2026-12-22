@@ -50,7 +50,6 @@ func (s templateState) kitCommon() bool {
 // is absent. Templates come in the order of the fix table.
 func check(root string, u *unread) []templateState {
 	byName := map[string]*templateState{}
-	var order []string
 	for _, path := range javaFiles(root, u) {
 		data, err := os.ReadFile(path)
 		u.add(path, err)
@@ -66,7 +65,6 @@ func check(root string, u *unread) []templateState {
 			if st == nil {
 				st = &templateState{name: f.template}
 				byName[f.template] = st
-				order = append(order, f.template)
 			}
 			st.findings = append(st.findings, finding{f, filepath.Base(path), f.judge(tokens)})
 		}

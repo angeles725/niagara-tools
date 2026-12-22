@@ -8,7 +8,6 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/angeles725/niagara-tools/go/internal/modjar"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
@@ -85,9 +84,6 @@ func (b *build) run(name string, args ...string) (stdout string, code int) {
 	out, err := cmd.Output()
 	return strings.TrimRight(string(out), "\n"), b.status(name, err)
 }
-
-// homeDir is $HOME as bash reads it: the variable, else the user's home directory.
-func (b *build) homeDir() string { return modjar.HomeDir(b.s.Env) }
 
 // isExecutable is test -x.
 func isExecutable(path string) bool { return syscall.Access(path, 1) == nil }

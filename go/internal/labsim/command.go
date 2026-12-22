@@ -8,6 +8,7 @@ package labsim
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -57,7 +58,7 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	p, err := parseArgs(args[1:], cmd.options)
 	if err == nil && (len(p.rest) < cmd.min || len(p.rest) > cmd.max) {
-		err = fmt.Errorf(msgArgCount)
+		err = errors.New(msgArgCount)
 	}
 	if err != nil {
 		fmt.Fprintf(s.Err, msgUsage, name, err)

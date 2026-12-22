@@ -19,12 +19,12 @@ func TestTheRetroDraftCoversThisSession(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "journal.jsonl"), []byte(`{"batch_id": "b", "phase": "intent", "ts": "2026-10-01T11:00:00+00:00"}`+"\n"), 0o600)
 	s := readtoolstest.NewServer(readtoolstest.NewStation(), session.Config{StateDir: dir})
-	text, isErr, out := s.Call(t, "n4_session_retro_draft")
+	text, isErr, _ := s.Call(t, "n4_session_retro_draft")
 	if isErr || !strings.Contains(text, `"candidates": [], "station": "unknown"`) ||
 		!strings.Contains(text, "- Window: since "+s.Ctx.StartedAt+`\n`) {
 		t.Fatalf("%v %s", isErr, text)
 	}
-	if _, _, out = s.Call(t, "n4_session_retro_draft", "since", ""); !strings.Contains(pyjson.Repr(out), "'candidates': []") {
+	if _, _, out := s.Call(t, "n4_session_retro_draft", "since", ""); !strings.Contains(pyjson.Repr(out), "'candidates': []") {
 		t.Errorf("an empty since is not the server start: %s", pyjson.Repr(out))
 	}
 	s.Connect(t)

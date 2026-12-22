@@ -30,8 +30,6 @@ func descriptorRig(t *testing.T, imports, exports *string) *historyRig {
 	return h
 }
 
-func strp(s string) *string { return &s }
-
 func noteText(dry map[string]any) string {
 	var out []string
 	notes, _ := planOf(dry)["notes"].([]any)

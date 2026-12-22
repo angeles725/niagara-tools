@@ -102,7 +102,7 @@ func TestParityExpatSuite(t *testing.T) {
 		if c.Expat == nil {
 			continue
 		}
-		text := c.Hex
+		var text string
 		if c.In != nil {
 			text = *c.In
 		} else if b, err := hex.DecodeString(c.Hex); err == nil {

@@ -99,7 +99,7 @@ func suite(t *testing.T) []string {
 	}
 	var out []string
 	for _, c := range cases {
-		data := []byte(c.Hex)
+		var data []byte
 		if c.In != nil {
 			data = []byte(*c.In)
 		} else if data, err = hex.DecodeString(c.Hex); err != nil {

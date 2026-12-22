@@ -224,7 +224,7 @@ func TestAckProbeStationRepliesAndFailures(t *testing.T) {
 	d = &replyDB{alarmDB: newAlarmDB(), err: &box.Error{Msg: "no permission", Station: true}, ack: map[string]bool{}}
 	r := newAckRig(t, d)
 	_, _, dry := r.call(t, "uuids", []any{u1})
-	text, isErr, _ := r.call(t, "uuids", []any{u1}, "dry_run", false, "confirmation_token", get(dry, "confirmation_token"))
+	_, isErr, _ := r.call(t, "uuids", []any{u1}, "dry_run", false, "confirmation_token", get(dry, "confirmation_token"))
 	view, _ := journal.New(r.dir).ListBatches(10)
 	if !isErr || !strings.Contains(pyjson.Repr(view), "refused") {
 		t.Errorf("refused not journaled: %s", pyjson.Repr(view))
@@ -233,7 +233,7 @@ func TestAckProbeStationRepliesAndFailures(t *testing.T) {
 	d = &replyDB{alarmDB: newAlarmDB(), err: &box.Error{Msg: "late", Station: true}}
 	r = newAckRig(t, d)
 	_, _, dry = r.call(t, "uuids", []any{u1})
-	text, _, _ = r.call(t, "uuids", []any{u1}, "dry_run", false, "confirmation_token", get(dry, "confirmation_token"))
+	text, _, _ := r.call(t, "uuids", []any{u1}, "dry_run", false, "confirmation_token", get(dry, "confirmation_token"))
 	if !strings.Contains(strings.ToLower(text), "doubt") {
 		t.Errorf("applied-but-error should be in doubt: %s", text)
 	}
