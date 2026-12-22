@@ -51,10 +51,6 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	}
 	why := ""
 	switch {
-	case f.End() == javasrc.OpenComment:
-		why = "ends inside a block comment"
-	case f.End() == javasrc.OpenTextBlock:
-		why = "ends inside a text block"
 	case unterm:
 		why = "an unterminated string or char literal"
 	case s.ann.Open():
