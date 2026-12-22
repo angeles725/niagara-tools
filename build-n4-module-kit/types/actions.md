@@ -78,7 +78,9 @@ FAIL. `[ev: course Lab Instructions.txt:1644-1647,1711-1721]`
 `toolbelt/lint-async-blocking.sh` also WARNs the same blocking calls in `changed()`, `started()`, `stopped()`,
 `atSteadyState()`, `onExecute()` and the `do<Name>` of an action a `Clock.schedule*` call names: they run on the thread
 that set the slot, the engine thread or a driver thread, and the row names the callback; a lambda or an anonymous class
-in the callback (the hand-off to a worker) and a `post()` override that queues an `Invocation` are not judged.
+in the callback (the hand-off to a worker) and a `post()` override that queues an `Invocation` are not judged. A
+private method of the class that the handler or callback calls is read too (one level), and `TimeUnit` sleeps and
+`Future.get()` count as waits.
 `[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K2]` `[ev: corpus B1470 §1470.4]`
 `[ev: retro n4-course-handson-services-history-threading Δ2]`
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44,46` "all timer callbacks and async actions

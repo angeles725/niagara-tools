@@ -7,6 +7,10 @@
 # with nothing to report prints no row (the report-module member tells that PASS "clean" from SKIP "no
 # BWebServlet" by reading the same header, go/internal/reportmodule declaresServlet) [ev: retro wymx-planta3-module Δ3]. Dot-directories and *-worktrees sub-directories are pruned (D9b). Reports per-check rows.
 #
+# auth, unbounded-set and log-in-handler also read the PRIVATE methods of the class that a handler calls, one level
+# (issue #1800), when the handler's own body has no row of that check: the row stays on the handler and names both.
+# For auth, a permission call in the handler (or in an earlier helper) before the call protects the helper.
+#
 # Checks:
 #   auth          FAIL  a doGet/doPost/service handler body has a component write with no permission decision that
 #                       stops the request first: of the written target, or of the user's global permissions

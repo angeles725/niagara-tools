@@ -20,8 +20,11 @@
 # its Context parameter. One method is one row, at the method name, naming the first write. Not counted: writes on this,
 # `set(prop, v, cx)` and `setFoo(v, cx)`, a few JDK and servlet setters (setHeader, setStatus, setName, ...) and a
 # number as the first argument of set (list.set(0, x)); a list.set(i, x) with a variable index can still row.
-# Limits: one method body, no data flow into helpers (a helper that writes is not seen, and naming cx anywhere in the
-# body, even only to log it, clears the row); the argument count is the top-level commas of the call. ASYNC actions and
+# A method with no such write of its own is followed one level into the PRIVATE methods of its class that it calls
+# (issue #1800): a write there is a row of the method, naming both. A helper that is judged itself and takes a Context
+# has its own row. A helper's write on an object it has just created with new is not counted.
+# Limits: one call deep, no data flow (naming cx anywhere in the method, even only to log it, clears the row, and a
+# helper that is handed cx is not read); the argument count is the top-level commas of the call. ASYNC actions and
 # post() are not judged. A `// context-ok: <reason>` comment line directly above the method (annotation lines between
 # are skipped) turns the row into an ADVISORY row that prints the reason; a marker with no reason waives nothing.
 #

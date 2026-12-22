@@ -1,0 +1,30 @@
+A write moved to a private method of the class is judged from the @NiagaraRpc method that calls it (#1800), one level.
+-- args --
+@DIR@
+-- want --
+exit 1
+FAIL  lint-niagara-rpc  @DIR@/Rpc.java:14  unguarded-write: apply() calls set() in write() with no OPERATOR_WRITE check before it or before the call (types/security.md §2.7)
+-- stderr --
+-- Rpc.java --
+public class Rpc {
+  @NiagaraRpc(permissions = "r", transports = { @Transport(type = TransportType.web) })
+  public void apply(double v, Context cx) { write(v); }
+  @NiagaraRpc(permissions = "r", transports = { @Transport(type = TransportType.web) })
+  public void checked(double v, Context cx) {
+    if (!cx.getUser().getPermissionsFor(c).hasOperatorWrite()) return;
+    OPERATOR_WRITE.check();
+    other(v);
+  }
+  @NiagaraRpc(permissions = "r", transports = { @Transport(type = TransportType.web) })
+  public void inside(double v, Context cx) { guardedWrite(v, cx); }
+  @NiagaraRpc(permissions = "r", transports = { @Transport(type = TransportType.web) })
+  public void after(double v, Context cx) { other(v); target.checkWrite(cx); }
+  private void write(double v) { c.set(p, BDouble.make(v)); }
+  private void write() { c.set(p, BDouble.make(0)); }
+  private void other(double v) { log(v); }
+  private void guardedWrite(double v, Context cx) {
+    target.checkWrite(cx);
+    c.set(p, BDouble.make(v), cx);
+  }
+  private void unused() { c.set(p, BDouble.make(0)); }
+}

@@ -4,7 +4,8 @@
 // file is a servlet when a class header extends BWebServlet (on one line or several) or declares a
 // doGet/doPost/service handler, and every row is read from that one file, in the awk's order: per handler auth, unbounded-set, log-in-handler and
 // api-response-headers; then catch-no-400, input-400, cache-nofinger and csrf-xrw-only over the file; then
-// handler-size per method over 80 lines (FAIL in a strict module, lint.ModuleMode).
+// handler-size per method over 80 lines (FAIL in a strict module, lint.ModuleMode). auth, unbounded-set and
+// log-in-handler also read, one level, the private methods a handler calls (helpers.go).
 package servlet
 
 import (
@@ -219,7 +220,9 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	add := func(sev lint.Severity, check string, line int, msg string) {
 		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
 	}
-	out = append(out, handlerRows(lines, hasXCTO, servletwriteguard.Writes(f))...)
+	toks := javasrc.Tokens(code)
+	decls := javasrc.Decls(toks)
+	out = append(out, handlerRows(scan{lines, toks, decls, servletwriteguard.Writes(f)}, hasXCTO)...)
 
 	tries := javasrc.TryBlocks(code)
 	for _, c := range decidingCatches(tries) {
@@ -236,8 +239,6 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 
-	toks := javasrc.Tokens(code)
-	decls := javasrc.Decls(toks)
 	rows, rcErr := cacheRows(f.Path, code, toks, decls)
 	out = append(out, rows...)
 	out = append(out, identityRows(toks, decls)...)

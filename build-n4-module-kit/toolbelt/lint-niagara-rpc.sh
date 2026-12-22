@@ -18,15 +18,17 @@
 # found (NiagaraRpcUtil.java:128-130, :181-187). `transports` has no default (NiagaraRpc.java:16), so an absent one is
 # a compile error, not a row; a constant is not judged; `transports = {}` warns. A WARN is exit 1 under --strict.
 # Annotation attributes: transports, permissions (default "I"), protectedTargets, isSecure (NiagaraRpc.java:15-23).
-# Comments and literal text are no code. Limits: a Slot-o-Matic setter c.setFoo(v) and a write in a helper are not
-# seen; a reflection invoke or a JDBC setInt(i, v) with a variable index is a false positive. Waive one RPC with
+# A body with no unguarded write of its own is followed one level into the PRIVATE methods of the class that it calls
+# (issue #1800): an unguarded write there is an `unguarded-write` row that names both, unless a check comes before the
+# call or before the write. Comments and literal text are no code. Limits: a Slot-o-Matic setter c.setFoo(v) and a write
+# two calls away, in a non-private method or in another class are not seen; a reflection invoke or a JDBC setInt(i, v) with a variable index is a false positive. Waive one RPC with
 # `// lint-niagara-rpc: reviewed <reason>` on the line above its @NiagaraRpc or on any line through the method name
 # (the reason is mandatory; a bare marker is its own FAIL, `waiver-no-reason`). The rule's reading is the Go
 # package go/internal/lint/rules/niagararpc (doc comment and goldens). The shape of the station's own schedule RPC (every
 # method `unrestricted`, a mutating `save` that checks operator write in a private helper) is kept as fixtures
 # (tests/fixtures/lint-niagara-rpc/BStockSchedule*.java): `unrestricted` is reported on each method and the waiver with a
 # reason is the route; a copy that also writes in the body after the helper gets `unguarded-write`, an accepted false
-# positive (a permission check in a helper is not seen, as a write in a helper is not). [ev: corpus B752 §752.2] [ev: issue #1341]
+# positive (the helper's check is not one of the calls above, so the lint does not know it). [ev: corpus B752 §752.2] [ev: issue #1341]
 #
 # Implementation: that rule package on the shared engine go/internal/lint (go/README.md). This wrapper is the stable
 # entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when it is missing or older than a Go source, then this

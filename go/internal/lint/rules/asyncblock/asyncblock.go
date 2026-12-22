@@ -12,11 +12,14 @@
 // string literal in the body (a BQL ord resolved on the engine thread), judged on the do overload the introspector
 // runs (doX(), doX(P), doX(Context), doX(P, Context), in that order of preference); and a post(Action...) override that runs
 // the handler directly (`this::doX` or `-> doX(`), which skips the action pipeline. Only `flags = ... Flags.ASYNC`
-// is read (a numeric flags value is not), and a do method inherited from another file is not seen.
+// is read (a numeric flags value is not), and a do method inherited from another file is not seen. TimeUnit sleeps and
+// get() on a declared Future are blocking calls too, and a handler with none of its own is judged on the private methods
+// it calls, one level (waits.go).
 package asyncblock
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -83,7 +86,11 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			if !ok {
 				continue
 			}
-			if hits := blocking(toks, d.Body); len(hits) > 0 {
+			hits := blocking(toks, d.Body)
+			if len(hits) == 0 {
+				hits = helperHits(toks, decls, slices.IndexFunc(decls, func(x javasrc.Decl) bool { return x.Body == d.Body }))
+			}
+			if len(hits) > 0 {
 				why := block
 				if len(posts) > 0 {
 					why = blockPost

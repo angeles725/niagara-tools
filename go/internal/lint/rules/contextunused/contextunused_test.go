@@ -12,4 +12,4 @@ import (
 // cx, writing only this, using cx anywhere, a JDK setter, a private or static handler method and a method with no
 // Context are clean; a waiver with a reason is an ADVISORY row that never fails, a bare marker waives nothing; test
 // source and a -wb part are not read; usage and the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 7) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 8) }

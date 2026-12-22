@@ -7,8 +7,8 @@ lines 11 and 14), or an if before the setter on its own line; never inside the w
 @DIR@
 -- want --
 exit 0
-WARN  lint-persist-hot-write  @DIR@/BClk.java:8  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
-WARN  lint-persist-hot-write  @DIR@/BClk.java:10  setRunHours(...) writes non-transient slot 'runHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
+WARN  lint-persist-hot-write  @DIR@/BClk.java:8  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed() through execute(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
+WARN  lint-persist-hot-write  @DIR@/BClk.java:10  setRunHours(...) writes non-transient slot 'runHours' reached from changed() through execute(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
 -- stderr --
 -- BClk.java --
 class BClk {

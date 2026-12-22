@@ -1,6 +1,8 @@
 // Package persisthotwrite is the lint-persist-hot-write rule: a non-transient slot-o-matic property's
 // setter called from changed(Property ...) or from any zero-arg method changed() calls (one hop), with no
-// cadence guard (a Clock.millis( or a `% n ==/!=` test) on that line or the 5 above it in the same body.
+// cadence guard (a Clock.millis( or a `% n ==/!=` test) on that line or the 5 above it in the same body. A private
+// method with parameters that changed() calls is read the same way (one level), unless a cadence or on-change check
+// comes before the call.
 // Port of the awk in toolbelt/lint-persist-hot-write.sh (the wrapper keeps the user-facing contract and its
 // header documents the rule and its mutation pins); it shares changed(), bodies, callees and properties
 // with lint-changed-hot-write through rules/hotwrite.
@@ -68,10 +70,17 @@ func check(f *javasrc.File, acc map[string]bool) []lint.Finding {
 		return nil
 	}
 	bodies := []hotwrite.Body{changed}
+	through := map[hotwrite.Body]string{}
 	for _, name := range hotwrite.Callees(lines, changed.Start, changed.End) {
 		if b, ok := hotwrite.ZeroArg(f, lines, name); ok {
 			bodies = append(bodies, b)
+			through[b] = " through " + name + "()"
 		}
+	}
+	helpers := helperBodies(lines, javasrc.Tokens(f.Stripped()), "changed", changed, bodies)
+	for _, h := range helpers {
+		bodies = append(bodies, h.body)
+		through[h.body] = " through " + h.name + "()"
 	}
 	var out []lint.Finding
 	for _, prop := range hotwrite.Properties(lines) {
@@ -80,13 +89,16 @@ func check(f *javasrc.File, acc map[string]bool) []lint.Finding {
 		}
 		setter := hotwrite.Setter(prop.Name) + "("
 		for _, b := range bodies {
+			if checkedAt(lines, changed, helpers, b, prop, acc) {
+				continue
+			}
 			for _, i := range hotwrite.HotCalls(lines, b, prop, acc) {
 				at := hotwrite.SetterCall(prop.Name).FindStringIndex(lines[i])[0]
 				if setterDecl.MatchString(lines[i]) || guarded(lines, b.Start, i, at) {
 					continue
 				}
 				out = append(out, lint.Finding{Path: f.Path, Line: i + 1, Msg: setter + "...) writes non-transient slot '" +
-					prop.Name + "' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines --" +
+					prop.Name + "' reached from changed()" + through[b] + ", no cadence guard (Clock.millis()/counter) within 5 lines --" +
 					" integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a" +
 					" rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)"})
 			}

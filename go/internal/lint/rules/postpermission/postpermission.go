@@ -1,5 +1,5 @@
 // Package postpermission is the lint-post-permission rule: a request, RPC or action handler that calls
-// post( with no permission check before it in the same method. BComponent.post(action, arg, cx) queues the
+// post( with no permission check before it, itself or in a private method of its class that it calls. BComponent.post(action, arg, cx) queues the
 // action and the queued invocation runs with a null Context, so the caller's permission is never checked
 // (types/security.md section 2.4). The wrapper toolbelt/lint-post-permission.sh documents the rule, the
 // accepted guard forms, the waiver and the limits.
@@ -11,6 +11,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 const id = "lint-post-permission"
@@ -76,6 +77,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		isHandler[i] = handler(d, toks)
 	}
 	var out []lint.Finding
+	seen := map[int]bool{} // post( tokens of a helper already judged: one row per site
 	for di, d := range decls {
 		if !isHandler[di] {
 			continue
@@ -99,6 +101,22 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			case t.Text == "post" && isRequestPost(toks, k, args):
 				if !guarded && !waived(code, comments, t.Line) {
 					out = append(out, lint.Finding{Line: t.Line + 1, Msg: "post() in '" + d.Name + "' " + message})
+				}
+			}
+		}
+		for _, h := range linescan.Unchecked(toks, decls, di, func(k int) bool { return Guard(toks, k) }) {
+			if _, nested := nestedHandler(decls, isHandler, di, h.At); nested || isHandler[h.Decl] {
+				continue
+			}
+			e := decls[h.Decl]
+			for k := e.Body[0]; k+1 < e.Body[1] && !Guard(toks, k); k++ {
+				if toks[k].Text != "post" || toks[k+1].Text != "(" || seen[k] {
+					continue
+				}
+				seen[k] = true
+				if args, _ := arguments(toks, k+1); isRequestPost(toks, k, args) && !waived(code, comments, toks[k].Line) {
+					out = append(out, lint.Finding{Line: toks[k].Line + 1, Msg: "post() in '" + e.Name + "', called from '" + d.Name + "', " +
+						strings.Replace(message, "in this method", "in either method", 1)})
 				}
 			}
 		}

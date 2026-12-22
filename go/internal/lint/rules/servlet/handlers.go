@@ -10,25 +10,36 @@ import (
 
 // handlerRows are the per-handler rows, in the awk's order for each doGet/doPost/service body: auth,
 // unbounded-set, log-in-handler and api-response-headers. hasXCTO is the file-level X-Content-Type-Options
-// flag.
-func handlerRows(lines []string, hasXCTO bool, writes []servletwriteguard.Write) []lint.Finding {
+// flag. The first three are also read from the private methods the handler calls when its own body has no row.
+func handlerRows(s scan, hasXCTO bool) []lint.Finding {
 	var out []lint.Finding
 	add := func(sev lint.Severity, check string, line int, msg string) {
 		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
 	}
-	for i, ln := range lines {
+	fromHelper := func(check string, at int) {
+		if row, ok := s.helperRow(check, at); ok {
+			out = append(out, row)
+		}
+	}
+	for i, ln := range s.lines {
 		if !handler.MatchString(ln) {
 			continue
 		}
-		body, end := block(lines, i)
-		if unchecked(writes, i+1, end+1) {
+		body, end := block(s.lines, i)
+		if unchecked(s.writes, i+1, end+1) {
 			add(lint.Fail, "auth", i+1, msgAuth)
+		} else {
+			fromHelper("auth", i)
 		}
 		if typedSet.MatchString(body) && !clamp.MatchString(body) {
 			add(lint.Unset, "unbounded-set", i+1, msgUnbound)
+		} else {
+			fromHelper("unbounded-set", i)
 		}
 		if strings.Contains(body, "LOG.info(") {
 			add(lint.Unset, "log-in-handler", i+1, msgLog)
+		} else {
+			fromHelper("log-in-handler", i)
 		}
 		if respWrite.MatchString(body) && !hasXCTO {
 			add(lint.Info, "api-response-headers", i+1, msgHeaders)

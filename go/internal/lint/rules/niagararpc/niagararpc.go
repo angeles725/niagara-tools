@@ -7,7 +7,8 @@
 //	unrestricted     FAIL  permissions = "unrestricted" (any case: equalsIgnoreCase, NiagaraRpcUtil.java:139, :162) or
 //	                       permissions = "" (the same "no requirement", :138-151) on the @NiagaraRpc or a nested @Protected,
 //	                       on the line of the literal.
-//	unguarded-write  FAIL  an RPC whose body calls a write with no write check before it, on the line of the first write.
+//	unguarded-write  FAIL  an RPC whose body calls a write with no write check before it, on the line of the first write;
+//	                       when its body has none, the first such write of a private method of the class that it calls.
 //	no-context       FAIL  an RPC whose last parameter is not typed Context (or a qualified ....Context), on the line of
 //	                       that parameter (of the "(" when there is none). NiagaraRpcUtil.rpc appends the caller's Context
 //	                       to the arguments and finds the method with getMethod over their types, a Context as Context.class,
@@ -32,7 +33,7 @@
 //
 // Source is read as the sibling rules read it (javasrc.Tokens over the comment-stripped lines): a comment, a string
 // or a text block is no code. Limits, false negatives: a generated Slot-o-Matic setter `c.setFoo(v)`, add(/remove(, a
-// write in a helper the RPC calls, a check in a helper not named above. False positives: a reflection `m.invoke(o,
+// write two calls away or in another class, a check in a helper of another file not named above. False positives: a reflection `m.invoke(o,
 // args)` or a JDBC `setInt(i, v)` with a variable index; waive those. The rule reads the *.js files of the root only
 // for the `baja.rpc(` call, as tokens (a comment, string or template is no call); a call in another root is not seen.
 package niagararpc
@@ -93,6 +94,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 // checkFile is the rows of one Java file; jsCall is where the root's JS first calls baja.rpc( ("" when it does not).
 func checkFile(f *javasrc.File, jsCall string) []lint.Finding {
 	toks := javasrc.Tokens(f.Stripped())
+	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for i := 0; i < len(toks); i++ {
 		end, ok := rpcAnnotation(toks, i)
@@ -130,6 +132,8 @@ func checkFile(f *javasrc.File, jsCall string) []lint.Finding {
 				close := javasrc.CloseOf(toks, sigEnd)
 				if w, call := firstWrite(toks, sigEnd+1, close); w >= 0 && !guarded(toks, sigEnd+1, w) {
 					rows = append(rows, lint.Finding{Line: toks[w].Line + 1, Msg: "unguarded-write: " + name + "() calls " + call + "() with no OPERATOR_WRITE check before it" + see})
+				} else if w, call, in := helperWrite(toks, decls, sigEnd+1); w >= 0 {
+					rows = append(rows, lint.Finding{Line: toks[w].Line + 1, Msg: "unguarded-write: " + name + "() calls " + call + "() in " + in + "() with no OPERATOR_WRITE check before it or before the call" + see})
 				}
 			}
 		}

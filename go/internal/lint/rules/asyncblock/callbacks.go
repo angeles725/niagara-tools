@@ -30,7 +30,7 @@ func callbackRows(toks []javasrc.Token, c javasrc.Class, decls []javasrc.Decl, h
 		}
 	}
 	var out []lint.Finding
-	for _, d := range decls {
+	for i, d := range decls {
 		label := d.Name + "()"
 		switch {
 		case d.Class != c.Name || d.Anonymous:
@@ -41,7 +41,11 @@ func callbackRows(toks []javasrc.Token, c javasrc.Class, decls []javasrc.Decl, h
 		default:
 			continue
 		}
-		if hits := blockingOutside(toks, d.Body, callbacks.Detached(toks, d.Body)); len(hits) > 0 {
+		hits := blockingOutside(toks, d.Body, callbacks.Detached(toks, d.Body))
+		if len(hits) == 0 {
+			hits = helperHits(toks, decls, i)
+		}
+		if len(hits) > 0 {
 			out = append(out, lint.Finding{Severity: lint.Warn, Line: d.Line + 1,
 				Msg: fmt.Sprintf(callback, label, strings.Join(hits, ", "))})
 		}

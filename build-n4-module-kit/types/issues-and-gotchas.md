@@ -528,7 +528,7 @@ in `stopped()` (so a clean shutdown does not lose partial accumulation); seed th
 once on start from the persisted slot.
 
 **Kit check:** `lint-persist-hot-write.sh` WARNs on a non-transient setter in `changed()` or a one-hop callee
-without a cadence guard (`Clock.millis()` or counter test) before it on the same line or in the five lines above
+(zero-arg, or private with parameters) without a cadence guard (`Clock.millis()` or counter test) before it on the same line or in the five lines above
 in that method. Unlike `lint-changed-hot-write.sh` (I1), this checks each call site, not the callback's fan-in.
 `NON_CRITICAL` alone does not exempt this path. It does exempt the separate timer check in `types/logic.md`.
 See the historical example at lines 326, 1403 and 2019 quoted in B1159. [ev: corpus B1159 §1159.1]
