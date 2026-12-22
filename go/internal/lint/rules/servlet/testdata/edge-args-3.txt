@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-servlet: unknown option: @DIR@/m
+lint-servlet: unexpected argument: @DIR@/m
+usage: lint-servlet.sh <src-dir> [--strict]
 -- m/A.java --
 class A {}

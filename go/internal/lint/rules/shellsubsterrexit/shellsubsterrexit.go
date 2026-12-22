@@ -30,7 +30,7 @@ const ID = "lint-shell-subst-errexit"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Each,
+		ManyRoots:  true,
 		ModuleRoot: true,
 		Usage:      "usage: lint-shell-subst-errexit.sh [--strict] <scripts-dir>...",
 		Select:     lint.Selection{Names: []string{"*.sh"}, Prune: []string{"testdata", "fixtures", "node_modules"}},

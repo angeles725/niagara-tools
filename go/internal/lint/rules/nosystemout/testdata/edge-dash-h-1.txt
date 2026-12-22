@@ -1,9 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-no-system-out.sh <src-root>
 -- stderr --
-lint-no-system-out: not a directory: -h
 -- m/A.java --
 class A {
   void f() { System.out.println("x"); }

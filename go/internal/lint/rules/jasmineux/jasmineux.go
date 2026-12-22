@@ -15,12 +15,11 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-jasmine-ux"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-jasmine-ux.sh: no flag is parsed and
-// only the first argument is read (Raw); the row names the root as given, with no line.
+// Spec registers the rule with the argument contract of toolbelt/lint-jasmine-ux.sh: no --strict; the row names the root as given, with no line.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Root:        rule{},
-		Mode:        lint.Raw,
+		NoStrict:    true,
 		Usage:       "usage: lint-jasmine-ux.sh <ux-module-root>",
 		BarePathRow: true,
 		// A module without src/rc is clean, exit 0 (tests/lint-empty-root.bats ER5): CheckRoot returns no

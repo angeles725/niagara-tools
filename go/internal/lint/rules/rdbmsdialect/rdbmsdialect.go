@@ -26,7 +26,7 @@ const ID = "lint-rdbms-dialect-descriptor"
 // own). A root with no -rt part src/ file is the ERROR row (exit 3). Its roots are module roots, so n4lint --all
 // leaves it out (Spec.ModuleRoot).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true,
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true,
 		Usage:      "usage: lint-rdbms-dialect-descriptor.sh [--strict] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest", "build"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -rt part's src/ (wrong path: pass the module root)"}}

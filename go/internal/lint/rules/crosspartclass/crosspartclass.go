@@ -34,7 +34,7 @@ const ID = "lint-cross-part-class"
 // Spec registers the rule: [--strict] <module-root>, WARN rows (exit 1 under --strict), left out of n4lint --all.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Tree: rule{}, Mode: lint.One, ModuleRoot: true,
+		Tree: rule{}, ModuleRoot: true,
 		Usage:      "usage: lint-cross-part-class.sh [--strict] <module-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest", "test", "build"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a -rt, -ux or -wb part's src/ (wrong path: pass the module root)"},

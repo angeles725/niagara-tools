@@ -22,17 +22,14 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-silent-protection"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-silent-protection.sh: flags, then
-// one root (extra arguments ignored), a usage error prints the usage line alone and exits 3, and a root
+// Spec registers the rule with the argument contract of toolbelt/lint-silent-protection.sh: a root
 // with no .java file is the K20 ERROR row. The walk stops on an unreadable directory (scan_files_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-silent-protection.sh [--strict] <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no Java sources found (K20: wrong path or empty scaffold)"},
-		BareUsage:  true,
 	}
 }
 

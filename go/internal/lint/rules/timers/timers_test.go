@@ -152,8 +152,8 @@ func TestArgs(t *testing.T) {
 	}{
 		{nil, "exit 2\n", "usage: lint-timers.sh <java-root>\n"},
 		{[]string{dir, dir}, "exit 2\n", "lint-timers: unexpected argument: " + dir + "\nusage: lint-timers.sh <java-root>\n"},
-		{[]string{"-h"}, "exit 3\n", "lint-timers: not a directory: -h\n"},
-		{[]string{"--strict"}, "exit 3\n", "lint-timers: not a directory: --strict\n"},
+		{[]string{"-h"}, "exit 0\nusage: lint-timers.sh <java-root>\n", ""},
+		{[]string{"--strict"}, "exit 2\n", "lint-timers: unknown option: --strict\nusage: lint-timers.sh <java-root>\n"},
 		{[]string{file}, "exit 3\n", "lint-timers: not a directory: " + file + "\n"},
 		{[]string{dir}, "exit 0\n", ""},
 		{[]string{empty}, "exit 3\nERROR  lint-timers  " + empty + "  no *.java sources found (wrong path or empty source tree)\n", ""},

@@ -54,7 +54,7 @@ const ID = "lint-niagara-rpc"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.Each,
+		ManyRoots:  true,
 		Usage:      "usage: lint-niagara-rpc.sh [--help] [--strict] <src-root>...",
 		Select:     lint.Selection{Names: []string{"*.java", "*.js"}, Except: []string{"*.min.js"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java sources found (wrong path or empty source tree)"},

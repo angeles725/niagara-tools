@@ -28,7 +28,7 @@ _tgt() { # <file> <line> <class> <version>
   [ "$output" = "$U" ]
   run "$L" --target-version
   [ "$status" -eq 3 ]
-  [ "$output" = "$U" ]
+  [ "$output" = $'lint-recoverable-recipient: --target-version requires a value\n'"$U" ]
 }
 
 @test "RR-fixture: the MinimalPan -rt sources are clean under --strict" {

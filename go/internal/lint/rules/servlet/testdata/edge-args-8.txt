@@ -1,8 +1,8 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-servlet.sh <src-dir> [--strict]
 -- stderr --
-lint-servlet: not a directory: -h
 -- m/A.java --
 class A {}

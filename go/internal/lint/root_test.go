@@ -41,7 +41,7 @@ type rootAndCheck struct{ fakeRule }
 func (rootAndCheck) CheckRoot(string) ([]Finding, error) { return nil, nil }
 
 func rootSpec(r RootRule) Spec {
-	return Spec{Root: r, Mode: Raw, Usage: "usage: lint-r.sh <module-root>"}
+	return Spec{Root: r, Usage: "usage: lint-r.sh <module-root>"}
 }
 
 func TestRunRootRule(t *testing.T) {
@@ -49,7 +49,7 @@ func TestRunRootRule(t *testing.T) {
 	empty := tree(t, map[string]string{"README": "x\n"})
 	full := tree(t, map[string]string{"A.java": "MARK\n", "build/B.java": "MARK\n"})
 	locked, lockedDir := lockedTree(t, map[string]string{"A.java": "MARK\n", "locked/B.java": ""}, "locked")
-	java := javaSpec(fakeRule{"lint-a", "MARK", Warn}, Each)
+	java := manyRoots(javaSpec(fakeRule{"lint-a", "MARK", Warn}))
 	java.Select.Prune = []string{"build"}
 	for _, tc := range []struct {
 		name      string
@@ -121,7 +121,7 @@ func (r lineFake) CheckRoot(root string) ([]Finding, error) {
 func TestCommandAllSkipsRootRules(t *testing.T) {
 	root := tree(t, map[string]string{"A.java": "MARK\n"})
 	var seen []string
-	main := Command(rootSpec(rootFake{seen: &seen}), javaSpec(fakeRule{"lint-a", "MARK", Warn}, Each))
+	main := Command(rootSpec(rootFake{seen: &seen}), manyRoots(javaSpec(fakeRule{"lint-a", "MARK", Warn})))
 	java := "WARN  lint-a  " + root + "/A.java:1  saw: MARK\n"
 	for _, tc := range []struct {
 		args          []string

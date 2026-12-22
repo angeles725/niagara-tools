@@ -3,7 +3,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-demand-scope: not a directory: -x
+lint-demand-scope: unknown option: -x
+usage: lint-demand-scope.sh [--strict] <java-src-dir>
 -- m/A.java --
 class A {
   int step(double suction, double lim) {

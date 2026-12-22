@@ -44,7 +44,7 @@ func TestModuleMapIsReadOnceAPerRun(t *testing.T) {
 	t.Cleanup(func() { SidecarOpen = orig })
 	run := func() string {
 		s, o, _ := stdio()
-		Run([]Spec{javaSpec(mapRule{}, Each)}, "lint-map", Args{Roots: []string{root + "/m"}}, s)
+		Run([]Spec{manyRoots(javaSpec(mapRule{}))}, "lint-map", Args{Roots: []string{root + "/m"}}, s)
 		return o.String()
 	}
 	want := fmt.Sprintf("mode %d persists true", ModularityStrict)

@@ -3,6 +3,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-ext-writable-shape: unknown option: -
 usage: lint-ext-writable-shape.sh [--strict] <java-src-dir>
 -- m/BA.java --
 package a;

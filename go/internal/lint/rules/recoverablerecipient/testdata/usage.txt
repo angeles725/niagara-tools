@@ -3,4 +3,5 @@
 -- want --
 exit 3
 -- stderr --
+lint-recoverable-recipient: --target-version requires a value
 usage: lint-recoverable-recipient.sh [--strict] [--target-version <x.y[.z]>] <src-root>

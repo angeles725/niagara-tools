@@ -18,7 +18,6 @@ const id = "lint-null-context-write"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.Leading, // an optional leading --strict (issue #1263), then the root as before
 		Usage:  "usage: lint-null-context-write.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_run, which scans the partial list (env line, then rows, exit 3).

@@ -36,7 +36,6 @@ const maxOrFlag = "--max-or"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{maxOr: 6},
-		Mode:       lint.One,
 		Usage:      "usage: lint-tag-rule-condition.sh [--strict] [--max-or <n>] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java", "*.xml", "*.palette"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java, *.xml or *.palette to scan (K20: wrong path or empty scaffold)"},

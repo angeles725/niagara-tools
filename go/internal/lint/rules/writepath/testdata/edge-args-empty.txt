@@ -3,7 +3,7 @@
 -- want --
 exit 3
 -- stderr --
-usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]
+lint-write-path: not a directory: 
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

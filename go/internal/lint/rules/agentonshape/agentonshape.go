@@ -15,13 +15,12 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-agent-on-shape"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-agent-on-shape.sh: the first argument is the
-// root (no flag is parsed), left out of n4lint --all, the awk_lint_list walk (a listing error still scans the files listed, then exit 3), the
+// Spec registers the rule with the argument contract of toolbelt/lint-agent-on-shape.sh: no --strict, left out of n4lint --all, the awk_lint_list walk (a listing error still scans the files listed, then exit 3), the
 // K20 row, and awk_lint_each's wording of an unreadable file.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule: rule{},
-		Mode: lint.Raw,
+		Rule:     rule{},
+		NoStrict: true,
 		// Reason: module-include.xml sits at an artifact's root beside src/, never under a source root, so
 		// n4lint --all (source roots) leaves this rule out; report-module runs it on each artifact directory.
 		ModuleRoot: true,

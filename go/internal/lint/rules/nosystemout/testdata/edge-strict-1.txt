@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-no-system-out: unexpected argument: --strict
+lint-no-system-out: unknown option: --strict
 usage: lint-no-system-out.sh <src-root>
 -- m/A.java --
 class A {

@@ -32,7 +32,11 @@ func Main(args []string, s cli.Stdio) int { return run(args, s, Default) }
 // vendor/ that could not be looked for or listed whole (an rc dir the process may not search, a link that
 // leads nowhere, an unreadable sub-directory) is ExitEnv before any tool is asked; a missing tool is one SKIP row and ExitUnavailable.
 func run(args []string, s cli.Stdio, apis APIs) int {
-	a, err := lint.ParseValued(lint.Valued, tool, usage, lint.ValueOptions{Strict: true}, dropLeadingEmpty(args))
+	a, err := lint.Parse(lint.Spec{Usage: usage}, tool, dropLeadingEmpty(args))
+	if errors.Is(err, lint.ErrHelp) {
+		fmt.Fprintln(s.Out, usage)
+		return ExitOK
+	}
 	if err != nil {
 		fmt.Fprint(s.Err, err.Error())
 		if ue := new(lint.UsageError); errors.As(err, &ue) {

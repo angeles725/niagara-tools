@@ -41,12 +41,11 @@ const usage = "usage: lint-vacuous-tests.sh [--allow <Class.method>]... [--allow
 
 const emptyMsg = "no *.java under a srcTest/ (wrong path: pass a gradle or module root)"
 
-// Spec registers the rule: [--allow <Class.method>]... [--allow-reason <why>] <gradle-root> in any order (Mode
-// Valued), FAIL rows, every *.java under a srcTest/ (build/ not entered). Its root is a gradle or module root, not
+// Spec registers the rule: [--allow <Class.method>]... [--allow-reason <why>] <gradle-root>, FAIL rows, every *.java under a srcTest/ (build/ not entered). Its root is a gradle or module root, not
 // a source root, so n4lint --all leaves it out (Spec.ModuleRoot).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Tree: &rule{}, Mode: lint.Valued, Option: "--allow-reason", Options: []string{"--allow"}, ModuleRoot: true,
+		Tree: &rule{}, NoStrict: true, Options: []string{"--allow", "--allow-reason"}, ModuleRoot: true,
 		Usage:      usage,
 		Select:     lint.Selection{Names: []string{"*.java"}, Paths: []string{"*/srcTest/*"}, Prune: []string{"build"}},
 		EmptyError: lint.EmptyRow{Msg: emptyMsg},
@@ -64,7 +63,7 @@ func (*rule) Severity() lint.Severity { return lint.Fail }
 
 // Configure reads every --allow name and the --allow-reason (the last one given); an allowance needs a reason.
 func (*rule) Configure(a lint.Args) (lint.Configured, error) {
-	r := &rule{reason: a.Option}
+	r := &rule{reason: a.Last("--allow-reason")}
 	for _, n := range a.Values["--allow"] {
 		class, method, ok := strings.Cut(n, ".")
 		if !ok || class == "" || method == "" || strings.Contains(method, ".") {

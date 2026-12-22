@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-set-null-ord: unknown flag: --bogus
+lint-set-null-ord: unknown option: --bogus
 usage: lint-set-null-ord.sh [--strict] <src-root>
 -- Mod/src/com/x/BMgr.java --
 package com.x;

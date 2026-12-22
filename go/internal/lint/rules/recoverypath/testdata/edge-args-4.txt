@@ -1,6 +1,6 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-recovery-path.sh <java-src-dir>
 -- stderr --
-lint-recovery-path: not a directory: -h

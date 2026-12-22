@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-wb-file-chooser: unknown flag: -x
+lint-wb-file-chooser: unknown option: -x
 usage: lint-wb-file-chooser.sh [--strict] <wb-src-root>
 -- m/A.java --
 class A {

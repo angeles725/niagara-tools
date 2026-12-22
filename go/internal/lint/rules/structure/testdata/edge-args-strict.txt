@@ -4,8 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-structure: unexpected argument: --strict
-usage: lint-structure.sh <module-root>
+lint-structure: unknown option: --strict
+usage: lint-structure.sh [--rule L15] <module-root>
 -- empty/.git/HEAD --
 x
 -- empty/README --

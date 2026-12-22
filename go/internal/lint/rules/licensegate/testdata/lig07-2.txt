@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-license-isoperational-gate: unknown flag: --bogus
+lint-license-isoperational-gate: unknown option: --bogus
 usage: lint-license-isoperational-gate.sh [--strict] <src-root>
 -- Mod/src/com/x/BSvc.java --
 package com.x;

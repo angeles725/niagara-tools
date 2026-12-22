@@ -25,10 +25,9 @@ import (
 // ID is the lint name n4lint accepts and every row prints (the bash name; it is not a lint-* script).
 const ID = "split-package-check"
 
-// Spec registers the rule with the argument contract of toolbelt/split-package-check.sh: [--strict] [--] and
-// exactly one project root, rows `WARN  split-package-check  <package>  <detail>` (BarePathRow).
+// Spec registers the rule with the argument contract of toolbelt/split-package-check.sh: one project root, rows `WARN  split-package-check  <package>  <detail>` (BarePathRow).
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.One, Usage: "usage: split-package-check.sh [--strict] <project-root>", BarePathRow: true}
+	return lint.Spec{Root: rule{}, Usage: "usage: split-package-check.sh [--strict] <project-root>", BarePathRow: true}
 }
 
 type rule struct{}

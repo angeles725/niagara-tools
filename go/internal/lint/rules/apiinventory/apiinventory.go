@@ -30,7 +30,7 @@ const usage = "usage: api-inventory.sh [--version <v>] [--next <w>] [--next-page
 
 // Spec registers the rule: [--version <v>] [--next <w>] [--next-pages <file>] [--data <dir>] <module-root>, left out of n4lint --all (a module root).
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{"--data", "--version", "--next", "--next-pages"}, Flags: []string{"--state-line"}, ModuleRoot: true, Usage: usage,
+	return lint.Spec{Root: rule{}, NoStrict: true, Options: []string{"--data", "--version", "--next", "--next-pages"}, Flags: []string{"--state-line"}, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a part's src/ (wrong path: pass the module root)"}}
 }
 

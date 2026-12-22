@@ -21,12 +21,12 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-lexicon-ascii"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-lexicon-ascii.sh: the first argument is the
-// root (no flag is parsed), rows name the file relative to the root, and a root with no *.lexicon is clean (LA5).
+// Spec registers the rule with the argument contract of toolbelt/lint-lexicon-ascii.sh: no --strict,
+// rows name the file relative to the root, and a root with no *.lexicon is clean (LA5).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:     rule{},
-		Mode:     lint.Raw,
+		NoStrict: true,
 		Usage:    "usage: lint-lexicon-ascii.sh <module-root>",
 		Select:   lint.Selection{Names: []string{"*.lexicon"}},
 		RelPaths: true,

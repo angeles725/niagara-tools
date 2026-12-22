@@ -7,7 +7,7 @@ import "github.com/angeles725/niagara-tools/go/internal/lint"
 
 type rule struct{ signingOnly bool }
 
-const signingUsage = "usage: lint-structure.sh --rule L15 <module-root>"
+const usage = "usage: lint-structure.sh [--rule L15] <module-root>"
 
 // Configure selects the signing check only for the explicit, single selector. A plain root keeps
 // the original full scan, including its human-readable rows.
@@ -17,7 +17,7 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 		return rule{}, nil
 	}
 	if len(values) != 1 || values[0] != "L15" {
-		return nil, &lint.UsageError{Text: signingUsage + "\n"}
+		return nil, &lint.UsageError{Text: usage + "\n"}
 	}
 	return rule{signingOnly: true}, nil
 }
@@ -54,10 +54,8 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 	return s.out, s.err
 }
 
-// Spec keeps the raw module root (later arguments ignored) unless --rule leads the command.
-// In that form the check column, rather than the diagnostic text, identifies the selected rule.
+// Spec takes one module root and the --rule selector. With the selector, the check column, rather than the diagnostic text, identifies the selected rule.
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Raw, Usage: "usage: lint-structure.sh <module-root>", BarePathRow: true,
-		Options: []string{"--rule"}, RawOptionUsage: signingUsage,
+	return lint.Spec{Root: rule{}, NoStrict: true, Options: []string{"--rule"}, Usage: usage, BarePathRow: true,
 		EmptyError: lint.EmptyRow{Msg: "no module profiles found (no *-rt/-ux/-wb/-se/-doc or build-file sub-directory: wrong path or not a module root)"}}
 }

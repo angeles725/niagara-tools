@@ -63,7 +63,7 @@ var selection = lint.Selection{
 // source root), so n4lint --all leaves it out; it runs by name.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Root: rule{}, Mode: lint.Valued, Options: indexed.Options, ValuedStrict: true, ModuleRoot: true, Usage: usage,
+		Root: rule{}, Options: indexed.Options, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no " + files + " to scan (K20: wrong path or empty scaffold)"},
 	}
 }

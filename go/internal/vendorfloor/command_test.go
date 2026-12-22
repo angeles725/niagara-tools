@@ -90,12 +90,11 @@ func TestUsageAndRootErrors(t *testing.T) {
 	}{
 		{"no argument", nil, ExitUsage, usageText},
 		{"only --strict", []string{"--strict"}, ExitUsage, usageText},
-		{"an unknown flag", []string{d, "--bogus"}, ExitUsage, usageText},
-		{"a lone dash", []string{d, "-"}, ExitUsage, usageText},
-		{"a double dash", []string{"--", d}, ExitUsage, usageText},
-		{"two directories", []string{d, d}, ExitUsage, usageText},
+		{"an unknown flag", []string{d, "--bogus"}, ExitUsage, "lint-vendor-floor: unknown option: --bogus\n" + usageText},
+		{"a lone dash", []string{d, "-"}, ExitUsage, "lint-vendor-floor: unknown option: -\n" + usageText},
+		{"two directories", []string{d, d}, ExitUsage, "lint-vendor-floor: unexpected argument: " + d + "\n" + usageText},
 		{"an empty argument alone", []string{""}, ExitUsage, usageText},
-		{"an empty argument after the directory", []string{d, ""}, ExitUsage, usageText},
+		{"an empty argument after the directory", []string{d, ""}, ExitUsage, "lint-vendor-floor: unexpected argument: \n" + usageText},
 		{"a missing directory", []string{d + "/none"}, ExitEnv, "lint-vendor-floor: not a directory: " + d + "/none\n"},
 		{"a file", []string{file}, ExitEnv, "lint-vendor-floor: not a directory: " + file + "\n"},
 	}
@@ -103,6 +102,11 @@ func TestUsageAndRootErrors(t *testing.T) {
 		code, out, errs := call(nil, c.args...)
 		check(t, c.name, code, out, errs, c.code, "", c.errs)
 	}
+	code, out, errs := call(nil, "-h")
+	check(t, "-h", code, out, errs, ExitOK, usageText, "")
+	wantCode, wantOut, wantErrs := call(nil, d)
+	code, out, errs = call(nil, "--", d)
+	check(t, "a double dash", code, out, errs, wantCode, wantOut, wantErrs)
 }
 
 // Nothing to check needs no tool: node is forced missing and the exit is still 0.

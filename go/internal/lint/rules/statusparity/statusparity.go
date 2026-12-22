@@ -18,18 +18,15 @@ import (
 // ID is the rule's lint name.
 const ID = "lint-status-parity"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-status-parity.sh: [--strict] [--]
-// and only the first root is read (First), an unknown flag prints the usage line alone, a WARN prints as
+// Spec registers the rule with the argument contract of toolbelt/lint-status-parity.sh: a WARN prints as
 // FAIL under --strict, the row subject is the class with no ":" after it, and an incomplete walk or a
 // root with no *.java stops the lint (scan_files_nonempty_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:        rule{},
-		Mode:        lint.First,
 		Usage:       "usage: lint-status-parity.sh [--strict] <java-src-dir>",
 		Select:      lint.Selection{Names: []string{"*.java"}},
 		EmptyError:  lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},
-		BareUsage:   true,
 		StrictFails: true,
 		BarePathRow: true,
 	}

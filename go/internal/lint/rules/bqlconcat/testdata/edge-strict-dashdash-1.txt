@@ -5,7 +5,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-bql-string-concat: unexpected argument: --strict
+lint-bql-string-concat: unknown option: --strict
 usage: lint-bql-string-concat.sh <src-root>
 -- m/A.java --
 class A {

@@ -5,7 +5,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-config-sanity: unexpected argument: /nonexistent
+lint-config-sanity: unknown option: --strict
 usage: lint-config-sanity.sh <java-src-dir>
 -- one/.hidden/X.java --
 class X {

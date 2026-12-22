@@ -14,7 +14,7 @@ const baseOption = "--base"
 
 // Configure is the rule with the --base value of its run ("" when not given: MM8 does not run).
 func (rule) Configure(a lint.Args) (lint.Configured, error) {
-	return rule{base: a.Option}, nil
+	return rule{base: a.Last(baseOption)}, nil
 }
 
 // mm8 reports every file the candidate added since the base ref that a row of the map does not list, in path

@@ -2,9 +2,9 @@
 --
 @DIR@/root1
 -- want --
-exit 3
+exit 0
+ui-thread-traversal  WARN  @DIR@/root1/com/x/A.java:2  doInvoke -> getNavChildren without invokeLater/BJobService (B809: flag for human review)
 -- stderr --
-lint-wb-threading: unknown option: --
 -- root1/com/x/A.java --
 class A {
   public CommandArtifact doInvoke() {

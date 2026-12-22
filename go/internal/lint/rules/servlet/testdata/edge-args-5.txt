@@ -2,8 +2,7 @@
 --
 @DIR@/m
 -- want --
-exit 3
+exit 0
 -- stderr --
-lint-servlet: unknown option: @DIR@/m
 -- m/A.java --
 class A {}

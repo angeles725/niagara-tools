@@ -2,9 +2,9 @@
 -h
 @DIR@/ui
 -- want --
-exit 3
+exit 0
+usage: lint-manual-labels.sh [--strict] <manual.html|manual.md> <ui-dir> [<ui-dir>...]
 -- stderr --
-lint-manual-labels: manual not found: -h
 -- ui/rc/index.html --
 <button>Guardar</button>
 <span>Rearranque 1</span>

@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-subscribe-without-unsubscribe: unknown flag: -x
+lint-subscribe-without-unsubscribe: unknown option: -x
 usage: lint-subscribe-without-unsubscribe.sh [--strict] <src-root>
 -- m/A.java --
 class A {

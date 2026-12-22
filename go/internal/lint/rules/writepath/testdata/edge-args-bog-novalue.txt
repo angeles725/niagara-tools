@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-write-path: --bog requires a file argument
+lint-write-path: --bog requires a value
+usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

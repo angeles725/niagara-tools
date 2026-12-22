@@ -41,7 +41,6 @@ const ID = "lint-servlet-write-guards"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:   rule{},
-		Mode:   lint.One,
 		Usage:  "usage: lint-servlet-write-guards.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 	}

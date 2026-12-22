@@ -22,7 +22,6 @@ const ID = "lint-persist-hot-write"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-persist-hot-write.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

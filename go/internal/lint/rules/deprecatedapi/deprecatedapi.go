@@ -39,7 +39,7 @@ const usage = "usage: lint-deprecated-api.sh [--strict] --version <version> [--n
 // runs it on every artifact).
 func Spec() lint.Spec {
 	// ModuleRoot only keeps it out of n4lint --all: it needs --version, which --all cannot give; it runs by name.
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{"--data", "--version", "--next"}, ValuedStrict: true, EmptyOK: true,
+	return lint.Spec{Root: rule{}, Options: []string{"--data", "--version", "--next"}, EmptyOK: true,
 		ModuleRoot: true, BarePathRow: true, Usage: usage}
 }
 

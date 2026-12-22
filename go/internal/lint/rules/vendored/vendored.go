@@ -31,7 +31,7 @@ const LedgerName = "VENDORED.md"
 // Spec registers the rule with the contract of toolbelt/lint-vendored.sh: [--strict] [--defects <file>] <rc-dir>.
 // An rc dir with no vendor files is clean (EmptyOK), as lint-vendor-floor leaves an rc dir with no vendor/.
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Option: "--defects", ValuedStrict: true, EmptyOK: true,
+	return lint.Spec{Root: rule{}, Options: []string{"--defects"}, EmptyOK: true,
 		BarePathRow: true, Usage: "usage: lint-vendored.sh [--strict] [--defects <file>] <rc-dir>"}
 }
 
@@ -41,7 +41,9 @@ func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Warn }
 
 // Configure keeps the --defects value for the run.
-func (rule) Configure(a lint.Args) (lint.Configured, error) { return rule{defects: a.Option}, nil }
+func (rule) Configure(a lint.Args) (lint.Configured, error) {
+	return rule{defects: a.Last("--defects")}, nil
+}
 
 // CheckRoot checks the vendored files under root/vendor against the ledger and the known-defects table.
 func (r rule) CheckRoot(root string) ([]lint.Finding, error) {

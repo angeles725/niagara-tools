@@ -24,7 +24,7 @@ const ID = "lint-structural-tests"
 // Spec registers the rule: [--strict] [--] <module-root>... (each root on its own), WARN rows printed FAIL under
 // --strict (exit 1), left out of n4lint --all (a module root).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, StrictFails: true,
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, StrictFails: true,
 		Usage:      "usage: lint-structural-tests.sh [--strict] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java"}, Paths: []string{"*/srcTest/*"}, Prune: []string{"build"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java under a srcTest/"}}

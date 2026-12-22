@@ -28,7 +28,6 @@ const ID = "lint-poll-scroll-restore"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:          rule{},
-		Mode:          lint.First,
 		Usage:         "usage: lint-poll-scroll-restore.sh [--strict] <ux-src-root>",
 		Select:        lint.Selection{Names: []string{"*.html", "*.js"}, Prune: []string{"node_modules", "vendor", "dist"}},
 		EmptyError:    lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

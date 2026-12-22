@@ -2,10 +2,9 @@
 -h
 @DIR@/m
 -- want --
-exit 3
--- stderr --
-lint-demand-scope: unexpected argument: -h
+exit 0
 usage: lint-demand-scope.sh [--strict] <java-src-dir>
+-- stderr --
 -- m/A.java --
 class A {
   int step(double suction, double lim) {

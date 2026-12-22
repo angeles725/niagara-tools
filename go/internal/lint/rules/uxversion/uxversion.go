@@ -40,7 +40,6 @@ const (
 func Spec() lint.Spec {
 	return lint.Spec{
 		Root:        rule{},
-		Mode:        lint.Anywhere,
 		Usage:       "usage: lint-ux-version.sh [--strict] <module-root>",
 		StrictFails: true,
 		EmptyError:  lint.EmptyRow{Msg: "no *-ux/src/rc *.html, *.js or *.css files found (wrong path or no -ux module)"},
