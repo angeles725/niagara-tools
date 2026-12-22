@@ -110,7 +110,7 @@ Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCame
 retention and metrics Python tools to Go.
 
 Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794 #1795 #1796 #1797 #1798
-#1799 #1800 #1801. Smaller ones without a task: #1755 and
+#1799 #1800 #1801. T25 #1802 #1803 #1804. Smaller ones without a task: #1755 and
 #1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
 
 ## Log
@@ -175,3 +175,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: #1797 fixed. Over all 2,670 Tridium files the false FAIL rows go from 486 to 0 (`property-accessors`), 8 to 0
   (`action-handler`), 1 to 0 (`nonexistent-api`), and 110 of `deprecated-api` are gone. What the file cannot show is a WARN.
   Reviews of `d679c303b` and of `6fcfbbd18` with `4c0a94d70`: approved; their real findings are fixed.
+- 2026-12-21: tests audit (T23). 30 of 36 defects made on purpose were caught; the six guards without a test are #1802, tests that
+  cannot fail #1803, slow suites #1804. A second cause of the hidden defects: goldens recorded from the old scripts pinned
+  their faults (three of the station snapshot, one servlet fixture that wrote with no permission check).
+- 2026-12-21, decision: `lint-servlet` `auth` asks for a permission check on the target; a bare `getUser() == null` fails.
