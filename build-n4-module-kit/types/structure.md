@@ -28,6 +28,9 @@ fails when this table and the lint's rule texts differ. `[ev: retro doc-coverage
   keeps implementation under `com.tridium.<module>`. Honeywell/OEM modules use `com.<vendor>.<module>` throughout
   (ours: `com.angeles.<Module>`) — a leaf/OEM module NEVER declares `javax.baja.*` types.
 - One public `@NiagaraType` per `.java` file; `BXxx` class naming. `[ev: corpus B817]`
+- **Module name: uppercase-first here, lowerCamel at Tridium** (`kitPx`, `webChart`). `scaffold-module.sh` uses one word for
+  the module and for its class names (`ZoneRoom-rt`, `BZoneRoom`), so it takes `ZoneRoom` and refuses `zoneRoom`. Settle the
+  name with the client before the scaffold: it is in every type spec and every saved station. (#1746)
 - A `com.tridium.*` import is private API (`types/module-wiring.md` § 4.5).
 - **Which class, agents and views a shipped type has:** `nh type <module:Type>` (`nh` and version selection:
   `types/module-wiring.md` § 7) prints the module, the class, javadoc/source availability, the agents registered

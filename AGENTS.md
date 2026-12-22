@@ -45,6 +45,7 @@ Kit commands: `build-n4-module-kit/toolbelt/n4kit.sh --help`. Exit codes: [EXIT-
 bats tests/<file>.bats                                            # focused
 umask 022; scripts/ci-local.sh --changed --range <base>..HEAD     # before you hand over
 umask 022; scripts/ci-local.sh                                    # the whole gate: this is what CI runs
+git push --dry-run                                                # citations and retro: the push hook alone runs them
 ```
 
 A `umask` of 077 makes permission tests fail for no fault of the code.
