@@ -1,6 +1,10 @@
 package spapoll
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
+)
 
 // handler.go reads a catch handler at its own level (issue #966 item 3): a throw or a return inside a function
 // the handler passes to another call (`list.forEach(i => { return; })`) leaves the catch, not the callback.
@@ -31,8 +35,8 @@ func exitsCatch(handler string) bool {
 func handlerBody(arg string) (body string, concise bool) {
 	arrow := strings.Index(arg, "=>")
 	if head := fnHead.FindStringIndex(arg); head != nil && (arrow < 0 || head[0] < arrow) {
-		shut := matching(arg, head[1]-1, '(', ')')
-		if shut < 0 {
+		shut := javasrc.MatchByte(arg, head[1]-1, '(', ')')
+		if shut == len(arg) {
 			return "", false
 		}
 		open := strings.IndexByte(arg[shut:], '{')
@@ -76,7 +80,7 @@ func nested(s string, at int) (from, to int) {
 			from++
 		}
 		if from < len(s) && s[from] == '{' {
-			return from, blockEnd(s, from)
+			return from, min(javasrc.MatchByte(s, from, '{', '}')+1, len(s))
 		}
 		return from, conciseEnd(s, from)
 	}
@@ -84,25 +88,17 @@ func nested(s string, at int) (from, to int) {
 		return 0, 0
 	}
 	if loc := fnAt.FindStringIndex(s[at:]); loc != nil {
-		shut := matching(s, at+loc[1]-1, '(', ')')
-		if shut < 0 {
+		shut := javasrc.MatchByte(s, at+loc[1]-1, '(', ')')
+		if shut == len(s) {
 			return 0, 0
 		}
 		open := strings.IndexByte(s[shut:], '{')
 		if open < 0 {
 			return 0, 0
 		}
-		return shut + open, blockEnd(s, shut+open)
+		return shut + open, min(javasrc.MatchByte(s, shut+open, '{', '}')+1, len(s))
 	}
 	return 0, 0
-}
-
-// blockEnd is one past the "}" closing the "{" at s[open] (len(s) when it never closes).
-func blockEnd(s string, open int) int {
-	if shut := matching(s, open, '{', '}'); shut >= 0 {
-		return shut + 1
-	}
-	return len(s)
 }
 
 // conciseEnd is the byte where a concise arrow body starting at from ends: a "," or ";" outside any bracket, or

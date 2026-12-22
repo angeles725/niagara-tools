@@ -84,7 +84,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
 	for k, t := range toks {
 		call, daemon := hostCall(toks, k), daemonMake(toks, k)
-		if t.Kind != javasrc.TokIdent || !call && !daemon || waived(f, t.Line) {
+		if t.Kind != javasrc.TokIdent || !call && !daemon || linescan.Waived(f, t.Line, marker) {
 			continue
 		}
 		di, ok := linescan.Enclosing(decls, k)
@@ -136,12 +136,4 @@ func guarded(toks []javasrc.Token, d javasrc.Decl, k int) bool {
 		}
 	}
 	return false
-}
-
-// waived: a marker with a reason on the comment line above (0-based line), or in a comment at the end of the line.
-func waived(f *javasrc.File, line int) bool {
-	if linescan.WaivedAbove(f, line, marker, false) {
-		return true
-	}
-	return line < len(f.Raw) && marker.MatchString(f.Raw[line]) && !marker.MatchString(f.Stripped()[line])
 }

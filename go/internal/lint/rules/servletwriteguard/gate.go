@@ -107,12 +107,12 @@ func (a *analysis) cover(from, to int, p proven, rest bool) {
 func (a *analysis) after(i int) {
 	open := i + 1
 	if a.toks[open].Text == "(" {
-		open = linescan.CloseParen(a.toks, open) + 1
+		open = javasrc.CloseOf(a.toks, open) + 1
 	}
 	shut := a.blockEnd(open + 1)
 	end := shut + 1
 	for end+1 < len(a.toks) && a.toks[end].Text == "catch" {
-		body := linescan.CloseParen(a.toks, end+1) + 1
+		body := javasrc.CloseOf(a.toks, end+1) + 1
 		if !a.exits(body) {
 			return
 		}
@@ -131,7 +131,7 @@ func (a *analysis) after(i int) {
 // branch is the gates of the if statement at i: its branch, its else, and the rest of the block when one of
 // the two leaves.
 func (a *analysis) branch(i int) {
-	closing := linescan.CloseParen(a.toks, i+1)
+	closing := javasrc.CloseOf(a.toks, i+1)
 	then := closing + 1
 	if then >= len(a.toks) {
 		return
@@ -156,7 +156,7 @@ func (a *analysis) throwing(i int) {
 	if a.toks[i-1].Text != "." || a.toks[i+1].Text != "(" {
 		return
 	}
-	closing := linescan.CloseParen(a.toks, i+1)
+	closing := javasrc.CloseOf(a.toks, i+1)
 	args := linescan.ArgRanges(a.toks, i+1)
 	start := chainStart(a.toks, i-1)
 	if len(args) != 2 || closing+1 >= len(a.toks) || a.toks[closing+1].Text != ";" || start < 1 ||

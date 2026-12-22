@@ -127,7 +127,7 @@ func checkFile(f *javasrc.File, jsCall string) []lint.Finding {
 				}
 			}
 			if sigEnd >= 0 && toks[sigEnd].Text == "{" && !annWrite && !nonLit {
-				close := closeOf(toks, sigEnd)
+				close := javasrc.CloseOf(toks, sigEnd)
 				if w, call := firstWrite(toks, sigEnd+1, close); w >= 0 && !guarded(toks, sigEnd+1, w) {
 					rows = append(rows, lint.Finding{Line: toks[w].Line + 1, Msg: "unguarded-write: " + name + "() calls " + call + "() with no OPERATOR_WRITE check before it" + see})
 				}

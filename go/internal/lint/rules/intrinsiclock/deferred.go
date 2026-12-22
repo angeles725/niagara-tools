@@ -13,7 +13,7 @@ func deferredBodies(toks []javasrc.Token, decls []javasrc.Decl) []region {
 	}
 	for k := 0; k+2 < len(toks); k++ {
 		if toks[k].Text == "-" && toks[k+1].Text == ">" && toks[k+2].Text == "{" && toks[k].Kind == javasrc.TokPunct {
-			if end := match(toks, k+2, "{", "}"); end >= 0 {
+			if end := javasrc.CloseOf(toks, k+2); end < len(toks) {
 				out = append(out, region{k + 2, end})
 			}
 		}

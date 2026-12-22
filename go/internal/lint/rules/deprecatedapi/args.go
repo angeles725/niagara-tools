@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 type fit int
@@ -44,7 +43,7 @@ func fits(toks []javasrc.Token, open int, params []string) fit {
 
 // arguments are the token ranges of the top-level arguments of the call whose ( is at open.
 func arguments(toks []javasrc.Token, open int) [][]javasrc.Token {
-	end := min(linescan.CloseParen(toks, open), len(toks))
+	end := min(javasrc.CloseOf(toks, open), len(toks))
 	var out [][]javasrc.Token
 	from, depth := open+1, 0
 	for k := from; k < end; k++ {

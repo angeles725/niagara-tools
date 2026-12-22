@@ -20,6 +20,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -88,17 +89,17 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if t.Text != "synchronized" || t.Kind != javasrc.TokIdent || k+1 >= len(toks) || toks[k+1].Text != "(" {
 			continue
 		}
-		closeParen := match(toks, k+1, "(", ")")
-		if closeParen < 0 || closeParen+1 >= len(toks) || toks[closeParen+1].Text != "{" {
+		closeParen := javasrc.CloseOf(toks, k+1)
+		if closeParen+1 >= len(toks) || toks[closeParen+1].Text != "{" {
 			continue
 		}
-		closeBrace := match(toks, closeParen+1, "{", "}")
-		if closeBrace < 0 {
+		closeBrace := javasrc.CloseOf(toks, closeParen+1)
+		if closeBrace == len(toks) {
 			continue
 		}
 		blocks = append(blocks, block{k, region{closeParen + 1, closeBrace}})
 		locks = append(locks, lock{k, region{closeParen + 1, closeBrace}, render(toks[k+2 : closeParen])})
-		if d, ok := enclosing(decls, k); thisOf(toks[k+2:closeParen], d, ok, nb) {
+		if thisOf(toks[k+2:closeParen], decls, k, nb) {
 			out = append(out, lint.Finding{Line: t.Line + 1, Msg: il2})
 		}
 	}
@@ -123,7 +124,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 // of the parameter list over the name, the return type, type parameters, annotations (their arguments skipped
 // whole) and modifiers, and stops at the end of the previous member.
 func syncModifier(toks []javasrc.Token, d javasrc.Decl) int {
-	open := paramsOpen(toks, d.Body[0]-1)
+	open, _ := javasrc.ParamList(toks, d.Body[0]-1)
 	for k, depth := open-1, 0; k >= 0; k-- {
 		switch toks[k].Text {
 		case ")":
@@ -143,60 +144,14 @@ func syncModifier(toks []javasrc.Token, d javasrc.Decl) int {
 	return -1
 }
 
-// paramsOpen is the "(" of the parameter list of the method whose body opens at toks[brace]: the last ")" before
-// the brace (after any throws clause) matched back.
-func paramsOpen(toks []javasrc.Token, brace int) int {
-	k := brace - 1
-	for k >= 0 && toks[k].Text != ")" {
-		k--
-	}
-	for depth := 0; k >= 0; k-- {
-		switch toks[k].Text {
-		case ")":
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return 0
-}
-
-// match is the index of the bracket closing the one at toks[k], or -1 when unbalanced.
-func match(toks []javasrc.Token, k int, open, close string) int {
-	depth := 0
-	for ; k < len(toks); k++ {
-		switch toks[k].Text {
-		case open:
-			depth++
-		case close:
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return -1
-}
-
-// enclosing is the innermost declaration whose body holds token k.
-func enclosing(decls []javasrc.Decl, k int) (javasrc.Decl, bool) {
-	best, found := javasrc.Decl{}, false
-	for _, d := range decls {
-		if d.Body[0] <= k && k < d.Body[1] && (!found || d.Body[0] > best.Body[0]) {
-			best, found = d, true
-		}
-	}
-	return best, found
-}
-
 // thisOf: the lock expression is this or <Name>.this, and the object it names is a Niagara class. A plain this in
-// an anonymous class body (d.Anonymous) is that anonymous object and is not judged; <Name>.this names its class
+// an anonymous class body is that anonymous object and is not judged; <Name>.this names its class
 // wherever it stands, an anonymous body included.
-func thisOf(expr []javasrc.Token, d javasrc.Decl, inDecl bool, nb map[string]bool) bool {
+func thisOf(expr []javasrc.Token, decls []javasrc.Decl, k int, nb map[string]bool) bool {
 	switch {
 	case len(expr) == 1 && expr[0].Text == "this":
-		return inDecl && !d.Anonymous && nb[d.Class]
+		i, ok := linescan.Enclosing(decls, k)
+		return ok && !decls[i].Anonymous && nb[decls[i].Class]
 	case len(expr) == 3 && expr[1].Text == "." && expr[2].Text == "this":
 		// Mutation: IL2-outer-this-anon -- judging only non-anonymous bodies skips BFoo.this in an anonymous class
 		return nb[expr[0].Text]

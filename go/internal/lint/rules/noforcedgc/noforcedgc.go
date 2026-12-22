@@ -59,7 +59,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	for _, m := range call.FindAllStringSubmatchIndex(code, -1) {
 		line += strings.Count(code[from:m[0]], "\n")
 		from = m[0]
-		if line == last || waived(f, line) {
+		if line == last || linescan.WaivedAbove(f, line-1, marker, false) {
 			continue
 		}
 		last = line
@@ -71,14 +71,4 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	return out, nil
-}
-
-// waived: the line above 1-based line holds only a // comment, and that comment carries a marker with a reason. The
-// comment-only test reads the stripped line, so a line inside a text block never counts.
-func waived(f *javasrc.File, line int) bool {
-	if line < 2 {
-		return false
-	}
-	above := strings.TrimSpace(f.Raw[line-2])
-	return strings.HasPrefix(above, "//") && strings.TrimSpace(f.Stripped()[line-2]) == "" && marker.MatchString(above)
 }

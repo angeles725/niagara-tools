@@ -134,7 +134,7 @@ func (a *analysis) source(from, to int) (on string, at, tail int, value bool) {
 		if depth != 0 || a.toks[i+1].Text != "(" {
 			continue
 		}
-		end := linescan.CloseParen(a.toks, i+1)
+		end := javasrc.CloseOf(a.toks, i+1)
 		if on, value = a.call(from, i, end); on != "" {
 			return on, i, end + 1, value
 		}

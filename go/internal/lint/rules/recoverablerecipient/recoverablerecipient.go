@@ -134,7 +134,7 @@ func falseInCatch(body []javasrc.Token) []int {
 		if t.Kind != javasrc.TokIdent || t.Text != "catch" || k+1 >= len(body) || body[k+1].Text != "(" {
 			continue
 		}
-		j := skipParens(body, k+1)
+		j := javasrc.CloseOf(body, k+1) + 1
 		if j >= len(body) || body[j].Text != "{" {
 			continue
 		}
@@ -156,21 +156,6 @@ func falseInCatch(body []javasrc.Token) []int {
 		}
 	}
 	return out
-}
-
-// skipParens is the index after the ) that closes the ( at open.
-func skipParens(toks []javasrc.Token, open int) int {
-	depth := 0
-	for k := open; k < len(toks); k++ {
-		if toks[k].Text == "(" {
-			depth++
-		} else if toks[k].Text == ")" {
-			if depth--; depth == 0 {
-				return k + 1
-			}
-		}
-	}
-	return len(toks)
 }
 
 // documented: a comment that states the one-retry limit sits within the ten lines above the class name or inside it.

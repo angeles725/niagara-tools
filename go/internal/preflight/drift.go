@@ -9,6 +9,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/findwalk"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/pluginship"
 )
 
 // versionDrift warns when a related tree declares a higher defaultModuleVersion("X.Y.Z") than the gradle
@@ -36,7 +37,7 @@ func (r *run) versionDrift() {
 			}
 			sibKts := gradleKts(sib)
 			v := treeVersion(sibKts)
-			if v == "" || !versionLess(mine, v) {
+			if v == "" || !pluginship.Less(mine, v) {
 				continue
 			}
 			if why := relation(sib, moduleNames(sibKts), modules, lvl == 0, repo); why != "" {
@@ -143,19 +144,3 @@ func moduleNames(kts []string) []string {
 }
 
 var partGradle = regexp.MustCompile(`^(.+)-(?:rt|ux|wb|se|doc)\.gradle\.kts$`)
-
-// versionLess is `sort -V` placing a strictly before b, for two X.Y.Z strings: numeric per component,
-// equal values ordered bytewise (sort's last-resort compare).
-func versionLess(a, b string) bool {
-	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
-	for i := range pa {
-		x, y := strings.TrimLeft(pa[i], "0"), strings.TrimLeft(pb[i], "0")
-		if len(x) != len(y) {
-			return len(x) < len(y)
-		}
-		if x != y {
-			return x < y
-		}
-	}
-	return a < b
-}

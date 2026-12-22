@@ -1,32 +1,15 @@
 package linescan
 
 import (
-	"regexp"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
-// CloseParen is the index of the ) that closes the ( at open, or len(toks) when it never closes.
-func CloseParen(toks []javasrc.Token, open int) int {
-	depth := 0
-	for k := open; k < len(toks); k++ {
-		switch toks[k].Text {
-		case "(":
-			depth++
-		case ")":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return len(toks)
-}
-
 // Args is the number of top-level arguments of the call whose ( is at open (0 for an empty list). A comma inside a
 // ( [ { pair is not a separator; a generic type argument list in an argument can miscount.
 func Args(toks []javasrc.Token, open int) int {
-	end := CloseParen(toks, open)
+	end := javasrc.CloseOf(toks, open)
 	if end == open+1 || end > len(toks) {
 		return 0
 	}
@@ -44,22 +27,6 @@ func Args(toks []javasrc.Token, open int) int {
 		}
 	}
 	return n
-}
-
-// WaivedAbove reports whether the line above the 0-based line is a // comment line (nothing else on it) that marker
-// matches. With skipAnnotations the lines that start with @ above line are read past first, so the marker may sit above a
-// method's annotations. The comment-only test reads the stripped line, so a line inside a text block never counts; a
-// marker that trails code or sits further up does not waive.
-func WaivedAbove(f *javasrc.File, line int, marker *regexp.Regexp, skipAnnotations bool) bool {
-	i := line - 1
-	for skipAnnotations && i >= 0 && strings.HasPrefix(strings.TrimSpace(f.Raw[i]), "@") {
-		i--
-	}
-	if i < 0 || i >= len(f.Raw) {
-		return false
-	}
-	above := strings.TrimSpace(f.Raw[i])
-	return strings.HasPrefix(above, "//") && strings.TrimSpace(f.Stripped()[i]) == "" && marker.MatchString(above)
 }
 
 // StmtEnd is the end (exclusive) of the statement that starts at k: a block, or up to the first ; outside brackets.
@@ -87,7 +54,7 @@ func StmtEnd(toks []javasrc.Token, k int) int {
 // ArgRanges are the token ranges [from, to) of the top-level arguments of the call whose ( is at open (none for an empty
 // list; the ranges of an unclosed call end at the last token).
 func ArgRanges(toks []javasrc.Token, open int) [][2]int {
-	end := CloseParen(toks, open)
+	end := javasrc.CloseOf(toks, open)
 	var out [][2]int
 	depth, from := 0, open+1
 	for j := open + 1; j <= end && j < len(toks); j++ {

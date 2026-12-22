@@ -51,7 +51,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
 	for _, c := range classes {
 		ms := doMethods(toks, c)
-		acts := Actions(toks, c)
+		acts := javasrc.Actions(toks, c)
 		all, far := withAncestors(toks, classes, c, ms)
 		out = append(out, handlerRows(acts, all, far)...)
 		out = append(out, pairRows(acts, ms)...)

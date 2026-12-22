@@ -1,10 +1,10 @@
-package asyncaudit
+package linescan
 
 import "github.com/angeles725/niagara-tools/go/internal/javasrc"
 
-// keepsContext reports whether the post(Action, ...) override d builds a `new Invocation(...)` whose last argument is
-// the name of its own Context parameter.
-func keepsContext(toks []javasrc.Token, d javasrc.Decl) bool {
+// KeepsContext reports whether the post(Action, ...) override d queues `new Invocation(...)` with its own Context as
+// the last argument: the run that follows has the caller's Context.
+func KeepsContext(toks []javasrc.Token, d javasrc.Decl) bool {
 	cx := contextParam(toks, d)
 	if cx == "" {
 		return false
@@ -47,7 +47,3 @@ func contextParam(toks []javasrc.Token, d javasrc.Decl) string {
 	}
 	return ""
 }
-
-// KeepsContext reports whether the post(Action, ...) override d queues `new Invocation(...)` with its own Context as
-// the last argument: the run that follows has the caller's Context (lint-ord-target-context reads it too).
-func KeepsContext(toks []javasrc.Token, d javasrc.Decl) bool { return keepsContext(toks, d) }

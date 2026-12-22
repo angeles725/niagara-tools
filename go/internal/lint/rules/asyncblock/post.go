@@ -2,7 +2,6 @@ package asyncblock
 
 import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 )
 
 // blockPost is the row for an ASYNC action that blocks in a class whose post() override does not hand it to an
@@ -15,7 +14,7 @@ const blockPost = "blocks the shared engine thread (%s) and the class's post() o
 // body holds `Invocation` (the sanctioned hand-off) covers the actions it names (the action's constant, as in
 // `action == flush`), or every action when it names none (a generic hand-off). A post() without `Invocation`, such
 // as one that only calls super.post(), covers none.
-func handedOver(toks []javasrc.Token, posts []javasrc.Decl, actions []actionhandler.Action) map[string]bool {
+func handedOver(toks []javasrc.Token, posts []javasrc.Decl, actions []javasrc.Action) map[string]bool {
 	covered := map[string]bool{}
 	for _, p := range posts {
 		invoked, named := false, map[string]bool{}

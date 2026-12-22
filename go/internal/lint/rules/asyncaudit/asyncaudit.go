@@ -23,7 +23,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -60,7 +60,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			switch {
 			case d.Class != c.Name || d.Anonymous:
 			case d.Name == "post" && len(d.Params) > 0 && simple(d.Params[0]) == "Action":
-				keeps = keeps || keepsContext(toks, d)
+				keeps = keeps || linescan.KeepsContext(toks, d)
 			case len(d.Name) > 2 && d.Name[:2] == "do" && unicode.IsUpper(rune(d.Name[2])):
 				handlers[d.Name] = append(handlers[d.Name], d)
 			}
@@ -68,7 +68,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if keeps {
 			continue
 		}
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if a.Name == "" || !a.HasFlag("ASYNC") || a.HasFlag("HIDDEN") {
 				continue
 			}

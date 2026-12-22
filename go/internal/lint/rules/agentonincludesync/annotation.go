@@ -100,25 +100,9 @@ func annotation(toks []javasrc.Token, k int) (string, int) {
 		break
 	}
 	if name != "" && j < len(toks) && toks[j].Text == "(" {
-		return name, closing(toks, j) + 1
+		return name, min(javasrc.CloseOf(toks, j)+1, len(toks))
 	}
 	return name, j
-}
-
-// closing is the index of the ")" pairing with the "(" at k, or the last index when it never closes.
-func closing(toks []javasrc.Token, k int) int {
-	depth := 0
-	for j := k; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "(":
-			depth++
-		case ")":
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return len(toks) - 1
 }
 
 // agentOnTypes is every string-literal types value of each @AgentOn in a @NiagaraType's tokens, in source order.

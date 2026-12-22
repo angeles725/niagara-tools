@@ -60,7 +60,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, d := range decls {
-		p := propertyParam(toks, d)
+		p := linescan.PropertyParam(toks, d)
 		if d.Name != "changed" || p == "" {
 			continue
 		}

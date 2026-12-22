@@ -23,7 +23,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 )
 
 // ID is the lint name printed in every row.
@@ -74,7 +73,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			out = append(out, directRows(toks, p)...)
 		}
 		out = append(out, callbackRows(toks, c, decls, len(posts) > 0)...)
-		actions := actionhandler.Actions(toks, c)
+		actions := javasrc.Actions(toks, c)
 		covered := handedOver(toks, posts, actions)
 		for _, a := range actions {
 			if a.Name == "" || !a.HasFlag("ASYNC") || covered[a.Name] {

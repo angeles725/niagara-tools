@@ -1,6 +1,10 @@
 package spapoll
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
+)
 
 // swallow.go is the FAIL half (issue #895): a poll catch that swallows the failure and then stamps lastOk*.
 
@@ -35,8 +39,8 @@ func swallowsThenStamps(b string) bool {
 		end := start + len("catch") // just past the keyword
 		var handler string
 		if start > 0 && b[start-1] == '.' {
-			stop := matching(b, end, '(', ')')
-			if stop < 0 {
+			stop := javasrc.MatchByte(b, end, '(', ')')
+			if stop == len(b) {
 				continue
 			}
 			handler, end = b[end:stop], stop
@@ -45,8 +49,8 @@ func swallowsThenStamps(b string) bool {
 			if open < 0 {
 				continue
 			}
-			stop := matching(b, end+open, '{', '}')
-			if stop < 0 {
+			stop := javasrc.MatchByte(b, end+open, '{', '}')
+			if stop == len(b) {
 				continue
 			}
 			handler, end = b[end+open:stop], stop
@@ -62,21 +66,4 @@ func swallowsThenStamps(b string) bool {
 		}
 	}
 	return false
-}
-
-// matching is the index of the byte that closes the open byte found at or after from (len(b) bound), or -1.
-func matching(b string, from int, open, shut byte) int {
-	level := 0
-	for i := from; i < len(b); i++ {
-		switch b[i] {
-		case open:
-			level++
-		case shut:
-			level--
-			if level == 0 {
-				return i
-			}
-		}
-	}
-	return -1
 }

@@ -35,10 +35,7 @@ func firstWrite(toks []javasrc.Token, from, to int) (int, string) {
 		if kind == 0 || (p > from && !isCall(toks[p-1])) {
 			continue
 		}
-		cl := matchTok(toks, p+1, "(", ")")
-		if cl < 0 {
-			cl = to
-		}
+		cl := min(javasrc.CloseOf(toks, p+1), to)
 		n, first := args(toks[p+2 : cl])
 		if kind == 1 && (n < 2 || first == "number") || kind == 2 && n < 2 {
 			continue

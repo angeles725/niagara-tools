@@ -38,7 +38,7 @@ func (a *analysis) object(from, to int) string {
 // bare drops the outer parentheses and leading casts of [from, to).
 func (a *analysis) bare(from, to int) (int, int) {
 	for from < to && a.toks[from].Text == "(" {
-		switch c := linescan.CloseParen(a.toks, from); {
+		switch c := javasrc.CloseOf(a.toks, from); {
 		case c == to-1:
 			from, to = from+1, to-1
 		case c < to-1 && (a.toks[c+1].Text == "(" || a.toks[c+1].Kind != javasrc.TokPunct):

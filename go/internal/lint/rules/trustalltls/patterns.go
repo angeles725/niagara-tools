@@ -15,7 +15,7 @@ func classRows(toks []javasrc.Token) []row {
 		if c.Extends == "X509ExtendedTrustManager" {
 			out = append(out, row{c.Line + 1, c.Name + " extends X509ExtendedTrustManager: " + whyTM})
 		}
-		for _, name := range implemented(toks, c) {
+		for _, name := range javasrc.Implemented(toks, c) {
 			switch name {
 			case "X509TrustManager":
 				out = append(out, row{c.Line + 1, c.Name + " implements X509TrustManager: " + whyTM})
@@ -28,21 +28,6 @@ func classRows(toks []javasrc.Token) []row {
 					}
 				}
 			}
-		}
-	}
-	return out
-}
-
-// implemented is the simple names after `implements` in c's header, a qualified name by its last part.
-func implemented(toks []javasrc.Token, c javasrc.Class) []string {
-	var out []string
-	in := false
-	for k := c.At; k < c.Body[0]-1 && k < len(toks); k++ {
-		switch {
-		case toks[k].Text == "implements":
-			in = true
-		case in && toks[k].Kind == javasrc.TokIdent && (k+1 >= len(toks) || toks[k+1].Text != "."):
-			out = append(out, toks[k].Text)
 		}
 	}
 	return out
@@ -98,7 +83,7 @@ func callRows(toks []javasrc.Token, n named) []row {
 		}
 		switch t.Text {
 		case "setDefaultHostnameVerifier", "setHostnameVerifier":
-			if alwaysTrue(toks[k+2:closeParen(toks, k+1)], n) {
+			if alwaysTrue(toks[k+2:javasrc.CloseOf(toks, k+1)], n) {
 				out = append(out, row{t.Line + 1, t.Text + "() with a verifier that always returns true: " + whyHV})
 			}
 		case "setExemptionApprover":
@@ -117,22 +102,6 @@ func boundary(tok string) bool {
 		return true
 	}
 	return false
-}
-
-// closeParen is the index of the ) that closes the ( at open, or len(toks) when it never closes.
-func closeParen(toks []javasrc.Token, open int) int {
-	depth := 0
-	for k := open; k < len(toks); k++ {
-		switch toks[k].Text {
-		case "(":
-			depth++
-		case ")":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return len(toks)
 }
 
 // alwaysTrue: the argument tokens are a name of an always-true verifier declared in the file (n), a lambda whose

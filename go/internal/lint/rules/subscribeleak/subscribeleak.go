@@ -95,18 +95,8 @@ func receiver(toks []javasrc.Token, k int) (name string, ok bool) {
 
 // callName is the method name of the call whose closing parenthesis is toks[closeAt].
 func callName(toks []javasrc.Token, closeAt int) string {
-	for depth, k := 0, closeAt; k >= 0; k-- {
-		switch toks[k].Text {
-		case ")":
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				if k > 0 {
-					return toks[k-1].Text
-				}
-				return ""
-			}
-		}
+	if k := javasrc.OpenOf(toks, closeAt); k > 0 {
+		return toks[k-1].Text
 	}
 	return ""
 }

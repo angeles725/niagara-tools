@@ -115,7 +115,7 @@ func within(bodies [][2]int, k int) bool {
 
 // declaration reports whether the name at k opens the declaration of a method, not a call.
 func declaration(toks []javasrc.Token, k int) bool {
-	end := linescan.CloseParen(toks, k+1) + 1
+	end := javasrc.CloseOf(toks, k+1) + 1
 	return end < len(toks) && (toks[end].Text == "{" || toks[end].Text == "throws")
 }
 

@@ -104,7 +104,7 @@ func sentFrom(toks []javasrc.Token, decls []javasrc.Decl, periodic map[int]perio
 
 // passes: the call whose ( is at open has the field as a bare argument name, not as an element (name[...]).
 func passes(toks []javasrc.Token, open int, name string) bool {
-	for j := open + 1; j < linescan.CloseParen(toks, open) && j+1 < len(toks); j++ {
+	for j := open + 1; j < javasrc.CloseOf(toks, open) && j+1 < len(toks); j++ {
 		if toks[j].Text == name && toks[j+1].Text != "[" && (toks[j-1].Text != "." || j >= 2 && toks[j-2].Text == "this") {
 			return true
 		}

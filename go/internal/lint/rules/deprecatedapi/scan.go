@@ -74,7 +74,7 @@ func scan(f *javasrc.File, l *list) []use {
 				}
 			}
 		case toks[k+1].Text == "(" && bareCall(toks, k):
-			if d := enclosing(decls, k); d >= 0 && !overrides(toks, decls, k) {
+			if d, ok := linescan.Enclosing(decls, k); ok && !overrides(toks, decls, k) {
 				call(k+1, r.chain(decls[d].Class), t.Text, t.Line)
 			}
 		}
@@ -135,15 +135,8 @@ func afterGenerics(toks []javasrc.Token, j int) int {
 	if toks[j].Text != "<" {
 		return j
 	}
-	for depth := 0; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "<":
-			depth++
-		case ">":
-			if depth--; depth == 0 {
-				return j + 1
-			}
-		}
+	if c := javasrc.CloseOf(toks, j); c < len(toks) {
+		return c + 1
 	}
 	return -1
 }

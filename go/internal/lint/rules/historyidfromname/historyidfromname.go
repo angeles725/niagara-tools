@@ -61,7 +61,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if toks[k].Text != "BHistoryId" || toks[k+1].Text != "." || toks[k+2].Text != "make" || toks[k+3].Text != "(" {
 			continue
 		}
-		args := toks[k+4 : linescan.CloseParen(toks, k+3)]
+		args := toks[k+4 : javasrc.CloseOf(toks, k+3)]
 		if !builtFromName(args) || linescan.WaivedAbove(f, toks[k].Line, marker, false) {
 			continue
 		}
@@ -92,7 +92,7 @@ func storesId(toks []javasrc.Token) bool {
 		case t.Kind == javasrc.TokLiteral && strings.Trim(t.Text, `"`) == "BHistoryId":
 			return true
 		case t.Text == "newProperty" && k+1 < len(toks) && toks[k+1].Text == "(":
-			for _, a := range toks[k+2 : linescan.CloseParen(toks, k+1)] {
+			for _, a := range toks[k+2 : javasrc.CloseOf(toks, k+1)] {
 				if a.Text == "BHistoryId" {
 					return true
 				}

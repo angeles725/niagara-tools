@@ -27,6 +27,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -74,7 +75,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	jobs := javasrc.Descendants(classes, "BSimpleJob")
 	handlers := map[string]bool{}
 	for _, c := range classes {
-		for _, name := range implemented(toks, c) {
+		for _, name := range javasrc.Implemented(toks, c) {
 			if name == "BIServerSideCallHandler" {
 				handlers[c.Name] = true
 			}
@@ -102,7 +103,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		head := d.Class + "." + d.Name + "(Context " + cx + ") writes another component with " + what + " (line " + itoa(line) + ") and never uses " + cx
-		if reason, ok := waiver(f, d.Line); ok {
+		if reason, ok := linescan.ReasonAbove(f, d.Line, marker, true); ok {
 			out = append(out, lint.Finding{Severity: lint.Advisory, Line: d.Line + 1, Msg: "waived (" + reason + "): " + head + " " + guide})
 			continue
 		}

@@ -6,7 +6,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/callbacks"
 )
 
@@ -24,7 +23,7 @@ func callbackRows(toks []javasrc.Token, c javasrc.Class, decls []javasrc.Decl, h
 	scheduled := callbacks.Scheduled(toks, c)
 	async := map[string]bool{}
 	if !hasPost {
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if a.Name != "" && a.HasFlag("ASYNC") {
 				async["do"+strings.ToUpper(a.Name[:1])+a.Name[1:]] = true
 			}

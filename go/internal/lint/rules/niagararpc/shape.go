@@ -16,8 +16,8 @@ const contextTail = "the station appends its Context as the last argument and lo
 // qualified ....Context), else why not and the 1-based line to report. It is not judged (judged false) when
 // the list never closes.
 func lastParam(toks []javasrc.Token, open int) (why string, line int, ok, judged bool) {
-	cl := matchTok(toks, open, "(", ")")
-	if cl < 0 {
+	cl := javasrc.CloseOf(toks, open)
+	if cl == len(toks) {
 		return "", 0, true, false
 	}
 	seg := toks[open+1 : cl]
@@ -64,7 +64,7 @@ func paramType(p []javasrc.Token) string {
 			}
 			i++
 			if i < len(p) && p[i].Text == "(" {
-				if c := matchTok(p, i, "(", ")"); c > 0 {
+				if c := javasrc.CloseOf(p, i); c < len(p) {
 					i = c
 				}
 			} else {
@@ -94,14 +94,14 @@ func transports(toks []javasrc.Token, from, to int) (names []string, line int, j
 		braces := toks[v].Text == "{"
 		switch {
 		case braces:
-			c := matchTok(toks, v, "{", "}")
-			if c < 0 {
+			c := javasrc.CloseOf(toks, v)
+			if c == len(toks) {
 				return nil, line, false
 			}
 			v, end = v+1, c
 		case toks[v].Text == "@" && v+2 < to && toks[v+2].Text == "(": // a single @Transport(...), no braces
-			c := matchTok(toks, v+2, "(", ")")
-			if c < 0 || c >= to {
+			c := javasrc.CloseOf(toks, v+2)
+			if c >= to {
 				return nil, line, false
 			}
 			end = c + 1
@@ -136,8 +136,8 @@ func entries(v []javasrc.Token, braces bool) (names []string, judged bool) {
 		if v[i].Text != "@" || v[i+1].Text != "Transport" || i+2 >= len(v) || v[i+2].Text != "(" {
 			continue
 		}
-		c := matchTok(v, i+2, "(", ")")
-		if c < 0 {
+		c := javasrc.CloseOf(v, i+2)
+		if c == len(v) {
 			return nil, false
 		}
 		for k := i + 3; k+1 < c; k++ {

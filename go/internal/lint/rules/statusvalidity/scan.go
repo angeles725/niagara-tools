@@ -35,7 +35,7 @@ func statements(toks []javasrc.Token) [][2]int {
 func condition(toks []javasrc.Token, sp [2]int) [2]int {
 	for k := sp[0]; k+1 < sp[1]; k++ {
 		if (toks[k].Text == "if" || toks[k].Text == "while") && toks[k+1].Text == "(" {
-			return [2]int{k + 2, linescan.CloseParen(toks, k+1)}
+			return [2]int{k + 2, javasrc.CloseOf(toks, k+1)}
 		}
 	}
 	return sp
@@ -169,7 +169,7 @@ func skips(toks []javasrc.Token, sp [2]int, k int) bool {
 		if toks[j].Text != "if" || toks[j+1].Text != "(" {
 			continue
 		}
-		end := linescan.CloseParen(toks, j+1)
+		end := javasrc.CloseOf(toks, j+1)
 		if k < j+2 || k >= end {
 			continue
 		}

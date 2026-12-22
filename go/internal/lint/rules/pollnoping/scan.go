@@ -97,7 +97,7 @@ func enclosing(toks []javasrc.Token, stack []int) string {
 		}
 		switch {
 		case toks[b-1].Text == ")":
-			open := matchOpen(toks, b-1)
+			open := javasrc.OpenOf(toks, b-1)
 			switch {
 			case open >= 1 && toks[open-1].Text == "catch" && timeoutType(toks[open+1:b-1]):
 				return "in the catch of a timeout or I/O exception"
@@ -106,8 +106,8 @@ func enclosing(toks []javasrc.Token, stack []int) string {
 			}
 		case toks[b-1].Text == "else" && b >= 2 && toks[b-2].Text == "}":
 			// the else of the if whose block closed just before: `if (x != null) { ... } else {`
-			if open := matchOpenBrace(toks, b-2); open >= 1 && toks[open-1].Text == ")" {
-				if o := matchOpen(toks, open-1); o >= 1 && toks[o-1].Text == "if" && nullTest(toks[o+1:open-1], "!") {
+			if open := javasrc.OpenOf(toks, b-2); open >= 1 && toks[open-1].Text == ")" {
+				if o := javasrc.OpenOf(toks, open-1); o >= 1 && toks[o-1].Text == "if" && nullTest(toks[o+1:open-1], "!") {
 					return "in the branch for a null response"
 				}
 			}
@@ -134,36 +134,4 @@ func nullTest(cond []javasrc.Token, op string) bool {
 		}
 	}
 	return false
-}
-
-// matchOpen is the index of the ( that the ) at close closes, or -1.
-func matchOpen(toks []javasrc.Token, close int) int {
-	depth := 0
-	for k := close; k >= 0; k-- {
-		switch toks[k].Text {
-		case ")":
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return -1
-}
-
-// matchOpenBrace is the index of the { that the } at close closes, or -1.
-func matchOpenBrace(toks []javasrc.Token, close int) int {
-	depth := 0
-	for k := close; k >= 0; k-- {
-		switch toks[k].Text {
-		case "}":
-			depth++
-		case "{":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return -1
 }

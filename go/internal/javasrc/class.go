@@ -43,7 +43,7 @@ func Classes(toks []Token) []Class {
 		if j >= len(toks) || toks[j].Text != "{" {
 			continue
 		}
-		c.Body = [2]int{j + 1, matchBrace(toks, j)}
+		c.Body = [2]int{j + 1, CloseOf(toks, j)}
 		out = append(out, c)
 	}
 	return out
@@ -89,22 +89,6 @@ func typeName(toks []Token, i int) string {
 	return name
 }
 
-// matchBrace is the index of the "}" matching the "{" at toks[open], or len(toks) when it is unbalanced.
-func matchBrace(toks []Token, open int) int {
-	depth := 0
-	for j := open; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "{":
-			depth++
-		case "}":
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return len(toks)
-}
-
 // Field is one field declaration directly in a class body; a declaration of several names is its first.
 type Field struct {
 	Static bool   // declared static
@@ -139,10 +123,10 @@ func Fields(toks []Token, body [2]int) []Field {
 			}
 		case "{":
 			if paren == 0 && !hasAssign(toks[start:j]) { // a member body, not an initializer
-				j = matchBrace(toks, j)
+				j = CloseOf(toks, j)
 				start = j + 1
 			} else {
-				j = matchBrace(toks, j) // an array or anonymous-class initializer: the declaration goes on
+				j = CloseOf(toks, j) // an array or anonymous-class initializer: the declaration goes on
 			}
 		}
 	}
@@ -265,6 +249,21 @@ func Descendants(classes []Class, bases ...string) map[string]bool {
 				break
 			}
 			seen[p] = true
+		}
+	}
+	return out
+}
+
+// Implemented is the simple names after `implements` in c's header, a qualified name by its last part.
+func Implemented(toks []Token, c Class) []string {
+	var out []string
+	in := false
+	for k := c.At; k < c.Body[0]-1 && k < len(toks); k++ {
+		switch {
+		case toks[k].Text == "implements":
+			in = true
+		case in && toks[k].Kind == TokIdent && (k+1 >= len(toks) || toks[k+1].Text != "."):
+			out = append(out, toks[k].Text)
 		}
 	}
 	return out

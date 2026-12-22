@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // executors are the methods that hand a task to a thread; the argument range of such a call is a thread body.
@@ -33,7 +32,7 @@ func places(s *seeds) []place {
 			callee, open = t.Text+"()", k+1
 		}
 		if open > 0 {
-			end := linescan.CloseParen(s.toks, open)
+			end := javasrc.CloseOf(s.toks, open)
 			out = append(out, place{rng: [2]int{open, end}, desc: "a task given to " + callee, thread: true})
 		}
 	}

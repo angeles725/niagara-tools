@@ -24,7 +24,7 @@ func (a *analysis) trust(decls []javasrc.Decl) map[string]bool {
 		h := &analysis{toks: a.toks, al: a.al, contextless: a.contextless, refs: a.refs, trusted: out}
 		h.scan(d.Body)
 		param := ""
-		if open, _ := params(a.toks, d.Body[0]); open > 0 {
+		if open, _ := javasrc.ParamList(a.toks, d.Body[0]); open > 0 {
 			if args := linescan.ArgRanges(a.toks, open); len(args) > 0 {
 				param = a.object(args[0][1]-1, args[0][1])
 			}
@@ -43,30 +43,11 @@ func (a *analysis) trust(decls []javasrc.Decl) map[string]bool {
 	return out
 }
 
-// params are the "(" and ")" of the parameter list of the method whose body starts at body, or 0, 0.
-func params(toks []javasrc.Token, body int) (int, int) {
-	depth, closing := 0, 0
-	for j := body - 1; j > 0; j-- {
-		switch toks[j].Text {
-		case ")":
-			if depth == 0 {
-				closing = j
-			}
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				return j, closing
-			}
-		}
-	}
-	return 0, 0
-}
-
 // requests are the bodies of the methods that take the request.
 func requests(toks []javasrc.Token, decls []javasrc.Decl) [][2]int {
 	var out [][2]int
 	for _, d := range decls {
-		open, closing := params(toks, d.Body[0])
+		open, closing := javasrc.ParamList(toks, d.Body[0])
 		for _, t := range toks[open:closing] {
 			if t.Text == "WebOp" || t.Text == "HttpServletRequest" {
 				out = append(out, d.Body)

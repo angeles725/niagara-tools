@@ -24,7 +24,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
@@ -68,7 +67,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	for _, c := range javasrc.Classes(toks) {
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if len(a.Name) < 4 || !strings.HasPrefix(a.Name, "set") || !unicode.IsUpper(rune(a.Name[3])) || a.HasFlag("HIDDEN") {
 				continue
 			}
@@ -80,7 +79,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	for _, d := range decls {
-		if p := propertyParam(toks, d); d.Name == "changed" && p != "" {
+		if p := linescan.PropertyParam(toks, d); d.Name == "changed" && p != "" {
 			for _, w := range pulses(toks, d.Body, p) {
 				add(toks[w.at].Line, "pulse-property: changed() sets "+w.call+tailB, false)
 			}
@@ -98,20 +97,7 @@ func oneSet(b []javasrc.Token) bool {
 		b = b[2:]
 	}
 	if len(b) > 3 && b[0].Kind == javasrc.TokIdent && strings.HasPrefix(b[0].Text, "set") && b[1].Text == "(" {
-		return linescan.CloseParen(b, 1) == len(b)-2
+		return javasrc.CloseOf(b, 1) == len(b)-2
 	}
 	return len(b) > 3 && b[0].Kind == javasrc.TokIdent && b[1].Text == "=" && b[2].Text != "="
-}
-
-// propertyParam is the name of the Property parameter of the declaration d ("" when it has none).
-func propertyParam(toks []javasrc.Token, d javasrc.Decl) string {
-	for k := d.Body[0] - 1; k >= 2 && d.Body[0]-k < 40; k-- {
-		if toks[k].Text == "Property" && toks[k+1].Kind == javasrc.TokIdent && toks[k-1].Text != "." {
-			return toks[k+1].Text
-		}
-		if toks[k].Text == ";" || toks[k].Text == "}" {
-			break
-		}
-	}
-	return ""
 }

@@ -11,9 +11,9 @@ import (
 // The banner may follow other lines (JAVA_TOOL_OPTIONS notices).
 var bannerMajor = regexp.MustCompile(`(?m)^javac (?:1\.)?([0-9]+)`)
 
-// hasRelease reports whether the javac of the banner has --release, which javac 9 introduced. A banner that cannot
+// HasRelease reports whether the javac of the banner has --release, which javac 9 introduced. A banner that cannot
 // be read, or javac that cannot be run, gives false: the -source/-target flags that every javac accepts.
-func hasRelease(banner string) bool {
+func HasRelease(banner string) bool {
 	m := bannerMajor.FindStringSubmatch(banner)
 	if m == nil {
 		return false
@@ -26,7 +26,7 @@ func hasRelease(banner string) bool {
 // Java 9+ API is a compile error on a JDK 21 as it is under the JDK 8 of CI, else -source 8 -target 8 (JDK 8's
 // javac has no --release). Like buildmodule, read UTF-8 sources even when the host locale defaults to ASCII.
 func compileFlags(banner string) []string {
-	if hasRelease(banner) {
+	if HasRelease(banner) {
 		return []string{"--release", "8", "-nowarn", "-encoding", "UTF-8"}
 	}
 	return []string{"-source", "8", "-target", "8", "-nowarn", "-encoding", "UTF-8"}

@@ -88,7 +88,7 @@ func component(toks []javasrc.Token, k int, types map[string]string) bool {
 
 // hasContext: an argument of the call at open names a Context (cx, ctx, context, op or a name ending in Context).
 func hasContext(toks []javasrc.Token, open int) bool {
-	for _, t := range toks[open+1 : linescan.CloseParen(toks, open)] {
+	for _, t := range toks[open+1 : javasrc.CloseOf(toks, open)] {
 		l := strings.ToLower(t.Text)
 		if t.Kind == javasrc.TokIdent && (l == "cx" || l == "ctx" || l == "context" || l == "op" || strings.HasSuffix(l, "context")) {
 			return true

@@ -101,3 +101,18 @@ func NiagaraProperties(lines []string, fn func(text string, line int)) {
 		}
 	}
 }
+
+// AnnotationStart is the index of the "@" that starts the annotation whose name is toks[i] (a qualified
+// javax.x.Name walks back over its dots and package names), or -1 when no "@" starts it (`@interface Name`, a type
+// reference).
+func AnnotationStart(toks []Token, i int) int {
+	for j := i - 1; j >= 0; j -= 2 {
+		switch {
+		case toks[j].Text == "@":
+			return j
+		case toks[j].Text != "." || j == 0 || toks[j-1].Kind != TokIdent:
+			return -1
+		}
+	}
+	return -1
+}

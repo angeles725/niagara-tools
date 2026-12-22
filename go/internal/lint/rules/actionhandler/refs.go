@@ -12,7 +12,7 @@ const skipsPipeline = " runs the handler outside the action pipeline (no links, 
 // body of a post(Action...) override (lint-async-blocking judges that) and outside a nested class.
 func refRows(toks []javasrc.Token, classes []javasrc.Class, c javasrc.Class, decls []javasrc.Decl) []lint.Finding {
 	names := map[string]bool{}
-	for _, a := range Actions(toks, c) {
+	for _, a := range javasrc.Actions(toks, c) {
 		if a.Name != "" {
 			names[doName(a.Name)] = true
 		}

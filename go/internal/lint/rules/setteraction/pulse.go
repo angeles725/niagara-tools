@@ -22,7 +22,7 @@ func pulses(toks []javasrc.Token, body [2]int, p string) []pulse {
 		if toks[k].Text != "if" || toks[k+1].Text != "(" {
 			continue
 		}
-		end := linescan.CloseParen(toks, k+1)
+		end := javasrc.CloseOf(toks, k+1)
 		for _, x := range tested(toks[k+2:min(end, len(toks))], p) {
 			rng := [2]int{end + 1, min(linescan.StmtEnd(toks, end+1), len(toks))}
 			for j := rng[0]; j+2 < rng[1]; j++ {

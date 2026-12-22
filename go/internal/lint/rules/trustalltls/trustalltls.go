@@ -21,10 +21,10 @@ package trustalltls
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -74,7 +74,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	sortRows(rows)
 	out := make([]lint.Finding, 0, len(rows))
 	for _, r := range rows {
-		if reason, ok := waiver(f, r.line); ok {
+		if reason, ok := linescan.ReasonAbove(f, r.line-1, marker, false); ok {
 			out = append(out, lint.Finding{Severity: lint.Warn, Line: r.line, Msg: "waived (" + reason + "): " + r.what + " " + guide})
 			continue
 		}
@@ -95,21 +95,4 @@ func sortRows(rows []row) {
 			rows[j], rows[j-1] = rows[j-1], rows[j]
 		}
 	}
-}
-
-// waiver: the line above 1-based line holds only a // comment that carries a marker with a reason. The comment-only
-// test reads the stripped line, so a line inside a text block never counts.
-func waiver(f *javasrc.File, line int) (string, bool) {
-	if line < 2 {
-		return "", false
-	}
-	above := strings.TrimSpace(f.Raw[line-2])
-	if !strings.HasPrefix(above, "//") || strings.TrimSpace(f.Stripped()[line-2]) != "" {
-		return "", false
-	}
-	m := marker.FindStringSubmatch(above)
-	if m == nil {
-		return "", false
-	}
-	return strings.TrimSpace(m[1]), true
 }

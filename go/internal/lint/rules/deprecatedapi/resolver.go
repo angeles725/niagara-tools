@@ -57,7 +57,7 @@ func (r *resolver) chain(simple string) []string {
 func (r *resolver) receiver(name string, decls []javasrc.Decl, k int) []string {
 	switch {
 	case name == "this" || name == "super":
-		if d := enclosing(decls, k); d >= 0 {
+		if d, ok := linescan.Enclosing(decls, k); ok {
 			return r.chain(decls[d].Class)
 		}
 	case r.declared[name] != "" && r.declared[name] != "<>":
@@ -99,8 +99,8 @@ func (r *resolver) field(classes []string, name string, add func(int, entry), li
 
 // overrides: the class that holds the call at k declares a method of that name and arity itself, so the call is to it.
 func overrides(toks []javasrc.Token, decls []javasrc.Decl, k int) bool {
-	d := enclosing(decls, k)
-	if d < 0 {
+	d, ok := linescan.Enclosing(decls, k)
+	if !ok {
 		return false
 	}
 	n := linescan.Args(toks, k+1)
@@ -110,15 +110,4 @@ func overrides(toks []javasrc.Token, decls []javasrc.Decl, k int) bool {
 		}
 	}
 	return false
-}
-
-// enclosing is the index of the innermost declaration whose body holds token k, -1 when none.
-func enclosing(decls []javasrc.Decl, k int) int {
-	best := -1
-	for i, d := range decls {
-		if k >= d.Body[0] && k < d.Body[1] && (best < 0 || d.Body[0] > decls[best].Body[0]) {
-			best = i
-		}
-	}
-	return best
 }

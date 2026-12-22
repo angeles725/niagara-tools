@@ -21,7 +21,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 )
 
 // ID is the lint name printed in every row.
@@ -55,7 +54,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if overridesPost(decls, c.Name) {
 			continue
 		}
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if a.Name == "" || !a.HasFlag("ASYNC") || a.Param == "" && !a.ParamUnknown {
 				continue
 			}

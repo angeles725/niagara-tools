@@ -25,7 +25,7 @@ type variable struct {
 
 // names resolves the names of the method d and counts the values each one gets.
 func (a *analysis) names(d javasrc.Decl) {
-	open, _ := params(a.toks, d.Body[0])
+	open, _ := javasrc.ParamList(a.toks, d.Body[0])
 	declared, fields := map[string][]*variable{}, map[string]*variable{}
 	declare := func(i, to int, param bool) {
 		v := &variable{name: a.toks[i].Text + "@" + strconv.Itoa(i), from: i, to: to}
@@ -116,7 +116,7 @@ func (a *analysis) scope(i int) (int, bool) {
 			if depth--; depth >= 0 {
 				continue
 			}
-			k := linescan.CloseParen(a.toks, j) + 1
+			k := javasrc.CloseOf(a.toks, j) + 1
 			local := slices.Contains([]string{"for", "if", "while", "catch", "try"}, a.toks[j-1].Text)
 			if a.toks[k].Text == "-" { // a lambda
 				k, local = k+2, true

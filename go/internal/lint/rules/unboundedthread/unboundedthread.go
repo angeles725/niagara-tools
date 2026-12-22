@@ -100,7 +100,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 				msg = m
 			}
 		}
-		if msg != "" && !waived(f, t.Line) {
+		if msg != "" && !linescan.Waived(f, t.Line, marker) {
 			out = append(out, lint.Finding{Line: t.Line + 1, Msg: msg})
 		}
 	}
@@ -132,12 +132,4 @@ func maxSized(toks []javasrc.Token, open, n int) bool {
 func inFactory(toks []javasrc.Token, decls []javasrc.Decl, k int) bool {
 	i, ok := linescan.Enclosing(decls, k)
 	return ok && decls[i].Name == "newThread" && len(decls[i].Params) == 1 && decls[i].Params[0] == "Runnable"
-}
-
-// waived: a marker with a reason on the comment line above (0-based line), or in a comment at the end of the line.
-func waived(f *javasrc.File, line int) bool {
-	if linescan.WaivedAbove(f, line, marker, false) {
-		return true
-	}
-	return line < len(f.Raw) && marker.MatchString(f.Raw[line]) && !marker.MatchString(f.Stripped()[line])
 }

@@ -69,7 +69,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			out = append(out, lint.Finding{Line: a.line + 1, Msg: "unescaped-name: " + a.call + " takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): " +
 				"a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException)" + tail})
 		}
-		if i, ok := enclosing(decls, a.at); ok && back[i] != "" && !a.literal && !a.null && !a.transient && !hasRemove(toks, classes, decls[i].Class) {
+		if i, ok := linescan.Enclosing(decls, a.at); ok && back[i] != "" && !a.literal && !a.null && !a.transient && !hasRemove(toks, classes, decls[i].Class) {
 			out = append(out, lint.Finding{Line: a.line + 1, Msg: "add-in-callback: " + a.call + " in " + decls[i].Class + "." + decls[i].Name + "(), " + back[i] +
 				", adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; " +
 				"keep data in a history or a file, or add as transient and remove" + tail})

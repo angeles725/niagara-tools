@@ -27,6 +27,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -58,7 +59,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
 	add := func(line int, msg string) {
 		fd := lint.Finding{Line: line + 1, Msg: msg + hint}
-		if reason, ok := waiver(f.Raw, line); ok {
+		if reason, ok := linescan.ReasonAbove(f, line, marker, false); ok {
 			fd.Severity, fd.Msg = lint.Advisory, "waived ("+reason+"): "+fd.Msg
 		}
 		out = append(out, fd)
@@ -83,24 +84,4 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
 	return out, nil
-}
-
-// waiver: the line above the 0-based line is a // comment line with a marker and a reason.
-func waiver(raw []string, line int) (string, bool) {
-	if line < 1 || line > len(raw) {
-		return "", false
-	}
-	above := raw[line-1]
-	for i := 0; i < len(above); i++ {
-		if above[i] == ' ' || above[i] == '\t' {
-			continue
-		}
-		if len(above) > i+1 && above[i:i+2] == "//" {
-			if m := marker.FindStringSubmatch(above[i:]); m != nil {
-				return m[1], true
-			}
-		}
-		break
-	}
-	return "", false
 }

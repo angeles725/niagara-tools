@@ -66,7 +66,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		msg := "BOrd.make from a variable: "
-		switch waiver(f, i, toks[min(linescan.CloseParen(toks, k+3), len(toks)-1)].Line) {
+		switch waiver(f, i, toks[min(javasrc.CloseOf(toks, k+3), len(toks)-1)].Line) {
 		case "reason":
 			continue
 		case "bare":
@@ -89,7 +89,7 @@ func clientOrd(toks []javasrc.Token, open int) (v string, ok bool) {
 	if len(args) == 1 && args[0][1]-args[0][0] == 1 && variable.MatchString(toks[args[0][0]].Text) {
 		return toks[args[0][0]].Text, true
 	}
-	end := min(linescan.CloseParen(toks, open), len(toks)-1)
+	end := min(javasrc.CloseOf(toks, open), len(toks)-1)
 	for j := open + 2; j < end; j++ {
 		if requestReads[toks[j].Text] && toks[j-1].Text == "." && toks[j+1].Text == "(" {
 			return "", true

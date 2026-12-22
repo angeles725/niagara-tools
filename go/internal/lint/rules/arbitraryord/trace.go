@@ -249,16 +249,8 @@ func (t *tracer) callsOf(name string) []callSite {
 // close on the line.
 func balanced(s string, open int) (string, bool) {
 	b := javasrc.MaskLine(s)
-	depth := 0
-	for i := open; i < len(b); i++ {
-		switch b[i] {
-		case '(':
-			depth++
-		case ')':
-			if depth--; depth == 0 {
-				return s[open+1 : i], true
-			}
-		}
+	if end := javasrc.MatchByte(b, open, '(', ')'); end < len(b) {
+		return s[open+1 : end], true
 	}
 	return "", false
 }

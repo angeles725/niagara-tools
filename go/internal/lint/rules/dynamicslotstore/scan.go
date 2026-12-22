@@ -64,7 +64,7 @@ func declares(p javasrc.Token) bool {
 // ownAdd: the class holding token at declares an add of n parameters that does not return Property, so it is what a
 // return, else, do or -> add( with n arguments calls, not BComponent.add.
 func ownAdd(decls []javasrc.Decl, at, n int) bool {
-	i, ok := enclosing(decls, at)
+	i, ok := linescan.Enclosing(decls, at)
 	for _, d := range decls {
 		if ok && d.Class == decls[i].Class && d.Name == "add" && len(d.Params) == n && d.Result != "Property" {
 			return true
@@ -163,17 +163,6 @@ func hasProperty(d javasrc.Decl) bool {
 		}
 	}
 	return false
-}
-
-// enclosing is the index of the innermost declaration whose body holds token at.
-func enclosing(decls []javasrc.Decl, at int) (int, bool) {
-	best := -1
-	for i, d := range decls {
-		if at >= d.Body[0] && at < d.Body[1] && (best < 0 || d.Body[0] > decls[best].Body[0]) {
-			best = i
-		}
-	}
-	return best, best >= 0
 }
 
 // hasRemove: the class has a remove( call (any receiver); a class the file does not name is searched as the whole file.
