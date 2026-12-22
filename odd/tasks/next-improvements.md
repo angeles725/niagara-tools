@@ -77,7 +77,8 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 
 **S10. The base is verified before anything is built on it.** User, 2026-12-21, verbatim: "De igual forma cuando ya hayas
 corregido todo, checa y verifica que ahora si sea una base estable y solida que si se pueda escribir sobre ella, si me
-explico?" The check runs after T24 to T27, on a clean checkout, by someone who did not write the fixes. It passes when:
+explico?" The check runs in full after T24 and T25, before any new development (T8, T26, T27), and points 1, 3 and 6 run again
+before the merge. It uses a clean checkout and someone who did not write the fixes. It passes when:
 
 1. Every defect found by the audits of T23 is run again with its original input and is gone.
 2. Defects made on purpose: the 36 of the first round and at least 30 new ones, in the shared readers, the lint rules, deploy,
@@ -124,7 +125,7 @@ explico?" The check runs after T24 to T27, on a clean checkout, by someone who d
 | T25 | S9 | open | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
-| T28 | S10 | open | T24 T25 T26 T27 | Verify that the base is stable, on a clean checkout, before the merge | |
+| T28 | S10 | open | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
