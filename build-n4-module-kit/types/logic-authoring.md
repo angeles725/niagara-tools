@@ -896,14 +896,12 @@ add(escaped, BDouble.DEFAULT);
 
 `toolbelt/lint-dynamic-slot-store.sh <src-root>` WARNs an `add(name, ...)` on `this` or a component whose name is not a
 string literal, not `null` and not wrapped in `SlotPath.escape(...)` (`unescaped-name`; `getTypeName()` and a literal or
-constant followed by int indexes or `"?"` are legal and give no row, and `add(int, x)` is a collection's add), and the
-same add with a
+constant followed by int indexes or `"?"` are legal and give no row, and `add(int, x)` is a collection's add; the
+name grammar is [CERT-doc] `niagara-help/bajadoc-clean/javax/baja/naming/SlotPath.txt:10-17`), and the same add with a
 non-literal name and no `Flags.TRANSIENT` inside `changed()`, a `do<Action>` handler, a poll or message callback (or a
 same-class method they call) in a class with no `remove(` call (`add-in-callback`): one saved slot per event turns the
 component tree into a database that is saved and reloaded for ever. Keep data in a history or a file, or add it
-transient and remove it. `// slot-store-ok: <reason>` on the line above silences one add. [CERT-doc]
-`niagara-help/bajadoc-clean/javax/baja/naming/SlotPath.txt:10-17` (the name grammar). `[ev: issue #1254]`
-`[ev: issue #1254]`
+transient and remove it. `// slot-store-ok: <reason>` on the line above silences one add. `[ev: issue #1254]`
 
 **Keep author-set flags when an action rebuilds slots** `[ev: retro devguide415-r2-security-tags-analytics Δ10]`: a
 refresh or rediscover action that removes and re-adds dynamic slots must carry over the flags an integrator set
