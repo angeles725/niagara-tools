@@ -2857,7 +2857,7 @@ just `***` on another slot is an ordinary value. The display string of a struct 
 - `n4_remove_component` and `n4_set_tags` (removing a tag) remove the secret but do not record it. The executed reply
   lists `secrets_not_restored`; the removal itself is complete. A rollback does not bring it back: it lists
   `secrets_not_restored` and its verdict is `partial`. A batch that only removed secrets has nothing to roll back.
-  A secret deeper than the recorded depth is not named one by one.
+  What was deeper than the recorded depth is not named one by one; its rollback is `partial` too.
 - `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot, in the select list, `where` or
   `order by`. A single-quoted string, a double-quoted one after a comparison or `like`, the queried type and the ORD before
   the query are not read (a `base` that is itself a secret slot is not refused). For `select *` a column is

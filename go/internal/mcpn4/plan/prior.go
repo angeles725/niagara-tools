@@ -9,7 +9,7 @@ var PlanKeys = []string{"relinks", "unlinked_inputs", "components", "outgoing_li
 	"incoming_links", "selection", "follow_up", SecretsKey}
 
 // IntentKeys are the Planned.Keys a truthy value of which the intent records.
-var IntentKeys = []string{"rollback_of", "relinks", "components", "follow_up", SecretsKey}
+var IntentKeys = []string{"rollback_of", "relinks", "components", "follow_up", "snapshot_truncated", SecretsKey}
 
 // priorKinds are _PRIOR_KINDS: inverse entries whose spec may carry `prior`, the runtime value
 // a link drives into an input.

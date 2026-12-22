@@ -14,8 +14,10 @@
   by its header only, so a localized header can escape it.
 - The display string of a struct that holds a secret is masked too; a refused rollback no longer quotes the value of a
   secret slot; `n4_rename_component` refuses to rename a password kept in a string to a name that hides what it is.
-- `n4_rollback` of a `n4_set_slot` on a slot the station loads with no type restores the type that was written, not
-  `None`.
+- `n4_set_slot` on a slot that the station loads with no type records its declared type, so `n4_rollback` restores that
+  type and not `None`. It refuses when the declared type cannot be read.
+- A rollback of a removal whose snapshot was cut at its depth answers `partial`, not `verified`.
+- A copy of a template instance leaves out a `templateConfig` value that the station copies to a secret slot.
 - The audit line of a call refused before its plan was made no longer keeps the values it was asked to write.
 - The journal intent record no longer keeps the server's own password when a station slot holds that text (the
   result record already did not), so `n4_list_batches` does not show it for a batch stopped halfway.

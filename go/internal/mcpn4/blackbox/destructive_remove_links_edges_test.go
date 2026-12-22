@@ -25,7 +25,8 @@ func TestAnOutgoingLinkFromANestedChildIsListedAndRestored(t *testing.T) {
 	_, out := d.removeAcknowledged(Folder, grp.Name)
 	back := d.rollback(out["batch_id"])
 	n, l := d.node(grp.Name, "Inner", "Src"), d.links(tgt)
-	if back["verdict"] != "verified" || n == nil || len(l) != 1 || l[0] != [3]any{"h:" + n.Handle, "out", "in10"} {
+	// partial: the value of Src/out is deeper than the snapshot of the removal
+	if back["verdict"] != "partial" || n == nil || len(l) != 1 || l[0] != [3]any{"h:" + n.Handle, "out", "in10"} {
 		t.Errorf("verdict %v, links %v", back["verdict"], l)
 	}
 }

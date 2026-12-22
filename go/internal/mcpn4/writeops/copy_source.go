@@ -46,11 +46,28 @@ func loadCopySource(c plan.Client, parentOrd, source string, parentNodes *pyjson
 	if err != nil {
 		return nil, err
 	}
+	hideBoundConfigs(root)
 	body, stripped, s, err := configured(ct, root)
 	if err != nil {
 		return nil, err
 	}
 	return &copySource{source, root, ct, body, stripped, len(s.links), s.secrets}, nil
+}
+
+// hideBoundConfigs hides each templateConfig slot in the tree of node that a ConfigBinding copies to a
+// secret slot: a copy leaves it out like the secret itself.
+func hideBoundConfigs(node *pyjson.Object) {
+	for _, k := range objects(get(node, "s")) {
+		hideBoundConfigs(k)
+		if get(node, "t") != templateConfigType || get(k, "t") != configBindingType {
+			continue
+		}
+		to, _ := get(kidNamed(k, "targetSlot"), "v").(string)
+		from, _ := get(kidNamed(k, "sourceSlot"), "v").(string)
+		if held := kidNamed(node, from); held != nil && get(held, "v") != nil && box.SecretSlot(to, nil) {
+			box.Hide(held)
+		}
+	}
 }
 
 // leftOutNotes are the notes of the links and secrets a copy does not carry.

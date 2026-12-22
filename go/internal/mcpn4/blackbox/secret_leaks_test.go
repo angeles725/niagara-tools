@@ -9,7 +9,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest/boxstation"
 )
 
-func attackChildren(r *Rig, handle string, kids ...*boxstation.Node) {
+func addSlots(r *Rig, handle string, kids ...*boxstation.Node) {
 	r.Station.Do(func(st *boxstation.Station) {
 		n := st.ByHandle(handle)
 		n.Children = append(n.Children, kids...)
@@ -19,7 +19,7 @@ func attackChildren(r *Rig, handle string, kids ...*boxstation.Node) {
 func TestSecretDisplayOfASecretStructIsNotShown(t *testing.T) {
 	r := verifiedRig(t)
 	dev := r.Add("3", "Dev", "baja:Folder")
-	attackChildren(r, dev.Handle,
+	addSlots(r, dev.Handle,
 		&boxstation.Node{Name: "password", Type: "baja:StatusString", Display: "FAKE-disp {ok}", Children: []*boxstation.Node{
 			{Name: "value", Value: "FAKE-disp"}, {Name: "status", Type: "baja:Status", Value: "0"}}},
 		&boxstation.Node{Name: "apiKey", Type: "kitBench:Login", Display: "FAKE-complex", Children: []*boxstation.Node{
@@ -38,7 +38,7 @@ func TestSecretRollbackOfAnUntypedFrozenSlotNeverWritesTheMask(t *testing.T) {
 			dfxProp("passwordTimeout", map[string]any{"nm": "p", "t": "baja:RelTime", "d": "0", "v": "0"})}},
 		"baja:Component": map[string]any{}})
 	web := r.Add("3", "Web", "kitBench:Web")
-	attackChildren(r, web.Handle, &boxstation.Node{Name: "passwordTimeout", Value: "60000"})
+	addSlots(r, web.Handle, &boxstation.Node{Name: "passwordTimeout", Value: "60000"})
 	done := r.Srv.RunWrite("n4_set_slot", Args{"ord": Folder + "/Web", "slot": "passwordTimeout", "value": "120000",
 		"value_type": "baja:Simple", "simple_type": "baja:RelTime"})
 	r.Srv.RunWrite("n4_rollback", Args{"batch_id": done["batch_id"]})
@@ -51,7 +51,7 @@ func TestSecretRollbackOfAnUntypedFrozenSlotNeverWritesTheMask(t *testing.T) {
 }
 
 // the two journal lines 515eaa69d~1 writes for a first password set
-const attackOldJournal = `{"batch_id": "e1a023da058f4218bee65fbab519e5f9", "ts": "2026-12-22T04:48:02+00:00", "tool": "n4_set_slot", "ops": [{"nm": "s", "h": "10", "n": "password", "b": {"nm": "p", "t": "baja:String", "v": "FAKE-oldpw"}}], "inverse_plan": [{"nm": "s", "h": "10", "n": "password", "b": {"nm": "p", "t": "baja:String", "v": ""}}], "station_name": "FakeStation", "phase": "intent", "targets": {"station:|slot:/Folder/Dev": "10"}}
+const oldJournal = `{"batch_id": "e1a023da058f4218bee65fbab519e5f9", "ts": "2026-12-22T04:48:02+00:00", "tool": "n4_set_slot", "ops": [{"nm": "s", "h": "10", "n": "password", "b": {"nm": "p", "t": "baja:String", "v": "FAKE-oldpw"}}], "inverse_plan": [{"nm": "s", "h": "10", "n": "password", "b": {"nm": "p", "t": "baja:String", "v": ""}}], "station_name": "FakeStation", "phase": "intent", "targets": {"station:|slot:/Folder/Dev": "10"}}
 {"batch_id": "e1a023da058f4218bee65fbab519e5f9", "ts": "2026-12-22T04:48:02+00:00", "phase": "result", "accepted": [], "inverse": [{"nm": "s", "h": "10", "n": "password", "b": {"nm": "p", "t": "baja:String", "v": ""}}], "verdict": "verified"}
 `
 
@@ -62,7 +62,7 @@ func TestSecretRollbackOfAnOldJournalNeverRepeatsItsValue(t *testing.T) {
 	if err := os.MkdirAll(r.StateDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(r.StateDir, "journal.jsonl"), []byte(attackOldJournal), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(r.StateDir, "journal.jsonl"), []byte(oldJournal), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	res := r.Srv.Call("n4_rollback", Args{"batch_id": "e1a023da058f4218bee65fbab519e5f9"})
@@ -91,7 +91,7 @@ func TestSecretNamesOfPlainStringPasswords(t *testing.T) {
 	r := verifiedRig(t)
 	dev := r.Add("3", "Dev", "baja:Folder")
 	for _, k := range []string{"fieldBusPassword", "SNMPcommunity", "SMTPpwd", "APIkey", "readCommunityString", "userPasscode"} {
-		attackChildren(r, dev.Handle, &boxstation.Node{Name: k, Type: "baja:String", Value: "FAKE-" + k})
+		addSlots(r, dev.Handle, &boxstation.Node{Name: k, Type: "baja:String", Value: "FAKE-" + k})
 	}
 	if out := r.Srv.Call("n4_read_slots", Args{"ord": Folder + "/Dev"}).Text; strings.Contains(out, "FAKE-") {
 		t.Errorf("read_slots shows %s", out)
@@ -101,7 +101,7 @@ func TestSecretNamesOfPlainStringPasswords(t *testing.T) {
 func TestSecretRenameDoesNotUnmaskAPlainStringPassword(t *testing.T) {
 	r := verifiedRig(t)
 	dev := r.Add("3", "Dev", "baja:Folder")
-	attackChildren(r, dev.Handle, &boxstation.Node{Name: "devicePassword", Type: "baja:String", Value: "FAKE-renamed"})
+	addSlots(r, dev.Handle, &boxstation.Node{Name: "devicePassword", Type: "baja:String", Value: "FAKE-renamed"})
 	args := Args{"items": []any{map[string]any{"parent_ord": Folder + "/Dev", "name": "devicePassword", "new_name": "label"}}}
 	if res := r.Srv.Call("n4_rename_component", args); res.IsError {
 		return

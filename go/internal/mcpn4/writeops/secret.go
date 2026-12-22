@@ -81,7 +81,7 @@ func secretNote(paths []string, what string) []any {
 }
 
 // rollbackSecrets refuses the rollback of a batch whose journal holds a secret value (replaying it
-// would show it), and notes the slots the batch did not record.
+// would show it), and notes what the batch did not record: such slots, and what its snapshot cut.
 func rollbackSecrets(bid string, view *pyjson.Object, inverse []any) ([]any, error) {
 	if _, found := box.Recorded(inverse); len(found) > 0 {
 		return nil, plan.ToolError("batch " + bid + " holds a secret value in the journal (slot " +
@@ -93,7 +93,11 @@ func rollbackSecrets(bid string, view *pyjson.Object, inverse []any) ([]any, err
 	for i, p := range paths {
 		names[i] = pyjson.Str(p)
 	}
-	return secretNote(names, "NOT restored by this rollback (the batch did not record them); set them by hand"), nil
+	notes := secretNote(names, "NOT restored by this rollback (the batch did not record them); set them by hand")
+	if get(view, "snapshot_truncated") != nil {
+		notes = append(notes, "what was deeper than the snapshot of the batch is NOT restored by this rollback (see its snapshot_truncated)")
+	}
+	return notes, nil
 }
 
 // leftOut is the text of the notes about what a batch did not record, for a refusal that has no plan.
@@ -111,7 +115,9 @@ func renameSecret(it renameItem, nodes *pyjson.Object) error {
 	if node == nil {
 		return nil
 	}
-	if _, hidden := node.Get(box.HiddenKey); !hidden || box.SecretSlot(it.newName, get(node, "t")) {
+	t := get(node, "t") // a status string holds its text in a child, deeper than this load
+	_, component := node.Get("h")
+	if component || !box.SecretSlot(it.oldName, t) || box.SecretSlot(it.newName, t) {
 		return nil
 	}
 	return plan.ToolError("slot " + pyjson.StrRepr(it.oldName) + " of " + it.parentOrd + " holds a secret and the name " +

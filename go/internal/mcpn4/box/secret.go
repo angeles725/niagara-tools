@@ -23,10 +23,15 @@ func hide(node *pyjson.Object, path string) *pyjson.Object {
 	if v == "" || !SecretSlot(path, t) {
 		return node
 	}
+	Hide(node)
+	return node
+}
+
+// Hide replaces the value and the display of a loaded node and marks it, as a load does for a secret slot.
+func Hide(node *pyjson.Object) {
 	node.Set("v", Masked)
 	hideDisplay(node)
 	node.Set(HiddenKey, true)
-	return node
 }
 
 // hideRepeated hides the display of the struct node when its loaded child is hidden: it repeats its children.
