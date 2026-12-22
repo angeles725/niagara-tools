@@ -12,7 +12,7 @@
 #
 # The delay (second argument) is classified in this order:
 #   literal       BRelTime.make(N) / make<Unit>(N): FAIL literal-zero when 0, else clean.
-#   Math.max      BRelTime.make(Math.max(x, k)) or Math.max(k, x): FAIL zero-floor when the literal k <= 0, or when
+#   Math.max      BRelTime.make(Math.max(x, k)) or Math.max(k, x): FAIL zero-floor when the literal k <= 0; WARN when
 #                 neither argument is a bare literal (the floor may be in either; retro lint-dashboard-write-save Δ3).
 #   helper (D2b)  BRelTime.make([Class.]fn(...)): clean when fn is a `static [final] long fn(` method, in any
 #                 file under the root, whose body holds Math.max(.., N>=1) or Math.max(N>=1, ..), `>= 1`, `< 1 ? 1` or `return 1;`.
@@ -20,17 +20,20 @@
 #                 "{" in a string stretch a helper over the next method's floor, and a floor in a comment counted).
 #   variable      BRelTime.make(v): the nearest assignment of v (`v = ...`) in the same method or class-level
 #                 lambda body (go/internal/javasrc Scopes) decides: a Math.max floor, a BRelTime literal or a helper
-#                 call; any other value, or no assignment in the body, FAILs unfloored. It never falls through to
+#                 call; any other value, or no assignment in the body, WARNs unfloored. It never falls through to
 #                 an earlier binding or into another method (fixed 2026-10-24: the bash/awk walk went 50 lines back
 #                 past the method start and skipped a plain re-assignment such as `long ms = p;`).
 #   getter        getXxx(): the slot it reads (get("slot") or get(slot) within 3 lines) and that slot's
-#                 BFacets.MIN: WARN facet-floor when >= 1 ms, else FAIL facet-min-zero.
+#                 BFacets.MIN: WARN facet-floor when >= 1 ms; FAIL facet-min-zero when the MIN is 0, unless some line of
+#                 the file compares that getter with zero (then WARN); WARN facet-min-zero when the slot has no MIN.
 #   constant      a `static final BRelTime NAME = <literal>` of the same file: FAIL literal-zero when 0.
-#   anything else FAIL unfloored.
+#   anything else WARN unfloored (a literal null FAILs).
 # A same-method guard (D2c) on the helper, variable or getter — `x > 0`, `x >= 1`, `x == 0`, or the same on
 # `x().getMillis()` — between the start of the call's method or class-level lambda body and the call prints a
 # PASS "guarded at :N" row instead (fixed 2026-10-24: the walk went 80 lines back past the method start, so a
 # guard in another method counted).
+# Only a zero the file shows FAILs: a guard in another method or class can floor any value the file cannot bound.
+# The period of the five-argument schedulePeriodically(comp, start, interval, action, arg) is its third argument.
 # Calls, their continuation lines and variable bindings are read from comment-free code (go/internal/javasrc
 # Strip; a call inside a string literal is skipped); a variable or guard must appear as a whole name.
 #

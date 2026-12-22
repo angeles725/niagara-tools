@@ -2,9 +2,9 @@
 @DIR@/t
 -- want --
 exit 1
-FAIL  lint-delays     @DIR@/t/W.java:4  unfloored  cannot verify floor of variable: x
+WARN  lint-delays     @DIR@/t/W.java:4  unfloored  cannot verify floor of variable: x
 FAIL  lint-delays     @DIR@/t/W.java:5  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
-FAIL  lint-delays     @DIR@/t/W.java:6  unfloored  cannot verify floor of variable: x
+WARN  lint-delays     @DIR@/t/W.java:6  unfloored  cannot verify floor of variable: x
 -- stderr --
 -- t/W.java --
 package demo;

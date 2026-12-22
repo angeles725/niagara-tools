@@ -2,6 +2,7 @@ package delays
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ type condition struct {
 var (
 	lineTests  = []string{`>[[:space:]]*0`, `>=[[:space:]]*1`, `==[[:space:]]*0`}
 	holdsTests = []string{`>[[:space:]]*[0-9]`, `>=[[:space:]]*[1-9]`}
+	zeroTests  = []string{`[!=]=[[:space:]]*0`, `>[[:space:]]*0`, `>=[[:space:]]*1`, `<=[[:space:]]*0`, `<[[:space:]]*1`}
 	failsTests = []string{`==[[:space:]]*0`, `<=[[:space:]]*0`, `<[[:space:]]*1`}
 )
 
@@ -100,6 +102,16 @@ func (r *file) guarded(lnum int, expr string) bool {
 				r.emit(lint.Pass, lnum, "guarded at :"+strconv.Itoa(j))
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// testsZero: some line of the file compares getter's value with zero, in this method or another.
+func (r *file) testsZero(getter string) bool {
+	for _, p := range guardPatterns(getter, zeroTests) {
+		if slices.ContainsFunc(r.code, p.MatchString) {
+			return true
 		}
 	}
 	return false

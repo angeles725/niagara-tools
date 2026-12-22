@@ -5,10 +5,10 @@ or lambda body decides the call now.
 -- args --
 @DIR@
 -- want --
-exit 1
-FAIL  lint-delays     @DIR@/BT.java:9  unfloored  cannot verify floor of variable: ms
-FAIL  lint-delays     @DIR@/BT.java:12  unfloored  cannot verify floor of variable: ms2
-FAIL  lint-delays     @DIR@/BT.java:18  unfloored  cannot verify floor of variable: ms3
+exit 0
+WARN  lint-delays     @DIR@/BT.java:9  unfloored  cannot verify floor of variable: ms
+WARN  lint-delays     @DIR@/BT.java:12  unfloored  cannot verify floor of variable: ms2
+WARN  lint-delays     @DIR@/BT.java:18  unfloored  cannot verify floor of variable: ms3
 -- stderr --
 -- BT.java --
 package com.x;

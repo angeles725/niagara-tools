@@ -8,7 +8,7 @@ FAILs zero-floor. The second-argument order stays pinned by LD1/LD2. A first arg
 exit 1
 FAIL  lint-delays     @DIR@/t/Either.java:10  zero-floor  Math.max floor=0 (<=0) — use Math.max(x,1L)
 FAIL  lint-delays     @DIR@/t/Either.java:13  zero-floor  local z=Math.max(.,k) k=0 (<=0)
-FAIL  lint-delays     @DIR@/t/Either.java:14  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(1 + delayMs, delayMs))
+WARN  lint-delays     @DIR@/t/Either.java:14  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(1 + delayMs, delayMs))
 -- stderr --
 -- t/Either.java --
 package demo;

@@ -25,32 +25,33 @@ func afterCall(s string) (string, bool) {
 	return "", false
 }
 
-// secondArg is the second top-level argument of s, the text after a call's opening paren.
-func secondArg(s string) string {
-	depth, past := 0, false
-	var out strings.Builder
+// args are the top-level arguments of s, the text after a call's opening paren.
+func args(s string) []string {
+	depth, from := 0, 0
+	var out []string
 	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
+		switch c := s[i]; {
 		case c == '(':
 			depth++
 		case c == ')':
 			if depth == 0 {
-				return out.String()
+				return append(out, s[from:i])
 			}
 			depth--
 		case c == ',' && depth == 0:
-			if past {
-				return out.String()
-			}
-			past = true
-			continue
-		}
-		if past {
-			out.WriteByte(c)
+			out = append(out, s[from:i])
+			from = i + 1
 		}
 	}
-	return out.String()
+	return append(out, s[from:])
+}
+
+// secondArg is the second argument of s, "" when it has none.
+func secondArg(s string) string {
+	if a := args(s); len(a) > 1 {
+		return a[1]
+	}
+	return ""
 }
 
 // helperName is the method a call text starts with (the last name of Class.fn( or fn( ), or "".

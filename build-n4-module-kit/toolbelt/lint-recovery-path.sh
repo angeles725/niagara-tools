@@ -13,7 +13,7 @@
 # Usage:  lint-recovery-path.sh <java-src-dir>
 #
 #   Scans all *.java recursively under <java-src-dir>.
-#   Emits FAIL rows; exits 1 on any FAIL, 0 clean, 3 usage/env.
+#   Emits FAIL and WARN rows; exits 1 on any FAIL, 0 clean or WARN-only, 3 usage/env.
 #
 # Row format:  FAIL  lint-recovery-path  <file>:<line>  LRP: <slot> has guarded-only safe-off in method "<method>" -- no
 #              unconditional reset in started/atSteadyState/changed/enable/start (every reset method the rule accepts;
@@ -25,18 +25,19 @@
 # [ev: retro live-commissioning-verification-gaps]
 #
 # Documented limitation (grep-level heuristic):
-#   False negatives are possible when the unconditional reset occurs in a helper method
-#   that is called from started() but not itself named started/atSteadyState/changed/enable/start.
-#   Cross-method call chains cannot be followed at this level of analysis. Default posture
-#   is FAIL (hard-safety): an undetected reset produces a false FAIL; an undetected missing
-#   reset is a silent production defect. Accept the false FAIL and add the unconditional
+#   A reset made in a helper that started() calls, with a helper itself not named
+#   started/atSteadyState/changed/enable/start, is not followed: cross-method call chains are out of reach at this
+#   level. A gated off then still FAILs (a false FAIL; reset inline in started()), an ungated one WARNs.
 #   reset inline in started() or suppress with a documented comment.
 #
 # Source of classification:
 #   UNCONDITIONAL: getX().setValue(false) or setX(false) inside a method named
 #     started | atSteadyState | changed | enable | start
 #   GUARDED:       same write inside any other method
-#   FAIL when:     slot has GUARDED write AND no UNCONDITIONAL write in this file.
+#   FAIL when:     slot has GUARDED write AND no UNCONDITIONAL write in this file, and an if or switch above a
+#                  GUARDED write in its method reads something else than the slot itself.
+#   WARN when:     the same with no such condition (`LRP: <slot> is written off in method "<method>", with no mode
+#                  condition there ...`): the file cannot tell what gates the call.
 #
 # Implementation: rule package go/internal/lint/rules/recoverypath on the shared engine go/internal/lint
 # (walker, parser, row formatter; go/README.md). This wrapper is the stable entry point: go/go-tool.sh

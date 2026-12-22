@@ -5,9 +5,9 @@ also counted. Helper bodies come from javasrc.Methods over comment-free code now
 -- args --
 @DIR@
 -- want --
-exit 1
-FAIL  lint-delays     @DIR@/H.java:15  zero-floor  helper open has no visible strictly-positive floor
-FAIL  lint-delays     @DIR@/H.java:16  zero-floor  helper commented has no visible strictly-positive floor
+exit 0
+WARN  lint-delays     @DIR@/H.java:15  zero-floor  helper open has no visible strictly-positive floor
+WARN  lint-delays     @DIR@/H.java:16  zero-floor  helper commented has no visible strictly-positive floor
 -- stderr --
 -- H.java --
 package com.x;

@@ -4,7 +4,9 @@
 #
 # A 4.14 lab station refuses such a type with "INSTANCE field is null; insure getType() comes last" while
 # pure tests, build, verify and report all pass (issue #847; the station's own source was not read). The row
-# says: declare INSTANCE before TYPE. A class with no INSTANCE, or INSTANCE before TYPE, is clean.
+# says: declare INSTANCE before TYPE. A class with no INSTANCE, or INSTANCE before TYPE, is clean. So is a class
+# without @NiagaraSingleton whose superclass chain, followed through the scanned files, ends without BSingleton;
+# a chain that leaves the tree cannot be told and keeps the FAIL.
 # Source is read as the sibling lints read it (go/internal/javasrc, comments stripped, literals one token):
 # a comment, a string or text block, a local variable, a nested type's member and an anonymous class are no
 # field of the class; each class is judged on its own fields. Fix: move the INSTANCE field above TYPE.

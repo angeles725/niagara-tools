@@ -1,0 +1,10 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-auditor-tamper  @DIR@/src/S.java:2  static import of Nre.auditor: an assignment through the bare name is not read (types/security.md § 1.4)
+-- stderr --
+-- src/S.java --
+package com.x;
+import static com.tridium.sys.Nre.auditor;
+public class S { void off() { auditor = null; } }

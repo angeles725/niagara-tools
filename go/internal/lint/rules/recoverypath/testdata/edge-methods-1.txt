@@ -7,18 +7,18 @@ writes, and Inner.started() resets EOut (the bash back-scan took names from call
 @DIR@
 -- want --
 exit 1
-FAIL  lint-recovery-path  @DIR@/Far.java:13  LRP: BOut has guarded-only safe-off in method "If" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/Far.java:16  LRP: COut has guarded-only safe-off in method "a" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/Far.java:10  LRP: AOut has guarded-only safe-off in method "longSignatureName" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/M.java:28  LRP: GOut has guarded-only safe-off in method "doRun" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/M.java:24  LRP: FOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/Split1.java:4  LRP: AOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/W.java:10  LRP: BOut has guarded-only safe-off in method "stopped" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/W.java:29  LRP: GOut has guarded-only safe-off in method "go" -- no unconditional reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/Far.java:13  LRP: BOut is written off in method "If", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/Far.java:16  LRP: COut is written off in method "a", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/Far.java:10  LRP: AOut is written off in method "longSignatureName", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/M.java:28  LRP: GOut is written off in method "doRun", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/M.java:24  LRP: FOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/Split1.java:4  LRP: AOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/W.java:10  LRP: BOut is written off in method "stopped", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/W.java:29  LRP: GOut is written off in method "go", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
 FAIL  lint-recovery-path  @DIR@/W.java:13  LRP: COut has guarded-only safe-off in method "x" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/W.java:17  LRP: DOut has guarded-only safe-off in method "Runnable" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/W.java:4  LRP: AOut has guarded-only safe-off in method "W" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/W.java:25  LRP: FOut has guarded-only safe-off in method "unknown" -- no unconditional reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/W.java:17  LRP: DOut is written off in method "Runnable", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/W.java:4  LRP: AOut is written off in method "W", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/W.java:25  LRP: FOut is written off in method "unknown", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
 -- stderr --
 -- Far.java --
 package com.x;

@@ -4,13 +4,13 @@
 exit 1
 FAIL  lint-delays     @DIR@/t/C.java:9  literal-zero  constant ZERO=0ms (<=0)
 FAIL  lint-delays     @DIR@/t/C.java:11  literal-zero  constant DAYS=0ms (<=0)
-FAIL  lint-delays     @DIR@/t/C.java:12  unfloored  cannot verify floor: COMPUTED
-FAIL  lint-delays     @DIR@/t/C.java:13  unfloored  cannot verify floor: C.DELAY
+WARN  lint-delays     @DIR@/t/C.java:12  unfloored  cannot verify floor: COMPUTED
+WARN  lint-delays     @DIR@/t/C.java:13  unfloored  cannot verify floor: C.DELAY
 FAIL  lint-delays     @DIR@/t/C.java:15  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
 FAIL  lint-delays     @DIR@/t/C.java:16  zero-floor  Math.max floor=0 (<=0) — use Math.max(x,1L)
-FAIL  lint-delays     @DIR@/t/C.java:18  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(x, -1L))
-FAIL  lint-delays     @DIR@/t/C.java:20  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(x))
-FAIL  lint-delays     @DIR@/t/C.java:21  unfloored  cannot verify floor: 
+WARN  lint-delays     @DIR@/t/C.java:18  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(x, -1L))
+WARN  lint-delays     @DIR@/t/C.java:20  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(x))
+WARN  lint-delays     @DIR@/t/C.java:21  unfloored  cannot verify floor: 
 FAIL  lint-delays     @DIR@/t/C.java:22  literal-zero  constant ZERO=0ms (<=0)
 FAIL  lint-delays     @DIR@/t/C.java:23  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
 -- stderr --

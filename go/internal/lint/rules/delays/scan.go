@@ -49,7 +49,12 @@ func (r *file) calls() {
 			r.emit(lint.Fail, i+1, fmt.Sprintf("unclosed-call  Clock.schedule( not closed within %d lines -- cannot read the delay; wrap the call tighter", maxCont))
 			continue
 		}
-		r.classify(i+1, secondArg(rest))
+		delay := secondArg(rest)
+		// schedulePeriodically(comp, start, interval, action, arg): the second argument is a time, the third the period.
+		if a := args(rest); len(a) == 5 {
+			delay = a[2]
+		}
+		r.classify(i+1, delay)
 	}
 }
 

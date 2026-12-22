@@ -1,5 +1,5 @@
 // Package driverscaffold is the lint-driver-scaffold rule: NDriver wizard stubs left in shipped driver
-// sources (a doPing that only calls pingOk() FAILs; the wizard's other placeholders WARN). Port of the awk
+// sources (a doPing that only calls pingOk() FAILs, WARNs in an abstract class; the wizard's other placeholders WARN). Port of the awk
 // in toolbelt/lint-driver-scaffold.sh (the wrapper keeps the user-facing contract and its header
 // documents the rule and its mutation pins), with the edge cases of issue #282 fixed.
 package driverscaffold
@@ -39,7 +39,7 @@ const space = " \t\n\v\f\r" // awk's [[:space:]] in the C locale
 // Check never fails: a file whose boundaries cannot be trusted gets one WARN row instead.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	code, unterm := javasrc.BlankLiterals(f.Stripped(), nil)
-	s := &scanner{path: f.Path}
+	s := &scanner{path: f.Path, abstract: map[int]bool{}}
 	for i, raw := range f.Raw {
 		for _, m := range markers {
 			if strings.Contains(raw, m) {

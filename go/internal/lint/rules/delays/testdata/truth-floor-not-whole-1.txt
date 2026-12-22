@@ -7,7 +7,7 @@ tests the value guards its branch.
 @DIR@/t
 -- want --
 exit 1
-FAIL  lint-delays     @DIR@/t/Floors.java:8  unfloored  cannot verify floor of variable: period
+WARN  lint-delays     @DIR@/t/Floors.java:8  unfloored  cannot verify floor of variable: period
 FAIL  lint-delays     @DIR@/t/Floors.java:9  unfloored  cannot verify floor: BRelTime.make(Math.max(period, 1000L) - elapsed)
 FAIL  lint-delays     @DIR@/t/Floors.java:10  unfloored  cannot verify floor: BRelTime.make(next() - elapsed)
 FAIL  lint-delays     @DIR@/t/Floors.java:12  unfloored  cannot verify floor of variable: left

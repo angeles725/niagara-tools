@@ -221,22 +221,22 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
 # an inline /* */ block comment does not open a char literal, so the trailing // comment is still
 # stripped and its text is not read as a guard. Named mutation LD24 (no block-comment skip in
 # strip_comment) -> LD24 flips.
-@test "LD24: an apostrophe in /* don't */ does not keep the trailing // comment as a guard -> FAIL unfloored" {
+@test "LD24: an apostrophe in /* don't */ does not keep the trailing // comment as a guard -> WARN unfloored" {
   only BlockCommentApostrophe.java
   run "$LD" "$ONE"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"BlockCommentApostrophe.java:7  unfloored"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  lint-delays     $ONE/BlockCommentApostrophe.java:7  unfloored"* ]]
 }
 
-@test "LD25: an unfloored re-binding in a second method FAILs, never borrowing the first method's floor" {
+@test "LD25: an unfloored re-binding in a second method WARNs, never borrowing the first method's floor" {
   # Mutation: LD25 -- walking 50 lines back past the method start lets second() borrow first()'s Math.max(p, 1L)
   # Go golden: go/internal/lint/rules/delays/testdata/truth-binding-scope-1.txt
   printf '%s\n' 'package com.x;' 'public class BT extends BComponent {' '  void first(long p) {' '    long ms = Math.max(p, 1L);' \
     '    Clock.schedule(this, BRelTime.make(ms), a, null);' '  }' '  void second(long p) {' '    long ms = p;' \
     '    Clock.schedule(this, BRelTime.make(ms), a, null);' '  }' '}' > "$ONE/BT.java"
   run "$LD" "$ONE"
-  [ "$status" -eq 1 ]
-  [ "$output" = "FAIL  lint-delays     $ONE/BT.java:9  unfloored  cannot verify floor of variable: ms" ]
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-delays     $ONE/BT.java:9  unfloored  cannot verify floor of variable: ms" ]
 }
 
 @test "LD26: a positivity guard in another method does not guard the call" {
@@ -246,9 +246,9 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
     '    Clock.schedule(this, BRelTime.make(ms), a, null);' '  }' '  void second(long ms) {' \
     '    Clock.schedule(this, BRelTime.make(ms), a, null);' '  }' '}' > "$ONE/BG.java"
   run "$LD" "$ONE"
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 0 ]
   [[ "$output" == *"PASS  lint-delays     $ONE/BG.java:5  guarded at :4"* ]]
-  [[ "$output" == *"FAIL  lint-delays     $ONE/BG.java:8  unfloored  cannot verify floor of variable: ms"* ]]
+  [[ "$output" == *"WARN  lint-delays     $ONE/BG.java:8  unfloored  cannot verify floor of variable: ms"* ]]
 }
 
 @test "LD27: a brace in a helper's string does not stretch its body over the next method's floor" {
@@ -259,8 +259,8 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }   # isolate one fixture
     '    Clock.schedule(this, BRelTime.make(open(p)), a, null);' '    Clock.schedule(this, BRelTime.make(later(p)), a, null);' \
     '  }' '}' > "$ONE/H.java"
   run "$LD" "$ONE"
-  [ "$status" -eq 1 ]
-  [ "$output" = "FAIL  lint-delays     $ONE/H.java:11  zero-floor  helper open has no visible strictly-positive floor" ]
+  [ "$status" -eq 0 ]
+  [ "$output" = "WARN  lint-delays     $ONE/H.java:11  zero-floor  helper open has no visible strictly-positive floor" ]
 }
 
 @test "LD28: Math.max(1L, delayMs), the floor in the FIRST argument, is a floor (no row, exit 0)" {

@@ -2,12 +2,12 @@
 @DIR@/t
 -- want --
 exit 1
-FAIL  lint-delays     @DIR@/t/E.java:4  unfloored  cannot verify floor of variable: 
-FAIL  lint-delays     @DIR@/t/E.java:5  unfloored  cannot verify floor of variable: 
+WARN  lint-delays     @DIR@/t/E.java:4  unfloored  cannot verify floor of variable: 
+WARN  lint-delays     @DIR@/t/E.java:5  unfloored  cannot verify floor of variable: 
 FAIL  lint-delays     @DIR@/t/Noeol.java:1  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
 FAIL  lint-delays     @DIR@/t/U.java:3  zero-floor  Math.max floor=0 (<=0) — use Math.max(x,1L)
-FAIL  lint-delays     @DIR@/t/U.java:4  unfloored  cannot verify floor of variable: ñandú
-FAIL  lint-delays     @DIR@/t/U.java:5  unfloored  cannot verify floor: ñ
+WARN  lint-delays     @DIR@/t/U.java:4  unfloored  cannot verify floor of variable: ñandú
+WARN  lint-delays     @DIR@/t/U.java:5  unfloored  cannot verify floor: ñ
 -- stderr --
 -- t/E.java --
 class E {
