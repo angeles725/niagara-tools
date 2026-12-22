@@ -126,7 +126,7 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
 | T28 | S10 | doing | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
-| T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
+| T10 | S3 | doing | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
 
@@ -290,3 +290,9 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-22: #1814 closed after three rounds. Second attack: 7,222 cases, SAFE still wrong when the superclass outside the snapshot
   changed. Now what cannot be compared is never SAFE. Checked by who did not write it: 595 superclass changes over the real parts, none SAFE;
   the writer's sweep: 3,499 removals LOSSY. Limits people must check by hand: enum `@Range` tags (L4) and `Flags.TRANSIENT` added (L5).
+- 2026-12-22: condition 2 of the merge. Install commands attacked: three new ways to exit 0 fixed (`e05ec0f4c`, #1816); what `main` has too
+  is #1817 and #1821. Station writes attacked: a config bound to a password judged by type (`f721d5b61`, #1805); a rollback now checks the
+  identity of what it removes or renames (`c58856b84`, #1818); the rest is #1820. #1819: enum options and TRANSIENT in `schema-risk`.
+- 2026-12-22: `origin/main` merged (`7abc13acd`), no conflict. Full CI on `e05ec0f4c`: 28 passed, 0 failed, 4,026 bats cases; it does not count for
+  the two final runs, because mcp-n4 changed after it.
+- Waits for the user: #1743, a licence per host in every new module. Recommended: optional, after the merge.
