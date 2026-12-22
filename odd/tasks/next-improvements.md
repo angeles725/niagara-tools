@@ -121,7 +121,7 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
 | T22 | S2 | done | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | `469cc27f2` |
 | T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | `c4ec64c57` `32bc19e3f` |
-| T24 | S9 | doing | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
+| T24 | S9 | done | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | `9b603b043` `2b02b7782` `efdd02f88` `482997f60` |
 | T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
@@ -276,3 +276,10 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   do several jobs and are being split; ten copies or unused pieces are being removed. Points 1, 3 and 4 are still running.
 - 2026-12-21: user, verbatim: "tu continua con la parte de NEXT, continua con todo lo que nos falta por trabajar". The large-project module
   (find devices, name them, add histories, alarms and tags) was a question about reach, not a task.
+- 2026-12-22: T24 closed: five functions split (`efdd02f88`, 185 write runs and 3,465 selections equal before and after), copies and unused
+  code out (`2b02b7782`, `482997f60`). T28, point 1: 34 old defects run again, none left. Point 3 found #1812 (`5f36f894e`) and #1815
+  (`eccb0ac70`); point 4 found #1813 (`aaaada6ba`, `0a46e861c`): FAIL rows over the Tridium sources from 534 to 395, a FAIL needs the file to
+  show the defect. Lesson: run every bats suite after a batch, not only the touched ones (two citations were lost in #1800).
+- 2026-12-22: #1814, `schema-risk` said SAFE when a slot was lost in one type and kept in another. The first correction was attacked and
+  failed; the second compares the slots each type has, inherited ones included. It is attacked again before T28 closes.
+- 2026-12-22: #1746 (module name) and #1811 (local gate) closed by documentation; the reason is in each issue.

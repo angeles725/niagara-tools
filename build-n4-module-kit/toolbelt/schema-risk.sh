@@ -7,7 +7,7 @@
 # Snapshot dir layout: module-include.xml + <pkg-path>/*.java  (B799 fixture shape).
 # A slot is a @NiagaraProperty, @NiagaraAction or @NiagaraTopic annotation (written short or qualified, on any
 # line), or a `static ... Property|Action|Topic x = newProperty|newAction|newTopic(...)` field with none; each
-# class owns those of its own body and annotations. srcTest is not read.
+# class owns those of its own body and annotations. srcTest and the build/ of a part are not read.
 #
 # The slots of a type are its own and those it inherits from the superclasses inside the snapshot.
 #
