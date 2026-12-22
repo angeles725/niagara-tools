@@ -39,7 +39,9 @@ _add() {
     done < <(find "$from/ModuleA-$part/src" "$from/ModuleA-$part/srcTest" -type f 2>/dev/null)
     if [ "$part" = ux ]; then
       for src in "$from"/ModuleA-ux/*; do
-        [ -f "$src" ] && _rename < "$src" > "$to/$(basename "$src" | _rename)"
+        [ -f "$src" ] || continue
+        name="$(basename "$src" | _rename)"
+        _rename < "$src" > "$to/$name"
       done
     fi
   done
