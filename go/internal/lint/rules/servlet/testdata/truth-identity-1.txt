@@ -2,10 +2,12 @@ truth: identity-from-request (WARN, issue #1264): getRemoteUser() used as a valu
 method that has a WebOp in scope names the caller by the container's SlotPath-escaped name; the WebOp carries the BUser,
 op.getUser().getUsername(). An authenticated-or-not test (== null, != null, either side) stays clean, and so does a
 method with no WebOp (a plain filter), op.getUser().getUsername() and a call whose result is dropped.
+Declared difference: issue #1798: its doPost writes after no permission check, so it also FAILs auth.
 -- args --
 @DIR@/m
 -- want --
-exit 0
+exit 1
+FAIL  auth  A.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 WARN  identity-from-request  A.java:4  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)
 WARN  identity-from-request  A.java:5  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)
 WARN  identity-from-request  A.java:21  getRemoteUser() used as a value in a method with a WebOp: use op.getUser().getUsername(); the container name is SlotPath-escaped (types/servlet-write.md)

@@ -19,31 +19,43 @@
 #                               by name (BUser u = userService.getUser(name)); a helper class that names no servlet type is read for
 #                               this row alone when a web file of its own directory names its type (UserRights.mayWrite(name)); a
 #                               helper in another directory is not seen. [ev: issue #1256]
-#   no-target-permission  WARN  a component write (.set / .setDouble / … ; not a call that cannot be one: a one-argument
-#                               set(v), a numeric first argument as in JDBC setInt(1, v) or List.set(0, x), or a variable
-#                               of this file declared only as a PreparedStatement, List, Atomic*, Calendar or ThreadLocal)
-#                               or .invoke(…) with no target check earlier in the
-#                               same method: target.getPermissions(cx), getPermissionsFor(target), ordTarget.canWrite()
-#                               or the template's requireTargetWrite(target, …). The check must name a variable of the
-#                               written receiver (other.getPermissions(cx) does not guard target.set) and its result must
-#                               be used in a condition or an assignment (a bare `target.getPermissions(cx);` guards nothing);
-#                               a self-permission line is no check. A canWrite()/canRead()/canInvoke() asked of an OrdTarget
-#                               resolved with no Context (resolve(base), resolve(base, null), get(), get(base)) is no check
-#                               either: the target answers true with no user (OrdTarget.java:286-289; issue #1257), and
-#                               lint-ord-target-context reports the test itself. A requireTargetWrite declared in the same file counts
-#                               only when its body checks a permission on its first parameter; one declared elsewhere is
-#                               trusted by name (the lint reads one file). A receiver it cannot read (getTarget().set(…))
-#                               matches any check.
+#   no-target-permission  WARN  a component write with no check of its target that stops the request first.
+#                               Writes: set, setBoolean, setDouble, setFloat, setInt, setLong, setRelTime, setString,
+#                               add, remove, invoke. Not a write: set(v) or add(v) with one argument, remove() with
+#                               none, a numeric first argument as in JDBC setInt(1, v) or List.set(0, x), ArrayUtil,
+#                               and a variable this file declares only as a collection, PreparedStatement, Atomic*,
+#                               Calendar or ThreadLocal. An unqualified call writes the servlet: it counts only in a
+#                               method that takes the WebOp or HttpServletRequest.
+#                               The check: target.getPermissions(cx), getPermissionsFor(target),
+#                               ordTarget.canWrite()/canInvoke(), user.check(target, BPermissions.…), checkWrite,
+#                               checkInvoke or the template's requireTargetWrite(target, …). It must name a variable
+#                               of the written receiver (other.getPermissions(cx) does not guard target.set).
+#                               Forms read (anything else keeps the row): the write inside `if (check)` or in the else of `if (!check)`; the rest of
+#                               the block after an `if` whose branch leaves (return, throw, break, continue) when the
+#                               check fails; the rest of the block after a throwing check; a boolean or BPermissions
+#                               local declared with the decision and never assigned again. `x == null || !check` may
+#                               refuse and `x != null && check` may allow; `admin || check` proves nothing. A read
+#                               bit, a null Context or a self-permission line is no check. A canWrite()/canInvoke()
+#                               asked of an OrdTarget resolved with no Context (resolve(base), resolve(base, null),
+#                               get(), get(base)) is no check either: the target answers true with no user
+#                               (OrdTarget.java:286-289; issue #1257), and lint-ord-target-context reports the test.
+#                               A requireTargetWrite declared in the same file counts only when it cannot answer yes
+#                               without the check; one declared elsewhere is trusted by name (the lint reads one
+#                               file). A receiver it cannot read (getTarget().set(…)) matches any check.
 #   no-csrf               WARN  a BWebServlet that writes and calls no verifyCsrfToken( and names no CsrfProtectedFilter
 #                               (a token header or a local named csrfToken alone is no check; an X-Requested-With guard
 #                               is lint-servlet csrf-xrw-only's row). A servlet that is a thin adapter over its dispatch
 #                               class (types/dashboard.md DUX1) takes the check from it: a type the servlet names in code,
 #                               declared in the servlet's own directory by a file named after it, that calls verifyCsrfToken(
 #                               or names CsrfProtectedFilter in code. One in another directory is not seen.
-#   Scope limits (false negatives): a check in another method than the write (wrap it as requireTargetWrite and call
-#   it in the writing method); the global user map `getUser().getPermissions().has(OPERATOR_WRITE)` is no target check.
-#   An X-Requested-With guard in a separate dispatch class (types/dashboard.md DUX1) is not seen, and the no-csrf row is
-#   still true there, since X-Requested-With is no session-bound token (B813 §813.4).
+#   Scope limits: there is no data flow and no call graph. A receiver is matched by variable name (reassigning it
+#   after the check is not seen). A check in another method than the write gives a row (wrap it as requireTargetWrite
+#   and call it in the writing method), and a write in a private helper is not attributed to its caller. Rows also
+#   come from forms not read: the rest of the block after an `if` whose else leaves, a loop, switch, try or
+#   if without braces as the branch, and the global user map `getUser().getPermissions().has(OPERATOR_WRITE)`,
+#   which is no target check. An X-Requested-With guard in a separate dispatch class (types/dashboard.md DUX1) is
+#   not seen, and the no-csrf row is still true there, since X-Requested-With is no session-bound token
+#   (B813 §813.4).
 #
 # Implementation: go/internal/lint/rules/servletwriteguard on the Go lint engine (go/README.md); this wrapper execs
 # `n4lint lint-servlet-write-guards <args>`, built on demand by go/go-tool.sh (needs `go` on PATH, exit 3 otherwise).

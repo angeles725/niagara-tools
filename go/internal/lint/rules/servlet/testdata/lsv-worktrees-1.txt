@@ -2,7 +2,7 @@
 @DIR@/one
 -- want --
 exit 1
-FAIL  auth  NoAuth.java:4  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  NoAuth.java:4  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 -- stderr --
 -- one/NoAuth.java --
 package demo;

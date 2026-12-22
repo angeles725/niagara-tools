@@ -451,7 +451,8 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   `$KIT/toolbelt/station-snapshot.sh` (audit-surface snapshot: copies config.bog +
   console*.txt, writes manifest.json with sha256; exit 0 ok / 1 copy fail / 3 usage; run before/after deploy; source
   never written) [ev: retro campaign8-station-snapshot], `$KIT/toolbelt/lint-servlet.sh` (BWebServlet security lint:
-  auth gate, input-400, unbounded-set, cache-nofinger, log-in-handler, csrf-xrw-only; exit 0 clean or WARN-only / 1 any
+  auth (a write needs a permission check that stops the request; `getUser() == null` is not one), input-400,
+  unbounded-set, cache-nofinger, log-in-handler, csrf-xrw-only; exit 0 clean or WARN-only / 1 any
   FAIL / 3 usage; run on any -ux profile with BWebServlet subclasses) [ev: retro campaign8-lint-servlet]; source never
   written) [ev: retro campaign8-station-snapshot].`$KIT/toolbelt/lint-structure.sh` (module source-tree structure lint,
   rules L1–L18 in `types/structure.md`; exit 0 clean / 1 FAIL / 3 usage; run at start of step 5 pre-gate)

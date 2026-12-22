@@ -6,10 +6,10 @@ method, or after the write (on a later line or later on the same line), guards n
 @DIR@/m
 -- want --
 exit 1
-WARN  no-target-permission  @DIR@/m/A.java:5  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
-WARN  no-target-permission  @DIR@/m/A.java:8  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
-WARN  no-target-permission  @DIR@/m/A.java:13  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
-WARN  no-target-permission  @DIR@/m/A.java:15  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/A.java:5  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/A.java:8  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/A.java:13  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/A.java:15  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
 -- stderr --
 -- m/A.java --
 class A extends BWebServlet {

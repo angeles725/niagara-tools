@@ -1,0 +1,17 @@
+truth: issue #1798: `if (op.getUser() == null)` proves who calls, not that the caller may write: a handler with
+only that gate FAILs auth.
+-- args --
+@DIR@/one
+-- want --
+exit 1
+FAIL  auth  NullGate.java:4  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+-- stderr --
+-- one/NullGate.java --
+package demo;
+import javax.baja.web.*;
+public class NullGate extends BWebServlet {
+  public void doPost(WebOp op) throws Exception {
+    if (op.getUser() == null) { op.getResponse().sendError(401); return; }
+    ((BComponent) resolve(op)).set("setpoint", op.getRequest().getParameter("v"));
+  }
+}

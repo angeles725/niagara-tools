@@ -104,15 +104,29 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   name (`BUser u = userService.getUser(name); u.getPermissions((Context) u)`, `Context` plain or fully qualified), also in
   a helper class that names no servlet type, when a servlet of its directory names it (a helper in another directory is
   not seen). `[ev: code BUser.java:1509-1545]` `[ev: code BIProtected.java:39-52]` `[ev: issue #1256]`
-- A `set(…)` / `setDouble(…)` / `invoke(…)` with no target check earlier in the same method (`no-target-permission`,
-  WARN): keep the check in the writing method, or call `requireTargetWrite(…)` there. Only a component write counts: a
-  bare `set(v)` with one argument, a numeric first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`),
-  and a receiver the file
-  declares only as a `PreparedStatement`, `List`, `Atomic*`, `Calendar` or `ThreadLocal` are not writes (a generated one-argument
-  setter, `comp.setDouble(42.0)`, is one), and a file with
-  only those is no "servlet writes" either. `[ev: retro kit-p1-security-guards Δ6]` The check must name the written
-  receiver (`other.getPermissions(op)` does not guard `target.set(…)`) and its result must be used in a condition or
-  an assignment; a `requireTargetWrite` declared in the same file counts only when it checks its first parameter.
+- A handler that writes with no permission decision that stops the request first (`auth`, FAIL, in `lint-servlet`).
+  Naming the user is not a decision: `op.getUser() == null`, a logged user or a check whose result is only logged
+  still fail. A target check passes. The user's global bit (`op.getUser().getPermissions().has…`, `checkCanWrite`,
+  `types/dashboard.md` § DWS1) passes `auth` but still gives the next row. `[ev: issue #1798]`
+- A component write with no check of its target that stops the request first (`no-target-permission`, WARN). The
+  lint reads these forms: the write inside `if (check)` or in the `else` of `if (!check)`; `return`, `throw`,
+  `break` or `continue` when the check fails; a `boolean` or `BPermissions` local declared with the decision and
+  never assigned again; `user.check(target, BPermissions.…)`, `checkWrite` or `checkInvoke`, which throw;
+  `requireTargetWrite(…)`. The check is `target.getPermissions(op)`, `getPermissionsFor(target)` or
+  `ordTarget.canWrite()`, on the written receiver (`other.getPermissions(op)` does not guard `target.set(…)`). A
+  read bit, a `null` Context, `strict && !check`, `admin || check` and a refusal that only some paths reach do not
+  count. Nor does an `if (check)` whose `else` leaves, for the code after it. A form the lint does not read keeps
+  the row: write one of the forms above.
+- Both rules count the same calls as writes: `set`, `setBoolean`, `setDouble`, `setFloat`, `setInt`, `setLong`,
+  `setRelTime`, `setString`, `add`, `remove`, `invoke`. Not writes: `set(v)` or `add(v)` with one argument,
+  `remove()` with none, a numeric first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`), and a
+  receiver the file declares only as a collection, `PreparedStatement`, `Atomic*`, `Calendar` or `ThreadLocal`, nor
+  `ArrayUtil`. A generated one-argument setter (`comp.setDouble(42.0)`) is a write. `[ev: retro
+  kit-p1-security-guards Δ6]` An unqualified `set(…)` writes the servlet itself: it counts only in a method that
+  takes the `WebOp` or `HttpServletRequest`, so the servlet's generated slot setters do not.
+- The check and the write stay in the same method body: the lints do not follow a write into a private helper
+  (issue #1800). A `requireTargetWrite` declared in the same file counts only when it cannot answer yes without
+  checking its first parameter.
 - A `BWebServlet` that writes with no CSRF token check (`no-csrf`, WARN): only a `verifyCsrfToken(` call or a mapped
   `CsrfProtectedFilter` counts, never a variable named `csrfToken`; `lint-servlet` `csrf-xrw-only` reports the
   X-Requested-With-only case. A servlet that is a thin adapter over its dispatch class (`types/dashboard.md` DUX1)

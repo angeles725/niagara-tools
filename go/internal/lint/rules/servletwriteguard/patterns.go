@@ -30,15 +30,6 @@ var (
 		regexp.MustCompile(`(` + userExpr + `|` + notQual + userVar + `)\.getPermissions` + anArg),
 	}
 
-	// targetCall: a permission check that can name the written target (unless it is a selfPermission): the
-	// receiver of getPermissions(cx) / canWrite(), the argument of getPermissionsFor(x), or the first argument
-	// of requireTargetWrite(x, ...) is what it checks (checks.go).
-	targetCall = regexp.MustCompile(`getPermissionsFor\(|\.getPermissions` + anArg + `|\.canWrite\(` + sp + `\)|` +
-		notQual + `requireTargetWrite\(`)
-
-	// write: a component slot write, or an action invoked on a component.
-	write = regexp.MustCompile(`\.(set|setBoolean|setDouble|setFloat|setInt|setLong|setRelTime|setString|invoke)\(`)
-
 	// csrfCall: a CSRF token check in code (literals blanked): a verifyCsrfToken( call or the framework filter.
 	// A name alone (a local called csrfToken) is no check.
 	csrfCall = regexp.MustCompile(`verifyCsrfToken` + sp + `\(|CsrfProtectedFilter`)
@@ -49,7 +40,7 @@ var (
 const (
 	doc        = " (types/servlet-write.md)"
 	msgSelf    = "permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target)" + doc
-	msgNoCheck = "write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write" + doc
+	msgNoCheck = "write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite)" + doc
 	msgNoCsrf  = "servlet writes but verifies no CSRF token: call CsrfUtil.verifyCsrfToken(op.getRequest()) before the write, or map CsrfProtectedFilter on its write verbs" + doc
 )
 

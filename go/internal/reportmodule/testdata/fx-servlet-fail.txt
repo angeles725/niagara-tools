@@ -13,9 +13,9 @@ DemoPan-ux  PASS  lint-slotomatic-markers  clean
 DemoPan-ux  SKIP  lint-spa-poll-no-recovery  no src/rc/
 DemoPan-ux  SKIP  lint-spa-poll-rate  no src/rc/
 DemoPan-ux  SKIP  lint-bajascript-calls  no src/rc/
-DemoPan-ux  FAIL  auth  BMyServlet.java:5  handler writes without getRemoteUser()/getUser() auth gate
+DemoPan-ux  FAIL  auth  BMyServlet.java:5  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 DemoPan-ux  WARN  unbounded-set  BMyServlet.java:5  typed set* in handler without MIN/MAX facet enforcement
-DemoPan-ux  WARN  no-target-permission  BMyServlet.java:5  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+DemoPan-ux  WARN  no-target-permission  BMyServlet.java:5  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
 DemoPan-ux  WARN  no-csrf  BMyServlet.java:4  servlet writes but verifies no CSRF token: call CsrfUtil.verifyCsrfToken(op.getRequest()) before the write, or map CsrfProtectedFilter on its write verbs (types/servlet-write.md)
 DemoPan-ux  SKIP  rc-scan  no src/rc/
 DemoPan-ux  PASS  lint-no-md5-credential-digest  clean
