@@ -194,3 +194,21 @@ func TestTypeFactsReadTheTargetOfAFreshScaffold(t *testing.T) {
 		}
 	}
 }
+
+// A sibling part whose module-include.xml cannot be read is an error, not a part that declares nothing.
+func TestUnreadableIncludeIsNamed(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	root := stated(t, map[string]string{"BUILD-STATE.md": "# state\n", "x-wb/module-include.xml": "<types/>"})
+	path := filepath.Join(root, "x-wb", "module-include.xml")
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stateTarget(root); err == nil || !strings.Contains(err.Error(), path) {
+		t.Errorf("stateTarget: %v", err)
+	}
+	if _, err := typeUses(root, factIndex()); err == nil || !strings.Contains(err.Error(), path) {
+		t.Errorf("typeUses: %v", err)
+	}
+}

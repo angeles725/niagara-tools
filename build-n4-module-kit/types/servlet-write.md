@@ -1,7 +1,7 @@
 # Servlet write template — CSRF token + permission on the TARGET
 
-A copy-ready `doPost` for any `-ux`/`-rt` servlet endpoint that writes a slot. It adds the two guards a write
-needs beyond the global `OPERATOR_WRITE` bit of `types/dashboard.md` § DWS1: the session-bound **CSRF token**,
+A copy-ready `doPost` for any `-ux`/`-rt` servlet endpoint that writes a slot. It has the two guards every write
+needs (`types/dashboard.md` § DWS1, gates 1 and 2): the session-bound **CSRF token**,
 and the caller's permission **on the component being written**, never on the servlet or on the user.
 `toolbelt/lint-servlet-write-guards.sh` flags code that drops either one; `tests/lint-servlet-write-guards.bats`
 lints the template below, so the template and the lint cannot drift apart.

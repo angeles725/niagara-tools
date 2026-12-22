@@ -1,6 +1,7 @@
 package modulecontext
 
 import (
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -50,9 +51,22 @@ type scan struct {
 	uses  map[string]*use
 }
 
+// readOwn is what the module declares; a module-include.xml that cannot be read is an error, not a module without one.
+func readOwn(root string) (indexed.Own, error) {
+	own := indexed.ReadOwn(root)
+	if len(own.Unread) > 0 {
+		return own, fmt.Errorf("cannot read %s", own.Unread[0])
+	}
+	return own, nil
+}
+
 // typeUses reads the module's sources and counts every framework type they name.
 func typeUses(root string, x *typeindex.Index) (map[string]*use, error) {
-	s := &scan{x: x, specs: map[string]string{}, own: indexed.ReadOwn(root), mine: map[string]bool{},
+	own, err := readOwn(root)
+	if err != nil {
+		return nil, err
+	}
+	s := &scan{x: x, specs: map[string]string{}, own: own, mine: map[string]bool{},
 		uses: map[string]*use{}}
 	for spec, class := range x.Types {
 		if have, ok := s.specs[class]; !ok || spec < have {
@@ -60,7 +74,7 @@ func typeUses(root string, x *typeindex.Index) (map[string]*use, error) {
 		}
 	}
 	var sources []*javasrc.File
-	_, err := indexed.Scan(root, moduleFiles, func(f *javasrc.File) ([]lint.Finding, error) {
+	_, err = indexed.Scan(root, moduleFiles, func(f *javasrc.File) ([]lint.Finding, error) {
 		sources = append(sources, f)
 		if filepath.Ext(f.Path) == ".java" {
 			s.declare(f)

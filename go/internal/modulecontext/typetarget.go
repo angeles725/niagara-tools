@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/buildstatefields"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/indexed"
 	"github.com/angeles725/niagara-tools/go/internal/niagaraversion"
 	"github.com/angeles725/niagara-tools/go/internal/winpath"
 )
@@ -49,8 +48,12 @@ func stateTarget(root string) (target, error) {
 	if err != nil {
 		return target{}, err
 	}
+	own, err := readOwn(root)
+	if err != nil {
+		return target{}, err
+	}
 	var parts []string
-	for name := range indexed.ReadOwn(root).Types {
+	for name := range own.Types {
 		parts = append(parts, name)
 	}
 	slices.Sort(parts)
