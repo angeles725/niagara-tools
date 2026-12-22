@@ -75,6 +75,20 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 - New tools only where they help real module or station work.
 - Behaviour stays the same in every restructure: same output and exit codes, shown by a differential run.
 
+**S10. The base is verified before anything is built on it.** User, 2026-12-21, verbatim: "De igual forma cuando ya hayas
+corregido todo, checa y verifica que ahora si sea una base estable y solida que si se pueda escribir sobre ella, si me
+explico?" The check runs after T24 to T27, on a clean checkout, by someone who did not write the fixes. It passes when:
+
+1. Every defect found by the audits of T23 is run again with its original input and is gone.
+2. Defects made on purpose: the 36 of the first round and at least 30 new ones, in the shared readers, the lint rules, deploy,
+   build, the journal and the secrets. Every one that changes what a user sees makes a test fail.
+3. Input that cannot be read (missing, no permission, cut short) never ends as clean, for every command of the kit.
+4. The rules run over all Tridium 4.15.6.20 sources: a sample of each FAIL rule is read, and no FAIL is on correct code.
+5. A small change on the base (a new rule, a new slot type) is made by an agent that starts cold with the page of #1796 only. It
+   touches the files that the page names and breaks nothing else.
+6. The full CI passes twice in a row, with no test that passes only sometimes, and `staticcheck` has no open row.
+7. What fails is fixed and the check is run again. The report says what was not checked. T10 and T11 wait for it.
+
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
 |---|---|---|---|---|---|
@@ -102,8 +116,9 @@ Paths are under `build-n4-module-kit/`. P1 to P5 affect a delivered module; a sc
 | T25 | S9 | open | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
-| T10 | S3 | open | T1 T2 T3 T4 T5 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
-| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
+| T28 | S10 | open | T24 T25 T26 T27 | Verify that the base is stable, on a clean checkout, before the merge | |
+| T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
+| T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
 
 Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCamel module names (#1746), moving the
