@@ -2,7 +2,8 @@
 
 - `empty-part: <profile> — <reason>` in the `MODULE-MAP.md` header turns the `bytecode` FAIL of `verify-module.sh` and
   the L9 FAIL of `lint-structure.sh` into an INFO row that quotes the reason, for that part only. A declaration with no
-  reason or an unknown profile is refused; one on a part that holds classes, rc files or types WARNs as stale. (#1744)
+  reason or an unknown profile is refused; one on a part that holds classes, Java source, rc
+  files or types WARNs as stale. (#1744)
 - `build.sh` without `--profiles` prints one WARN line for each part with a `<MOD>-<profile>.gradle.kts` that it does
   not build. Exit codes are unchanged. (#1745)
 - A jar whose licence entry is still the scaffold's `REPLACE THIS FILE` is a WARN of `lint-third-party-jar.sh` and a

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/ktssrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
@@ -126,5 +127,6 @@ var stationImport = regexp.MustCompile(`(?m)^\s*import\s+(?:static\s+)?(?:org\.t
 
 func isStationTest(file string) bool {
 	text, err := os.ReadFile(file)
-	return err == nil && stationImport.Match(text)
+	code := javasrc.NewFile(file, strings.Split(string(text), "\n")).Stripped()
+	return err == nil && stationImport.MatchString(strings.Join(code, "\n"))
 }

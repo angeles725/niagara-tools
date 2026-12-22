@@ -26,8 +26,8 @@
 #                    exit 3 when there is no test. The exit code is JUnit's.
 #                    A TestNG station test (it imports org.testng or com.tridium.testng) is not run: one
 #                    "run-pure-test: SKIP <file> — …" line on stderr each. When a declared jar (below) is missing, a
-#                    test that does not compile for want of it is skipped the same way, naming the jar; any other
-#                    compile error is still exit 3. Nothing left to run is exit 3, never a pass.
+#                    test that does not compile for want of it is skipped the same way, naming the jar, and the
+#                    run ends in exit 3 when the rest passes; any other compile error is exit 3 too. Nothing left to run is exit 3, never a pass.
 #
 # DEPENDENCIES: the part's <part>.gradle.kts, and that of each sibling part it names with project(":x"), adds that
 # sibling's src/ and the jars it declares ("group:artifact:version" looked up in ~/.gradle, files("x.jar") under the

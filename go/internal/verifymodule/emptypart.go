@@ -21,8 +21,8 @@ func (r *run) emptyDecls() []modulemap.EmptyPart {
 	return modulemap.EmptyParts(strings.Split(string(data), "\n"))
 }
 
-// emptyDecl is the declaration that holds for the current jar's part, and what the jar holds against it ("" for
-// a part that is empty).
+// emptyDecl is the declaration that holds for the current jar's part, and what the jar, or the part's
+// src/, holds against it ("" for a part that is empty).
 func (r *run) emptyDecl() (d modulemap.EmptyPart, stale string, ok bool) {
 	name := basename(r.jar.path, ".jar")
 	for _, d := range r.emptyDecls() {
@@ -35,7 +35,11 @@ func (r *run) emptyDecl() (d modulemap.EmptyPart, stale string, ok bool) {
 				rc++
 			}
 		}
-		return d, modulemap.EmptyPartContent(len(r.jar.classes()), rc, len(r.jar.types)), true
+		classes := len(r.jar.classes())
+		if src := r.src + "/" + name + "/src"; classes == 0 && lint.IsDir(src) {
+			classes = len(r.javaFiles(src)) // source the jar should hold
+		}
+		return d, modulemap.EmptyPartContent(classes, rc, len(r.jar.types)), true
 	}
 	return d, "", false
 }

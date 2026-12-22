@@ -12,10 +12,9 @@ import (
 
 var missingPackage = regexp.MustCompile(`package ([\w.]+) does not exist`)
 
-// runnable are the sources --all compiles. It prints one SKIP line for each TestNG station test and, when a
+// runnable are the sources --all compiles, and how many were left out for want of a jar. It prints one SKIP line for each TestNG station test and, when a
 // declared jar is not here, for each test that does not compile for want of it.
-func (r *run) runnable(t toolset, sourcepath string, sources []string) []string {
-	var kept []string
+func (r *run) runnable(t toolset, sourcepath string, sources []string) (kept []string, noJar int) {
 	for _, src := range sources {
 		rel := strings.TrimPrefix(src, t.rt+"/")
 		switch {
@@ -23,11 +22,12 @@ func (r *run) runnable(t toolset, sourcepath string, sources []string) []string 
 			r.die(ExitOK, msgSkipStation, rel)
 		case len(t.deps.missing) > 0 && r.lacksJar(t, sourcepath, src):
 			r.die(ExitOK, msgSkipJar, rel, strings.Join(t.deps.missing, ", "), filepath.Base(t.rt))
+			noJar++
 		default:
 			kept = append(kept, src)
 		}
 	}
-	return kept
+	return kept, noJar
 }
 
 // lacksJar compiles one test on its own, quietly, and is true when javac misses a package that neither the JDK,

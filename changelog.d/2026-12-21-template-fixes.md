@@ -18,4 +18,5 @@ An existing module keeps the old code: compare it with the template before you c
 
 - `--all` prints one `SKIP` line for each TestNG station test and runs the rest. It exits 3 when nothing is left to run.
 - The jars that a part's `gradle.kts` declares are on the class path, taken from `~/.gradle`, and `project(":x")` adds
-  the sibling part's sources and jars. A test that needs a missing jar is skipped, with the jar named.
+  the sibling part's sources and jars. A test that needs a missing jar is skipped, with the jar named,
+  and the run ends in exit 3 after the other tests.

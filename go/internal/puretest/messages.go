@@ -9,7 +9,7 @@ const (
 	ExitOK     = 0 // the tests passed
 	ExitFailed = 1 // a test failed: the RED a test-first step looks for
 	ExitUsage  = 2 // usage
-	ExitEnv    = 3 // environment: no module dir, no JDK, no JUnit in the gradle cache, no test source, or it does not compile
+	ExitEnv    = 3 // environment: no module dir, no JDK, no JUnit in the gradle cache, no test source, a test skipped for a missing jar, or it does not compile
 )
 
 // What bash returns for a command it cannot run, or that a signal killed.
@@ -58,6 +58,7 @@ const (
 	msgNoCompile   = "%s does not compile (javac failed above) — fix the test or the pure sources; a compile error is not a RED"
 	msgSkipStation = "SKIP %s — a TestNG station test, run it with niagaraTest on a Niagara install"
 	msgSkipJar     = "SKIP %s — needs %s, declared in the gradle.kts of %s or a part it depends on and not found (run one gradle build to fetch it)"
+	msgNotRun      = "%d test file(s) not run for want of a declared jar (see the SKIP lines): not a pass"
 	msgAllSkipped  = "no test left to run under %s: every *Test.java was skipped (see the SKIP lines)"
 
 	msgCopyJars = "NOTICE copying %d jars (%d MB) of %s, which javac is slow to read there, to %s — kept until the jars change"

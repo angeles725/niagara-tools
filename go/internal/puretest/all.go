@@ -56,7 +56,8 @@ func (r *run) all(rt string) int {
 		}
 	}
 	path := t.deps.sourcePath(sourcePath(t.rt, roots, r.s.Env(kitJavaEnv)))
-	if sources = r.runnable(t, path, sources); len(sources) == 0 {
+	sources, noJar := r.runnable(t, path, sources)
+	if len(sources) == 0 {
 		return r.die(ExitEnv, msgAllSkipped, t.rt+"/"+testBase)
 	}
 	for _, src := range sources {
@@ -67,6 +68,9 @@ func (r *run) all(rt string) int {
 	code = tee.build(t, path, sources, classes...)
 	if tests, failures, ok := summarize(out.String()); ok {
 		fmt.Fprintf(r.s.Err, prefix+msgSummary+"\n", len(classes), tests, failures)
+	}
+	if code == ExitOK && noJar > 0 {
+		return r.die(ExitEnv, msgNotRun, noJar)
 	}
 	return code
 }

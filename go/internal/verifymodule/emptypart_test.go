@@ -65,3 +65,14 @@ func TestDeclaredEmptyPart(t *testing.T) {
 		})
 	}
 }
+
+// A declared part whose src/ holds Java is not empty: a jar without its classes is a broken build.
+func TestDeclaredEmptyPartWithSource(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"src/MODULE-MAP.md": emptyPartMap("empty-part: ux — kept"), "src/Foo-ux/module-include.xml": "<types/>\n",
+		"src/Foo-ux/src/a/Helper.java": "package a;\nclass Helper {}\n", "Foo-ux.jar": emptyMx})
+	code, out, _ := runMain(dir, "--src", "@DIR@/src", "@DIR@/Foo-ux.jar")
+	if code != 1 || !strings.Contains(out, "FAIL  bytecode") || !strings.Contains(out, "stale declaration (MODULE-MAP.md:4): the part holds 1 class,") {
+		t.Errorf("exit %d\n%s", code, out)
+	}
+}

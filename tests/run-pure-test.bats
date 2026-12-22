@@ -354,6 +354,15 @@ JAVA
   [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
 }
 
+@test "ST1b: a TestNG import inside a comment does not make a JUnit test a station test" {
+  make_test "Adder.add(2,2) == 5"
+  local f; f="$(find "$RT/srcTest" -name '*Test.java')"
+  sed -i '1a /* was:\nimport org.testng.annotations.Test;\n*/' "$f"
+  run "$RUN" --all "$RT"
+  [ "$status" -eq 1 ] || { echo "$output"; false; }
+  [[ "$output" != *"SKIP"* ]]
+}
+
 @test "ST2: --all with a station test still exits 3 when a pure test does not compile" {
   make_test "Adder.missing() == 4"
   station_test LinkTest
@@ -396,7 +405,7 @@ JAVA
   [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
 }
 
-@test "DEP3: a declared jar that is not in the cache skips the test that needs it, naming the jar, and runs the rest" {
+@test "DEP3: a declared jar that is not in the cache skips the test that needs it, naming the jar, runs the rest, and is not a pass" {
   dep_home
   lib_part lib-rt
   cat > "$BATS_TEST_TMPDIR/lib-rt/srcTest/test/com/example/demo/PlainTest.java" <<'JAVA'
@@ -405,9 +414,10 @@ import org.junit.Test;
 public class PlainTest { @Test public void t() {} }
 JAVA
   HOME="$FAKE" run "$RUN" --all "$BATS_TEST_TMPDIR/lib-rt"
-  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [ "$status" -eq 3 ] || { echo "$output"; false; }
   [[ "$output" == *"SKIP srcTest/test/com/example/demo/WrapperTest.java"*"acme-lib-1.0.jar"* ]]
   [[ "$output" == *"run-pure-test: 1 classes, 1 tests, 0 failures"* ]]
+  [[ "$output" == *"1 test file(s) not run for want of a declared jar"* ]]
 }
 
 @test "DEP4: a missing jar does not hide a test that fails to compile for another reason" {
