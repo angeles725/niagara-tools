@@ -114,6 +114,7 @@ func (t *Tools) BqlQuery(args *pyjson.Object) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	maskSecretColumns(q, columns, rows)
 	t.recordRead("n4_bql_query", "base", args, len(rows))
 	out := obj("base", base, "query", bql.Strip(q), "columns", strs(columns), "row_count", len(rows),
 		"truncated", truncated, "elapsed_ms", elapsed)

@@ -2,7 +2,6 @@ package servletwriteguard
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
@@ -31,8 +30,8 @@ type analysis struct {
 	toks        []javasrc.Token
 	al          map[int]aliases
 	contextless map[int]bool
-	trusted     map[string]bool // gate helpers whose call is a check (helper.go)
-	locals      []local
+	trusted     map[string]bool   // gate helpers whose call is a check (helper.go)
+	refs        map[int]*variable // the names of the methods, by token (names.go)
 	gates       []gate
 }
 
@@ -42,7 +41,13 @@ func Writes(f *javasrc.File) []Write {
 	lines, _ := javasrc.BlankLiterals(code, nil)
 	toks := nulls(javasrc.Tokens(code))
 	decls := javasrc.Decls(toks)
-	a := &analysis{toks: toks, al: aliasesByLine(f.Methods(), lines), contextless: contextless(toks, decls)}
+	a := &analysis{toks: toks, al: aliasesByLine(f.Methods(), lines), contextless: contextless(toks, decls),
+		refs: map[int]*variable{}}
+	for _, d := range decls {
+		if !slices.ContainsFunc(decls, func(o javasrc.Decl) bool { return o.Body[0] < d.Body[0] && d.Body[1] <= o.Body[1] }) {
+			a.names(d) // a nested method is read with the one that holds it
+		}
+	}
 	a.trusted = a.trust(decls)
 	for _, d := range decls {
 		a.scan(d.Body)
@@ -70,31 +75,26 @@ func (a *analysis) passed(at int, ok func(proven) bool) bool {
 
 // scan reads one method body in order: a local is bound before the conditions that use it.
 func (a *analysis) scan(body [2]int) {
-	var tries []int
-	assigned := map[string]int{}
+	var blocks []int // the token before each block that always runs: try, synchronized or a bare one
 	for i := body[0]; i < body[1] && i+1 < len(a.toks); i++ {
-		if a.toks[i].Text != "=" || a.toks[i+1].Text == "=" || strings.Contains("=!<>", a.toks[i-1].Text) {
-			continue
-		}
-		name := a.toks[i-1]
-		if name.Kind == javasrc.TokPunct {
-			name = a.toks[i-2] // |=, += …
-		}
-		assigned[name.Text]++
-	}
-	for i := body[0]; i < body[1] && i+1 < len(a.toks); i++ {
-		switch a.toks[i].Text {
+		switch next := a.toks[i+1].Text; a.toks[i].Text {
 		case "if":
 			a.branch(i)
 		case "=":
-			a.bind(i, assigned)
+			a.bind(i)
 		case "check", "checkWrite", "checkInvoke":
 			a.throwing(i)
-		case "try":
-			tries = append(tries, i)
+		case "try", "synchronized":
+			if (next == "(" || next == "{") && (a.toks[i].Text == "try" || a.toks[i-1].Text != ":") {
+				blocks = append(blocks, i)
+			}
+		case "{":
+			if a.toks[i-1].Text != ":" && a.startsStatement(i) { // a labelled block may be left early
+				blocks = append(blocks, i-1)
+			}
 		}
 	}
-	for _, i := range slices.Backward(tries) { // a nested try first, so the outer one sees what it proved
+	for _, i := range slices.Backward(blocks) { // a nested one first, so the outer one sees what it proved
 		a.after(i)
 	}
 }
@@ -103,7 +103,7 @@ func (a *analysis) cover(from, to int, p proven, rest bool) {
 	a.gates = append(a.gates, gate{from, to, p, rest})
 }
 
-// after carries what the block of the try at i proved past it when every catch of the try leaves.
+// after carries what the block after i proved past it: always, unless it is a try with a catch that stays.
 func (a *analysis) after(i int) {
 	open := i + 1
 	if a.toks[open].Text == "(" {
@@ -123,24 +123,29 @@ func (a *analysis) after(i int) {
 	}
 	for _, g := range a.gates {
 		if g.rest && g.from > open && g.to == shut {
-			a.cover(end, a.blockEnd(i), g.p, true)
+			a.cover(end, a.blockEnd(shut+1), g.p, true)
 		}
 	}
 }
 
-// branch is the gates of the if statement at i: its branch, its else, and the rest of the block when its branch leaves.
+// branch is the gates of the if statement at i: its branch, its else, and the rest of the block when one of
+// the two leaves.
 func (a *analysis) branch(i int) {
 	closing := linescan.CloseParen(a.toks, i+1)
 	then := closing + 1
 	if then >= len(a.toks) {
 		return
 	}
-	end := a.stmtEnd(then)
+	end, starts := a.stmtEnd(then), a.startsStatement(i) // not an `else if`: every path to what follows runs it
 	a.cover(then, end, a.cond(i+2, closing, true), false)
 	if end < len(a.toks) && a.toks[end].Text == "else" {
-		a.cover(end+1, a.stmtEnd(end+1), a.cond(i+2, closing, false), false)
+		last := a.stmtEnd(end + 1)
+		a.cover(end+1, last, a.cond(i+2, closing, false), false)
+		if starts && a.exits(end+1) {
+			a.cover(last, a.blockEnd(i), a.cond(i+2, closing, true), true)
+		}
 	}
-	if (a.startsStatement(i) || a.toks[i-1].Text == ":") && a.exits(then) { // not an `else if`: every path to what follows runs it
+	if starts && a.exits(then) {
 		a.cover(end, a.blockEnd(i), a.cond(i+2, closing, false), true)
 	}
 }
@@ -159,18 +164,4 @@ func (a *analysis) throwing(i int) {
 		return
 	}
 	a.cover(closing+2, a.blockEnd(i), a.allow(a.object(args[0][0], args[0][1]), i, closing), true)
-}
-
-// declares reports whether a type stands before the name at i.
-func (a *analysis) declares(i int) bool {
-	switch t := a.toks[i-1]; t.Text {
-	case "else", "do", "return":
-		return false
-	case "]":
-		return true
-	case ">":
-		return a.toks[i-2].Text != "-" // not the arrow of a lambda or a case
-	default:
-		return t.Kind == javasrc.TokIdent
-	}
 }

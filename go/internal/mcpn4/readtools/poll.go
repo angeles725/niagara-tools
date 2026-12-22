@@ -75,6 +75,7 @@ func (t *Tools) Poll(args *pyjson.Object) (*pyjson.Object, error) {
 		if cut {
 			s.Set("truncated", true)
 		}
+		maskSecretColumns(q, columns, rows)
 		s.Set("rows", list(rows))
 		series.add(columns, rows)
 		samples = append(samples, s)

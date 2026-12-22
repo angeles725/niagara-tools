@@ -44,6 +44,7 @@ func (t *Tools) NeqlQuery(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	out := obj("base_ord", strArg(args, "base_ord", RootOrd), "neql", q)
 	if sel != "" {
+		maskSecretColumns(sel, columns, rows)
 		out.Set("bql", sel)
 		out.Set("columns", strs(columns))
 		out.Set("rows", list(rows))

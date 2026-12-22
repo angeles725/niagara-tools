@@ -31,8 +31,9 @@ var (
 	// What may follow a floored call: the end of the value, after positive literal factors or terms only (keeps) or
 	// after other factors, terms or divisors (scales).
 	keepsFloor = re(`^([[:space:]]*[*+][[:space:]]*[1-9][0-9_]*[lL]?)*[[:space:]]*($|[);,:])`)
-	// A negated group proves nothing; numberFirst is a whole comparison written number first.
+	// negation opens a !( ) group; boolTest compares with true or false; numberFirst is written number first.
 	negation    = re(`![[:space:]]*\(`)
+	boolTest    = re(`[=!]=[[:space:]]*(true|false)($|[^A-Za-z0-9_$])|(^|[^A-Za-z0-9_$])(true|false)[[:space:]]*[=!]=`)
 	numberFirst = re(`(^|[(&|])[[:space:]]*([0-9]+[lL]?)[[:space:]]*(<=|>=|==|<|>)[[:space:]]*` +
 		`([A-Za-z_$][A-Za-z0-9_$.]*(\(\)(\.getMillis\(\))?)?)[[:space:]]*($|[)&|])`)
 	mirrored    = map[string]string{"<": ">", "<=": ">=", ">": "<", ">=": "<=", "==": "=="}

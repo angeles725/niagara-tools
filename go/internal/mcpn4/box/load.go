@@ -216,7 +216,7 @@ func (c *Client) LoadTree(ord string, depth int, opt LoadOptions) (*pyjson.Objec
 // flatten is box._flatten: node under path, then each child (its "n" joined with "/"). "s" must
 // be a list of objects, each with a non-empty string "n"; anything else is a malformed reply.
 func flatten(node *pyjson.Object, path string, out *pyjson.Object) error {
-	out.Set(path, hide(node))
+	out.Set(path, hide(node, path))
 	where := "slot " + path
 	if path == "" {
 		where = "slot (root)"

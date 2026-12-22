@@ -2828,26 +2828,33 @@ when the server creates them. An existing `--state-dir` that is owned by another
 user or is group/world-writable makes write mode refuse to start (exit 2); the
 server never chmods a directory it did not create.
 
-**Slots that hold a secret.** A slot holds a secret when its type name contains `Password`, `Secret`,
-`Credential`, `PrivateKey`, `Passphrase`, `ApiKey` or `Community`, or when it is a string and its own name does: some
-Tridium drivers keep a password in a plain string (`devicePassword`, the SNMP communities). A frozen slot at its
-declared type loads without a type: there its name decides, except for a few settings such as
-`minPasswordChangeInterval` (`settingSlots` in `go/internal/mcpn4/box/secret.go`). The value of such a slot is
-replaced by `***` as soon as it is loaded:
+**Slots that hold a secret.** A slot holds a secret when its type says so, or when it is a string (or loads without a
+type, as a frozen slot at its declared type does) and its name does: some Tridium drivers keep a password in a plain
+string (`devicePassword`, the SNMP communities). Whole words are judged, not substrings: Niagara escapes are undone
+(`$20`, `$3a`) and the name is split at capitals, digits and separators. A name or type says secret when it has the
+word `password`, `passwd`, `pwd`, `passphrase`, `secret` or `psk`, the pair `api key` or `private key`, or ends in
+`community` or `token`, or is `pass`, `authPass` or `userPass`; `credential` counts in a type only. So `userPwd` and
+`api$20key` are secrets and `byPass`, `communityName` and `credentialStatus` are not. The `value` of a status string
+is judged by the string's name, and a few settings are exempt (`settingSlots` in
+`go/internal/mcpn4/box/secret_name.go`). The value of such a slot is replaced by `***` as soon as it is loaded.
 
-- `n4_set_slot` (every `value_type`), a config of `n4_apply` and a setting of `n4_deploy_template` refuse to write it.
-  Set it in Workbench.
-- `n4_remove_component`, `n4_copy_component`, `n4_replicate_points`, `n4_apply` and `n4_deploy_template` leave it out,
-  and the plan names it. A rollback does not bring it back: its reply lists `secrets_not_restored`.
-- Not covered: `n4_bql_query` columns, `n4_read_file` and the history and audit exports return what the station
-  answers.
+- No write tool writes such a slot, and none writes `***` to a station: each plan is checked before its confirmation
+  token, its journal intent and its first request (`go/internal/mcpn4/plan/guard.go`). Set the value in Workbench.
+  `n4_create_user` keeps its own password path.
+- `n4_set_slot` and `n4_apply` also refuse a `templateConfig` slot that the station copies to a secret slot.
+- `n4_remove_component`, `n4_set_tags` (removing a tag), `n4_copy_component`, `n4_replicate_points`, `n4_apply` and
+  `n4_deploy_template` leave a secret out, and the plan names it. A rollback does not bring it back: it lists
+  `secrets_not_restored` and its verdict is `partial`. A batch that only removed secrets has nothing to roll back.
+- `n4_bql_query`, `n4_poll` and `n4_neql_query` mask a column whose selected slot or header says secret.
+- Not covered: `n4_read_file`, the history and audit exports, `n4_spy_page`, `n4_read_audit` and `n4_explain_change`
+  return what the station answers.
 
 **State files written by an earlier version may hold such values** (`n4_set_slot` and `n4_remove_component` recorded
 them). Nothing rewrites those files; `n4_list_batches` masks the values it shows and `n4_rollback` refuses such a
 batch. To find the candidate lines without printing them (only file name and line number are shown):
 
 ```bash
-grep -niE 'password|secret|credential|privatekey|passphrase|apikey|community' <state-dir>/journal.jsonl <state-dir>/audit.jsonl | cut -d: -f1,2
+grep -niE 'pass|pwd|secret|psk|credential|api.{0,3}key|private.{0,3}key|community|[^_]token' <state-dir>/journal.jsonl <state-dir>/audit.jsonl | cut -d: -f1,2
 ```
 
 A slot whose name says none of these words is found by its type in `journal.jsonl`; its `audit.jsonl` lines name the

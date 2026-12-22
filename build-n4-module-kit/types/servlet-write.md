@@ -110,23 +110,31 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   `types/dashboard.md` § DWS1) passes `auth` but still gives the next row. `[ev: issue #1798]`
 - A component write with no check of its target that stops the request first (`no-target-permission`, WARN). The
   lint reads these forms: the write inside `if (check)` or in the `else` of `if (!check)`; `return`, `throw`,
-  `break` or `continue` when the check fails; a `boolean` or `BPermissions` local declared with the decision and
-  never assigned again; `user.check(target, permissions)`, `checkWrite` or `checkInvoke`, which throw, also inside
-  a `try` whose every `catch` leaves; `requireTargetWrite(…)`. The check is `target.getPermissions(op)`,
-  `getPermissionsFor(target)` or `ordTarget.canWrite()`, and `user` is `op.getUser()` or a local holding it.
+  `break` or `continue` in the branch taken when the check fails; a `boolean` or `BPermissions` local holding the
+  decision; `user.check(target, permissions)`, `checkWrite` or `checkInvoke`, which throw, also inside a bare block,
+  `synchronized`, or a `try` whose every `catch` leaves; `requireTargetWrite(…)`. The check is
+  `target.getPermissions(op)`, `user.getPermissionsFor(target)` or `ordTarget.canWrite()`. `user` is `getUser()`
+  asked of a parameter of the method (`op`, `cx`, `req`) or of the servlet's own request, or a local holding it.
 - Check the object you write: both must be the same expression, apart from casts, `this.`, `.get()`,
   `.getComponent()` and `.asComponent()` (`other.getPermissions(op)` does not guard `target.set(…)`, nor does
-  `folder` guard `folder.get(n)`). A read bit, a `null` Context, `strict && !check`, `admin || check` and a refusal
-  that only some paths reach do not count; an invoke permission guards only `invoke`. Nor does an `if (check)`
-  whose `else` leaves, for the code after it. A form the lint does not read keeps the row: write one of the forms
-  above. The lint follows no data flow: do not reassign a name after its check.
+  `folder` guard `folder.get(n)`). Every name in it must keep one value: a local assigned once, a parameter never
+  assigned, a field the method does not assign; a cursor or iterator moved with `next()` counts as assigned. A local
+  given such an expression with no call in it stands for it (`BComponent c = target;`).
+- These do not count: a read bit; a `null` Context or one made there (`new BasicContext()`); `check` or `has` with a
+  permission the lint cannot see (a field, a parameter); `strict && !check`; `admin || check`; a refusal that only
+  some paths reach. An invoke permission guards only `invoke`. A form the lint does not read keeps the row: write
+  one of the forms above.
 - Both rules count the same calls as writes: `set`, `setBoolean`, `setDouble`, `setFloat`, `setInt`, `setLong`,
-  `setRelTime`, `setString`, `add`, `remove`, `invoke`, also as a method reference. Not writes: `set(v)` or `add(v)`
-  with one argument, `remove()` with none, a numeric first argument followed by a value (JDBC `setInt(1, v)`,
-  `List.set(0, x)`), and a receiver the file declares only as a collection, `PreparedStatement`, `Atomic*`, `Calendar`
-  or `ThreadLocal`, nor `ArrayUtil`. A generated one-argument setter (`comp.setDouble(42.0)`) is a write. `[ev: retro
-  kit-p1-security-guards Δ6]` An unqualified `set(…)` writes the servlet itself: it counts only in a method that takes
-  the `WebOp` or `HttpServletRequest`, so the servlet's generated slot setters do not.
+  `setRelTime`, `setString`, `add`, `remove`, `invoke`, `rename`, `setFlags`, `reorder`, also as a method reference.
+  Not writes: `set(v)`, `add(v)`, `rename(x)` or `setFlags(x)` with one argument, `remove()` with none, a numeric
+  first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`), and a receiver the file declares only
+  as a collection, `PreparedStatement`, `Atomic*`, `Calendar` or `ThreadLocal`, nor `ArrayUtil`. A generated
+  one-argument setter is a write when it is one of the calls above (`comp.setDouble(42.0)`); others, such as
+  `setEnabled(true)`, are not seen. `[ev: retro kit-p1-security-guards Δ6]` An unqualified `set(…)` writes the
+  servlet itself: it counts only in a method that takes the `WebOp` or `HttpServletRequest`, so the servlet's
+  generated slot setters do not.
+- A write check also allows `invoke`, a labelled `break` is read as leaving the method, and the same call text is
+  read as the same object (`getService()` checked, `getService()` written). The lint follows no data flow.
 - The check and the write stay in the same method body: the lints do not follow a write into a private helper
   (issue #1800). A `requireTargetWrite` declared in the same file counts only when it cannot answer yes without
   checking its first parameter.
