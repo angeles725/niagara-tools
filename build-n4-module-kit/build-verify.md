@@ -319,6 +319,9 @@ Default checks (conservative): every `.class` at bytecode major **52** (`META-IN
 Without `--src` verify-module skips its 12 source checks in one `src-checks` row and ends
 `ALL PASS (source checks not run)`. Pass `--src <module-dir>` (the dir holding `<jar basename>/src`), or `--require-src`
 to make the missing `--src` exit 1. `[ev: issue #1490]`
+`--require-src` also fails a jar whose `<jar basename>/src` is not there, unless `<module-dir>/MODULE-MAP.md` declares that part
+empty. A symbolic link to sources is read when its target is inside the walked folder; a link that leaves it makes the
+run incomplete (exit 3) and is named. A class that cannot be read whole (bad CRC) FAILs `bytecode`. `[ev: issue #1817]`
 
 What each check does by hand (the gate automates these — it checks EVERY class, not just the first):
 ```

@@ -1,8 +1,10 @@
 package lint
 
 import (
+	"errors"
 	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -90,46 +92,99 @@ func (e *WalkError) Error() string {
 	return "find: " + strerror.FindQuote(e.Path) + ": " + strerror.Text(e.Err)
 }
 
+// ErrOutside is the WalkError reason of a link whose target is out of the root: reading it would read a sibling
+// module, or the whole file system.
+var ErrOutside = errors.New("symbolic link out of the walked root, not read; " +
+	"copy what it holds here, or run on a root that holds its target")
+
 // Walk lists the regular files under root that sel selects, sorted bytewise (LC_ALL=C sort), with
 // paths spelled as find spells them (root + "/" + name, or root + name when root ends in "/").
 // The root itself is never pruned and, being a symlink, is followed (find -H, issue #329) with paths
-// still spelled from the root as given; symlinks below it are neither followed nor listed. A root that
-// cannot be stat'ed (a dangling symlink) is a *WalkError, never an empty clean list. A directory it cannot read is skipped and the first one is returned
-// as a *WalkError after the rest of the tree is walked: the caller must treat it as an incomplete scan
-// (fail closed), never as clean.
+// still spelled from the root as given. A link below it is read as what its own path says, wherever inside
+// the root it points, as the build reads it (#1817): sel prunes and selects the link's path, so a file may be
+// listed under two paths, and a folder that is already being walked is not entered again. Links under
+// node_modules are third party and are not followed. A root or a selected link that cannot be stat'ed, a link
+// out of the root (ErrOutside) and a directory that cannot be read are a *WalkError, never an empty clean
+// list: the first one is returned after the rest of the tree is walked, and the caller must treat it as an
+// incomplete scan (fail closed).
 func Walk(root string, sel Selection) ([]string, error) {
 	var files []string
 	var first error
-	var walk func(dir string)
-	walk = func(dir string) {
+	fail := func(p string, err error) {
+		if first == nil {
+			first = &WalkError{Path: p, Err: err}
+		}
+	}
+	var links follower        // only its realRoot, to tell a target that is inside
+	open := map[string]bool{} // the real paths of the folders between the root and the one being read
+	var walk func(dir, real string)
+	walk = func(dir, real string) {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
-			if first == nil {
-				first = &WalkError{Path: dir, Err: err}
-			}
+			fail(dir, err)
 			return
 		}
+		open[real] = true
+		defer delete(open, real)
 		prefix := dir + "/"
 		if strings.HasSuffix(dir, "/") {
 			prefix = dir
 		}
 		for _, e := range entries {
-			name := e.Name()
-			switch t := e.Type(); {
-			case t.IsDir():
-				if !sel.prunes(name, prefix+name) {
-					walk(prefix + name)
+			name, full, mode := e.Name(), prefix+e.Name(), e.Type()
+			to := filepath.Join(real, name)
+			selected := sel.selects(name) && (len(sel.Paths) == 0 || matchAny(sel.Paths, full, true))
+			if mode&os.ModeSymlink != 0 {
+				if strings.Contains("/"+strings.TrimPrefix(full, root)+"/", "/node_modules/") {
+					continue
 				}
-			case t.IsRegular() && sel.selects(name) && (len(sel.Paths) == 0 || matchAny(sel.Paths, prefix+name, true)):
-				files = append(files, prefix+name)
+				st, err := os.Stat(full)
+				if err != nil {
+					if selected {
+						fail(full, err)
+					}
+					continue
+				}
+				mode = st.Mode().Type()
+				if mode.IsDir() && sel.prunes(name, full) || !mode.IsDir() && !selected {
+					continue
+				}
+				if to, err = realPath(full); err != nil {
+					fail(full, err)
+					continue
+				}
+				if !links.inside(to) {
+					fail(full, ErrOutside)
+					continue
+				}
+			}
+			switch {
+			case mode.IsDir():
+				if !sel.prunes(name, full) && !open[to] {
+					walk(full, to)
+				}
+			case mode.IsRegular() && selected:
+				files = append(files, full)
 			}
 		}
 	}
 	if st, err := os.Stat(root); err != nil {
 		return nil, &WalkError{Path: root, Err: err}
 	} else if st.IsDir() {
-		walk(root)
+		if links.realRoot, err = realPath(root); err != nil {
+			return nil, &WalkError{Path: root, Err: err}
+		}
+		walk(root, links.realRoot)
 	}
 	sort.Strings(files)
 	return files, first
+}
+
+// realPath is the absolute path of p with no symlink left in it.
+func realPath(p string) (string, error) {
+	real, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(real)
 }

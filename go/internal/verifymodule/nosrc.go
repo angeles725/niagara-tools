@@ -18,6 +18,18 @@ func (r *run) noSrcRow() {
 	r.noSrc = nil
 }
 
+// notePartSrc notes the first jar whose part has no src/ under --src, which --require-src fails (#1817): its
+// source checks read nothing. A part declared empty has none to read.
+func (r *run) notePartSrc() {
+	if r.src == "" || r.noPartSrc != "" {
+		return
+	}
+	src := r.partDir() + "/src"
+	if _, stale, declared := r.emptyDecl(); !lint.IsDir(src) && !(declared && stale == "") {
+		r.noPartSrc = src
+	}
+}
+
 // layoutHint names the layout --src expects the first time a profile dir is missing: <src>/<jar basename>/src,
 // so a --src that points one level too high (a gradle root) or too low is not a silent run of SKIP rows.
 // It goes to stderr, once per run, and changes no verdict.
@@ -33,6 +45,9 @@ func (r *run) layoutHint(pd string) {
 		"where <src> is the dir that holds the profile dirs, not a gradle root\n", r.src, pd)
 }
 
+// partDir is the current jar's profile dir under --src: <src>/<jar basename>.
+func (r *run) partDir() string { return r.src + "/" + basename(r.jar.path, ".jar") }
+
 // srcOrSkip is the opening of every --src check: the jar's profile dir <src>/<jar basename>, or the
 // check noted for the one "src-checks" SKIP row of the jar (ok false; see noSrcRow).
 func (r *run) srcOrSkip(check string) (pd string, ok bool) {
@@ -40,7 +55,7 @@ func (r *run) srcOrSkip(check string) (pd string, ok bool) {
 		r.noSrc = append(r.noSrc, check)
 		return "", false
 	}
-	return r.src + "/" + basename(r.jar.path, ".jar"), true
+	return r.partDir(), true
 }
 
 // srcDirOrSkip is srcOrSkip, then the "no <pd>/src" SKIP row when that is not a directory.

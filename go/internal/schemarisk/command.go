@@ -106,9 +106,9 @@ func Main(args []string, s cli.Stdio) int {
 	byClass := len(types[0]) == 0
 	names := map[string]bool{}
 	var slots [2]map[string][]Slot
-	var lasts [2]map[string]*javaClass // where each chain leaves the snapshot
+	var own, lasts [2]map[string]*javaClass // the class of each name, and where its chain leaves the snapshot
 	for i, side := range sides {
-		slots[i], lasts[i] = map[string][]Slot{}, map[string]*javaClass{}
+		slots[i], own[i], lasts[i] = map[string][]Slot{}, map[string]*javaClass{}, map[string]*javaClass{}
 		compared := types[i]
 		if byClass {
 			compared = map[string]string{}
@@ -117,7 +117,7 @@ func Main(args []string, s cli.Stdio) int {
 			}
 		}
 		for name, class := range compared {
-			names[name] = true
+			names[name], own[i][name] = true, side.classes[dotted(class)]
 			slots[i][name], lasts[i][name] = side.inherited(dotted(class))
 		}
 	}
@@ -138,7 +138,16 @@ func Main(args []string, s cli.Stdio) int {
 		if byClass {
 			label = name[strings.LastIndexByte(name, '.')+1:]
 		}
-		for _, c := range Diff(slots[0][name], slots[1][name]) {
+		changes := Diff(slots[0][name], slots[1][name])
+		// the range of an enum type, compared where both sides have the class
+		if b, a := own[0][name], own[1][name]; b != nil && a != nil {
+			if (b.options == nil) != (a.options == nil) {
+				row(label+" <enum range>", Change{Kind: "UNKNOWN"})
+			} else {
+				changes = append(changes, optionChanges(b.options, a.options)...)
+			}
+		}
+		for _, c := range changes {
 			row(label+"."+c.Label, c)
 		}
 		// a side that extended nothing inherited nothing to lose

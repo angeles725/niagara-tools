@@ -26,7 +26,7 @@ func (r *run) isTestType(class string) bool {
 	if r.src == "" {
 		return false
 	}
-	p := r.src + "/" + basename(r.jar.path, ".jar") + "/moduleTest-include.xml"
+	p := r.partDir() + "/moduleTest-include.xml"
 	data, err := os.ReadFile(p)
 	if err != nil {
 		return false

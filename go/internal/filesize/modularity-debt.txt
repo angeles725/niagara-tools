@@ -19,6 +19,3 @@ internal/retroindex/retroindex.go 207 legacy recorded when the ratchet was creat
 internal/storedrepack/storedrepack.go 271 legacy recorded when the ratchet was created (#969)
 internal/triageconsole/scan.go 283 legacy recorded when the ratchet was created (#969)
 internal/triageconsole/triageconsole.go 217 legacy recorded when the ratchet was created (#969)
-internal/verifymodule/driver.go 414 legacy recorded when the ratchet was created (#969)
-internal/verifymodule/plano.go 227 legacy recorded when the ratchet was created (#969)
-internal/verifymodule/source.go 235 legacy recorded when the ratchet was created (#969)

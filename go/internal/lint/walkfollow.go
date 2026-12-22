@@ -29,7 +29,8 @@ var ErrNotRegular = errors.New("not a regular file")
 //     (ErrNotRegular), whose name sel selects, is a file nobody could read: it is returned as the
 //     *WalkError (the first one wins, as in Walk). One with any other name is ignored.
 //
-// Walk itself is unchanged: every other rule keeps "symlinks below the root are neither followed nor listed".
+// Walk, the other rules' walk, also follows links inside the root (#1817), but judges them by the path of the
+// link, lists a file under each of its paths and fails on a link out of the root instead of returning it.
 func WalkFollow(root string, sel Selection) (files, outside []string, err error) {
 	if st, err := os.Stat(root); err != nil {
 		return nil, nil, &WalkError{Path: root, Err: err}

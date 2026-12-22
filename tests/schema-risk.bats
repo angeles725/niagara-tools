@@ -155,3 +155,26 @@ pair() { run "$SR" "$FX/$1/before" "$FX/$1/after"; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"remove_slot_simple  MinimalPan.setpoint:"* ]]
 }
+
+# side <name> <java> — a snapshot of the one type p.BPan.
+side() {
+  mkdir -p "$BATS_TEST_TMPDIR/$1/p"
+  printf '<types><type name="Pan" class="p.BPan"/></types>\n' > "$BATS_TEST_TMPDIR/$1/module-include.xml"
+  printf 'package p;\n%s\n' "$2" > "$BATS_TEST_TMPDIR/$1/p/BPan.java"
+}
+
+@test "SR-ENUM a removed enum option is never SAFE (#1819)" {
+  side before '@NiagaraEnum(range = {@Range("off"), @Range("on")}) public class BPan extends BFrozenEnum {}'
+  side after '@NiagaraEnum(range = {@Range("off")}) public class BPan extends BFrozenEnum {}'
+  run bash "$SR" "$BATS_TEST_TMPDIR/before" "$BATS_TEST_TMPDIR/after"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"OUTAGE  remove_or_rename_enum_tag  Pan.on: "* ]]
+}
+
+@test "SR-TRANSIENT a saved property that becomes TRANSIENT is LOSSY (#1819)" {
+  side before '@NiagaraProperty(name = "sp", type = "double") public class BPan extends BComponent {}'
+  side after '@NiagaraProperty(name = "sp", type = "double", flags = Flags.TRANSIENT) public class BPan extends BComponent {}'
+  run bash "$SR" "$BATS_TEST_TMPDIR/before" "$BATS_TEST_TMPDIR/after"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"LOSSY  add_transient  Pan.sp: "* ]]
+}

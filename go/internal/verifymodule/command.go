@@ -29,7 +29,8 @@ type run struct {
 	target, src                string
 	expected                   string // --expected-signer: the alias the jar must be signed with, "" for any
 	stored, strict             bool
-	requireSrc                 bool     // --require-src: a run without --src fails
+	requireSrc                 bool     // --require-src: a run whose source checks read nothing fails
+	noPartSrc                  string   // the first <part>/src that is not there and not declared empty (notePartSrc)
 	noSrc                      []string // the checks the current jar skipped for want of --src (one row, noSrcRow)
 	hinted                     bool     // the --src layout line was printed
 	jar                        *jarFile
@@ -94,6 +95,7 @@ func gate(args []string, s cli.Stdio) int {
 			}
 		}
 		r.noSrcRow()
+		r.notePartSrc()
 		jf.close()
 	}
 	verdict := "ALL PASS"
@@ -102,6 +104,8 @@ func gate(args []string, s cli.Stdio) int {
 		verdict = "FAILED"
 	case r.src == "" && r.requireSrc:
 		verdict, r.failed = "FAILED (--require-src: --src not given)", true
+	case r.requireSrc && r.noPartSrc != "":
+		verdict, r.failed = "FAILED (--require-src: no "+r.noPartSrc+")", true
 	case r.src == "":
 		verdict = "ALL PASS (source checks not run)"
 	}
@@ -146,6 +150,9 @@ func (r *run) row(status, check, detail string) {
 	}
 }
 
+// allDigits reports whether s is a non-empty run of decimal digits.
+func allDigits(s string) bool { return s != "" && strings.Trim(s, "0123456789") == "" }
+
 // coverage is the coverage subcommand: applicable = pass + fail + warn, covered = pass, integer-tenths
 // rounding. Every count is a decimal integer; one too large for int64 is a usage error naming it.
 func coverage(args []string, s cli.Stdio) int {
@@ -154,7 +161,7 @@ func coverage(args []string, s cli.Stdio) int {
 		return 2
 	}
 	for _, a := range args {
-		if a == "" || strings.Trim(a, "0123456789") != "" {
+		if !allDigits(a) {
 			fmt.Fprint(s.Err, usageCoverage)
 			return 2
 		}
