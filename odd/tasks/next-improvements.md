@@ -140,7 +140,7 @@ Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #17
 ## Where to continue
 Read this section, S9, S10 and the last log entries; nothing else is needed to start.
 
-Order: 1. close #1805 if its issue is still open for work; 2. #1801 (rows that are not defects); 3. #1800 (writes in private
+Order: 1. #1805: a third independent attack on `e2b510e4e` (the first two found leaks); 2. #1801 (rows that are not defects); 3. #1800 (writes in private
 methods: one level inside the class, one helper, no call graph); 4. the rest of #1796 (`staticcheck` pinned in CI, the test of the
 relations, the one page about the base); 5. T28; 6. T8, T26, T27; 7. T10; 8. tell the user, then T11.
 
@@ -155,7 +155,7 @@ did not write it attacked it. T28 is done by a session or agent that did not wri
 Low priority: #1793, #1795 leftovers; `batshome/batshome.go:27` misses `<<\EOF`; `mcpn4/readtools/mstp_tokens_class.go` gives a
 counter that is missing from the second reading as 0; `nh jar` does not say that its index is old (niagara-go #335).
 Waits for a station: T12, the live part of #1752, #1805 and the Windows run of niagaraTest.
-Saved cases of the independent checks: `../_respaldo-2026-12-21/{servlet-cases,secret-cases}` beside the worktrees (local only).
+Saved cases of the independent checks: `../_respaldo-2026-12-21/{servlet-cases,secret-cases,tools}` beside the worktrees (local only).
 
 ## Log
 L1. Oye vamos a retomar la sesion anterior, vamos a seguir trabajando con la sesion de n4-engineering-platform para que
@@ -263,3 +263,5 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: #1792 `b93138fed` (one Bash reader, 171 fewer lines), #1806 joined in `dd86f0e77`, #1796 first point `5daae2679`
   (642 fewer lines, rule-to-rule imports 11 to 5). Lint bats 2,097 green on `dd86f0e77`; the one red Go test was a 5 s limit in the
   BACnet link test on a busy machine (`d72f84790`). The user wants a new session after this one.
+- 2026-12-21: #1805 third form `e2b510e4e`. What the user should know about it: a query that names a secret slot is refused; a text slot
+  called like `coolingPass` is taken for a secret and left out of a copy, and the reply says so. The installed mcp-n4 has none of this.
