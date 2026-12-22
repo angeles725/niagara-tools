@@ -24,6 +24,7 @@ type applyGolden struct {
 	bySlot   map[string]*applyBinding
 	cfg      *pyjson.Object
 	flat     *pyjson.Object
+	ct       *plan.Contracts
 }
 
 // readGolden reads the bindings of the golden instance root (loaded under goldenOrd). Every

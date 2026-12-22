@@ -72,6 +72,7 @@ func applyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	if err != nil {
 		return nil, err
 	}
+	g.ct = src.ct
 	bodies, dupNotes, _, err := copyAddresses(src.ct, src.root, src.body, golden, names, obj())
 	if err != nil {
 		return nil, err

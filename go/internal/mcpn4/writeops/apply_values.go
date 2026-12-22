@@ -21,7 +21,7 @@ func (g *applyGolden) configValueType(slot string) (valueType, wire string, err 
 	n := kidNamed(g.cfg, slot)
 	t, _ := get(n, "t").(string)
 	switch {
-	case box.SecretSlot(g.bySlot[slot].slot, nil): // the station copies the config to this slot
+	case boundSecret(g.ct, box.Node(g.flat, g.bySlot[slot].rel), g.bySlot[slot].slot): // the station copies the config there
 		return "", "", plan.ToolError("config slot " + pyjson.StrRepr(slot) + " is bound to a slot that holds a secret: " +
 			"n4_apply writes no secret")
 	case t == "":
