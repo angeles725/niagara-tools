@@ -1,0 +1,19 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-action-handler  @DIR@/src/com/acme/BRef.java:6  new Thread(() -> doStart(...)) runs the handler outside the action pipeline (no links, action event, audit or Context): post new Invocation(this, <action>, arg, cx) from an ASYNC post() override and invoke it instead (types/actions.md § 2)
+WARN  lint-action-handler  @DIR@/src/com/acme/BRef.java:7  new Thread(() -> doStart(...)) runs the handler outside the action pipeline (no links, action event, audit or Context): post new Invocation(this, <action>, arg, cx) from an ASYNC post() override and invoke it instead (types/actions.md § 2)
+WARN  lint-action-handler  @DIR@/src/com/acme/BRef.java:8  new Thread(() -> doStart(...)) runs the handler outside the action pipeline (no links, action event, audit or Context): post new Invocation(this, <action>, arg, cx) from an ASYNC post() override and invoke it instead (types/actions.md § 2)
+-- stderr --
+-- src/com/acme/BRef.java --
+@NiagaraType
+@NiagaraAction(name = "start")
+public class BB extends BComponent
+{
+  public void doStart() {}
+  void a() { new Thread(() -> this.doStart()).start(); }
+  void b() { new Thread(() -> BB.this.doStart()).start(); }
+  void c() { new Thread(() -> { BB.this.doStart(); }).start(); }
+  void d(BB other) { new Thread(() -> other.doStart()).start(); }
+}

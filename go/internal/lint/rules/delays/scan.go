@@ -16,6 +16,7 @@ type file struct {
 	constMs    map[string]float64
 	propMin    map[string]float64
 	getterSlot map[string]string
+	conds      []condition // the ternaries the delay being classified is a branch of
 	out        []lint.Finding
 }
 

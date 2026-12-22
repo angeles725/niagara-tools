@@ -55,7 +55,7 @@ const tail = ` (or put "// slot-store-ok: <reason>" on the line above; types/log
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	toks := javasrc.Tokens(f.Stripped())
 	decls := javasrc.Decls(toks)
-	adds := slotAdds(toks, components(toks))
+	adds := slotAdds(toks, decls, components(toks))
 	if len(adds) == 0 {
 		return nil, nil
 	}

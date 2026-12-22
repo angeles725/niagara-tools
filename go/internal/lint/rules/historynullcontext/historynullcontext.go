@@ -62,7 +62,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	serves := servesRequests(toks)
 	var out []lint.Finding
 	for _, d := range javasrc.Decls(toks) {
-		if !serves && !isAction(d.Name) {
+		if !serves && !javasrc.IsDoName(d.Name) {
 			continue
 		}
 		for _, r := range method(toks, d) {

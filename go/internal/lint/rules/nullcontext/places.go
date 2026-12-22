@@ -44,7 +44,7 @@ func places(s *seeds) []place {
 		switch ctx, req := params(d); {
 		case req || handlerNames[d.Name]:
 			out = append(out, place{rng: d.Body, desc: d.Name + "(), a request handler"})
-		case strings.HasPrefix(d.Name, "do") && len(d.Name) > 2 && d.Name[2] >= 'A' && d.Name[2] <= 'Z' && !ctx:
+		case javasrc.IsDoName(d.Name) && !ctx:
 			out = append(out, place{rng: d.Body, desc: d.Name + "(), a do<Action> with no Context parameter"})
 		}
 	}

@@ -13,4 +13,4 @@ import (
 // F3 cases (this::doX, new Thread(() -> doX(), outside post only); literals comments, strings and calls; strict
 // the exit code of a WARN under --strict; annotated the handlers and parameters that carry annotations;
 // usage and empty-root the argument contract.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 13) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 14) }

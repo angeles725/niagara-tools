@@ -9,7 +9,8 @@ import (
 
 // binding reads one earlier code line ln (comments removed) for an assignment of variable v (a whole name
 // followed by "=", not "=="); false when ln assigns no v. The nearest assignment decides the call: a
-// Math.max(., k) floor (FAIL when k <= 0), a BRelTime literal (FAIL when 0) or a helper call, and any other
+// Math.max(., k) floor (FAIL when k <= 0), a BRelTime literal (FAIL when 0) or a helper call (arithmetic after the
+// floored call judged by rest), and any other
 // value FAILs unfloored; it never falls through to an earlier binding.
 func (r *file) binding(lnum int, v, ln string) bool {
 	rhs, ok := assigned(ln, v)
@@ -25,6 +26,8 @@ func (r *file) binding(lnum int, v, ln string) bool {
 		if k != "" {
 			if n, _ := strconv.ParseFloat(k, 64); n <= 0 {
 				r.emit(lint.Fail, lnum, "zero-floor  local "+v+"=Math.max(.,k) k="+num(n)+" (<=0)")
+			} else {
+				r.rest(lnum, rhs[loc[0]+len("Math.max("):], "cannot verify floor of variable: "+v)
 			}
 			return true
 		}
@@ -35,8 +38,8 @@ func (r *file) binding(lnum int, v, ln string) bool {
 		}
 		return true
 	}
-	if fn := helperName(strings.TrimLeft(rhs, " \t\n\v\f\r")); fn != "" {
-		r.helper(lnum, fn, false)
+	if call := strings.TrimLeft(rhs, " \t\n\v\f\r"); helperName(call) != "" {
+		r.helper(lnum, call, "cannot verify floor of variable: "+v, false)
 		return true
 	}
 	r.emit(lint.Fail, lnum, "unfloored  cannot verify floor of variable: "+v)

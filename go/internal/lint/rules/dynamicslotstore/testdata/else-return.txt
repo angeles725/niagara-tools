@@ -1,0 +1,35 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:5  unescaped-name: add(name, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:8  unescaped-name: add(name, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  void one(String name, boolean has) {
+    if (has) set(name, v);
+    else add(name, v);
+  }
+  Property two(String name) {
+    return add(name, v);
+  }
+  public Property add(String name, BValue v) { return null; }
+}
+-- src/B.java --
+package com.x;
+public class B extends BComponent {
+  public void changed(Property p, Context cx) {
+    if (on) add(SlotPath.escape(n), v);
+    else remove(SlotPath.escape(n));
+  }
+}
+-- src/C.java --
+package com.x;
+public class C extends BComponent {
+  public boolean add(BRange range, Context cx) { return true; }
+  public boolean add(BRange range) {
+    return add(range, null);
+  }
+}

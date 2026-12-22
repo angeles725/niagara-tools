@@ -1,0 +1,36 @@
+truth (#1808): a b:ConversionLink (a link with a converter child) into a slot with no matrix row is a row, as a b:Link is.
+-- args --
+@DIR@/bog/ModuleA
+--bog
+@DIR@/bog/config.bog
+-- want --
+exit 1
+FAIL  lint-write-path  ModuleA-rt  slot convSlot: no matrix row
+FAIL  lint-write-path  ModuleA-rt  slot linkSlot: no matrix row
+-- stderr --
+-- .git/HEAD --
+x
+-- bog/ModuleA/ModuleA-rt/src/B.java --
+@NiagaraProperty(name="setpoint", flags=Flags.OPERATOR)
+-- bog/ModuleA/docs/write-path-matrix.md --
+| `setpoint` | a |
+-- bog/config.bog --
+<?xml version="1.0" encoding="UTF-8"?>
+<bajaObjectGraph version="4.0">
+<p t="b:Station" m="b=baja">
+ <p n="Dash" h="10" t="DPCD:DashMain" m="DPCD=myDashboardMod">
+  <p n="cfg" v="1"/>
+ </p>
+ <p n="Room" h="20" t="CRP:Room" m='CRP=ModuleA'>
+  <p n="Link" t="b:Link">
+   <p n="sourceOrd" v="h:10"/>
+   <p n="targetSlotName" v="linkSlot"/>
+  </p>
+  <p n="Link1" t="b:ConversionLink">
+   <p n="sourceOrd" v="h:10"/>
+   <p n="targetSlotName" v="convSlot"/>
+   <p n="converter" t="conv:StatusNumericToDouble" m="conv=converters"/>
+  </p>
+ </p>
+</p>
+</bajaObjectGraph>

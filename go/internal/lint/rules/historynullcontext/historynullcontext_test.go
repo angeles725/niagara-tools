@@ -14,4 +14,4 @@ import (
 // filter a read); ack-no-class-check, an ackAlarm call or invoke(ackAlarm, ...) with no check( or getPermissions( before it.
 // A file that serves no request is clean; a "// history-ctx-ok: <reason>" line directly above waives a row (a bare marker
 // does not); srcTest/ is not read; exit 1 under --strict; usage and the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 9) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 10) }

@@ -28,4 +28,8 @@ var (
 	assign     = re(`^[[:space:]]*=[^=]`)
 	getterCall = re(`^get[A-Za-z0-9_]+[[:space:]]*\([[:space:]]*\)`)
 	getterArgs = re(`[[:space:]]*\(.*`)
+	// What may follow a floored call: the end of the value, after positive literal factors or terms only (keeps) or
+	// after other factors, terms or divisors (scales).
+	keepsFloor  = re(`^([[:space:]]*[*+][[:space:]]*[1-9][0-9_]*[lL]?)*[[:space:]]*($|[);,:])`)
+	scalesFloor = re(`^([[:space:]]*[*+/][[:space:]]*([A-Za-z0-9_.]+(\(\))?)+)+[[:space:]]*($|[);,:])`)
 )

@@ -1,0 +1,70 @@
+truth (#1808): a delay that can be zero or less is a row although one part of it has a floor. A ternary is judged branch by
+branch (Ternary.java:8, :18, and :21 where the condition does not show the value is positive: WARN). Math.max(..) or a
+floored helper followed by more arithmetic is no floor: FAIL, or WARN when a floored value is only added to, multiplied
+by or divided by a value the rule does not evaluate. Multiplying or adding a positive literal keeps the floor, and a ternary condition that
+tests the value guards its branch.
+-- args --
+@DIR@/t
+-- want --
+exit 1
+FAIL  lint-delays     @DIR@/t/Floors.java:8  unfloored  cannot verify floor of variable: period
+FAIL  lint-delays     @DIR@/t/Floors.java:9  unfloored  cannot verify floor: BRelTime.make(Math.max(period, 1000L) - elapsed)
+FAIL  lint-delays     @DIR@/t/Floors.java:10  unfloored  cannot verify floor: BRelTime.make(next() - elapsed)
+FAIL  lint-delays     @DIR@/t/Floors.java:12  unfloored  cannot verify floor of variable: left
+FAIL  lint-delays     @DIR@/t/Floors.java:14  unfloored  cannot verify floor of variable: rest
+WARN  lint-delays     @DIR@/t/Floors.java:15  unfloored  the arithmetic after a floored value may not keep it positive; cannot verify floor: BRelTime.make(Math.max(period, 1L) * elapsed)
+WARN  lint-delays     @DIR@/t/Floors.java:16  unfloored  the arithmetic after a floored value may not keep it positive; cannot verify floor: BRelTime.make(next() + elapsed)
+FAIL  lint-delays     @DIR@/t/Floors.java:18  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
+WARN  lint-delays     @DIR@/t/Floors.java:22  unfloored  the arithmetic after a floored value may not keep it positive; cannot verify floor: BRelTime.make(Math.max(period, 1000L) / 2)
+PASS  lint-delays     @DIR@/t/Guards.java:6  guarded at :6
+PASS  lint-delays     @DIR@/t/Guards.java:9  guarded at :9
+WARN  lint-delays     @DIR@/t/Guards.java:12  unfloored  the ternary condition reads period but does not show it is positive
+WARN  lint-delays     @DIR@/t/Guards.java:15  unfloored  the ternary condition reads period but does not show it is positive
+WARN  lint-delays     @DIR@/t/Guards.java:18  unfloored  the ternary condition reads period but does not show it is positive
+-- stderr --
+-- t/Floors.java --
+package demo;
+import javax.baja.sys.*;
+public final class Floors extends BComponent {
+  private Clock.Ticket a;
+  static long next() { return Math.max(1L, System.currentTimeMillis()); }
+  public void arm(boolean fast, long period, long elapsed) {
+    a = Clock.schedule(this, BRelTime.make(Math.max(period, 1000L)), null, null);   // PASS
+    a = Clock.schedule(this, fast ? BRelTime.make(5000) : BRelTime.make(period), null, null);
+    a = Clock.schedule(this, BRelTime.make(Math.max(period, 1000L) - elapsed), null, null);
+    a = Clock.schedule(this, BRelTime.make(next() - elapsed), null, null);
+    long left = Math.max(period, 1000L) - elapsed;
+    a = Clock.schedule(this, BRelTime.make(left), null, null);
+    long rest = next() - elapsed;
+    a = Clock.schedule(this, BRelTime.make(rest), null, null);
+    a = Clock.schedule(this, BRelTime.make(Math.max(period, 1L) * elapsed), null, null);
+    a = Clock.schedule(this, BRelTime.make(next() + elapsed), null, null);
+    a = Clock.schedule(this, BRelTime.make(Math.max(period, 1L) * 60 * 1000L), null, null);   // PASS
+    a = Clock.schedule(this, fast ? BRelTime.make(5000) : BRelTime.make(0), null, null);
+    a = Clock.schedule(this, BRelTime.make(next() + 5), null, null);                          // PASS
+    long ok = Math.max(period, 1L) * 1000L;
+    a = Clock.schedule(this, BRelTime.make(ok), null, null);                                  // PASS
+    a = Clock.schedule(this, BRelTime.make(Math.max(period, 1000L) / 2), null, null);
+  }
+}
+-- t/Guards.java --
+package demo;
+import javax.baja.sys.*;
+public final class Guards extends BComponent {
+  private Clock.Ticket a;
+  void over(long period) {
+    a = Clock.schedule(this, period > 0 ? BRelTime.make(period) : BRelTime.make(1000), null, null);
+  }
+  void under(long elapsed) {
+    a = Clock.schedule(this, elapsed <= 0 ? BRelTime.make(1000) : BRelTime.make(elapsed), null, null);
+  }
+  void unproven(long period) {
+    a = Clock.schedule(this, period > -5 ? BRelTime.make(period) : BRelTime.make(1000), null, null);
+  }
+  void either(boolean fast, long period) {
+    a = Clock.schedule(this, fast || period > 0 ? BRelTime.make(period) : BRelTime.make(1000), null, null);
+  }
+  void both(boolean fast, long period) {
+    a = Clock.schedule(this, fast && period <= 0 ? BRelTime.make(1000) : BRelTime.make(period), null, null);
+  }
+}

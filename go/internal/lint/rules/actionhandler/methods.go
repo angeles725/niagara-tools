@@ -18,11 +18,6 @@ type method struct {
 var modifiers = map[string]bool{"public": true, "protected": true, "private": true, "static": true, "final": true,
 	"abstract": true, "synchronized": true, "native": true, "strictfp": true, "default": true}
 
-// isDo: do followed by an upper-case letter.
-func isDo(name string) bool {
-	return len(name) > 2 && name[:2] == "do" && name[2] >= 'A' && name[2] <= 'Z'
-}
-
 // doMethods finds the do<Upper> method declarations directly in c's body: a nested type, a method body and an
 // initializer are skipped whole, and a call, a field initializer or an annotation argument is not a declaration.
 func doMethods(toks []javasrc.Token, c javasrc.Class) []method {
@@ -61,7 +56,7 @@ func doMethods(toks []javasrc.Token, c javasrc.Class) []method {
 // declAt reads the member whose header starts at start and whose parameter list opens at the "(" at open.
 func declAt(toks []javasrc.Token, start, open int, c javasrc.Class) (method, bool) {
 	name := toks[open-1]
-	if open-1 <= start || name.Kind != javasrc.TokIdent || !isDo(name.Text) {
+	if open-1 <= start || name.Kind != javasrc.TokIdent || !javasrc.IsDoName(name.Text) {
 		return method{}, false
 	}
 	for _, t := range toks[start : open-1] {

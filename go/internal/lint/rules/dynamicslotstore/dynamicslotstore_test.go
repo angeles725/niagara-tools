@@ -13,4 +13,4 @@ import (
 // a do<Action> handler, a poll or message callback or a same-class method one of them calls, in a class with no remove( call,
 // is a WARN row too (both rows on one call when the name is not escaped); a "// slot-store-ok: <reason>" line directly above
 // waives a row (a bare marker and one that trails code do not); srcTest/ is not read; usage and the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 9) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 10) }

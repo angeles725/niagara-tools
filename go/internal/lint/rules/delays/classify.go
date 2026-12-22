@@ -12,6 +12,17 @@ import (
 func (r *file) classify(lnum int, arg string) {
 	arg = strings.TrimSpace(arg)
 
+	// 0. A ternary is judged branch by branch, its condition read as a guard of each.
+	if cond, yes, no, ok := ternary(arg); ok {
+		n := len(r.conds)
+		r.conds = append(r.conds, condition{text: cond})
+		r.classify(lnum, yes)
+		r.conds[n].negated = true
+		r.classify(lnum, no)
+		r.conds = r.conds[:n]
+		return
+	}
+
 	// 1. An inline BRelTime literal.
 	if v := literalMs(arg); v >= 0 {
 		if v == 0 {
@@ -23,35 +34,18 @@ func (r *file) classify(lnum int, arg string) {
 	// 2. BRelTime.make(Math.max(x, k)).
 	if loc := maxInMake.FindStringIndex(arg); loc != nil {
 		seg := arg[loc[1]:]
-		depth, comma := 0, -1
-	scan:
-		for i := 0; i < len(seg); i++ {
-			switch seg[i] {
-			case '(':
-				depth++
-			case ')':
-				if depth == 0 {
-					break scan
-				}
-				depth--
-			case ',':
-				if depth == 0 {
-					comma = i
-					break scan
-				}
-			}
+		k := digits.FindString(strings.TrimLeft(secondArg(seg), " \t\n\v\f\r"))
+		if k == "" { // retro lint-dashboard-write-save Δ3: a bare literal first argument, Math.max(1L, x), is the floor too
+			head, _, _ := strings.Cut(seg, ",")
+			k = firstLiteral(head)
 		}
-		if comma >= 0 {
-			k := digits.FindString(strings.TrimLeft(seg[comma+1:], " \t\n\v\f\r"))
-			if k == "" { // retro lint-dashboard-write-save Δ3: a bare literal first argument, Math.max(1L, x), is the floor too
-				k = firstLiteral(seg[:comma])
+		if k != "" {
+			if n, _ := strconv.ParseFloat(k, 64); n <= 0 {
+				r.emit(lint.Fail, lnum, "zero-floor  Math.max floor="+num(n)+" (<=0) — use Math.max(x,1L)")
+			} else {
+				r.rest(lnum, seg, "cannot verify floor: "+arg)
 			}
-			if k != "" {
-				if n, _ := strconv.ParseFloat(k, 64); n <= 0 {
-					r.emit(lint.Fail, lnum, "zero-floor  Math.max floor="+num(n)+" (<=0) — use Math.max(x,1L)")
-				}
-				return
-			}
+			return
 		}
 		r.emit(lint.Fail, lnum, "zero-floor  cannot determine Math.max floor in: "+arg)
 		return
@@ -59,8 +53,8 @@ func (r *file) classify(lnum int, arg string) {
 
 	// 2.5 D2b: BRelTime.make(<method call>), the helper resolved one level across files.
 	if loc := makeOpen.FindStringIndex(arg); loc != nil {
-		if fn := helperName(strings.TrimLeft(arg[loc[1]:], " \t\n\v\f\r")); fn != "" {
-			r.helper(lnum, fn, true)
+		if call := strings.TrimLeft(arg[loc[1]:], " \t\n\v\f\r"); helperName(call) != "" {
+			r.helper(lnum, call, "cannot verify floor: "+arg, true)
 			return
 		}
 	}
@@ -117,10 +111,13 @@ func (r *file) classify(lnum int, arg string) {
 	return
 }
 
-// helper reports a delay computed by method fn: proven floor, same-method guard, or FAIL. guard is false
-// for a variable bound to the call, which awk never checked for a guard on fn.
-func (r *file) helper(lnum int, fn string, guard bool) {
+// helper reports a delay computed by the method call text starts with: proven floor (what follows the call judged by
+// rest), same-method guard, or FAIL. guard is false for a variable bound to the call, which awk never checked for a
+// guard on the method.
+func (r *file) helper(lnum int, call, what string, guard bool) {
+	fn := helperName(call)
 	if r.helpers[fn] {
+		r.rest(lnum, call[strings.IndexByte(call, '(')+1:], what)
 		return
 	}
 	if guard && r.guarded(lnum, fn) {

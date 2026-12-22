@@ -4,6 +4,12 @@ import "strings"
 
 // callClosed reports whether s (the text after a call's opening paren) holds its closing paren.
 func callClosed(s string) bool {
+	_, ok := afterCall(s)
+	return ok
+}
+
+// afterCall is the text after the closing paren of the call whose arguments s opens with.
+func afterCall(s string) (string, bool) {
 	depth := 0
 	for i := 0; i < len(s); i++ {
 		switch s[i] {
@@ -11,12 +17,12 @@ func callClosed(s string) bool {
 			depth++
 		case ')':
 			if depth == 0 {
-				return true
+				return s[i+1:], true
 			}
 			depth--
 		}
 	}
-	return false
+	return "", false
 }
 
 // secondArg is the second top-level argument of s, the text after a call's opening paren.
