@@ -207,3 +207,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   fixes themselves: (1) a helper, option or layer needs two real uses today; (2) a fix that adds more code than it corrects
   says why; (3) what can be deleted is deleted before it is improved; (4) a check of S10 that finds nothing in its first run
   is not turned into a permanent tool. First case found: ten argument modes in `lint/args.go` (#1806), the cause of #1789.
+- 2026-12-21, user, verbatim: "De igual forma, checa el codigo complejo, para no volver a tener problemas, y si se tiene que
+  hacer algo, hazlo". The complex functions are read and probed for defects, not only judged by their history. Order agreed with
+  the user: corrections and tests, then refactoring, then S10, then new development.
