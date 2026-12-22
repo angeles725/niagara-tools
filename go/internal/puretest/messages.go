@@ -60,6 +60,9 @@ const (
 	msgSkipJar     = "SKIP %s — needs %s, declared in the gradle.kts of %s or a part it depends on and not found (run one gradle build to fetch it)"
 	msgAllSkipped  = "no test left to run under %s: every *Test.java was skipped (see the SKIP lines)"
 
+	msgCopyJars = "NOTICE copying %d jars (%d MB) of %s, which javac is slow to read there, to %s — kept until the jars change"
+	msgNoCopy   = "NOTICE could not copy the jars of %s, compiling against them in place (slow): %v"
+
 	msgNoCommand = "%s: command not found"
 	msgCannotRun = "%s: %s"
 )

@@ -42,12 +42,12 @@
 # dir, class path: <home>/modules/*, then the sibling parts' build/libs jars, then <home>/bin/ext/nre.jar and
 # <home>/bin/ext/javax.servlet-api-3.1.0.jar, each only when it is a regular file (no other bin/ext jar, no
 # symlink). A home without modules/*.jar is exit 3; without NIAGARA_HOME a NOTICE says the adapters were skipped.
-# [ev: n4-platform/docs/REAL-JAVA.md]
-#
+# javac takes minutes to open those jars on a Windows drive (WSL), so they are copied once to
+# ${XDG_CACHE_HOME:-~/.cache}/niagara-tools/pure-test (a NOTICE says so; about 500 MB for a 4.15 home) and copied
+# again only when their names, sizes or times change; nothing is written under the home. [ev: n4-platform/docs/REAL-JAVA.md]
 # Reads Java sources as UTF-8 for both test and adapter compilation, independent of the host locale.
 # Compiles the test + any pure sources it references (via -sourcepath) into a TEMP dir
-# — never writes into the module tree (a parallel session's working tree is off-limits)
-# — then runs JUnitCore.
+# — never writes into the module tree (a parallel session's working tree is off-limits) — then runs JUnitCore.
 #
 # EXIT: 0 tests passed · 1 a test FAILED (the bite) · 2 usage · 3 environment
 #   (no JDK / junit not in the gradle cache — run one gradle build to fetch it — or the test does not

@@ -34,6 +34,7 @@ const (
 	msgBackslashes     = "STATION_MODULES_DIR must use WSL /mnt/c/... paths, not Windows-style backslashes"
 	msgStationMissing  = "STATION_MODULES_DIR path not found: %s"
 	msgStationRead     = "INFO STATION_MODULES_DIR %s read as %s"
+	msgMissingProgram  = "required program not found on PATH: %s (install it and run again; nothing was written)"
 
 	// backup
 	warnBackupSkipped  = "WARN backup skipped (--no-backup); ensure the module jars are committed to git for rollback."

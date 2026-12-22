@@ -293,7 +293,7 @@ Optional:
 Exit codes at a glance (the list after this table has every case):
   stage                 code          meaning
   done                  0             success, or --help / --version
-  configuration         10, 12        env file, path, option, lock or baseline missing; nothing was built or copied
+  configuration         10, 12        env file, path, option, program, lock or baseline missing; nothing was built or copied
   backup                1, 20, 21     the _backups directory, the archive or the purge of older ones failed
   build                 15, 30        slotomatic (15) or gradlew (30) failed
   verify, before copy   50 to 55      a check on build/libs refused the jar; nothing reached the station
@@ -307,7 +307,10 @@ Exit codes at a glance (the list after this table has every case):
 Exit codes:
   0   success (or --help)
   1   the backup directory (<module root>/_backups) could not be made (mkdir's own status, usually 1); nothing was copied
-  10  missing required env var, invalid path or option value, or an env file that is a directory, cannot be
+  10  a program the run executes is not on PATH, named before anything is locked, built or written: unzip
+      (not with --no-deploy), tar (when there is a backup to write: a jar of the module in the station, or
+      --full-backup; not with --no-backup). No run needs zip;
+      or a missing required env var, invalid path or option value, or an env file that is a directory, cannot be
       read, holds a line that is not a plain assignment, or sets NO_GATE=1 / NO_BACKUP=1 / MODE=B /
       VERIFY_MODULE_BIN without the flag, or SCHEMA_RISK_BIN; or --no-deploy when STATION_MODULES_DIR is <NIAGARA_HOME>/modules;
       or a --build-state file that cannot be read or is empty, a malformed expected_signer record, or one that

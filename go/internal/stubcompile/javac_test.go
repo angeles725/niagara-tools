@@ -2,8 +2,11 @@ package stubcompile
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"sync"
+	"syscall"
 	"testing"
 )
 
@@ -35,7 +38,11 @@ func TestReleaseFlagsNameJava8(t *testing.T) {
 func fakeJavac(t *testing.T, banner string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "javac")
-	if err := os.WriteFile(p, []byte("#!/bin/sh\necho '"+banner+"' >&2\n"), 0o755); err != nil {
+	// No process is forked while the script is open for writing: the child would hold that descriptor until its exec.
+	syscall.ForkLock.RLock()
+	err := os.WriteFile(p, []byte("#!/bin/sh\necho '"+banner+"' >&2\n"), 0o755)
+	syscall.ForkLock.RUnlock()
+	if err != nil {
 		t.Fatal(err)
 	}
 	return p
@@ -52,6 +59,34 @@ func TestReleaseFlagsKeepTheJDK8Contract(t *testing.T) {
 		got, err := ReleaseFlags(fakeJavac(t, banner))
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("ReleaseFlags(%q) = %v, %v; want %v", banner, got, err, want)
+		}
+	}
+}
+
+// A fake javac must run while other tests start processes: a child forked while the script is open for writing keeps
+// that descriptor until its own exec, and running the script meanwhile fails with "text file busy" (#1778).
+func TestFakeJavacRunsWhileOtherProcessesStart(t *testing.T) {
+	t.Parallel()
+	stop := make(chan struct{})
+	var forks sync.WaitGroup
+	defer func() { close(stop); forks.Wait() }()
+	for range 8 {
+		forks.Add(1)
+		go func() {
+			defer forks.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					_ = exec.Command("true").Run()
+				}
+			}
+		}()
+	}
+	for i := range 100 {
+		if _, err := ReleaseFlags(fakeJavac(t, "javac 21")); err != nil {
+			t.Fatalf("run %d: %v", i, err)
 		}
 	}
 }

@@ -53,10 +53,10 @@ func homeExtensions(home string) []string {
 	return found
 }
 
-// adapterClassPath is the -cp value of the adapter compile: the jars of <home>/modules, then the sibling jars,
-// then the present home extensions (paths relative to home).
-func adapterClassPath(home string, siblings, extensions []string) string {
-	entries := append([]string{home + "/" + modulesJars}, siblings...)
+// adapterClassPath is the -cp value of the adapter compile: the jars of modules (<home>/modules or its local copy),
+// then the sibling jars, then the present home extensions (paths relative to home).
+func adapterClassPath(modules, home string, siblings, extensions []string) string {
+	entries := append([]string{modules + allJars}, siblings...)
 	for _, rel := range extensions {
 		entries = append(entries, home+"/"+rel)
 	}

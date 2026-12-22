@@ -20,7 +20,7 @@ import (
 
 const (
 	adaptersDir    = "adapters"   // under the run's temporary directory: where the adapter classes go
-	modulesJars    = "modules/*"  // javac expands a trailing /* class path entry to every jar of the directory
+	allJars        = "/*"         // javac expands a trailing /* class path entry to every jar of the directory
 	adapterNoProc  = "-proc:none" // no annotation processing: Slot-o-Matic is gradle's job, not this loop's
 	msgNoAdapters  = "NOTICE the Baja adapters under src/ were not compiled (NIAGARA_HOME is not set): a helper deleted by a refactor passes these tests and fails only at gradle — export NIAGARA_HOME=<mirror> to compile them here"
 	msgNoHomeJars  = "NIAGARA_HOME %s has no modules/*.jar — point it at a mirror (mirror-niagara-home.sh) or an install"
@@ -64,7 +64,7 @@ func (r *run) compileAdapters(probe *javacProbe, rt, out, home string) int {
 	var diagnostics bytes.Buffer
 	tee := &run{cli.Stdio{Out: r.s.Out, Err: io.MultiWriter(r.s.Err, &diagnostics), Getenv: r.s.Getenv}, r.scratch}
 	siblings, extensions := siblingJars(rt), homeExtensions(home)
-	args := append(probe.compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(home, siblings, extensions), "-d", dest)
+	args := append(probe.compileFlags(javac), adapterNoProc, "-cp", adapterClassPath(r.modulesDir(home), home, siblings, extensions), "-d", dest)
 	if tee.exec("", javac, append(args, sources...)...) == ExitOK {
 		return ExitOK
 	}
