@@ -21,7 +21,6 @@ internal/ktssrc/ktssrc.go 264 legacy recorded when the ratchet was created (#969
 internal/ledgercheck/ledgercheck.go 327 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/adaptercfgdefault/adaptercfgdefault.go 386 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/arbitraryord/trace.go 300 legacy recorded when the ratchet was created (#969)
-internal/lint/rules/batserrexit/lex.go 320 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/batserrexit/parse.go 295 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/charsetdefault/charsetdefault.go 288 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/configsanity/configsanity.go 372 legacy recorded when the ratchet was created (#969)

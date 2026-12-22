@@ -1,0 +1,22 @@
+-- args --
+--strict
+@DIR@/s
+-- want --
+exit 3
+WARN  lint-shell-subst-errexit  @DIR@/s/a.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+-- stderr --
+lint-shell-subst-errexit: cannot scan @DIR@/s/a.sh: lint-shell-subst-errexit: line 3: a " string is not closed
+lint-shell-subst-errexit: cannot scan @DIR@/s/b.sh: lint-shell-subst-errexit: line 1: $( is not closed
+lint-shell-subst-errexit: cannot scan @DIR@/s/c.sh: lint-shell-subst-errexit: line 1: the heredoc <<EOF is not closed
+lint-shell-subst-errexit: cannot scan @DIR@/s/d.sh: lint-shell-subst-errexit: line 1: a ` substitution is not closed
+-- s/a.sh --
+set -e
+n=$(ls | wc -l)
+echo "abc
+-- s/b.sh --
+x=$(echo a
+-- s/c.sh --
+cat <<EOF
+text
+-- s/d.sh --
+x=`date
