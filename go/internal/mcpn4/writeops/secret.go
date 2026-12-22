@@ -172,16 +172,19 @@ func boundSecret(ct *plan.Contracts, nodes *pyjson.Object, rootOrd, cfg, source 
 }
 
 // secretTyped judges slot below the component at path by the type of its last part, loaded or
-// declared.
+// declared. The walk starts at the root of the load, which leaves out the type of a frozen child.
 func secretTyped(ct *plan.Contracts, nodes *pyjson.Object, path, slot string) bool {
-	typ, _ := get(box.Node(nodes, path), "t").(string)
-	for _, part := range strings.Split(slot, "/") {
-		path = joinPath(path, part)
-		own, _ := get(box.Node(nodes, path), "t").(string)
-		if own == "" {
-			own, _ = declaredType(ct, typ, part).(string)
+	at, typ := "", get(box.Node(nodes, ""), "t")
+	for _, part := range strings.Split(strings.Trim(path+"/"+slot, "/"), "/") {
+		at = joinPath(at, part)
+		own := get(box.Node(nodes, at), "t")
+		if !pyjson.Truthy(own) {
+			own = declaredType(ct, typ, part)
+		}
+		if own == nil && statusType(typ) { // a station may describe it with no fields; none is a secret
+			own = "baja:Simple"
 		}
 		typ = own
 	}
-	return typ == "" || box.SecretSlot(slot, typ)
+	return typ == nil || box.SecretSlot(slot, typ)
 }

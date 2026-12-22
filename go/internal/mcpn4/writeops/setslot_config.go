@@ -37,11 +37,11 @@ func bindingsOf(nodes *pyjson.Object, cfg, source string) (out [][2]string) {
 	}
 	kids := box.Children(nodes, cfg)
 	for _, name := range kids.Keys() {
-		b := box.Children(nodes, joinPath(cfg, name))
-		if pyjson.Str(get(box.Node(kids, name), "t")) == configBindingType &&
-			pyjson.Str(box.ChildValue(b, "sourceSlot", "")) == source {
-			out = append(out, [2]string{pyjson.Str(box.ChildValue(b, "targetOrd", "")),
-				pyjson.Str(box.ChildValue(b, "targetSlot", ""))})
+		text := func(slot string) string {
+			return pyjson.Str(box.ChildValue(nodes, joinPath(cfg, name)+"/"+slot, ""))
+		}
+		if get(box.Node(kids, name), "t") == configBindingType && text("sourceSlot") == source {
+			out = append(out, [2]string{text("targetOrd"), text("targetSlot")})
 		}
 	}
 	return out
