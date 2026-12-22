@@ -222,3 +222,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: the adversarial check of #1798 failed: 32 of 96 unprotected handlers were silent, most of them also before the
   change. Cause: a check and a write matched by any shared variable name, and an unreadable side matched everything. New rule:
   the same rendered object, or a row. #1808 had one regression (history rule). Both reopened; the same verifier checks again.
+- 2026-12-21: #1789 and #1791 `ee6873094` (the refused argument is named; one special case of the argument modes went away, #1806 still
+  open); #1805 `515eaa69d` (secret slots; the type index showed plain string passwords in Tridium drivers, so a string slot is
+  judged by its name too); #1808 repaired `5142e931e`; #1802 and #1804 `6c5835a6c` (MCP black-box tests 188 s to 35 s). #1798
+  is still being reworked. Not proven on a station: #1805.
