@@ -328,7 +328,8 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   indexed class, `this`, or no receiver in a class that extends one (its own `@NiagaraProperty`, `@NiagaraAction` and
   `@NiagaraTopic` names count); a BajaScript variable assigned from `baja.$("module:Type")`; the `<p>` with no `t=` and
   no `h=`, and the `<a>`, of a `.bog` or palette. A name on no class of the chain is a WARN (a dynamic slot is not in
-  the index, and `BComponent`, `BComplex` and `BFolder` are not judged); a name that is a slot of another kind, such as
+  the index, and `BComponent`, `BComplex` and `BFolder` are not judged, nor a variable of a base class such as `BStruct` or `BWidget`
+  whose value is a subclass); a name that is a slot of another kind, such as
   `getAction("enabled")` of a property, is a FAIL. `// slot-name-ok: <reason>` on the line above waives a Java or script
   row. `type-index.sh slots --kind action <module:Type>` lists the action slots of a type and its supertypes (the check
   a link into an action needs, #1271). `[ev: issue #1271]`

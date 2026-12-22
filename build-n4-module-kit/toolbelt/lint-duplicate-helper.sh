@@ -14,17 +14,13 @@
 # (go/internal/javasrc Strip, Tokens, Decls): comments stripped, a literal or a text block is one token, so a
 # copy in a comment or a text block is never code. A method whose name line lies in a slotomatic
 # BEGIN/END BAJA AUTO GENERATED CODE region (marker in a comment) is skipped.
-# A later definition (walk order, then source order) is a row when
-#   (1) its body has the same normalized token sequence (whitespace and comments dropped, identifiers and
-#       literals kept) as an earlier body of 8 or more statements (`;` tokens; a for header's count as none), or
-#   (2) it is a helper (private or static) with the same name and parameter types as an earlier helper of
-#       another class. Not (2): a public or package instance method (an @Override, or a supertype's method
-#       implemented without @Override), an anonymous-class method, a constructor, a static factory returning
-#       its own class, a one-statement delegate calling the same-named method on another type.
-# A row names the first definition only: N copies give N-1 rows. Renamed identifiers are another shape.
+# A later definition (walk order, then source order) is a row when its body has the same normalized token sequence
+# (whitespace and comments dropped, identifiers and literals kept) as an earlier body of 8 or more statements
+# (`;` tokens; a for header's count as none). A row names the first definition only: N copies give N-1 rows.
+# Renamed identifiers are another shape. Two helpers that only share a name and parameter types are no row.
 # Declared differences from the spec: the check column is the lint ID (kit lint-<name> convention), the row
-# adds `(<name>: same body, N statements)` or `(<name>(<types>): same name and parameter types)`, and (2) is
-# narrowed as above (retro go-lint-duplicate-helper Δ1). Not in n4lint --all (module roots, Spec.ModuleRoot).
+# adds `(<name>: same body, N statements)`, and the spec's same-signature match is dropped (issue #1801: 46 of 50
+# such rows were not copies). Not in n4lint --all (module roots, Spec.ModuleRoot).
 #
 # Implementation: rule package go/internal/lint/rules/duplicatehelper on the shared engine go/internal/lint
 # (walker, parser, row formatter; go/README.md). go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when it is
@@ -37,8 +33,7 @@
 # Empty root: a root with no *.java under a part's src/ is an env error (exit 3), never a clean pass; stdout gets
 # `ERROR  lint-duplicate-helper  <root>  no *.java under a -rt, -ux or -wb part's src/ (wrong path: pass the module root)`.
 # Mutation: DH1 -- dropping the body-shape match passes two identical 10-statement readCp437 bodies clean
-# Mutation: DH2 -- dropping the signature match passes two static scale(int,double) helpers clean
-# Mutation: DH3 -- dropping the instance-method exemption flags two @Override run() implementations
+# Mutation: DH2 -- matching name and parameter types flags two unrelated scale(int,double) helpers
 # Mutation: DH-strict -- giving the rule a non-WARN severity exits 0 under --strict with a row
 # Mutation: DH-K20 -- dropping the no-part ErrEmptyRoot reports a wrong-path root as a clean exit 0
 set -u

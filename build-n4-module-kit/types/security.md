@@ -198,7 +198,8 @@ Never rely on the framework to enforce RBAC across the `post()` boundary. This c
 handler with no `checkInvoke`/`checkWrite`/`getPermissionsFor`/`canInvoke`/`hasOperatorInvoke`/`hasAdminInvoke`
 before it (`BComponent.java:590-593`, 4.15.6.20 :1259-1262, drops `cx`; `EngineManager.java:310` invokes with `null`).
 Waive one post
-with `// post-permission: ok <reason>` on its line or the line above.
+with `// post-permission: ok <reason>` on its line or the line above. `report-module` runs it on every artifact's
+`src/`.
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159-175`: `set()`, `add()`,
 `remove()` and `invoke()` check permissions only when a non-null Context carries a non-null user; with none, nothing
 is checked. Not documented by Tridium (`lint-post-permission`): that `post()` drops the Context
@@ -268,6 +269,9 @@ enforces itself (`:138-171`).
   such as "operator write is checked in getSourceComp before any write". A copy whose `save` also writes in its own
   body after that helper (`source.set(...)`) gets `unguarded-write` too: a permission check in a helper is not a guard
   the lint knows, an accepted false positive (decision #1341: no data flow) that the same waiver covers.
+  **Run it by hand** on an RPC's source root when you add or change an `@NiagaraRpc`: `report-module` does not run it,
+  because `unrestricted` also FAILs a read that exposes nothing (a constant table, a pure conversion of the caller's
+  own input); read each row. [ev: issue #1801]
 - **Two wires, one rule:** `baja.rpc` rides BOX `sys/rpc` and `/rpc` is plain HTTP with CSRF; `transports` names each
   wire the method serves (`types/data-access.md` § 8).
 - **The stock schedule RPC is the example:** `ScheduleRpc` is `unrestricted` at the annotation, and its `save` checks

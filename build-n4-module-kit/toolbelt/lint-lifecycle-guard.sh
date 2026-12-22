@@ -12,6 +12,8 @@
 # organized tree gives 2273 LG1 rows), so WARN, never FAIL. [ev: corpus B1242 §1242.7] [ev: corpus B1416 §1416.3]
 # [ev: retro course-coverage Δ23]
 #
+# A file in a -wb part gives no row: a widget's changed() runs in Workbench, where the guard would switch it off.
+#
 # Implementation: rule package go/internal/lint/rules/lifecycleguard on the shared engine go/internal/lint
 # (go/README.md). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when
 # it is missing or older than a Go source, then this script execs `n4lint lint-lifecycle-guard <args>`.

@@ -6,6 +6,7 @@
 # grants BPermissions.all, bypassing RBAC. A servlet/dashboard write must carry the invoking
 # user's Context: `new BasicContext(BUser.getUserFromSubject(...))`. See types/security.md §1.
 # Advisory (WARN): some framework-internal writes legitimately pass null. [ev: retro 2026-09-19-security-model]
+# A file in a -wb part gives no row of any kind: it is Workbench client code and the session carries the user.
 # A write is judged on its whole statement: the argument list of `.set(` `.setInt(` `.setBoolean(` `.setDouble(`
 # `.invoke(` is read to its balanced `)` across lines, and the row WARNs when it has two or more arguments and
 # the last one is `null` or a null cast to Context (`(Context) null`, `(javax.baja.sys.Context)null`). The row
@@ -46,8 +47,7 @@
 # of permissions (BOrd.java:90-107 pass null; corpus B1237 §1237.7 rule 4). The window starts at the string
 # literal holding `bql:` and ends at the first `;` or `{`; only the get/resolve called right on that ORD
 # (`"…bql:…" [+ …]) .get(…)`) is judged, so another one-argument call in the statement is not. A query string
-# held in a variable is not followed (owed Go lint G4). -wb parts are skipped by this rule only (client code,
-# the session carries the user); the null-Context write rule scans every part.
+# held in a variable is not followed (owed Go lint G4).
 # See types/logic-authoring.md § BQL from code. [ev: retro n4-course-drivers-bql-ords-files Δ1]
 # Java is read through the shared scanner (go/internal/javasrc Strip: comments out, a // or /* inside a literal
 # is code), then literal contents are blanked for matching; the bql literal is found before blanking. A null
@@ -77,7 +77,7 @@
 # Mutation: NCW-bql1 -- dropping the one-argument get/resolve match passes get(Sys.getStation()) clean
 # Mutation: NCW-bql2 -- checking only the bql: line misses .get(base, null) on a later line
 # Mutation: NCW-literal -- matching the unblanked Strip text WARNs on a write quoted inside a string literal
-# Mutation: NCW-wb-write -- skipping -wb files for both rules drops the -wb null-Context write row
+# Mutation: NCW-wb-write -- dropping the -wb skip flags the writes of a Workbench widget again
 # Mutation: NCW-stmt -- matching the write on one line misses c.set(p,\n v,\n null) and (Context) null
 # Mutation: NCW-seed -- dropping the station-internal seed check WARNs an rt own-child seed from constants again
 # Mutation: NCW-nc1 -- dropping the Context-parameter test WARNs a do<Action> that has a Context

@@ -3,7 +3,7 @@
 #
 # Usage: lint-timers.sh <java-root>
 #   Scans all *.java files recursively under <java-root> (dot-dirs and sibling *-worktrees checkouts pruned).
-#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, jdk-thread, thread-name,
+#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, thread-name,
 #   atSteadyState-only-timer, orphan-flag, release-gate-parity, wall-clock-timer, tick-resolves-ord, wall-clock-age-purge,
 #   wall-elapsed).
 #   A class with no timers emits no FAIL (silently skipped).
@@ -11,7 +11,7 @@
 # Row format: FAIL|PASS|WARN  <check>  <file>:<line>  <detail>   (WARN never changes the exit status)
 #   <line> is the line the row is about: discarded-ticket the call; timer-ticket the first Clock.Ticket /
 #   Clock.schedule* line (a missed field: its declaration); companion-flag the `flag = true` line;
-#   jdk-thread the modifying call (FAIL) or the first JDK concurrency use (WARN); job-cancel the loop;
+#   jdk-thread the modifying call; job-cancel the loop;
 #   thread-name the site; changed-sched the changed()/started() line; atSteadyState-only-timer its declaration;
 #   orphan-flag and release-gate-parity the opening brace of the method they name.
 # Every check reads code: comments stripped and literal contents blanked by the shared javasrc helpers
@@ -95,9 +95,8 @@
 #   jdk-thread        A B* class (its header may span lines up to the first `{`) that
 #                     uses JDK concurrency (ExecutorService, Executors.*, ExecutorUtil.*,
 #                     new Thread). Creating and starting a thread is ALLOWED (Tridium
-#                     Lab 9), so that alone is a WARN recommending Clock / BWorker /
-#                     BSimpleJob / a named ExecutorUtil executor. FAIL only when the
-#                     class MODIFIES a thread — .shutdown( .shutdownNow( .interrupt(
+#                     Lab 9) and gives no row (lint-unbounded-thread and thread-name read
+#                     the thread itself). FAIL only when the class MODIFIES a thread — .shutdown( .shutdownNow( .interrupt(
 #                     .setPriority( .setDaemon( (ExecutorUtil.shutdown included;
 #                     Thread.currentThread().interrupt() excluded) on comment- and
 #                     string-blanked code — and the nearest module-permissions.xml

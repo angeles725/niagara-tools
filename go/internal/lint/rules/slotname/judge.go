@@ -49,7 +49,7 @@ func (r rule) judge(t target, method, slot string, line int) (lint.Finding, bool
 	case res == typeindex.Found:
 		msg := `"` + slot + `" is ` + article(s.Kind) + " of " + from + ", not " + article(expect)
 		return finding(line, lint.Fail, call, t.label, msg), true
-	case generic[t.class]:
+	case generic[t.class] || t.own == nil && bases[t.class]:
 		return lint.Finding{}, false
 	}
 	where := t.class + " or its supertypes"

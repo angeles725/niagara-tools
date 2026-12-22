@@ -37,6 +37,9 @@ var perArtifact = []member{
 	{script: "lint-slot-default-type", f: failOnly},
 	// issue #1159: a hand-declared slot without its public getter and setter is an unloadable type.
 	{script: "lint-property-accessors", f: failOnly},
+	// issue #1801: FAIL gates with no FAIL row on correct Tridium code: an action with no do method is a type the station refuses, and a handler post() with no permission check runs system-privileged.
+	{script: "lint-action-handler", f: failWarn, noSource: "no *.java sources found"},
+	{script: "lint-post-permission", f: failWarn, noSource: "no files to scan"},
 	// kit-backlog B11.6: the course-coverage run B source lints (corpus B1242 K3, K4), advisory WARN rows.
 	{script: "lint-lifecycle-guard", f: warnOnly},
 	{script: "lint-intrinsic-lock", f: warnOnly},

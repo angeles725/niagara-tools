@@ -54,7 +54,7 @@ producer is bounded by construction (one operator action at a time). `[ev: issue
    (`types/logic.md` § Off-engine work).
 
 `toolbelt/lint-unbounded-thread.sh --strict` and `lint-unbounded-queue.sh --strict` are clean on this source;
-`lint-timers.sh` WARNs `jdk-thread` for any class that holds an executor, by design.
+`lint-timers.sh` `jdk-thread` FAILs only if the module drops the `MANAGE_EXECUTION` request.
 
 ## Use
 

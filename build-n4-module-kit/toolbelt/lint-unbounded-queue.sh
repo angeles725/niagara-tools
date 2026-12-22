@@ -19,7 +19,7 @@
 # pool queues in an unbounded LinkedBlockingQueue), `new LinkedBlockingQueue()` and `new LinkedBlockingDeque()` with no
 # capacity (`new LinkedBlockingQueue<>(100)` is clean), and any `new ConcurrentLinkedQueue`, which has no bound.
 # The fix is `new ThreadPoolExecutor(n, n, 0L, MILLISECONDS, new ArrayBlockingQueue<>(cap), factory, new AbortPolicy())`
-# (fixtures/MinimalPan BPanOffload). Other collections used as queues are not read; lint-timers jdk-thread reads thread
+# (fixtures/MinimalPan BPanOffload). Other collections used as queues are not read; lint-unbounded-thread reads thread
 # creation. Advisory: WARN, never FAIL.
 #
 # Implementation: rule package go/internal/lint/rules/unboundedqueue on the shared engine go/internal/lint

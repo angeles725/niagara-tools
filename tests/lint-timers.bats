@@ -239,7 +239,7 @@ JAVA
 # (shutdown/shutdownNow/interrupt/setPriority/setDaemon, ExecutorUtil.shutdown) without the
 # MANAGE_EXECUTION permission group: my-module BChiDashboardService logged "failed to unschedule
 # controlTick: access denied (modifyThread)" at every stop (corpus B800 §800.3). FAIL = that call
-# with no station/all MANAGE_EXECUTION in the nearest module-permissions.xml; WARN otherwise.
+# with no station/all MANAGE_EXECUTION in the nearest module-permissions.xml; no jdk-thread row otherwise.
 # Layout: $D/m-rt/module-permissions.xml + $D/m-rt/src/demo/<File>.java, lint run on $D/m-rt/src.
 _jt_src() {  # _jt_src <dir> <class-file-basename> <java body...>: writes one Java file under <dir>/m-rt/src/demo
   local d="$1" c="$2"; shift 2
@@ -278,11 +278,11 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   [[ "$output" == *"FAIL  jdk-thread"*"BExec"*"MANAGE_EXECUTION"* ]]
 }
 
-@test "JT-perm: the same executor with MANAGE_EXECUTION under type=station only WARNs (exit 0)" {
+@test "JT-perm: the same executor with MANAGE_EXECUTION under type=station gives no jdk-thread row (exit 0)" {
   D="$BATS_TEST_TMPDIR/jtperm"; _jt_exec "$D"; _jt_perms "$D" station
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BExec"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
   [[ "$output" != *"FAIL"* ]]
 }
 
@@ -290,7 +290,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   D="$BATS_TEST_TMPDIR/jtall"; _jt_exec "$D"; _jt_perms "$D" all
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-scope: MANAGE_EXECUTION only under type=workbench does not grant the station and FAILs" {
@@ -304,21 +304,22 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   D="$BATS_TEST_TMPDIR/jthdr"
   _jt_src "$D" BDedicated 'package demo;' 'import javax.baja.sys.*;' \
     'public class BDedicated' '  extends BComponent' '  implements Runnable' '{' \
-    '  public void doExecute() { new Thread(this, "demo-dedicated").start(); }' \
-    '  public void run() { }' '}'
+    '  public void doExecute() { worker = new Thread(this, "demo-dedicated"); worker.start(); }' \
+    '  public void stopped() { worker.interrupt(); }' \
+    '  public void run() { }' '  private Thread worker;' '}'
   run "$LINT" "$D/m-rt/src"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BDedicated"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  jdk-thread"*"BDedicated modifies a thread"* ]]
 }
 
-@test "JT-create: thread creation alone, no permissions file, WARNs and never FAILs" {
+@test "JT-create: thread creation alone, no permissions file, gives no jdk-thread row" {
   D="$BATS_TEST_TMPDIR/jtcreate"
   _jt_src "$D" BPoolSvc 'package demo;' 'import javax.baja.sys.*;' 'import java.util.concurrent.*;' \
     'public class BPoolSvc extends BAbstractService {' \
     '  private ScheduledExecutorService pool = Executors.newSingleThreadScheduledExecutor();' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BPoolSvc"*"ExecutorUtil"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-comment: a shutdownNow() only in a comment or a string is not a modifying call" {
@@ -330,7 +331,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
     '  public String note() { return "call ex.shutdownNow() later"; }' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-self: Thread.currentThread().interrupt() restores the caller's own flag and is not a modifying call" {
@@ -341,7 +342,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
     '    catch (InterruptedException e) { Thread.currentThread().interrupt(); } }, "demo-sleeper").start(); }' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-util: ExecutorUtil.shutdown(svc) is a modifying call (it ends in shutdownNow)" {

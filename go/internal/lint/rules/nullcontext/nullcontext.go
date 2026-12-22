@@ -45,8 +45,12 @@ var (
 
 const space = " \t\n\v\f\r" // awk's [[:space:]] in the C locale
 
-// Check never fails: every file it is given is scanned line by line, as the awk did.
+// Check never fails: every file it is given is scanned line by line, as the awk did. A -wb part is Workbench
+// client code (the session carries the user): no row of the rule applies to it.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
+	if strings.Contains(f.Path, "-wb/") {
+		return nil, nil
+	}
 	// bql[i] is the 1-based column in code[i] of the opening quote of the first "..." literal on line i
 	// whose text holds "bql:" (0 when none).
 	st := f.Stripped()
@@ -79,10 +83,6 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	out = append(out, noContext(f, code, wrote)...)
-	// -wb parts are client code (the session carries the user): skipped by the bql rule only.
-	if strings.Contains(f.Path, "-wb/") {
-		return out, nil
-	}
 	for i := range code {
 		if bql[i] == 0 {
 			continue

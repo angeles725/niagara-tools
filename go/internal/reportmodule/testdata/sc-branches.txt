@@ -27,6 +27,8 @@ A-dup  SKIP  lint-bformat-call  no src/
 A-dup  SKIP  lint-charset-default  no src/
 A-dup  SKIP  lint-slot-default-type  no src/
 A-dup  SKIP  lint-property-accessors  no src/
+A-dup  SKIP  lint-action-handler  no src/
+A-dup  SKIP  lint-post-permission  no src/
 A-dup  SKIP  lint-lifecycle-guard  no src/
 A-dup  SKIP  lint-intrinsic-lock  no src/
 A-dup  SKIP  lint-no-forced-gc  no src/
@@ -100,6 +102,8 @@ A-env  SKIP  lint-bformat-call  no src/
 A-env  SKIP  lint-charset-default  no src/
 A-env  SKIP  lint-slot-default-type  no src/
 A-env  SKIP  lint-property-accessors  no src/
+A-env  SKIP  lint-action-handler  no src/
+A-env  SKIP  lint-post-permission  no src/
 A-env  SKIP  lint-lifecycle-guard  no src/
 A-env  SKIP  lint-intrinsic-lock  no src/
 A-env  SKIP  lint-no-forced-gc  no src/
@@ -175,6 +179,8 @@ A-facade  SKIP  lint-bformat-call  no src/
 A-facade  SKIP  lint-charset-default  no src/
 A-facade  SKIP  lint-slot-default-type  no src/
 A-facade  SKIP  lint-property-accessors  no src/
+A-facade  SKIP  lint-action-handler  no src/
+A-facade  SKIP  lint-post-permission  no src/
 A-facade  SKIP  lint-lifecycle-guard  no src/
 A-facade  SKIP  lint-intrinsic-lock  no src/
 A-facade  SKIP  lint-no-forced-gc  no src/
@@ -249,6 +255,8 @@ A-full  SKIP  lint-bformat-call  no src/
 A-full  SKIP  lint-charset-default  no src/
 A-full  SKIP  lint-slot-default-type  no src/
 A-full  SKIP  lint-property-accessors  no src/
+A-full  SKIP  lint-action-handler  no src/
+A-full  SKIP  lint-post-permission  no src/
 A-full  SKIP  lint-lifecycle-guard  no src/
 A-full  SKIP  lint-intrinsic-lock  no src/
 A-full  SKIP  lint-no-forced-gc  no src/
@@ -323,6 +331,8 @@ A-na  SKIP  lint-bformat-call  no src/
 A-na  SKIP  lint-charset-default  no src/
 A-na  SKIP  lint-slot-default-type  no src/
 A-na  SKIP  lint-property-accessors  no src/
+A-na  SKIP  lint-action-handler  no src/
+A-na  SKIP  lint-post-permission  no src/
 A-na  SKIP  lint-lifecycle-guard  no src/
 A-na  SKIP  lint-intrinsic-lock  no src/
 A-na  SKIP  lint-no-forced-gc  no src/
@@ -395,6 +405,8 @@ A-onlyxml  SKIP  lint-bformat-call  no src/
 A-onlyxml  SKIP  lint-charset-default  no src/
 A-onlyxml  SKIP  lint-slot-default-type  no src/
 A-onlyxml  SKIP  lint-property-accessors  no src/
+A-onlyxml  SKIP  lint-action-handler  no src/
+A-onlyxml  SKIP  lint-post-permission  no src/
 A-onlyxml  SKIP  lint-lifecycle-guard  no src/
 A-onlyxml  SKIP  lint-intrinsic-lock  no src/
 A-onlyxml  SKIP  lint-no-forced-gc  no src/
@@ -469,6 +481,8 @@ A-part  SKIP  lint-bformat-call  no src/
 A-part  SKIP  lint-charset-default  no src/
 A-part  SKIP  lint-slot-default-type  no src/
 A-part  SKIP  lint-property-accessors  no src/
+A-part  SKIP  lint-action-handler  no src/
+A-part  SKIP  lint-post-permission  no src/
 A-part  SKIP  lint-lifecycle-guard  no src/
 A-part  SKIP  lint-intrinsic-lock  no src/
 A-part  SKIP  lint-no-forced-gc  no src/
@@ -543,6 +557,8 @@ A-partnomiss  SKIP  lint-bformat-call  no src/
 A-partnomiss  SKIP  lint-charset-default  no src/
 A-partnomiss  SKIP  lint-slot-default-type  no src/
 A-partnomiss  SKIP  lint-property-accessors  no src/
+A-partnomiss  SKIP  lint-action-handler  no src/
+A-partnomiss  SKIP  lint-post-permission  no src/
 A-partnomiss  SKIP  lint-lifecycle-guard  no src/
 A-partnomiss  SKIP  lint-intrinsic-lock  no src/
 A-partnomiss  SKIP  lint-no-forced-gc  no src/
@@ -606,7 +622,7 @@ A-partnomiss  SKIP  schema-risk  no .deploy-baseline (floor check not run); crea
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 8 artifacts · 25 PASS · 2 FAIL · 3 WARN · 571 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 8 artifacts · 25 PASS · 2 FAIL · 3 WARN · 587 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

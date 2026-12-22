@@ -148,7 +148,7 @@ func (r *report) lintTimers(a artifact) {
 		return
 	}
 	for _, ln := range strings.Split(out, "\n") {
-		if !hasPrefixIn(ln, "PASS|FAIL|WARN") { // the rule's WARN rows too (job-cancel, jdk-thread, ...)
+		if !hasPrefixIn(ln, "PASS|FAIL|WARN") { // the rule's WARN rows too (job-cancel, thread-name, ...)
 			continue
 		}
 		st, chk, detail := splitStatusCheck(ln)

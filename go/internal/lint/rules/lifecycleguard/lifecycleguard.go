@@ -9,6 +9,8 @@
 //     only while running (corpus B1232 §1232.2); the taught first line is if (!isRunning()) return;.
 //   - LG2: a no-argument stationStarted() that does work besides super.stationStarted() in a class with no
 //     no-argument started(), serviceStarted() or descendantsStarted(): the station calls it once at boot, never for a component added to a running station.
+//
+// A -wb part gives no row: a widget's changed() runs in Workbench, where an isRunning() guard would switch it off.
 package lifecycleguard
 
 import (
@@ -55,6 +57,9 @@ var startCallbacks = map[string]bool{"started": true, "serviceStarted": true, "d
 
 // Check reports LG1 at each unguarded callback and LG2 at each stationStarted-only class, at the method name.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
+	if strings.Contains(f.Path, "-wb/") {
+		return nil, nil
+	}
 	toks := javasrc.Tokens(f.Stripped())
 	decls := javasrc.Decls(toks)
 	// started is the set of classes (by enclosing body) that declare a no-argument start callback.

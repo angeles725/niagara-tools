@@ -24,7 +24,7 @@ bash scripts/ng-deploy.sh --mode D
 
 ## Rules that FAIL (`*` = run by hand; the lint index: `toolbelt/kit-state.sh lint-index`)
 
-- `lint-action-handler.sh*` — FAILs a Java class whose @NiagaraAction(name = "x") has no usable do<X> method
+- `lint-action-handler.sh` — FAILs a Java class whose @NiagaraAction(name = "x") has no usable do<X> method
 - `lint-agent-on-include-sync.sh` — FAILs a @NiagaraType @AgentOn type whose module-include.xml line lacks its <on type>
 - `lint-agent-on-shape.sh` — every module-include.xml <on type="..."/> must be module:Type shaped
 - `lint-alarm-recipient-swallow.sh` — FAILs an empty or comment-only catch block in handleAlarm, sendAlarm or…
@@ -39,7 +39,7 @@ bash scripts/ng-deploy.sh --mode D
 - `lint-niagara-rpc.sh*` — FAILs an @NiagaraRpc method that is `unrestricted`, writes with no write check or has no…
 - `lint-no-audit-visible.sh` — FAILs a slot flagged NO_AUDIT that is not hidden: an action an operator can give, or…
 - `lint-permissions-xml.sh` — FAILs a module-permissions.xml the security manager does not read as written
-- `lint-post-permission.sh*` — FAILs a request, RPC or action handler that calls post( with no permission check before…
+- `lint-post-permission.sh` — FAILs a request, RPC or action handler that calls post( with no permission check before it
 - `lint-property-accessors.sh` — FAILs a B* class whose hand-declared slot lacks its public getter or setter
 - `lint-se-display.sh` — a -se part must not use display-dependent AWT/Swing classes
 - `lint-servlet-write-guards.sh` — flags a servlet write path that checks permissions on the servlet or the user…

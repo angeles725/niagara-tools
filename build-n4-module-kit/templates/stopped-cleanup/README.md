@@ -60,8 +60,8 @@ step's outcome when any failed. An `InterruptedException` sets the thread's flag
 4. Run `:slotomatic` before `:jar`: the `tick` action is generated, so `stub-compile` lists this one file in its
    baseline (`cannot find symbol (variable tick)`).
 
-`lint-timers.sh` passes `timer-ticket` (the cancel is reached from `stopped()`) and WARNs `jdk-thread` for any class
-that holds an executor, by design.
+`lint-timers.sh` passes `timer-ticket` (the cancel is reached from `stopped()`); `jdk-thread` FAILs only if the module
+drops the `MANAGE_EXECUTION` request.
 
 ## Test it
 

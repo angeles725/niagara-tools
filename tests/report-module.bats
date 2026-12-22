@@ -1122,3 +1122,22 @@ SH
   [ "$(<"$dest/b")" = keep ]
   [ ! -e "$dest/c" ]
 }
+
+@test "RM-fail-gates: lint-action-handler and lint-post-permission rows are relayed; a part with no *.java is a SKIP" {
+  # Mutation: RM-fail-gates -- dropping either member from the table loses its FAIL row here
+  local m="$BATS_TEST_TMPDIR/gate"
+  cp -r "$FX/clean" "$m"
+  printf '%s\n' 'package com.x;' '@NiagaraAction(name = "ping")' 'public class BGate {' '  @NiagaraAction(name = "wink")' '  public static class Inner {}' \
+    '  public void doPost(WebOp op) { point.post(go, arg); }' '  public void doPing(Context cx) {}' '  public void doPing() {}' '}' \
+    > "$m/DemoPan-rt/src/com/x/BGate.java"
+  run "$RM" --lint-only "$m"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'DemoPan-rt  FAIL  lint-action-handler  BGate.java:4  @NiagaraAction "wink" has no matching do method'* ]]
+  [[ "$output" == *"DemoPan-rt  WARN  lint-action-handler  BGate.java:7  doPing(..., Context) never runs"* ]]
+  [[ "$output" == *"DemoPan-rt  FAIL  lint-post-permission  BGate.java:6  post() in 'doPost'"* ]]
+  mkdir -p "$m/DemoPan-ux/src/rc"; printf 'x();\n' > "$m/DemoPan-ux/src/rc/a.js"; printf 'plugins {}\n' > "$m/DemoPan-ux/DemoPan-ux.gradle.kts"
+  run "$RM" --lint-only "$m"
+  [[ "$output" == *"DemoPan-ux  SKIP  lint-action-handler  no *.java sources found"* ]]
+  [[ "$output" == *"DemoPan-ux  SKIP  lint-post-permission  no files to scan"* ]]
+  [[ "$output" != *"ERROR  lint-action-handler"* ]] && [[ "$output" != *"ERROR  lint-post-permission"* ]]
+}

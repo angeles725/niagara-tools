@@ -32,7 +32,8 @@ not cover it. [CERT] `com/tridium/sys/schema/ComponentSlotMap.java:1340-1346` (4
 **Declare ONE handler and take the `Context`** (Tridium's recommendation: the Context carries the invoking user,
 needed for audit and per-user checks). If both `doX()` and `doX(Context)` exist, the no-Context one is found
 first and the Context one never runs. `toolbelt/lint-action-handler.sh` WARNs that pair (G1) and FAILs an action
-with no public `do<X>` of the action's return type, which the type refuses at load.
+with no public `do<X>` of the action's return type, which the type refuses at load. `report-module` runs it on every
+artifact's `src/`.
 [ev: corpus B1231 §1231.4]
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:105-113`: a frozen action needs "a
 public implementation method, which is named do CapitalizedName" with the same return type and parameter list as the
@@ -176,6 +177,9 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   `@NiagaraAction` or on a `//` comment line directly above it; the reason is mandatory, and a bare marker FAILs on
   any `@NiagaraAction`, destructive or not. A `name` that is not one string literal (a constant, a concatenation)
   is not judged and gets a `WARN` row (`name not a literal: not judged`; exit 1 under `--strict`), never waived.
+- **Run it by hand**, on a module's `src/` when you add or rename an action: `report-module` does not run it. It judges
+  the name only, so it also FAILs correct code such as a dialog's button handler (`removePressed`, `removeRow`) or a
+  protocol action no operator invokes (`removeCovSubscription`); read each row before adding the flag. [ev: issue #1801]
 - **The flag is a prompt in the client, not authorization.** Workbench's invoke command asks
   (`InvokeActionCommand.java:42-51`) and so does the bajaux `invokeAction` (`feDialogs.js:111-123,801`); the
   extracted corpus holds no check of the flag on the station side, so a link, a program, `invoke()` from code, a

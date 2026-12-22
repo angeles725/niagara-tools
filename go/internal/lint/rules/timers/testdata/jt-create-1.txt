@@ -3,7 +3,6 @@ jtcreate/m-rt/src
 -- want --
 exit 0
 WARN  thread-name  @DIR@/jtcreate/m-rt/src/demo/BPoolSvc.java:5  BPoolSvc creates an executor with Executors.newSingleThreadScheduledExecutor() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
-WARN  jdk-thread  @DIR@/jtcreate/m-rt/src/demo/BPoolSvc.java:5  BPoolSvc uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION
 -- jtcreate/m-rt/src/demo/BPoolSvc.java --
 package demo;
 import javax.baja.sys.*;

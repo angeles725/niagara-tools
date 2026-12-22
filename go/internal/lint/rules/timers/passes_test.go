@@ -25,7 +25,6 @@ func TestMultiFilePassOrder(t *testing.T) {
 		ticket = "FAIL  timer-ticket  @:3  schedules a Clock ticket but has no stopped() override to cancel it\n"
 		flag   = "FAIL  companion-flag  @:6  flag 'armed' set beside Clock.schedule* not cleared in stopped()/started()\n"
 		job    = "WARN  job-cancel  @:5  BProbe run() loops with no isAlive() check -- cancel only interrupts the job thread; add if (!isAlive()) throw new JobCancelException(); (types/logic-authoring.md Job contract)\n"
-		thread = "WARN  jdk-thread  @:4  BProbe uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION\n"
 		sched  = "FAIL  changed-sched  @:6  Clock.schedule reachable from changed()/started() without isRunning()/atSteadyState() guard in scheduling body\n"
 		steady = "WARN  atSteadyState-only-timer  @:7  timer armed only in atSteadyState() — add started() override with Sys.atSteadyState() guard or commissioning-time mounts will never arm the timer\n"
 		orphan = "WARN  orphan-flag  @:9  cancelTimer() cancels t but never clears its companion flag armed (set true beside the schedule) -- the expiry handler that clears it will not run\n"
@@ -52,14 +51,14 @@ func TestMultiFilePassOrder(t *testing.T) {
 			}
 			all := func(rows string) string { return file(rows, "a") + file(rows, "b") + file(rows, "c") }
 			early := all(ticket) + all(flag)
-			want := "exit 1\n" + early + all(job+thread) + all(sched) + all(steady) + all(orphan) + all(wall)
+			want := "exit 1\n" + early + all(job) + all(sched) + all(steady) + all(orphan) + all(wall)
 			wantErr := ""
 			if tt.denied {
 				p := filepath.Join(dir, "b/module-permissions.xml")
 				if err := os.Chmod(p, 0); err != nil {
 					t.Fatal(err)
 				}
-				want = "exit 3\n" + early + file(job+thread, "a") + file(job, "b")
+				want = "exit 3\n" + early + file(job, "a") + file(job, "b")
 				wantErr = "lint-timers: cannot read " + p + ": awk: fatal: cannot open file `" + p + "' for reading: Permission denied\n"
 			}
 			if got, stderr := runLint(t, dir); got != want || stderr != wantErr {

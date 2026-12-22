@@ -27,6 +27,8 @@ P1  SKIP  lint-bformat-call  no src/
 P1  SKIP  lint-charset-default  no src/
 P1  SKIP  lint-slot-default-type  no src/
 P1  SKIP  lint-property-accessors  no src/
+P1  SKIP  lint-action-handler  no src/
+P1  SKIP  lint-post-permission  no src/
 P1  SKIP  lint-lifecycle-guard  no src/
 P1  SKIP  lint-intrinsic-lock  no src/
 P1  SKIP  lint-no-forced-gc  no src/
@@ -101,6 +103,8 @@ P2  SKIP  lint-bformat-call  no src/
 P2  SKIP  lint-charset-default  no src/
 P2  SKIP  lint-slot-default-type  no src/
 P2  SKIP  lint-property-accessors  no src/
+P2  SKIP  lint-action-handler  no src/
+P2  SKIP  lint-post-permission  no src/
 P2  SKIP  lint-lifecycle-guard  no src/
 P2  SKIP  lint-intrinsic-lock  no src/
 P2  SKIP  lint-no-forced-gc  no src/
@@ -175,6 +179,8 @@ P3  SKIP  lint-bformat-call  no src/
 P3  SKIP  lint-charset-default  no src/
 P3  SKIP  lint-slot-default-type  no src/
 P3  SKIP  lint-property-accessors  no src/
+P3  SKIP  lint-action-handler  no src/
+P3  SKIP  lint-post-permission  no src/
 P3  SKIP  lint-lifecycle-guard  no src/
 P3  SKIP  lint-intrinsic-lock  no src/
 P3  SKIP  lint-no-forced-gc  no src/
@@ -249,6 +255,8 @@ P4  SKIP  lint-bformat-call  no src/
 P4  SKIP  lint-charset-default  no src/
 P4  SKIP  lint-slot-default-type  no src/
 P4  SKIP  lint-property-accessors  no src/
+P4  SKIP  lint-action-handler  no src/
+P4  SKIP  lint-post-permission  no src/
 P4  SKIP  lint-lifecycle-guard  no src/
 P4  SKIP  lint-intrinsic-lock  no src/
 P4  SKIP  lint-no-forced-gc  no src/
@@ -323,6 +331,8 @@ P5  SKIP  lint-bformat-call  no src/
 P5  SKIP  lint-charset-default  no src/
 P5  SKIP  lint-slot-default-type  no src/
 P5  SKIP  lint-property-accessors  no src/
+P5  SKIP  lint-action-handler  no src/
+P5  SKIP  lint-post-permission  no src/
 P5  SKIP  lint-lifecycle-guard  no src/
 P5  SKIP  lint-intrinsic-lock  no src/
 P5  SKIP  lint-no-forced-gc  no src/
@@ -386,7 +396,7 @@ P5  SKIP  schema-risk  no .deploy-baseline (floor check not run); create it from
 (module)  PASS  lint-dashboard-write-save  clean
 (module)  PASS  lint-ntpl-manifest-deps  clean
 (run)  SKIP  triage-console  no --console-dir
-report-module: 5 artifacts · 24 PASS · 0 FAIL · 2 WARN · 356 SKIP · 0 ADVISORY  ->  CLEAN
+report-module: 5 artifacts · 24 PASS · 0 FAIL · 2 WARN · 366 SKIP · 0 ADVISORY  ->  CLEAN
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
