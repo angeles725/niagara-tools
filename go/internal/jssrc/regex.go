@@ -2,8 +2,8 @@ package jssrc
 
 // Whether a / starts a regex depends on the token before it: a keyword (not a property of that name), or,
 // after ")" or "}", what the bracket opened. This is a lexer, not a parser, and these shapes are undecided:
-// the "}" of a function or class expression, and of an object after ":" in a ternary outside any bracket,
-// read as a block; a method named if, while, for or with in a class or object body reads as that
+// the "}" of a function or class expression, and of an object after ":" in a ternary directly in a block or
+// outside any bracket, read as a block; a method named if, while, for or with in a class or object body reads as that
 // statement's head; "of", "await" and "yield" used as variable names read as keywords.
 
 // regexAfter are the keywords after which a / starts a regex.

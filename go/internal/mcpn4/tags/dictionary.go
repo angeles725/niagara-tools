@@ -42,16 +42,6 @@ func FromRow(row *pyjson.Object) Dictionary {
 		Enabled: str("enabled") == "true", Frozen: str("frozen") == "true"}
 }
 
-// Namespaced is the dictionary whose namespace is ns, ok false when none is installed.
-func Namespaced(dicts []Dictionary, ns string) (Dictionary, bool) {
-	for _, d := range dicts {
-		if d.Namespace == ns {
-			return d, true
-		}
-	}
-	return Dictionary{}, false
-}
-
 func get(o *pyjson.Object, k string) any {
 	if o == nil {
 		return nil
