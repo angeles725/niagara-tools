@@ -40,12 +40,15 @@ func normID(s string) string {
 	return src + "Δ" + strings.TrimPrefix(s, "Δ")
 }
 
-func addIDs(set map[string]bool, list string) {
+// addIDs adds the ids of list to set; a list that names none is a usage error, or --only would select every row.
+func addIDs(set map[string]bool, flag, list string) string {
+	msg := flag + " names no row id"
 	for _, id := range strings.Split(list, ",") {
 		if id = strings.TrimSpace(id); id != "" {
-			set[normID(id)] = true
+			set[normID(id)], msg = true, ""
 		}
 	}
+	return msg
 }
 
 // parseArgs reads the command line; a non-empty message is a usage error.
@@ -124,9 +127,9 @@ func (o *options) set(flag, v string) string {
 		}
 		o.aliases[stem] = alias
 	case "--only":
-		addIDs(o.only, v)
+		return addIDs(o.only, flag, v)
 	case "--new":
-		addIDs(o.renew, v)
+		return addIDs(o.renew, flag, v)
 	case "--dup-threshold":
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil || !(f > 0 && f <= 1) { // also refuses NaN

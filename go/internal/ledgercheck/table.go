@@ -7,15 +7,18 @@ import (
 
 // The Markdown table readers of ledger-check: the template and the client ledger are read with the same ones.
 
+// endsSection reports a heading that closes a `## ` section; a ### subsection is still inside it.
+func endsSection(l string) bool { return strings.HasPrefix(l, "# ") || strings.HasPrefix(l, "## ") }
+
 // tableAfter is the index of the first table line after the heading line h (-1 when there is none before the next
-// heading).
+// section).
 func tableAfter(lines []string, h string) int {
 	in := false
 	for i, l := range lines {
 		switch {
 		case strings.TrimSpace(l) == h:
 			in = true
-		case in && strings.HasPrefix(l, "#"):
+		case in && endsSection(l):
 			return -1
 		case in && strings.HasPrefix(strings.TrimSpace(l), "|"):
 			return i
@@ -24,13 +27,13 @@ func tableAfter(lines []string, h string) int {
 	return -1
 }
 
-// cells splits a Markdown table line into trimmed cells.
+// cells splits a Markdown table line into trimmed cells; an escaped \| stays in its cell.
 func cells(l string) []string {
-	l = strings.TrimSpace(l)
+	l = strings.ReplaceAll(strings.TrimSpace(l), `\|`, "\x00")
 	l = strings.TrimSuffix(strings.TrimPrefix(l, "|"), "|")
 	out := strings.Split(l, "|")
 	for i := range out {
-		out[i] = strings.TrimSpace(out[i])
+		out[i] = strings.TrimSpace(strings.ReplaceAll(out[i], "\x00", `\|`))
 	}
 	return out
 }
@@ -46,7 +49,7 @@ func separator(c []string) bool {
 }
 
 // versionRows is the index of every table line of the Versions section, header included: a blank, comment or prose
-// line between rows does not end the table, only the next heading does.
+// line or a ### heading between rows does not end the table, only the next section does.
 func versionRows(lines []string) []int {
 	var out []int
 	in := false
@@ -54,7 +57,7 @@ func versionRows(lines []string) []int {
 		switch t := strings.TrimSpace(l); {
 		case t == "## Versions":
 			in = true
-		case in && strings.HasPrefix(l, "#"):
+		case in && endsSection(l):
 			return out
 		// Mutation: LC-blank -- stopping at the first non-row line leaves every row after a blank line unchecked
 		case in && strings.HasPrefix(t, "|"):

@@ -10,7 +10,7 @@
 //     `! cmd || return 1`.
 //
 // Left alone, because their status decides or they are not assertions: the test's last command (and, when it
-// is an if, a loop or a { } group, the last command of its branches), the last command of a standalone ( )
+// is an if, a case or a { } group, the last command of its branches; never a loop body's), the last command of a standalone ( )
 // subshell (the subshell's exit status fails the test), a list ending in `|| <cmd>` (`|| fail`, `|| skip`,
 // and the deliberate `|| true`), a guard whose last element is an action (`[ -n "$p" ] && ln -s "$p" d`),
 // if/while/until conditions, and everything run with errexit already ignored (a condition, the non-final
@@ -115,7 +115,9 @@ func walk(body []*list, tail, ignored bool, out *[]lint.Finding) {
 						walk(b, alone && !off || last, off, out)
 					case "func": // its return status is that of its last list, checked where it is called
 						walk(b, true, false, out)
-					default: // if, loops, case and { }: errexit does not fire on the compound's status
+					case "for", "while", "until": // only the last turn sets the status: an earlier turn's failure is lost
+						walk(b, false, off, out)
+					default: // if, case and { }: errexit does not fire on the compound's status
 						walk(b, alone && last, off, out)
 					}
 				}

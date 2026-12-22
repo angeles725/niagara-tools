@@ -9,7 +9,12 @@ READ_ONLY = ("read", "cd", "ls", "cat", "grep", "rg", "head", "tail", "wc", "fin
              "git status", "git log", "git diff", "git show", "git rev-parse", "git branch --show-current")
 CONTENT_READERS = ("read", "cat", "head", "tail", "wc", "grep", "rg", "sed")
 VALUE_OPTIONS = ("-g", "--glob", "--include", "--exclude", "--exclude-dir", "--type", "-t")
+SEARCHERS = ("sed", "grep", "rg")
+COUNT_OPTIONS = ("-A", "-B", "-C", "-m")
 WRITE_OPTIONS = ("-delete", "-exec", "-ok", "-fprint", "-fls", "--pre", "--output")
+# The only forms accepted: what is not listed here can write, run, or take the pattern's place.
+LINE_PRINT = re.compile(r"\d+(,(\d+|\$))?p")
+SEARCH_OPTION = re.compile(r"-[EFHchilnoqRrsvwx]+|-[ABCm]\d*|(-g|-t|--glob|--include|--exclude|--exclude-dir|--type)(=.*)?")
 JAVA_NOISE = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?(?:\*/|\Z)', re.S)
 
 
@@ -108,26 +113,34 @@ def segment_allowed(words, allowed, files, root):
         return True
     if any(a.startswith(WRITE_OPTIONS) for a in args):
         return False
-    if name == "sed" and any(re.match(r"-[a-zA-Z]*i|--in-place", a) for a in args):
+    if name == "sed" and not (len(args) > 1 and args[0] == "-n" and LINE_PRINT.fullmatch(args[1])
+                              and not any(a.startswith("-") for a in args[2:])):
         return False
-    if name in ("grep", "rg") and any(a.startswith(("-f", "--file")) for a in args):
+    if name in ("grep", "rg") and any(a.startswith("-") and not SEARCH_OPTION.fullmatch(a) for a in args):
         return False
-    if name in ("sed", "grep", "rg"):
-        pattern = next((a for a in paths(args, "") if a in args), None)
+    if (name == "rg" or name == "grep" and any(re.match(r"-\w*[rR]", a) for a in args)) and not paths(args, name):
+        return False  # reads the whole tree
+    if name in SEARCHERS:
+        pattern = next(iter(operands(args, name)), None)
         args = [a for a in args if a != pattern]
     if any(outside(a, root) for a in args):
         return False
     return name not in CONTENT_READERS or all(listed(a, files, root) for a in paths(words[1:], name))
 
 
-def paths(args, name):
-    """The file arguments of a reader: not options, option values, counts or the search pattern."""
+def operands(args, name):
+    """The words that are not options, option values or counts; a search command starts with its pattern."""
     found, skip = [], False
     for arg in args:
-        if not (skip or arg.startswith("-") or re.fullmatch(r"\+?\d+", arg)):
+        if not (skip or arg.startswith("-") or name not in SEARCHERS and re.fullmatch(r"\+?\d+", arg)):
             found.append(arg)
-        skip = arg in VALUE_OPTIONS
-    return found[1:] if name in ("sed", "grep", "rg") else found
+        skip = arg in VALUE_OPTIONS or name in SEARCHERS and arg in COUNT_OPTIONS
+    return found
+
+
+def paths(args, name):
+    """The file arguments of a reader."""
+    return operands(args, name)[1 if name in SEARCHERS else 0:]
 
 
 def listed(path, files, root):

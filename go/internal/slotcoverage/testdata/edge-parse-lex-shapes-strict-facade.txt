@@ -7,11 +7,10 @@ declared difference: <type> names are read through xmlsrc: the multi-line Split 
 -- want --
 exit 1
 slot-coverage: WARN ineffective type key: Delta= (Workbench reads Delta.displayName)
-slot-coverage: FAIL dup-keys: fan 
-pct=50.0 (type-set)
-missing=Beta,Eps,Split
-extra=  Beta,last
-slot-coverage: FAIL facade type without lexicon: Beta
+slot-coverage: FAIL dup-keys: fan
+pct=66.7 (type-set)
+missing=Eps,Split
+extra=last
 slot-coverage: WARN facade type with only a bare key: Eps (add Eps.displayName)
 slot-coverage: FAIL facade type without lexicon: Split
 -- stderr --

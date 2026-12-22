@@ -45,7 +45,7 @@
 #   required   <- the name of every <type> element of module-include.xml, read through go/internal/xmlsrc (a tag
 #                 over several lines counts, a commented-out one does not; a malformed file is exit 3 with
 #                 "slot-coverage: <path>:<line>:<col>: <reason>")
-#   declared   <- "<Type>.displayName" keys in module.lexicon (comments and blank lines ignored): the
+#   declared   <- "<Type>.displayName" keys in module.lexicon (comments, blank lines and blanks around a key ignored): the
 #                 framework reads a type's display name from that key only (NTypeInfo.java:178). A bare
 #                 "<Type>=" key is ineffective -> "slot-coverage: WARN ineffective type key: <Type>=" and the
 #                 type stays missing; a "Type.slot" key does not declare the type.

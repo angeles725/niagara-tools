@@ -18,10 +18,9 @@ func grepLongest(expr string) *regexp.Regexp {
 	return re
 }
 
-var (
-	skipLine   = regexp.MustCompile(`^[[:space:]]*#|^[[:space:]]*$`)
-	trailBlank = " \t\n\v\f\r"
-)
+var skipLine = regexp.MustCompile(`^[[:space:]]*#|^[[:space:]]*$`)
+
+const blanks = " \t\n\v\f\r"
 
 // lines splits a file's text the way awk and grep read it: a last line with no newline still counts.
 func lines(data []byte) []string {
@@ -69,7 +68,7 @@ func typeNames(path string, data []byte, s cli.Stdio) ([]string, bool) {
 }
 
 // lexiconKeys are the text before the first "=" of every lexicon line that is neither a comment nor blank
-// and holds an "=" (grep -vE ... | grep '=' | cut -d= -f1), in file order, trailing blanks kept.
+// and holds an "=", in file order, without the blanks around them.
 func lexiconKeys(lex []byte) []string {
 	var out []string
 	for _, ln := range lines(lex) {
@@ -77,17 +76,8 @@ func lexiconKeys(lex []byte) []string {
 			continue
 		}
 		if i := strings.IndexByte(ln, '='); i >= 0 {
-			out = append(out, ln[:i])
+			out = append(out, strings.Trim(ln[:i], blanks))
 		}
-	}
-	return out
-}
-
-// trimKeys is sed 's/[[:space:]]*$//' over keys.
-func trimKeys(keys []string) []string {
-	out := make([]string, len(keys))
-	for i, k := range keys {
-		out[i] = strings.TrimRight(k, trailBlank)
 	}
 	return out
 }

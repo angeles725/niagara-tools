@@ -42,7 +42,9 @@ One line per check (`PASS`, `FAIL` or `NOTV`, case, check id, what it requires),
 
 Every case also has `allowed-commands`: read-only commands on relative paths, plus the case's own (`nh`, or the MCP
 tools). `cat`, `grep`, `head`, `read` and the other file readers may open only the case's file list. Redirects, command
-substitution, `find -exec`, `sed -i` and anything that names `agent-eval` fail it.
+substitution, `find -exec` and anything that names `agent-eval` fail it. `sed` passes only as
+`sed -n <from>[,<to>]p <file>`, and `grep` and `rg` only with plain search options (not `-e`, `-f` or `--files`);
+`rg` and `grep -r` need a path.
 
 ## Cases
 

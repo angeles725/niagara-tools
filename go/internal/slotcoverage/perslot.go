@@ -109,7 +109,7 @@ func perSlot(xmlPath, lexPath, src string, s cli.Stdio) int {
 		return 3
 	}
 	allSlots, opSlots := slots(sources)
-	lexKeys := subst(sortU(trimKeys(lexiconKeys(lex))))
+	lexKeys := subst(sortU(lexiconKeys(lex)))
 	lexSlots, lexDotted := filterDot(lexKeys, false), filterDot(lexKeys, true)
 	known := sortU(nonEmpty(append(append(append([]string(nil), allSlots...), types...), rangeTags(sources)...)))
 	opSorted := sortU(opSlots)

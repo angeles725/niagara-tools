@@ -6,10 +6,10 @@ declared difference: <type> names are read through xmlsrc: the multi-line Split 
 exit 1
 slot-coverage: WARN ineffective type key: Delta= (Workbench reads Delta.displayName)
 slot-coverage: WARN ineffective type key: Eps= (Workbench reads Eps.displayName)
-slot-coverage: FAIL dup-keys: fan 
-pct=50.0 (type-set)
-missing=Beta,Eps,Split
-extra=  Beta,last
+slot-coverage: FAIL dup-keys: fan
+pct=66.7 (type-set)
+missing=Eps,Split
+extra=last
 -- stderr --
 -- module-include.xml --
 <types>
