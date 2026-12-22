@@ -48,7 +48,6 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `deploy` | `ng-deploy.sh` | 12 | prerequisite | schema-risk precheck impossible: no baseline and no --first-deploy |
 | `deploy` | `ng-deploy.sh` | 15 | refused | Slot-o-Matic failed, or annotation changes in strict mode |
 | `deploy` | `ng-deploy.sh` | 20 | deploy | backup failed; nothing copied |
-| `deploy` | `ng-deploy.sh` | 21 | deploy | backup written, an older backup could not be purged; nothing copied |
 | `deploy` | `ng-deploy.sh` | 30 | build | build (gradlew) returned non-zero |
 | `deploy` | `ng-deploy.sh` | 40 | deploy | copy of the jars to STATION_MODULES_DIR failed (all-or-nothing, undone) |
 | `deploy` | `ng-deploy.sh` | 41 | deploy | jars copied, the deployed commit or .deploy-targets could not be recorded |

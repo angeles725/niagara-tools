@@ -229,7 +229,8 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
   for t in v414 v415; do scripts/ng-deploy.sh --env-file common.env --target $t --mode A || break; done
   ```
 
-  `--first-deploy` is for a target that was never deployed (it has no line in `.deploy-targets` yet; with a
+  `common.env` must exist: `ng-deploy.sh` ends in exit 10 when a named env file does not. `--first-deploy` is for a
+  target that was never deployed (it has no line in `.deploy-targets` yet; with a
   `.build-targets` file `build.sh` accepts it together with `--target`). Once `ng-deploy.sh --target $t` has recorded
   the deploy, drop it and the build takes the schema baseline and the drift check from that line. No `BUILD-STATE.md` is
   edited between runs: a block whose `niagara_home` is another major.minor than its `niagara_target` is exit 10

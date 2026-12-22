@@ -24,7 +24,9 @@ func (d *deploy) build() int {
 		}
 	}
 	d.say(msgBuild, mode, strings.Join(tasks, " "))
-	if d.show(d.env("GRADLEW_PATH"), d.gradleArgs(tasks)...) != 0 {
+	status := d.show(d.env("GRADLEW_PATH"), d.gradleArgs(tasks)...)
+	d.noteBuilt()
+	if status != 0 {
 		return d.fail(ExitBuild, msgBuildFailed)
 	}
 	d.say(msgBuildOK)

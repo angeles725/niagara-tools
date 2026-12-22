@@ -57,6 +57,13 @@ func (d *deploy) copyJars() int {
 		if !staged {
 			return d.fail(ExitCopy, msgCopyFailed, jar.name, stationSite.unchanged())
 		}
+		if !d.asBuilt(jar.name, jar.staged) {
+			return d.fail(ExitCopy, msgNotBuilt, jar.name, d.builtJars()[i])
+		}
+		// the mode of the jar it replaces (cp wrote into that jar, so the mode stayed), given after the bytes were read
+		if st, err := os.Stat(jar.target); err == nil {
+			os.Chmod(jar.staged, st.Mode().Perm()) // best effort: a file system without modes keeps its own
+		}
 	}
 	for _, jar := range jars {
 		if signals.caught() {
@@ -95,8 +102,8 @@ func (d *deploy) copyJars() int {
 	return proceed
 }
 
-// stage copies a built jar to its staged name, over whatever a killed run left there, and gives it the
-// mode of the jar it replaces (cp wrote into that jar, so the mode stayed). cp says why when it fails.
+// stage copies a built jar to its staged name, over whatever a killed run left there. cp says why when it
+// fails.
 func (d *deploy) stage(jar *stagedJar, built string) bool {
 	if err := os.RemoveAll(jar.staged); err != nil {
 		fmt.Fprintf(d.s.Err, msgCannotRun+"\n", jar.staged, strerror.Text(err))
@@ -104,9 +111,6 @@ func (d *deploy) stage(jar *stagedJar, built string) bool {
 	}
 	if d.show("cp", built, jar.staged) != 0 {
 		return false
-	}
-	if st, err := os.Stat(jar.target); err == nil {
-		os.Chmod(jar.staged, st.Mode().Perm()) // best effort: a file system without modes keeps its own
 	}
 	return true
 }

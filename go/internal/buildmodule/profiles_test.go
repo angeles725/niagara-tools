@@ -102,3 +102,34 @@ func TestDocPartTasks(t *testing.T) {
 		t.Errorf("gradle was asked for slotomatic on the doc part: %s", got)
 	}
 }
+
+// A part that cannot be read stops the build naming it: it is not skipped as a scaffold nor called missing
+// (issue 1822, case 15).
+func TestAPartThatCannotBeReadStopsTheBuild(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads everything")
+	}
+	for _, c := range []struct{ rel, named, profiles string }{
+		{"/Foo", "/Foo/Foo-rt", ""},
+		{"/Foo", "/Foo/Foo-rt", "rt,ux"},
+		{"/Foo/Foo-ux", "/Foo/Foo-ux", ""},
+		{"/Foo/Foo-ux/src/rc", "/Foo/Foo-ux/src/rc", ""},
+	} {
+		f := newFixture(t)
+		if err := os.Chmod(f.root+c.rel, 0o000); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(f.root+c.rel, 0o755) })
+		var flags []string
+		if c.profiles != "" {
+			flags = []string{"--profiles", c.profiles}
+		}
+		f.wants(c.rel+" "+c.profiles, f.build(flags...), ExitEnv, "build.sh: profile dir cannot be read: "+f.root+c.named+"\n")
+		if out := f.out + f.err; strings.Contains(out, "scaffold") || strings.Contains(out, "missing") || f.call("gradlew") != "" {
+			t.Errorf("%s %q: output %q, gradle %q", c.rel, c.profiles, out, f.call("gradlew"))
+		}
+		if err := os.Chmod(f.root+c.rel, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

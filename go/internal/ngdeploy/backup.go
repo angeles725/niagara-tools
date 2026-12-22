@@ -7,19 +7,20 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
 // backup archives what the deploy is about to replace, unless --no-backup (a warning says so). It runs just
-// before the copy, after the build and every check, so a run that stops before then leaves _backups as it
-// was; with --no-deploy it runs after the build, before the run keeps what gradle installed. The default is
+// before the copy, after the build and every check, the station's included (checkStation), so a run refused
+// before then leaves _backups as it was; with --no-deploy it runs after the build, before the run keeps what gradle installed. The default is
 // lightweight: only this module's own rt, ux and wb jars that are deployed. --full-backup or FULL_BACKUP=1
 // archives the whole modules directory. When the station already holds the built jars byte for byte nothing is
 // replaced, and no archive is written (unchanged), so repeats do not purge the backup of an earlier state.
-// After a backup the older ones are purged (purge.go); a purge that
-// fails is exit 21 with the new backup in place, before anything is copied.
+// The older ones are purged only by a deploy that went through
+// (purge.go).
 func (d *deploy) backup() int {
 	if d.isOn(optNoBackup) {
 		return proceed
@@ -29,6 +30,16 @@ func (d *deploy) backup() int {
 		return proceed
 	}
 	return d.archive()
+}
+
+// checkStation refuses before the backup what the copy would refuse in the station, so that a refused run
+// writes no archive. In <NIAGARA_HOME>/modules guardHome has looked already.
+func (d *deploy) checkStation() int {
+	if d.sameDir {
+		return proceed
+	}
+	_, code := d.jarsToCopy()
+	return code
 }
 
 // warnNoBackup prints the warning of --no-backup where the backup step stood before it moved to the copy:
@@ -67,7 +78,8 @@ func (d *deploy) backupName() string {
 	}
 }
 
-// archive writes the backup under backupsDir. A tar that fails is exit 20, and what it wrote is removed. The
+// archive writes the backup under backupsDir, under a temporary name until it is complete, so that a killed run
+// leaves nothing that counts as a backup. A tar that fails is exit 20, and what it wrote is removed. The
 // archive is named, and backupDir made, only once there is something to archive: a module with no jar in the
 // station gets one line that says so.
 //
@@ -76,12 +88,25 @@ func (d *deploy) backupName() string {
 func (d *deploy) archive() int {
 	from, members := dirname(d.station), []string{basename(d.station)}
 	var options []string
-	if d.sameDir && d.isOn(optFullBackup) {
-		options = d.sameDirOptions(basename(d.station) + "/")
-	} else if d.sameDir {
-		options = d.sameDirOptions("")
+	full, prefix := d.isOn(optFullBackup), ""
+	if full {
+		prefix = basename(d.station) + "/"
 	}
-	if !d.isOn(optFullBackup) {
+	// tar would archive a linked modules folder as the link alone: its files are archived from behind it
+	st, err := os.Lstat(strings.TrimRight(d.station, "/"))
+	linked := full && err == nil && st.Mode()&fs.ModeSymlink != 0
+	if linked {
+		from, members, prefix = d.station, []string{"."}, "./"
+	}
+	if d.sameDir {
+		options = d.sameDirOptions(prefix)
+	}
+	if linked { // S: a link's target keeps what it says
+		options = append(options, "--transform=s,^\\.,"+sedReplacement(basename(d.station))+",S")
+	}
+	if full {
+		options = append([]string{"--exclude=" + lockName}, options...)
+	} else {
 		from, members = d.station, nil
 		for _, profile := range backupProfiles {
 			jar := d.deployedJar(d.jarName(profile))
@@ -100,25 +125,22 @@ func (d *deploy) archive() int {
 	}
 	name := d.backupName()
 	if code := d.show("mkdir", "-p", d.backupsDir()); code != 0 {
-		return code
+		return d.fail(code, msgBackupFailed, name)
 	}
 	d.say(msgBackup, name)
-	args := append(append([]string{"-czf", name}, options...), "-C", from)
-	if d.run(d.s.Out, io.Discard, "tar", append(args, members...)...) != 0 {
-		d.removeUnfinished(name)
+	unfinished := name + unfinishedSuffix
+	args := append(append([]string{"-czf", unfinished}, options...), "-C", from)
+	if d.run(d.s.Out, io.Discard, "tar", append(args, members...)...) != 0 || rename(unfinished, name) != nil {
+		d.removeUnfinished(unfinished)
 		return d.fail(ExitBackup, msgBackupFailed, name)
-	}
-	if failed, err := d.purgeBackups(name); err != nil {
-		return d.fail(ExitPurge, msgPurgeFailed, name, failed, strerror.Text(err))
 	}
 	d.say(msgBackupOK, name)
 	d.sayRecords()
-	d.backedUp = true
+	d.written = name
 	return proceed
 }
 
-// removeUnfinished removes the archive a failed tar left: the purge would count it as a backup and remove a good
-// one in its place.
+// removeUnfinished removes what a failed tar left.
 func (d *deploy) removeUnfinished(name string) {
 	if err := os.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		d.warn(warnBackupLeft, name, strerror.Text(err))

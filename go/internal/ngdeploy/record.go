@@ -50,7 +50,7 @@ func (d *deploy) recordDeploy() int {
 // checkRecord looks, before the copy, whether the record can be written at all: a .last-deploy-sha that is
 // a directory or read-only, or a working directory that takes no new file, stops the deploy with exit 10
 // while the station still holds the old jars. The look opens the record as the write after the copy will
-// (recordFlags without the truncation: through a symbolic link, creating the file when there is none), so
+// (recordFlags: through a symbolic link, creating the file when there is none), so
 // both give the same answer. Nothing is written: a record that is there is only opened, and a file the
 // look had to create, at the end of a link too, is removed again. With SLOTOMATIC_DETECTION=off the
 // record is optional and nothing is looked at.
@@ -88,13 +88,24 @@ func (d *deploy) headCommit() (sha, why string) {
 }
 
 // writeRecord writes the commit to .last-deploy-sha in the working directory; path names the file in a
-// message.
+// message. It writes over the old record and then cuts it to length: cut first, a full disk left it empty.
 func writeRecord(sha string) (path string, err error) {
 	path = recordPath()
-	return path, os.WriteFile(path, []byte(sha+"\n"), recordMode)
+	file, err := os.OpenFile(path, recordFlags, recordMode)
+	if err != nil {
+		return path, err
+	}
+	n, err := file.WriteString(sha + "\n")
+	if err == nil {
+		err = file.Truncate(int64(n))
+	}
+	if closed := file.Close(); err == nil {
+		err = closed
+	}
+	return path, err
 }
 
-// recordFlags and recordMode are how the record is opened to be written (os.WriteFile adds the truncation).
+// recordFlags and recordMode are how the record is opened to be written.
 const (
 	recordFlags = os.O_WRONLY | os.O_CREATE
 	recordMode  = 0o644

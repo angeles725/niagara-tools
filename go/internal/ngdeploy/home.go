@@ -47,6 +47,9 @@ func (d *deploy) guardHome() int {
 		return proceed
 	}
 	if code := d.refuseAsideIn(d.homeDir, backupProfiles, ExitEnv, msgHomeAsideFound); code != proceed {
+		if !d.sameDir {
+			d.refuseAside() // the same killed run may have left the station without a jar: say that too
+		}
 		return code
 	}
 	if !d.sameDir {

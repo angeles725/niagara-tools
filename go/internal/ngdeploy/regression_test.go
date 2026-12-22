@@ -130,7 +130,7 @@ func TestGlobCharactersInTheModulePathAreLiteralInThePurge(t *testing.T) {
 	f.write(f.builtJar("rt"), "rtjar")
 	f.write(f.builtJar("ux"), "uxjar")
 	f.set("GRADLEW_PATH", f.src+"/gradlew")
-	f.deployed()
+	upgrade(t, f)
 	t.Setenv("KEEP_N", "1")
 	own, sibling := f.src+"/"+backupDir, f.dir+"/repo-a/"+backupDir
 	for _, dir := range []string{own, sibling} {
@@ -138,7 +138,7 @@ func TestGlobCharactersInTheModulePathAreLiteralInThePurge(t *testing.T) {
 		f.old(dir+"/demo-pre-20260102-000000.tar.gz", "two", 2)
 	}
 	before := tree(t, sibling)
-	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: "+own+"/demo-pre-")
+	f.want(f.run(), ExitOK, "[ng-deploy] backup ok: "+own+"/demo-pre-")
 	if got := tree(t, sibling); got != before {
 		t.Errorf("the sibling's backups changed:\n%s", got)
 	}

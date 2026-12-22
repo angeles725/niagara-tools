@@ -22,7 +22,8 @@ var owned = map[string]bool{"SCRIPT_DIR": true, "VERSION_FILE": true, "SCRIPT_VE
 // backup, the verify-module gate or the refusal of a real niagara_home off is refused with file and line
 // unless its flag was given (guardedSkip, envguard.go): the file alone does not skip any of them, and it may not
 // name the schema-risk tool (replacesSchemaTool). $NAME, ${NAME} and a leading ~ expand as bash expanded them (shellVariable). A
-// missing file is tolerated; a directory is not (exit 10: the wrong path was named). A line that is not a plain assignment, and a variable that is not set, are
+// missing default file is tolerated; one --env-file names and that is not there is not, nor is a directory (exit
+// 10: the wrong path was named). A line that is not a plain assignment, and a variable that is not set, are
 // refused with file and line (the bash tool ran the first and stopped on the second); no message quotes a
 // value of the file.
 func (d *deploy) loadEnvFile() int {
@@ -33,6 +34,8 @@ func (d *deploy) loadEnvFile() int {
 	switch {
 	case err == nil && !found && fsutil.IsDir(path):
 		return d.fail(ExitEnv, msgEnvFileDir, path)
+	case err == nil && !found && d.byFlag[optEnvFile] && !fsutil.Exists(path):
+		return d.fail(ExitEnv, msgEnvFileMissing, path)
 	case errors.As(err, &syntax):
 		return d.fail(ExitEnv, msgEnvFileSyntax, syntax.Error())
 	case err != nil:

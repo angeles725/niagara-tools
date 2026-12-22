@@ -38,6 +38,8 @@ const (
 	backupDir    = "_backups"
 	backupStamp  = "20060102-150405"
 	backupSuffix = ".tar.gz"
+	// unfinishedSuffix ends the name of an archive until tar is done with it: no backup is named so.
+	unfinishedSuffix = ".part"
 	// stagedSuffix ends the name a new jar has beside its target until it is renamed. It does not end in
 	// .jar: the station must not read a staged file as a module.
 	stagedSuffix = ".ng-deploy-new"

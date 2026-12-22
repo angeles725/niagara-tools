@@ -800,7 +800,11 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   jar (exit 51 same version, 52 unverifiable, 54 downgrade), mirroring the build.sh drift gate, then the target-version
   precheck (exit 55: the Niagara version of the target installation is not the one the jars were compiled against, § 6)
   `[ev: retro deploy-target-version Δ1]`; the type-count verify and the gate itself run on `build/libs` before the copy
-  (gate in modes A/C only), so any of these exits copies nothing. The copy itself is all-or-nothing (exit 40): the jars
+  (gate in modes A/C only), so any of these exits copies nothing. Only the bytes the build left are installed: a
+  jar of `build/libs` that changed afterwards is exit 40 naming it, and a `GRADLEW_PATH` of another module root than
+  the one the run is started in is exit 10. After a killed run, the refusal names the leftover of
+  `<NIAGARA_HOME>/modules` and of the station, and every mode puts a probe-renamed jar (`<jar>.ng-probe`) back or
+  refuses it. The copy itself is all-or-nothing (exit 40): the jars
   are staged beside their targets (`<jar>.ng-deploy-new`), the station's jars are moved aside (`<jar>.ng-deploy-old`)
   and the staged ones renamed in; a failure is undone from the jars aside, with or without `--no-backup`, and the ERROR
   line says the station holds the jars it held before. Only when a jar aside cannot be moved back does the line name the
@@ -811,8 +815,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   `.ng-deploy-old` over its jar to go back, or delete them to keep what is there). A directory or a dangling link under
   the name of a jar is exit 40 too, before anything is staged, and a SIGINT, SIGTERM or SIGHUP in the copy undoes it
   the same way and exits 130, 143 or 129 `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Two
-  exits are not of that kind: 21 means the backup was written but an older backup could not be purged (nothing was
-  built), and 41
+  exit is not of that kind: 41
   means the jars WERE copied but the deployed commit could not be read or written to `.last-deploy-sha` (or, with
   `--target`, its line to `.deploy-targets`): restart the station as the last line says, then fix the
   record. A `.last-deploy-sha` that is a directory or cannot be written is found before the copy instead (exit 10,
@@ -1681,18 +1684,24 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   station. This removes a module that was new. For a module that replaced an older version, the `_backups/` archive
   restores the previous jars only while the station has not loaded the new version; after that, recovery is roll-forward
   (above). `[ev: code go/internal/ngdeploy/nextsteps.go]` `[ev: retro build-kit-bench-session Δ13]`
-- **`ng-deploy.sh` backs up LIGHTWEIGHT by default (only this module's own `-rt/-ux/-wb` jars) and auto-purges to keep-N
-  (default 3, `--keep N`):** the old default tarred the WHOLE modules dir (~240 MB/deploy) and never purged (8 deploys →
+- **`ng-deploy.sh` backs up LIGHTWEIGHT by default (only this module's own `-rt/-ux/-wb` jars) and purges to keep-N
+  (default 3, `--keep N`) only after a deploy that succeeded:** the old default tarred the WHOLE modules dir
+  (~240 MB/deploy) and never purged (8 deploys →
   ~1.9 GB). `--no-backup` skips it (prints a git-rollback WARN; the script does not gate it — on a live station use it
   only when the pre-deploy full station backup above exists `[ev: retro station-backup-before-deploy Δ1]`),
-  `--full-backup` / `FULL_BACKUP=1` restores the whole-dir backup.
+  `--full-backup` / `FULL_BACKUP=1` restores the whole-dir backup (through a linked modules folder, the files behind
+  the link; never the lock file). A refused, failed or `--no-deploy` run removes no backup, what the station refuses is
+  refused before one is written, the archive is `<name>.part` until complete, and a backup that cannot be purged is a
+  WARN with exit 0.
   [ev: retro ng-deploy-backup-liviano-y-autopurga · B10] (as of niagara-tools 0.12.0) The archives are
   `_backups/<MODULE_NAME>-pre-<YYYYMMDD-HHMMSS>.tar.gz` in the module root (the directory of `GRADLEW_PATH`, absolute in
   every line that names one, never the directory the deploy is run from); the step names an
   archive only when it writes one (a module with no jar in the station gets
   `backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>; nothing to archive` and no `_backups/`). Restore, station
   stopped: `tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"` (lightweight) or
-  `-C "$(dirname "$STATION_MODULES_DIR")"` (`--full-backup`); once the station has loaded the new version, recover by
+  `-C "$STATION_MODULES_DIR" --strip-components=1` (`--full-backup`). Extracting deletes nothing: then delete the
+  jars the station did not hold before the deploy (`backup record: <dir> did not hold <jars> ...`). Once the station
+  has loaded the new version, recover by
   roll-forward (above), not by this restore. A restore of the jars also puts the records back: right after `backup ok`
   the step prints what `.last-deploy-sha` and the `--target` line of `.deploy-targets` held before the deploy
   (`backup record: ...`), and a rollback writes that commit back and replaces that one line (there is no `--restore`:

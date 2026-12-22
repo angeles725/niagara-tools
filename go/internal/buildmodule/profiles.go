@@ -1,18 +1,27 @@
 package buildmodule
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/angeles725/niagara-tools/go/internal/findwalk"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
+const msgPartUnreadable = "build.sh: profile dir cannot be read: %s"
+
 // selectProfiles decides which <MOD>-<profile> projects gradle builds (PlanProfiles): --profiles as given, else
 // every rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
 // one has no sources): it is reported and skipped.
 func (b *build) selectProfiles() int {
+	if path := UnreadablePart(b.profileRequest()); path != "" {
+		b.warn(msgPartUnreadable, path)
+		return ExitEnv
+	}
 	plan := PlanProfiles(b.profileRequest())
 	for _, p := range plan.Scaffold {
 		b.say(msgSkipScaffold, b.opt.mod, p)
@@ -30,6 +39,29 @@ func (b *build) selectProfiles() int {
 		b.warnPartsNotBuilt()
 	}
 	return proceed
+}
+
+// UnreadablePart is the first directory of the parts r considers that is there and cannot be read, or "":
+// PlanProfiles reports such a part as absent or as a scaffold.
+func UnreadablePart(r ProfileRequest) string {
+	considered := autoProfiles
+	if r.Explicit {
+		considered = r.Requested
+	}
+	module := &build{root: r.Root, opt: options{mod: r.Module}}
+	unreadable := ""
+	note := func(path string, err error) {
+		if unreadable == "" && err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			unreadable = path
+		}
+	}
+	for _, p := range considered {
+		dir := module.profileDir(p)
+		_, err := os.ReadDir(dir)
+		note(dir, err)
+		findwalk.Walk(dir+"/src", false, findwalk.NoLimit, func(findwalk.Entry) bool { return true }, note)
+	}
+	return unreadable
 }
 
 // warnPartsNotBuilt names each part with a <MOD>-<profile>.gradle.kts that this auto-detected build leaves out

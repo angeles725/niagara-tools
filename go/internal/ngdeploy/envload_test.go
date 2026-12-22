@@ -15,17 +15,30 @@ func TestEnvFileValuesWinOverTheEnvironmentAndReachEveryCommand(t *testing.T) {
 	}
 }
 
-func TestAMissingEnvFileIsToleratedAndTheEnvironmentIsUsed(t *testing.T) {
+func TestAMissingDefaultEnvFileIsToleratedAndTheEnvironmentIsUsed(t *testing.T) {
 	f := newFixture(t)
 	for k, v := range map[string]string{"MODULE_NAME": "demo", "GRADLEW_PATH": f.src + "/gradlew", "NIAGARA_HOME": f.home, "NIAGARA_USER_HOME": "/u",
 		"JAVA_HOME": "/j", "STATION_MODULES_DIR": f.modules, "EXPECTED_RT_TYPES": "9"} {
 		t.Setenv(k, v)
 	}
 	f.noEnvFile = true
-	for _, file := range []string{f.dir + "/absent", f.dir + "/absent/below", f.env + "/below", "/dev/null"} {
-		f.want(f.run("--env-file", file, "--no-backup", "--no-deploy", "--mode", "C"), ExitOK, "[ng-deploy] build ok\n")
+	for _, args := range [][]string{nil, {"--env-file", "/dev/null"}} {
+		f.want(f.run(append(args, "--no-backup", "--no-deploy", "--mode", "C")...), ExitOK, "[ng-deploy] build ok\n")
 		if f.err != warnNoBackup {
-			t.Errorf("%s: stderr %q", file, f.err)
+			t.Errorf("%v: stderr %q", args, f.err)
+		}
+	}
+}
+
+// A file --env-file names that is not there is a mistyped path: the run would go on without what it holds
+// (issue 1822, case 9).
+func TestANamedEnvFileThatDoesNotExistIsRefused(t *testing.T) {
+	f := newFixture(t)
+	f.noEnvFile = true
+	for _, file := range []string{f.dir + "/absent", f.dir + "/absent/below", f.env + "/below", ""} {
+		code := f.run("--env-file", file, "--no-deploy", "--mode", "C")
+		if code != ExitEnv || f.out != "" || f.err != "[ng-deploy] ERROR env file "+file+" does not exist\n" || f.calls() != "" {
+			t.Errorf("--env-file %q: exit %d, stdout %q, stderr %q, calls %q", file, code, f.out, f.err, f.calls())
 		}
 	}
 }

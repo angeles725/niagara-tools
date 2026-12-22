@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
@@ -23,7 +24,7 @@ var probeRegular = regular
 // SIGINT, SIGTERM and SIGHUP are held across the two moves: a signal that arrives between them waits until
 // the jar is back under its name, then ends the run with 128 + the signal; one that arrives while the probe
 // looks at a jar it does not move ends it too (heldSignal runs after every jar). A probe file a killed run
-// left is handled first (staleProbe).
+// left is handled first (staleProbe), for every jar the tool deploys, of the mode or not.
 func (d *deploy) probeStation() int {
 	if d.isOn(optNoDeploy) {
 		return proceed
@@ -31,8 +32,15 @@ func (d *deploy) probeStation() int {
 	held := make(chan os.Signal, 1)
 	signal.Notify(held, endingSignals()...)
 	defer signal.Stop(held)
-	for _, profile := range profilesOf[d.raw[optMode]] {
-		if code := d.probeJar(d.jarName(profile)); code != proceed {
+	// a mode that does not replace a jar still looks for what a killed probe left of it
+	for _, profile := range d.asideProfiles() {
+		name := d.jarName(profile)
+		jar := d.station + "/" + name
+		code := d.staleProbe(name, jar, jar+probeSuffix)
+		if code == proceed && slices.Contains(profilesOf[d.raw[optMode]], profile) {
+			code = d.probeJar(name)
+		}
+		if code != proceed {
 			return code
 		}
 		if code := d.heldSignal(held); code != proceed {
@@ -47,9 +55,6 @@ func (d *deploy) probeStation() int {
 func (d *deploy) probeJar(name string) int {
 	jar := d.station + "/" + name
 	probe := jar + probeSuffix
-	if code := d.staleProbe(name, jar, probe); code != proceed {
-		return code
-	}
 	if is, err := probeRegular(jar); err != nil || !is {
 		return proceed // nothing to replace, or something the copy refuses with its own line
 	}

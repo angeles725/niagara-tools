@@ -11,8 +11,9 @@ environment variable and reads only the module tree below <root>. Profiles: rt, 
 Exits (shared classes):
   0  planned          the plan selects at least one profile
   2  usage, rejected  wrong arguments; an invalid module or profile name, <root> not a directory,
-                      or a symbolic link where the plan would read the module, a part, src or a
-                      gradle file (build.gradle or any visible *.gradle.kts, dangling included)
+                      a part that cannot be read, or a symbolic link where the plan would read the
+                      module, a part, src or a gradle file (build.gradle or any visible *.gradle.kts,
+                      dangling included)
   3  no_profile, missing_profile   build.sh would stop before gradle (its exit 10)
 
 Fields: schema, producer, revision (null when unknown), operation, mode "plan", status, rawExit

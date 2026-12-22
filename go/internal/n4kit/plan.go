@@ -114,6 +114,9 @@ func planRequest(root, module string, profiles []string) (buildmodule.ProfileReq
 		}
 	}
 	req = buildmodule.ProfileRequest{Root: dir, Module: module, Requested: profiles, Explicit: len(profiles) > 0}
+	if buildmodule.UnreadablePart(req) != "" {
+		return req, "input.unreadable", "a part of the module cannot be read"
+	}
 	return req, "", ""
 }
 
