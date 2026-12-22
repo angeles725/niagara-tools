@@ -212,3 +212,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   the user: corrections and tests, then refactoring, then S10, then new development.
 - 2026-12-21: #1803 removed the campaign close tests. One of them was the only reminder that the Windows niagaraTest session
   (CRA1/2/3 live, CPB5, R14 lockout and AuditEvent; `qa/c9-harness-procedure.md`) is still owed: it belongs to T12.
+- 2026-12-21: the 60 most complex Go functions and 14 others were read and run: 18 defects, no function worth splitting, four small
+  simplifications, 44 correct as they are. Issues #1807 (tools), #1808 (Java rules), #1809 (page checks). The simplification of
+  `lint/run.go` goes with #1806. Done: #1799 `84dab278e`, #1803 and the two bats files of #1804 `ae46418a5`. #1798 works but was
+  heavier than needed: it went back to be made smaller.
