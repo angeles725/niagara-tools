@@ -9,15 +9,22 @@ import (
 )
 
 // secretLetters make a name or a type secret wherever they stand in it, inside a word too.
-var secretLetters = []string{"password", "passwd", "passphrase", "contrasena"}
+var secretLetters = []string{"password", "passwd", "passphrase", "passcode", "contrasena", "pwd", "apikey", "privatekey",
+	"privkey", "pskkey", "communitystring", "communityread", "communitywrite"}
+
+// secretEnds make it secret as its last letters: a word, or an acronym run into one (SNMPcommunity).
+var secretEnds = []string{"secret", "secrets", "community", "communities"}
 
 // secretWords make it secret as a word of their own, singular or plural.
-var secretWords = map[string]bool{"secret": true, "pwd": true, "psk": true, "apikey": true, "privatekey": true, "clave": true}
+var secretWords = map[string]bool{"secret": true, "psk": true, "clave": true}
 
-// settingWords make a name the setting of a rule about a secret, not the secret.
-var settingWords = map[string]bool{"require": true, "required": true, "age": true, "length": true, "expires": true,
-	"attempts": true, "enabled": true, "path": true, "per": true, "interval": true, "change": true, "setpoint": true,
-	"prompt": true, "field": true, "removed": true, "use": true}
+// settingWords make a name that does not end in the secret a setting about it (passwordLength).
+var settingWords = map[string]bool{"required": true, "age": true, "length": true, "expires": true, "expiration": true,
+	"attempts": true, "enabled": true, "path": true, "interval": true, "change": true, "setpoint": true,
+	"prompt": true, "strength": true, "config": true, "configuration": true, "timeout": true}
+
+// ruleStarts make a name a rule about a secret as its first word (requireHttpsForPasswords).
+var ruleStarts = map[string]bool{"require": true, "required": true, "removed": true, "use": true, "max": true, "min": true}
 
 // SecretSlot is the one rule of which slot holds a secret. A known type that is no text decides alone.
 // For a text, or a slot of no known type (a load omits the declared type), the type or the name does:
@@ -37,8 +44,21 @@ func SecretSlot(path string, typ any) bool {
 		name = parts[len(parts)-2]
 	}
 	w := words(name)
-	return saysSecret(w) && w[len(w)-1] != "set" && // passwordSet is a flag
-		!slices.ContainsFunc(w, func(x string) bool { return settingWords[x] })
+	if !saysSecret(w) || isSetting(w) {
+		return false
+	}
+	// "tokens" is a list of secrets in a text, and a counter (receivedTokens) where no type is known
+	return t != "" || w[len(w)-1] != "tokens"
+}
+
+// isSetting reports whether the words of a name that says secret name a flag (passwordSet), a rate
+// (transactionsPerToken), a rule or a setting about one.
+func isSetting(w []string) bool {
+	last := w[len(w)-1]
+	if last == "set" || ruleStarts[w[0]] || slices.Contains(w, "per") {
+		return true
+	}
+	return !saysSecret([]string{last}) && slices.ContainsFunc(w, func(x string) bool { return settingWords[x] })
 }
 
 // Judged is what of path SecretSlot judges, given the parent of the slot it names: the value child
@@ -54,26 +74,22 @@ func isCredential(w string) bool { return w == "credential" || w == "credentials
 
 func saysSecret(w []string) bool {
 	joined := strings.ReplaceAll(strings.Join(w, ""), "ñ", "n")
-	if slices.ContainsFunc(secretLetters, func(s string) bool { return strings.Contains(joined, s) }) {
+	if slices.ContainsFunc(secretLetters, func(s string) bool { return strings.Contains(joined, s) }) ||
+		slices.ContainsFunc(secretEnds, func(s string) bool { return strings.HasSuffix(joined, s) }) ||
+		slices.ContainsFunc(w, func(x string) bool { return secretWords[strings.TrimSuffix(x, "s")] }) {
 		return true
-	}
-	for i, x := range w {
-		one := strings.TrimSuffix(x, "s")
-		if secretWords[x] || secretWords[one] || i > 0 && one == "key" && (w[i-1] == "api" || w[i-1] == "private") {
-			return true
-		}
 	}
 	n := len(w)
 	if n == 0 {
 		return false
 	}
 	switch w[n-1] {
-	case "community", "communities", "token", "tokens":
+	case "token", "tokens":
 		return true
-	case "pass": // not byPass, lowPass, highPass, bandPass
-		return n == 1 || !slices.Contains([]string{"by", "low", "high", "band"}, w[n-2])
+	case "pass": // not byPass, lowPass, firstPass
+		return n == 1 || !slices.Contains([]string{"by", "low", "high", "band", "all", "first"}, w[n-2])
 	}
-	return w[0] == "community" && w[1] != "name"
+	return false
 }
 
 // escaped is a character a slot name cannot hold, as Niagara writes it: $20, $3a, $u2013.

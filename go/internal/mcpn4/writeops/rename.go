@@ -3,6 +3,7 @@ package writeops
 import (
 	"fmt"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -80,16 +81,19 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		return nil, err
 	}
 	handles, names, requested := map[string]any{}, map[string]map[string]bool{}, map[string]bool{}
-	targets := pyjson.NewObject()
+	loaded, targets := map[string]*pyjson.Object{}, pyjson.NewObject()
 	var ops, inverse, notes []any
 	for _, it := range items {
-		if _, loaded := handles[it.parentOrd]; !loaded {
+		if _, seen := handles[it.parentOrd]; !seen {
 			h, nodes, err := plan.Handle(c, it.parentOrd, 1)
 			if err != nil {
 				return nil, err
 			}
-			handles[it.parentOrd], names[it.parentOrd] = h, childNames(nodes)
+			handles[it.parentOrd], names[it.parentOrd], loaded[it.parentOrd] = h, childNames(nodes), nodes
 			targets.Set(it.parentOrd, h)
+		}
+		if err := renameSecret(it, loaded[it.parentOrd]); err != nil {
+			return nil, err
 		}
 		h, held := handles[it.parentOrd], names[it.parentOrd]
 		claimed := it.parentOrd + "|" + it.newName
@@ -141,6 +145,20 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	return &plan.Planned{Ops: append(freeze, ops...), Inverse: append(inverse, unfreeze...), Undoes: undoes,
 		Notes: notes, Targets: targets, Preview: preview, Data: data}, nil
+}
+
+// renameSecret refuses a rename that takes a text known as a secret by its name out of that rule.
+func renameSecret(it renameItem, nodes *pyjson.Object) error {
+	node := box.Node(nodes, it.oldName)
+	if node == nil {
+		return nil
+	}
+	if _, hidden := node.Get(box.HiddenKey); !hidden || box.SecretSlot(it.newName, get(node, "t")) {
+		return nil
+	}
+	return plan.ToolError("slot " + pyjson.StrRepr(it.oldName) + " of " + it.parentOrd + " holds a secret and the name " +
+		pyjson.StrRepr(it.newName) + " does not say so: every tool would then show its value; keep a name that says it, or " +
+		"rename it in Workbench")
 }
 
 // mergePreview is base with the keys of every object of more set on it: the dry-run report of the

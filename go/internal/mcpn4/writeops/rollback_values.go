@@ -173,6 +173,10 @@ func unchangedSince(c plan.Client, view *pyjson.Object, ops []any, targets *pyjs
 			seen = get(o, "value")
 		}
 		if !box.PyEqual(seen, w.value) {
+			if node := box.Node(nodes, slot); node != nil && box.SecretSlot(slot, get(node, "t")) {
+				return plan.ToolError("slot " + pyjson.Repr(n) + " on " + where + " holds a secret, so this rollback cannot " +
+					"tell whether it changed since batch " + pyjson.Str(get(view, "batch_id")) + ": refusing; undo it by hand")
+			}
 			return plan.ToolError("slot " + pyjson.Repr(n) + " on " + where + " changed since batch " +
 				pyjson.Str(get(view, "batch_id")) + " wrote it (the batch wrote " + canonical(w.value) +
 				", the station now holds " + canonical(seen) + "): refusing to overwrite a later change. " +
