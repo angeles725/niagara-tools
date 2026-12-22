@@ -63,28 +63,18 @@ func attr(buf, a string) string {
 	return ""
 }
 
-// Parse harvests the slots of one Java file's lines in declaration order. An annotation that starts a line is
-// joined with the following lines, one space apart, until its parentheses balance. One that never balances in
-// the file (the lines after it are read again) or has no non-empty name is unparsed: its 1-based start line is
-// returned, never skipped (L3).
+// Parse harvests the slots of one Java file's lines in declaration order, from the annotations that start a
+// line (javasrc.Annotations: a commented-out one is none). One that never closes in the file (the lines
+// after its first are read again) or has no non-empty name is unparsed: its 1-based start line is returned,
+// never skipped (L3).
 func Parse(lines []string) (slots []Slot, unparsed []int) {
-	for i := 0; i < len(lines); i++ {
-		if !slotStart.MatchString(lines[i]) {
-			continue
-		}
-		start, buf, depth := i+1, lines[i], javasrc.ParenDepth(lines[i])
-		for ; depth > 0 && i+1 < len(lines); depth += javasrc.ParenDepth(lines[i]) {
-			i++
-			buf += " " + lines[i]
-		}
-		name := attr(buf, "name")
+	for _, a := range javasrc.Annotations(lines, slotStart.MatchString) {
+		name := attr(a.Text, "name")
 		switch {
-		case depth > 0: // read on from the line after it, so the slots it swallowed are still harvested
-			unparsed, i = append(unparsed, start), start-1
-		case name == "":
-			unparsed = append(unparsed, start)
-		case strings.HasPrefix(strings.TrimLeft(buf, " \t\n\v\f\r"), "@NiagaraProperty"):
-			slots = append(slots, Slot{"property", name, attr(buf, "type")})
+		case !a.Closed || name == "":
+			unparsed = append(unparsed, a.Line)
+		case strings.HasPrefix(strings.TrimLeft(a.Code, " \t\n\v\f\r"), "@NiagaraProperty"):
+			slots = append(slots, Slot{"property", name, attr(a.Text, "type")})
 		default:
 			slots = append(slots, Slot{"action", name, "action"})
 		}

@@ -169,3 +169,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: rules audit (T23), 629 Tridium files. Reproduced by the parent: `@Override` on an action, the servlet `auth` row, a
   line break that hides three FAIL rows. Issues by cause: #1797 to #1801. No rewrite: one shared statement helper, then one helper
   for calls inside a class. #1793 loses priority: the largest template takes 0.6 s.
+- 2026-12-21: one annotation reader for six packages (#1788) and the JavaScript lexer (#1790). About 9,000 runs of old against
+  new over templates and fixtures: no unwanted difference. Open: an annotation that never closes is still left out without a
+  word by some callers.

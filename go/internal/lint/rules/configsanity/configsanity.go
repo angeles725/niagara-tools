@@ -2,7 +2,8 @@
 // (CS1 interval <= duration, CS2 zero OPERATOR setpoint, CS3 comment-only flag rule, CS4 permanent floor
 // beside a disabled cutout). Port of the four gawk passes of toolbelt/lint-config-sanity.sh (the wrapper
 // keeps the user-facing contract and its header documents the checks and their mutation pins). Per-file
-// rule: every pass reads the RAW lines of one file (comments are not stripped, as the awk did not), and
+// rule: CS1, CS3 and CS4 read the RAW lines of one file (an annotation's text keeps its comments, as in the
+// awk; javasrc.Annotations finds it in code only), CS2 reads the stripped lines, and
 // a file's rows come pass by pass: CS1 unreadable WARNs, CS1 FAILs, CS2, CS3, CS4.
 //
 // The matching keeps gawk's semantics: POSIX leftmost-longest matches in the C locale, "." matching any
@@ -308,43 +309,30 @@ type floor struct {
 }
 
 // floorPass is CS4: every nonzero permanent-minimum floor default beside every LowLimit / Cutout default
-// of 0 in the same file WARNs, floor-major. Its accumulator starts with the opening line, so a one-line
-// annotation closes on that line.
+// of 0 in the same file WARNs, floor-major.
 func floorPass(raw []string) []lint.Finding {
 	var floors []floor
 	var cutouts []string
-	open, buf, line := false, "", 0
-	for i, ln := range raw {
-		if !open && strings.Contains(ln, "@NiagaraProperty") {
-			open, buf, line = true, "", i+1
-		}
-		if !open {
-			continue
-		}
-		buf += " " + ln
-		if javasrc.ParenDepth(buf) > 0 {
-			continue
-		}
-		open = false
-		pname, _ := attr(nameAttr, buf)
+	javasrc.NiagaraProperties(raw, func(text string, line int) {
+		pname, _ := attr(nameAttr, text)
 		dv := ""
-		if d, ok := attr(defaultAttr, buf); ok {
+		if d, ok := attr(defaultAttr, text); ok {
 			dv = num(d)
 		}
 		if pname == "" || dv == "" {
-			continue
+			return
 		}
 		// camelCase word boundaries, not substrings: adminOnline, minOnTime and cutoutDelay are not
 		// matched; lpCutoutPsi and lowLimitBar are; a non-numeric default never reaches here
 		if floorName.MatchString(pname) && !timerSuffix.MatchString(pname) &&
-			!strings.Contains(buf, "BRelTime") && awkNum(dv) != 0 {
+			!strings.Contains(text, "BRelTime") && awkNum(dv) != 0 {
 			floors = append(floors, floor{pname, dv, line})
 		}
 		if cutoutName.MatchString(pname) && !timerSuffix.MatchString(pname) &&
 			!statusSuffix.MatchString(pname) && awkNum(dv) == 0 {
 			cutouts = append(cutouts, pname)
 		}
-	}
+	})
 	var out []lint.Finding
 	for _, fl := range floors {
 		for _, c := range cutouts {

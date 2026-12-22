@@ -82,7 +82,7 @@ func (s *sources) walk(dir string) error {
 }
 
 // file reads one class: its extends clause, its .set("SLOT", ...) writes, and each @NiagaraProperty or
-// @NiagaraAction line joined with the next lines while its parentheses stay open. All of it is read on
+// @NiagaraAction annotation (javasrc.Annotations; one never closed is still read). All of it is read on
 // javasrc.Strip's code (comments blanked, line numbers kept): the python scanner read raw lines, so an
 // annotation or a .set( left in a comment counted as a declared slot or a servlet write.
 func (s *sources) file(cls, content string) {
@@ -94,33 +94,33 @@ func (s *sources) file(cls, content string) {
 	for _, m := range setCall.FindAllStringSubmatch(code, -1) {
 		s.writes[m[1]] = true
 	}
-	for i := 0; i < len(lines); {
-		ln := lines[i]
-		if !strings.Contains(ln, "@NiagaraProperty") && !strings.Contains(ln, "@NiagaraAction") {
-			i++
-			continue
-		}
-		buf, depth, j := ln, javasrc.ParenDepth(ln), i+1
-		for ; depth > 0 && j < len(lines); j++ {
-			buf += " " + lines[j]
-			depth += javasrc.ParenDepth(lines[j])
-		}
-		i = j
-		nm := nameArg.FindStringSubmatch(buf)
-		switch {
-		case nm == nil:
-		case strings.Contains(buf, "@NiagaraProperty"):
-			s.property(cls, nm[1], buf)
-		default:
-			letter := "o" // an action with no flags is operator-visible
-			if fm := actionFlag.FindStringSubmatch(buf); fm != nil {
-				w := strings.ToUpper(fm[1])
-				if letter = actionLetter[w]; letter == "" {
-					letter = strings.ToLower(w[:1])
-				}
+	for _, a := range javasrc.Annotations(lines, opensSlot) {
+		s.annotation(cls, a.Code)
+	}
+}
+
+// opensSlot takes an annotation only with its "(" on the name's line: bog-audit never read a bare name whose
+// arguments start below it, and CHECK5's severity depends on that.
+func opensSlot(code string) bool {
+	return (javasrc.OpensProperty(code) || strings.Contains(code, "@NiagaraAction")) && strings.Contains(code, "(")
+}
+
+// annotation records one named @NiagaraProperty or @NiagaraAction of cls.
+func (s *sources) annotation(cls, buf string) {
+	nm := nameArg.FindStringSubmatch(buf)
+	switch {
+	case nm == nil:
+	case strings.Contains(buf, "@NiagaraProperty"):
+		s.property(cls, nm[1], buf)
+	default:
+		letter := "o" // an action with no flags is operator-visible
+		if fm := actionFlag.FindStringSubmatch(buf); fm != nil {
+			w := strings.ToUpper(fm[1])
+			if letter = actionLetter[w]; letter == "" {
+				letter = strings.ToLower(w[:1])
 			}
-			classMap(s.actions, cls).set(nm[1], letter)
 		}
+		classMap(s.actions, cls).set(nm[1], letter)
 	}
 }
 

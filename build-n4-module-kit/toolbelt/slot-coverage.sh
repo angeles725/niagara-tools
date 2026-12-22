@@ -73,7 +73,7 @@
 # kit-links.bats L2 enforces the no-version-control rule on all toolbelt scripts.
 #
 # Implementation: the Go module at <repo>/go (go/internal/slotcoverage, over the shared javasrc
-# PropertyScan and lint.Walk). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds
+# Annotations and lint.Walk). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds
 # go/bin/slot-coverage when the binary is missing or older than a Go source, then this script execs it.
 # Needs `go` on PATH to build; no Go toolchain or a failed build is exit 3.
 set -u

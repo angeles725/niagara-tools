@@ -45,48 +45,59 @@ func (a *AnnotationSkip) Step(code string, k int) (n int, ended bool) {
 	return 0, false
 }
 
-// NiagaraProperties calls fn(text, line) for every @NiagaraProperty annotation in lines (raw or Strip
-// output; the caller picks the view): from the line holding "@NiagaraProperty" on, each line prefixed with
-// " " and joined, until a "(" was seen and the parentheses balance (ParenDepth <= 0). line is the 1-based
-// line of the opening. A one-line annotation closes on its own line, so an annotation on the next line is
-// read too. An annotation still open at the end of lines is dropped. Parentheses are counted as text,
-// inside literals too (the lints this serves always read them so).
+// Annotation is one annotation read from source lines.
+type Annotation struct {
+	Text   string // its lines as given, each prefixed with " " and joined
+	Code   string // the same lines with comments blanked, literals kept
+	Line   int    // 1-based line it opens on
+	Closed bool   // false: the input ends before a "(" or with one still open
+}
+
+// Annotations returns each annotation that opens on a line starts accepts; lines may be raw or Strip
+// output. starts and the parentheses are read on code only (comments blanked, literal contents masked). An
+// annotation runs until a "(" was seen and the parentheses balance, and reading resumes on the next line;
+// one that never closes runs to the end, and reading resumes on the line after its opening one.
+func Annotations(lines []string, starts func(code string) bool) []Annotation {
+	code, _ := Strip(lines)
+	bare := MaskLiterals(code)
+	var out []Annotation
+	for i := 0; i < len(lines); i++ {
+		if !starts(bare[i]) {
+			continue
+		}
+		last, closed := balanced(bare, i)
+		out = append(out, Annotation{joined(lines[i : last+1]), joined(code[i : last+1]), i + 1, closed})
+		if closed {
+			i = last
+		}
+	}
+	return out
+}
+
+// balanced is the index of the line, from from on, where a "(" was seen and the parentheses balance.
+func balanced(bare []string, from int) (last int, ok bool) {
+	depth, seen := 0, false
+	for i := from; i < len(bare); i++ {
+		depth += strings.Count(bare[i], "(") - strings.Count(bare[i], ")")
+		seen = seen || strings.Contains(bare[i], "(")
+		if seen && depth <= 0 {
+			return i, true
+		}
+	}
+	return len(bare) - 1, false
+}
+
+func joined(lines []string) string { return " " + strings.Join(lines, " ") }
+
+// OpensProperty reports that code opens a @NiagaraProperty annotation.
+func OpensProperty(code string) bool { return strings.Contains(code, "@NiagaraProperty") }
+
+// NiagaraProperties calls fn(text, line) for every closed @NiagaraProperty annotation of lines, with its
+// Text and opening line (see Annotations).
 func NiagaraProperties(lines []string, fn func(text string, line int)) {
-	scan := PropertyScan{NeedParen: true}
-	for i, ln := range lines {
-		if text, line, ok := scan.Line(ln, i+1); ok {
-			fn(text, line)
+	for _, a := range Annotations(lines, OpensProperty) {
+		if a.Closed {
+			fn(a.Text, a.Line)
 		}
 	}
 }
-
-// PropertyScan is the @NiagaraProperty accumulator NiagaraProperties runs, fed one line at a time so a
-// caller can carry an open annotation from one file into the next (one awk over several files does).
-// NeedParen closes an annotation only once a "(" was seen; without it a line that holds
-// "@NiagaraProperty" and no unbalanced "(" closes at once (the awk scan of slot-coverage.sh).
-type PropertyScan struct {
-	NeedParen bool
-	open      bool
-	buf       string
-	line      int
-}
-
-// Line reads ln (line n): when ln closes an annotation it returns the joined text and its opening line.
-func (p *PropertyScan) Line(ln string, n int) (text string, line int, ok bool) {
-	if !p.open && strings.Contains(ln, "@NiagaraProperty") {
-		p.open, p.buf, p.line = true, "", n
-	}
-	if !p.open {
-		return "", 0, false
-	}
-	p.buf += " " + ln
-	if ParenDepth(p.buf) > 0 || (p.NeedParen && !strings.Contains(p.buf, "(")) {
-		return "", 0, false
-	}
-	text, line = p.buf, p.line
-	p.open, p.buf, p.line = false, "", 0
-	return text, line, true
-}
-
-// ParenDepth is the count of "(" in s minus the count of ")".
-func ParenDepth(s string) int { return strings.Count(s, "(") - strings.Count(s, ")") }

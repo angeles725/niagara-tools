@@ -2,8 +2,8 @@
 // and "..." / '...' strings, `...` template literals (${...} nesting followed) and /.../ regex literals are
 // single tokens, so a // or a quote inside one is never read as code. It is not a parser: a / is a regex
 // when the token before it cannot end an expression (an operator, an opening bracket, a keyword such as
-// return, or the start of input), else a division. Scanning is byte-wise; non-ASCII bytes are identifier
-// characters.
+// return, the head of an if or a loop, a block, or the start of input), else a division (see regex.go).
+// Scanning is byte-wise; non-ASCII bytes are identifier characters.
 package jssrc
 
 import "strings"
@@ -39,17 +39,14 @@ var operators = []string{">>>=", "...", "===", "!==", "**=", "<<=", ">>=", ">>>"
 	"==", "!=", "=>", "<=", ">=", "&&", "||", "??", "?.", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=",
 	"|=", "^=", "**", "<<", ">>"}
 
-// regexAfter are the keywords after which a / starts a regex.
-var regexAfter = map[string]bool{"return": true, "typeof": true, "case": true, "do": true, "else": true,
-	"in": true, "of": true, "new": true, "delete": true, "void": true, "throw": true, "instanceof": true,
-	"yield": true, "await": true}
-
 type scanner struct {
-	src   string
-	i     int
-	line  int
-	out   []Token
-	spans []Span // the comment and literal-content byte spans, in the order they close
+	src  string
+	i    int
+	line int
+	out  []Token
+	// closedRegex: what the last ")" or "}" closed is followed by a regex (see regex.go)
+	closedRegex bool
+	spans       []Span // the comment and literal-content byte spans, in the order they close
 }
 
 // Tokens tokenizes lines (as javasrc.Lines splits them; a trailing "\r" is whitespace).
@@ -78,7 +75,7 @@ func Code(lines []string) []string {
 
 // run scans tokens until the input ends or, inside a template substitution (sub), its closing }.
 func (s *scanner) run(sub bool) {
-	depth := 0
+	depth, b := 0, brackets{first: len(s.out)}
 	for s.i < len(s.src) {
 		c := s.src[s.i]
 		start, line := s.i, s.line
@@ -109,7 +106,7 @@ func (s *scanner) run(sub bool) {
 			end, subs := s.template()
 			s.mark(Literal, start+1, end)
 			s.out = append(s.out, Token{Template, line, s.src[start+1 : end], subs})
-		case c == '/' && s.regexOK():
+		case c == '/' && s.regexOK(b.first):
 			s.regex()
 			text := s.src[start:s.i]
 			s.mark(Literal, start+1, start+max(strings.LastIndexByte(text, '/'), 1))
@@ -141,6 +138,7 @@ func (s *scanner) run(sub bool) {
 					break
 				}
 			}
+			s.track(&b, op)
 			s.i += len(op)
 			s.emit(Punct, line, op)
 		}
@@ -224,21 +222,6 @@ func (s *scanner) regex() {
 		}
 	}
 	s.i = min(s.i, len(s.src))
-}
-
-// regexOK reports that the previous token cannot end an expression, so a / here starts a regex.
-func (s *scanner) regexOK() bool {
-	if len(s.out) == 0 {
-		return true
-	}
-	t := s.out[len(s.out)-1]
-	switch t.Kind {
-	case Ident:
-		return regexAfter[t.Text]
-	case Number, String, Template, Regex:
-		return false
-	}
-	return t.Text != ")" && t.Text != "]" && t.Text != "}" && t.Text != "++" && t.Text != "--"
 }
 
 func ident(c byte) bool { return c == '_' || c == '$' || c >= 0x80 || ('a' <= c|0x20 && c|0x20 <= 'z') }

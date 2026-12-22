@@ -16,7 +16,7 @@ import (
 
 // TestGolden: every tests/lint-config-sanity.bats run (LCS-finderr aside: its locked directory is not a
 // golden tree) and every edge tree, recorded from the bash lint-config-sanity.sh.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 46) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 47) }
 
 // TestAwkNum pins gawk's string-to-number reading of the CS2 min facet argument.
 func TestAwkNum(t *testing.T) {

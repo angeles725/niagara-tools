@@ -1,0 +1,14 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-slot-default-type  @DIR@/src/A.java:6  @NiagaraProperty en type="boolean" defaultValue="1": the default is an int, so Slot-o-Matic's newProperty(flags, 1, ...) stores a BInteger that is not a BBoolean: the type fails to load ("Property default value is of wrong type") (types/structure.md § Slot defaults)
+-- stderr --
+-- src/A.java --
+class A {
+  @NiagaraProperty(name = "label", type = "String", defaultValue = "Mode (")
+  // a comment that opens ( and never closes
+  @NiagaraProperty(name = "note", // (
+    type = "String", defaultValue = "x")
+  @NiagaraProperty(name = "en", type = "boolean", defaultValue = "1")
+}

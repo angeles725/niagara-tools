@@ -34,7 +34,7 @@ func Expr(toks []Token, from int) int {
 	depth := 0
 	for i := from; i < len(toks); i++ {
 		t := toks[i]
-		if depth == 0 && i > from && t.Line > toks[i-1].Line && endsExpr(toks[i-1]) && t.Kind != Punct {
+		if depth == 0 && i > from && t.Line > toks[i-1].Line && endsExpr(toks, i-1) && t.Kind != Punct {
 			return i
 		}
 		if t.Kind != Punct {
@@ -57,11 +57,11 @@ func Expr(toks []Token, from int) int {
 	return len(toks)
 }
 
-// endsExpr reports a token an expression may end with.
-func endsExpr(t Token) bool {
-	switch t.Kind {
+// endsExpr reports that an expression may end with toks[i].
+func endsExpr(toks []Token, i int) bool {
+	switch t := toks[i]; t.Kind {
 	case Ident:
-		return !regexAfter[t.Text]
+		return !regexAfter[t.Text] || i > 0 && member(toks[i-1])
 	case Punct:
 		return t.Text == ")" || t.Text == "]" || t.Text == "}" || t.Text == "++" || t.Text == "--"
 	}

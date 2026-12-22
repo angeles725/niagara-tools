@@ -30,34 +30,24 @@ func readSources(files []string, s cli.Stdio) ([][]byte, bool) {
 	return out, true
 }
 
-// slots runs the awk scan of the per-slot mode over the sources, one awk over all of them: an annotation
-// open at the end of one file carries into the next. all holds every named annotation, op the OPERATOR ones.
-// The OPERATOR test reads the annotation's code only (javasrc.Strip, mirrored line for line beside the scan):
-// a comment inside the annotation that mentions OPERATOR ("never OPERATOR-writable") flags nothing (issue #459).
+// slots reads the named @NiagaraProperty annotations of the sources (javasrc.Annotations): all holds every
+// one, op the OPERATOR ones. The sources are one stream of code, as one awk read them: an annotation open at
+// the end of one file carries into the next. Comments are blanked first, so a comment that mentions OPERATOR
+// ("never OPERATOR-writable") flags nothing (issue #459).
 func slots(sources [][]byte) (all, op []string) {
-	scan := javasrc.PropertyScan{}
-	open, code := false, ""
+	var code []string
 	for _, data := range sources {
-		raw := lines(data)
-		stripped, _ := javasrc.Strip(raw)
-		for i, ln := range raw {
-			if open = open || strings.Contains(ln, "@NiagaraProperty"); open {
-				code += " " + stripped[i]
-			}
-			text, _, ok := scan.Line(ln, i+1)
-			if !ok {
-				continue
-			}
-			flags := code
-			open, code = false, ""
-			m := propName.FindStringSubmatch(text)
-			if m == nil || m[1] == "" {
-				continue
-			}
-			all = append(all, m[1])
-			if strings.Contains(flags, "OPERATOR") || strings.Contains(flags, `"o"`) {
-				op = append(op, m[1])
-			}
+		stripped, _ := javasrc.Strip(lines(data))
+		code = append(code, stripped...)
+	}
+	for _, a := range javasrc.Annotations(code, javasrc.OpensProperty) {
+		m := propName.FindStringSubmatch(a.Code)
+		if !a.Closed || m == nil || m[1] == "" {
+			continue
+		}
+		all = append(all, m[1])
+		if strings.Contains(a.Code, "OPERATOR") || strings.Contains(a.Code, `"o"`) {
+			op = append(op, m[1])
 		}
 	}
 	return all, op
