@@ -41,6 +41,7 @@ type facts struct {
 	third    map[string]*group // third-party package roots; own code is not in it
 	ownCode  group             // the module's own classes and Niagara's
 	own      map[string]bool   // the module's own package bases (slash form)
+	module   string            // the module a <module>-<profile>.jar belongs to, else ""
 	licFiles bool              // a LICENSE or NOTICE entry in the jar root, META-INF/ or META-INF/licenses/
 	licensed map[string]bool   // slash maven groups whose pom.xml has a <licenses> block
 	unread   error             // the first entry that could not be read
@@ -65,7 +66,7 @@ func inspect(p string, own []string) (*facts, error) {
 	}
 	defer r.Close()
 	names, first := jarversion.Index(r)
-	f := &facts{third: map[string]*group{}, own: map[string]bool{}, licensed: map[string]bool{}}
+	f := &facts{third: map[string]*group{}, own: map[string]bool{}, licensed: map[string]bool{}, module: moduleOf(p)}
 	for _, o := range own {
 		f.own[o] = true
 	}
@@ -105,7 +106,8 @@ func (f *facts) isOwn(pkg string) bool {
 			return true
 		}
 	}
-	return false
+	seg := strings.Split(pkg, "/") // a library declares no type: <tld>/<vendor>/<module> is its own package
+	return f.module != "" && len(seg) > 2 && strings.EqualFold(seg[2], f.module)
 }
 
 // addClass counts one class entry under its root and reads its major version.

@@ -199,7 +199,8 @@ non-skippable check floor (§5) applies to every tier.
 - **New module skeleton:** run
   `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb] [--with-doc] [--with-offload] [--with-sample export]`
   to emit a pre-slotomatic tree from `fixtures/MinimalPan` (logic, the default), `fixtures/MinimalDash`,
-  `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
+  `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library with no palette, one sample class and its test
+  from `templates/library`; its module map declares
   `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6; `--type history-chart` also starts
   from it, with `templates/history-chart` laid over it, `types/queries.md` § 10; so does `--type wb`, with
   `templates/wb-field-editor`: an `-rt` struct and its component and a `-wb` field editor, rung 1 of
@@ -317,8 +318,10 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
    (`build-verify.md §Build target & plugin version`); preflight's `plugin-pin` row FAILs a version the home does not
    hold.
 4. **Run `toolbelt/preflight.sh` + first build, then commit:** `preflight.sh <niagara_home> <out-dir>/<ModuleName>`
-   validates the environment (§0.b); then `toolbelt/build.sh <out-dir>/<ModuleName> <ModuleName> <niagara_home>`
-   runs the first full clean+slotomatic+jar+verify cycle. The first build rewrites the scaffolded sources
+   validates the environment (§0.b); then
+   `toolbelt/build.sh --first-deploy <out-dir>/<ModuleName> <ModuleName> <niagara_home>` (never deployed: no schema
+   baseline yet; a real home, not a mirror, also needs `--install-into-home`) runs the first full
+   clean+slotomatic+jar+verify cycle. The first build rewrites the scaffolded sources
    (slotomatic adds the generated region), so `git init` (when the tree is new) and commit after it: the deploy
    records the deployed commit in `.last-deploy-sha`, and outside a git work tree it only prints a NOTICE and records
    nothing. `[ev: retro build-kit-bench-session Δ8]`
@@ -495,7 +498,8 @@ Safe combinations: `clean slotomatic jar` — the only correct kit build (`build
   `node --test <file>...` over the part's `srcTest/**/*.test.js` and `*.test.cjs` (files listed by the tool:
   `node --test <dir>` fails on Node 22), FAIL on a non-zero exit, SKIP with the reason when node or the test files
   are missing. By hand, the same form: `node --test <Module>-ux/srcTest/rc/*.test.js` (`types/frontend-standard.md`
-  § 11). `[ev: issue #1124]`
+  § 11). The specs of a dashboard scaffold are `*Spec.js`, which `js-tests` does not run: `node --test
+  <Module>-ux/srcTest/rc/spec/<Module>{Contract,Devices,Session}Spec.js`. `[ev: issue #1124]`
 - **Independent gradle groups build in parallel:** when a change touches modules in DIFFERENT gradle roots (e.g. a
   compressor group and a dashboard group), launch one `build.sh` per group concurrently (each in the background, then
   wait for both) instead of serially — each run has its own gradle root, its own jars and its own drift snapshot. Never

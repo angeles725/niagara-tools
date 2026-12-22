@@ -296,3 +296,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-22: `origin/main` merged (`7abc13acd`), no conflict. Full CI on `e05ec0f4c`: 28 passed, 0 failed, 4,026 bats cases; it does not count for
   the two final runs, because mcp-n4 changed after it.
 - Waits for the user: #1743, a licence per host in every new module. Recommended: optional, after the merge.
+- 2026-12-22: last attacks before the merge. mcp-n4: a binding whose end is not known counts as secret, a frozen child keeps its type
+  (`31aa2818c`, `81f68d853`). `ng-deploy` (#1822): only the verified bytes are installed, a refused run costs no backup (`6a406d8c5`), the
+  attacker's scripts run again. New modules (#1823): the library builds, no template name is left, seven READMEs say how to join a module
+  (merge `65c0f75e7`). No more open attacks before the merge: lesser findings become issues.

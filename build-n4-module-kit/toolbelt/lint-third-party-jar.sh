@@ -12,7 +12,7 @@
 # [ev: issue #1581] [ev: corpus B1117] [ev: corpus B1125]
 # [CERT-doc] niagara-help/versions/4.15.6.20/devguide-clean/build.txt (the `uberjar` configuration embeds an external jar in the module jar)
 #
-# Own code is the packages of the <type class="..."> entries of the jar's module.xml (their first three segments), any
+# Own code is the packages of the <type class="..."> entries of the jar's module.xml (their first three segments), <tld>.<vendor>.<Module> of a <Module>-<profile>.jar, any
 # --own-package, and javax/baja and com/tridium; every other package is a third-party root (three segments under com,
 # org, net, io, ...; else the first segment). META-INF/versions/ is not read. A root has licence evidence when the jar
 # holds a LICENSE or NOTICE file (root, META-INF/ or META-INF/licenses/) or a META-INF/maven/<group>/<artifact>/pom.xml
