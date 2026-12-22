@@ -21,27 +21,38 @@
 #                               helper in another directory is not seen. [ev: issue #1256]
 #   no-target-permission  WARN  a component write with no check of its target that stops the request first.
 #                               Writes: set, setBoolean, setDouble, setFloat, setInt, setLong, setRelTime, setString,
-#                               add, remove, invoke. Not a write: set(v) or add(v) with one argument, remove() with
-#                               none, a numeric first argument as in JDBC setInt(1, v) or List.set(0, x), ArrayUtil,
-#                               and a variable this file declares only as a collection, PreparedStatement, Atomic*,
-#                               Calendar or ThreadLocal. An unqualified call writes the servlet: it counts only in a
-#                               method that takes the WebOp or HttpServletRequest.
+#                               add, remove, invoke, also as a method reference (t::remove). Not a write: set(v) or
+#                               add(v) with one argument, remove() with none, a numeric first argument as in JDBC
+#                               setInt(1, v) or List.set(0, x), ArrayUtil, and a variable this file declares only as
+#                               a collection, PreparedStatement, Atomic*, Calendar or ThreadLocal. An unqualified
+#                               call writes the servlet: it counts only in a method that takes the WebOp or
+#                               HttpServletRequest.
 #                               The check: target.getPermissions(cx), getPermissionsFor(target),
-#                               ordTarget.canWrite()/canInvoke(), user.check(target, BPermissions.…), checkWrite,
-#                               checkInvoke or the template's requireTargetWrite(target, …). It must name a variable
-#                               of the written receiver (other.getPermissions(cx) does not guard target.set).
-#                               Forms read (anything else keeps the row): the write inside `if (check)` or in the else of `if (!check)`; the rest of
-#                               the block after an `if` whose branch leaves (return, throw, break, continue) when the
-#                               check fails; the rest of the block after a throwing check; a boolean or BPermissions
-#                               local declared with the decision and never assigned again. `x == null || !check` may
-#                               refuse and `x != null && check` may allow; `admin || check` proves nothing. A read
-#                               bit, a null Context or a self-permission line is no check. A canWrite()/canInvoke()
-#                               asked of an OrdTarget resolved with no Context (resolve(base), resolve(base, null),
-#                               get(), get(base)) is no check either: the target answers true with no user
-#                               (OrdTarget.java:286-289; issue #1257), and lint-ord-target-context reports the test.
-#                               A requireTargetWrite declared in the same file counts only when it cannot answer yes
-#                               without the check; one declared elsewhere is trusted by name (the lint reads one
-#                               file). A receiver it cannot read (getTarget().set(…)) matches any check.
+#                               ordTarget.canWrite(), the template's requireTargetWrite(target, …), or on the user
+#                               (….getUser() or a local holding it) check(target, …), checkWrite, checkInvoke.
+#                               It guards a write only when both name the same object: the same text without
+#                               casts, outer parentheses, this., .get(), .getComponent() and .asComponent(). A local
+#                               declared once from such a form stands for it. getService() checked does not guard
+#                               target.set, nor pair.source pair.dest, nor folder folder.get(n). No object, no check:
+#                               a bare set(…) or this.set(…) is never guarded.
+#                               An invoke permission guards only invoke. A read bit, a null Context (also
+#                               (Context) null, Context.nullContext) or a self-permission line is no check.
+#                               Forms read (anything else keeps the row): the write inside `if (check)` or in the
+#                               else of `if (!check)`; the rest of the block after an `if` whose branch leaves
+#                               (return, throw, break, continue) when the check fails; the rest of the block after a
+#                               throwing check, and past its try when every catch leaves (after the finally);
+#                               check == true and == false; a boolean or BPermissions local declared with the
+#                               decision and never assigned again. `x == null || !check` may refuse and
+#                               `x != null && check` may allow; `admin || check` proves nothing. A canWrite() or
+#                               canInvoke() asked of an OrdTarget resolved with no Context (resolve(base),
+#                               resolve(base, null), get(), get(base)) is no check either: the target answers true
+#                               with no user (OrdTarget.java:286-289; issue #1257), and lint-ord-target-context
+#                               reports the test. A requireTargetWrite declared in the same file counts only when it
+#                               cannot answer yes without the check; one declared elsewhere is trusted by name (the
+#                               lint reads one file).
+#                               Limits (no data flow): a `break label` that leaves only a labelled statement around
+#                               the check is read as leaving; a name reassigned after its check keeps the check;
+#                               the same text is taken as the same object, also for a call such as it.next().
 #   no-csrf               WARN  a BWebServlet that writes and calls no verifyCsrfToken( and names no CsrfProtectedFilter
 #                               (a token header or a local named csrfToken alone is no check; an X-Requested-With guard
 #                               is lint-servlet csrf-xrw-only's row). A servlet that is a thin adapter over its dispatch

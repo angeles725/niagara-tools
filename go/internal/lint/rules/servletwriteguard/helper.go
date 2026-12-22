@@ -24,7 +24,7 @@ func (a *analysis) trust(decls []javasrc.Decl) map[string]bool {
 		h := &analysis{toks: a.toks, al: a.al, contextless: a.contextless}
 		h.scan(d.Body)
 		param := firstParam(a.toks, d.Body[0])
-		good := func(p proven) bool { return p[param] || d.Name == userHelper && len(p) > 0 }
+		good := func(p proven) bool { return p[perm{on: param}] || d.Name == userHelper && len(p) > 0 }
 		for i := d.Body[0]; i < d.Body[1]; i++ {
 			if a.toks[i].Text != "return" {
 				continue

@@ -1,6 +1,7 @@
 package servletwriteguard
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -18,10 +19,12 @@ type Write struct {
 	User   bool // a check of the user's own global permissions
 }
 
-// gate is the token range [from, to) that runs only after p passed.
+// gate is the token range [from, to) that runs only after p passed; rest marks what follows a check in its
+// block.
 type gate struct {
 	from, to int
 	p        proven
+	rest     bool
 }
 
 type analysis struct {
@@ -29,7 +32,7 @@ type analysis struct {
 	al          map[int]aliases
 	contextless map[int]bool
 	trusted     map[string]bool // gate helpers whose call is a check (helper.go)
-	vars        map[string]local
+	locals      []local
 	gates       []gate
 }
 
@@ -37,7 +40,7 @@ type analysis struct {
 func Writes(f *javasrc.File) []Write {
 	code := f.Stripped()
 	lines, _ := javasrc.BlankLiterals(code, nil)
-	toks := javasrc.Tokens(code)
+	toks := nulls(javasrc.Tokens(code))
 	decls := javasrc.Decls(toks)
 	a := &analysis{toks: toks, al: aliasesByLine(f.Methods(), lines), contextless: contextless(toks, decls)}
 	a.trusted = a.trust(decls)
@@ -46,11 +49,11 @@ func Writes(f *javasrc.File) []Write {
 	}
 	var out []Write
 	for _, w := range writesIn(toks, plainReceivers(lines), requests(toks, decls)) {
-		out = append(out, Write{
-			Line:   toks[w.at].Line + 1,
-			Target: a.passed(w.at, func(p proven) bool { return p.guards(w.on) }),
-			User:   a.passed(w.at, func(p proven) bool { return p[userGlobal] }),
-		})
+		on, invoke := a.object(w.recv[0], w.recv[1]), toks[w.at].Text == "invoke"
+		allowed := func(on string) bool {
+			return a.passed(w.at, func(p proven) bool { return p[perm{on, false}] || invoke && p[perm{on, true}] })
+		}
+		out = append(out, Write{Line: toks[w.at].Line + 1, Target: allowed(on), User: allowed(userGlobal)})
 	}
 	return out
 }
@@ -67,7 +70,7 @@ func (a *analysis) passed(at int, ok func(proven) bool) bool {
 
 // scan reads one method body in order: a local is bound before the conditions that use it.
 func (a *analysis) scan(body [2]int) {
-	a.vars = map[string]local{}
+	var tries []int
 	assigned := map[string]int{}
 	for i := body[0]; i < body[1] && i+1 < len(a.toks); i++ {
 		if a.toks[i].Text != "=" || a.toks[i+1].Text == "=" || strings.Contains("=!<>", a.toks[i-1].Text) {
@@ -87,11 +90,43 @@ func (a *analysis) scan(body [2]int) {
 			a.bind(i, assigned)
 		case "check", "checkWrite", "checkInvoke":
 			a.throwing(i)
+		case "try":
+			tries = append(tries, i)
 		}
+	}
+	for _, i := range slices.Backward(tries) { // a nested try first, so the outer one sees what it proved
+		a.after(i)
 	}
 }
 
-func (a *analysis) cover(from, to int, p proven) { a.gates = append(a.gates, gate{from, to, p}) }
+func (a *analysis) cover(from, to int, p proven, rest bool) {
+	a.gates = append(a.gates, gate{from, to, p, rest})
+}
+
+// after carries what the block of the try at i proved past it when every catch of the try leaves.
+func (a *analysis) after(i int) {
+	open := i + 1
+	if a.toks[open].Text == "(" {
+		open = linescan.CloseParen(a.toks, open) + 1
+	}
+	shut := a.blockEnd(open + 1)
+	end := shut + 1
+	for end+1 < len(a.toks) && a.toks[end].Text == "catch" {
+		body := linescan.CloseParen(a.toks, end+1) + 1
+		if !a.exits(body) {
+			return
+		}
+		end = a.blockEnd(body+1) + 1
+	}
+	if end+1 < len(a.toks) && a.toks[end].Text == "finally" { // it runs after a refusal too
+		end = a.blockEnd(end+2) + 1
+	}
+	for _, g := range a.gates {
+		if g.rest && g.from > open && g.to == shut {
+			a.cover(end, a.blockEnd(i), g.p, true)
+		}
+	}
+}
 
 // branch is the gates of the if statement at i: its branch, its else, and the rest of the block when its branch leaves.
 func (a *analysis) branch(i int) {
@@ -101,18 +136,17 @@ func (a *analysis) branch(i int) {
 		return
 	}
 	end := a.stmtEnd(then)
-	a.cover(then, end, a.cond(i+2, closing, true))
+	a.cover(then, end, a.cond(i+2, closing, true), false)
 	if end < len(a.toks) && a.toks[end].Text == "else" {
-		a.cover(end+1, a.stmtEnd(end+1), a.cond(i+2, closing, false))
+		a.cover(end+1, a.stmtEnd(end+1), a.cond(i+2, closing, false), false)
 	}
 	if (a.startsStatement(i) || a.toks[i-1].Text == ":") && a.exits(then) { // not an `else if`: every path to what follows runs it
-		a.cover(end, a.blockEnd(i), a.cond(i+2, closing, false))
+		a.cover(end, a.blockEnd(i), a.cond(i+2, closing, false), true)
 	}
 }
 
-// throwing is the gate of a statement that throws when the user may not: user.check(target, BPermissions…),
-// user.checkWrite(target, slot), user.checkInvoke(target, action). It covers the rest of its block only, so a
-// try that swallows the refusal covers nothing after it.
+// throwing is the gate of a statement that throws when the user may not: user.check(target, permissions),
+// user.checkWrite(target, slot), user.checkInvoke(target, action). It covers the rest of its block.
 func (a *analysis) throwing(i int) {
 	if a.toks[i-1].Text != "." || a.toks[i+1].Text != "(" {
 		return
@@ -121,15 +155,10 @@ func (a *analysis) throwing(i int) {
 	args := linescan.ArgRanges(a.toks, i+1)
 	start := chainStart(a.toks, i-1)
 	if len(args) != 2 || closing+1 >= len(a.toks) || a.toks[closing+1].Text != ";" || start < 1 ||
-		!a.startsStatement(start) || a.reads(i, closing) {
+		!a.startsStatement(start) || !isUser(a.object(start, i-1)) {
 		return
 	}
-	on := linescan.Render(a.toks[args[0][0]:args[0][1]])
-	bits := linescan.Render(a.toks[args[1][0]:args[1][1]])
-	if on == "this" || a.toks[i].Text == "check" && !strings.Contains(bits, "BPermissions") {
-		return
-	}
-	a.cover(closing+2, a.blockEnd(i), about(on))
+	a.cover(closing+2, a.blockEnd(i), a.allow(a.object(args[0][0], args[0][1]), i, closing), true)
 }
 
 // declares reports whether a type stands before the name at i.

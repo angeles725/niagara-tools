@@ -8,4 +8,8 @@
 - `lint-servlet-write-guards` `no-target-permission` now needs a check that stops the request, so a permission read
   whose result does not guard the write gives a row. Both servlet rules share one list of write calls, which includes
   `setBoolean`, `setString`, `add` and `remove`.
+- **A check guards a write only when both name the same object (#1798).** A check of another object, of a parent or
+  a child, or of a name that only looks alike, no longer passes. `check`, `checkWrite` and `checkInvoke` count only on
+  the user, an invoke permission only for `invoke`, and a method reference such as `t::remove` is a write. A
+  `user.check` inside a `try` whose every `catch` leaves now passes.
 - Both servlet rules read a few forms of a check and give a row for any other: see `types/servlet-write.md`.

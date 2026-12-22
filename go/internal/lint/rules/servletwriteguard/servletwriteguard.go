@@ -9,7 +9,7 @@
 //     the caller's permission on the written target (BIProtected.getPermissions(cx) = cx.getUser().getPermissionsFor(this)).
 //   - no-target-permission (WARN): a component write (scope.go: not a JDBC setInt, a List.set, a Map.remove)
 //     with no check of the written receiver that stops the request first in the same method (gate.go,
-//     checks.go); a requireTargetWrite declared in the file counts only when it cannot allow without checking
+//     checks.go, object.go); a requireTargetWrite declared in the file counts only when it cannot allow without checking
 //     its first parameter (helper.go); a canWrite() asked of an OrdTarget resolved with no Context counts for
 //     nothing (the target answers true with no user, issue #1257). lint-servlet auth reads the same writes.
 //   - no-csrf (WARN): a BWebServlet that writes and calls no verifyCsrfToken( (nor names CsrfProtectedFilter,

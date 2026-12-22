@@ -59,39 +59,46 @@ func plainReceivers(lines []string) map[string]bool {
 	return plain
 }
 
-// write is one component write: the token of its name and the variables its receiver names.
+// write is one component write: the token of its name and the range of its receiver.
 type write struct {
-	at int
-	on map[string]bool
+	at   int
+	recv [2]int
 }
 
 // writesIn reads the writes of toks. An unqualified call writes this component: it counts only inside a method
 // that takes the request, so that a generated slot setter is not a write of the servlet.
 func writesIn(toks []javasrc.Token, plain map[string]bool, requests [][2]int) []write {
 	var out []write
-	for k := 1; k+1 < len(toks); k++ {
+	for k := 2; k+1 < len(toks); k++ {
 		name := toks[k].Text
-		if !writeCalls[name] || toks[k+1].Text != "(" {
+		ref := toks[k-1].Text == ":" && toks[k-2].Text == ":" // t::remove
+		if !writeCalls[name] || !ref && toks[k+1].Text != "(" {
 			continue
 		}
-		var recv []javasrc.Token
-		if toks[k-1].Text == "." {
-			recv = toks[chainStart(toks, k-1) : k-1]
-		} else if !within(requests, k) || declaration(toks, k) {
+		recv := [2]int{k, k}
+		switch {
+		case ref:
+			recv = [2]int{chainStart(toks, k-2), k - 2}
+		case toks[k-1].Text == ".":
+			recv = [2]int{chainStart(toks, k-1), k - 1}
+		case !within(requests, k) || declaration(toks, k):
 			continue
 		}
-		args := linescan.ArgRanges(toks, k+1)
-		if len(args) < minArgs[name] || name != "invoke" && len(args) >= 2 &&
-			numericArg.MatchString(linescan.Render(toks[args[0][0]:args[0][1]])) {
+		if !ref {
+			args := linescan.ArgRanges(toks, k+1)
+			if len(args) < minArgs[name] || name != "invoke" && len(args) >= 2 &&
+				numericArg.MatchString(linescan.Render(toks[args[0][0]:args[0][1]])) {
+				continue
+			}
+		}
+		names := toks[recv[0]:recv[1]]
+		if len(names) == 3 && names[0].Text == "this" {
+			names = names[2:]
+		}
+		if len(names) == 1 && (plain[names[0].Text] || ref && plainTypes[names[0].Text]) {
 			continue
 		}
-		if len(recv) == 3 && recv[0].Text == "this" {
-			recv = recv[2:]
-		}
-		if len(recv) == 1 && plain[recv[0].Text] {
-			continue
-		}
-		out = append(out, write{at: k, on: varNames(linescan.Render(recv))})
+		out = append(out, write{at: k, recv: recv})
 	}
 	return out
 }
