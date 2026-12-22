@@ -134,7 +134,7 @@ Decisions for the user, not assumed: licence gate per host ID (#1743), lowerCame
 retention and metrics Python tools to Go.
 
 Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794 #1795 #1796 #1797 #1798
-#1799 #1800 #1801. T25 #1802 #1803 #1804. Smaller ones without a task: #1755 and
+#1799 #1800 #1801. #1806. T25 #1802 #1803 #1804. #1805. Smaller ones without a task: #1755 and
 #1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
 
 ## Log
@@ -203,3 +203,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   cannot fail #1803, slow suites #1804. A second cause of the hidden defects: goldens recorded from the old scripts pinned
   their faults (three of the station snapshot, one servlet fixture that wrote with no permission check).
 - 2026-12-21, decision: `lint-servlet` `auth` asks for a permission check on the target; a bare `getUser() == null` fails.
+- 2026-12-21, user, verbatim: "Tambien checa la sobreingenieria, ten cuidado eso, si me explico?" For S9 and S10, and for the
+  fixes themselves: (1) a helper, option or layer needs two real uses today; (2) a fix that adds more code than it corrects
+  says why; (3) what can be deleted is deleted before it is improved; (4) a check of S10 that finds nothing in its first run
+  is not turned into a permanent tool. First case found: ten argument modes in `lint/args.go` (#1806), the cause of #1789.
