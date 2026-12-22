@@ -8,9 +8,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
 
-// secretsKey names, in a plan and its journal intent, the slots a remove did not record.
-const secretsKey = "secrets_not_restored"
-
 // declaredType is the type ownerType declares for name, nil when it cannot be told.
 func declaredType(ct *plan.Contracts, ownerType any, name string) any {
 	owner, _ := ownerType.(string)
@@ -34,23 +31,29 @@ func isSecret(ct *plan.Contracts, owner *pyjson.Object, name string, node *pyjso
 	return v != nil && get(node, "t") == nil && box.SecretSlot(name, declaredType(ct, get(owner, "t"), name))
 }
 
-// refuseSecret refuses a write to a slot that holds a secret, whatever the value type: the value
-// would stay in the reply, the journal and the audit log.
-func refuseSecret(c plan.Client, nodes *pyjson.Object, ordText, slot, wire string, node *pyjson.Object) error {
-	owner, name := "", slot
-	if i := strings.LastIndex(slot, "/"); i >= 0 {
-		owner, name = slot[:i], slot[i+1:]
+// refuseSecretSlot covers what plan's guard cannot read from the op: the slot's own type (the op
+// carries the type written) and the slot a templateConfig binding copies the value to.
+func refuseSecretSlot(c plan.Client, nodes *pyjson.Object, ordText, slot string, node *pyjson.Object,
+	config *configTarget) error {
+	own := get(node, "t")
+	if tl, ok := c.(plan.TypeLoader); ok && own == nil {
+		owner, name := "", slot
+		if i := strings.LastIndex(slot, "/"); i >= 0 {
+			owner, name = slot[:i], slot[i+1:]
+		}
+		own = declaredType(plan.NewContracts(tl), get(box.Node(nodes, owner), "t"), name)
 	}
-	t := get(node, "t")
-	if tl, ok := c.(plan.TypeLoader); ok && t == nil {
-		t = declaredType(plan.NewContracts(tl), get(box.Node(nodes, owner), "t"), name)
-	}
-	_, hidden := node.Get(box.HiddenKey)
-	if !hidden && !box.SecretSlot(name, t) && !(wire != "" && box.SecretSlot("", wire)) {
+	what := "slot " + pyjson.StrRepr(slot) + " of " + ordText + " holds a secret"
+	switch {
+	case box.SecretSlot(slot, own):
+	case config != nil && box.SecretSlot(config.slot, nil):
+		what = "slot " + pyjson.StrRepr(slot) + " of " + ordText + " is copied to " + config.ord + " slot " +
+			config.slot + ", which holds a secret"
+	default:
 		return nil
 	}
-	return plan.ToolError("slot " + pyjson.StrRepr(slot) + " of " + ordText + " holds a secret: n4_set_slot writes " +
-		"no secret, because it would stay in the reply, the journal and the audit log; set it in Workbench")
+	return plan.ToolError(what + ": n4_set_slot writes no secret, because it would stay in the reply, the " +
+		"journal and the audit log; set it in Workbench")
 }
 
 // secretSetting reports whether a template setting writes a slot that holds a secret.
@@ -68,11 +71,11 @@ func secretNote(paths []string, what string) []any {
 
 // secretsReply is what a rollback's reply adds for the slots its batch did not record.
 func secretsReply(view *pyjson.Object) *pyjson.Object {
-	paths, ok := get(view, secretsKey).([]any)
+	paths, ok := get(view, plan.SecretsKey).([]any)
 	if !ok || len(paths) == 0 {
 		return nil
 	}
-	return obj(secretsKey, paths)
+	return obj(plan.SecretsKey, paths)
 }
 
 // rollbackSecrets refuses the rollback of a batch whose journal holds a secret value (replaying it
@@ -83,10 +86,19 @@ func rollbackSecrets(bid string, view *pyjson.Object, inverse []any) ([]any, err
 			strings.Join(found, ", ") + "), recorded by an earlier version: it is not replayed; undo it by hand, " +
 			"change that password, and see the README about old journals")
 	}
-	paths, _ := get(view, secretsKey).([]any)
+	paths, _ := get(view, plan.SecretsKey).([]any)
 	names := make([]string, len(paths))
 	for i, p := range paths {
 		names[i] = pyjson.Str(p)
 	}
 	return secretNote(names, "NOT restored by this rollback (the batch did not record them); set them by hand"), nil
+}
+
+// leftOut is the text of the notes about what a batch did not record, for a refusal that has no plan.
+func leftOut(notes []any) string {
+	out := ""
+	for _, n := range notes {
+		out += "; " + pyjson.Str(n)
+	}
+	return out
 }

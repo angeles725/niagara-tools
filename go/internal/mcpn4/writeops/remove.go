@@ -68,12 +68,6 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 	if contractsNote != "" {
 		notes = append(notes, contractsNote)
 	}
-	if len(s.secrets) > 0 {
-		if s.secrets[0] == "" { // the removed component is itself the secret
-			s.secrets[0] = nm
-		}
-		notes = append(notes, secretNote(s.secrets, "NOT recorded and n4_rollback will not bring them back")...)
-	}
 	slot, anyPrior := "", false
 	if plain && scope != nil { // the Python port's path (no scope) keeps its handles
 		slot = nm
@@ -120,7 +114,10 @@ func removePlanIn(c plan.Client, args *pyjson.Object, scope *ord.Scope) (*plan.P
 	targets, keys := pyjson.NewObject(), pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
 	if len(s.secrets) > 0 {
-		keys.Set(secretsKey, anyStrs(s.secrets))
+		if s.secrets[0] == "" { // the removed component is itself the secret
+			s.secrets[0] = nm
+		}
+		keys.Set(plan.SecretsKey, anyStrs(s.secrets))
 	}
 	if len(truncated) > 0 { // audit 2026-10-03 F8: the depth cut used to be silent
 		shown, listed := truncated, ""

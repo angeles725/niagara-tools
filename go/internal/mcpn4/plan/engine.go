@@ -114,6 +114,9 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object, planRead f
 	if err == nil {
 		err = checkChannelOps(planned.Ops) // before the token and the journal: nothing planned
 	}
+	if err == nil {
+		err = guardSecrets(impl, planned) // before the token, the journal and the wire
+	}
 	if err != nil {
 		return nil, "", err
 	}

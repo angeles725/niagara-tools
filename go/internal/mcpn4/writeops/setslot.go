@@ -82,9 +82,6 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	if node == nil {
 		return nil, plan.ToolError(fmt.Sprintf(msgSetSlotMissing, pyjson.StrRepr(slot), ordText))
 	}
-	if err := refuseSecret(c, nodes, ordText, slot, simpleType, node); err != nil {
-		return nil, err
-	}
 	t, _ := node.Get("t")
 	slotType := pyjson.Str(t)
 	notes := []any{}
@@ -106,6 +103,9 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	config, err := configTargetOf(c, ordText, slot, nodes)
 	if err != nil {
+		return nil, err
+	}
+	if err := refuseSecretSlot(c, nodes, ordText, slot, node, config); err != nil {
 		return nil, err
 	}
 	keys := obj()

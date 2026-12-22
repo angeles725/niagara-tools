@@ -24,6 +24,7 @@ type rollbackData struct {
 	outgoing                      []any             // the outgoing links a remove recorded (rollback_outgoing.go)
 	outgoingSent, outgoingSkipped []any             // filled by the runs for the read-back
 	ordOf                         map[string]string // handle (as a dict key) -> ORD
+	unrecorded                    bool              // the batch recorded no secret: partial at best
 	created, frozenChecks         []any             // created: an ORD per spec, nil when skipped
 	frozenRefused                 map[string][]any  // frozen path -> the frozen-config sets refused
 	hasCreated                    bool
@@ -72,7 +73,7 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	}
 	if len(ops) == 0 {
 		return nil, plan.ToolError("batch " + bid + " has no inverse recorded (verdict " + pyjson.Str(get(view, "verdict")) +
-			"): nothing to roll back")
+			"): nothing to roll back" + leftOut(unrecorded))
 	}
 	targets, err := recordedTargets(view, ops, bid)
 	if err != nil {
@@ -189,5 +190,5 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 	}
 	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys, ReplyKeys: secretsReply(view),
 		Data: &rollbackData{rollbackOf: bid, targets: targets, relinks: relinks, unlinked: unlinked,
-			components: components, ordOf: ordOf, outgoing: outgoing}}, nil
+			components: components, ordOf: ordOf, outgoing: outgoing, unrecorded: len(unrecorded) > 0}}, nil
 }

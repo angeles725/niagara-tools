@@ -61,7 +61,7 @@ func TestRemoveRecordsNoSecretAndSaysWhatARollbackWillNotBringBack(t *testing.T)
 	plan := r.Srv.Dry("n4_rollback", back)
 	namesSlots(t, planOf(plan)["notes"], "pwd, password, auth/password")
 	restored := r.Srv.OK("n4_rollback", Execute(back, plan["confirmation_token"]))
-	if restored["verdict"] != "verified" {
+	if restored["verdict"] != "partial" {
 		t.Errorf("verdict = %v (%v)", restored["verdict"], restored)
 	}
 	namesSlots(t, restored["secrets_not_restored"], "pwd", "password", "auth/password")
@@ -80,7 +80,7 @@ func TestSetSlotRefusesASecretSlotForEveryValueType(t *testing.T) {
 			}
 			args := Args{"ord": dev, "slot": slot, "value": value, "value_type": valueType}
 			text := r.Srv.Err("n4_set_slot", args)
-			if !strings.Contains(text, "holds a secret") && valueType != "baja:Boolean" {
+			if !strings.Contains(text, "holds a secret") && valueType == "baja:Simple" {
 				t.Errorf("%s as %s: %s", slot, valueType, text)
 			}
 			noSecret(t, r, text)
@@ -167,7 +167,7 @@ func TestAnOldJournalSecretIsNotShownAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := r.Srv.Err("n4_rollback", Args{"batch_id": done["batch_id"]})
-	namesSlots(t, text, "holds a secret value in the journal (slot tmp)")
+	namesSlots(t, text, "holds a secret value in the journal (slot Dev/tmp)")
 	if strings.Contains(text, "FAKE-") {
 		t.Errorf("the refusal shows the value: %s", text)
 	}

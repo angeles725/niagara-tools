@@ -141,7 +141,7 @@ func rollbackReadback(c plan.Client, _ *pyjson.Object, p *plan.Planned, replies,
 		verdict = "mismatch"
 	case unread:
 		verdict = "unverified"
-	case len(frozen) > 0 || len(inputs) > 0:
+	case len(frozen) > 0 || len(inputs) > 0 || d.unrecorded:
 		verdict = "partial"
 	}
 	return obj("rolled_back", d.rollbackOf), replies, observed, verdict, nil

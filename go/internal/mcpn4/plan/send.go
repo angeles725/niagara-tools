@@ -87,6 +87,7 @@ func (e *Engine) inDoubtHalted(impl Impl, planned *Planned, batchID string, repl
 // of a planned inverse that undo the next op. An inverse built from replies has none for that op: its
 // reply never came. An error means the inverse of the accepted ops cannot be built.
 func partialInverse(impl Impl, planned *Planned, replies []any) (sent, doubt []any, err error) {
+	defer func() { sent, doubt = restored(sent), restored(doubt) }() // the error text lists them too
 	sent = []any{}
 	k := len(replies)
 	if impl.Inverse == nil {
