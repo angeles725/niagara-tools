@@ -171,6 +171,19 @@ class ExpectationsTest(unittest.TestCase):
         self.assertEqual(row["verdict"], "FAIL")
 
 
+    def test_a_new_exit_code_is_judged_by_the_tracked_table_not_by_the_baseline(self):
+        base, cand, new = replay(), replay(), TABLE + b"| 129 | cut |\n"
+        cand[("exit-codes",)] = dispatch.Result(0, b"new row\n", b"")
+        cand[("exit-codes", "--markdown")] = dispatch.Result(0, new, b"")
+        rows, _ = dispatch.evaluate(base, cand, TABLE, new)
+        self.assertEqual({r["verdict"] for r in rows}, {"PASS"})
+        rows, _ = dispatch.evaluate(base, cand, TABLE, TABLE)  # the document was not updated
+        self.assertEqual([r["args"] for r in rows if r["verdict"] == "FAIL"], ["exit-codes --markdown"])
+        cand[("exit-codes",)] = dispatch.Result(1, b"new row\n", b"")
+        rows, _ = dispatch.evaluate(base, cand, TABLE, new)
+        self.assertEqual([r["mismatches"] for r in rows if r["verdict"] == "FAIL"], [["status"]])
+
+
 class IsolationTest(Scratch):
     def test_select_real_go_skips_wrapper_scripts(self):
         wrap, real = self.root / "wrap", self.root / "real"

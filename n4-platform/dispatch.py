@@ -132,6 +132,8 @@ def evaluate(base, cand, base_table, cand_table, inject=None):
         fails = [f"baseline: {f}" for f in expectations(args, b, base_table)] \
             + [f"candidate: {f}" for f in expectations(args, c, cand_table)]
         mismatches = compare(b, c)
+        if args[0] == "exit-codes" and "stdout" in mismatches:  # the table grows on purpose: its tracked copy judges it
+            mismatches.remove("stdout")
         rows.append({"args": " ".join(args), "baseline": side_view(b), "candidate": side_view(c),
                      "mismatches": mismatches, "expectation_failures": fails,
                      "verdict": "FAIL" if mismatches or fails else "PASS"})

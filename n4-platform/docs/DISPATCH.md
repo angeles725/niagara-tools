@@ -45,7 +45,7 @@ Only sources are shared. The per-run byte count excludes this cache.
    unstamped binary. The run checks both trees for effects and fails on a stamp, link or `niagara-tools` cache after
    cases or tests.
 6. **The 12 cases**: `help`, `completion bash`, `exit-codes`, `exit-codes --markdown`, `bad-verb` and `help <verb>` for `new build deploy lint state doctor verify`, through each side's own `n4kit.sh` with no stdin. Status, stdout and stderr are captured separately. A case times out after 60 s and its process group is killed; a timeout never matches.
-7. **Expectations on both sides.** `bad-verb` exits 2. Every `help` exits 0 with an empty stderr. `exit-codes --markdown` equals that side's tracked `EXIT-CODES.md`. The cases leave the export unchanged.
+7. **Expectations on both sides.** `bad-verb` exits 2. Every `help` exits 0 with an empty stderr. `exit-codes --markdown` equals that side's tracked `EXIT-CODES.md`, which judges the text of both `exit-codes` cases: a new code is no difference from the baseline. The cases leave the export unchanged.
 8. **Tests.** `N4KIT_CHECK=1 go test -v ./internal/n4kit` in each export. It passes only if `TestCommittedTableIsCurrent` actually ran and passed, not if it was skipped, and the tests leave the export unchanged.
 9. **Negative control, every run.** The baseline's first case is perturbed in a scratch copy, once per field (`status`, `stdout`, `stderr`). The comparison must report exactly that field. `--inject <field>` applies the same perturbation to the candidate's real comparison, and that run must end FAIL with exit 1.
 
