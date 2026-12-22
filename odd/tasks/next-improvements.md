@@ -120,9 +120,9 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T19 | S8 | done | - | Template and fixture defects P1 to P10, one test each | `00ac037ba` |
 | T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
 | T22 | S2 | done | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | `469cc27f2` |
-| T23 | S9 | doing | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | |
-| T24 | S9 | open | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
-| T25 | S9 | open | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | |
+| T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | |
+| T24 | S9 | doing | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
+| T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
 | T28 | S10 | open | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
@@ -136,6 +136,26 @@ retention and metrics Python tools to Go.
 Issues: T1 #1763, T2 #1764, T3 #1764, T4 #1752 #1753, T5 #1770, T6 #1772, T7 #1773, T8 #1775 #1776 #1777, T9 #1774, T13 #1771, T15 #1757 #1758 #1759 #1760, T16 #1756, T17 #1762, T18 #1761, T19 #1765 #1766 #1767 #1768 #1769. T24 #1788 #1789 #1790 #1791 #1792 #1793 #1794 #1795 #1796 #1797 #1798
 #1799 #1800 #1801. #1806. T25 #1802 #1803 #1804. #1805. Smaller ones without a task: #1755 and
 #1779 (done), #1778 (open); `nh`: `niagara-go` #333, #334 and #335. Every new defect gets an issue first.
+
+## Where to continue
+Read this section, S9, S10 and the last log entries; nothing else is needed to start.
+
+Order: 1. close #1805 if its issue is still open for work; 2. #1801 (rows that are not defects); 3. #1800 (writes in private
+methods: one level inside the class, one helper, no call graph); 4. the rest of #1796 (`staticcheck` pinned in CI, the test of the
+relations, the one page about the base); 5. T28; 6. T8, T26, T27; 7. T10; 8. tell the user, then T11.
+
+Not over-engineered (user): "Tambien checa la sobreingenieria, ten cuidado eso". A helper, option or layer needs two real uses today.
+A fix that adds more code than it corrects says why. Delete before improving. A check that finds nothing in its first run is not
+kept. "porque si es complejo no nos ayuda en nada porque estariamos retomando el mismo punto incial".
+
+How to work: issue first, failing test, smallest fix, fragment in `changelog.d/`, one unit per commit, hash here and in the issue;
+issues close at the merge. Test on `git clone` of the tree, not on the tree. A security change is finished only after somebody who
+did not write it attacked it. T28 is done by a session or agent that did not write the fixes.
+
+Low priority: #1793, #1795 leftovers; `batshome/batshome.go:27` misses `<<\EOF`; `mcpn4/readtools/mstp_tokens_class.go` gives a
+counter that is missing from the second reading as 0; `nh jar` does not say that its index is old (niagara-go #335).
+Waits for a station: T12, the live part of #1752, #1805 and the Windows run of niagaraTest.
+Saved cases of the independent checks: `../_respaldo-2026-12-21/{servlet-cases,secret-cases}` beside the worktrees (local only).
 
 ## Log
 L1. Oye vamos a retomar la sesion anterior, vamos a seguir trabajando con la sesion de n4-engineering-platform para que
@@ -240,3 +260,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   design round (a second check found joined spellings missed and ordinary `***` texts refused). #1810: the guide's global write bit.
   Read and left alone, because no real input has them: an annotation that is never closed (it does not compile), escapes in a quoted
   scalar of our own CI file, `function*` in a page, a `<script>` inside an HTML comment, a blank line inside a ledger table.
+- 2026-12-21: #1792 `b93138fed` (one Bash reader, 171 fewer lines), #1806 joined in `dd86f0e77`, #1796 first point `5daae2679`
+  (642 fewer lines, rule-to-rule imports 11 to 5). Lint bats 2,097 green on `dd86f0e77`; the one red Go test was a 5 s limit in the
+  BACnet link test on a busy machine (`d72f84790`). The user wants a new session after this one.
