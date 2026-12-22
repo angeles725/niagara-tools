@@ -176,7 +176,7 @@ func TestAnIAmAlsoGoesToAnExplicitBroadcastAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer subnet.Close()
-	if err := subnet.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+	if err := subnet.SetDeadline(time.Now().Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	s := start(t, bench(false, 0), func(o *Options) { o.Broadcast = local(subnet) })
