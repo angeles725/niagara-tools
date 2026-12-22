@@ -110,7 +110,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 			parts[m] = p
 			order = append(order, m)
 		}
-		toks := javasrc.Tokens(f.Stripped())
+		toks := f.Tokens()
 		classes := javasrc.Classes(toks)
 		quals := qualified(classes)
 		for i, c := range classes {

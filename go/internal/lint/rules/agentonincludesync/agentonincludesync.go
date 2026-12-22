@@ -81,7 +81,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 				if sources[dir] == nil {
 					sources[dir] = map[string]string{}
 				}
-				for _, c := range TestClasses(javasrc.Tokens(f.Stripped())) {
+				for _, c := range TestClasses(f.Tokens()) {
 					sources[dir][c] = f.Path
 				}
 			}
@@ -91,7 +91,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		if (!ok && !strings.Contains(f.Path, "/src/")) || (ok && parts[dir] == nil) {
 			continue
 		}
-		for _, t := range agentTypes(javasrc.Tokens(f.Stripped())) {
+		for _, t := range agentTypes(f.Tokens()) {
 			if msg := check(t, dir, parts[dir], ok); msg != "" {
 				out = append(out, lint.Finding{Path: f.Path, Line: t.line, Msg: t.class + ": " + msg})
 			}

@@ -58,7 +58,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	if linescan.Workbench(f.Path) { // a widget's changed() runs in Workbench: the guard would switch it off
 		return nil, nil
 	}
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	// started is the set of classes (by enclosing body) that declare a no-argument start callback.
 	// Mutation: LG2-anon-key -- keying an anonymous body by the type it instantiates lets one anonymous started()

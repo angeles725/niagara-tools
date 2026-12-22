@@ -39,7 +39,7 @@ type analysis struct {
 func Writes(f *javasrc.File) []Write {
 	code := f.Stripped()
 	lines, _ := javasrc.BlankLiterals(code, nil)
-	toks := nulls(javasrc.Tokens(code))
+	toks := nulls(f.Tokens())
 	decls := javasrc.Decls(toks)
 	a := &analysis{toks: toks, al: aliasesByLine(f.Methods(), lines), contextless: contextless(toks, decls),
 		refs: map[int]*variable{}}

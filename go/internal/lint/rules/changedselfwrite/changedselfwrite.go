@@ -56,7 +56,7 @@ const tail = ": changed() runs on the stack of the set that wrote it, so an ungu
 
 // Check reports each unguarded self-write or write-back cycle in a changed() branch, at the line of the write.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, d := range decls {

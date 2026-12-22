@@ -56,7 +56,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	seen := map[int]bool{} // trigger lines already reported: an anonymous class's method is inside its enclosing body
 	for _, d := range javasrc.Decls(toks) {

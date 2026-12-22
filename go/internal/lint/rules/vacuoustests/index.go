@@ -56,7 +56,7 @@ func newIndex(files []*javasrc.File) (*index, []string) {
 			bad = append(bad, "cannot scan "+f.Path+`: it ends inside a """ text block`)
 			continue
 		}
-		if err := idx.add(f.Path, javasrc.Tokens(f.Stripped())); err != nil {
+		if err := idx.add(f.Path, f.Tokens()); err != nil {
 			bad = append(bad, err.Error())
 		}
 	}

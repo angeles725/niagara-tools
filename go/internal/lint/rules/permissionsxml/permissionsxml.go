@@ -208,7 +208,7 @@ func attr(e xml.StartElement, name string) (string, bool) {
 
 // absolutePaths finds new File("/…") and Paths.get("/…") whose first argument is an absolute string literal.
 func absolutePaths(f *javasrc.File) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	for k := 2; k < len(toks); k++ {
 		lit := toks[k]

@@ -66,7 +66,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 
 // javaRows: setHistoryName(BFormat.make("<text>")) with no % in the text.
 func javaRows(f *javasrc.File) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	for k := 0; k+7 < len(toks); k++ {
 		if toks[k].Text != "setHistoryName" || toks[k+1].Text != "(" || toks[k+2].Text != "BFormat" || toks[k+3].Text != "." ||

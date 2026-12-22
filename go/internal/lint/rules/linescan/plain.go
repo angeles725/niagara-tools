@@ -2,7 +2,6 @@ package linescan
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -29,7 +28,7 @@ var (
 // is qualified (unless the file declares a method of that name, which hides the import). Such an import line is
 // blanked. Line numbers are unchanged.
 func Plain(f *javasrc.File) []string {
-	lines := slices.Clone(f.Stripped())
+	lines := f.Stripped()
 	join(lines)
 	owner := imported(lines)
 	if len(owner) == 0 {
@@ -61,7 +60,8 @@ func join(lines []string) {
 		}
 		if last >= 0 {
 			head := strings.TrimRight(lines[last], " \t\r")
-			if classEnd.MatchString(head) && (strings.HasSuffix(head, ".") || strings.HasPrefix(next, ".")) {
+			// the two string tests come first: classEnd backtracks over the whole line
+			if (strings.HasSuffix(head, ".") || strings.HasPrefix(next, ".")) && classEnd.MatchString(head) {
 				lines[last], lines[i] = head+next, ""
 				continue
 			}

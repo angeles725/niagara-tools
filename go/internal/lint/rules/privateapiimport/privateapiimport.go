@@ -79,7 +79,7 @@ func (r *rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		read = true
-		for _, u := range uses(javasrc.Tokens(f.Stripped())) {
+		for _, u := range uses(f.Tokens()) {
 			if !allowed(allow, u.name) {
 				out = append(out, lint.Finding{Path: f.Path, Line: u.line + 1, Msg: u.name + message(u.name)})
 			}

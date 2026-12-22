@@ -60,7 +60,7 @@ var waiver = regexp.MustCompile(`lint-wb-usability:\s*waived\s+\S`)
 
 // Check reports each class that extends BWbComponentView with a BOrd member and no picker in the file.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	if picker(toks) {
 		return nil, nil
 	}

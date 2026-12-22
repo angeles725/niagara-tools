@@ -36,7 +36,7 @@ var (
 
 // scan reads one file's tokens.
 func scan(f *javasrc.File, checkPages bool) fileScan {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	out := fileScan{path: f.Path}
 	seen := map[site]bool{}
 	for k := 0; k < len(toks); k++ {

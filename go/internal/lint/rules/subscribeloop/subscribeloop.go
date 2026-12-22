@@ -48,7 +48,7 @@ var bound = regexp.MustCompile(`subscribe-bound:\s*\S`)
 
 // Check reports each subscribe( call that sits in a loop with no cap, once.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	loops := findLoops(toks)
 	var out []lint.Finding
 	for i, t := range toks {

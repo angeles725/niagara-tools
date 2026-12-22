@@ -73,7 +73,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		if m == nil {
 			continue
 		}
-		u := unit{f: f, mod: m[1], kind: m[2], toks: javasrc.Tokens(f.Stripped())}
+		u := unit{f: f, mod: m[1], kind: m[2], toks: f.Tokens()}
 		units = append(units, u)
 		key := u.mod + "|" + u.kind
 		if pkgs[key] == nil {

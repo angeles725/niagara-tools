@@ -53,7 +53,7 @@ const tail = ": after a restart a channel nobody wrote yet goes out as OFF or 0 
 
 // Check reports each output image of a class that is initialised to zero and sent whole from a periodic callback.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	periodic := periodicDecls(toks, decls)
 	if len(periodic) == 0 {

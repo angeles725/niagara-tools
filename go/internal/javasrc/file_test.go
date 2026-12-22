@@ -21,9 +21,16 @@ func TestFile(t *testing.T) {
 	if got, want := f.Methods(), Methods(wantStripped); !reflect.DeepEqual(got, want) {
 		t.Errorf("Methods() = %v, want %v", got, want)
 	}
-	// Computed once: the cached slice is returned on every call.
-	if a, b := f.Stripped(), f.Stripped(); &a[0] != &b[0] {
-		t.Error("Stripped() recomputed instead of returning the cached lines")
+	if got, want := f.Tokens(), Tokens(wantStripped); !reflect.DeepEqual(got, want) {
+		t.Errorf("Tokens() = %v, want %v", got, want)
+	}
+	if _, want, _ := StripComments(raw); !reflect.DeepEqual(f.Comments(), want) {
+		t.Errorf("Comments() = %q, want %q", f.Comments(), want)
+	}
+	// Scanned once: a later change of Raw is not read again.
+	f.Raw = []string{"class B {}"}
+	if got := f.Tokens(); !reflect.DeepEqual(got, Tokens(wantStripped)) || !reflect.DeepEqual(f.Stripped(), wantStripped) {
+		t.Errorf("scanned again: %v", got)
 	}
 }
 

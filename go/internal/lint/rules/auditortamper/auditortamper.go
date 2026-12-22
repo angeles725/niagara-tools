@@ -69,7 +69,7 @@ var names = map[[2]string][2]string{
 
 // Check reports each reference to one of the two setters and each assignment to the field, at its line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	for k := 0; k+2 < len(toks); k++ {
 		member := k + 2

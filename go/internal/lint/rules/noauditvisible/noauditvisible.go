@@ -56,7 +56,7 @@ var waiver = regexp.MustCompile(`lint-no-audit-visible:\s*waived(\s+(\S.*?))?\s*
 // (a property).
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
-	for _, s := range slots(javasrc.Tokens(f.Stripped())) {
+	for _, s := range slots(f.Tokens()) {
 		if !s.has("NO_AUDIT") || (s.action && s.has("HIDDEN")) || (!s.action && s.has("READONLY")) {
 			continue
 		}

@@ -38,7 +38,7 @@ func boolStr(b bool) string {
 
 // java reads the string literals of a Java file as tokens (a comment never matches).
 func (r rule) java(f *javasrc.File) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	for k, t := range toks {
 		quoted := strings.HasPrefix(t.Text, `"`) && !strings.HasPrefix(t.Text, `"""`)

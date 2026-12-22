@@ -67,7 +67,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		}
 		read = true
 		gen := generated(f)
-		toks := javasrc.Tokens(f.Stripped())
+		toks := f.Tokens()
 		for _, d := range javasrc.Decls(toks) {
 			if gen[d.Line] {
 				continue

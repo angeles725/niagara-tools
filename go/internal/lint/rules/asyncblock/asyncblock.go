@@ -57,7 +57,7 @@ const (
 
 // Check reports each finding on the do method's line (blocking) or on the reference's line (post), in line order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, c := range javasrc.Classes(toks) {

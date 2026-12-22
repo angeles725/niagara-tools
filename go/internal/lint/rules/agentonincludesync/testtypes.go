@@ -147,7 +147,7 @@ func PartTestLeaks(part string) ([]TestLeak, error) {
 				return nil, err
 			}
 			lines, _ := javasrc.Lines(bytes.NewReader(data)) // a bytes.Reader never fails
-			for _, c := range TestClasses(javasrc.Tokens(javasrc.NewFile(p, lines).Stripped())) {
+			for _, c := range TestClasses(javasrc.NewFile(p, lines).Tokens()) {
 				sources[c] = p
 			}
 		}

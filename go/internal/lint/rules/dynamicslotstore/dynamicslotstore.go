@@ -54,7 +54,7 @@ const tail = ` (or put "// slot-store-ok: <reason>" on the line above; types/log
 
 // Check reports each unescaped name and each saved slot added per event.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	adds := slotAdds(toks, decls, components(toks))
 	if len(adds) == 0 {

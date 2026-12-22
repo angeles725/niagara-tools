@@ -50,7 +50,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	classes := make([][]javasrc.Class, len(files))
 	parent := map[string]string{} // every class of the tree -> its superclass, "" for none
 	for i, f := range files {
-		toks[i] = javasrc.Tokens(f.Stripped())
+		toks[i] = f.Tokens()
 		classes[i] = javasrc.Classes(toks[i])
 		for _, c := range classes[i] {
 			if c.Kind == "class" {

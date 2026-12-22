@@ -93,7 +93,7 @@ var oneRetry = regexp.MustCompile(`(?i)\b(one|single|1)[- ]retry|\bretr(y|ies) (
 
 // Check reports row 1 for each return false in a catch of sendAlarm and row 2 for each undocumented direct subclass.
 func (r *rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	classes := javasrc.Classes(toks)
 	recoverable := javasrc.Descendants(classes, "BRecoverableRecipient")
 	var out []lint.Finding

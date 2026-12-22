@@ -49,7 +49,7 @@ var queues = map[string]bool{"Queue": true, "CoalesceQueue": true}
 // Check reports each empty-argument construction of a Queue or CoalesceQueue in a file that names a Worker, and,
 // in any file, an unbounded JDK executor or queue (jdk.go).
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	worker := namesWorker(toks)
 	var out []lint.Finding
 	for k, t := range toks {

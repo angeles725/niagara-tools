@@ -28,7 +28,7 @@ func (s *scan) logins(dir string) (servlet bool, rows []loginRow) {
 	for _, f := range s.files(dir+"/src", false, "*.java") {
 		raw := s.lines(f)
 		file := javasrc.NewFile(f, raw)
-		for _, c := range javasrc.Classes(javasrc.Tokens(file.Stripped())) {
+		for _, c := range javasrc.Classes(file.Tokens()) {
 			switch c.Extends {
 			case servletBase:
 				servlet = true

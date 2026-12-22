@@ -55,7 +55,7 @@ const tail = ": one job thread per event; submit from an operator action, or coa
 
 // Check reports each job submit( inside a callback, at the line of the call.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	back := callbacks(toks, decls)
 	if len(back) == 0 {

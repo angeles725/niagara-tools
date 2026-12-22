@@ -59,7 +59,7 @@ const tail = ": a control decision never treats a not-ok input as a number, and 
 
 // Check reports each zero returned for a failed read.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	seen := map[int]bool{}
 	for _, d := range javasrc.Decls(toks) {

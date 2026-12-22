@@ -67,7 +67,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 				name = m[2]
 			}
 		}
-		for _, c := range calls(javasrc.Tokens(f.Stripped())) {
+		for _, c := range calls(f.Tokens()) {
 			if msg := judge(c, name); msg != "" {
 				out = append(out, lint.Finding{Path: f.Path, Line: c.line + 1, Msg: msg})
 			}

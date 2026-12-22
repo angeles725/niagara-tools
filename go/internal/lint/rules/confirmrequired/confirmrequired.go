@@ -69,7 +69,7 @@ const (
 // action, whatever its name and flags); a WARN for a name that is no single string literal (not judged); a
 // FAIL for a destructive action that lacks CONFIRM_REQUIRED in its flags unless a waiver with a reason covers it.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	for i, t := range toks {
 		if t.Kind != javasrc.TokIdent || t.Text != "NiagaraAction" {

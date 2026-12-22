@@ -47,7 +47,7 @@ const msg = "ASYNC action \"%s\" carries its value in the argument%s on the defa
 
 // Check reports each ASYNC action with a parameterType in a class that does not override post(Action, ...).
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, c := range javasrc.Classes(toks) {

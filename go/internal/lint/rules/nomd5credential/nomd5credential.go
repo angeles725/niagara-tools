@@ -39,7 +39,7 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 // "password" slot name live in literals): a file that calls an MD5 digest (MessageDigest.getInstance with an "MD5"
 // first argument, or a DigestUtils md5 method) and holds a credential word anywhere reports its first MD5 line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	at := md5Line(toks)
 	if at == 0 || !hasCredential(toks) {
 		return nil, nil

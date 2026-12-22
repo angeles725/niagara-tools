@@ -162,7 +162,7 @@ const maxAdapterBranches = 15
 // WARN in both modes: a Baja class that imports a model/ peer and keeps more than 15 hand-written branches.
 func (r rule) mapped(f *javasrc.File, code []string, gen []bool, sev lint.Severity, name string, line int, baja bool) []lint.Finding {
 	var out []lint.Finding
-	toks := javasrc.Tokens(code)
+	toks := f.Tokens()
 	// Token lines (Token.Line, Decl.Line) are 0-based indexes into code and gen; a Finding.Line is 1-based.
 	for _, d := range javasrc.Decls(toks) {
 		if span := toks[d.Body[1]].Line - d.Line + 1; span > r.maxMethod {

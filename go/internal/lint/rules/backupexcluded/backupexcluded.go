@@ -54,7 +54,7 @@ const guide = "(types/logic-authoring.md § A module that keeps data must surviv
 
 // Check reports each literal of a station-file class that names an excluded file or folder.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	if !linescan.StationFile(toks) {
 		return nil, nil
 	}

@@ -91,7 +91,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			Msg: javasrc.RegionBegin + " with no END marker after it -- Slot-o-Matic reads no region here"})
 	}
 	if len(regions) > 0 {
-		out = append(out, outsideRegion(javasrc.Tokens(f.Stripped()), regions)...)
+		out = append(out, outsideRegion(f.Tokens(), regions)...)
 	}
 	out = append(out, docLines(f)...)
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Line < out[b].Line })

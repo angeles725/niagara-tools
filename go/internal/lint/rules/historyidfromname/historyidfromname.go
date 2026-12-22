@@ -54,7 +54,7 @@ const tail = "an id built from a name changes with the name, and the id is the c
 
 // Check reports each BHistoryId.make( built from a name in a class that stores no BHistoryId property.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	stores := storesId(toks)
 	for k := 0; k+3 < len(toks) && !stores; k++ {

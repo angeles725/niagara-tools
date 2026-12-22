@@ -45,7 +45,7 @@ const msg = ": a delivery failure is swallowed with no log line and no failure s
 
 // Check reports each empty catch block inside a watched method of a recipient class.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	recipient := javasrc.Descendants(javasrc.Classes(toks), bases...)
 	var out []lint.Finding
 	for _, d := range javasrc.Decls(toks) {

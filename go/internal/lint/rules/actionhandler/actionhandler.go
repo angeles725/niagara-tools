@@ -45,7 +45,7 @@ func (rule) Severity() lint.Severity { return lint.Fail }
 
 // Check reports, per class, the handler rows, the pair rows and the method-reference rows in line order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	classes := javasrc.Classes(toks)
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding

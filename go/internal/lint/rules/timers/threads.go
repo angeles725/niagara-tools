@@ -84,7 +84,8 @@ func (r *run) threadFacts(s *source) threadFacts {
 	}
 	newThread := newThreadCode(javasrc.Tokens(s.lines()))
 	for i, c := range code {
-		if t.jdk == 0 && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+newThread) {
+		// each alternative holds "Executor" or "new": the other lines are not worth the backtracking
+		if t.jdk == 0 && (strings.Contains(c, "Executor") || strings.Contains(c, "new")) && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+newThread) {
 			t.jdk = i + 1
 		}
 		if t.modify != "" || !strings.Contains(c, ".") {

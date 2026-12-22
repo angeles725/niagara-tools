@@ -50,7 +50,7 @@ var byteCalls = map[string]bool{"getBytes": true, "toByteArray": true, "readAllB
 
 // Check reports each pattern once per occurrence, at the line of its getBytes or new.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := declared(toks)
 	bytes, strs := only(decls, "byte[]"), only(decls, "String")
 	var out []lint.Finding

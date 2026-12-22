@@ -60,7 +60,7 @@ type region struct{ from, to int }
 
 // Check reports each finding at the line of its synchronized keyword, in line order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	nb := map[string]bool{}
 	for _, c := range javasrc.Classes(toks) {
 		if niagara(c.Name) || niagara(c.Extends) {

@@ -66,8 +66,8 @@ const message = "runs the queued action with no RBAC Context and no permission c
 	"hasAdminInvoke; types/security.md section 2.4), or waive it with a '// post-permission: ok <reason>' comment"
 
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	code, comments, _ := javasrc.StripComments(f.Raw)
-	toks := javasrc.Tokens(code)
+	code, comments := f.Stripped(), f.Comments()
+	toks := f.Tokens()
 	if !hasPost(toks) {
 		return nil, nil
 	}

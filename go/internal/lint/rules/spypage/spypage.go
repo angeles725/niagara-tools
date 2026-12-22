@@ -53,7 +53,7 @@ const waive = ", or put \"// spy-page-ok: <reason>\" on the line above (types/ob
 
 // Check reports each spy page row of a file.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, r := range append(append(rootRows(toks, decls), csrfRows(toks)...), mutationRows(toks, decls)...) {

@@ -93,7 +93,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 
 // checkFile is the rows of one Java file; jsCall is where the root's JS first calls baja.rpc( ("" when it does not).
 func checkFile(f *javasrc.File, jsCall string) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for i := 0; i < len(toks); i++ {

@@ -57,7 +57,7 @@ const tail = " in readUnsubscribed and no unregister: the point left the subscri
 
 // Check reports each readUnsubscribed that polls or sends and never unregisters.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for i, d := range decls {

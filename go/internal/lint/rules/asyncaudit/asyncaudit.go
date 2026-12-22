@@ -51,7 +51,7 @@ const msg = "ASYNC action \"%s\" is visible and the class has no post() override
 
 // Check reports each visible ASYNC action of a class that keeps no Context, on the action's name line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, c := range javasrc.Classes(toks) {

@@ -109,7 +109,7 @@ func (r rule) ownClass(code string, res resolver) (target, bool) {
 
 // java reads the lookups of a Java file as tokens (a comment or a string never matches).
 func (r rule) java(f *javasrc.File) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	code := strings.Join(f.Stripped(), "\n")
 	res := newResolver(r.x, code)
 	vars := declared(toks)

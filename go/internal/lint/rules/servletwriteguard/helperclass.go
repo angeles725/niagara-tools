@@ -25,7 +25,7 @@ func calledHelpers(files []*javasrc.File) map[string]bool {
 	for _, f := range files {
 		lines, _ := javasrc.BlankLiterals(f.Stripped(), nil)
 		dir := filepath.Dir(f.Path)
-		byDir[dir] = append(byDir[dir], src{f.Path, lines, anyLine(lines, web.MatchString)})
+		byDir[dir] = append(byDir[dir], src{f.Path, lines, anyLine(lines, webLine)})
 	}
 	out := map[string]bool{}
 	for _, group := range byDir {

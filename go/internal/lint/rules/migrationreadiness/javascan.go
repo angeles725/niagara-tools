@@ -8,7 +8,7 @@ import (
 
 // scanJava reads one file's tokens and returns its uses, one per category and line, in token order.
 func scanJava(f *javasrc.File) []hit {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []hit
 	seen := map[hit]bool{}
 	add := func(tok int, cat, msg string) {

@@ -24,7 +24,7 @@ type use struct {
 
 // scan lists the uses of a file that hit an entry of l, in token order, one per line and entry.
 func scan(f *javasrc.File, l *list) []use {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	r := &resolver{l: l, explicit: map[string]string{}, own: map[string]string{}, declared: linescan.Declared(toks)}
 	var out []use
 	seen := map[string]bool{}

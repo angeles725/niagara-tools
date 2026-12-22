@@ -39,7 +39,6 @@ internal/lint/rules/structure/module.go 255 legacy recorded when the ratchet was
 internal/lint/rules/timers/lifecycle.go 248 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/timers/ticket.go 220 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/vacuoustests/judge.go 278 legacy recorded when the ratchet was created (#969)
-internal/lint/rules/wbthreading/wbthreading.go 203 legacy recorded when the ratchet was created (#969)
 internal/lint/rules/wsplacement/wsplacement.go 220 legacy recorded when the ratchet was created (#969); raised for WSP2 (#1404)
 internal/lint/run.go 393 legacy recorded when the ratchet was created (#969)
 internal/mcpn4/box/http.go 235 legacy recorded when the ratchet was created (#969)

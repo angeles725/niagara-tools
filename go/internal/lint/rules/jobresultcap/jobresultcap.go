@@ -54,7 +54,7 @@ const tail = " keeps one child per result with no cap in the class: finished job
 
 // Check reports each uncapped add( in a loop of a job class.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	classes := javasrc.Classes(toks)
 	jobs := javasrc.Descendants(classes, "BSimpleJob", "BJob")
 	var out []lint.Finding

@@ -57,7 +57,7 @@ const waiver = ` or put "// history-ctx-ok: <reason>" on the line above (types/s
 
 // Check reports each row of a request-serving method.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	serves := servesRequests(toks)
 	var out []lint.Finding
 	for _, d := range javasrc.Decls(toks) {

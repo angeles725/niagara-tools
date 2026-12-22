@@ -220,7 +220,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	add := func(sev lint.Severity, check string, line int, msg string) {
 		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
 	}
-	toks := javasrc.Tokens(code)
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	out = append(out, handlerRows(scan{lines, toks, decls, servletwriteguard.Writes(f)}, hasXCTO)...)
 

@@ -46,7 +46,7 @@ const msg = "%s logs at INFO or above on every call (%s) with no state-change gu
 
 // Check reports each unguarded INFO-or-above log call in a hot callback, on the call's line.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, c := range javasrc.Classes(toks) {

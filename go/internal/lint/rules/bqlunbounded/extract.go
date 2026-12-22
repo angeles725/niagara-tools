@@ -32,12 +32,12 @@ func exprs(f *javasrc.File) []expr {
 	if strings.HasSuffix(f.Path, ".js") {
 		return group(jsToks(f.Raw))
 	}
-	return group(javaToks(f.Stripped()))
+	return group(javaToks(f.Tokens()))
 }
 
-func javaToks(stripped []string) []tok {
+func javaToks(toks []javasrc.Token) []tok {
 	var out []tok
-	for _, t := range javasrc.Tokens(stripped) {
+	for _, t := range toks {
 		switch {
 		case t.Kind == javasrc.TokLiteral && strings.HasPrefix(t.Text, `"`):
 			out = append(out, tok{lit: true, text: javaText(t.Text), line: t.Line})

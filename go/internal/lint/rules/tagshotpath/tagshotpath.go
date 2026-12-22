@@ -50,7 +50,7 @@ var lifecycle = map[string]bool{"started": true, "stopped": true, "atSteadyState
 
 // Check reports each tag read in a callback or a loop body.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	reads := tagReads(toks)
 	if len(reads) == 0 {
 		return nil, nil

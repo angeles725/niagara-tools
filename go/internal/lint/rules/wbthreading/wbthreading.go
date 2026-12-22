@@ -64,8 +64,7 @@ const (
 // (linescan.Code: comments blanked, literal contents removed); the agent check reads its marker on the
 // stripped lines (the baja:Component string is a literal) and its justification in the comment text.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	stripped, comments, _ := javasrc.StripComments(f.Raw)
-	return append(traversals(linescan.Code(f)), agents(stripped, comments)...), nil
+	return append(traversals(linescan.Code(f)), agents(f.Stripped(), f.Comments())...), nil
 }
 
 // traversals is the thread awk: phase 1 collects the private/protected method bodies, phase 2 checks each

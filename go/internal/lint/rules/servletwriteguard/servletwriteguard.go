@@ -70,7 +70,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 func checkFile(f *javasrc.File, csrfDispatch map[string]bool, helper bool) []lint.Finding {
 	code := f.Stripped()                         // comments blanked, literals kept
 	lines, _ := javasrc.BlankLiterals(code, nil) // literal contents blanked too: the code shapes
-	isWeb := anyLine(lines, web.MatchString)
+	isWeb := anyLine(lines, webLine)
 	if !isWeb && !helper {
 		return nil
 	}
@@ -124,6 +124,11 @@ func noCsrf(code, lines []string, writes bool, csrfDispatch map[string]bool) (li
 		return lint.Finding{Check: "no-csrf", Line: 1 + strings.Count(text[:loc[0]], "\n"), Msg: msgNoCsrf}, true
 	}
 	return lint.Finding{}, false
+}
+
+// webLine is web.MatchString, not run on a line that holds none of web's names: it backtracks over the whole line.
+func webLine(ln string) bool {
+	return (strings.Contains(ln, "Servlet") || strings.Contains(ln, "WebOp")) && web.MatchString(ln)
 }
 
 // anyLine reports whether some line matches.

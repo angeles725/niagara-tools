@@ -60,7 +60,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 		if _, ok := srcs[part]; !ok {
 			order = append(order, part)
 		}
-		toks := javasrc.Tokens(f.Stripped())
+		toks := f.Tokens()
 		srcs[part] = append(srcs[part], source{f.Path, toks})
 		classes[part] = append(classes[part], javasrc.Classes(toks)...)
 	}

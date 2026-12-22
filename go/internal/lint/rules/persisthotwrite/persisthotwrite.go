@@ -77,7 +77,7 @@ func check(f *javasrc.File, acc map[string]bool) []lint.Finding {
 			through[b] = " through " + name + "()"
 		}
 	}
-	helpers := helperBodies(lines, javasrc.Tokens(f.Stripped()), "changed", changed, bodies)
+	helpers := helperBodies(lines, f.Tokens(), "changed", changed, bodies)
 	for _, h := range helpers {
 		bodies = append(bodies, h.body)
 		through[h.body] = " through " + h.name + "()"

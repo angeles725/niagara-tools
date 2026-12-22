@@ -64,7 +64,7 @@ var (
 
 // Check reports each time range with no value and each special event written in a file that never saves.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	valued, trigger, saved := false, false, false
 	for _, t := range toks {
 		switch {

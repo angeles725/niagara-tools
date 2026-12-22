@@ -52,7 +52,7 @@ func timerRows(f *javasrc.File, acc map[string]bool) []lint.Finding {
 			props = append(props, p)
 		}
 	}
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var out []lint.Finding
 	seen := map[int]bool{}
 	for _, s := range linescan.Schedules(toks) {

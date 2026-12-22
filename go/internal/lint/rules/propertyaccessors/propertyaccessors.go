@@ -122,7 +122,7 @@ func topLevel(classes []javasrc.Class, i int) bool {
 
 // Check reports each missing or non-public accessor at its Property declaration, in declaration order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	classes := javasrc.Classes(toks)
 	var out []lint.Finding
 	for i, c := range classes {

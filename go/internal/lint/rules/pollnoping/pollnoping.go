@@ -56,7 +56,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	var all []javasrc.Class
 	ps := make([]parsed, len(files))
 	for i, f := range files {
-		toks := javasrc.Tokens(f.Stripped())
+		toks := f.Tokens()
 		ps[i] = parsed{f, toks, javasrc.Classes(toks)}
 		all = append(all, ps[i].classes...)
 	}

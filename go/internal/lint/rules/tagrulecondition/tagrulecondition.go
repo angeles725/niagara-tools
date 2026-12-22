@@ -76,7 +76,7 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 }
 
 func javaRows(f *javasrc.File) []lint.Finding {
-	toks := javasrc.Tokens(f.Stripped())
+	toks := f.Tokens()
 	var news, walks []int // token indexes of `new BTagRule(` and of a walking condition
 	hasCond, scoped := false, false
 	for k, t := range toks {
