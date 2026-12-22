@@ -7,6 +7,7 @@ type Class struct {
 	Kind    string // "class", "interface", "enum" or "record"
 	Name    string // the simple name
 	Extends string // a class's superclass, simple name (a qualified name's last part, type arguments dropped); "" when none
+	Super   string // the same superclass as written, qualified or not
 	Line    int    // the 0-based line of the name token
 	At      int    // the token index of its kind keyword
 	Body    [2]int // the body's token range [Body[0], Body[1]): inside its braces
@@ -34,7 +35,8 @@ func Classes(toks []Token) []Class {
 			case s == ")":
 				paren--
 			case s == "extends" && angle == 0 && paren == 0 && c.Kind == "class":
-				c.Extends = typeName(toks, j+1)
+				c.Super = qualifiedName(toks, j+1)
+				c.Extends = c.Super[strings.LastIndexByte(c.Super, '.')+1:]
 			}
 			if angle == 0 && paren == 0 && (toks[j].Text == "{" || toks[j].Text == ";") {
 				break
@@ -50,43 +52,13 @@ func Classes(toks []Token) []Class {
 }
 
 // Annotated reports whether an annotation named name (its last identifier, so @a.b.Name too) stands among
-// the modifiers and annotations before c's kind keyword. The walk back skips each annotation's parenthesized
-// arguments whole and stops at any other token, such as the end of the previous member.
+// the modifiers and annotations before c's kind keyword (see Head).
 func Annotated(toks []Token, c Class, name string) bool {
-	for i := c.At - 1; i >= 0; i-- {
-		switch t := toks[i]; {
-		case t.Text == ")":
-			for depth := 0; i >= 0; i-- {
-				if toks[i].Text == ")" {
-					depth++
-				} else if toks[i].Text == "(" {
-					if depth--; depth == 0 {
-						break
-					}
-				}
-			}
-		case t.Kind == TokIdent:
-			if t.Text == name && i > 0 && (toks[i-1].Text == "@" || toks[i-1].Text == ".") {
-				return true
-			}
-		case t.Text != "@" && t.Text != ".":
-			return false
-		}
-	}
-	return false
-}
-
-// typeName is the simple name of the (possibly qualified) type starting at toks[i]: its last identifier
-// before type arguments or the end of the name.
-func typeName(toks []Token, i int) string {
-	name := ""
-	for ; i < len(toks) && toks[i].Kind == TokIdent; i += 2 {
-		name = toks[i].Text
-		if i+1 >= len(toks) || toks[i+1].Text != "." {
-			break
-		}
-	}
-	return name
+	found := false
+	Head(toks, c, func(i int) {
+		found = found || toks[i].Text == name && i > 0 && (toks[i-1].Text == "@" || toks[i-1].Text == ".")
+	})
+	return found
 }
 
 // Field is one field declaration directly in a class body; a declaration of several names is its first.

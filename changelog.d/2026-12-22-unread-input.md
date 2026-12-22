@@ -2,6 +2,11 @@
 
 - A slot removed or retyped in one type was hidden by a slot of the same name in another type, and a type that was gone
   gave no row: both read SAFE. Rows now name their own type, and a type that is gone is `remove_type`, LOSSY.
+- A type's slots are now its own and those it inherits inside the module, nested classes apart. A retype through a
+  renamed or moved base is OUTAGE again, a type that stops extending its base is LOSSY, and a trailing slash on a
+  folder no longer changes the result.
+- Slots declared only as a `newProperty`/`newAction`/`newTopic` field, and qualified or same-line annotations, are
+  read; `srcTest` is not. A class declared twice is exit 4.
 
 ### Fixed — input that could not be read no longer reads as clean (issue #1812)
 

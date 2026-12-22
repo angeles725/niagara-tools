@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -48,12 +46,12 @@ func Main(args []string, s cli.Stdio) int {
 		}
 		types[i] = declaredTypes(doc)
 	}
-	var slotsOf [2]map[string][]Slot // the slots of each source, by file
 	var unknown []Change
+	var sides [2]*classSet
 	var sources [2]map[string]*javasrc.File
 	for i, dir := range []string{before, after} {
-		sources[i], slotsOf[i] = map[string]*javasrc.File{}, map[string][]Slot{}
-		files, err := lint.Walk(dir, lint.Selection{Names: []string{"*.java"}})
+		sources[i], sides[i] = map[string]*javasrc.File{}, &classSet{classes: map[string]*javaClass{}}
+		files, err := lint.Walk(dir, lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()})
 		if err != nil {
 			fmt.Fprintf(s.Err, "error: cannot list every file under %s: %v\n", dir, err)
 			return ExitEnv
@@ -65,10 +63,11 @@ func Main(args []string, s cli.Stdio) int {
 				fmt.Fprintf(s.Err, "error: cannot read %s: %s\n", f, strerror.Text(err))
 				return ExitEnv
 			}
-			text := lines(string(b))
-			sources[i][f] = javasrc.NewFile(f, text)
-			slots, bad := Parse(text)
-			slotsOf[i][f] = slots
+			sources[i][f] = javasrc.NewFile(f, lines(string(b)))
+			classes, bad := readClasses(dir, sources[i][f])
+			for _, c := range classes {
+				sides[i].add(c)
+			}
 			for _, ln := range bad {
 				unknown = append(unknown, Change{"UNKNOWN", fmt.Sprintf("<unparsed>@%s:%d", f, ln)})
 			}
@@ -81,7 +80,7 @@ func Main(args []string, s cli.Stdio) int {
 			if !declared {
 				continue
 			}
-			if why := sourceFault(sources[i], class); why != "" {
+			if why := sourceFault(sources[i], sides[i], class); why != "" {
 				fmt.Fprintf(s.Err, "error: cannot compare type %s: %s side %s: %s\n", name, side, args[i], why)
 				return ExitEnv
 			}
@@ -95,6 +94,29 @@ func Main(args []string, s cli.Stdio) int {
 			}
 		}
 	}
+	for i := range sides {
+		if err := sides[i].twice; err != nil {
+			fmt.Fprintf(s.Err, "error: %v\n", err)
+			return ExitEnv
+		}
+	}
+	// the names to compare and the slots of each on both sides: every type of either side, or every class when
+	// the before side declares no class for any type
+	byClass := len(types[0]) == 0
+	names := map[string]bool{}
+	var slots [2]map[string][]Slot
+	for i, side := range sides {
+		slots[i] = map[string][]Slot{}
+		if byClass {
+			for fqn, c := range side.classes {
+				names[fqn], slots[i][fqn] = true, c.slots
+			}
+			continue
+		}
+		for name, class := range types[i] {
+			names[name], slots[i][name] = true, side.inherited(dotted(class))
+		}
+	}
 	worst, verdict := 0, "SAFE"
 	row := func(label string, c Change) {
 		r := lookup(c.Kind)
@@ -103,20 +125,17 @@ func Main(args []string, s cli.Stdio) int {
 			worst, verdict = sc, r.Verdict
 		}
 	}
-	was, is := byType(before, types[0], slotsOf[0]), byType(after, types[1], slotsOf[1])
-	names := maps.Clone(types[0]) // every type of either side; a removed one is one row, not one per slot
-	for _, side := range []map[string][]Slot{was, is} {
-		for name := range side {
-			names[name] = ""
-		}
-	}
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		if _, declared := types[0][name]; declared && types[1][name] == "" {
-			row(name, Change{Kind: "remove_type"})
+			row(name, Change{Kind: "remove_type"}) // one row, not one per slot
 			continue
 		}
-		for _, c := range Diff(was[name], is[name]) {
-			row(path.Base(name)+"."+c.Label, c)
+		label := name
+		if byClass {
+			label = name[strings.LastIndexByte(name, '.')+1:]
+		}
+		for _, c := range Diff(slots[0][name], slots[1][name]) {
+			row(label+"."+c.Label, c)
 		}
 	}
 	for _, c := range unknown {
@@ -126,27 +145,8 @@ func Main(args []string, s cli.Stdio) int {
 	return worst
 }
 
-// byType is the slots of each type of the snapshot in dir: those of the source that holds its class, or under the
-// class path of a source that no type declares.
-func byType(dir string, types map[string]string, slotsOf map[string][]Slot) map[string][]Slot {
-	out := map[string][]Slot{}
-	for _, f := range slices.Sorted(maps.Keys(slotsOf)) {
-		key := strings.TrimSuffix(strings.TrimPrefix(f, dir+"/"), ".java")
-		for _, name := range slices.Sorted(maps.Keys(types)) {
-			outer, _, nested := strings.Cut(types[name], "$")
-			if strings.HasSuffix(f, sourceOf(outer)) {
-				if key = name; !nested { // the file is named by its outer class, else by its first nested type
-					break
-				}
-			}
-		}
-		out[key] = append(out[key], slotsOf[f]...)
-	}
-	return out
-}
-
-// sourceOf is the end of the path of the source of class, a class that is not nested.
-func sourceOf(class string) string { return "/" + strings.ReplaceAll(class, ".", "/") + ".java" }
+// dotted is the qualified name of a class that module-include.xml writes (a nested one is "A$B").
+func dotted(class string) string { return strings.ReplaceAll(class, "$", ".") }
 
 // declaredTypes maps each <type name="..." class="..."> to its class; one without a class names no source.
 func declaredTypes(doc *xmlsrc.Doc) map[string]string {
@@ -160,23 +160,30 @@ func declaredTypes(doc *xmlsrc.Doc) map[string]string {
 	return types
 }
 
-// sourceFault is why files hold no readable source of class (a nested "A$B" is read in A.java), "" when they do.
-func sourceFault(files map[string]*javasrc.File, class string) string {
+// sourceFault is why side holds no readable source of class, "" when it does. The source is the file that
+// declares it, else the one named after it (its outer class, when nested).
+func sourceFault(files map[string]*javasrc.File, side *classSet, class string) string {
+	found := side.classes[dotted(class)]
+	if found != nil && found.undeclared {
+		found = nil
+	}
 	outer, _, _ := strings.Cut(class, "$")
-	declaration := regexp.MustCompile(`\b(class|interface|enum)\s+` + regexp.QuoteMeta(outer[strings.LastIndexByte(outer, '.')+1:]) + `\b`)
 	for _, f := range slices.Sorted(maps.Keys(files)) {
-		if !strings.HasSuffix(f, sourceOf(outer)) {
+		named := strings.HasSuffix(f, "/"+strings.ReplaceAll(outer, ".", "/")+".java")
+		if !named && (found == nil || found.file != f) {
 			continue
 		}
 		if why := files[f].Damage(); why != "" {
 			return "cannot scan " + f + ": " + why
 		}
-		if !declaration.MatchString(strings.Join(files[f].Stripped(), "\n")) {
+		if found == nil {
 			return f + " does not declare " + class
 		}
-		return ""
 	}
-	return "no source for " + class
+	if found == nil {
+		return "no source for " + class
+	}
+	return ""
 }
 
 // lines splits text into awk records: newline-terminated, a last unterminated line kept.

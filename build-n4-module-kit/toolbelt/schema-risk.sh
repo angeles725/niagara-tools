@@ -5,8 +5,11 @@
 # so a saved-data-breaking change is caught BEFORE deploy (a .bog binds by name, ungated).
 #
 # Snapshot dir layout: module-include.xml + <pkg-path>/*.java  (B799 fixture shape).
-# Annotation blocks are joined until parens balance (handles single-line fixtures AND
-# multi-line real-module annotations identically — D4 requirement).
+# A slot is a @NiagaraProperty, @NiagaraAction or @NiagaraTopic annotation (written short or qualified, on any
+# line), or a `static ... Property|Action|Topic x = newProperty|newAction|newTopic(...)` field with none; each
+# class owns those of its own body and annotations. srcTest is not read.
+#
+# The slots of a type are its own and those it inherits from the superclasses inside the snapshot.
 #
 # Documented limits (D4 L1-L4):
 #   L1  Multiple simultaneous renames (>=2 removed + >=2 added) are not paired; they surface
@@ -18,15 +21,22 @@
 #       swap (property<->action at same name) emit UNKNOWN -> OUTAGE (`<unparsed>@<file>:<line>`
 #       for the annotation; the lines after an unbalanced one are still read). No silent skips.
 #   L4  @Range enum-tag changes (add/remove/rename tag on a BFrozenEnum @Range) are NOT auto-detected from snapshots; only slot annotations are harvested, never @Range. Manually diff @Range declarations before deploy.
+#   L5  Adding Flags.TRANSIENT (the value is no longer saved) is not detected: flags are not read.
+#   L6  A property that only a field declares has no known type: its retype is not detected.
+#   L7  An annotation removed while its generated field stays reads as still there: run Slot-o-Matic first.
+#   L8  A superclass not in the snapshot ends the chain: its slots are not compared; compare the part that holds it
+#       (which compares them only when one of its own types is that class or extends it).
 #
-# Exit: 0=SAFE  1=LOSSY  2=OUTAGE  3=usage  4=env (unreadable snapshot or *.java, a damaged one, a declared type with no source / missing tool / no Go toolchain or a failed build)
+# Exit: 0=SAFE  1=LOSSY  2=OUTAGE  3=usage  4=env (unreadable snapshot or *.java, a damaged one, a declared type with no source, a class declared twice / missing tool / no Go toolchain or a failed build)
 # Exit-code justification: usage (3) and env (4) sit ABOVE the verdict domain (0-2) so that a
 # bad invocation never masquerades as OUTAGE in a deployment script.  This deviates from the
 # kit's usual 2=usage/3=env convention by design (D4a).
 #
 # Rows: `<verdict>  <change_kind>  <Type>.<slot>: <evidence> (<note>)`, then `verdict=<V>` (the worst cell).
-# Each type is compared with itself. <Type> is the name of the <type> element that declares the class, or the class
-# when none does (a <dependency> or a commented-out <type> never names it). A type that is gone is one remove_type row
+# Each type is compared with itself by name, an inherited slot under the type's name; a class that is neither a type
+# nor above one holds no saved data. When the before side's module-include.xml declares no class for any type, each
+# class is compared by its qualified name and <Type> is its simple name (a <dependency> or a commented-out <type>
+# never names one). A type that is gone is one remove_type row
 # (`<Type>:`, LOSSY: the station skips its components and all they hold). A module-include.xml that is not
 # well-formed XML is env (4).
 # Several rows of one category list in declaration order: the after snapshot's for add_slot, the before

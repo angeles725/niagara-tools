@@ -1,15 +1,12 @@
 // Package schemarisk is the B795 §795.4 slot-diff survival classifier behind toolbelt/schema-risk.sh: it
-// harvests the @NiagaraProperty/@NiagaraAction/@NiagaraTopic slots of two module snapshots, classifies each
+// reads the property, action and topic slots of each type of two module snapshots, classifies each
 // change and reports the worst cell (SAFE < LOSSY < OUTAGE), so a saved-data-breaking change is caught before
-// deploy (a .bog binds by name, ungated). Limits L1-L4 are documented in toolbelt/schema-risk.sh.
+// deploy (a .bog binds by name, ungated). Limits L1-L8 are documented in toolbelt/schema-risk.sh.
 package schemarisk
 
 import (
 	_ "embed"
-	"regexp"
 	"strings"
-
-	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
 // table is the B795 §795.4 classifier table (change_kind,verdict,evidence,note); SR-CSV pins it to
@@ -43,44 +40,8 @@ func score(verdict string) int {
 }
 
 // Slot is one declared slot: Kind "property" or "action" (an action or a topic), its name and, for a
-// property, its type attribute (an action's type reads "action").
+// property, its type attribute (an action's type reads "action"; "" when only a field declares the property).
 type Slot struct{ Kind, Name, Type string }
-
-var (
-	slotStart = regexp.MustCompile(`^[[:space:]]*@Niagara(Property|Action|Topic)`)
-	attrRe    = map[string]*regexp.Regexp{"name": attrPattern("name"), "type": attrPattern("type")}
-)
-
-func attrPattern(a string) *regexp.Regexp {
-	return regexp.MustCompile(a + `[[:space:]]*=[[:space:]]*"([^"]*)"`)
-}
-
-// attr is the value of the leftmost `<attr> = "<value>"` in buf ("" when there is none).
-func attr(buf, a string) string {
-	if m := attrRe[a].FindStringSubmatch(buf); m != nil {
-		return m[1]
-	}
-	return ""
-}
-
-// Parse harvests the slots of one Java file's lines in declaration order, from the annotations that start a
-// line (javasrc.Annotations: a commented-out one is none). One that never closes in the file (the lines
-// after its first are read again) or has no non-empty name is unparsed: its 1-based start line is returned,
-// never skipped (L3).
-func Parse(lines []string) (slots []Slot, unparsed []int) {
-	for _, a := range javasrc.Annotations(lines, slotStart.MatchString) {
-		name := attr(a.Text, "name")
-		switch {
-		case !a.Closed || name == "":
-			unparsed = append(unparsed, a.Line)
-		case strings.HasPrefix(strings.TrimLeft(a.Code, " \t\n\v\f\r"), "@NiagaraProperty"):
-			slots = append(slots, Slot{"property", name, attr(a.Text, "type")})
-		default:
-			slots = append(slots, Slot{"action", name, "action"})
-		}
-	}
-	return slots, unparsed
-}
 
 // Change is one classified slot change: its change kind and the slot label ("<name>" or "<from>-><to>").
 type Change struct{ Kind, Label string }
@@ -113,7 +74,7 @@ func (s side) names(keep func(Slot) bool) []string {
 	return out
 }
 
-func simple(typ string) bool { return !strings.Contains(typ, ":") }
+func simple(typ string) bool { return typ != "" && !strings.Contains(typ, ":") }
 
 // Diff classifies every slot change from before to after: one rename when exactly one slot was removed and one
 // added with the same kind and type (L1), else removals, additions, kind swaps (UNKNOWN, L3) and retypes; a
@@ -125,7 +86,10 @@ func Diff(before, after []Slot) []Change {
 	removed := b.names(func(s Slot) bool { _, ok := a.by[s.Name]; return !ok })
 	added := a.names(func(s Slot) bool { _, ok := b.by[s.Name]; return !ok })
 	swapped := b.names(func(s Slot) bool { o, ok := a.by[s.Name]; return ok && o.Kind != s.Kind })
-	retyped := b.names(func(s Slot) bool { o, ok := a.by[s.Name]; return ok && o.Kind == s.Kind && o.Type != s.Type })
+	retyped := b.names(func(s Slot) bool {
+		o, ok := a.by[s.Name]
+		return ok && o.Kind == s.Kind && o.Type != s.Type && o.Type != "" && s.Type != ""
+	})
 	var out []Change
 	if len(removed) == 1 && len(added) == 1 && b.by[removed[0]].Kind == a.by[added[0]].Kind && b.by[removed[0]].Type == a.by[added[0]].Type {
 		out = append(out, Change{"rename_slot", removed[0] + "->" + added[0]})
