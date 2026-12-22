@@ -120,7 +120,7 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T19 | S8 | done | - | Template and fixture defects P1 to P10, one test each | `00ac037ba` |
 | T21 | S2 | done | - | MCP bugs #1780 to #1783: account lock, torn journal, subscribe, lost batch id | `9d9e43891` |
 | T22 | S2 | done | T21 | MCP reply size, cancellation and error text (#1784); double rollback and partial inverse (#1785, #1786) | `469cc27f2` |
-| T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | |
+| T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | `c4ec64c57` `32bc19e3f` |
 | T24 | S9 | doing | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | |
 | T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
 | T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
