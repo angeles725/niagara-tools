@@ -1,0 +1,34 @@
+A host call or a daemon connection moved to a private method of the class is judged from the method that calls it (#1800),
+one level, one row per site.
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  lint-platform-call  @DIR@/BPanel.java:12  reboot() in bounce(), called from doBounce() acts on the host with no permission check before it in either method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/BPanel.java:21  restartStation() in late(), called from doLate() acts on the host with no permission check before it in either method: the platform service's restartStation() and reboot() invoke with a null Context, so nobody's permission is tested, and CONFIRM_REQUIRED is only a client prompt; check the caller first (checkInvoke, hasAdminInvoke), or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+WARN  lint-platform-call  @DIR@/BPanel.java:15  PlatformDaemon.make() in dial(), called from started() connects to the platform daemon on the thread that runs the callback: the session waits up to niagara.daemonsession.timeout (60000 ms by default) for each message, and one engine thread serves every timer of the station; make the call from a BSimpleJob or a BWorker, or put "// platform-call-ok: <reason>" on the line above (types/platform.md § 6)
+-- stderr --
+-- BPanel.java --
+public class BPanel extends BComponent {
+  private BSystemPlatformService svc;
+  public void doBounce(Context cx) { bounce(); }
+  public void doAgain(Context cx) { bounce(); }
+  public void doChecked(Context cx) {
+    cx.getUser().checkInvoke(this, a);
+    safe();
+  }
+  public void doInside(Context cx) { inside(cx); }
+  public void started() { dial(); }
+  public void stopped() { pool.execute(() -> dialLater()); }
+  private void bounce() { svc.reboot(); }
+  private void safe() { svc.reboot(); }
+  private void inside(Context cx) { cx.getUser().checkInvoke(this, a); svc.reboot(); }
+  private void dial() { PlatformDaemon.make(host); }
+  private void dialLater() { PlatformDaemon.make(host); }
+  public void doLate(Context cx) {
+    late();
+    cx.getUser().checkInvoke(this, a);
+  }
+  private void late() { svc.restartStation(); }
+  private void unused() { svc.reboot(); }
+}

@@ -6,7 +6,7 @@ mirrors an edge-flipped model field and no longer WARNs; Acc mirrors an accumula
 @DIR@
 -- want --
 exit 0
-WARN  lint-changed-hot-write  @DIR@/Acc.java:4  changed(p) has 7 'p ==' branches guarding execute(), no Clock.millis()/schedule rate guard, writes non-transient slot 'xHours' -- debounce the callback (leading-edge Clock.millis() gate) or move the periodic write to a tick
+WARN  lint-changed-hot-write  @DIR@/Acc.java:4  changed(p) has 7 branches on 'p' guarding execute(), no Clock.millis()/schedule rate guard, writes non-transient slot 'xHours' -- debounce the callback (leading-edge Clock.millis() gate) or move the periodic write to a tick
 -- stderr --
 -- Acc.java --
 class Acc {

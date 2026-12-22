@@ -16,6 +16,9 @@
 #      that takes a Context (an action invoked with the caller's Context). A method with none of these (started(),
 #      a private helper, a framework callback such as changed(Property, Context), a do<Action>() with no Context) is an
 #      internal path and is never judged on its own: a station timer post is not a row.
+#      A PRIVATE method of the same class that a handler calls (bare or this.) is judged from that handler, one level
+#      (issue #1800): the row names both. A check before the call, in the handler or in a helper it calls first, or before
+#      the post( in the helper protects it; a check after the call does not. One row per post( in a helper.
 #   2. it calls post( : bare or this.post( with any argument count; or <receiver>.post( with two or more arguments
 #      whose first is not a string literal (an HTTP client's post(url) and post("http://...", body) are not it).
 #      `x.post(a, b)` with x not this and a first argument that is no string literal is ambiguous (the lint has no types: an
@@ -36,7 +39,7 @@
 #      cx.getUser() alone is not a check. security.md § 2.4 shows
 #      checkInvoke; the other forms are the same API's own checks, so they are accepted by the same rule.
 # A check, a post( or a waiver inside a comment or a string literal is not code. The check must precede the post( in token
-# order; it is not proved to guard that post( (an unrelated check earlier in the method passes: lexical, one method at a time).
+# order; it is not proved to guard that post( (an unrelated check earlier in the method passes: lexical order only).
 #
 # Waiver: `// post-permission: ok <reason>` (or the same in a block comment) on the line of the post( or the line directly
 # above it, when that line holds only a comment, accepts that one post( (a trailing waiver on the previous code line belongs to
@@ -46,7 +49,8 @@
 # one is new and local to this rule.
 #
 # Limits: every post( in a handler is judged, whatever action it posts (the lint cannot tell an OPERATOR action from a
-# harmless one: waive it with the reason). A post( in a method that is no handler and sits in no handler is not seen. `x.post(a, b)`
+# harmless one: waive it with the reason). A post( two calls away, in a non-private method or in another class, and called
+# by no handler, is not seen; overloads are told apart by argument count only. `x.post(a, b)`
 # is judged as above (ambiguous, kept a FAIL).
 # `--strict` is accepted for the shared contract and changes nothing (a FAIL is already exit 1). `-h`/`--help` prints this header.
 #

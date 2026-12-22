@@ -36,6 +36,19 @@ _write_hot() {
   [[ "$output" == *"xHours"* ]]
 }
 
+@test "CHW1-equals: a branch written p.equals(a) or a.equals(p) counts like p == a; another name does not (#1800)" {
+  _write_hot
+  local f="$TMPDIR_T/Mod/src/com/x/A.java"
+  sed -i 's/p == a || p == b || p == c || p == d/p.equals(a) || b.equals(p) || p .equals(c) || d == p/' "$f"
+  run "$CHW" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"changed(p) has 7 branches on 'p' guarding execute()"* ]]
+  sed -i 's/p\.equals(a) || b\.equals(p)/xp.equals(a) || b.equals(px)/' "$f"
+  run "$CHW" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "CHW1-strict: --strict promotes the WARN to exit 1" {
   _write_hot
   run "$CHW" --strict "$TMPDIR_T/Mod"
@@ -95,7 +108,7 @@ _write_hot() {
     printf '  }\n  void execute() { setXHours(getXHours() + 1.0); }\n}\n'; } > "$TMPDIR_T/Mod/src/com/x/T.java"
   run "$CHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [[ "$output" == "WARN  lint-changed-hot-write  $TMPDIR_T/Mod/src/com/x/T.java:4  changed(p) has 7 'p ==' branches"* ]]
+  [[ "$output" == "WARN  lint-changed-hot-write  $TMPDIR_T/Mod/src/com/x/T.java:4  changed(p) has 7 branches on 'p'"* ]]
 }
 
 @test "CHW7: if (execute()) before the declaration does not hide execute()'s write" {

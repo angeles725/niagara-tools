@@ -135,7 +135,9 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   generated slot setters do not.
 - A write check also allows `invoke`, a labelled `break` is read as leaving the method, and the same call text is
   read as the same object (`getService()` checked, `getService()` written). The lint follows no data flow.
-- The check and the write stay in the same method body: the lints do not follow a write into a private helper
+- The check and the write stay in the same method body: `lint-servlet-write-guards.sh` judges each write in the method
+  that holds it, so a check in the handler does not cover a write in a private helper. `lint-servlet` `auth` follows
+  the handler one level into private methods of the class, where a permission call before the call protects the helper
   (issue #1800). A `requireTargetWrite` declared in the same file counts only when it cannot answer yes without
   checking its first parameter.
 - A `BWebServlet` that writes with no CSRF token check (`no-csrf`, WARN): only a `verifyCsrfToken(` call or a mapped

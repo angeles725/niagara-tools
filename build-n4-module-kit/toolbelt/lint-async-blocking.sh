@@ -8,7 +8,8 @@
 # WARN rows only, never FAIL (a plain ASYNC handler is fine for short bounded work: the framework puts ASYNC on
 # control-output, history and alarm actions on purpose, and the course exam accepted an ASYNC history export):
 #   - an ASYNC action whose do<Name> body calls Thread.sleep(, openConnection(, getOutputStream(, sendSync(, names
-#     HttpClient, or calls .get( with a "bql:" string literal in the body (a BQL ord resolved on the engine thread),
+#     HttpClient, calls TimeUnit.<unit>.sleep( or get() / get(timeout, unit) on a name the file declares as a Future
+#     (CompletableFuture and the like) with no isDone() on it before, or calls .get( with a "bql:" string literal in the body (a BQL ord resolved on the engine thread),
 #     unless a post(Action...) override of the class hands it to an executor: a post() that holds `Invocation` and
 #     names the action (`action == flush`), or names none (a generic hand-off). A class with a post() that names
 #     only some actions, or whose post() has no `Invocation`, is still judged for the others; one row per action,
@@ -26,7 +27,10 @@
 #     post(Action...) override or an ASYNC row already judges it.
 # Each row names the callback. A lambda body and an anonymous-class body inside a callback are not read: that is the
 # hand-off to a worker (pool.execute(() -> ...)), and a post() override that queues new Invocation(...) is the sanctioned
-# offload of an action. Calls in helper methods or other classes are not followed. The ASYNC rows are unchanged.
+# offload of an action.
+# For both kinds of row, a handler or callback with no blocking call of its own is followed one level into the PRIVATE
+# methods of its class that it calls outside a lambda or anonymous class (issue #1800): the row stays on the handler or
+# callback and names the helper. Calls two levels away, non-private methods and other classes are not followed.
 # [ev: issue #1205] [ev: corpus B1474 §1474.7] [ev: corpus B1470 §1470.4] [ev: corpus B337 §337.3] [ev: corpus B338 §338.2]
 #
 # Implementation: rule package go/internal/lint/rules/asyncblock on the shared engine go/internal/lint

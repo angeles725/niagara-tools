@@ -7,7 +7,7 @@ slot is not hot; the rows are unchanged.)
 @DIR@
 -- want --
 exit 0
-WARN  lint-persist-hot-write  @DIR@/V.java:5  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
+WARN  lint-persist-hot-write  @DIR@/V.java:5  setXHours(...) writes non-transient slot 'xHours' reached from changed() through tick(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
 -- stderr --
 -- V.java --
 class V {

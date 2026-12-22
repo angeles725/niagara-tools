@@ -1,0 +1,28 @@
+A setter moved to a private method with parameters is read from changed() or the timer callback that calls it (#1800),
+one level. A cadence or on-change check before the call protects it.
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  lint-persist-hot-write  @DIR@/A.java:7  setXHours(...) writes non-transient slot 'xHours' reached from changed() through save(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)
+WARN  lint-persist-hot-write  @DIR@/B.java:5  setXHours(...) writes persisted slot 'xHours' (neither Flags.NON_CRITICAL nor Flags.TRANSIENT) in push(), called by doTick(), a timer callback scheduled every 5 s by Clock.schedulePeriodically: each recorded change is a synchronous append to the DataRecoveryService store, so a slot rewritten on a timer fills it and forces early station saves -- flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint; or put "// persist-timer-ok: <reason>" on the line above (types/logic.md, the Non-Critical slot rule)
+-- stderr --
+-- A.java --
+class A {
+  public static final Property xHours = newProperty(Flags.SUMMARY, 0d, null);
+  public void changed(Property p, Context cx) {
+    save(getXHours() + 1);
+    if (Clock.millis() - last > 60000) slow(cx);
+  }
+  private void save(double v) { setXHours(getXHours() + 1); }
+  private void save() { setXHours(getXHours() + 1); int k = 0; }
+  private void slow(Context cx) { setXHours(getXHours() + 2); }
+  private void unused(int n) { setXHours(getXHours() + 3); }
+}
+-- B.java --
+class B {
+  public static final Property xHours = newProperty(Flags.SUMMARY, 0d, null);
+  public void started() { Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
+  public void doTick() { push(1); }
+  private void push(int n) { setXHours(getXHours() + n); }
+}

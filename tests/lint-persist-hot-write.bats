@@ -128,7 +128,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     > "$TMPDIR_T/Mod/src/com/x/A.java"
   run "$PHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/A.java:6  setXHours(...) writes non-transient slot 'xHours' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
+  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/A.java:6  setXHours(...) writes non-transient slot 'xHours' reached from changed() through execute(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
 }
 
 @test "PHW12: a Clock.millis() read in the written value is not a cadence guard; one in a gating comparison is" {
@@ -139,7 +139,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     '    if (Clock.millis() - lastIdle < 60000) return;' '    setIdleHours(getIdleHours() + dt);' '  }' '}' > "$TMPDIR_T/Mod/src/com/x/C.java"
   run "$PHW" "$TMPDIR_T/Mod"
   [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/C.java:6  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
+  [ "$output" = "WARN  lint-persist-hot-write  $TMPDIR_T/Mod/src/com/x/C.java:6  setLastRunMs(...) writes non-transient slot 'lastRunMs' reached from changed() through execute(), no cadence guard (Clock.millis()/counter) within 5 lines -- integrate in memory, checkpoint on a periodic tick + in stopped(), seed once on start; flag a rebuildable slot Flags.NON_CRITICAL and a computed one Flags.TRANSIENT, never a setpoint (types/logic.md, the Non-Critical slot rule)" ]
 }
 
 @test "PHW-awkfail: an unreadable source file is an env error (exit 3, named on stderr), never a clean pass" {

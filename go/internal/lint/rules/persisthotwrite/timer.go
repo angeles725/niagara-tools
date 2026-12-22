@@ -13,7 +13,7 @@ import (
 
 // The timer row (issue #1323): a persisted slot with neither Flags.NON_CRITICAL nor Flags.TRANSIENT whose setter is
 // called from a method a Clock.schedule* call runs at an interval under a minute, or from a zero-arg method that method
-// calls (one hop, as for changed()). Every recorded change of such a slot is a synchronous append to the
+// calls (one hop, as for changed(), and a private method with parameters too). Every recorded change of such a slot is a synchronous append to the
 // DataRecoveryService's small non-volatile store, so a slot rewritten on a timer fills it and forces early station saves
 // (BDataRecoveryComponentRecorder.java:123-166; types/logic.md, the Non-Critical slot rule). The callback is the method
 // do<Action> of the action the call names; its interval is read only from a literal (BRelTime.makeSeconds(5),
@@ -83,8 +83,16 @@ func timerRows(f *javasrc.File, acc map[string]bool) []lint.Finding {
 					where[b] = " in " + name + "(), called by " + cb + sigArgs(sig, cb) + ", " + call
 				}
 			}
+			helpers := helperBodies(lines, toks, cb, body, bodies)
+			for _, h := range helpers {
+				bodies = append(bodies, h.body)
+				where[h.body] = " in " + h.name + "(), called by " + cb + sigArgs(sig, cb) + ", " + call
+			}
 			for _, p := range props {
 				for _, b := range bodies {
+					if checkedAt(lines, body, helpers, b, p, acc) {
+						continue
+					}
 					for _, i := range hotwrite.HotCalls(lines, b, p, acc) {
 						if seen[i] || linescan.WaivedAbove(f, i, timerOK, false) {
 							continue

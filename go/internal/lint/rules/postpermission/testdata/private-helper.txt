@@ -1,0 +1,40 @@
+A post( moved to a private method of the class is judged from the handler that calls it (#1800), one level: one row per
+post( site, naming the helper and the first handler that reaches it unchecked. A check before the call (in the handler, or
+in a helper it calls first) or before the post( in the helper protects it; one after the call does not. No handler, another
+argument count and a same-named method of an inner class give no row.
+-- args --
+@DIR@
+-- want --
+exit 1
+FAIL  lint-post-permission  Panel.java:17  post() in 'fire', called from 'doPost', runs the queued action with no RBAC Context and no permission check comes before it in either method: check the caller first (checkInvoke, checkWrite, getPermissionsFor, canInvoke, hasOperatorInvoke, hasAdminInvoke; types/security.md section 2.4), or waive it with a '// post-permission: ok <reason>' comment
+FAIL  lint-post-permission  Panel.java:25  post() in 'late', called from 'doHead', runs the queued action with no RBAC Context and no permission check comes before it in either method: check the caller first (checkInvoke, checkWrite, getPermissionsFor, canInvoke, hasOperatorInvoke, hasAdminInvoke; types/security.md section 2.4), or waive it with a '// post-permission: ok <reason>' comment
+-- stderr --
+-- Panel.java --
+package demo;
+public class Panel extends BWebServlet {
+  public void doPost(WebOp op) { fire(restart); }
+  public void doPut(WebOp op) {
+    user.checkInvoke(this, restart);
+    checkedByCaller();
+  }
+  public void doDelete(WebOp op) {
+    if (!allowed()) return;
+    checkedByCaller();
+  }
+  public void doHead(WebOp op) {
+    late();
+    user.checkInvoke(this, restart);
+  }
+  public void doOptions(WebOp op) { fire(restart); idle(); checkedInside(); }
+  private void fire(Action a) { post(a, null, null); }
+  private void fire() { post(restart, null, null); }
+  private void checkedByCaller() { post(restart, null, null); }
+  private boolean allowed() { return user.getPermissionsFor(this).hasAdminInvoke(); }
+  private void checkedInside() {
+    user.checkInvoke(this, restart);
+    post(restart, null, null);
+  }
+  private void late() { post(restart, null, null); }
+  private void unused() { post(restart, null, null); }
+  static class Other { private void idle() { post(restart, null, null); } }
+}

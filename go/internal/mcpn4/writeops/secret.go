@@ -49,8 +49,9 @@ func refuseSecretSlot(c plan.Client, nodes *pyjson.Object, ordText, slot string,
 		own = declaredType(plan.NewContracts(tl), get(holder, "t"), name)
 	}
 	what := "slot " + pyjson.StrRepr(slot) + " of " + ordText + " holds a secret"
+	_, hidden := node.Get(box.HiddenKey) // the plan then has no previous value to record
 	switch {
-	case box.SecretSlot(box.Judged(slot, get(holder, "t"), component), own):
+	case hidden, box.SecretSlot(box.Judged(slot, get(holder, "t"), component), own):
 	case config != nil && box.SecretSlot(config.slot, nil):
 		what = "slot " + pyjson.StrRepr(slot) + " of " + ordText + " is copied to " + config.ord + " slot " +
 			config.slot + ", which holds a secret"

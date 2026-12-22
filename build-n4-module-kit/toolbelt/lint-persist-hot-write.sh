@@ -29,7 +29,9 @@
 #   `Property <name> = newProperty(<flags>, ...)` is recognized (the @NiagaraProperty
 #   annotation form is not parsed -- false-negative, not false-positive, documented
 #   limitation). A setter CALL (not its method DECLARATION) inside changed()'s body or ANY
-#   zero-arg method changed() calls (one hop, every callee) is a candidate. A cadence guard is a
+#   zero-arg method changed() calls (one hop, every callee) is a candidate, and so is one in a PRIVATE method of the
+#   same class with parameters that changed() or the timer callback calls, unless a cadence or on-change check comes
+#   before the call (issue #1800). A row from a callee names it. A cadence guard is a
 #   `Clock.millis(` comparison or a `%` (modulo/counter) test within 5 lines above the call,
 #   in the SAME method.
 #   Row:  WARN  lint-persist-hot-write  <file>:<line>  <detail>

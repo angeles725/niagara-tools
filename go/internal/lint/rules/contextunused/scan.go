@@ -92,14 +92,15 @@ func names(body []javasrc.Token, name string) bool {
 }
 
 // firstWrite is the first call in body that writes a component other than this without a Context: a one-argument
-// .setXxx(v) or a two-argument .set(prop, v). what is the call as the row writes it and line its 1-based line.
-func firstWrite(body []javasrc.Token) (what string, line int, ok bool) {
+// .setXxx(v) or a two-argument .set(prop, v), on a receiver not in skip. what is the call as the row writes it and
+// line its 1-based line.
+func firstWrite(body []javasrc.Token, skip map[string]bool) (what string, line int, ok bool) {
 	for k := 1; k+2 < len(body); k++ {
 		t := body[k]
 		if t.Kind != javasrc.TokIdent || body[k-1].Text != "." || body[k+1].Text != "(" || k < 2 {
 			continue
 		}
-		if recv := body[k-2].Text; recv == "this" || recv == "super" {
+		if recv := body[k-2].Text; recv == "this" || recv == "super" || skip[recv] {
 			continue
 		}
 		n := linescan.Args(body, k+1)
@@ -111,4 +112,15 @@ func firstWrite(body []javasrc.Token) (what string, line int, ok bool) {
 		}
 	}
 	return "", 0, false
+}
+
+// created are the names body gives a new object: a write on one, not mounted yet, has no permission or audit to lose.
+func created(body []javasrc.Token) map[string]bool {
+	out := map[string]bool{}
+	for k := 0; k+2 < len(body); k++ {
+		if body[k+1].Text == "=" && body[k+2].Text == "new" {
+			out[body[k].Text] = true
+		}
+	}
+	return out
 }

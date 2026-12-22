@@ -24,6 +24,8 @@ type Node struct {
 	// CategoryMask is the component's own category mask as the station sends it, the "c" field of its load node
 	// ("2", read on a 4.15.6.20 station); empty for a component with none.
 	CategoryMask string
+	// Display is the display string the station sends, the "d" field of its load node; empty for none.
+	Display string
 }
 
 // Child is the direct child named name, nil when absent.

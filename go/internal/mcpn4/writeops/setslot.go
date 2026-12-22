@@ -90,6 +90,9 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		if wireType, err = simpleWireType(nodes, slot, slotType, simpleType); err != nil {
 			return nil, err
 		}
+		if t == nil { // the load gave no type: the rollback writes the same type
+			slotType = wireType
+		}
 		if wireType != slotType {
 			notes = append(notes, "the value type "+slotType+" is replaced by "+wireType+
 				"; the rollback restores "+slotType)
