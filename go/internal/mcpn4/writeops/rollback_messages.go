@@ -90,6 +90,39 @@ func laterWorkRefusal(bid, created string, batches, extras []string, chain bool)
 		hint + ": refusing"
 }
 
+// chainPlanNote is what the plan says about chain=true: the later batches it takes with the
+// create, or why it follows none; "" without chain.
+func chainPlanNote(view *pyjson.Object, ops []any, d *rollbackData, chained []string, chain bool) (string, error) {
+	switch {
+	case len(chained) > 0:
+		remove := ops[0].(*pyjson.Object)
+		created, err := childOrd(ordOf(d.targets, get(remove, "h")), get(remove, "n"))
+		if err != nil {
+			return "", err
+		}
+		return chainNote(created, chained), nil
+	case chain && get(view, "tool") != createTool:
+		return chainNotCreateNote(d.rollbackOf), nil
+	case chain && len(ops) != 1: // a create of one component only is followed (laterWork)
+		return chainManyNote(d.rollbackOf, len(ops)), nil
+	}
+	return "", nil
+}
+
+// rollbackPlanNotes are the notes of a rollback plan, in order, up to the ones the record gives;
+// rollbackPlan adds the oracle's and the chain's after them.
+func rollbackPlanNotes(view *pyjson.Object, ops, own []any, d *rollbackData, unrecorded []any) []any {
+	notes := rollbackNotes(view, d.rollbackOf, d.relinks, d.unlinked, d.components, own, ops)
+	if len(d.outgoing) > 0 {
+		notes = append(notes, outgoingNote(len(d.outgoing)))
+	}
+	notes = append(append(notes, unrecorded...), noAuditRestoreNotes(view, ops, d.targets)...)
+	if get(view, "tool") == createUserTool {
+		notes = append(notes, msgUserRollNote)
+	}
+	return notes
+}
+
 // chainNote is the plan note of a chain rollback: the later batches the remove takes with it.
 func chainNote(created string, batches []string) string {
 	return "chain: removes the created " + created + " with the later batch(es) under it, newest first: " +

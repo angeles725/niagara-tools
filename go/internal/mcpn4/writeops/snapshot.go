@@ -95,58 +95,27 @@ func (s *snapshot) take(node *pyjson.Object, path string, depth int) (*pyjson.Ob
 		out.Set("v", v)
 	}
 	children := kidsOf(node, depth)
-	driven := map[string]bool{}
-	for _, c := range children {
-		if !isLink(get(c, "t")) {
-			continue
-		}
-		for _, k := range s.linkKids(c, depth) {
-			if name(k) == "targetSlotName" {
-				key, err := pyjson.DictKey(get(k, "v"))
-				if err != nil {
-					t := plan.TypeName(get(k, "v"))
-					return nil, &plan.PyError{Type: "TypeError", Msg: "cannot use '" + t + "' as a set element (unhashable type: '" + t + "')"}
-				}
-				driven[key] = true
-			}
-		}
+	driven, err := s.drivenInputs(children, depth)
+	if err != nil {
+		return nil, err
 	}
 	kids, first, prior := []any{}, len(s.links), map[string]*pyjson.Object{}
 	for _, child := range children {
+		if isLink(get(child, "t")) {
+			s.recordLink(child, path, depth)
+			continue
+		}
 		n := name(child)
 		childPath := n
 		if path != "" {
 			childPath = path + "/" + n
 		}
-		if isLink(get(child, "t")) {
-			slots := pyjson.NewObject()
-			for _, k := range s.linkKids(child, depth) {
-				slots.Set(name(k), get(k, "v"))
-			}
-			s.links = append(s.links, &linkRec{targetPath: path, sourceOrd: get(slots, "sourceOrd"),
-				sourceSlot: get(slots, "sourceSlotName"), targetSlot: get(slots, "targetSlotName")})
+		if s.leftOut(node, child, childPath, driven["s"+n]) {
 			continue
 		}
-		if isSecret(s.ct, node, n, child) {
-			s.secrets = append(s.secrets, childPath)
-			continue
-		}
-		if runtimeOutputSlots[n] && statusType(get(child, "t")) && !driven["s"+n] && !s.keepsOutput(node, child) {
-			continue
-		}
-		kid, err := s.take(child, childPath, s.below(child, depth))
+		kid, err := s.takeKid(node, child, childPath, depth)
 		if err != nil {
 			return nil, err
-		}
-		if _, has := kid.Get("v"); has && (get(kid, "t") == "baja:Status" || n == "status" && statusType(get(node, "t"))) {
-			// keep the configured status bits (null, disabled...), drop runtime facets after ';'
-			kid.Set("v", strings.SplitN(pyjson.Str(get(kid, "v")), ";", 2)[0])
-		}
-		if s.runtimeSlot(node, child) {
-			if s.runtime == nil {
-				s.runtime = map[*pyjson.Object]bool{}
-			}
-			s.runtime[kid] = true
 		}
 		if driven["s"+n] { // kept on its link, never in the re-create body
 			prior[n] = kid

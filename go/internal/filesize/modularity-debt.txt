@@ -52,7 +52,6 @@ internal/mcpn4/pyxml/pyxml.go 201 legacy recorded when the ratchet was created (
 internal/mcpn4/pyxml/tags.go 220 legacy recorded when the ratchet was created (#969)
 internal/mcpn4/readtools/files.go 201 legacy recorded when the ratchet was created (#969)
 internal/mcpn4/readtools/readtoolstest/station.go 293 legacy recorded when the ratchet was created (#969)
-internal/mcpn4/writeops/rollback_readback.go 221 legacy recorded when the ratchet was created (#969)
 internal/mcpn4/writeops/rollback_values.go 311 legacy recorded when the ratchet was created (#969)
 internal/newretro/newretro.go 267 legacy recorded when the ratchet was created (#969)
 internal/retroindex/retroindex.go 207 legacy recorded when the ratchet was created (#969)
