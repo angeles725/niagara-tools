@@ -11,11 +11,12 @@ import (
 // text, not types, so a call is dropped only on evidence that it is not a BComponent write (retro
 // kit-p1-security-guards Δ6); a call it cannot read stays a write.
 var writeCalls = map[string]bool{"set": true, "setBoolean": true, "setDouble": true, "setFloat": true,
-	"setInt": true, "setLong": true, "setRelTime": true, "setString": true, "add": true, "remove": true, "invoke": true}
+	"setInt": true, "setLong": true, "setRelTime": true, "setString": true, "add": true, "remove": true, "invoke": true,
+	"rename": true, "setFlags": true, "reorder": true}
 
 // minArgs: with fewer arguments it is another type's method (AtomicReference.set(v), List.add(v),
 // Iterator.remove()). A generated property setter (setDouble(42.0)) takes one and stays a write.
-var minArgs = map[string]int{"set": 2, "add": 2, "remove": 1}
+var minArgs = map[string]int{"set": 2, "add": 2, "remove": 1, "rename": 2, "setFlags": 2, "reorder": 1}
 
 // plainTypes are the types whose set, add and remove are not component writes.
 var plainTypes = map[string]bool{

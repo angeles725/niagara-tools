@@ -6,7 +6,7 @@ import "github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 
 func (a *analysis) startsStatement(i int) bool {
 	t := a.toks[i-1].Text
-	return t == "{" || t == "}" || t == ";"
+	return t == "{" || t == "}" || t == ";" || t == ":" // a case label
 }
 
 // stmtEnd is the end of a branch: a block or a simple statement. A compound statement without braces is not

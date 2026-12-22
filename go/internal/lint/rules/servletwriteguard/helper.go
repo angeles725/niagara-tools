@@ -21,9 +21,14 @@ func (a *analysis) trust(decls []javasrc.Decl) map[string]bool {
 		if d.Name != helperName && d.Name != userHelper {
 			continue
 		}
-		h := &analysis{toks: a.toks, al: a.al, contextless: a.contextless}
+		h := &analysis{toks: a.toks, al: a.al, contextless: a.contextless, refs: a.refs, trusted: out}
 		h.scan(d.Body)
-		param := firstParam(a.toks, d.Body[0])
+		param := ""
+		if open, _ := params(a.toks, d.Body[0]); open > 0 {
+			if args := linescan.ArgRanges(a.toks, open); len(args) > 0 {
+				param = a.object(args[0][1]-1, args[0][1])
+			}
+		}
 		good := func(p proven) bool { return p[perm{on: param}] || d.Name == userHelper && len(p) > 0 }
 		for i := d.Body[0]; i < d.Body[1]; i++ {
 			if a.toks[i].Text != "return" {
@@ -55,16 +60,6 @@ func params(toks []javasrc.Token, body int) (int, int) {
 		}
 	}
 	return 0, 0
-}
-
-// firstParam is the name of the first parameter of the method whose body starts at body, or "".
-func firstParam(toks []javasrc.Token, body int) string {
-	if open, _ := params(toks, body); open > 0 {
-		if args := linescan.ArgRanges(toks, open); len(args) > 0 {
-			return toks[args[0][1]-1].Text
-		}
-	}
-	return ""
 }
 
 // requests are the bodies of the methods that take the request.

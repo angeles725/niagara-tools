@@ -3,6 +3,7 @@ package servletwriteguard
 import (
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -29,21 +30,32 @@ var (
 	// are the strings of BPermissions.make.
 	readBit   = regexp.MustCompile(`^(has[A-Za-z]*Read|(operator|admin)Read|(OPERATOR|ADMIN)_READ|"[rR]+")$`)
 	invokeBit = regexp.MustCompile(`^(has[A-Za-z]*Invoke|(can|check|operator|admin)Invoke|(OPERATOR|ADMIN)_INVOKE|"[rRiI]*[iI][rRiI]*")$`)
+	// askedBit: the write or invoke bit that check(target, bit) and has(bit) must show.
+	askedBit = regexp.MustCompile(`^((operator|admin)(Write|Invoke)|(OPERATOR|ADMIN)_(WRITE|INVOKE)|"[rwiRWI]*[wiWI][rwiRWI]*")$`)
 )
 
-// allow is what a passed test of the object on proves, by the names in its tokens [from, to).
+// allow is what a passed test [from, to) of the object on proves, by its words. has(…) and check(…) must show a
+// write or an invoke bit.
 func (a *analysis) allow(on string, from, to int) proven {
-	invoke := false
-	for _, t := range a.toks[from:to] {
-		if readBit.MatchString(t.Text) {
-			return nil
-		}
-		invoke = invoke || invokeBit.MatchString(t.Text)
-	}
-	if on == "" {
+	words := a.words(from, to)
+	asks := slices.Contains(words, "has") || slices.Contains(words, "check")
+	if on == "" || slices.ContainsFunc(words, readBit.MatchString) || asks && !slices.ContainsFunc(words, askedBit.MatchString) {
 		return nil
 	}
-	return proven{{on, invoke}: true}
+	return proven{{on, slices.ContainsFunc(words, invokeBit.MatchString)}: true}
+}
+
+// words are the tokens of [from, to), a local standing for its value.
+func (a *analysis) words(from, to int) []string {
+	var out []string
+	for i := from; i < to; i++ {
+		if v := a.refs[i]; v != nil && v.value[1] > 0 && v.value[1] <= i {
+			out = append(out, a.words(v.value[0], v.value[1])...)
+		} else {
+			out = append(out, a.toks[i].Text)
+		}
+	}
+	return out
 }
 
 // cond is what has passed when the condition [from, to) has the value want.
@@ -79,37 +91,17 @@ func (a *analysis) cond(from, to int, want bool) proven {
 	return a.operand(from, to, want)
 }
 
-// bind keeps what a declaration `Type name = …;` stands for; a name assigned more than once holds nothing.
-func (a *analysis) bind(i int, assigned map[string]int) {
-	name := a.toks[i-1].Text
-	if assigned[name] != 1 || !a.declares(i-1) {
-		return
-	}
-	end := a.exprEnd(i + 1)
-	l := local{name: name, from: i, to: a.blockEnd(i), alias: a.standsFor(i+1, end)}
-	if l.alias == "" {
-		if on, _, tail, value := a.source(i+1, end); value && tail == end && chainStart(a.toks, end) <= i+1 {
-			l.perms = on
-		} else {
-			l.passed = a.cond(i+1, end, true)
-		}
-	}
-	if l.alias != "" || l.perms != "" || l.passed != nil {
-		a.locals = append(a.locals, l)
-	}
-}
-
 // operand reads a chain of names and calls, or a local that holds a decision. Only a true one proves anything.
 func (a *analysis) operand(from, to int, want bool) proven {
 	if !want || chainStart(a.toks, to) > from {
 		return nil
 	}
-	if l := a.local(a.toks[from].Text, from); l != nil && l.alias == "" {
-		if l.perms != "" && decides(a.toks[from+1:to]) {
-			return a.allow(l.perms, from+1, to)
+	if v := a.refs[from]; v != nil && (v.perms != "" || v.passed != nil) {
+		if v.perms != "" && decides(a.toks[from+1:to]) {
+			return a.allow(v.perms, from+1, to)
 		}
 		if to == from+1 {
-			return l.passed
+			return v.passed
 		}
 		return nil
 	}
@@ -165,9 +157,9 @@ func (a *analysis) call(from, i, end int) (string, bool) {
 	switch {
 	case name == "getPermissions" && len(args) == 0 && isUser(recv):
 		return userGlobal, true
-	case name == "getPermissions" && len(args) > 0 && arg(0) != "null":
+	case name == "getPermissions" && len(args) > 0 && arg(0) != "null" && arg(0) != "":
 		return recv, true
-	case name == "getPermissionsFor" && len(args) == 1:
+	case name == "getPermissionsFor" && len(args) == 1 && isUser(recv):
 		return arg(0), true
 	case (name == "canWrite" || name == "canInvoke") && len(args) == 0 && !a.contextless[line]:
 		return recv, false

@@ -59,7 +59,7 @@ func TestAuthIsADecision(t *testing.T) {
 		{"throws", "if (!t.getPermissions(op).hasOperatorWrite()) throw new PermissionException();\n" + w, none},
 		{"write inside the check", "if (t.getPermissions(op).hasOperatorWrite()) {\n" + w + "\n}", none},
 		{"else of the refusal", "if (!t.getPermissions(op).hasOperatorWrite()) { op.getResponse().sendError(403); }\nelse { " + w + " }", none},
-		{"refusal in the else", "if (t.getPermissions(op).hasOperatorWrite()) { ok(); } else { return; }\n" + w, both},
+		{"refusal in the else", "if (t.getPermissions(op).hasOperatorWrite()) { ok(); } else { return; }\n" + w, none},
 		{"one of several refusals", "if (t == null || !t.getPermissions(op).hasOperatorWrite()) return;\n" + w, none},
 		{"kept in a boolean", "boolean may = t.getPermissions(op).hasOperatorWrite();\nif (!may) return;\n" + w, none},
 		{"kept as permissions", "BPermissions p = t.getPermissions(op);\nif (p == null || !p.hasOperatorWrite()) return;\n" + w, none},
@@ -97,7 +97,7 @@ func TestAuthIsADecision(t *testing.T) {
 		{"a boolean that starts false", "boolean may = false;\ntry { may = t.getPermissions(op).hasOperatorWrite(); } catch (Exception e) { }\nif (!may) return;\n" + w, both},
 		{"another case of a switch", "switch (k) {\ncase 1:\n" + deny + "break;\ncase 2:\n" + w + "\n}", both},
 		{"one of two targets", "if (!a.getPermissions(op).hasOperatorWrite() && !b.getPermissions(op).hasOperatorWrite()) return;\na.set(p, v, op);", both},
-		{"the user's bit and another target", "if (!op.getUser().getPermissions().has(x) || !o.getPermissions(op).hasOperatorWrite()) return;\n" + w, target},
+		{"the user's bit and another target", "if (!op.getUser().getPermissions().has(BPermissions.operatorWrite) || !o.getPermissions(op).hasOperatorWrite()) return;\n" + w, target},
 		{"a write in a lambda", "run(() -> set(p, v));", both},
 	} {
 		if got := rows(t, post(c.body, "")); !reflect.DeepEqual(got, c.want) {
