@@ -11,7 +11,7 @@ import (
 // followed by "=", not "=="); false when ln assigns no v. The nearest assignment decides the call: a
 // Math.max(., k) floor (FAIL when k <= 0), a BRelTime literal (FAIL when 0) or a helper call (arithmetic after the
 // floored call judged by rest), and any other
-// value FAILs unfloored; it never falls through to an earlier binding.
+// value WARNs unfloored; it never falls through to an earlier binding.
 func (r *file) binding(lnum int, v, ln string) bool {
 	rhs, ok := assigned(ln, v)
 	if !ok {
@@ -42,7 +42,7 @@ func (r *file) binding(lnum int, v, ln string) bool {
 		r.helper(lnum, call, "cannot verify floor of variable: "+v, false)
 		return true
 	}
-	r.emit(lint.Fail, lnum, "unfloored  cannot verify floor of variable: "+v)
+	r.emit(lint.Warn, lnum, "unfloored  cannot verify floor of variable: "+v)
 	return true
 }
 

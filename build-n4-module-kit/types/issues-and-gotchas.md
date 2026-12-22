@@ -286,7 +286,8 @@ The 4.15.6.20 singleton introspector reads `INSTANCE` and rejects a null value o
 [CERT] `com/tridium/sys/schema/SingletonIntrospector.java:12-13`, `com/tridium/sys/schema/Introspector.java:102-114`.
 
 **Kit check:** `lint-instance-type-order` FAILs on `INSTANCE` after `TYPE` in a class with `@NiagaraType` or a
-`TYPE = Sys.loadType(...)` field. It checks source order, not inheritance. It ignores comments and string literals
+`TYPE = Sys.loadType(...)` field. It checks source order. A class without `@NiagaraSingleton` whose superclass chain,
+followed through the scanned files, ends without `BSingleton` is left alone. It ignores comments and string literals
 and does not flag a missing `INSTANCE` or one declared before `TYPE`. [ev: go/internal/lint/rules/instancetypeorder]
 
 ---

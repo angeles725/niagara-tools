@@ -6,9 +6,9 @@ the "}" in a block comment no longer ends execute() early (EOut is in other()).
 -- args --
 @DIR@
 -- want --
-exit 1
-FAIL  lint-recovery-path  @DIR@/C.java:6  LRP: COut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/C.java:17  LRP: EOut has guarded-only safe-off in method "other" -- no unconditional reset in started/atSteadyState/changed/enable/start
+exit 0
+WARN  lint-recovery-path  @DIR@/C.java:6  LRP: COut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/C.java:17  LRP: EOut is written off in method "other", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
 -- stderr --
 -- C.java --
 package com.x;

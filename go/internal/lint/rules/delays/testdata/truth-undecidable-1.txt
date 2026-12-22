@@ -1,0 +1,66 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-delays     @DIR@/src/Cov.java:6  unfloored  cannot verify floor: subLife
+FAIL  lint-delays     @DIR@/src/Floor.java:4  zero-floor  Math.max floor=0 (<=0) — use Math.max(x,1L)
+WARN  lint-delays     @DIR@/src/Floor.java:5  zero-floor  cannot determine Math.max floor in: BRelTime.make(Math.max(a, b))
+WARN  lint-delays     @DIR@/src/Floor.java:6  zero-floor  helper pick has no visible strictly-positive floor
+WARN  lint-delays     @DIR@/src/Slot.java:6  facet-min-zero  slot interval has no MIN facet — can schedule 0
+WARN  lint-delays     @DIR@/src/Sync.java:3  unfloored  cannot verify floor: interval
+FAIL  lint-delays     @DIR@/src/Sync.java:4  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
+FAIL  lint-delays     @DIR@/src/Sync.java:6  unfloored  cannot verify floor: null
+WARN  lint-delays     @DIR@/src/Tested.java:12  facet-min-zero  slot onDelay facet MIN=0 — the file tests getOnDelay() against zero outside this method, cannot tell
+-- stderr --
+-- src/Cov.java --
+public class Cov extends BComponent {
+  public void arm(long lifetime) {
+    if (lifetime > 0)
+    {
+      BRelTime subLife = BRelTime.make(lifetime * 1000);
+      sub.setTicket(Clock.schedule(this, subLife, remove, sub));
+    }
+  }
+}
+-- src/Floor.java --
+public class Floor extends BComponent {
+  private Clock.Ticket t;
+  public void arm(long x, long a, long b) {
+    t = Clock.schedule(this, BRelTime.make(Math.max(x, 0L)), tick, null);
+    t = Clock.schedule(this, BRelTime.make(Math.max(a, b)), tick, null);
+    t = Clock.schedule(this, BRelTime.make(pick(a)), tick, null);
+  }
+}
+-- src/Slot.java --
+public class Slot extends BComponent {
+  public static final Property interval = newProperty(0, BRelTime.DEFAULT, null);
+  public BRelTime getInterval() { return (BRelTime) get(interval); }
+  private Clock.Ticket t;
+  public void arm() {
+    t = Clock.schedule(this, getInterval(), tick, null);
+  }
+}
+-- src/Sync.java --
+public class Sync extends BComponent {
+  public void arm(BAbsTime start, BRelTime interval) {
+    a = Clock.schedulePeriodically(this, start, interval, tick, null);
+    b = Clock.schedulePeriodically(this, start, BRelTime.make(0), tick, null);
+    c = Clock.schedulePeriodically(this, start, BRelTime.makeSeconds(5), tick, null);
+    d = Clock.schedule(this, null, tick, null);
+  }
+}
+-- src/Tested.java --
+public class Tested extends BComponent {
+  public static final Property onDelay = newProperty(0, BRelTime.DEFAULT, BFacets.make(BFacets.MIN, BRelTime.makeSeconds(0)));
+  public BRelTime getOnDelay() { return (BRelTime) get(onDelay); }
+  private Clock.Ticket t;
+  public void calculate() {
+    if (getOnDelay().getMillis() == 0L)
+      setOut(true);
+    else
+      start();
+  }
+  void start() {
+    t = Clock.schedule(this, getOnDelay(), tick, null);
+  }
+}

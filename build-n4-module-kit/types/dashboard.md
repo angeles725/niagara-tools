@@ -321,7 +321,7 @@ final class SaveDelayPolicy {
 - **The ticket is a field of the servlet component, cancelled in `stopped()`:** a static helper that owned it had
   no `stopped()` and `lint-timers` (`timer-ticket`) FAILed it.
 - **`Math.max(delay, 1L)` at the call:** a floor hidden in a named constant or a policy class is invisible to
-  `lint-delays`; a literal floor in either argument of `Math.max` is read.
+  `lint-delays`, which only WARNs on it; a literal floor in either argument of `Math.max` is read.
 - **A one-shot ticket expires right before it invokes the action** (`NClockTicket.process`: cancel, then invoke),
   so a request during the wait joins the pending save and a request after it schedules the next one.
 - **Never fail the write if the save cannot be scheduled:** log it; the next save (Workbench, the station's own)

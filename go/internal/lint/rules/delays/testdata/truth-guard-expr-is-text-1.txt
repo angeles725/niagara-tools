@@ -6,9 +6,9 @@ literal-zero call on line 9) was never read and the lint still exited 1; "x$y" n
 @DIR@/t
 -- want --
 exit 1
-FAIL  lint-delays     @DIR@/t/G.java:4  unfloored  cannot verify floor of variable: a.b
+WARN  lint-delays     @DIR@/t/G.java:4  unfloored  cannot verify floor of variable: a.b
 PASS  lint-delays     @DIR@/t/G.java:6  guarded at :5
-FAIL  lint-delays     @DIR@/t/G.java:8  unfloored  cannot verify floor of variable: (long
+WARN  lint-delays     @DIR@/t/G.java:8  unfloored  cannot verify floor of variable: (long
 FAIL  lint-delays     @DIR@/t/G.java:9  literal-zero  BRelTime(0) — Niagara rejects delay/period <= 0
 -- stderr --
 -- t/G.java --

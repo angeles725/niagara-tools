@@ -1,0 +1,15 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-no-audit-visible  @DIR@/src/BStatus.java:7  NO_AUDIT on a property declared with newProperty(): no write to it is audited, hidden or not; drop NO_AUDIT, or waive with // lint-no-audit-visible: waived <reason> (types/actions.md § 3, types/security.md § 2.4)
+-- stderr --
+-- src/BStatus.java --
+@NiagaraType
+@NiagaraProperty(name = "out", type = "BStatusBoolean",
+  flags = Flags.READONLY | Flags.TRANSIENT | Flags.NO_AUDIT)
+public class BStatus extends BComponent
+{
+  public static final Property nextTime = newProperty(Flags.READONLY | Flags.NO_AUDIT, BAbsTime.NULL, null);
+  public static final Property setpoint = newProperty(Flags.OPERATOR | Flags.NO_AUDIT, 1, null);
+}

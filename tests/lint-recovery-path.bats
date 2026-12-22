@@ -89,13 +89,13 @@ only() { rm -f "$ONE"/*.java; cp "$FX/$1" "$ONE/"; }
   [[ "$output" == "ERROR  lint-recovery-path  $EMPTY  no files to scan"* ]]
 }
 
-@test "LRP-limitation: a reset made in a helper that started() calls is not followed, so the row still FAILs" {
-  # Documented false FAIL (lint-recovery-path.sh header): the rule reads method names, never call chains
+@test "LRP-limitation: a reset made in a helper that started() calls is not followed; an ungated off only WARNs" {
+  # The rule reads method names, never call chains (lint-recovery-path.sh header), so it cannot tell
   printf '%s\n' 'package com.x;' 'public class H extends BComponent {' '  void execute() {' '    setHeatOut(false);' '  }' \
     '  public void started() {' '    safeOff();' '  }' '  private void safeOff() {' '    setHeatOut(false);' '  }' '}' > "$ONE/H.java"
   run "$LRP" "$ONE"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  lint-recovery-path  $ONE/H.java:4  LRP: HeatOut has guarded-only safe-off in method \"execute\""* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  lint-recovery-path  $ONE/H.java:4  LRP: HeatOut is written off in method \"execute\", with no mode condition there"* ]]
 }
 
 @test "LRP-locked: an unreadable sub-directory is an env error (exit 3), never a clean pass" {

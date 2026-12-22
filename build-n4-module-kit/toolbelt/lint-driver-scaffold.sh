@@ -3,7 +3,8 @@
 #
 # The devkit NDriver wizard generates `public void doPing() { // TODO - add ping implementation  pingOk(); }`
 # (devkit-wb.jar!gradle/ndriver/BNfooDevice.java.vm:102-111): left as is, every device reports UP
-# forever, so a dead device never goes DOWN (silent success). That is a FAIL. The wizard's other
+# forever, so a dead device never goes DOWN (silent success). That is a FAIL; in an abstract class it is a WARN, since
+# a subclass may override the method. The wizard's other
 # placeholders compile and run but do nothing useful, so they WARN. See types/driver-authoring.md § 5.
 # [ev: retro n4-course-handson-ndriver Δ2] [ev: retro n4-course-handson-ndriver Δ6]
 #

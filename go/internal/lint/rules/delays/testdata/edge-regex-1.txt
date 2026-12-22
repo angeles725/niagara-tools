@@ -5,14 +5,14 @@ line 7 is classified like any other unresolved variable.
 -- args --
 @DIR@/t
 -- want --
-exit 1
-FAIL  lint-delays     @DIR@/t/R.java:5  unfloored  cannot verify floor of variable: a.b
-FAIL  lint-delays     @DIR@/t/R.java:6  unfloored  cannot verify floor of variable: x + 1
-FAIL  lint-delays     @DIR@/t/R.java:7  unfloored  cannot verify floor of variable: arr[i]
-FAIL  lint-delays     @DIR@/t/R.java:8  unfloored  cannot verify floor of variable: x * 2
-FAIL  lint-delays     @DIR@/t/R.java:9  unfloored  cannot verify floor of variable: x$y
-FAIL  lint-delays     @DIR@/t/R2.java:6  unfloored  cannot verify floor of variable: q
-FAIL  lint-delays     @DIR@/t/R2.java:7  unfloored  cannot verify floor of variable: (long
+exit 0
+WARN  lint-delays     @DIR@/t/R.java:5  unfloored  cannot verify floor of variable: a.b
+WARN  lint-delays     @DIR@/t/R.java:6  unfloored  cannot verify floor of variable: x + 1
+WARN  lint-delays     @DIR@/t/R.java:7  unfloored  cannot verify floor of variable: arr[i]
+WARN  lint-delays     @DIR@/t/R.java:8  unfloored  cannot verify floor of variable: x * 2
+WARN  lint-delays     @DIR@/t/R.java:9  unfloored  cannot verify floor of variable: x$y
+WARN  lint-delays     @DIR@/t/R2.java:6  unfloored  cannot verify floor of variable: q
+WARN  lint-delays     @DIR@/t/R2.java:7  unfloored  cannot verify floor of variable: (long
 -- stderr --
 -- t/R.java --
 package demo;

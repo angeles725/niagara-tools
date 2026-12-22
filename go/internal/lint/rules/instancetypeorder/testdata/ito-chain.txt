@@ -1,0 +1,43 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-instance-type-order  @DIR@/src/BLogin.java:5  static INSTANCE is declared after TYPE: the station refuses to load the type with "INSTANCE field is null; insure getType() comes last" -- declare INSTANCE before TYPE
+FAIL  lint-instance-type-order  @DIR@/src/BMarked.java:6  static INSTANCE is declared after TYPE: the station refuses to load the type with "INSTANCE field is null; insure getType() comes last" -- declare INSTANCE before TYPE
+FAIL  lint-instance-type-order  @DIR@/src/BScheme.java:5  static INSTANCE is declared after TYPE: the station refuses to load the type with "INSTANCE field is null; insure getType() comes last" -- declare INSTANCE before TYPE
+-- stderr --
+-- src/BLogin.java --
+@NiagaraType
+public class BLogin extends BLoginTemplate
+{
+  public static final Type TYPE = Sys.loadType(BLogin.class);
+  public static final BLogin INSTANCE = new BLogin();
+}
+-- src/BMarked.java --
+@NiagaraType
+@NiagaraSingleton
+public class BMarked extends BNav
+{
+  public static final Type TYPE = Sys.loadType(BMarked.class);
+  public static final BMarked INSTANCE = new BMarked();
+}
+-- src/BNav.java --
+public class BNav extends BObject {}
+-- src/BObject.java --
+public abstract class BObject {}
+-- src/BPlainNav.java --
+@NiagaraType
+public class BPlainNav extends BNav
+{
+  public static final Type TYPE = Sys.loadType(BPlainNav.class);
+  public static final BPlainNav INSTANCE = new BPlainNav();
+}
+-- src/BScheme.java --
+@NiagaraType
+public class BScheme extends BSingleton
+{
+  public static final Type TYPE = Sys.loadType(BScheme.class);
+  public static final BScheme INSTANCE = new BScheme();
+}
+-- src/BSingleton.java --
+public abstract class BSingleton extends BObject {}

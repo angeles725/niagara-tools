@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# lint-no-audit-visible.sh — FAILs a slot flagged NO_AUDIT that is not hidden: an action an operator can give, or any property.
+# lint-no-audit-visible.sh — FAILs a slot flagged NO_AUDIT that is not hidden: an action an operator can give, or a property a user can write.
 #
 # A slot flagged NO_AUDIT (0x800) is skipped for audit on every write and every invocation, whoever makes it
 # (ComplexSlotMap.java:1659, ComponentSlotMap.java:1365, Flags.java:107-110). The flag belongs on a hidden internal
 # callback (a timer tick); a visible action that carries it is a command that no audit record names, and a property that
 # carries it is a value nobody can show was changed.
 # FAIL rows, on the line of the annotation or of the newAction( / newProperty( call: an action with Flags.NO_AUDIT and
-# without Flags.HIDDEN, and a property with Flags.NO_AUDIT (hidden or not). A hidden timer callback with
+# without Flags.HIDDEN, and a property with Flags.NO_AUDIT (hidden or not) and without Flags.READONLY (the station
+# writes a READONLY property itself, with no user, which is never audited). A hidden timer callback with
 # `HIDDEN | ASYNC | NO_AUDIT` passes. A `// lint-no-audit-visible: waived <reason>` comment on the slot's line or on the
 # comment-only line directly above turns the row into a WARN that prints the reason; a marker with no reason waives
 # nothing. Only named flags are read (Flags.NO_AUDIT, a static import), not numeric flag values and not setFlags calls,

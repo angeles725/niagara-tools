@@ -13,7 +13,7 @@ import (
 
 // TestGolden: every tests/lint-recovery-path.bats run of the lint (LRP-locked aside: TestLocked pins it)
 // and every edge tree, recorded from the bash lint-recovery-path.sh.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 22) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 23) }
 
 // TestLocked is LRP-locked: an unreadable sub-directory stops the scan with exit 3 and no rows, as
 // scan_files_nonempty_or_exit did, even beside a file that FAILs.
@@ -47,7 +47,7 @@ func TestUnreadableFile(t *testing.T) {
 		t.Skip("running as root: chmod 000 does not block reads")
 	}
 	dir := t.TempDir()
-	src := "class Z {\n  void execute() {\n    setHeatOut(false);\n  }\n}\n"
+	src := "class Z {\n  void execute() {\n    if (idle) setHeatOut(false);\n  }\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "Z.java"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}

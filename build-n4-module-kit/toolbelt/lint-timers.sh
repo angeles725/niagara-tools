@@ -81,14 +81,14 @@
 #
 #   discarded-ticket  A Clock.schedule*() call whose return value is not captured
 #                     — the Clock.Ticket is immediately lost, no way to cancel it.
-#                     Captured means its own statement (from the last ; { or } before
-#                     the call, across lines) assigns (=, not == != <= >=) or returns it:
+#                     Captured means its own statement (from the last ; { or } before the call, across lines)
+#                     assigns (=, not == != <= >=), returns or passes it on (`sub.setTicket(Clock.schedule(...))`):
 #                     `t =\n Clock.schedule(...)` is kept, `y = 1; Clock.schedule(...)` is not.
 #
-#   companion-flag    A boolean/int flag assigned true beside a Clock.schedule*
-#                     call that is not assigned false inside stopped() or started();
-#                     a clear only in the expiry handler does not count — a
-#                     stop/restart cycle keeps the object alive and the flag stuck.
+#   companion-flag    A boolean/int flag assigned true beside a Clock.schedule* call that is not assigned false
+#                     inside stopped() or started(); a clear only in the expiry handler does not count — a
+#                     stop/restart cycle keeps the object alive and the flag stuck. Skipped: a flag that the arming
+#                     method, or a method that is no timer's do<Act> handler, also sets false (a life of its own).
 #                     Real shape: CompPan BCompressorControl :1760/:1764 startingUp.
 #                     [ev: corpus B801] [ev: corpus B812]
 #

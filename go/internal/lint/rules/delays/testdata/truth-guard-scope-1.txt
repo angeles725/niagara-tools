@@ -4,10 +4,10 @@ both unfloored delays passed. A guard counts only in the same method or lambda b
 -- args --
 @DIR@
 -- want --
-exit 1
+exit 0
 PASS  lint-delays     @DIR@/BG.java:5  guarded at :4
-FAIL  lint-delays     @DIR@/BG.java:8  unfloored  cannot verify floor of variable: ms
-FAIL  lint-delays     @DIR@/BG.java:14  unfloored  unknown getter getInterval — cannot verify floor
+WARN  lint-delays     @DIR@/BG.java:8  unfloored  cannot verify floor of variable: ms
+WARN  lint-delays     @DIR@/BG.java:14  unfloored  unknown getter getInterval — cannot verify floor
 -- stderr --
 -- BG.java --
 package com.x;

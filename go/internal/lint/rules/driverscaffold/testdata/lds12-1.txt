@@ -1,0 +1,17 @@
+-- args --
+@DIR@
+-- want --
+exit 1
+WARN  lint-driver-scaffold  @DIR@/BBaseNetwork.java:3  doPing() of an abstract class only calls pingOk(): a subclass that does not override it reports every device UP
+FAIL  lint-driver-scaffold  @DIR@/BBaseNetwork.java:7  doPing() only calls pingOk(): every device reports UP (wizard stub, silent success)
+-- stderr --
+-- BBaseNetwork.java --
+public abstract class BBaseNetwork extends BNNetwork
+{
+  public void doPing() throws Exception { pingOk(); }
+
+  public static final class BStub extends BNDevice
+  {
+    public void doPing() { this.pingOk(); }
+  }
+}

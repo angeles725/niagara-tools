@@ -507,7 +507,8 @@ endpoint does `[CERT-doc]`. [ev: retro r8-276-driver-scaffold Δ1]
 
 **Never ship the wizard's ping.** The NDriver wizard generates a `doPing()` whose only statement is `pingOk();` under
 `// TODO - add ping implementation` (`devkit-wb.jar!gradle/ndriver/BNfooDevice.java.vm:102-111`): every device then
-reports UP forever. `toolbelt/lint-driver-scaffold.sh <src-root>` FAILs that stub and WARNs on the wizard's other
+reports UP forever. `toolbelt/lint-driver-scaffold.sh <src-root>` FAILs that stub (WARNs it in an abstract class, whose
+subclass may override it) and WARNs on the wizard's other
 placeholders (poll TODO, `TODO - convert linkMessage`, a message factory that only returns null, a discovery job
 submitted with a null Context). It names a method from its header with annotations dropped, at any class depth, so an
 annotated or nested-class stub is caught too. [ev: retro n4-course-handson-ndriver Δ2] [ev: retro r8-t9e-drivers Δ1]

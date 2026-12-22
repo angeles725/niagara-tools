@@ -229,8 +229,9 @@ modifications are only audited when the modification method is passed a non-null
    (`[INFER]`: it is what Tridium's own flags are for), not to "keep the trail clean" of timer ticks.
    `[ev: corpus B1477 §1477.6]`
 3. **On an action a person operates, the flag removes that person's record: do not set it there.**
-   `toolbelt/lint-no-audit-visible.sh` FAILs `Flags.NO_AUDIT` on an action without `Flags.HIDDEN` and on any
-   `@NiagaraProperty` that carries it (a write to a property is audited the same way); a
+   `toolbelt/lint-no-audit-visible.sh` FAILs `Flags.NO_AUDIT` on an action without `Flags.HIDDEN` and on a
+   property that carries it without `Flags.READONLY` (a user's write to a property is audited the same way; the
+   station writes a readonly one itself); a
    `// lint-no-audit-visible: waived <reason>` comment on the slot's line or the comment line above turns the row into
    a WARN that prints the reason. Only the named flag is read, not a numeric flags value. `[ev: issue #1208]`
    `[ev: corpus B1471 §1471.3.4]`

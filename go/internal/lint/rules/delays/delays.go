@@ -1,6 +1,8 @@
 // Package delays is the lint-delays rule: a Clock.schedule / Clock.schedulePeriodically delay or
 // period with no strictly-positive floor, which Niagara rejects at runtime ("time <= 0") and drops the
-// schedule. Port of the awk in toolbelt/lint-delays.sh (the wrapper keeps the user-facing contract and
+// schedule. A zero the file shows (a BRelTime(0), a Math.max floor <= 0, a slot whose facet MIN is 0 and whose
+// value the file never tests) FAILs; a value the file cannot bound (a variable, a helper, a slot with no MIN
+// facet) WARNs, since a guard elsewhere may floor it. Port of the awk in toolbelt/lint-delays.sh (the wrapper keeps the user-facing contract and
 // its header documents the rule and its mutation pins).
 //
 // It is a TreeRule because a helper method proven to floor its result (D2b) may be declared in any file

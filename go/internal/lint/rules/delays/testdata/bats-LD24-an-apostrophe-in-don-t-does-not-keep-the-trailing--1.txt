@@ -1,8 +1,8 @@
 -- args --
 @DIR@/t
 -- want --
-exit 1
-FAIL  lint-delays     @DIR@/t/BlockCommentApostrophe.java:7  unfloored  cannot verify floor of variable: delayMs
+exit 0
+WARN  lint-delays     @DIR@/t/BlockCommentApostrophe.java:7  unfloored  cannot verify floor of variable: delayMs
 -- stderr --
 -- t/BlockCommentApostrophe.java --
 package demo;

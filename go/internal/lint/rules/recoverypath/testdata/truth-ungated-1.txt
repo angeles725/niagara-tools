@@ -1,0 +1,41 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-recovery-path  @DIR@/src/BCmd.java:8  LRP: LockOut is written off in method "doClearLockOut", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/src/BCmd.java:2  LRP: Out is written off in method "doInactive", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/src/BCmd.java:5  LRP: RelayOut is written off in method "turnOffRelay", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+FAIL  lint-recovery-path  @DIR@/src/BGate.java:6  LRP: ResistanceOut has guarded-only safe-off in method "doExecute" -- no unconditional reset in started/atSteadyState/changed/enable/start
+FAIL  lint-recovery-path  @DIR@/src/BLine.java:2  LRP: HeatOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/src/BOwn.java:3  LRP: Locked2Out is written off in method "fwStarted", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+-- stderr --
+-- src/BCmd.java --
+public class BCmd extends BComponent {
+  public void doInactive() { getOut().setValue(false); }
+  public void doTimerExpired() { getOut().setValue(false); getOutNot().setValue(true); }
+  private void turnOffRelay() {
+    getRelayOut().setValue(false);
+    if (ticket != null) ticket.cancel();
+  }
+  public void doClearLockOut() { setLockOut(false); }
+}
+-- src/BGate.java --
+public class BGate extends BComponent {
+  public void doExecute() {
+    switch (mode) {
+      case RUN: break;
+      default:
+        getResistanceOut().setValue(false);
+    }
+  }
+}
+-- src/BLine.java --
+public class BLine extends BComponent {
+  void execute() { if (inDefrost) return; getHeatOut().setValue(false); }
+}
+-- src/BOwn.java --
+public class BOwn extends BComponent {
+  private void fwStarted() {
+    if (getLocked2Out()) setLocked2Out(false);
+  }
+}

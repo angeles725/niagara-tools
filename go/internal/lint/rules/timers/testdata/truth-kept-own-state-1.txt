@@ -1,0 +1,36 @@
+-- args --
+src
+-- want --
+exit 1
+FAIL  discarded-ticket  @DIR@/src/Keep.java:7  Clock.schedule result is discarded — assign it to a Clock.Ticket field
+PASS  timer-ticket  @DIR@/src/Keep.java:2  timer cancelled in stopped()
+PASS  timer-ticket  @DIR@/src/Own.java:4  timer cancelled in stopped()
+-- stderr --
+-- src/Keep.java --
+public final class Keep extends BComponent {
+  private Clock.Ticket t;
+  public void arm(Sub sub) {
+    sub.setTicket(Clock.schedule(this, delay, tick, null));
+  }
+  public void fire(boolean on) {
+    if (on) Clock.schedule(this, delay, tick, null);
+  }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}
+-- src/Own.java --
+public final class Own extends BComponent {
+  private boolean high = false;
+  private boolean isOver = false;
+  private Clock.Ticket t;
+  public void doExecute() {
+    if (high) { high = false; t = Clock.schedule(this, delay, execute, null); }
+    else { high = true; t = Clock.schedule(this, delay, execute, null); }
+  }
+  public void entered() {
+    isOver = true;
+    t = Clock.schedule(this, delay, refresh, null);
+  }
+  public void doRefresh() { if (!isOver) return; }
+  public void exited() { isOver = false; }
+  public void stopped() throws Exception { super.stopped(); if (t != null) t.cancel(); }
+}

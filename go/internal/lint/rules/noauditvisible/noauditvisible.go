@@ -3,11 +3,13 @@
 // (com/tridium/sys/schema/ComplexSlotMap.java:1659, ComponentSlotMap.java:1365; javax/baja/sys/Flags.java:107-110).
 // The flag belongs on a hidden internal callback (a timer tick), so a visible action that carries it is a command
 // an operator gives that no record names, and a property that carries it is a value nobody can show was changed.
+// A READONLY property is not accessible to users (javax/baja/sys/Flags.java, the readonly flag): the station writes
+// it with no user, which is never audited, so it gives no row.
 // toolbelt/lint-no-audit-visible.sh is the wrapper and its header is the user-facing contract.
 //
 // A per-file rule over *.java read as javasrc tokens (comments blanked, a literal one token). FAIL rows, on the line
 // of the "@" of the annotation or of the newAction( or newProperty( call: an action with Flags.NO_AUDIT and without
-// Flags.HIDDEN, and a property with Flags.NO_AUDIT (hidden or not). Slots are read from the NiagaraAction and
+// Flags.HIDDEN, and a property with Flags.NO_AUDIT (hidden or not) and without Flags.READONLY. Slots are read from the NiagaraAction and
 // NiagaraProperty annotations and from a newAction( or newProperty( call whose first argument is the flags. Only
 // named flags are read (Flags.NO_AUDIT, a static import), never a numeric value or a setFlags call, as the sibling
 // lints read them. A `// lint-no-audit-visible: waived <reason>` comment on the slot's line or on a comment-only
@@ -50,11 +52,12 @@ const (
 
 var waiver = regexp.MustCompile(`lint-no-audit-visible:\s*waived(\s+(\S.*?))?\s*$`)
 
-// Check reports, in line order, each slot that carries NO_AUDIT and is visible (an action) or any (a property).
+// Check reports, in line order, each slot that carries NO_AUDIT and is visible (an action) or writable by a user
+// (a property).
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
 	for _, s := range slots(javasrc.Tokens(f.Stripped())) {
-		if !s.has("NO_AUDIT") || (s.action && s.has("HIDDEN")) {
+		if !s.has("NO_AUDIT") || (s.action && s.has("HIDDEN")) || (!s.action && s.has("READONLY")) {
 			continue
 		}
 		reason, marked := waived(f.Raw, s.line)

@@ -47,7 +47,7 @@ func (r *file) classify(lnum int, arg string) {
 			}
 			return
 		}
-		r.emit(lint.Fail, lnum, "zero-floor  cannot determine Math.max floor in: "+arg)
+		r.emit(lint.Warn, lnum, "zero-floor  cannot determine Math.max floor in: "+arg)
 		return
 	}
 
@@ -74,7 +74,7 @@ func (r *file) classify(lnum int, arg string) {
 				return
 			}
 		}
-		r.emit(lint.Fail, lnum, "unfloored  cannot verify floor of variable: "+v)
+		r.emit(lint.Warn, lnum, "unfloored  cannot verify floor of variable: "+v)
 		return
 	}
 
@@ -87,11 +87,13 @@ func (r *file) classify(lnum int, arg string) {
 		slot, ok := r.getterSlot[g]
 		switch min, has := r.propMin[slot]; {
 		case !ok:
-			r.emit(lint.Fail, lnum, "unfloored  unknown getter "+g+" — cannot verify floor")
+			r.emit(lint.Warn, lnum, "unfloored  unknown getter "+g+" — cannot verify floor")
 		case !has:
-			r.emit(lint.Fail, lnum, "facet-min-zero  slot "+slot+" has no MIN facet — can schedule 0")
+			r.emit(lint.Warn, lnum, "facet-min-zero  slot "+slot+" has no MIN facet — can schedule 0")
 		case min >= 1:
 			r.emit(lint.Warn, lnum, "facet-floor  slot "+slot+" facet MIN="+num(min)+"ms (advisory)")
+		case r.testsZero(g):
+			r.emit(lint.Warn, lnum, "facet-min-zero  slot "+slot+" facet MIN=0 — the file tests "+g+"() against zero outside this method, cannot tell")
 		default:
 			r.emit(lint.Fail, lnum, "facet-min-zero  slot "+slot+" facet MIN=0 — schedule can receive 0")
 		}
@@ -106,8 +108,12 @@ func (r *file) classify(lnum int, arg string) {
 		return
 	}
 
-	// 6. Unresolved.
-	r.emit(lint.Fail, lnum, "unfloored  cannot verify floor: "+arg)
+	// 6. Unresolved. A literal null is no delay at all, so the file shows that one.
+	sev := lint.Warn
+	if arg == "null" {
+		sev = lint.Fail
+	}
+	r.emit(sev, lnum, "unfloored  cannot verify floor: "+arg)
 }
 
 // helper reports a delay computed by the method call text starts with: proven floor (what follows the call judged by
@@ -122,7 +128,7 @@ func (r *file) helper(lnum int, call, what string, guard bool) {
 	if guard && r.guarded(lnum, fn) {
 		return
 	}
-	r.emit(lint.Fail, lnum, "zero-floor  helper "+fn+" has no visible strictly-positive floor")
+	r.emit(lint.Warn, lnum, "zero-floor  helper "+fn+" has no visible strictly-positive floor")
 }
 
 // scopeStart is the first line (1-based) of the method or lambda body holding line lnum (javasrc.Scopes),

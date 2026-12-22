@@ -112,8 +112,9 @@ only audited when the modification method is passed a non-null Context with a no
 **Nothing in a module touches the auditor.** `Sys.setAuditor(null)` has no permission check, `Nre.auditor` is a public
 static field and removing the security auditor needs only the permission `SET_SECURITY_AUDITOR` (`Sys.java:463-466`;
 `Nre.java:137`, `:1392-1399`): one call from any code in the station VM switches the audit trail off and leaves no trace
-(shut off this way in a recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs any reference to the
-three names in main source (a string or comment that merely contains one is no reference; test sources are not read).
+(shut off this way in a recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs a reference to either
+setter and an assignment to the field in main source (a read is no tampering; a string or comment that merely contains a
+name is no reference; test sources are not read).
 [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a
 user). `[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
 

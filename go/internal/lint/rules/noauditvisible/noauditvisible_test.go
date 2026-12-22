@@ -12,4 +12,4 @@ import (
 // HIDDEN | ASYNC | NO_AUDIT, a hidden slot, a slot with no such flag, a flag in a comment or a string, a numeric
 // flags value); waiver the waiver forms (a reason: a WARN that prints it, on the annotation's line or the comment
 // line above; a bare marker or a marker further up: the FAIL stands); usage and empty-root the argument contract.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 5) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 6) }
