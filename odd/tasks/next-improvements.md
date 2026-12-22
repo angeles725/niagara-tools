@@ -216,3 +216,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   simplifications, 44 correct as they are. Issues #1807 (tools), #1808 (Java rules), #1809 (page checks). The simplification of
   `lint/run.go` goes with #1806. Done: #1799 `84dab278e`, #1803 and the two bats files of #1804 `ae46418a5`. #1798 works but was
   heavier than needed: it went back to be made smaller.
+- 2026-12-21: #1807 `f9df9e082`, #1798 `9f48b09f7`, #1808 `bdac6e3b9`. The native review of #1798 did not finish: the reviewer
+  gave no output in 120 s (lineage `review-4e58f17e9e5764de`, left open, no verdict). An adversarial check by someone who did
+  not write the fix takes its place; until it ends, #1798 is not called verified.
