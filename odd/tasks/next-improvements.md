@@ -87,7 +87,15 @@ explico?" The check runs after T24 to T27, on a clean checkout, by someone who d
 5. A small change on the base (a new rule, a new slot type) is made by an agent that starts cold with the page of #1796 only. It
    touches the files that the page names and breaks nothing else.
 6. The full CI passes twice in a row, with no test that passes only sometimes, and `staticcheck` has no open row.
-7. What fails is fixed and the check is run again. The report says what was not checked. T10 and T11 wait for it.
+7. The parts fit together. User, same day, verbatim: "y que todo este muy bien relacionado, sintaxis, funciones, modularidad, etc".
+   - Syntax: `gofmt`, `go vet`, `staticcheck` and `shellcheck` are clean over the whole tree, templates included where they apply.
+   - Functions: no two functions of 10 lines or more are equal, local names aside, unless a comment says why; the 30 most
+     complex are read, and one is split only when it does several jobs or its defects come back.
+   - Modularity: no package cycle; shared readers import no rule and no command; a rule takes helpers from the shared package
+     and not from another rule; the kit does not depend on `mcpn4`. A test keeps these four.
+   - Relations: every command, rule and tool is reachable from the index, its help and its card agree with what it does, and
+     every link and citation resolves.
+8. What fails is fixed and the check is run again. The report says what was not checked. T10 and T11 wait for it.
 
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
