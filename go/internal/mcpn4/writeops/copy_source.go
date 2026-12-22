@@ -54,18 +54,37 @@ func loadCopySource(c plan.Client, parentOrd, source string, parentNodes *pyjson
 	return &copySource{source, root, ct, body, stripped, len(s.links), s.secrets}, nil
 }
 
-// hideBoundConfigs hides each templateConfig slot in the tree of node that a ConfigBinding copies to a
+// hideBoundConfigs hides each templateConfig slot in the tree of root that a ConfigBinding copies to a
 // secret slot: a copy leaves it out like the secret itself.
-func hideBoundConfigs(node *pyjson.Object) {
-	for _, k := range objects(get(node, "s")) {
-		hideBoundConfigs(k)
-		if get(node, "t") != templateConfigType || get(k, "t") != configBindingType {
-			continue
+func hideBoundConfigs(root *pyjson.Object) {
+	byHandle, configs := map[string]*pyjson.Object{}, []*pyjson.Object{}
+	var walk func(n *pyjson.Object)
+	walk = func(n *pyjson.Object) {
+		if h, ok := get(n, "h").(string); ok {
+			byHandle["h:"+h] = n
 		}
-		to, _ := get(kidNamed(k, "targetSlot"), "v").(string)
-		from, _ := get(kidNamed(k, "sourceSlot"), "v").(string)
-		if held := kidNamed(node, from); held != nil && get(held, "v") != nil && box.SecretSlot(to, nil) {
-			box.Hide(held)
+		if get(n, "t") == templateConfigType {
+			configs = append(configs, n)
+		}
+		for _, k := range objects(get(n, "s")) {
+			walk(k)
+		}
+	}
+	walk(root)
+	for _, cfg := range configs {
+		for _, b := range objects(get(cfg, "s")) {
+			text := func(n string) string { s, _ := get(kidNamed(b, n), "v").(string); return s }
+			held := kidNamed(cfg, text("sourceSlot"))
+			if get(b, "t") != configBindingType || held == nil || get(held, "v") == "" {
+				continue
+			}
+			to, typ := text("targetSlot"), any(nil)
+			if target := byHandle[text("targetOrd")]; target != nil {
+				typ = get(kidNamed(target, to), "t")
+			}
+			if box.SecretSlot(to, typ) {
+				box.Hide(held)
+			}
 		}
 	}
 }

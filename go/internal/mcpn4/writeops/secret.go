@@ -117,7 +117,7 @@ func renameSecret(it renameItem, nodes *pyjson.Object) error {
 	}
 	t := get(node, "t") // a status string holds its text in a child, deeper than this load
 	_, component := node.Get("h")
-	if component || !box.SecretSlot(it.oldName, t) || box.SecretSlot(it.newName, t) {
+	if component || get(node, "v") == "" || !box.SecretSlot(it.oldName, t) || box.SecretSlot(it.newName, t) {
 		return nil
 	}
 	return plan.ToolError("slot " + pyjson.StrRepr(it.oldName) + " of " + it.parentOrd + " holds a secret and the name " +

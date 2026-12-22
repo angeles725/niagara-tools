@@ -78,8 +78,8 @@ func TestTheStateDirDefaultIsOwnedBySafetyAlone(t *testing.T) {
 	}
 	for _, dir := range []string{".", filepath.Join("..", "readtools")} {
 		names, err := filepath.Glob(filepath.Join(dir, "*.go"))
-		if err != nil {
-			t.Fatal(err)
+		if err != nil || len(names) == 0 {
+			t.Fatalf("%s: %d files, %v", dir, len(names), err)
 		}
 		for _, name := range names {
 			f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)

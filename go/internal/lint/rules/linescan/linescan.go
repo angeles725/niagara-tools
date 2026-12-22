@@ -28,3 +28,8 @@ func Code(f *javasrc.File) []string {
 	code, _ := javasrc.BlankLiterals(f.Stripped(), nil)
 	return code
 }
+
+// Workbench reports whether path is inside a -wb part: client code that runs in Workbench, not in the station.
+func Workbench(path string) bool {
+	return strings.Contains(path, "-wb/")
+}

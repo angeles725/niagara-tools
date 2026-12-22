@@ -16,6 +16,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -49,13 +50,12 @@ var callbacks = map[string][]string{
 	"removed": {"Property", "BValue", "Context"},
 }
 
-// startCallbacks run on every component start, a drop into a running station included: started(), a service's
-// serviceStarted() (BAbstractService.started calls it) and descendantsStarted().
+// startCallbacks run on every start, also in a running station; BAbstractService.started calls serviceStarted().
 var startCallbacks = map[string]bool{"started": true, "serviceStarted": true, "descendantsStarted": true}
 
 // Check reports LG1 at each unguarded callback and LG2 at each stationStarted-only class, at the method name.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if strings.Contains(f.Path, "-wb/") { // a widget's changed() runs in Workbench: the guard would switch it off
+	if linescan.Workbench(f.Path) { // a widget's changed() runs in Workbench: the guard would switch it off
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())

@@ -54,15 +54,12 @@ const (
 	whyHV = "every host name is accepted"
 )
 
-// wbPart is a path inside a -wb part: client-side Workbench code is out of scope (issue #1237).
-var wbPart = regexp.MustCompile(`(^|/)[^/]+-wb/`)
-
 // marker is the waiver text of a comment: the word, a colon, then a reason (captured).
 var marker = regexp.MustCompile(`lint-ok:[ \t]+(\S.*)$`)
 
 // Check reports every pattern of the package comment, in line order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if wbPart.MatchString(f.Path) {
+	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())

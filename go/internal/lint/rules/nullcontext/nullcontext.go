@@ -10,6 +10,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 const id = "lint-null-context-write"
@@ -48,7 +49,7 @@ const space = " \t\n\v\f\r" // awk's [[:space:]] in the C locale
 // Check never fails: every file it is given is scanned line by line, as the awk did. A -wb part is Workbench
 // client code (the session carries the user): no row of the rule applies to it.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if strings.Contains(f.Path, "-wb/") {
+	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
 	// bql[i] is the 1-based column in code[i] of the opening quote of the first "..." literal on line i

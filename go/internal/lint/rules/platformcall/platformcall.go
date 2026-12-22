@@ -65,7 +65,6 @@ const (
 
 var (
 	marker = regexp.MustCompile(`platform-call-ok:[ \t]+\S`)
-	wbPart = regexp.MustCompile(`(^|/)[^/]+-wb/`)
 	// hostCalls are the methods that restart or reboot the station or its host, called on a platform object.
 	hostCalls = map[string]bool{"restartStation": true, "reboot": true, "doRestartStation": true, "doReboot": true,
 		"rebootAsync": true, "rebootSync": true, "stopAllStations": true, "restartNiagaraEnvironment": true}
@@ -75,7 +74,7 @@ var (
 
 // Check reports each host call and daemon connection that nothing guards, and each connection on the engine thread.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if wbPart.MatchString(f.Path) {
+	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())

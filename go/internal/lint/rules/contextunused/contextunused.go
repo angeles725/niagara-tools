@@ -53,9 +53,6 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 
 const guide = "(types/security.md § 1.1)"
 
-// wbPart is a path inside a -wb part: Workbench client code, whose setters write widgets and whose session carries the user.
-var wbPart = regexp.MustCompile(`(^|/)[^/]+-wb/`)
-
 var (
 	doName = regexp.MustCompile(`^do[A-Z]`)
 	setter = regexp.MustCompile(`^set[A-Z]`)
@@ -70,7 +67,7 @@ var notComponent = map[string]bool{"setHeader": true, "setStatus": true, "setCon
 
 // Check reports each judged method that writes another component and never names its Context.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if wbPart.MatchString(f.Path) {
+	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())
