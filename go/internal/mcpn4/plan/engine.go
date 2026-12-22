@@ -152,7 +152,7 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	withKeys(intent, planned, IntentKeys)
 	if w.Journal.Append(intent) != nil { // write-ahead: no intent on disk, no op on the wire
 		return nil, "", ToolError("nothing was sent: the journal intent could not be written (batch " + batchID +
-			"); the confirmation token is spent, run the dry run again")
+			"); the confirmation token is spent, run the dry run again" + e.notSent(batchID))
 	}
 	if spendsBudget(name) {
 		w.WritesExecuted += planned.cost() // counted once sent, whatever the station answers

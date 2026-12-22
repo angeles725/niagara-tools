@@ -149,7 +149,8 @@ once, so it can overtake the call's reply; every other request waits its turn.
 `notifications/cancelled` with the id of the running call stops its station requests and its waits
 between samples, and the call gets no reply; naming a queued call drops it unrun. A cancelled write
 is treated like an interrupted one (Ctrl-C): no further op is sent, none is sent twice, and the
-journal says what is known, so read `n4_list_batches` before you redo it. A cancellation that comes
+journal says what is known, so read `n4_list_batches` before you redo it: the row of a batch stopped
+halfway holds its inverses (see that tool). A cancellation that comes
 after the reply (a write already answered `state: running`) is ignored. A cancelled `n4_connect`
 leaves no session, and a cancelled save may still check the local `config.bog` for up to 30 s
 before the next call starts.
@@ -435,10 +436,16 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`, `n4_mstp_report`, `n4_clock_check`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
-`batch_id` for `n4_rollback`. It reads the journal only and needs no session.
+`batch_id` for `n4_rollback`. It reads the journal only and needs no session. The row of an `in-doubt` batch
+that stopped after some of its ops also holds `sent` (how many the station accepted), `inverse` (theirs) and
+`inverse_plan` (the planned inverse of the whole batch, the op in doubt and the ops never sent included: apply an
+entry of it only where a read-back shows its op was applied) (#1787).
 The intent record is flushed to disk (fsync) before the write request is sent. A line torn by a write that was
 cut short (#1781) is listed as unreadable and blocks only the rollback of a batch whose id its text mentions; the
-next record starts on its own line, so it is not lost with the torn one.
+next record starts on its own line, so it is not lost with the torn one. A torn line does not block that batch
+when it proves to be the intent of its rollback that was never sent (#1787): its text says `intent`, it holds no
+zero bytes and nothing else in the file shows its batch. Otherwise the refusal says what to read on the station
+before the line is removed by hand.
 
 For an inventory, use `n4_inventory` (networks, devices and points under `/Drivers`, with the
 network's built-in `localDevice` flagged `local` and counted apart) or `n4_bql_query` first.
@@ -2734,7 +2741,8 @@ Every write call goes through these layers:
    `{batch_id, ts, tool, ops, inverse_plan, station_name, phase, targets}` (a rollback adds
    `rollback_of` and, when present, `relinks` and `components`) is appended to
    `<state-dir>/journal.jsonl`; if that fails nothing is sent (the token stays
-   spent). After the reply a `result` record `{batch_id, phase, accepted, inverse,
+   spent) and the batch is recorded as `not-sent`; when the journal cannot take that record either, the reply
+   says that it may show `in-doubt` (#1787). After the reply a `result` record `{batch_id, phase, accepted, inverse,
    verdict}` follows, holding the real inverse (for example the server-assigned
    name). An intent without a result, or a result flagged `in_doubt` (the station
    reply was ambiguous or malformed), is an `in-doubt` batch: the station may or
@@ -2764,7 +2772,7 @@ Every write call goes through these layers:
    failure that is not a timeout (an HTTP status, a refused connection, a login) is final
    (retro 2026-11-10 row 6).
    Journal states, as `n4_list_batches` shows them: `completed`, `in-doubt`,
-   `refused`.
+   `refused`, `not-sent`.
 8. **Audit.** Every write call, dry, executed or refused, appends a line to
    `<state-dir>/audit.jsonl`; arguments whose key contains `pass`, `secret`, `token`
    or `credential` are replaced by `***`.
@@ -2774,8 +2782,8 @@ Every write call goes through these layers:
    keyboard. For a write session that must be traceable to a person, give each operator a
    station user and connect with it (`n4_connect`). The server's own records name no
    person either: an `n4_list_batches` row holds `batch_id`, `tool`, `station_name`, `ts`,
-   `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`
-   (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
+   `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`, plus
+   `sent`, `inverse` and `inverse_plan` for a batch stopped halfway (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
    rollback keys (`plan/engine.go:140-142`); an `audit.jsonl` line holds `ts`, `tool`,
    `batch_id`, `dry_run`, `outcome`, `reason` and `args_redacted` (`plan/record.go:15-16`).
    None of them carries the operator, the station user or a client name (read from the
@@ -3609,7 +3617,7 @@ Destructive tools use the same pipeline:
   rolled back, a rollback itself, an `in-doubt` batch (it shows the journaled
   intent so a human decides; an in-doubt `n4_replicate_points` batch whose failed add is journaled
   is the exception: see that tool), a `refused` batch (the station applied nothing, so
-  there is nothing to roll back) and a batch from another station. A refused
+  there is nothing to roll back), a `not-sent` batch and a batch from another station. A refused
   rollback does not count as an earlier rollback. Two servers that share a `--state-dir`
   never both roll back one batch: the executing call (`dry_run: false`) first claims it, and
   while another process holds that claim the call is refused (`a rollback of batch <id> is

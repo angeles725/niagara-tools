@@ -82,6 +82,46 @@ func TestARejectedLoginStopsTheHistoriesAudit(t *testing.T) {
 	}
 }
 
+// The reads of the audit that are not in the table above: each one rejected alone fails the call.
+func TestARejectedLoginAtEveryOtherReadFailsTheHistoriesAudit(t *testing.T) {
+	for _, c := range []struct {
+		name, changeAt string
+		args           Args
+		reject         func(r *Rig, sv *boxstation.Servlets)
+	}{
+		{name: "flat status select", changeAt: "status.bits, facets", args: Args{"flat": true, "flat_down": true}},
+		{name: "SystemService load", args: Args{}, reject: func(r *Rig, _ *boxstation.Servlets) {
+			r.Station.SetHook(func(frame map[string]any) (int, []byte) {
+				if strings.Contains(jsonText(frame), "SystemService") {
+					return 401, nil
+				}
+				return 0, nil
+			})
+		}},
+		{name: "spy page", args: Args{}, reject: func(_ *Rig, sv *boxstation.Servlets) {
+			sv.Do(func(sv *boxstation.Servlets) { sv.SpyPages["localHistory"] = boxstation.SpyPage{Status: 401} })
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r, sv := authAuditRig(t, c.changeAt)
+			if c.reject != nil {
+				c.reject(r, sv)
+			}
+			res := r.Srv.Call("n4_histories_audit", c.args)
+			if !res.IsError || !strings.Contains(res.Text, "401") {
+				t.Fatalf("want the call to fail naming the rejected login, got isError %v: %.600s", res.IsError, res.Text)
+			}
+			before := rejectedLogins(sv)
+			if text := r.Srv.Err("n4_histories_audit", c.args); !strings.Contains(text, "paused after an authentication failure") {
+				t.Errorf("next call = %s", text)
+			}
+			if after := rejectedLogins(sv); after != before {
+				t.Errorf("a paused call sent %d requests", after-before)
+			}
+		})
+	}
+}
+
 func TestA403OnOneHistoryDoesNotStopTheAudit(t *testing.T) {
 	r, sv := authAuditRig(t, "", boxstation.OrdRoute{Needle: "H07|bql:select count(*)", Status: 403})
 	out := r.Srv.OK("n4_histories_audit", Args{})

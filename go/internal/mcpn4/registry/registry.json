@@ -458,7 +458,7 @@
   },
   {
    "name": "n4_list_batches",
-   "description": "List the write batches in this server's journal, newest first: batch_id, tool, station_name, ts, state (completed / in-doubt), verdict, rollback_of and rolled_back_by. Use it to find the batch_id for n4_rollback. A journal line that cannot be read, including one torn by a write that was cut short, is listed in unreadable and the reply says the list is incomplete. Reads the journal only; works without a session.",
+   "description": "List the write batches in this server's journal, newest first: batch_id, tool, station_name, ts, state (completed / in-doubt / refused / not-sent), verdict, rollback_of and rolled_back_by. An in-doubt batch that stopped after some of its ops also holds sent (how many the station accepted), inverse (theirs) and inverse_plan (the planned inverse of the whole batch: apply an entry only where a read-back shows its op was applied). Use it to find the batch_id for n4_rollback. A journal line that cannot be read, including one torn by a write that was cut short, is listed in unreadable and the reply says the list is incomplete. Reads the journal only; works without a session.",
    "short_description": "List the write batches in this server's journal, newest first: batch_id, tool, station_name, ts, state, verdict, rollback_of, rolled_back_by.",
    "profile": "core",
    "inputSchema": {

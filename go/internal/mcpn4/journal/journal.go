@@ -136,13 +136,14 @@ func (j *Journal) Scan() ([]*pyjson.Object, []Unreadable, error) {
 // UnreadableFor is unreadable_for(batch_id), the rollback check of issue #448: the unreadable
 // lines that may belong to batchID. That is every line whose batch is unknown (not UTF-8), and a
 // line whose batch_id or rollback_of is batchID (a lost rollback of a batch could let it be
-// rolled back twice), and a torn line that mentions batchID. A line of another known batch blocks
-// only that batch.
+// rolled back twice), and a torn line that mentions batchID, unless it proves nothing was sent
+// (neverSent). A line of another known batch blocks only that batch.
 func (j *Journal) UnreadableFor(batchID string) []Unreadable {
 	var out []Unreadable
-	for _, u := range j.views().bad {
+	p := j.views()
+	for _, u := range p.bad {
 		if u.Torn != "" { // its batch is only what its text says
-			if strings.Contains(u.Torn, batchID) {
+			if strings.Contains(u.Torn, batchID) && !neverSent(p.data, u.Torn, batchID) {
 				out = append(out, u)
 			}
 			continue

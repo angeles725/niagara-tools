@@ -44,9 +44,17 @@ func orEmpty(v any) any {
 // result record carries refused: true; added after the Python port).
 const StateRefused = "refused"
 
+// StateNotSent is the state of a batch whose intent could not be written to disk, so none of its
+// ops was sent. Its result record says not_sent and verdict VerdictNotSent; it says refused too, so
+// a server that does not know not_sent also takes it as never applied.
+const (
+	StateNotSent   = "not-sent"
+	VerdictNotSent = "not_sent"
+)
+
 // merge is _merge: the intent without its phase, inverse/accepted/verdict reset, the relink and
 // component ops when their write-ahead record exists, the result over it (without phase and
-// ts) with result_ts, and the state: in-doubt, completed or refused.
+// ts) with result_ts, and the state: in-doubt, completed, refused or not-sent.
 func merge(intent, result *pyjson.Object, relinks any, hasRelinks bool, comps []any, hasComps bool) *pyjson.Object {
 	view := pyjson.NewObject()
 	for _, k := range intent.Keys() {
@@ -72,6 +80,8 @@ func merge(intent, result *pyjson.Object, relinks any, hasRelinks bool, comps []
 		}
 		view.Set("result_ts", get(result, "ts"))
 		switch {
+		case pyjson.Truthy(get(result, "not_sent")):
+			state = StateNotSent
 		case pyjson.Truthy(get(result, "refused")): // the station refused it, nothing applied
 			state = StateRefused
 		case !pyjson.Truthy(get(result, "in_doubt")):

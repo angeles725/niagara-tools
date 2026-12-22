@@ -60,6 +60,20 @@ func TestSubscribePointEndsWhenTheStaleFlagClears(t *testing.T) {
 	}
 }
 
+// A proxyExt node without a type key says nothing about the point's proxy.
+func TestSubscribePointLeavesTheProxyFieldsOutOfANodeWithoutAType(t *testing.T) {
+	load := nodes([]any{"", "h", "p1", "t", "control:NumericPoint"},
+		[]any{"out", "t", "baja:StatusNumeric"}, []any{"out/value", "v", 21.5}, []any{"out/status", "v", "0"},
+		[]any{"proxyExt", "h", "p2"}, []any{"proxyExt/status", "v", "0"})
+	s, _ := subServer(t, load)
+	out := callOK(t, s, "n4_subscribe_point", "ord", subPoint, "seconds", pyjson.IntLiteral("2"))
+	for _, when := range []string{"before", "after"} {
+		if got := get(out, when).(*pyjson.Object).Keys(); strings.Join(got, ",") != "value,status_flags" {
+			t.Errorf("%s keys = %v: %s", when, got, pyjson.Repr(out))
+		}
+	}
+}
+
 func TestSubscribePointStillStaleAtTheCapSaysWhy(t *testing.T) {
 	s, slept := subServer(t, proxyPoint(0.0, "10"))
 	out := callOK(t, s, "n4_subscribe_point", "ord", subPoint, "seconds", pyjson.IntLiteral("5"))

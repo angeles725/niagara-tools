@@ -66,9 +66,22 @@ func Batches(views []*pyjson.Object) ([]any, error) {
 			row.Set(k, get(v, k))
 		}
 		row.Set("rolled_back_by", by)
+		halfway(row, v)
 		out = append(out, row)
 	}
 	return out, nil
+}
+
+// halfway adds to the row of a batch that stopped after some of its ops what undoes it: inverse is
+// that of the ops the station accepted, inverse_plan that of the whole batch, the op in doubt too.
+// A cancelled write gets no reply, so this list is where a person finds it.
+func halfway(row, view *pyjson.Object) {
+	if _, stopped := view.Get("failed_op"); !stopped || get(view, "state") != "in-doubt" {
+		return
+	}
+	for _, k := range []string{"sent", "inverse", "inverse_plan"} {
+		row.Set(k, get(view, k))
+	}
 }
 
 // batchIDPattern is _BATCH_ID under re.match ("\Z": a final newline is not accepted).
@@ -96,7 +109,7 @@ func (j *Journal) RollbackTarget(batchID any) (*pyjson.Object, error) {
 		}
 		return nil, toolError(safety.ReasonJournalUnreadable + ": batch " + bid + " may be recorded on journal.jsonl " +
 			"line(s) " + strings.Join(where, ", ") + "; rolling it back from an incomplete record could repeat or " +
-			"skip its inverse, refusing: repair or remove the line(s) by hand")
+			"skip its inverse, refusing: repair or remove the line(s) by hand" + cutAdvice(bad, bid))
 	}
 	view, err := j.Read(bid)
 	if err != nil {
@@ -107,6 +120,10 @@ func (j *Journal) RollbackTarget(batchID any) (*pyjson.Object, error) {
 	}
 	if get(view, "state") == StateRefused {
 		return nil, toolError("batch " + bid + " was refused by the station and nothing was applied: there is " +
+			"nothing to roll back")
+	}
+	if get(view, "state") == StateNotSent {
+		return nil, toolError("batch " + bid + " was never sent (its intent could not be written to disk): there is " +
 			"nothing to roll back")
 	}
 	if of := get(view, "rollback_of"); pyjson.Truthy(of) {
@@ -138,7 +155,7 @@ func (j *Journal) EarlierRollbacks(batchID string) error {
 			return &pyjson.Exception{Type: "KeyError"}
 		}
 		switch {
-		case get(e, "state") == StateRefused: // refused with nothing applied: as if never sent
+		case get(e, "state") == StateRefused, get(e, "state") == StateNotSent: // nothing applied
 			continue
 		case get(e, "state") == "in-doubt":
 			return toolError("a rollback of batch " + batchID + " (" + pyjson.Str(id) + ") is in-doubt: inspect the station")

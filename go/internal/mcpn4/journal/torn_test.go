@@ -60,7 +60,7 @@ func TestATornLineBlocksTheBatchItNames(t *testing.T) {
 	j := New(stateDir(t))
 	completed(t, j, idA)
 	completed(t, j, idB)
-	tear(t, j, `{"batch_id": "`+tornID+`", "phase": "intent", "rollback_of": "`+idA+`", "tar`)
+	tear(t, j, `{"batch_id": "`+tornID+`", "phase": "result", "rollback_of": "`+idA+`", "inv`)
 	if _, err := j.RollbackTarget(idA); err == nil || !strings.Contains(err.Error(), "line(s) 5 (JSONDecodeError)") {
 		t.Errorf("rollback of the named batch = %v", err)
 	}

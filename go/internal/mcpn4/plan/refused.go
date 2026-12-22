@@ -51,3 +51,15 @@ func (e *Engine) refused(c Client, impl Impl, args *pyjson.Object, planned *Plan
 	}
 	return &Refused{BatchID: batchID, Msg: fmt.Sprintf(reply, batchID, text)}
 }
+
+// notSent records that the batch whose intent could not be written was never sent: the line may be
+// in the file all the same (its sync failed) and would read as in-doubt. It returns what to add to
+// the reply when that cannot be recorded either.
+func (e *Engine) notSent(batchID string) string {
+	result := obj("batch_id", batchID, "ts", session.Now(), "phase", "result", "accepted", nil, "inverse", []any{},
+		"verdict", journal.VerdictNotSent, "refused", true, "not_sent", true)
+	if e.State.Journal.Append(result) != nil {
+		return ". The journal could not record that either, so n4_list_batches may show it in-doubt"
+	}
+	return ""
+}
