@@ -3,7 +3,7 @@
 # method at INPUT RATE and writes a persisted (non-transient) slot on every call.
 #
 # Shape (RUN8, B1158): a `changed(Property p, Context cx)` override with N>=6 `p == <prop>`
-# branches guarding a call to a heavy `execute()`/control method, with NO rate guard (no
+# (or `p.equals(<prop>)`, either side) branches guarding a call to a heavy `execute()`/control method, with NO rate guard (no
 # `Clock.millis()` delta gate, no `Clock.schedule` coalescing ticket) IN THE CHANGED() BODY,
 # where the class also writes >=1 NON-TRANSIENT @NiagaraProperty slot (declared without
 # Flags.TRANSIENT) reachable from changed() (directly, or from its execute() callee).

@@ -12,6 +12,10 @@
   `partial`. Remove and tag removal list `secrets_not_restored`; a rollback of them answers `partial`.
 - `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot. A `select *` column is masked
   by its header only, so a localized header can escape it.
+- The display string of a struct that holds a secret is masked too; a refused rollback no longer quotes the value of a
+  secret slot; `n4_rename_component` refuses to rename a password kept in a string to a name that hides what it is.
+- `n4_rollback` of a `n4_set_slot` on a slot the station loads with no type restores the type that was written, not
+  `None`.
 - The audit line of a call refused before its plan was made no longer keeps the values it was asked to write.
 - The journal intent record no longer keeps the server's own password when a station slot holds that text (the
   result record already did not), so `n4_list_batches` does not show it for a batch stopped halfway.

@@ -245,6 +245,12 @@ func flatten(node *pyjson.Object, path string, out *pyjson.Object) error {
 		if err := flatten(hide(child, judgedUnder(name, node)), name, out); err != nil {
 			return err
 		}
+		_, hidden := child.Get(HiddenKey)
+		if d, _ := child.Get("d"); hidden || d == Masked {
+			if _, component := node.Get("h"); !component { // the display of a struct repeats its children
+				hideDisplay(node)
+			}
+		}
 	}
 	return nil
 }

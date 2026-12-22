@@ -2833,30 +2833,34 @@ alone. For a string, or a slot whose type is not known, the name decides too: so
 a plain string (`devicePassword`, the SNMP communities). Niagara escapes are undone (`$20`, `$3a`), the name is split
 into words at capitals, digits and separators, and it says secret when it has:
 
-- `password`, `passwd`, `passphrase` or `contrasena` anywhere, also inside a word (`SmtpPassWord`, `wifipassword`);
-- `secret`, `pwd`, `psk`, `apikey` or `clave` as a word, singular or plural, or the pair `api key` or `private key`;
-- `community` as the first or last word (not `communityName`), `token` as the last word, or `pass` as the last word
-  unless the word before it is `by`, `low`, `high` or `band`. `credential` counts in a type only.
+- `password`, `passwd`, `passphrase`, `passcode`, `pwd`, `apikey`, `privatekey`, `privkey` or `contrasena` anywhere,
+  words joined (`SmtpPassWord`, `api key`), or `community` followed by `string`, `read` or `write`;
+- `secret` or `community` at its end (`SNMPcommunity`), or `secret`, `psk` or `clave` as a word;
+- `token` or `pass` as the last word (not `byPass`, `lowPass`, `highPass`, `bandPass`, `allPass`, `firstPass`);
+  `tokens` in a known string only, because it is also a counter. `credential` counts in a type only.
 
-A name that also has one of these words is a setting about a secret, not the secret: `require`, `required`, `age`,
-`length`, `expires`, `attempts`, `enabled`, `path`, `per`, `interval`, `change`, `setpoint`, `prompt`, `field`,
-`removed`, `use`; nor is a name whose last word is `set` (`go/internal/mcpn4/box/secret_name.go`). The `value` of a status string is judged by the string's
-name. The value of a secret slot is replaced by `***` as soon as it is loaded, and the load marks it: a text that is
-just `***` on another slot is an ordinary value.
+A flag, a rule or a setting about a secret is not one: a last word `set`, a first word like `require`, `use` or `max`,
+a word `per`, or a name that goes on after the secret with `length`, `age`, `timeout`, `strength`, `config` and the like
+(the lists are in `go/internal/mcpn4/box/secret_name.go`). The `value` of a status string is judged by the string's
+name. **The type is a guarantee; the name is a guess**: a password kept in a plain string with another name, in a
+facets value (`password=s:...`) or in a point whose own name is `devicePassword` is shown. The value of a secret slot is replaced by `***` as soon as it is loaded, and the load marks it: a text that is
+just `***` on another slot is an ordinary value. The display string of a struct that holds a secret is replaced too.
 
 - No write tool writes such a slot or a masked value: each plan is checked before its confirmation token, its journal
   intent and its first request (`go/internal/mcpn4/plan/guard.go`). Set the value in Workbench. `n4_create_user` keeps
   its own password path.
 - `n4_set_slot` and `n4_apply` also refuse a `templateConfig` slot that the station copies to a secret slot.
+- `n4_rename_component` refuses to give a string known as a secret by its name a name that does not say so.
 - `n4_copy_component`, `n4_replicate_points`, `n4_apply` and `n4_deploy_template` leave a secret slot out. The plan
   names it, and the executed reply lists `secrets_not_written` with the verdict `partial`. A deploy refuses a secret
   value that the caller gives.
 - `n4_remove_component` and `n4_set_tags` (removing a tag) remove the secret but do not record it. The executed reply
   lists `secrets_not_restored`; the removal itself is complete. A rollback does not bring it back: it lists
   `secrets_not_restored` and its verdict is `partial`. A batch that only removed secrets has nothing to roll back.
+  A secret deeper than the recorded depth is not named one by one.
 - `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot, in the select list, `where` or
   `order by`. A single-quoted string, a double-quoted one after a comparison or `like`, the queried type and the ORD before
-  the query are not read. For `select *` a column is
+  the query are not read (a `base` that is itself a secret slot is not refused). For `select *` a column is
   masked when its header names a secret, and by nothing else: **a localized station's header can escape it**.
 - A station's HTTP refusal text is passed on. If it repeats a value that the rule above does not know as a secret, the
   reply shows it.

@@ -13,16 +13,26 @@ const (
 func hide(node *pyjson.Object, path string) *pyjson.Object {
 	v, ok := node.Get("v")
 	t, _ := node.Get("t")
-	if !ok || v == "" || !SecretSlot(path, t) {
+	if !ok {
+		// a struct holds no value, but its display can show the secret inside it
+		if _, component := node.Get("h"); !component && (SecretSlot(path, t) || SecretSlot(path, nil)) {
+			hideDisplay(node)
+		}
 		return node
 	}
-	for _, k := range []string{"v", "d"} {
-		if _, has := node.Get(k); has {
-			node.Set(k, Masked)
-		}
+	if v == "" || !SecretSlot(path, t) {
+		return node
 	}
+	node.Set("v", Masked)
+	hideDisplay(node)
 	node.Set(HiddenKey, true)
 	return node
+}
+
+func hideDisplay(node *pyjson.Object) {
+	if _, has := node.Get("d"); has {
+		node.Set("d", Masked)
+	}
 }
 
 // judgedUnder is Judged for the slot at path held by the node parent.

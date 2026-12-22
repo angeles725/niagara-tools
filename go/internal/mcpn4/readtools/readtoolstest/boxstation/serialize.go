@@ -16,6 +16,9 @@ func serialize(n *Node, depth int, isRoot bool) map[string]any {
 	if n.Value != nil {
 		out["v"] = n.Value
 	}
+	if n.Display != "" {
+		out["d"] = n.Display
+	}
 	if n.Flags != "" {
 		out["f"] = n.Flags
 	}

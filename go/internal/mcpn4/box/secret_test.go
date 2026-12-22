@@ -58,7 +58,26 @@ func TestSecretSlotOnStationSlots(t *testing.T) {
 		{"apiTokens", "baja:String", true},
 		{"claveSmtp", "baja:String", true},
 		{"communityString", "baja:String", true},
-		{"communityRoom", "baja:String", true}, // community as the first word
+		{"communityRoom", "baja:String", false},
+		{"readCommunityString", "baja:String", true},
+		{"SNMPcommunity", "baja:String", true}, // an acronym run into the word
+		{"SMTPpwd", "baja:String", true},
+		{"APIkey", "baja:String", true},
+		{"WIFIsecret", "baja:String", true},
+		{"wifiPSKkey", "baja:String", true},
+		{"userPasscode", "baja:String", true},
+		{"privKey", "baja:String", true},
+		{"fieldBusPassword", "baja:String", true},
+		{"setpointPassword", nil, true}, // ends in the secret: a setting word before it changes nothing
+		{"passwordAge", nil, false},
+		{"passwordTimeout", nil, false},
+		{"passwordStrength", nil, false},
+		{"passwordConfig", nil, false},
+		{"passwordExpiration", nil, false},
+		{"maxBadPasswords", nil, false},
+		{"receivedTokens", nil, false}, // an MS/TP counter
+		{"firstPass", nil, false},
+		{"allPass", nil, false},
 		{"mqttPass", "baja:String", true},
 		{"highPass", nil, false},
 		{"bandPass", nil, false},
