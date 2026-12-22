@@ -1,7 +1,7 @@
 -- args --
 @REPO@/build-n4-module-kit/fixtures/MinimalPan
 -- want --
-exit 0
+exit 3
 SKIP  commissioning  config-sanity:MinimalPan-rt  env fault (exit 3) — run lint-config-sanity.sh manually
 PASS  commissioning  status-parity:MinimalPan-rt  N:M config/status parity clean
 PASS  commissioning  recovery-path:MinimalPan-rt  protection-output recovery path clean
@@ -19,11 +19,10 @@ MANUAL  commissioning  alarm-routing  each alarm source has an alarm class and a
 MANUAL  commissioning  consumer-impact  every point whose meaning changed (feature doc Consumer impact table) was notified to its downstream consumers (BUILD-LOOP §6.b)
 MANUAL  commissioning  link-source-audit  run obix-link-audit.sh --map docs/wiring-map.md against the live facade: every declared link-in comes from its declared source (MATCH)
 MANUAL  commissioning  servlet-response-headers  BWebServlet module: curl -sI -H 'X-Requested-With: XMLHttpRequest' -u admin:pass http://<station>/<module>/api/equipment | grep -iE 'x-content-type-options|x-frame-options|content-security-policy' — the station's header providers must reach the servlet (see types/security.md §7)
-commissioning-verify: 4 PASS · 0 FAIL · 0 WARN · 4 SKIP · 9 MANUAL  ->  CLEAN
+commissioning-verify: 4 PASS · 0 FAIL · 0 WARN · 4 SKIP · 9 MANUAL  ->  INCOMPLETE
 -- stderr --
 -- @kind --
-recorded from build-n4-module-kit/toolbelt/commissioning-verify.sh at f86eeddf (sha256 04686cdbce0de529a90a782ea54e7628feba017151739e8c3834ba990f919850)
-tools: GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu); GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.1, GNU MP 6.3.0); find (GNU findutils) 4.9.0
+truth: a declared difference from the bash tool (testdata/README.md, Truth cases)
 -- toolbelt/lint-config-sanity.sh (mode 755) --
 #!/usr/bin/env bash
 exit 3

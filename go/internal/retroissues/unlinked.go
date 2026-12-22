@@ -1,10 +1,11 @@
 package retroissues
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 )
 
@@ -29,14 +30,17 @@ func reviewStatus(text string) string {
 // ones, whole, and the folded ones, which collect reduces to their open-marked rows (OPEN, DEFERRED, PARTLY APPLIED).
 func retrosToCheck(kitRoot string) ([]string, error) {
 	var out []string
-	for _, d := range kitRetroDirs(kitRoot) {
-		all, err := filepath.Glob(filepath.Join(d.dir, "*.md"))
+	for i, d := range kitRetroDirs(kitRoot) {
+		entries, err := os.ReadDir(d.dir)            // not Glob: it reads a folder it cannot list as empty
+		if i > 0 && errors.Is(err, fs.ErrNotExist) { // a kit without the sibling mcp-n4-kit
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
-		sort.Strings(all)
-		for _, f := range all {
-			if filepath.Base(f) == "INDEX.md" {
+		for _, e := range entries {
+			f := filepath.Join(d.dir, e.Name())
+			if !strings.HasSuffix(f, ".md") || e.Name() == "INDEX.md" {
 				continue
 			}
 			b, err := os.ReadFile(f)

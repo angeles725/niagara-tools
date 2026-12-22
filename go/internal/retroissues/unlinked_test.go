@@ -1,6 +1,7 @@
 package retroissues
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -126,4 +127,43 @@ func TestCheckUnlinkedUsageErrors(t *testing.T) {
 	if code, _, errs := e.run("--check-unlinked", "all"); code != 3 || !strings.Contains(errs, "kit root") {
 		t.Errorf("no kit root: exit %d, stderr %q, want 3 naming the kit root", code, errs)
 	}
+}
+
+func TestCheckUnlinkedAllFailsWhenARetroFolderCannotBeListed(t *testing.T) {
+	for name, breakIt := range map[string]func(*testing.T, *env){
+		"missing": func(t *testing.T, e *env) {
+			if err := os.Rename(filepath.Join(e.kit, "retros"), filepath.Join(e.kit, "moved")); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"no permission": func(t *testing.T, e *env) { deny(t, filepath.Join(e.kit, "retros")) },
+		"the sibling without permission": func(t *testing.T, e *env) {
+			dir := filepath.Join(e.kit, "..", "mcp-n4-kit", "retros")
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			deny(t, dir)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := offline(t)
+			breakIt(t, e)
+			code, out, errs := e.run("--check-unlinked", "all")
+			if code != ExitEnv || out != "" || !strings.HasPrefix(errs, "retro-issues: ") || !strings.Contains(errs, "retros") {
+				t.Errorf("exit %d, stdout %q, stderr %q, want %d and the folder named", code, out, errs, ExitEnv)
+			}
+		})
+	}
+}
+
+// deny makes path mode 000 for the test and restores it after it.
+func deny(t *testing.T, path string) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("root reads a mode 000 path")
+	}
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o755) })
 }

@@ -252,11 +252,12 @@ _cv_map_tree() {  # $1 = module root; one Map-rt artifact holding the Table 2 RE
   [[ "$output" != *"PASS  commissioning  link-target-flags"* ]]
 }
 
-@test "CV-ltf5: lint exit 3 -> SKIP link-target-flags row, exit 0" {
+@test "CV-ltf5: lint exit 3 -> SKIP link-target-flags row, INCOMPLETE, exit 3" {
   local tb="$BATS_TEST_TMPDIR/cvltf5tb"; stub_toolbelt "$tb" lint-link-target-flags.sh 'exit 3'
   run "$tb/commissioning-verify.sh" "$MINIMAL"
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 3 ]
   [[ "$output" == *"SKIP  commissioning  link-target-flags:MinimalPan-rt  env fault (exit 3)"* ]]
+  [[ "$output" == *"->  INCOMPLETE" ]]
 }
 
 @test "CV-ltf6: the chosen wiring map is named in the PASS detail and the Table 2 FAIL reason" {
