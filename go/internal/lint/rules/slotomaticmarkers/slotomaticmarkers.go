@@ -27,6 +27,7 @@ package slotomaticmarkers
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -160,12 +161,7 @@ func outsideRegion(toks []javasrc.Token, regions [][2]int) []lint.Finding {
 		}
 	}
 	inside := func(rs [][2]int, line int) bool {
-		for _, r := range rs {
-			if r[0] < line && line < r[1] {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(rs, func(r [2]int) bool { return r[0] < line && line < r[1] })
 	}
 	var out []lint.Finding
 	decls := javasrc.Decls(toks)

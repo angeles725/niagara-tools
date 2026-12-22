@@ -11,6 +11,7 @@ package size
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -64,15 +65,11 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	code := f.Stripped()
 	gen, out := regions(f.Raw, code)
 	blanked := linescan.Code(f)
-	hand, name, line, baja := 0, "", 0, false
-	for i, c := range code {
-		k := blanked[i] // the Baja test and the class name are read in code, never in a literal's text
+	name, line, baja := "", 0, false
+	for i, k := range blanked { // the Baja test and the class name are read in code, never in a literal's text
 		baja = baja || strings.Contains(k, "@NiagaraType") || extendsBaja.MatchString(k)
 		if m := classDecl.FindString(k); name == "" && m != "" {
 			name, line = m[len(classHead.FindString(m)):], i+1
-		}
-		if !gen[i] && strings.Trim(c, space) != "" {
-			hand++
 		}
 	}
 	if name == "" {
@@ -83,7 +80,7 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	if mode == lint.ModularityStrict {
 		sev = lint.Fail
 	}
-	if hand > r.maxClass {
+	if hand := handLines(code, gen); hand > r.maxClass {
 		out = append(out, lint.Finding{Severity: sev, Line: line, Msg: fmt.Sprintf("class %s has %d hand-written lines (> %d, slotomatic"+
 			" regions excluded) -- split by concern into pure classes / child components (types/logic.md § Composition)",
 			name, hand, r.maxClass)})
@@ -109,6 +106,11 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 func HandLines(f *javasrc.File) int {
 	code := f.Stripped()
 	gen, _ := regions(f.Raw, code)
+	return handLines(code, gen)
+}
+
+// handLines counts the non-blank lines of code outside the generated regions gen marks.
+func handLines(code []string, gen []bool) int {
 	n := 0
 	for i, c := range code {
 		if !gen[i] && strings.Trim(c, space) != "" {
@@ -191,11 +193,4 @@ func (r rule) mapped(f *javasrc.File, code []string, gen []bool, sev lint.Severi
 // of its members (`import static com.x.model.Core.step;`).
 var modelImport = regexp.MustCompile(`^[[:space:]]*import[[:space:]]+(static[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*\.)*model\.[A-Za-z_]`)
 
-func importsModel(code []string) bool {
-	for _, c := range code {
-		if modelImport.MatchString(c) {
-			return true
-		}
-	}
-	return false
-}
+func importsModel(code []string) bool { return slices.ContainsFunc(code, modelImport.MatchString) }

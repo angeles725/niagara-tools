@@ -11,6 +11,7 @@ package servlet
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
@@ -97,99 +98,6 @@ func block(lines []string, start int) (string, int) {
 	return b.String(), len(lines) - 1
 }
 
-// rethrow is a throw statement in a catch body.
-var rethrow = regexp.MustCompile(`(^|[^A-Za-z0-9_$])throw[[:space:]]`)
-
-// parseFailure is the exceptions a parse call throws on bad input (NumberFormatException) and its supertypes.
-var parseFailure = map[string]bool{"NumberFormatException": true, "IllegalArgumentException": true,
-	"RuntimeException": true, "Exception": true, "Throwable": true}
-
-// decidingCatches are the catch clauses that decide catch-no-400, each once, in try order: for every parse
-// call (anyParse) in a try, the first clause catching its failure (parseFailure, a type's last name) on the
-// innermost enclosing try that has one, the failure propagating outward past a try without one and past a
-// clause that throws (it rethrows or replaces the failure, so an enclosing catch answers); when no enclosing
-// try catches it, the first clause of the innermost enclosing try that has clauses, unless a clause threw it
-// on. A parse in no try with a catch decides nothing (input-400 owns it).
-func decidingCatches(t javasrc.Tries) []javasrc.Catch {
-	type key struct{ try, clause int }
-	chosen := map[key]bool{}
-	for _, loc := range anyParse.FindAllStringIndex(t.Text, -1) {
-		first, found, thrown := key{-1, 0}, false, false
-		for i := len(t.List) - 1; i >= 0 && !found; i-- { // innermost first: a nested try comes after its outer one
-			tr := t.List[i]
-			if !(tr.At < loc[0] && loc[0] < tr.Body.Close) || len(tr.Catches) == 0 {
-				continue
-			}
-			if first.try < 0 {
-				first = key{i, 0}
-			}
-			for j, c := range tr.Catches {
-				if !catches(c) {
-					continue
-				}
-				if rethrow.MatchString(t.Text[c.Body.Open:min(c.Body.Close+1, len(t.Text))]) {
-					thrown = true // the failure leaves this try: an enclosing catch answers it
-				} else {
-					chosen[key{i, j}], found = true, true
-				}
-				break
-			}
-		}
-		if !found && !thrown && first.try >= 0 {
-			chosen[first] = true
-		}
-	}
-	var out []javasrc.Catch
-	for i, tr := range t.List {
-		for j, c := range tr.Catches {
-			if chosen[key{i, j}] {
-				out = append(out, c)
-			}
-		}
-	}
-	return out
-}
-
-// owner is the try statement clause c is attached to.
-func owner(t javasrc.Tries, c javasrc.Catch) javasrc.Try {
-	for _, tr := range t.List {
-		for _, x := range tr.Catches {
-			if x.At == c.At {
-				return tr
-			}
-		}
-	}
-	return javasrc.Try{}
-}
-
-// catches reports whether clause c catches a parse failure.
-func catches(c javasrc.Catch) bool {
-	for _, ty := range c.Types {
-		if parseFailure[ty[strings.LastIndexByte(ty, '.')+1:]] {
-			return true
-		}
-	}
-	return false
-}
-
-// inTry reports whether offset off (in t.Text) lies inside a try statement, its resource specification or its
-// block (javasrc.TryBlocks), whose try keyword is in the same method or class-level lambda body as off
-// (javasrc.Scopes, 1-based line): a try of another method, or one that closed before off, guards nothing; one
-// that never closes (an unbalanced file) still counts. A line in no body has no try.
-func inTry(t javasrc.Tries, scopes []javasrc.Method, line, off int) bool {
-	m, ok := javasrc.Enclosing(scopes, line)
-	if !ok {
-		return false
-	}
-	start := t.Offset(m.Start)
-	for _, tr := range t.List {
-		if tr.At >= start && tr.At < off && off < tr.Body.Close {
-			return true
-		}
-	}
-	return false
-}
-
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	// Every check reads code, never a comment: code is the file with comments blanked and literal text
 	// kept (the header names and the Cache-Control value are string literals); lines also has the literal
@@ -197,74 +105,66 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	// "}" or "Integer.parseInt(" inside a string is no code either.
 	code := f.Stripped()
 	lines, _ := javasrc.BlankLiterals(code, nil)
-	isServlet := Declared(lines)
-	for _, ln := range lines {
-		if isServlet {
-			break
-		}
-		isServlet = handler.MatchString(ln)
-	}
-	if !isServlet {
+	if !isServlet(lines) {
 		return nil, nil
 	}
-	// The file-level flags and the csrf-xrw-only anchor: a comment (a Javadoc block included) documents,
-	// it guards nothing (truth audit 2026-10-22 T8: a Javadoc line was reported as the guard).
-	hasXHR, hasCsrf, hasXCTO := false, false, false
+	hasXCTO := false // a comment (a Javadoc block included) documents, it guards nothing
 	for _, sl := range code {
-		hasXHR = hasXHR || strings.Contains(sl, "X-Requested-With")
-		hasCsrf = hasCsrf || csrf.MatchString(sl)
 		hasXCTO = hasXCTO || xcto.MatchString(sl)
 	}
 
-	var out []lint.Finding
-	add := func(sev lint.Severity, check string, line int, msg string) {
-		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
-	}
 	toks := f.Tokens()
 	decls := javasrc.Decls(toks)
-	out = append(out, handlerRows(scan{lines, toks, decls, servletwriteguard.Writes(f)}, hasXCTO)...)
+	out := handlerRows(scan{lines, toks, decls, servletwriteguard.Writes(f)}, hasXCTO)
 
 	tries := javasrc.TryBlocks(code)
-	for _, c := range decidingCatches(tries) {
-		if !badRequest.MatchString(tries.Text[c.Body.Open:min(c.Body.Close+1, len(tries.Text))]) &&
-			!rereads(tries.Text, owner(tries, c), c) {
-			add(lint.Unset, "catch-no-400", tries.Line(c.At), msgCatch)
-		}
-	}
-
-	scopes := f.Scopes()
-	for i, ln := range lines {
-		if loc := parse.FindStringIndex(ln); loc != nil && !inTry(tries, scopes, i+1, tries.Offset(i+1)+loc[0]) {
-			add(lint.Fail, "input-400", i+1, msgInput)
-		}
-	}
+	out = append(out, catchRows(tries)...)
+	out = append(out, inputRows(tries, f.Scopes(), lines)...)
 
 	rows, rcErr := cacheRows(f.Path, code, toks, decls)
 	out = append(out, rows...)
 	out = append(out, identityRows(toks, decls)...)
+	out = append(out, csrfRows(code)...)
+	out = append(out, sizeRows(f.Path, toks, decls)...)
+	return out, rcErr
+}
 
-	if hasXHR && !hasCsrf {
-		for i, sl := range code {
-			if strings.Contains(sl, "X-Requested-With") {
-				add(lint.Unset, "csrf-xrw-only", i+1, msgCsrfOnly)
-				break
-			}
+// isServlet reports whether the code lines hold a servlet class header or a handler declaration.
+func isServlet(lines []string) bool {
+	return Declared(lines) || slices.ContainsFunc(lines, handler.MatchString)
+}
+
+// csrfRows is csrf-xrw-only: an X-Requested-With guard in a file with no CSRF token, at its first code line. A
+// comment (a Javadoc block included) documents, it guards nothing (truth audit 2026-10-22 T8: a Javadoc line was
+// reported as the guard).
+func csrfRows(code []string) []lint.Finding {
+	if slices.ContainsFunc(code, csrf.MatchString) {
+		return nil
+	}
+	for i, sl := range code {
+		if strings.Contains(sl, "X-Requested-With") {
+			return []lint.Finding{{Check: "csrf-xrw-only", Severity: lint.Unset, Line: i + 1, Msg: msgCsrfOnly}}
 		}
 	}
+	return nil
+}
 
-	// handler-size (modularity-gaps Δ6): the servlet is a router, each route group's handler its own
-	// ux/route/<Route>Handler class. A method of the servlet file spanning more than maxHandler lines (its name
-	// line to its closing brace; token lines are 0-based, rows 1-based) WARNs, FAILs in a strict module.
+// sizeRows is handler-size (modularity-gaps Δ6): the servlet is a router, each route group's handler its own
+// ux/route/<Route>Handler class. A method of the servlet file spanning more than maxHandler lines (its name
+// line to its closing brace; token lines are 0-based, rows 1-based) WARNs, FAILs in a strict module.
+func sizeRows(path string, toks []javasrc.Token, decls []javasrc.Decl) []lint.Finding {
 	sev := lint.Unset
-	if lint.ModuleMode(f.Path) == lint.ModularityStrict {
+	if lint.ModuleMode(path) == lint.ModularityStrict {
 		sev = lint.Fail
 	}
+	var out []lint.Finding
 	for _, d := range decls {
 		if span := toks[d.Body[1]].Line - d.Line + 1; span > maxHandler {
-			add(sev, "handler-size", d.Line+1, fmt.Sprintf(msgHandler, d.Name, span, maxHandler))
+			out = append(out, lint.Finding{Check: "handler-size", Severity: sev, Line: d.Line + 1,
+				Msg: fmt.Sprintf(msgHandler, d.Name, span, maxHandler)})
 		}
 	}
-	return out, rcErr
+	return out
 }
 
 // maxHandler is the handler body budget inside a servlet (modularity-gaps Δ6).
