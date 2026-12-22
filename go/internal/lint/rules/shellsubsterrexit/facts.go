@@ -1,6 +1,10 @@
 package shellsubsterrexit
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/shsrc"
+)
 
 // errexit: the script turns errexit on with `set -e` (alone or in a bundle: -eu, -euo pipefail), `set -o errexit` or
 // a shebang option (`#!/bin/bash -e`). A later `set +e` is not followed.
@@ -48,66 +52,23 @@ func functions(lines []string) map[string]bool {
 	return out
 }
 
-// hazard: the substitution's own commands hold a pipeline (a single |, or |&) or a command word that is a function
-// the script defines. A command word starts the body or follows a separator, ! or an assignment.
-func hazard(body string, funcs map[string]bool) bool {
+// hazard: the substitution's own commands hold a pipeline (| or |&) or a command word that is a function the script
+// defines. A command word starts the substitution or follows an operator, a newline, a word as `!` or an assignment.
+func hazard(toks []shsrc.Token, funcs map[string]bool) bool {
 	cmd := true
-	var word strings.Builder
-	flush := func() bool {
-		w := word.String()
-		word.Reset()
-		if w == "" {
-			return false
-		}
-		if !cmd {
-			return false
-		}
+	for _, t := range toks {
 		switch {
-		case w == "!" || w == "{" || w == "time" || w == "then" || w == "do" || w == "else" || w == "if" || w == "while" || w == "until":
-			return false // the command word is the next one
-		case strings.Contains(w, "=") && !strings.HasPrefix(w, "="):
-			return false // a leading assignment
-		}
-		cmd = false
-		return funcs[w]
-	}
-	for i := 0; i < len(body); i++ {
-		c := body[i]
-		switch c {
-		case ' ', '\t':
-			if flush() {
-				return true
-			}
-		case '\n', ';', '(', ')', '}':
-			if flush() {
+		case t.Kind != shsrc.Word:
+			if t.Text == "|" || t.Text == "|&" {
 				return true
 			}
 			cmd = true
-		case '|':
-			if flush() {
-				return true
-			}
-			if i+1 < len(body) && body[i+1] == '|' {
-				i++
-				cmd = true
-				continue
-			}
+		case !cmd || shsrc.Leads(t.Text) || strings.Contains(t.Text, "=") && !strings.HasPrefix(t.Text, "="):
+		case funcs[t.Text]:
 			return true
-		case '&':
-			if i > 0 && (body[i-1] == '>' || body[i-1] == '<') {
-				word.WriteByte(c)
-				continue
-			}
-			if flush() {
-				return true
-			}
-			if i+1 < len(body) && body[i+1] == '&' {
-				i++
-			}
-			cmd = true
 		default:
-			word.WriteByte(c)
+			cmd = false
 		}
 	}
-	return flush()
+	return false
 }

@@ -235,3 +235,8 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   limits left are written in the header and the work goes on: a text check is not a data flow analysis.
 - 2026-12-21: #1798 finished `7e430fc64` (285 saved cases: silent 42 to 5, false 18 to 5, the rest written limits); #1808 `c3be1ea9f`;
   #1805 reworked `67b2740cb`, second adversarial check running. #1792 started. #1800 must stay small: one level of private methods.
+- 2026-12-21: #1806 `35e647d33`, joined with this branch in `9633487ca` (branch `refactor/argument-modes`, full Go suite green); it comes
+  in after #1792, which edits some of the same files. #1796 started there: one home for the helpers of the rules. #1805 has its last
+  design round (a second check found joined spellings missed and ordinary `***` texts refused). #1810: the guide's global write bit.
+  Read and left alone, because no real input has them: an annotation that is never closed (it does not compile), escapes in a quoted
+  scalar of our own CI file, `function*` in a page, a `<script>` inside an HTML comment, a blank line inside a ledger table.

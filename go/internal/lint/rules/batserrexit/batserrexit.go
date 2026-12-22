@@ -15,8 +15,9 @@
 // and the deliberate `|| true`), a guard whose last element is an action (`[ -n "$p" ] && ln -s "$p" d`),
 // if/while/until conditions, and everything run with errexit already ignored (a condition, the non-final
 // element of a list). Only @test bodies are read; a helper function outside them is not, although the same
-// rule holds inside it when a test calls it as a plain command. A file is never an error: a construct the
-// parser cannot place is skipped (fewer rows, not a scan failure).
+// rule holds inside it when a test calls it as a plain command. internal/shsrc reads the file: a quote,
+// substitution or heredoc left open is an error (exit 3) after the rows read before it; a command the parser
+// cannot place is skipped.
 package batserrexit
 
 import (
@@ -24,6 +25,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/shsrc"
 )
 
 // ID is the lint name n4lint accepts and every row prints.
@@ -63,15 +65,16 @@ const (
 // Check reports every hidden assertion of every @test body, in source order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
-	for _, body := range testBodies(strings.Join(f.Raw, "\n")) {
+	script, err := shsrc.Read(strings.Join(f.Raw, "\n"))
+	for _, body := range testBodies(script.Tokens) {
 		walk(body, true, false, &out)
 	}
-	return out, nil
+	return out, err
 }
 
-// testBodies parses src and returns the body of every `@test <name> {` block.
-func testBodies(src string) [][]*list {
-	p := &parser{toks: lex(src)}
+// testBodies returns the body of every `@test <name> {` block of the tokens.
+func testBodies(toks []shsrc.Token) [][]*list {
+	p := &parser{toks: toks}
 	var bodies [][]*list
 	for {
 		p.skipNL()

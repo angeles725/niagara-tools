@@ -3,14 +3,16 @@ package batserrexit
 import (
 	"slices"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/shsrc"
 )
 
 // The parser builds the part of the bash grammar errexit depends on: a body is a sequence of and-or lists
 // (separated by newline, ; or &), a list is pipelines joined by && or ||, a pipeline is commands joined by
 // | with an optional leading !, and a command is a simple command (its words) or a compound one: if,
 // while/until, for/select, case, a { } group, a ( ) subshell or a function definition, each holding the
-// bodies of its conditions and branches. It never fails: a token it cannot place is skipped, so a file
-// it misreads yields fewer rows, never an error.
+// bodies of its conditions and branches. It reads shsrc's tokens and never fails: a token it cannot place
+// is skipped.
 
 // cmd is one command: words for a simple command, or the condition and branch bodies of a compound one.
 type cmd struct {
@@ -29,20 +31,19 @@ type pipeline struct {
 
 // list is an and-or list: pipes joined by ops (each "&&" or "||"), from its first token's line.
 type list struct {
-	pipes      []*pipeline
-	ops        []string
-	line       int
-	start, end int
+	pipes []*pipeline
+	ops   []string
+	line  int
 }
 
 // parser reads a token slice from index i.
 type parser struct {
-	toks []token
+	toks []shsrc.Token
 	i    int
 }
 
 // cur is the current token, nil at the end.
-func (p *parser) cur() *token {
+func (p *parser) cur() *shsrc.Token {
 	if p.i < len(p.toks) {
 		return &p.toks[p.i]
 	}
@@ -51,17 +52,17 @@ func (p *parser) cur() *token {
 
 func (p *parser) isWord(s string) bool {
 	t := p.cur()
-	return t != nil && t.kind == tWord && t.text == s
+	return t != nil && t.Kind == shsrc.Word && t.Text == s
 }
 
 func (p *parser) isOp(s string) bool {
 	t := p.cur()
-	return t != nil && t.kind == tOp && t.text == s
+	return t != nil && t.Kind == shsrc.Op && t.Text == s
 }
 
 // skipNL skips newlines and the ; and & separators.
 func (p *parser) skipNL() {
-	for t := p.cur(); t != nil && (t.kind == tNL || t.kind == tOp && (t.text == ";" || t.text == "&")); t = p.cur() {
+	for t := p.cur(); t != nil && (t.Kind == shsrc.NL || t.Kind == shsrc.Op && (t.Text == ";" || t.Text == "&")); t = p.cur() {
 		p.i++
 	}
 }
@@ -75,7 +76,7 @@ func (p *parser) statements(stopWords []string, stopOps []string) []*list {
 		if t == nil {
 			return out
 		}
-		if t.kind == tWord && slices.Contains(stopWords, t.text) || t.kind == tOp && slices.Contains(stopOps, t.text) {
+		if t.Kind == shsrc.Word && slices.Contains(stopWords, t.Text) || t.Kind == shsrc.Op && slices.Contains(stopOps, t.Text) {
 			return out
 		}
 		l := p.list(stopWords, stopOps)
@@ -90,18 +91,17 @@ func (p *parser) statements(stopWords []string, stopOps []string) []*list {
 // list parses one and-or list; nil when the next token starts none (a stop word, a closing token).
 func (p *parser) list(stopWords, stopOps []string) *list {
 	t := p.cur()
-	l := &list{line: t.line, start: t.start}
+	l := &list{line: t.Line}
 	for {
 		pl := p.pipeline(stopWords, stopOps)
 		if pl == nil {
 			break
 		}
 		l.pipes = append(l.pipes, pl)
-		l.end = p.toks[p.i-1].end
 		if p.isOp("&&") || p.isOp("||") {
-			l.ops = append(l.ops, p.cur().text)
+			l.ops = append(l.ops, p.cur().Text)
 			p.i++
-			for p.cur() != nil && p.cur().kind == tNL {
+			for p.cur() != nil && p.cur().Kind == shsrc.NL {
 				p.i++
 			}
 			continue
@@ -129,7 +129,7 @@ func (p *parser) pipeline(stopWords, stopOps []string) *pipeline {
 		pl.cmds = append(pl.cmds, c)
 		if p.isOp("|") || p.isOp("|&") {
 			p.i++
-			for p.cur() != nil && p.cur().kind == tNL {
+			for p.cur() != nil && p.cur().Kind == shsrc.NL {
 				p.i++
 			}
 			continue
@@ -148,13 +148,13 @@ var reserved = []string{"then", "elif", "else", "fi", "do", "done", "esac", "}",
 // command parses one simple or compound command, with the redirections after a compound one.
 func (p *parser) command(stopWords, stopOps []string) *cmd {
 	t := p.cur()
-	if t == nil || t.kind == tNL {
+	if t == nil || t.Kind == shsrc.NL {
 		return nil
 	}
-	if t.kind == tOp {
-		if t.text == "(" {
+	if t.Kind == shsrc.Op {
+		if t.Text == "(" {
 			p.i++
-			c := &cmd{compound: "subshell", line: t.line}
+			c := &cmd{compound: "subshell", line: t.Line}
 			c.bodies = append(c.bodies, p.statements(nil, []string{")"}))
 			if p.isOp(")") {
 				p.i++
@@ -164,13 +164,13 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		}
 		return nil
 	}
-	if slices.Contains(stopWords, t.text) || slices.Contains(reserved, t.text) {
+	if slices.Contains(stopWords, t.Text) || slices.Contains(reserved, t.Text) {
 		return nil
 	}
-	switch t.text {
+	switch t.Text {
 	case "if":
 		p.i++
-		c := &cmd{compound: "if", line: t.line}
+		c := &cmd{compound: "if", line: t.Line}
 		c.conds = append(c.conds, p.statements([]string{"then"}, nil))
 		p.i++ // then
 		for {
@@ -192,7 +192,7 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		return c
 	case "while", "until":
 		p.i++
-		c := &cmd{compound: t.text, line: t.line}
+		c := &cmd{compound: t.Text, line: t.Line}
 		c.conds = append(c.conds, p.statements([]string{"do"}, nil))
 		p.i++
 		c.bodies = append(c.bodies, p.statements([]string{"done"}, nil))
@@ -201,7 +201,7 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		return c
 	case "for", "select":
 		p.i++
-		c := &cmd{compound: "for", line: t.line}
+		c := &cmd{compound: "for", line: t.Line}
 		for p.cur() != nil && !p.isWord("do") {
 			p.i++
 		}
@@ -212,7 +212,7 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		return c
 	case "case":
 		p.i++
-		c := &cmd{compound: "case", line: t.line}
+		c := &cmd{compound: "case", line: t.Line}
 		for p.cur() != nil && !p.isWord("in") {
 			p.i++
 		}
@@ -236,7 +236,7 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		return c
 	case "{":
 		p.i++
-		c := &cmd{compound: "group", line: t.line}
+		c := &cmd{compound: "group", line: t.Line}
 		c.bodies = append(c.bodies, p.statements([]string{"}"}, nil))
 		p.i++
 		p.redirs()
@@ -248,19 +248,19 @@ func (p *parser) command(stopWords, stopOps []string) *cmd {
 		}
 		p.skipNL()
 		body := p.command(nil, nil)
-		return &cmd{compound: "func", line: t.line, bodies: bodyOf(body)}
+		return &cmd{compound: "func", line: t.Line, bodies: bodyOf(body)}
 	}
 	// name() compound
-	if p.i+2 < len(p.toks) && p.toks[p.i+1].kind == tOp && p.toks[p.i+1].text == "(" &&
-		p.toks[p.i+2].kind == tOp && p.toks[p.i+2].text == ")" {
+	if p.i+2 < len(p.toks) && p.toks[p.i+1].Kind == shsrc.Op && p.toks[p.i+1].Text == "(" &&
+		p.toks[p.i+2].Kind == shsrc.Op && p.toks[p.i+2].Text == ")" {
 		p.i += 3
 		p.skipNL()
 		body := p.command(nil, nil)
-		return &cmd{compound: "func", words: []string{t.text}, line: t.line, bodies: bodyOf(body)}
+		return &cmd{compound: "func", words: []string{t.Text}, line: t.Line, bodies: bodyOf(body)}
 	}
-	c := &cmd{line: t.line}
-	for t := p.cur(); t != nil && t.kind == tWord; t = p.cur() {
-		c.words = append(c.words, t.text)
+	c := &cmd{line: t.Line}
+	for t := p.cur(); t != nil && t.Kind == shsrc.Word; t = p.cur() {
+		c.words = append(c.words, t.Text)
 		p.i++
 	}
 	return c
@@ -276,12 +276,12 @@ func bodyOf(c *cmd) [][]*list {
 
 // redirs skips the redirections after a compound command (`done < file`, `} 2>&1`).
 func (p *parser) redirs() {
-	for t := p.cur(); t != nil && t.kind == tWord && (strings.ContainsAny(t.text[:1], "<>0123456789&")); t = p.cur() {
-		if !strings.ContainsAny(t.text, "<>") {
+	for t := p.cur(); t != nil && t.Kind == shsrc.Word && (strings.ContainsAny(t.Text[:1], "<>0123456789&")); t = p.cur() {
+		if !strings.ContainsAny(t.Text, "<>") {
 			return
 		}
 		p.i++
-		if (strings.HasSuffix(t.text, ">") || strings.HasSuffix(t.text, "<")) && p.cur() != nil && p.cur().kind == tWord {
+		if (strings.HasSuffix(t.Text, ">") || strings.HasSuffix(t.Text, "<")) && p.cur() != nil && p.cur().Kind == shsrc.Word {
 			p.i++
 		}
 	}
