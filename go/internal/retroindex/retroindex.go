@@ -66,18 +66,10 @@ func statusWord(line string) (string, bool) {
 	return rest, true
 }
 
-func digits(s string) bool {
-	return s != "" && strings.Trim(s, "0123456789") == ""
-}
-
 // ParseHeader reads the first 10 lines of the retro called name and returns its entry, or the
 // contract violation that keeps it out of the index ("" reason = ok), or the read error that
 // stopped it (a read error is never a short header: the caller must not render a partial index).
 func ParseHeader(name string, r io.Reader) (Entry, string, error) {
-	return parseHeader(name, r)
-}
-
-func parseHeader(name string, r io.Reader) (Entry, string, error) {
 	var status, module, deltas, comment string
 	var nmod, ndel int
 	br := bufio.NewReader(r)
@@ -112,7 +104,7 @@ func parseHeader(name string, r io.Reader) (Entry, string, error) {
 		return Entry{}, "no <!-- review-status: pending|folded --> marker in lines 1-5", nil
 	case nmod != 1 || module == "" || strings.Contains(module, "|"):
 		return Entry{}, "needs exactly one <!-- module: <Module|kit> --> header in lines 1-10", nil
-	case ndel != 1 || !digits(deltas):
+	case ndel != 1 || deltas == "" || strings.Trim(deltas, "0123456789") != "":
 		return Entry{}, "needs exactly one <!-- deltas: <N> --> header (N an integer) in lines 1-10", nil
 	case date == "":
 		return Entry{}, "no YYYY-MM-DD date in the filename", nil
@@ -170,7 +162,7 @@ func parseFile(name, path string) (Entry, string, error) {
 		return Entry{}, "", err
 	}
 	defer f.Close()
-	return parseHeader(name, f)
+	return ParseHeader(name, f)
 }
 
 const header = gen.GeneratedLine + `

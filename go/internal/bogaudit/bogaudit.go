@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -86,8 +87,8 @@ func Main(args []string, s cli.Stdio) int {
 	}
 	if !a.run() {
 		mods := append([]string(nil), o.modules...)
-		sort.Strings(mods)
-		fmt.Fprintf(s.Err, "bog-audit: no components found for modules: %s\n", strings.Join(dedupe(mods), ", "))
+		slices.Sort(mods)
+		fmt.Fprintf(s.Err, "bog-audit: no components found for modules: %s\n", strings.Join(slices.Compact(mods), ", "))
 		return 3
 	}
 	fmt.Fprintf(s.Out, "# bog-audit: parse time %.3fs\n", time.Since(start).Seconds())
@@ -95,16 +96,6 @@ func Main(args []string, s cli.Stdio) int {
 		return 1
 	}
 	return 0
-}
-
-func dedupe(sorted []string) []string {
-	out := sorted[:0]
-	for i, m := range sorted {
-		if i == 0 || m != sorted[i-1] {
-			out = append(out, m)
-		}
-	}
-	return out
 }
 
 // readBog reads a bare *.xml or a zipped bog (its file.xml), with the bash script's messages.

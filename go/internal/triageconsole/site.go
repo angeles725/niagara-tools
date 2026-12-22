@@ -1,11 +1,15 @@
 package triageconsole
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/lint"
+)
 
 // siteClass is the site-fault class of a foreign message ("" = unclassified, no row). Matching is byte-wise on
 // the ASCII-lowered text, as the awk's regexps under LC_ALL=C.
 func siteClass(txt string) string {
-	t := lower(txt)
+	t := lint.ASCIILower(txt)
 	// device / instance / address match anywhere (deviceId, device_id, DeviceInstance); only the bare id token
 	// is anchored, so "valid", "invalid" and "idle" are not an id while objectId / nodeId still are
 	// [polish-2026-10-02 P3/P3b, #199 WU9]
@@ -73,7 +77,7 @@ func (s *scanner) siteRecord(b block) {
 	if cls == "" {
 		return
 	}
-	if cls == "comm-timeout" && offline(lower(b.hdrMsg)) {
+	if cls == "comm-timeout" && offline(lint.ASCIILower(b.hdrMsg)) {
 		cls = "device-offline"
 	}
 	key := cls + subsep + norm(b.hdrMsg)

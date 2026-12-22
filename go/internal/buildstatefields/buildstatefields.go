@@ -30,24 +30,6 @@ func Lines(text string) []string {
 	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 }
 
-func isSpace(c byte) bool {
-	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
-}
-
-// listItem is the shell pattern `[[:space:]]*-[[:space:]]*`: the line starts with whitespace and
-// holds a '-' followed by whitespace after that first character (an open_issues list item).
-func listItem(line string) bool {
-	if line == "" || !isSpace(line[0]) {
-		return false
-	}
-	for i := 1; i+1 < len(line); i++ {
-		if line[i] == '-' && isSpace(line[i+1]) {
-			return true
-		}
-	}
-	return false
-}
-
 // CheckEnvelopes validates every build-state.v1 envelope of a BUILD-STATE.md text and returns the
 // first violation ("" when clean): markers balanced; each envelope carries a non-empty module and
 // retro_required + retro_pending, both true|false. A field line is `key: value  # comment`; blank
@@ -67,30 +49,17 @@ func CheckEnvelopes(text string) string {
 		return fmt.Sprintf("unbalanced build-state.v1 markers (%d open / %d close)", opens, closes)
 	}
 	inside := false
-	var module, req, pend string
-	var haveMod, haveReq, havePend bool
+	var e envelope
 	for _, line := range lines {
 		switch line {
 		case OpenMarker:
-			inside = true
-			module, req, pend, haveMod, haveReq, havePend = "", "", "", false, false, false
+			inside, e = true, envelope{}
 			continue
 		case CloseMarker:
 			// A close is checked whether or not an envelope is open; the fields are not reset, as the
 			// bash tool did (balanced markers make a stray close re-check the envelope before it).
-			// Mutation: BSF-pending -- dropping a required-field check lets an envelope without retro_pending pass
-			// (Go TestCheckEnvelopes; bats S4 alone does not flip: the boolean check also rejects the empty value)
-			switch {
-			case !haveMod:
-				return "envelope missing required field: module"
-			case !haveReq:
-				return fmt.Sprintf("envelope (%s) missing required field: retro_required", module)
-			case !havePend:
-				return fmt.Sprintf("envelope (%s) missing required field: retro_pending", module)
-			case req != "true" && req != "false":
-				return fmt.Sprintf("envelope (%s) retro_required not boolean: '%s'", module, req)
-			case pend != "true" && pend != "false":
-				return fmt.Sprintf("envelope (%s) retro_pending not boolean: '%s'", module, pend)
+			if msg := e.violation(); msg != "" {
+				return msg
 			}
 			inside = false
 			continue
@@ -102,69 +71,9 @@ func CheckEnvelopes(text string) string {
 		if i := strings.IndexByte(line, ':'); i >= 0 {
 			key, val = line[:i], line[i+1:]
 		}
-		if i := strings.IndexByte(val, '#'); i >= 0 {
-			val = val[:i]
-		}
-		val = strings.TrimSpace(val)
-		switch key {
-		case "module":
-			module = val
-			if val != "" {
-				haveMod = true
-			}
-		case "retro_required":
-			req, haveReq = val, true
-		case "retro_pending":
-			pend, havePend = val, true
-		}
+		e.set(key, fieldValue(val))
 	}
 	return ""
-}
-
-// moduleFields are the DECLARED fields every module envelope carries (BUILD-STATE.src.md § How to read), with
-// the shape named in the WARN. The kit's own envelope (module: kit) has no module tree and is exempt.
-var moduleFields = []struct{ key, shape string }{
-	{"module_root", "the module's absolute root"},
-	{"source_of_truth", "<path>@<branch>@<commit> or unknown"},
-}
-
-// EnvelopeWarnings returns one WARN text per module envelope field of moduleFields that is missing or empty
-// (`unknown` is a value), in envelope order (audit A4). Envelopes are read as CheckEnvelopes reads them;
-// call it on a text CheckEnvelopes accepted.
-func EnvelopeWarnings(text string) []string {
-	var warns []string
-	inside := false
-	var fields map[string]string
-	for _, line := range Lines(text) {
-		switch line {
-		case OpenMarker:
-			inside, fields = true, map[string]string{}
-			continue
-		case CloseMarker:
-			if inside && fields["module"] != "kit" {
-				for _, f := range moduleFields {
-					// Mutation: SOT1-warn -- dropping this check lets an envelope lose its source_of_truth silently
-					if fields[f.key] == "" {
-						warns = append(warns, fmt.Sprintf("envelope (%s) has no %s (required for every module: %s)", fields["module"], f.key, f.shape))
-					}
-				}
-			}
-			inside = false
-			continue
-		}
-		if !inside || strings.TrimSpace(line) == "" || listItem(line) {
-			continue
-		}
-		key, val, ok := strings.Cut(line, ":")
-		if !ok {
-			continue
-		}
-		if i := strings.IndexByte(val, '#'); i >= 0 {
-			val = val[:i]
-		}
-		fields[key] = strings.TrimSpace(val)
-	}
-	return warns
 }
 
 // IndexRow is one data row of retros/INDEX.md.

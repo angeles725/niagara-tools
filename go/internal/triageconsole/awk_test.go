@@ -1,6 +1,10 @@
 package triageconsole
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/angeles725/niagara-tools/go/internal/lint"
+)
 
 // TestEscaperRawByteWarning: gawk's %c prints a byte >= 0x80 as that byte, not as a UTF-8 rune.
 func TestEscaperRawByteWarning(t *testing.T) {
@@ -21,7 +25,7 @@ func TestBasenameDirname(t *testing.T) {
 		{"a.txt", "a.txt", "."}, {"/a.txt", "a.txt", "/"}, {"x//a.txt", "a.txt", "x"}, {"x/y/../a.txt", "a.txt", "x/y/.."},
 		{"d/", "d", "."}, {"/", "/", "/"}, {"//a", "a", "/"}, {"a//b//", "b", "a"},
 	} {
-		if b, d := basename(c.in), dirname(c.in); b != c.base || d != c.dir {
+		if b, d := lint.Basename(c.in), lint.Dirname(c.in); b != c.base || d != c.dir {
 			t.Errorf("%q: basename %q dirname %q, want %q %q", c.in, b, d, c.base, c.dir)
 		}
 	}

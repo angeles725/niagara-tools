@@ -26,11 +26,8 @@
 package ledgercheck
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -43,22 +40,6 @@ const TemplateEnv = "LEDGER_CHECK_TEMPLATE"
 const usage = "usage: ledger-check.sh [--template <VERSION-LEDGER template>] <VERSION-LEDGER.md>\n"
 
 const none = "—"
-
-// contract is what the template fixes for every client ledger.
-type contract struct {
-	sections []string // the template's `## ` headings, in order
-	header   []string // the Versions table header cells
-	statuses []string // the Status vocabulary
-	sample   []string // the template's sample Versions row, whose <...> cells are placeholders
-	legacy   []string // the header of a ledger without the optional Niagara column (nil: the template has none)
-	legacyS  []string // the sample row of such a ledger
-}
-
-var (
-	placeholder = regexp.MustCompile(`^<[^<>|]+>$`)
-	backticked  = regexp.MustCompile("`([^`]+)`")
-	isoDate     = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-)
 
 // Main runs ledger-check.
 func Main(args []string, s cli.Stdio) int {
@@ -103,49 +84,6 @@ func Main(args []string, s cli.Stdio) int {
 		}
 	}
 	return code
-}
-
-// readContract reads the template's sections, Versions header and Status vocabulary.
-func readContract(path string) (contract, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return contract{}, fmt.Errorf("cannot read template %s: %v", path, err)
-	}
-	text := string(b)
-	lines := strings.Split(text, "\n")
-	var c contract
-	for _, l := range lines {
-		if strings.HasPrefix(l, "## ") {
-			c.sections = append(c.sections, strings.TrimSpace(l))
-		}
-	}
-	if at := tableAfter(lines, "## Versions"); at >= 0 {
-		c.header = cells(lines[at])
-	}
-	if len(c.header) == 0 {
-		return contract{}, errors.New("template has no Versions table: " + path)
-	}
-	for _, r := range versionRows(lines) {
-		if sameCells(cells(lines[r]), c.header) || separator(cells(lines[r])) {
-			continue
-		}
-		c.sample = cells(lines[r])
-		break
-	}
-	c.legacy, c.legacyS = withoutNiagara(c.header, c.sample)
-	const lead = "`Status` is one of"
-	if i := strings.Index(text, lead); i >= 0 {
-		rest := text[i+len(lead):]
-		if end := strings.Index(rest, "."); end >= 0 {
-			for _, m := range backticked.FindAllStringSubmatch(rest[:end], -1) {
-				c.statuses = append(c.statuses, m[1])
-			}
-		}
-	}
-	if len(c.statuses) == 0 {
-		return contract{}, errors.New("template has no \"`Status` is one of\" sentence: " + path)
-	}
-	return c, nil
 }
 
 // check is every row of the ledger, in line order (the section rows, which have no line, first).
@@ -217,48 +155,7 @@ func check(c contract, file string, lines []string) []string {
 			add("FAIL", n, fmt.Sprintf("LC4: row has %d cells, want %d", len(r), len(hdr)))
 			continue
 		}
-		get := func(h string) string { return r[col[h]] }
-		// Mutation: LC9-placeholder -- the template's sample row left in place reads as a real version
-		if sameCells(r, sample) {
-			add("WARN", n, "LC9: template placeholder left in the row (replace or delete it)")
-			continue
-		}
-		// Mutation: LC9-failopen -- skipping every row with angle-bracket text leaves a real row unchecked
-		if c.placeholderCell(r, sample) {
-			add("WARN", n, "LC9: template placeholder left in the row (replace or delete it)")
-		}
-		if get("Module") == "" || get("Version") == "" {
-			add("FAIL", n, "LC4: empty Module or Version cell")
-			continue
-		}
-		// Mutation: LC5-status -- a free-text status hides a jar that was never deployed
-		if st := get("Status"); !slices.Contains(c.statuses, st) {
-			add("FAIL", n, "LC5: status "+st+" is not one of "+strings.Join(c.statuses, ", "))
-		}
-		if v, ok := col[niagaraCol]; ok && !niagaraOK(r[v], sample[v]) {
-			add("FAIL", n, "LC10: niagara version "+r[v]+niagaraForm)
-		}
-		if d := get("Date"); !isoDate.MatchString(d) || !realDate(d) {
-			add("FAIL", n, "LC6: date "+d+" is not a YYYY-MM-DD date")
-		}
-		// Mutation: LC7-class -- a class the ledger does not declare escapes the repeated-class escalation
-		if cl := get("Class"); cl != none && !classes[cl] {
-			add("FAIL", n, "LC7: class "+cl+" is not in the Root-cause classes table")
-		}
-		// Mutation: LC8-defect -- a defect with no class never counts toward a repeated class
-		if get("Defect found") != none && (get("Root cause") == none || get("Class") == none) {
-			add("FAIL", n, "LC8: a defect found with no Root cause and Class")
-		}
+		checkRow(c, r, sample, col, classes, func(sev, msg string) { add(sev, n, msg) })
 	}
 	return out
-}
-
-// placeholderCell reports a cell that is still the template sample row's <...> placeholder of its column.
-func (c contract) placeholderCell(r, sample []string) bool {
-	for i, x := range r {
-		if i < len(sample) && x == sample[i] && placeholder.MatchString(x) {
-			return true
-		}
-	}
-	return false
 }

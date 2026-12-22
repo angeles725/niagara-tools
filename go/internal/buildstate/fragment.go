@@ -19,11 +19,7 @@ package buildstate
 
 import (
 	"bufio"
-	"errors"
 	"io"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -34,12 +30,6 @@ type Fragment struct {
 	Name, Date, Note string
 	Archive          bool
 	Logs, Issues     []string
-}
-
-// Problem is a ledger.d entry that yields no fragment: a contract violation, or (IO) an unreadable file.
-type Problem struct {
-	Name, Reason string
-	IO           bool
 }
 
 const (
@@ -87,58 +77,19 @@ func ParseFragment(name string, r io.Reader) (Fragment, string, error) {
 			break
 		}
 		line = strings.TrimSuffix(line, "\n")
-		at := "line " + strconv.Itoa(n) + ": "
 		if strings.TrimSpace(line) == "" && !strings.Contains(line, "\r") {
 			continue
 		}
-		hdr := false
-		for _, key := range []string{"ledger", "date", "last-change-note"} {
-			v, ok := header(line, key)
-			if !ok {
-				continue
-			}
-			if seen[key] {
-				return Fragment{}, at + errDuplicate, nil
-			}
-			seen[key], hdr = true, true
-			switch key {
-			case "ledger":
-				ledger = v
-			case "date":
-				f.Date = v
-			default:
-				f.Note = v
-			}
+		if v := f.readLine(line, &ledger, seen); v != "" {
+			return Fragment{}, "line " + strconv.Itoa(n) + ": " + v, nil
 		}
-		if hdr {
-			continue
-		}
-		if v, ok := strings.CutPrefix(line, "log: "); ok {
-			m := logPattern.FindStringSubmatch(v)
-			if m == nil || strings.Contains(v, "\r") {
-				return Fragment{}, at + errLogShape, nil
-			}
-			if !f.Archive && datePattern.MatchString(f.Date) && m[1] != f.Date {
-				return Fragment{}, at + errLogDate, nil
-			}
-			f.Logs = append(f.Logs, v)
-			continue
-		}
-		if v, ok := strings.CutPrefix(line, "open_issue:"); ok && !strings.Contains(v, "\r") {
-			if v = strings.TrimPrefix(v, " "); strings.TrimSpace(v) == "" {
-				return Fragment{}, at + errIssue, nil
-			}
-			f.Issues = append(f.Issues, v)
-			continue
-		}
-		return Fragment{}, at + errLine, nil
 	}
 	switch {
 	case ledger != "kit":
 		return Fragment{}, errLedger, nil
 	case !datePattern.MatchString(f.Date):
 		return Fragment{}, errDate, nil
-	case !f.Archive && !nameMatches(name, f.Date):
+	case !f.Archive && !(namePattern.MatchString(name) && strings.HasPrefix(name, f.Date+"-")):
 		return Fragment{}, errName, nil
 	case len(f.Logs) == 0 || (!f.Archive && len(f.Logs) != 1):
 		return Fragment{}, errLogCount, nil
@@ -153,56 +104,47 @@ func ParseFragment(name string, r io.Reader) (Fragment, string, error) {
 	return f, "", nil
 }
 
-func nameMatches(name, date string) bool {
-	m := namePattern.FindStringSubmatch(name)
-	return m != nil && m[1] == date
-}
-
-// Scan parses every entry of dir in bytewise name order (dotfiles skipped). It fails closed: an
-// unlistable dir is an error, an unreadable fragment an IO problem, any non-*.md entry a problem.
-func Scan(dir string) ([]Fragment, []Problem, error) {
-	entries, err := os.ReadDir(dir) // sorted by filename
-	if err != nil {
-		return nil, nil, err
-	}
-	var frags []Fragment
-	var problems []Problem
-	for _, de := range entries {
-		name := de.Name()
-		if name[0] == '.' {
+// readLine adds one non-blank line to the fragment and returns its violation ("" = ok).
+func (f *Fragment) readLine(line string, ledger *string, seen map[string]bool) string {
+	hdr := false
+	for _, key := range []string{"ledger", "date", "last-change-note"} {
+		v, ok := header(line, key)
+		if !ok {
 			continue
 		}
-		path := filepath.Join(dir, name)
-		st, err := os.Stat(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
+		if seen[key] {
+			return errDuplicate
 		}
-		if err == nil && (!st.Mode().IsRegular() || !strings.HasSuffix(name, ".md")) {
-			problems = append(problems, Problem{Name: name, Reason: errStray})
-			continue
-		}
-		var f Fragment
-		var reason string
-		if err == nil {
-			f, reason, err = parseFile(name, path)
-		}
-		switch {
-		case err != nil:
-			problems = append(problems, Problem{Name: name, Reason: "cannot read: " + err.Error(), IO: true})
-		case reason != "":
-			problems = append(problems, Problem{Name: name, Reason: reason})
+		seen[key], hdr = true, true
+		switch key {
+		case "ledger":
+			*ledger = v
+		case "date":
+			f.Date = v
 		default:
-			frags = append(frags, f)
+			f.Note = v
 		}
 	}
-	return frags, problems, nil
-}
-
-func parseFile(name, path string) (Fragment, string, error) {
-	fh, err := os.Open(path)
-	if err != nil {
-		return Fragment{}, "", err
+	if hdr {
+		return ""
 	}
-	defer fh.Close()
-	return ParseFragment(name, fh)
+	if v, ok := strings.CutPrefix(line, "log: "); ok {
+		m := logPattern.FindStringSubmatch(v)
+		if m == nil || strings.Contains(v, "\r") {
+			return errLogShape
+		}
+		if !f.Archive && datePattern.MatchString(f.Date) && m[1] != f.Date {
+			return errLogDate
+		}
+		f.Logs = append(f.Logs, v)
+		return ""
+	}
+	if v, ok := strings.CutPrefix(line, "open_issue:"); ok && !strings.Contains(v, "\r") {
+		if v = strings.TrimPrefix(v, " "); strings.TrimSpace(v) == "" {
+			return errIssue
+		}
+		f.Issues = append(f.Issues, v)
+		return ""
+	}
+	return errLine
 }

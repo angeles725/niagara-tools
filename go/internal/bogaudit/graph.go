@@ -8,44 +8,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
-// slot is a value property written as <p n=... v=... f=.../>; hasV false is Python's None value.
-type slot struct {
-	typ, value, flags string
-	hasV              bool
-}
-
-// comp is a component: a <p> start tag with an h= attribute (the python scanner skipped one written as
-// an empty-element tag, so a link from it read as an orphan and a defaulted sibling as absent).
-type comp struct {
-	name, handle, typ, module, path string
-	slots, nested                   omap[slot]   // nested: a value written inside a composite child, keyed "composite/name"
-	actions                         omap[string] // <a n=... f=.../>: action -> bog flags
-	hasFallback, writable           bool
-}
-
 func (c *comp) simpleType() string { return c.typ[strings.LastIndexByte(c.typ, ':')+1:] }
 func (c *comp) className() string  { return "B" + c.simpleType() }
-
-// link is one b:Link: the handle of the component holding it (ok false: none) and its three children.
-// "" is Python's None for the children (an empty value was never recorded).
-type link struct {
-	container            string
-	hasContainer         bool
-	nestedTarget         bool // a composite, not the component itself, contains this link
-	srcH, srcSlot, tgtSl string
-	conv                 string // a ConversionLink's converter, as its simple type ("StatusNumericToDouble")
-}
-
-// graph is what the scan of the bog builds: components by handle (dict order), the count of each handle
-// and every link in document order.
-type graph struct {
-	comps        omap[*comp]
-	counts       omap[int]
-	links        []link
-	savedActions map[actionTarget]bool // direct action flag overrides, for CHECK25 only
-}
-
-func (g *graph) comp(h string) *comp { c, _ := g.comps.get(h); return c }
 
 type frameKind int
 
@@ -148,21 +112,9 @@ func (b *builder) start(e xmlsrc.Element) {
 		}
 	}
 	parent := b.top()
-	if b.inLink && n == "converter" && t != "" {
-		b.cur.conv = t[strings.LastIndexByte(t, ':')+1:]
-	}
 	switch {
 	case b.inLink:
-		switch {
-		case e.Empty && n == "sourceOrd" && strings.HasPrefix(v, "h:"):
-			b.cur.srcH = v[2:]
-		case e.Empty && n == "sourceSlotName" && v != "":
-			b.cur.srcSlot = v
-		case e.Empty && n == "targetSlotName" && v != "":
-			b.cur.tgtSl = v
-		case !e.Empty && !hasH:
-			b.stack = append(b.stack, frame{kind: other, path: parent.path})
-		}
+		b.linkChild(e, parent)
 	case isLinkType(t) && !e.Empty:
 		b.cur = link{}
 		if c := b.nearest(); c != nil {
@@ -205,6 +157,25 @@ func (b *builder) start(e xmlsrc.Element) {
 			path = strings.TrimLeft(path+"/"+n, "/")
 		}
 		b.stack = append(b.stack, frame{kind: other, path: path})
+	}
+}
+
+// linkChild reads one <p> inside the open link: its converter, its two ends, or a composite to step into.
+func (b *builder) linkChild(e xmlsrc.Element, parent frame) {
+	n, t, v := attr(e, "n"), attr(e, "t"), attr(e, "v")
+	if n == "converter" && t != "" {
+		b.cur.conv = t[strings.LastIndexByte(t, ':')+1:]
+	}
+	_, hasH := e.Attr("h")
+	switch {
+	case e.Empty && n == "sourceOrd" && strings.HasPrefix(v, "h:"):
+		b.cur.srcH = v[2:]
+	case e.Empty && n == "sourceSlotName" && v != "":
+		b.cur.srcSlot = v
+	case e.Empty && n == "targetSlotName" && v != "":
+		b.cur.tgtSl = v
+	case !e.Empty && !hasH:
+		b.stack = append(b.stack, frame{kind: other, path: parent.path})
 	}
 }
 

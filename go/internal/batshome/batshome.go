@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/shsrc"
 )
 
 // launcherDirs are the directories (under the repository root) whose *.sh files can be Go launchers.
@@ -17,15 +19,12 @@ var launcherDirs = []string{"build-n4-module-kit/toolbelt", "scripts"}
 
 var (
 	// changesHome is a command that sets, unsets or removes HOME: an assignment or an export at a word
-	// start (SKILL_HOME= is another variable), `unset HOME`, `env -u HOME`.
+	// start (SKILL_HOME= is another variable), `unset HOME`, `env -u HOME`. It reads the code view of shsrc, so an
+	// assertion that spells "HOME=" inside its text is no command. (A command inside bash -c '...' is not read: an
+	// accepted limit.)
 	changesHome = regexp.MustCompile(`(?:^|[\s;&|(])(?:HOME=|unset\s+HOME\b|-u\s+HOME\b)`)
-	// quoted is a quoted string, dropped before changesHome reads a line: an assertion that spells
-	// "HOME=" inside its text is no command. (A command inside bash -c '...' is not read: an accepted limit.)
-	quoted    = regexp.MustCompile(`"[^"]*"|'[^']*'`)
-	setupFile = regexp.MustCompile(`^setup_file\s*\(\)`)
-	// heredoc opens a here-document: its lines are data (a fixture), not commands of the suite.
-	heredoc  = regexp.MustCompile(`<<-?\s*(?:'([A-Za-z_]+)'|"([A-Za-z_]+)"|([A-Za-z_]+))`)
-	prebuild = "go_tool_bin"
+	setupFile   = regexp.MustCompile(`^setup_file\s*\(\)`)
+	prebuild    = "go_tool_bin"
 )
 
 // Finding is one suite that runs a launcher under a changed HOME with no prebuild.
@@ -110,26 +109,17 @@ func loaded(root, text string) ([]string, error) {
 
 // Check is the finding for one suite (name is how it is reported), nil when it is clean: it changes HOME
 // in no command, runs none of the launchers, or builds in setup_file (its own or one of the loaded helper
-// texts libs). Comment lines, here-document
-// bodies and quoted strings (for HOME) are not read.
+// texts libs). Comment lines and here-document bodies are not read, and HOME is not read in quoted strings.
 func Check(name, text string, launchers []string, libs ...string) *Finding {
-	lines := strings.Split(text, "\n")
-	first, launcher, built, inSetup, until := 0, "", false, false, ""
+	// The code view blanks comments, quoted text and here-document bodies. A text left open is read up to its end.
+	script, _ := shsrc.Read(text)
+	code := strings.Split(script.Code, "\n")
+	first, launcher, built, inSetup := 0, "", false, false
 	for _, lib := range libs {
 		built = built || buildsInSetupFile(lib)
 	}
-	for i, line := range lines {
-		code := strings.TrimSpace(line)
-		if until != "" {
-			if code == until {
-				until = ""
-			}
-			continue
-		}
-		if m := heredoc.FindStringSubmatch(line); m != nil && !strings.HasPrefix(code, "#") {
-			until = m[1] + m[2] + m[3]
-		}
-		if code == "" || strings.HasPrefix(code, "#") {
+	for i, line := range strings.Split(text, "\n") {
+		if strings.TrimSpace(code[i]) == "" { // a blank, a comment or data: nothing of it runs
 			continue
 		}
 		switch {
@@ -141,7 +131,7 @@ func Check(name, text string, launchers []string, libs ...string) *Finding {
 		if inSetup && strings.Contains(line, prebuild) {
 			built = true
 		}
-		if first == 0 && changesHome.MatchString(quoted.ReplaceAllString(line, `""`)) {
+		if first == 0 && changesHome.MatchString(code[i]) {
 			first = i + 1
 		}
 		for _, l := range launchers {

@@ -5,17 +5,3 @@
 # Format: <path under go/> <lines> <legacy|accepted> <reason of at least 10 characters>, one entry per line, sorted by path (LC_ALL=C).
 # Update after shrinking files: cd go && NT_FILESIZE_UPDATE=1 go test -count=1 -run TestTheGoTreeKeepsItsFilesSmall ./internal/filesize (it lowers counts and deletes the line of a file that is gone or at 200 lines or less; when a file moved, change the path by hand first).
 # Known limit: this test sees only the tree, so it cannot stop a diff that adds a legacy entry or raises one above 400; reviewers enforce that.
-internal/bogaudit/bogaudit.go 214 legacy recorded when the ratchet was created (#969)
-internal/bogaudit/graph.go 224 legacy recorded when the ratchet was created (#969)
-internal/buildstate/fragment.go 208 legacy recorded when the ratchet was created (#969)
-internal/buildstatefields/buildstatefields.go 268 legacy recorded when the ratchet was created (#969)
-internal/buildstatefields/command.go 396 legacy recorded when the ratchet was created (#969)
-internal/citeparse/source.go 283 legacy recorded when the ratchet was created (#969)
-internal/citeparse/tag.go 241 legacy recorded when the ratchet was created (#969)
-internal/foldaudit/foldaudit.go 234 legacy recorded when the ratchet was created (#969)
-internal/ledgercheck/ledgercheck.go 327 legacy recorded when the ratchet was created (#969)
-internal/newretro/newretro.go 267 legacy recorded when the ratchet was created (#969)
-internal/retroindex/retroindex.go 207 legacy recorded when the ratchet was created (#969)
-internal/storedrepack/storedrepack.go 271 legacy recorded when the ratchet was created (#969)
-internal/triageconsole/scan.go 283 legacy recorded when the ratchet was created (#969)
-internal/triageconsole/triageconsole.go 217 legacy recorded when the ratchet was created (#969)

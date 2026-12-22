@@ -27,6 +27,8 @@
 #         · a query that ends right after select, from, where, and, or, not, like, in, a comparison, a comma or order by.
 #           Judged only where the text is the whole query: --query, a .bog/.px attribute, a fenced bql block, the whole
 #           literal argument of BOrd.make, Ord.make or BqlQuery.make. A literal kept in a variable may be added to.
+#           Known miss (#1761): a query cut short and kept in a variable is OK even when nothing is ever added to it.
+#           Telling it from `bql += type;` means following the variable (data flow), which this tool does not do.
 #         Neither judges a <placeholder> or ellipsis, a concatenation, or (with no `bql:`) a variable's text whose
 #         projection is neither * nor a comma list, or any such text in a file that imports java.sql.
 #         It does not parse: a wrong slot, a bad expression or a missing operand elsewhere pass; those need
