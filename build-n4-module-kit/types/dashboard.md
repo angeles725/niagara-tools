@@ -319,7 +319,8 @@ final class SaveDelayPolicy {
 ```
 
 - **The ticket is a field of the servlet component, cancelled in `stopped()`:** a static helper that owned it had
-  no `stopped()` and `lint-timers` (`timer-ticket`) FAILed it.
+  no `stopped()`, which `lint-timers` reports (`timer-ticket`, a WARN: the engine drops a ticket whose component is
+  not running, so only a quick stop and start leaves two) `[ev: code NClockTicket.java:87-88]`.
 - **`Math.max(delay, 1L)` at the call:** a floor hidden in a named constant or a policy class is invisible to
   `lint-delays`, which only WARNs on it; a literal floor in either argument of `Math.max` is read.
 - **A one-shot ticket expires right before it invokes the action** (`NClockTicket.process`: cancel, then invoke),

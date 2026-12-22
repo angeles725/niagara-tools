@@ -16,9 +16,10 @@ const (
 
 // report prints the rows and counts them per status.
 type report struct {
-	out io.Writer
-	n   map[string]int
-	env []string // environment of the source lints, LC_ALL=C added
+	out       io.Writer
+	n         map[string]int
+	env       []string // environment of the source lints, LC_ALL=C added
+	unscanned bool     // a source lint could not run (its exit 3): the run is incomplete
 }
 
 func (r *report) emit(status, check, detail string) {

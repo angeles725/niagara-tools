@@ -85,3 +85,16 @@ func TestUsageErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestExistingWithoutAHeaderIsRefused(t *testing.T) {
+	for name, text := range map[string]string{"0 bytes": "", "comments only": "# nothing\n\n"} {
+		f := filepath.Join(t.TempDir(), "existing.csv")
+		if err := os.WriteFile(f, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		code, out, errOut := run(t, "--first-mac", "11", "--count", "3", "--existing", f)
+		if want := "mstp-plan: " + f + ": header must be mac,device_id\n"; code != ExitUsage || out != "" || errOut != want {
+			t.Errorf("%s: exit %d out %q err %q, want 2 and %q", name, code, out, errOut, want)
+		}
+	}
+}

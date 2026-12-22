@@ -133,7 +133,7 @@ func TestDiscardedLastLine(t *testing.T) {
 			got = strings.ReplaceAll(got, dir, "@DIR@")
 			const discard = "  Clock.schedule result is discarded — assign it to a Clock.Ticket field\n"
 			want := "exit 1\nFAIL  discarded-ticket  @DIR@/A.java:2" + discard + "FAIL  discarded-ticket  @DIR@/A.java:3" + discard +
-				"FAIL  timer-ticket  @DIR@/A.java:2  schedules a Clock ticket but has no stopped() override to cancel it\n"
+				"WARN  timer-ticket  @DIR@/A.java:2  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one\n"
 			if got != want {
 				t.Errorf("got\n%s\nwant\n%s", got, want)
 			}

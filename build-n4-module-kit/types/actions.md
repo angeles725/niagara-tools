@@ -82,11 +82,11 @@ that set the slot, the engine thread or a driver thread, and the row names the c
 in the callback (the hand-off to a worker) and a `post()` override that queues an `Invocation` are not judged. A
 private method of the class that the handler or callback calls is read too (one level), and `TimeUnit` sleeps and
 `Future.get()` count as waits.
-`[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K2]` `[ev: corpus B1470 §1470.4]`
-`[ev: retro n4-course-handson-services-history-threading Δ2]`
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44,46` "all timer callbacks and async actions
 in the VM share the same engine manager thread, so developers should be cautious not to consume this thread except for
 short periods".
+`[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K2]` `[ev: corpus B1470 §1470.4]`
+`[ev: retro n4-course-handson-services-history-threading Δ2]`
 
 **Which thread, exactly** (baja and fox-rt 4.14.0.162 vineflower; 4.15 not verified) `[ev: retro n4-course-threading-jobs-doctrine Δ3]` `[ev: corpus B1238 §1238.3-§1238.5]`:
 - A plain action invoked from Workbench runs inline on that session's ONE serial `Fox:Dispatcher:<hash>` thread

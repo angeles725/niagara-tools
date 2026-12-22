@@ -68,7 +68,7 @@ _junit() {
 }
 
 @test "TC4: the source has no WARN under the queue, thread and subscribe lints (--strict) and lint-timers PASSes timer-ticket" {
-  # Named mutation: drop the 'if (ticket != null) ticket.cancel();' line from cancelTimers() -> lint-timers FAILs timer-ticket.
+  # Named mutation: drop the 'if (ticket != null) ticket.cancel();' line from cancelTimers() -> lint-timers WARNs timer-ticket.
   for l in lint-unbounded-queue lint-unbounded-thread lint-subscribe-without-unsubscribe lint-intrinsic-lock; do
     run "$KIT/toolbelt/$l.sh" --strict "$R/src"
     [ "$status" -eq 0 ] || { echo "$l: $output"; false; }
@@ -77,6 +77,7 @@ _junit() {
   run "$KIT/toolbelt/lint-timers.sh" "$R/src"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "$output" == *"PASS  timer-ticket"* ]] || { echo "$output"; false; }
+  [[ "$output" != *"WARN  timer-ticket"* ]] || { echo "$output"; false; }
   [[ "$output" != *"FAIL "* ]] || { echo "$output"; false; }
 }
 

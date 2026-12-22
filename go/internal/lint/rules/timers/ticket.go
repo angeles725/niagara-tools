@@ -22,12 +22,12 @@ func (r *run) ticketPass(srcs []*source) {
 		case "OK":
 			r.row(lint.Pass, check, s, at, "timer cancelled in stopped()")
 		case "NOSTOP":
-			r.row(lint.Fail, check, s, at, "schedules a Clock ticket but has no stopped() override to cancel it")
+			r.row(lint.Warn, check, s, at, "schedules a Clock ticket but has no stopped() override to cancel it"+leftTicket)
 		case "MISSANY":
-			r.row(lint.Fail, check, s, at, "stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped())")
+			r.row(lint.Warn, check, s, at, "stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped())"+leftTicket)
 		default:
 			for _, f := range missing {
-				r.row(lint.Fail, check, s, f.line, "stopped() does not cancel ticket "+f.name+" (a cancel in a comment, a string or of another ticket does not count)")
+				r.row(lint.Warn, check, s, f.line, "stopped() does not cancel ticket "+f.name+" (a cancel in a comment, a string or of another ticket does not count)"+leftTicket)
 			}
 		}
 	}

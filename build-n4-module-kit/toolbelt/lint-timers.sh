@@ -3,10 +3,10 @@
 #
 # Usage: lint-timers.sh <java-root>
 #   Scans all *.java files recursively under <java-root> (dot-dirs and sibling *-worktrees checkouts pruned).
-#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (job-cancel, thread-name,
+#   Prints FAIL|PASS rows per owning class, and advisory WARN rows (timer-ticket, job-cancel, thread-name,
 #   atSteadyState-only-timer, orphan-flag, release-gate-parity, wall-clock-timer, tick-resolves-ord, wall-clock-age-purge,
 #   wall-elapsed).
-#   A class with no timers emits no FAIL (silently skipped).
+#   A class with no timers emits no timer-ticket row (silently skipped).
 #
 # Row format: FAIL|PASS|WARN  <check>  <file>:<line>  <detail>   (WARN never changes the exit status)
 #   <line> is the line the row is about: discarded-ticket the call; timer-ticket the first Clock.Ticket /
@@ -28,15 +28,15 @@
 # Mutation: TT-comment -- matching the raw line (comments kept) lets a commented 'cancel' pass
 # Mutation: TT-partial -- one cancel call for any field passes the whole class
 # Mutation: TT-string -- not blanking string literals lets log("a.cancel()") pass
-# Mutation: TT-helper -- without the callee bodies the stopped() -> cancelAll() -> cancelX() shape false-FAILs
+# Mutation: TT-helper -- without the callee bodies the stopped() -> cancelAll() -> cancelX() shape false-WARNs
 # Mutation: TT-overaccept -- accepting any call with the field as an argument lets log(a) + b.cancel() pass a
 # Mutation: TT-boundary -- an unanchored Ticket match reads 'MyTicket note' as a ticket field
 # Mutation: TT-query -- a name merely CONTAINING cancel accepts isCancelled(a) as a cancel
-# Mutation: TT-safecancel -- requiring the name to START with cancel false-FAILs safeCancel(a)/doCancel(b)
+# Mutation: TT-safecancel -- requiring the name to START with cancel false-WARNs safeCancel(a)/doCancel(b)
 # Mutation: TT-helper-body -- accepting a helper by its name again lets logCancelRequest(a) pass a
 # Mutation: TT-helper-param -- any .cancel( in the helper body counts, so stopTimer(a) { other.cancel(); } passes a
-# Mutation: TT-helper-this -- rejecting every qualified call false-FAILs this.cancelTicket(a)
-# Mutation: TT-helper-sigline -- reading parameters only from the brace line false-FAILs an Allman-style helper
+# Mutation: TT-helper-this -- rejecting every qualified call false-WARNs this.cancelTicket(a)
+# Mutation: TT-helper-sigline -- reading parameters only from the brace line false-WARNs an Allman-style helper
 # Mutation: TT-helper-nested -- a separator class that admits ( binds the call to the enclosing if and misses it
 # Mutation: TT-noname -- a schedule with no named ticket field rendered "does not cancel ticket (ticket)"
 # Mutation: LC-orphan -- dropping the orphan-flag pass lets a cancelled ticket leave its companion flag stuck true
@@ -53,7 +53,7 @@
 # Mutation: JT-comment -- matching comment and string text FAILs a shutdownNow() that is only mentioned
 # Mutation: JC-loop -- dropping the job-cancel pass lets a BSimpleJob loop run with no isAlive() check
 # Mutation: JC-comment -- matching comment text lets a commented-out isAlive() silence the WARN
-# Mutation: TR1-code -- scanning the raw lines (comments and strings kept) FAILs a schedule that is only mentioned
+# Mutation: TR1-code -- scanning the raw lines (comments and strings kept) reports a schedule that is only mentioned
 # Mutation: WC3 -- reading any clockChanged as realigning every ticket clears an override that only logs
 # Mutation: WE1 -- reading every subtraction WARNs a query window (now - 86400000) and a Clock.ticks() difference
 # Mutation: WE2 -- ignoring the clockChanged override or the waiver WARNs a class that handles a clock step
@@ -67,7 +67,8 @@
 #
 #   timer-ticket      A class that owns a Clock.Ticket (field declaration or
 #                     Clock.schedule*() call) but its stopped() override does not
-#                     cancel EVERY ticket field — the timer leaks on station stop.
+#                     cancel EVERY ticket field. WARN: the platform drops a ticket whose component is not running
+#                     [ev: code NClockTicket.java:87-88], so only a quick stop and start can leave two tickets.
 #                     Checked per ticket field on comment- and string-blanked code:
 #                     `f.cancel(` / `f[i].cancel(` / a call taking `f` (bare or this.)
 #                     to a SAME-FILE method whose body cancels its own parameter —

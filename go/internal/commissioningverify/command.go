@@ -18,7 +18,7 @@ const (
 	ExitClean = 0 // no FAIL row
 	ExitFail  = 1 // any FAIL row
 	ExitUsage = 2 // usage: an unknown option, a missing value or root, --bog without --module
-	ExitEnv   = 3 // environment error: a missing or unreadable root or table; a source that could not be read
+	ExitEnv   = 3 // environment error: a missing or unreadable root or table; a source that could not be read or scanned
 )
 
 // ToolbeltEnv names the toolbelt directory whose lint wrappers run. toolbelt/commissioning-verify.sh sets it to
@@ -141,10 +141,11 @@ func mainEnv(args []string, s cli.Stdio, environ []string) int {
 	if r.n[failed] > 0 {
 		verdict, code = "ISSUES", ExitFail
 	}
+	incomplete := len(u) > 0 || r.unscanned
 	switch {
-	case len(u) > 0 && r.n[failed] > 0:
+	case incomplete && r.n[failed] > 0:
 		verdict, code = "ISSUES (+INCOMPLETE)", ExitEnv
-	case len(u) > 0:
+	case incomplete:
 		verdict, code = "INCOMPLETE", ExitEnv
 	}
 	fmt.Fprintf(s.Out, "commissioning-verify: %d PASS · %d FAIL · %d WARN · %d SKIP · %d MANUAL  ->  %s\n",

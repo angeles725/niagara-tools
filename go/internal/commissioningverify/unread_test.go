@@ -145,3 +145,43 @@ func TestOptionalInputNotGivenStaysClean(t *testing.T) {
 		t.Errorf("exit %d:\n%s", code, out)
 	}
 }
+
+func TestSourceALintCannotScanIsIncomplete(t *testing.T) {
+	for name, breakIt := range map[string]func(*testing.T, string){
+		"a file cut short": func(t *testing.T, root string) {
+			put(t, root+"/A/A-rt/src/com/x/BA.java", "public class BA {\n/* cut\n")
+		},
+		"the sources gone": func(t *testing.T, root string) {
+			if err := os.Rename(root+"/A/A-rt/src/com", root+"/moved"); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := module(t)
+			breakIt(t, root)
+			code, out := verify(t, root)
+			if code != ExitEnv || !strings.HasSuffix(out, "->  INCOMPLETE\n") {
+				t.Errorf("exit %d, want %d and INCOMPLETE:\n%s", code, ExitEnv, out)
+			}
+			if !strings.Contains(out, "SKIP  commissioning  config-sanity:A-rt  env fault (exit 3)") &&
+				!strings.Contains(out, "SKIP  commissioning  status-parity:A-rt  env fault (exit 3)") {
+				t.Errorf("no SKIP row for the lint that could not scan:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestEmptyValuesOwedIsNotProvided(t *testing.T) {
+	for name, text := range map[string]string{"0 bytes": "", "blank lines": "\n  \n"} {
+		t.Run(name, func(t *testing.T) {
+			root := module(t)
+			owed := put(t, root+"/docs/values-owed.md", text)
+			code, out := verify(t, root)
+			want := "MANUAL  commissioning  values-owed  no values-owed table (header Slot | Owed by | Unit | Safe default | Status) in " + owed + "\n"
+			if code != ExitClean || !strings.Contains(out, want) || strings.Contains(out, "PASS  commissioning  values-owed") {
+				t.Errorf("exit %d, want %d and %q:\n%s", code, ExitClean, want, out)
+			}
+		})
+	}
+}
