@@ -29,6 +29,7 @@ func loseOp2(r *Rig, then func(*boxstation.Station)) *int {
 }
 
 func TestASessionLostOnOperation2NamesTheBatchAndItsInverse(t *testing.T) {
+	t.Parallel()
 	for name, down := range map[string]bool{"reconnected": false, "reconnect_failed": true} {
 		t.Run(name, func(t *testing.T) {
 			r, a, _ := batchRig(t)

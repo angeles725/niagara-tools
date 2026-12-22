@@ -25,6 +25,7 @@ func chainRig(t *testing.T) (*dRig, string, []string) {
 func chainArgs(id string) Args { return Args{"batch_id": id, "chain": true} }
 
 func TestRollbackChainRemovesACreateWithItsLaterBatchesUnderOneToken(t *testing.T) {
+	t.Parallel()
 	d, id, later := chainRig(t)
 	dry := d.Srv.Dry("n4_rollback", chainArgs(id))
 	note := "chain: removes the created " + Folder + "/Box with the later batch(es) under it, newest first: " +
@@ -41,6 +42,7 @@ func TestRollbackChainRemovesACreateWithItsLaterBatchesUnderOneToken(t *testing.
 // The token of a chain dry run is not usable by a call without chain: that call is the plain rollback
 // and its refusal stands.
 func TestRollbackChainTokenDoesNotCarryOverToACallWithoutChain(t *testing.T) {
+	t.Parallel()
 	d, id, _ := chainRig(t)
 	dry := d.Srv.Dry("n4_rollback", chainArgs(id))
 	text := d.Srv.Err("n4_rollback", Execute(Args{"batch_id": id}, dry["confirmation_token"]))
@@ -52,6 +54,7 @@ func TestRollbackChainTokenDoesNotCarryOverToACallWithoutChain(t *testing.T) {
 
 // The refusal without chain names chain=true as the way out, and stays otherwise as it was.
 func TestRollbackWithoutChainStillRefusesAndPointsToChain(t *testing.T) {
+	t.Parallel()
 	d, id, _ := chainRig(t)
 	text := d.refusedRollback(id)
 	wantAll(t, text, "later batch(es) wrote under it", "newest first", "n4_rollback chain=true")
@@ -59,6 +62,7 @@ func TestRollbackWithoutChainStillRefusesAndPointsToChain(t *testing.T) {
 
 // A later batch that also wrote outside the created component is not removed with it.
 func TestRollbackChainRefusesALaterBatchThatWroteOutside(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	d.Srv.RunWrite("n4_create_component", Args{"parent_ord": box, "name": "Calc", "type": "kitControl:NumericConst"})
@@ -82,6 +86,7 @@ func TestRollbackChainRefusesALaterBatchThatWroteOutside(t *testing.T) {
 
 // A child no batch made still refuses the chain: the journal cannot vouch for it.
 func TestRollbackChainStillRefusesAChildNoBatchMade(t *testing.T) {
+	t.Parallel()
 	d, id, _ := chainRig(t)
 	d.Add(d.node("Box").Handle, "Manual", "")
 	text := d.Srv.Err("n4_rollback", chainArgs(id))
@@ -93,6 +98,7 @@ func TestRollbackChainStillRefusesAChildNoBatchMade(t *testing.T) {
 
 // chain on a batch that is not a create has nothing to chain: it rolls back as before, with a note.
 func TestRollbackChainOnANonCreateBatchRollsBackAsBefore(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	set := d.Srv.RunWrite("n4_set_slot", setOut(nn))
@@ -112,6 +118,7 @@ func TestRollbackChainOnANonCreateBatchRollsBackAsBefore(t *testing.T) {
 // A link added by hand on the created component, next to a link a later batch made there, is not covered by that
 // batch: chain refuses and names it, and the refusal does not suggest chain=true again (review R1/R3 advisories).
 func TestRollbackChainRefusesAHandMadeLinkBesideABatchLink(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "W", "type": "kitControl:NumericConst"})
 	src, _ := d.addOut("Src", "", num(1.0))
@@ -130,6 +137,7 @@ func TestRollbackChainRefusesAHandMadeLinkBesideABatchLink(t *testing.T) {
 
 // The link a later batch made on the created component is covered by name: chain plans the remove.
 func TestRollbackChainCoversTheLinkABatchMadeOnTheCreated(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "W", "type": "kitControl:NumericConst"})
 	src, _ := d.addOut("Src", "", num(1.0))
@@ -144,6 +152,7 @@ func TestRollbackChainCoversTheLinkABatchMadeOnTheCreated(t *testing.T) {
 // chain=true on a create that made several components follows nothing (laterWork reads a single-component create
 // only): the plan says so instead of accepting the flag in silence (issue #971 item 3).
 func TestRollbackChainOnAMultiComponentCreateSaysItFollowsNothing(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.Add("3", "A", "")
 	d.Add("3", "B", "")

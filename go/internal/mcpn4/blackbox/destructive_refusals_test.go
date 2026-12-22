@@ -22,6 +22,7 @@ func (d *dRig) failedRollbackOf(id any, accepted bool) {
 }
 
 func TestAFailedRollbackWhoseOpsWereNotAcceptedMayStillBeRetried(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	d.failedRollbackOf(out["batch_id"], true)
@@ -31,6 +32,7 @@ func TestAFailedRollbackWhoseOpsWereNotAcceptedMayStillBeRetried(t *testing.T) {
 }
 
 func TestAFailedRollbackMayBeRetried(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	d.failedRollbackOf(out["batch_id"], false)
@@ -41,6 +43,7 @@ func TestAFailedRollbackMayBeRetried(t *testing.T) {
 
 // Issue #448.
 func TestAJournalLineWhoseBatchIsUnknownRefusesEveryRollback(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	d.appendJournal([]byte(fmt.Sprintf("{\"batch_id\": \"\xff\"}\n{\"batch_id\": [1], \"phase\": \"intent\", \"rollback_of\": \"%s\"}\n", out["batch_id"])))
@@ -54,6 +57,7 @@ func TestAJournalLineWhoseBatchIsUnknownRefusesEveryRollback(t *testing.T) {
 }
 
 func TestAnUnreadableLineOfAnotherBatchDoesNotBlockARollback(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	other := strings.Repeat("ee", 16)
@@ -68,6 +72,7 @@ func TestAnUnreadableLineOfAnotherBatchDoesNotBlockARollback(t *testing.T) {
 }
 
 func TestABatchIdWithATrailingNewlineIsMalformed(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	if text := d.Srv.Err("n4_rollback", Args{"batch_id": strings.Repeat("f", 32) + "\n"}); !strings.Contains(text, "must be a 32-character") {
 		t.Errorf("text = %s", text)
@@ -75,6 +80,7 @@ func TestABatchIdWithATrailingNewlineIsMalformed(t *testing.T) {
 }
 
 func TestUnknownBatchIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	if text := d.Srv.Err("n4_rollback", Args{"batch_id": strings.Repeat("f", 32)}); !strings.Contains(text, "unknown batch") {
 		t.Errorf("text = %s", text)
@@ -82,6 +88,7 @@ func TestUnknownBatchIsRefused(t *testing.T) {
 }
 
 func TestABatchCannotBeRolledBackTwiceNorARollbackRolledBack(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	back := d.rollback(out["batch_id"])
@@ -94,6 +101,7 @@ func TestABatchCannotBeRolledBackTwiceNorARollbackRolledBack(t *testing.T) {
 }
 
 func TestInDoubtBatchIsRefusedAndShowsTheIntent(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	plan := d.Srv.Dry("n4_create_component", createArgs("Pump"))
 	d.f.set(func(f *faults) {
@@ -119,6 +127,7 @@ func TestInDoubtBatchIsRefusedAndShowsTheIntent(t *testing.T) {
 }
 
 func TestNothingToRollBackIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.addOut("Sp", "control:NumericWritable", nil)
 	out := d.Srv.RunWrite("n4_invoke_action", Args{"ord": Folder + "/" + nn, "action": "active"})
@@ -128,6 +137,7 @@ func TestNothingToRollBackIsRefused(t *testing.T) {
 }
 
 func TestABatchFromAnotherStationIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	bid := strings.Repeat("ab", 16)
 	d.journalAppend(map[string]any{"batch_id": bid, "phase": "intent", "tool": "n4_set_slot",
@@ -140,6 +150,7 @@ func TestABatchFromAnotherStationIsRefused(t *testing.T) {
 }
 
 func TestATargetWhoseHandleChangedIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.addOut("Calc", "", num(1.0))
 	out := d.Srv.RunWrite("n4_set_slot", setOut(nn))

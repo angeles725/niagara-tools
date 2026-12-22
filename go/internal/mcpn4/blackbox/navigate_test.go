@@ -9,6 +9,7 @@ import (
 )
 
 func TestDefaultListsRootChildren(t *testing.T) {
+	t.Parallel()
 	want := map[string]any{"name": "Folder", "type": "baja:Folder", "handle": "3", "has_children": false}
 	if got := named(stationRig(t).Srv.OK("n4_navigate", nil)["children"], "Folder"); !reflect.DeepEqual(got, want) {
 		t.Errorf("Folder = %v", got)
@@ -16,6 +17,7 @@ func TestDefaultListsRootChildren(t *testing.T) {
 }
 
 func TestHasChildrenTrueWhenChildHoldsComponents(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Pump", "")
 	if got := named(r.Srv.OK("n4_navigate", nil)["children"], "Folder"); got["has_children"] != true {
@@ -24,6 +26,7 @@ func TestHasChildrenTrueWhenChildHoldsComponents(t *testing.T) {
 }
 
 func TestStatusSlotInternalsAreNotComponentChildren(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.AddWithOut("Calc", 1)
 	calc := named(r.Srv.OK("n4_navigate", Args{"ord": Folder})["children"], c.Name)
@@ -33,6 +36,7 @@ func TestStatusSlotInternalsAreNotComponentChildren(t *testing.T) {
 }
 
 func TestNavigateIntoAFolder(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Pump", "")
 	out := r.Srv.OK("n4_navigate", Args{"ord": Folder})
@@ -44,6 +48,7 @@ func TestNavigateIntoAFolder(t *testing.T) {
 }
 
 func TestDepthTwoNestsGrandchildren(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Pump", "")
 	folder := named(r.Srv.OK("n4_navigate", Args{"depth": 2})["children"], "Folder")
@@ -53,6 +58,7 @@ func TestDepthTwoNestsGrandchildren(t *testing.T) {
 }
 
 func TestDepthOneHasNoNestedChildrenKey(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Pump", "")
 	children := objects(r.Srv.OK("n4_navigate", nil)["children"])
@@ -67,6 +73,7 @@ func TestDepthOneHasNoNestedChildrenKey(t *testing.T) {
 }
 
 func TestTypesFilterKeepsOnlyMatchingChildren(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Pump", "")
 	r.Add("3", "Sub", "baja:Folder")
@@ -79,6 +86,7 @@ func TestTypesFilterKeepsOnlyMatchingChildren(t *testing.T) {
 }
 
 func TestTypesFilterKeepsThePathToADeeperMatch(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Pump", "")
 	out := r.Srv.OK("n4_navigate", Args{"depth": 2, "types": []any{"kitControl:NumericConst"}})
@@ -91,6 +99,7 @@ func TestTypesFilterKeepsThePathToADeeperMatch(t *testing.T) {
 }
 
 func TestTypesFilterWithNoMatchReturnsNoChildren(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Pump", "")
 	out := r.Srv.OK("n4_navigate", Args{"depth": 2, "types": []any{"bacnet:BacnetDevice"}})
@@ -100,6 +109,7 @@ func TestTypesFilterWithNoMatchReturnsNoChildren(t *testing.T) {
 }
 
 func TestNoTypesFilterIsTheUnfilteredListing(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Pump", "")
 	for _, args := range []Args{{"depth": 2}, {"depth": 2, "types": []any{}}} {
@@ -116,6 +126,7 @@ func TestNoTypesFilterIsTheUnfilteredListing(t *testing.T) {
 }
 
 func TestTypesFilterRejectsNonStringEntries(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	for _, types := range [][]any{{"baja:Folder", 5}, {""}} {
 		if text := r.Srv.Err("n4_navigate", Args{"types": types}); !strings.Contains(text, "types") {
@@ -125,17 +136,20 @@ func TestTypesFilterRejectsNonStringEntries(t *testing.T) {
 }
 
 func TestTypesFilterMustBeAnArray(t *testing.T) {
+	t.Parallel()
 	if code := stationRig(t).Srv.CallError("n4_navigate", Args{"types": "baja:Folder"}); code != -32602 {
 		t.Errorf("code %d", code)
 	}
 }
 
 func TestBadOrdIsAnError(t *testing.T) {
+	t.Parallel()
 	if text := stationRig(t).Srv.Err("n4_navigate", Args{"ord": "/Folder"}); !strings.Contains(text, "ord") {
 		t.Errorf("text %q", text)
 	}
 }
 
 func TestUnknownNodeIsAnError(t *testing.T) {
+	t.Parallel()
 	stationRig(t).Srv.Err("n4_navigate", Args{"ord": "station:|slot:/Missing"})
 }

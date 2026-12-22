@@ -48,6 +48,7 @@ func dfxRig(t *testing.T, rig func(*testing.T) *Rig) (*Rig, Component) {
 }
 
 func TestReadSlotsListsTheDeclaredPropertiesTheLoadOmits(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	out := r.Srv.OK("n4_read_slots", Args{"ord": Folder + "/" + c.Name})
 	var names []string
@@ -81,6 +82,7 @@ func TestReadSlotsListsTheDeclaredPropertiesTheLoadOmits(t *testing.T) {
 }
 
 func TestADeclaredPropertyTheStationSendsIsListedOnceWithItsValue(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	r.Set(c.Handle, "setpoint", map[string]any{"nm": "p", "t": "baja:Double", "v": "21.5"})
 	n := 0
@@ -98,6 +100,7 @@ func TestADeclaredPropertyTheStationSendsIsListedOnceWithItsValue(t *testing.T) 
 }
 
 func TestTheContractsAreReadOncePerSession(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	args := Args{"ord": Folder + "/" + c.Name}
 	r.Srv.OK("n4_read_slots", args)
@@ -119,6 +122,7 @@ func TestTheContractsAreReadOncePerSession(t *testing.T) {
 }
 
 func TestATypeTheStationCannotDescribeSaysSoAndListsWhatWasLoaded(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{"kitBench:Gone": map[string]any{"isErr": true, "c": "", "m": "kitBench:Gone", "s": ""}})
 	c := r.Add("3", "Gone", "kitBench:Gone")
@@ -133,6 +137,7 @@ func TestATypeTheStationCannotDescribeSaysSoAndListsWhatWasLoaded(t *testing.T) 
 }
 
 func TestNavigateListsTheDeclaredPropertiesOfEachListedComponent(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	out := r.Srv.OK("n4_navigate", Args{"ord": Folder, "depth": 2})
 	var dash map[string]any
@@ -160,6 +165,7 @@ func TestNavigateListsTheDeclaredPropertiesOfEachListedComponent(t *testing.T) {
 
 // Row 2: a rollback that restores a default reads verified, though the load omits the slot.
 func TestARollbackThatRestoresADefaultIsVerified(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	armed := dropAfterRollbackWrite(r, "flag", false) // the station omits the restored default
 	set := r.Srv.RunWrite("n4_set_slot", Args{"ord": Folder + "/" + c.Name, "slot": "flag", "value": true,
@@ -175,6 +181,7 @@ func TestARollbackThatRestoresADefaultIsVerified(t *testing.T) {
 }
 
 func TestAnUnreadableRegistrySaysSoAndListsWhatWasLoaded(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	r.Set(c.Handle, "setpoint", map[string]any{"nm": "p", "t": "baja:Double", "v": "3.0"})
 	r.Station.SetHook(func(frame map[string]any) (int, []byte) {
@@ -203,6 +210,7 @@ func TestAnUnreadableRegistrySaysSoAndListsWhatWasLoaded(t *testing.T) {
 // error entry, or a type left out of a reply that answered another one. Left out of a reply that
 // answered nothing, it proves nothing and is asked for again.
 func TestAnUndescribedTypeIsAskedForOncePerSessionWhenTheStationSaidSo(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		entry      any
 		dash, want int32 // dash: a described component listed beside it; want: calls after the first listing

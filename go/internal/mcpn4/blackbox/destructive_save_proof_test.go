@@ -46,6 +46,7 @@ func (d *dRig) withJobService(state string) {
 }
 
 func TestARemoteSaveIsProvedByTheStationsNewSaveJob(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withJobService("success")
 	out := d.Srv.RunWrite("n4_save_station", nil)
@@ -60,6 +61,7 @@ func TestARemoteSaveIsProvedByTheStationsNewSaveJob(t *testing.T) {
 
 // A job that ended success with one failed item is not a save (#1310).
 func TestARemoteSaveWhoseJobHasAFailedItemIsNotPersisted(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.jobLog = "Message|t|Saving|\nFailed|t|Rename of config.bog.working failed|\nSuccess|t|Job Success|\n"
 	d.withJobService("success")
@@ -71,6 +73,7 @@ func TestARemoteSaveWhoseJobHasAFailedItemIsNotPersisted(t *testing.T) {
 }
 
 func TestARemoteSaveWhoseJobFailedIsNotPersisted(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withJobService("failed")
 	out := d.Srv.RunWrite("n4_save_station", nil)
@@ -82,6 +85,7 @@ func TestARemoteSaveWhoseJobFailedIsNotPersisted(t *testing.T) {
 
 // Without a JobService to read, nothing changed that the server can see: unknown, with why.
 func TestARemoteSaveWithNoReadableSaveJobsIsUnknownWithWhy(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_save_station", nil)
 	hint, _ := Dig(out, "evidence", "hint").(string)
@@ -95,6 +99,7 @@ func TestARemoteSaveWithNoReadableSaveJobsIsUnknownWithWhy(t *testing.T) {
 // M9: the save leaves config.bog absent for a moment (moved to its backup before the working
 // file is renamed over it); the read-back waits and reads once more, and proves the save.
 func TestAConfigBogReadMidRewriteIsRetriedOnceAndProvesTheSave(t *testing.T) {
+	// serial: the fake rewrite lands 200 ms in and the server retries once, after 1 s
 	d := destructiveRig(t, nil)
 	path := d.homeServer("bog", false)
 	d.Station.Do(func(st *boxstation.Station) {

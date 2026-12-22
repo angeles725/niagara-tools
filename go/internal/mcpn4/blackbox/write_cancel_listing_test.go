@@ -6,6 +6,7 @@ package blackbox
 import "testing"
 
 func TestACancelledWriteIsListedWithTheInverseOfTheOpInDoubt(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	args := Args{"writes": threeWrites()}
 	tok := r.Srv.Dry("n4_set_slot", args)["confirmation_token"]

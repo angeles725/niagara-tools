@@ -6,6 +6,7 @@ package blackbox
 import "testing"
 
 func TestAReadIsServedAfterARunningReadWasCancelled(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	reached, _, seen := hold(t, r, "loadSlots", 1)
 	p := r.Srv.Proc()
@@ -21,6 +22,7 @@ func TestAReadIsServedAfterARunningReadWasCancelled(t *testing.T) {
 }
 
 func TestAReadAndAWriteAreServedAfterARunningWriteWasCancelled(t *testing.T) {
+	t.Parallel()
 	r, _, _ := batchRig(t)
 	args := Args{"writes": threeWrites()}
 	tok := r.Srv.Dry("n4_set_slot", args)["confirmation_token"]

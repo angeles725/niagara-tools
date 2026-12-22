@@ -45,6 +45,7 @@ func outAfter(t *testing.T, out map[string]any) map[string]any {
 }
 
 func TestSettleReportsTheNewOutputOnceTwoReadsAgree(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	afterTheWrite(r, func(st *boxstation.Station, n int) {
 		if n == 2 { // the station recalculates between the read-back and the first poll
@@ -70,6 +71,7 @@ func TestSettleReportsTheNewOutputOnceTwoReadsAgree(t *testing.T) {
 }
 
 func TestSettleThatNeverStabilisesSaysSoWithTheLastReadingAndPollsAtMostSettleSeconds(t *testing.T) {
+	// serial: the number of polls made in 1 s decides the last reading
 	r := scheduleWriteRig(t)
 	flip := "false"
 	loads := afterTheWrite(r, func(st *boxstation.Station, n int) {
@@ -93,6 +95,7 @@ func TestSettleThatNeverStabilisesSaysSoWithTheLastReadingAndPollsAtMostSettleSe
 }
 
 func TestSettleSecondsZeroDoesNotPoll(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	loads := afterTheWrite(r, func(*boxstation.Station, int) {})
 	args := setSchedule("BoolSch", mondayRange())
@@ -104,6 +107,7 @@ func TestSettleSecondsZeroDoesNotPoll(t *testing.T) {
 }
 
 func TestSettleSecondsMustBeFromZeroTo30AndTheDryRunNeverPolls(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for _, bad := range []any{-1, 31, "10"} {
 		args := setSchedule("BoolSch", mondayRange())
@@ -122,6 +126,7 @@ func TestSettleSecondsMustBeFromZeroTo30AndTheDryRunNeverPolls(t *testing.T) {
 
 // A trigger schedule has no out: there is nothing to settle.
 func TestSettleOfATriggerSchedulesHasNoOutput(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("TrigSch", Args{"times": []any{"07:00"}}))
 	if v, has := out["out_after"]; !has || v != nil || out["settled"] != nil || out["verdict"] != "verified" {
@@ -147,6 +152,7 @@ func removeOld(st *boxstation.Station, n int) {
 }
 
 func TestAnExpiredEventThatTheStationDeletesIsRemovedByCleanupNotAMismatch(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("BoolSch", Args{"add_special_event": []any{oldEvent}, "allow_expired": true})
 	if got := schedNotes(r.Srv.OK("n4_set_schedule", args)); !strings.Contains(got, "expected to delete") ||
@@ -162,6 +168,7 @@ func TestAnExpiredEventThatTheStationDeletesIsRemovedByCleanupNotAMismatch(t *te
 }
 
 func TestACleanupThatIsOffOrNotAskedForStaysAMismatch(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Set(scheduleHandle(r, "BoolSch"), "cleanupExpiredEvents",
 		map[string]any{"nm": "p", "n": "cleanupExpiredEvents", "t": "baja:Boolean", "v": "false"})
@@ -179,6 +186,7 @@ func TestACleanupThatIsOffOrNotAskedForStaysAMismatch(t *testing.T) {
 }
 
 func TestAnUnchangedCallDiffersOnlyByTheNewKeys(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", mondayRange()))
 	for _, k := range []string{"requested", "accepted", "observed", "verdict", "inverse", "batch_id"} {

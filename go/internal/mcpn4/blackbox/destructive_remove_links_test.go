@@ -49,6 +49,7 @@ func acknowledged(args Args) Args {
 }
 
 func TestRemovingALinkSourceRefusesUntilItsLinksAreAcknowledged(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, b := d.linkedConst()
 	text := d.Srv.Err("n4_remove_component", removeArgs(k.Name))
@@ -64,6 +65,7 @@ func TestRemovingALinkSourceRefusesUntilItsLinksAreAcknowledged(t *testing.T) {
 }
 
 func TestAnAcknowledgedRemoveListsTheLinksAndExecutes(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, b := d.linkedConst()
 	reply := d.Srv.Dry("n4_remove_component", acknowledged(removeArgs(k.Name)))
@@ -86,6 +88,7 @@ func TestAnAcknowledgedRemoveListsTheLinksAndExecutes(t *testing.T) {
 }
 
 func TestAComponentWithNoOutgoingLinksRemovesWithoutAcknowledgement(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	reply := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -103,6 +106,7 @@ func TestAComponentWithNoOutgoingLinksRemovesWithoutAcknowledgement(t *testing.T
 }
 
 func TestLinkScanOrdNarrowsTheScan(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	area := d.Add("3", "Area", "baja:Folder")
 	k := d.Add(area.Handle, "K", "")

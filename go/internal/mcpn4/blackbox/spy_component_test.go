@@ -28,6 +28,7 @@ func shxComponentRig(t *testing.T, pages ...string) (*Rig, *boxstation.Servlets)
 }
 
 func TestSpyPageComponentBuildsTheRouteAndReadsThatPage(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t, spyNav+"/Drivers/NetworkA", spyNav+"/Drivers/NetworkA/Device$201")
 	out := r.Srv.OK("n4_spy_page", Args{"component": "/Drivers/NetworkA"})
 	if out["status"] != "ok" || out["path"] != spyNav+"/Drivers/NetworkA" || out["component"] != "/Drivers/NetworkA" {
@@ -42,6 +43,7 @@ func TestSpyPageComponentBuildsTheRouteAndReadsThatPage(t *testing.T) {
 }
 
 func TestSpyPageComponentIsRefusedBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t)
 	before := getCount(sv)
 	for name, in := range map[string]Args{
@@ -67,6 +69,7 @@ func TestSpyPageComponentIsRefusedBeforeAnyRequest(t *testing.T) {
 }
 
 func TestSpyPageComponentUnknownLastSegmentNamesItWithOneExtraRead(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t, spyNav+"/Drivers")
 	out := r.Srv.OK("n4_spy_page", Args{"component": "/Drivers/Missing"})
 	if out["status"] != "not_found" || out["missing_segment"] != "Missing" || out["found_component"] != "/Drivers" ||
@@ -77,6 +80,7 @@ func TestSpyPageComponentUnknownLastSegmentNamesItWithOneExtraRead(t *testing.T)
 }
 
 func TestSpyPageComponentUnknownIntermediateSegmentWalksUpOneNameAtATime(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t, spyNav+"/Drivers")
 	out := r.Srv.OK("n4_spy_page", Args{"component": "/Drivers/Nope/Device 1/points"})
 	if out["status"] != "not_found" || out["missing_segment"] != "Nope" || out["found_component"] != "/Drivers" {
@@ -88,6 +92,7 @@ func TestSpyPageComponentUnknownIntermediateSegmentWalksUpOneNameAtATime(t *test
 }
 
 func TestSpyPageComponentWithNothingFoundBelowTheStationNamesTheFirstSegment(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t)
 	out := r.Srv.OK("n4_spy_page", Args{"component": "/Drivers/Net"})
 	if out["status"] != "not_found" || out["missing_segment"] != nil || out["found_component"] != nil || out["note"] == nil {
@@ -99,6 +104,7 @@ func TestSpyPageComponentWithNothingFoundBelowTheStationNamesTheFirstSegment(t *
 }
 
 func TestSpyPageComponentWalkStopsAtAPageItCannotRead(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t)
 	shxServeSpy(sv, spyNav+"/Drivers", boxstation.SpyPage{Status: 403})
 	out := r.Srv.OK("n4_spy_page", Args{"component": "/Drivers/Net"})
@@ -111,6 +117,7 @@ func TestSpyPageComponentWalkStopsAtAPageItCannotRead(t *testing.T) {
 }
 
 func TestSpyPagePathStillWorksAndIsNotWalked(t *testing.T) {
+	t.Parallel()
 	r, sv := shxComponentRig(t)
 	out := r.Srv.OK("n4_spy_page", Args{"path": spyNav + "/Drivers/Missing"})
 	if out["status"] != "not_found" || out["component"] != nil || out["missing_segment"] != nil {

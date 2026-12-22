@@ -105,6 +105,7 @@ func (r *roleRig) untouched(t *testing.T) {
 }
 
 func TestCreateRoleDryRunPlansOneAddAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	var synced []map[string]any // guarded by the station lock
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(_ *boxstation.Station, op map[string]any) { synced = append(synced, op) }})
@@ -131,6 +132,7 @@ func TestCreateRoleDryRunPlansOneAddAndChangesNothing(t *testing.T) {
 }
 
 func TestCreateRolePlanShowsTheNormalizedPermissions(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	dry := r.Srv.Dry("n4_create_role", Args{"name": "lab_ops", "permissions": " 5=r ; 04=wr;1=r ", "enabled": false})
 	p := planOf(dry)
@@ -146,6 +148,7 @@ func TestCreateRolePlanShowsTheNormalizedPermissions(t *testing.T) {
 }
 
 func TestCreateRoleExecutesAndVerifiesWhatItRead(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	args := roleArgs("lab_ops", "1=r;4=rw;5=r")
 	out := r.Srv.RunWrite("n4_create_role", args)
@@ -179,6 +182,7 @@ func TestCreateRoleExecutesAndVerifiesWhatItRead(t *testing.T) {
 }
 
 func TestCreateRoleDisabledAndEmptyAndSuper(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	if out := r.Srv.RunWrite("n4_create_role", Args{"name": "off", "permissions": "1=rwiRWI", "enabled": false}); out["verdict"] != "verified" ||
 		!same(Dig(out, "observed", "enabled"), false) {
@@ -194,6 +198,7 @@ func TestCreateRoleDisabledAndEmptyAndSuper(t *testing.T) {
 }
 
 func TestCreateRoleReadBackThatDiffersIsAMismatch(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		st.AfterAdd = func(_ *boxstation.Station, node *boxstation.Node) { node.Child("permissions").Value = "1=r" }
@@ -205,6 +210,7 @@ func TestCreateRoleReadBackThatDiffersIsAMismatch(t *testing.T) {
 }
 
 func TestCreateRoleRefusalsBeforeAToken(t *testing.T) {
+	t.Parallel()
 	long := "1=r;" + strings.Repeat("9", 12) + "=r"
 	for _, c := range []struct {
 		name, permissions, want string
@@ -243,6 +249,7 @@ func TestCreateRoleRefusalsBeforeAToken(t *testing.T) {
 }
 
 func TestCreateRoleSuperNeedsASuperuserSession(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	r.setUserRoles("admin", "operator") // the session user (admin) loses its super role
 	want := "permissions \"super\" gives the role every permission: only a session user who is a superuser " +
@@ -258,6 +265,7 @@ func TestCreateRoleSuperNeedsASuperuserSession(t *testing.T) {
 }
 
 func TestCreateRoleSuperIsRefusedWhenTheSessionUserCannotBeFound(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		users := st.Root().Child("Services").Child("UserService")
@@ -277,6 +285,7 @@ func TestCreateRoleSuperIsRefusedWhenTheSessionUserCannotBeFound(t *testing.T) {
 }
 
 func TestCreateRoleNeedsTheRoleServiceInTheScopeExactly(t *testing.T) {
+	t.Parallel()
 	for _, scopes := range [][]string{
 		{"station:|slot:/"}, {"station:|slot:/Services"}, {Folder}, {"station:|slot:/Services/RoleService/operator"},
 	} {
@@ -298,6 +307,7 @@ func TestCreateRoleNeedsTheRoleServiceInTheScopeExactly(t *testing.T) {
 }
 
 func TestCreateRoleWithoutAnyWriteScopeIsRefused(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	r.Restart(func(o *Options) { o.WriteScopes = nil })
 	r.ConnectVerified()
@@ -307,6 +317,7 @@ func TestCreateRoleWithoutAnyWriteScopeIsRefused(t *testing.T) {
 }
 
 func TestCreateRoleRefusedByTheStationIsJournaledRefused(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	const station = "ValueError: Illegal child for parent"
 	r.Station.SetFaults(refuseSSC("syncTo", station, nil))
@@ -320,6 +331,7 @@ func TestCreateRoleRefusedByTheStationIsJournaledRefused(t *testing.T) {
 // PRESERVE: a scope of exactly the RoleService opens no other tool, and n4_create_component still
 // makes a component under a scope that covers its parent.
 func TestCreateRoleLeavesTheOtherCreateToolsAlone(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	text := r.Srv.Err("n4_create_component", Args{"parent_ord": Folder, "name": "Pump", "type": "baja:Folder"})
 	if !strings.Contains(text, "outside the write scope") {
@@ -333,6 +345,7 @@ func TestCreateRoleLeavesTheOtherCreateToolsAlone(t *testing.T) {
 }
 
 func TestCreateRoleIsAServedWriteToolInTheWriteClass(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t)
 	tool := listedTools(r.Srv)["n4_create_role"]
 	if tool == nil {

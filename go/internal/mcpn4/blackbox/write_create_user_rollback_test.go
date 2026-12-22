@@ -23,6 +23,7 @@ func createdUser(t *testing.T, roles ...string) (*userRig, any) {
 }
 
 func TestRollbackOfCreateUserRemovesTheUserOutsideTheBudget(t *testing.T) {
+	t.Parallel()
 	r, id := createdUser(t, "operator")
 	dry := r.Srv.Dry("n4_rollback", Args{"batch_id": id})
 	if !same(planOf(dry)["ops"], []any{map[string]any{"nm": "v", "h": r.service, "n": "bob"}}) {
@@ -47,6 +48,7 @@ func TestRollbackOfCreateUserRemovesTheUserOutsideTheBudget(t *testing.T) {
 }
 
 func TestRollbackOfCreateUserIsRefusedWhenTheUserChangedSince(t *testing.T) {
+	t.Parallel()
 	r, id := createdUser(t, "operator")
 	r.setUserRoles("bob", "operator,viewer")
 	want := "cannot roll back user 'bob': it no longer reads as batch " + id.(string) + " made it (roles): change it back, or remove it by hand"
@@ -63,6 +65,7 @@ func TestRollbackOfCreateUserIsRefusedWhenTheUserChangedSince(t *testing.T) {
 }
 
 func TestRollbackOfCreateUserIsRefusedWhenALaterBatchUsedTheUser(t *testing.T) {
+	t.Parallel()
 	r, id := createdUser(t, "operator")
 	later := r.Srv.RunWrite("n4_set_slot", Args{"ord": userServiceOrd + "/bob", "slot": "fullName", "value_type": "baja:String", "value": "Bob"})
 	if later["verdict"] != "verified" {
@@ -78,6 +81,7 @@ func TestRollbackOfCreateUserIsRefusedWhenALaterBatchUsedTheUser(t *testing.T) {
 }
 
 func TestRollbackOfCreateUserRefusesTheLastSuperuser(t *testing.T) {
+	t.Parallel()
 	r, id := createdUser(t, "admin")
 	r.setUserRoles("admin", "operator") // bob is the only user that holds a role that grants super
 	want := "user 'bob' is the only user that holds a role that grants super: the station refuses to remove it, and so does " +
@@ -96,6 +100,7 @@ func TestRollbackOfCreateUserRefusesTheLastSuperuser(t *testing.T) {
 
 // A user an operator already removed: the rollback goes on to the station's own answer.
 func TestRollbackOfCreateUserOfAGoneUserIsTheStationsToReport(t *testing.T) {
+	t.Parallel()
 	r, id := createdUser(t, "operator")
 	r.Station.Do(func(st *boxstation.Station) {
 		users := st.ByHandle(r.service)

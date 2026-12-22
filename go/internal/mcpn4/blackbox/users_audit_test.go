@@ -89,6 +89,7 @@ func uaFlags(t *testing.T, out map[string]any, name string) string {
 }
 
 func TestUsersAuditClassifiesEachAccount(t *testing.T) {
+	t.Parallel()
 	r, sv := uaRig(t, uaLogins())
 	out := r.Srv.OK("n4_users_audit", nil)
 	want := map[string]string{"admin": `["admin"]`, "off": `["disabled"]`, "old": `["expired"]`,
@@ -136,6 +137,7 @@ func TestUsersAuditClassifiesEachAccount(t *testing.T) {
 }
 
 func TestUsersAuditNeverRepliesACredentialOrContactValue(t *testing.T) {
+	t.Parallel()
 	r, _ := uaRig(t, uaLogins())
 	raw := jsonOf(t, r.Srv.OK("n4_users_audit", nil))
 	for _, secret := range uaSecrets {
@@ -146,6 +148,7 @@ func TestUsersAuditNeverRepliesACredentialOrContactValue(t *testing.T) {
 }
 
 func TestUsersAuditWithoutLoginRecordsLeavesLastLoginUnknown(t *testing.T) {
+	t.Parallel()
 	r, _ := uaRig(t, "")
 	out := r.Srv.OK("n4_users_audit", Args{"max_users": 2})
 	idle := objects(out["users"])

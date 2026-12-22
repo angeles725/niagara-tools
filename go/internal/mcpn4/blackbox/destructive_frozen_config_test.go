@@ -38,6 +38,7 @@ var frozenContracts = map[string]any{
 }
 
 func TestARollbackRestoresTheConfigOfAFrozenChild(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(frozenContracts)
 	nn := d.writableGroup()
@@ -71,6 +72,7 @@ func TestARollbackRestoresTheConfigOfAFrozenChild(t *testing.T) {
 
 // A runtime slot (declared rt) is never written, and its value is not compared.
 func TestARollbackNeverWritesARuntimeSlotOfAFrozenChild(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(frozenContracts)
 	nn := d.writableGroup()
@@ -91,6 +93,7 @@ func TestARollbackNeverWritesARuntimeSlotOfAFrozenChild(t *testing.T) {
 
 // A value the station refuses stays in frozen_config_not_restored, with the station's reason.
 func TestAFrozenConfigTheStationRefusesStaysNotRestored(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(frozenContracts)
 	nn := d.writableGroup()
@@ -124,6 +127,7 @@ func TestAFrozenConfigTheStationRefusesStaysNotRestored(t *testing.T) {
 // The M18 shape: a fresh alarm extension holds its default algorithm; the rollback swaps the
 // captured algorithm type in, then writes its limits.
 func TestARollbackRestoresAnAlarmAlgorithmAndItsLimits(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(frozenContracts)
 	d.afterAdd(func(st *boxstation.Station, n *boxstation.Node) {
@@ -155,6 +159,7 @@ func TestARollbackRestoresAnAlarmAlgorithmAndItsLimits(t *testing.T) {
 // A readonly (r, persisted) slot is never written, but it is still compared: a difference keeps
 // the frozen child in frozen_config_not_restored and the verdict partial (verifier probe P3).
 func TestAReadonlyFrozenConfigDifferenceIsNotWrittenAndStaysNotRestored(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	contracts := map[string]any{}
 	for k, v := range frozenContracts {

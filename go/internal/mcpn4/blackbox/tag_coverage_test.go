@@ -64,6 +64,7 @@ func tcRig(t *testing.T, lab bool) *Rig {
 }
 
 func TestTagCoverageListsUncoveredPointsOrphanEquipsAndUnknownTags(t *testing.T) {
+	t.Parallel()
 	r := tcRig(t, true)
 	out := r.Srv.OK("n4_tag_coverage", Args{})
 	gaps := objects(out["points_without_tags"])
@@ -88,6 +89,7 @@ func TestTagCoverageListsUncoveredPointsOrphanEquipsAndUnknownTags(t *testing.T)
 }
 
 func TestTagCoverageWithoutAHaystackDictionaryNotesItOnce(t *testing.T) {
+	t.Parallel()
 	r := tcRig(t, false) // the lab: only the Niagara dictionary, every hs: tag ad hoc
 	out := r.Srv.OK("n4_tag_coverage", Args{})
 	unknown := objects(out["unknown_tags"])
@@ -107,6 +109,7 @@ func TestTagCoverageWithoutAHaystackDictionaryNotesItOnce(t *testing.T) {
 }
 
 func TestTagCoverageDictionaryArgumentChecksThatNamespaceOnly(t *testing.T) {
+	t.Parallel()
 	r := tcRig(t, true)
 	out := r.Srv.OK("n4_tag_coverage", Args{"dictionary": "Lab"})
 	if got := field(out["unknown_tags"], "tag"); !reflect.DeepEqual(got, []any{"tst:bogus"}) {

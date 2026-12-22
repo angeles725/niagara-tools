@@ -75,6 +75,7 @@ func assertRefused(t *testing.T, r *Rig, text string, id any, station string) {
 }
 
 func TestAStationRefusedLinkIsJournaledRefusedWithItsTextDecoded(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Station.SetFaults(refuseSSC("checkLinks", "ValueError: Could not find Source Slot &quot;out&quot; &amp; more", nil))
 	text, id := executeErr(t, r, "n4_create_link", args)
@@ -85,6 +86,7 @@ func TestAStationRefusedLinkIsJournaledRefusedWithItsTextDecoded(t *testing.T) {
 }
 
 func TestAStationRefusedCreateIsJournaledRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetFaults(refuseSSC("syncTo", "ValueError: Illegal parent &lt;baja:Folder&gt;", nil))
 	text, id := executeErr(t, r, "n4_create_component", createPump)
@@ -96,6 +98,7 @@ func TestAStationRefusedCreateIsJournaledRefused(t *testing.T) {
 
 // The station answered an error but the read-back shows the component: in-doubt, as before.
 func TestARefusalWithTheWriteAppliedStaysInDoubt(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetFaults(refuseSSC("syncTo", "ValueError: Slot &apos;Pump&apos; already exists",
 		func(st *boxstation.Station, _ map[string]any) {
@@ -115,6 +118,7 @@ func TestARefusalWithTheWriteAppliedStaysInDoubt(t *testing.T) {
 
 // A transport failure is no refusal: the station may have applied the batch.
 func TestATransportFailureAfterTheIntentStaysInDoubt(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	r.Station.SetHook(func(frame map[string]any) (int, []byte) {
 		msgs, _ := frame["m"].([]any)

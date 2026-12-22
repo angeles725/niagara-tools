@@ -86,6 +86,7 @@ func pdNet(t *testing.T, out map[string]any, path string) map[string]any {
 }
 
 func TestPollDiagnosticsReadsScanCountersAndFailingPingablesOfAModbusNetwork(t *testing.T) {
+	t.Parallel()
 	r, sv := pdRig(t)
 	out := r.Srv.OK("n4_poll_diagnostics", Args{"network": pdModbus})
 	n := pdNet(t, out, pdModbus)
@@ -114,6 +115,7 @@ func TestPollDiagnosticsReadsScanCountersAndFailingPingablesOfAModbusNetwork(t *
 }
 
 func TestPollDiagnosticsDisabledNetworkGivesNullCountersWithANoteNeverZero(t *testing.T) {
+	t.Parallel()
 	r, _ := pdRig(t)
 	n := pdNet(t, r.Srv.OK("n4_poll_diagnostics", Args{"network": pdDown}), pdDown)
 	if n["counters"] != nil || !strings.Contains(jsonOf(t, n["notes"]), "prints no counters") {
@@ -125,6 +127,7 @@ func TestPollDiagnosticsDisabledNetworkGivesNullCountersWithANoteNeverZero(t *te
 }
 
 func TestPollDiagnosticsAForbiddenPageLeavesThatItemNotCheckedAndTheRestUnchanged(t *testing.T) {
+	t.Parallel()
 	r, sv := pdRig(t)
 	shxServeSpy(sv, spyNav+pdModbus+"/tuningPolicies", boxstation.SpyPage{Status: 403})
 	n := pdNet(t, r.Srv.OK("n4_poll_diagnostics", Args{"network": pdModbus}), pdModbus)
@@ -138,6 +141,7 @@ func TestPollDiagnosticsAForbiddenPageLeavesThatItemNotCheckedAndTheRestUnchange
 }
 
 func TestPollDiagnosticsBacnetNetworkGivesTheScanAndFailingPingablesAndSaysThePollListsAreNotRead(t *testing.T) {
+	t.Parallel()
 	r, sv := pdRig(t)
 	n := pdNet(t, r.Srv.OK("n4_poll_diagnostics", Args{"network": pdBacnet}), pdBacnet)
 	if jsonOf(t, n["scan"]) == "null" || n["counters"] != nil {
@@ -152,6 +156,7 @@ func TestPollDiagnosticsBacnetNetworkGivesTheScanAndFailingPingablesAndSaysThePo
 }
 
 func TestPollDiagnosticsWithoutANetworkReadsEveryDriverNetworkAndRefusesAnUnknownOne(t *testing.T) {
+	t.Parallel()
 	r, sv := pdRig(t)
 	out := r.Srv.OK("n4_poll_diagnostics", nil)
 	if len(objects(out["networks"])) != 3 {
@@ -167,6 +172,7 @@ func TestPollDiagnosticsWithoutANetworkReadsEveryDriverNetworkAndRefusesAnUnknow
 }
 
 func TestPollDiagnosticsWindowReadsTwiceAndReturnsTheDifference(t *testing.T) {
+	// serial: the page changes inside a 1 s window
 	r, sv := pdRig(t)
 	done := make(chan map[string]any, 1)
 	go func() { done <- r.Srv.Call("n4_poll_diagnostics", Args{"network": pdModbus, "window_s": 1}).Structured }()

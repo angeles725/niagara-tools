@@ -40,6 +40,7 @@ func tokensPort(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestMstpCountersPortWithNoTokensChildGetsTheAdviceAndNothingElse(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60}}, nil)
 	watchWrites(t, r)
 	p := mstpPortOf(t, r.Srv.OK("n4_mstp_report", Args{"counters": true}), "P1")
@@ -50,6 +51,7 @@ func TestMstpCountersPortWithNoTokensChildGetsTheAdviceAndNothingElse(t *testing
 }
 
 func TestMstpCountersWithParseAllMetricsOffGivesTheTwoRealSlotsAndNeverOk(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60,
 		tokens: [][2]string{{"receivedTokens", "12.5"}, {"generatedTokens", "3"}}}}, nil)
 	watchWrites(t, r)
@@ -65,6 +67,7 @@ func TestMstpCountersWithParseAllMetricsOffGivesTheTwoRealSlotsAndNeverOk(t *tes
 // rxbytestotal flat over the window with solemaster 1: nothing is heard on the wire (the class does not
 // say the trunk is healthy).
 func TestMstpCountersSoleMasterWithFlatBytesIsNoTrafficHeard(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60, tokens: [][2]string{
 		{"receivedTokens", "0"}, {"parseAllMetrics", "true"}, {"solemaster", "1"}, {"rxbytestotal", "100"}, {"validframes", "0"}}}}, nil)
 	watchWrites(t, r)
@@ -76,6 +79,7 @@ func TestMstpCountersSoleMasterWithFlatBytesIsNoTrafficHeard(t *testing.T) {
 }
 
 func TestMstpCountersRisingCrcCounterIsNoisyWithItsRate(t *testing.T) {
+	// serial: the counters change 300 ms in, between the two samples
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60, tokens: [][2]string{
 		{"parseAllMetrics", "true"}, {"solemaster", "0"}, {"rxbytestotal", "100"}, {"badheadercrc", "4"}}}}, nil)
 	time.AfterFunc(300*time.Millisecond, func() {
@@ -100,6 +104,7 @@ func TestMstpCountersRisingCrcCounterIsNoisyWithItsRate(t *testing.T) {
 // The slots against the dump of the coprocessor: 40 against 127 is reported, equal values report
 // nothing and a value the dump lacks is not_measured.
 func TestMstpCountersSlotAgainstCoprocessorValue(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 40, tokens: [][2]string{
 		{"parseAllMetrics", "true"}, {"maxmaster", "127"}, {"maxinfoframes", "20"}}}}, nil)
 	out := r.Srv.OK("n4_mstp_report", Args{"counters": true})
@@ -115,6 +120,7 @@ func TestMstpCountersSlotAgainstCoprocessorValue(t *testing.T) {
 
 // Without counters the reply is the one the tool gave before; a window needs counters.
 func TestMstpCountersOffKeepsTheReplyAndAWindowNeedsThem(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60, tokens: [][2]string{{"receivedTokens", "1"}}}}, nil)
 	for _, args := range []Args{nil, {"counters": false}} {
 		p := mstpPortOf(t, r.Srv.OK("n4_mstp_report", args), "P1")

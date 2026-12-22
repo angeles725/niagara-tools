@@ -40,6 +40,7 @@ func tagRig(t *testing.T) (*dRig, Component) {
 }
 
 func TestSetTagsAddsChangesAndRemovesTagsWithRollback(t *testing.T) {
+	t.Parallel()
 	d, pt := tagRig(t)
 	pord := Folder + "/Pt"
 	if _, err := d.Station.AddSlot(pt.Handle, "tst$3alabel", map[string]any{"nm": "p", "t": "baja:String", "v": "old"}, "m"); err != nil {
@@ -88,6 +89,7 @@ func TestSetTagsAddsChangesAndRemovesTagsWithRollback(t *testing.T) {
 }
 
 func TestSetTagsRefusals(t *testing.T) {
+	t.Parallel()
 	d, pt := tagRig(t)
 	pord := Folder + "/Pt"
 	if _, err := d.Station.AddSlot(pt.Handle, "tst$3acap", map[string]any{"nm": "p", "t": "baja:Double", "v": "1.0"}, "m"); err != nil {

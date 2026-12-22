@@ -46,6 +46,7 @@ func relations(d *dRig) map[string]string {
 }
 
 func TestSetTagsAddsAndRemovesGroupsAndRelationsWithRollback(t *testing.T) {
+	t.Parallel()
 	d, _, q := groupRig(t)
 	pord := Folder + "/Pt"
 	args := Args{"ords": []any{pord}, "add_groups": []any{"tst:pump"},
@@ -82,6 +83,7 @@ func TestSetTagsAddsAndRemovesGroupsAndRelationsWithRollback(t *testing.T) {
 }
 
 func TestSetTagsGroupAndRelationRefusals(t *testing.T) {
+	t.Parallel()
 	d, _, _ := groupRig(t)
 	pord := Folder + "/Pt"
 	for _, c := range []struct {
@@ -105,6 +107,7 @@ func TestSetTagsGroupAndRelationRefusals(t *testing.T) {
 // A relation is matched by id and endpoint together: another id to the same endpoint, or the
 // same id to another endpoint, is a new relation.
 func TestSetTagsMatchesARelationByIdAndEndpoint(t *testing.T) {
+	t.Parallel()
 	d, _, _ := groupRig(t)
 	pord := Folder + "/Pt"
 	rel := func(id, end string) Args {

@@ -10,6 +10,7 @@ import (
 )
 
 func TestTheHarnessReturnsTheReplyObject(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	res := s.Request("initialize", Args{"protocolVersion": "2025-03-26"})
 	if name := Dig(res, "result", "serverInfo", "name"); name != "mcp-n4" {
@@ -21,6 +22,7 @@ func TestTheHarnessReturnsTheReplyObject(t *testing.T) {
 }
 
 func TestTheHarnessReturnsNoReplyForANotificationWithoutBlocking(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	if got := s.Notify("notifications/initialized", nil); got != nil {
 		t.Errorf("notification reply = %v", got)
@@ -31,6 +33,7 @@ func TestTheHarnessReturnsNoReplyForANotificationWithoutBlocking(t *testing.T) {
 }
 
 func TestTheHarnessPassesRawLinesThrough(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	if code := ErrorCode(s.decode(s.Line("{not json"))); code != -32700 {
 		t.Errorf("code = %d", code)
@@ -41,6 +44,7 @@ func TestTheHarnessPassesRawLinesThrough(t *testing.T) {
 }
 
 func TestAStartupRefusalIsAStartupErrorCarryingStderr(t *testing.T) {
+	t.Parallel()
 	_, err := StartErr(t, Options{Stations: map[string]string{"S": "http://127.0.0.1:9"}})
 	var se *StartupError
 	if !errors.As(err, &se) || se.Code != 2 || !strings.Contains(se.Stderr, "https") {
@@ -49,6 +53,7 @@ func TestAStartupRefusalIsAStartupErrorCarryingStderr(t *testing.T) {
 }
 
 func TestCloseIsIdempotentAndAClosedServerRefusesCalls(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	s.Close()
 	s.Close()
@@ -58,6 +63,7 @@ func TestCloseIsIdempotentAndAClosedServerRefusesCalls(t *testing.T) {
 }
 
 func TestTheHarnessRunsASessionAgainstTheFakeStation(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	if got := r.Connect(nil)["station_name"]; got != StationName {
 		t.Errorf("station_name = %v", got)

@@ -23,6 +23,7 @@ const (
 )
 
 func TestRepliesAreTheBytesThePythonServerWrites(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("testdata/protocol.json")
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +54,7 @@ func TestRepliesAreTheBytesThePythonServerWrites(t *testing.T) {
 }
 
 func TestWhitespaceAroundALineIsPythonStrStrip(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	if got := s.Line("\u3000\x1c\x0c"); got != "" {
 		t.Errorf("whitespace-only line answered %s", got)

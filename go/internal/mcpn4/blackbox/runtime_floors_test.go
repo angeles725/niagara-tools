@@ -59,6 +59,7 @@ func verdicts(floors map[string]any, module string) map[string]any {
 }
 
 func TestStationRuntimeCheckFloorsNamesBlockedLooseAndUnpinned(t *testing.T) {
+	t.Parallel()
 	r, sv := floorsRig(t)
 	out := r.Srv.OK("n4_station_runtime", Args{"check_floors": true})
 	floors := out["dependency_floors"].(map[string]any)
@@ -88,6 +89,7 @@ func TestStationRuntimeCheckFloorsNamesBlockedLooseAndUnpinned(t *testing.T) {
 }
 
 func TestStationRuntimeWithoutCheckFloorsIsUnchangedAndReadsNoModulePage(t *testing.T) {
+	t.Parallel()
 	r, sv := floorsRig(t)
 	out := r.Srv.OK("n4_station_runtime", nil)
 	if _, has := out["dependency_floors"]; has {
@@ -101,6 +103,7 @@ func TestStationRuntimeWithoutCheckFloorsIsUnchangedAndReadsNoModulePage(t *test
 }
 
 func TestStationRuntimeCheckFloorsLeavesAModulePageTheStationRefusesUnchecked(t *testing.T) {
+	t.Parallel()
 	r, sv := floorsRig(t)
 	shxServeSpy(sv, rtModules+"/LabDash", boxstation.SpyPage{Status: 403})
 	shxServeSpy(sv, rtModules+"/Exact", boxstation.SpyPage{Body: []byte("<html><body><p>no table here</p></body></html>")})
@@ -116,6 +119,7 @@ func TestStationRuntimeCheckFloorsLeavesAModulePageTheStationRefusesUnchecked(t 
 }
 
 func TestStationRuntimeCheckFloorsIsUnavailableWhenTheModuleListIsNot(t *testing.T) {
+	t.Parallel()
 	r, sv := floorsRig(t)
 	shxServeSpy(sv, rtModules, boxstation.SpyPage{Status: 403})
 	out := r.Srv.OK("n4_station_runtime", Args{"check_floors": true})

@@ -10,6 +10,7 @@ import (
 )
 
 func TestCommissioningAuditTrailFindsADisabledServiceAndTheUsersWhoNeverExpireOrLogOff(t *testing.T) {
+	t.Parallel()
 	r, _ := atRig(t)
 	s, out := atSection(t, r)
 	comWant(t, s, "audit_service_absent_or_disabled", 1, atServicePath)
@@ -26,6 +27,7 @@ func TestCommissioningAuditTrailFindsADisabledServiceAndTheUsersWhoNeverExpireOr
 }
 
 func TestCommissioningAuditTrailListsThePolicyAsInformationNotAsAFailure(t *testing.T) {
+	t.Parallel()
 	r, _ := atRig(t)
 	s, _ := atSection(t, r)
 	c := comWant(t, s, "policy_not_default", 2, "slot:/Services/UserService",
@@ -49,6 +51,7 @@ func TestCommissioningAuditTrailListsThePolicyAsInformationNotAsAFailure(t *test
 }
 
 func TestCommissioningAuditTrailGivesNoFindingForACleanStation(t *testing.T) {
+	t.Parallel()
 	r, _ := atCleanRig(t)
 	s, _ := atSection(t, r)
 	for _, name := range []string{"audit_service_absent_or_disabled", "security_source_disabled", "trail_at_default_capacity",
@@ -58,6 +61,7 @@ func TestCommissioningAuditTrailGivesNoFindingForACleanStation(t *testing.T) {
 }
 
 func TestCommissioningAuditTrailFlagsADisabledSecuritySourceAndAnAbsentService(t *testing.T) {
+	t.Parallel()
 	r, sv := atCleanRig(t)
 	routeOrds(sv, atRoutes(atSource(atServicePath, "true", "1:5000", "roll"), atSource(atSecurityPath, "false", "1:5000", "roll"), 3)...)
 	s, _ := atSection(t, r)
@@ -78,6 +82,7 @@ func TestCommissioningAuditTrailFlagsADisabledSecuritySourceAndAnAbsentService(t
 }
 
 func TestCommissioningAuditTrailGivesTheWindowOfAFullDefaultTrail(t *testing.T) {
+	t.Parallel()
 	r, sv := atCleanRig(t)
 	routeOrds(sv, atRoutes(atSource(atServicePath, "true", "1:500", "roll"), atSource(atSecurityPath, "true", "1:5000", "roll"), 500)...)
 	s, out := atSection(t, r)
@@ -102,6 +107,7 @@ func TestCommissioningAuditTrailGivesTheWindowOfAFullDefaultTrail(t *testing.T) 
 }
 
 func TestCommissioningAuditTrailNeverReportsAFailedReadAsClean(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t) // no audit service, no users, no policy services, no routes
 	s, out := atSection(t, r)
 	if s["state"] != "not_checked" || s["findings"] != nil || !strings.HasPrefix(comSummary(out, "audit_trail"), "audit_trail: not checked: ") {
@@ -118,6 +124,7 @@ func TestCommissioningAuditTrailNeverReportsAFailedReadAsClean(t *testing.T) {
 }
 
 func TestCommissioningAuditTrailKeepsTheChecksOfAReadThatWorked(t *testing.T) {
+	t.Parallel()
 	r, sv := atRig(t)
 	routeOrds(sv) // the audit sources answer 404; the users and the policy are read from the slots
 	s, _ := atSection(t, r)
@@ -133,6 +140,7 @@ func TestCommissioningAuditTrailKeepsTheChecksOfAReadThatWorked(t *testing.T) {
 }
 
 func TestCommissioningAuditTrailNamesWhatNoLiveStationHasRead(t *testing.T) {
+	t.Parallel()
 	r, _ := atCleanRig(t)
 	s, _ := atSection(t, r)
 	names, _ := s["unverified"].([]any)

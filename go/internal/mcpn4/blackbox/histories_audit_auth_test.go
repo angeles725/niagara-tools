@@ -53,6 +53,7 @@ func rejectedLogins(sv *boxstation.Servlets) (n int) {
 }
 
 func TestARejectedLoginStopsTheHistoriesAudit(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, changeAt string
 		args           Args
@@ -84,6 +85,7 @@ func TestARejectedLoginStopsTheHistoriesAudit(t *testing.T) {
 
 // The reads of the audit that are not in the table above: each one rejected alone fails the call.
 func TestARejectedLoginAtEveryOtherReadFailsTheHistoriesAudit(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, changeAt string
 		args           Args
@@ -123,6 +125,7 @@ func TestARejectedLoginAtEveryOtherReadFailsTheHistoriesAudit(t *testing.T) {
 }
 
 func TestA403OnOneHistoryDoesNotStopTheAudit(t *testing.T) {
+	t.Parallel()
 	r, sv := authAuditRig(t, "", boxstation.OrdRoute{Needle: "H07|bql:select count(*)", Status: 403})
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	if out["count_reads"] != 60.0 || !strings.Contains(fmt.Sprint(out["notes"]), "1 record count read(s) failed") {

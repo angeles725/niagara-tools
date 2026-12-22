@@ -9,6 +9,7 @@ import (
 )
 
 func TestALargeFileIsSentOnce(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	text := "<px>" + strings.Repeat("a", 1<<20) + "</px>"
 	serveFile(sv, "px/Big.px", []byte(text), "text/xml")

@@ -22,6 +22,7 @@ func addOf(ops []map[string]any, name string) map[string]any {
 }
 
 func TestRollbackOfARemoveRecreatesTypeSlotsAnnotationAndLinks(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	back := d.rollback(removed["batch_id"])
@@ -52,6 +53,7 @@ func TestRollbackOfARemoveRecreatesTypeSlotsAnnotationAndLinks(t *testing.T) {
 }
 
 func TestTheSnapshotKeepsConfigurationAndDropsRuntimeOutputSlots(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	src := d.srcHandle(nn)
@@ -76,6 +78,7 @@ func TestTheSnapshotKeepsConfigurationAndDropsRuntimeOutputSlots(t *testing.T) {
 
 // Review R4-status-coercion: a null (0x40) fallback must not come back as ok.
 func TestTheSnapshotKeepsConfiguredStatusBitsAndDropsOnlyFacets(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	d.Set(d.srcHandle(nn), "fallback", StatusNumeric(7.0, "40;activeLevel=e_def"))
@@ -87,6 +90,7 @@ func TestTheSnapshotKeepsConfiguredStatusBitsAndDropsOnlyFacets(t *testing.T) {
 }
 
 func TestGrandchildrenAreAddedAfterTheirParentBreadthFirst(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, gh := d.group("Grp")
 	sub := d.Add(gh, "Sub", "baja:Folder")
@@ -105,6 +109,7 @@ func TestGrandchildrenAreAddedAfterTheirParentBreadthFirst(t *testing.T) {
 }
 
 func TestThePlanListsComponentsByPathAndItsHashIsStable(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	first := d.Srv.Dry("n4_rollback", Args{"batch_id": removed["batch_id"]})
@@ -129,6 +134,7 @@ func TestThePlanListsComponentsByPathAndItsHashIsStable(t *testing.T) {
 }
 
 func TestRollbackAddsOneComponentPerOpParentsFirstWithTheNewHandle(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	sent := d.f.record()

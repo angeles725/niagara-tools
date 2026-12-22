@@ -12,6 +12,7 @@ import (
 const comFolder = "slot:/Folder/"
 
 func TestCommissioningListsLinksWhoseSourceDoesNotResolve(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, nil)
 	_, b, link := linkedPair(r)
 	c := r.AddWithOut("C", 1)
@@ -37,6 +38,7 @@ func TestCommissioningListsLinksWhoseSourceDoesNotResolve(t *testing.T) {
 }
 
 func TestCommissioningListsAWritableInputFedByTwoLinks(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, nil)
 	a, b, _ := linkedPair(r)
 	c := r.AddWithOut("C", 1)
@@ -51,6 +53,7 @@ func TestCommissioningListsAWritableInputFedByTwoLinks(t *testing.T) {
 }
 
 func TestCommissioningReportsTheDanglingOutputsOfTheExistingCheck(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, nil)
 	_, b, _ := linkedPair(r)
 	s := comSection(t, r, "links", Args{"scope": Folder})
@@ -79,6 +82,7 @@ var comNamingTables = map[string][]string{
 }
 
 func TestCommissioningListsDuplicateDisplayNamesAmongSiblings(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comNamingTables)
 	s := comSection(t, r, "naming", nil)
 	c := comWant(t, s, "duplicate_display_names", 2, "slot:/Logic/A", "slot:/Logic/B")
@@ -88,6 +92,7 @@ func TestCommissioningListsDuplicateDisplayNamesAmongSiblings(t *testing.T) {
 }
 
 func TestCommissioningListsNamesEscapedInTheSlotPath(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comNamingTables)
 	c := comWant(t, comSection(t, r, "naming", nil), "escaped_names", 1, "slot:/Logic/Zone$20Temp")
 	if fact := comFact(c, "slot:/Logic/Zone$20Temp"); fact != "slot name Zone$20Temp holds escaped characters ($20)" {
@@ -96,6 +101,7 @@ func TestCommissioningListsNamesEscapedInTheSlotPath(t *testing.T) {
 }
 
 func TestCommissioningListsPointsStillCalledByAPaletteDefaultName(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comNamingTables)
 	// a control palette point name is a default with or without the number the station appends;
 	// the name of the point's own type is one only with that number (Thing2): a lone Tstat of

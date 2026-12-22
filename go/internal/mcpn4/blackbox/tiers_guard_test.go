@@ -16,6 +16,7 @@ import (
 )
 
 func TestEveryWriteToolIsGatedByTheTier(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.15.3.28", nil)
 	tools := listTools(r.Srv)
 	writes := WriteTools(tools)

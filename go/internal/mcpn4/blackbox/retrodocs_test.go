@@ -11,6 +11,7 @@ import (
 )
 
 func TestMethodologyAndSkillNameTheClosingStep(t *testing.T) {
+	t.Parallel()
 	for _, doc := range []string{"METHODOLOGY.md", filepath.Join("skill", "SKILL.md")} {
 		text := kitDoc(t, doc)
 		for _, needle := range []string{"n4_session_retro_draft", "retro-draft --write", "never apply"} {
@@ -22,12 +23,14 @@ func TestMethodologyAndSkillNameTheClosingStep(t *testing.T) {
 }
 
 func TestMethodologyNoLongerMarksTheRetroStepManualUntilTooling(t *testing.T) {
+	t.Parallel()
 	if strings.Contains(kitDoc(t, "METHODOLOGY.md"), "tooling arrives in T7") {
 		t.Error("METHODOLOGY.md still says the retro step waits for tooling (T7)")
 	}
 }
 
 func TestTheTemplateAndIndexExistWithTheAgreedGrammar(t *testing.T) {
+	t.Parallel()
 	if !strings.Contains(kitDoc(t, "retros", "INDEX.md"), `| file | Station | Date | pending\|folded | deltas |`) {
 		t.Error("retros/INDEX.md lacks the agreed header row")
 	}

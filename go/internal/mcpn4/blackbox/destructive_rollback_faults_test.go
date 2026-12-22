@@ -19,6 +19,7 @@ func (d *dRig) dropAfterAdd(nn, name string) {
 }
 
 func TestRelinksAreSkippedWhenAnEndIsMissing(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	d.dropAfterAdd(nn, "Tgt")
@@ -31,6 +32,7 @@ func TestRelinksAreSkippedWhenAnEndIsMissing(t *testing.T) {
 // The nested components a rollback re-creates are outside --max-writes (retro 2026-11-17 Δ6): with
 // the budget spent by the remove, the whole group comes back.
 func TestTheComponentsOfARollbackRunWithTheBudgetSpent(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.restart(func(o *Options) { o.MaxWrites = 1 })
 	nn, removed := d.removeGroup()
@@ -41,6 +43,7 @@ func TestTheComponentsOfARollbackRunWithTheBudgetSpent(t *testing.T) {
 }
 
 func TestAFailureMidWayIsInDoubtAndListsWhatWasCreated(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	d.f.set(func(f *faults) {
@@ -74,6 +77,7 @@ func TestAFailureMidWayIsInDoubtAndListsWhatWasCreated(t *testing.T) {
 }
 
 func TestTheNestedReadBackChecksTypeAndAnnotationNotJustPresence(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	d.Set(d.srcHandle(nn), "wsAnnotation", wsAnnotation(5, 6, 7))

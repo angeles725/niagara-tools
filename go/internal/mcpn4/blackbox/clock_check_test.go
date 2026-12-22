@@ -19,6 +19,7 @@ const (
 func clkCheck(r *Rig) map[string]any { return r.Srv.OK("n4_clock_check", nil) }
 
 func TestClockCheckStationNeverSteppedIsZeroWithNoEvents(t *testing.T) {
+	t.Parallel()
 	r, sv := clkRig(t, clkBoot, clkNow)
 	clkEvents(sv, clkLogHeader, clkAudHeader)
 	out := clkCheck(r)
@@ -39,6 +40,7 @@ func TestClockCheckStationNeverSteppedIsZeroWithNoEvents(t *testing.T) {
 }
 
 func TestClockCheckAnHourAheadIsSteppedWithItsEvent(t *testing.T) {
+	t.Parallel()
 	r, sv := clkRig(t, clkBoot, "16 nov 2026 01:44 CST")
 	clkEvents(sv, clkLogHeader+"2026-11-16T01:30:00.000-06:00,System clock modified: 3600000ms\n", clkAudHeader)
 	out := clkCheck(r)
@@ -54,6 +56,7 @@ func TestClockCheckAnHourAheadIsSteppedWithItsEvent(t *testing.T) {
 }
 
 func TestClockCheckAuditTimeSynchRecordsAreEventsNewestFirst(t *testing.T) {
+	t.Parallel()
 	r, sv := clkRig(t, clkBoot, clkNow)
 	clkEvents(sv, clkLogHeader+"2026-11-15T22:00:00.000-06:00,System clock modified: 5000ms\n",
 		clkAudHeader+"2026-11-16T00:10:00.000-06:00,Changed,Station,UTC Time Synch,old,new,10.0.0.5\n")
@@ -65,6 +68,7 @@ func TestClockCheckAuditTimeSynchRecordsAreEventsNewestFirst(t *testing.T) {
 }
 
 func TestClockCheckNtpIsNullWhenTheStationHasNoService(t *testing.T) {
+	t.Parallel()
 	r, _ := clkRig(t, clkBoot, clkNow)
 	out := clkCheck(r)
 	if v, has := out["ntp"]; !has || v != nil {
@@ -73,6 +77,7 @@ func TestClockCheckNtpIsNullWhenTheStationHasNoService(t *testing.T) {
 }
 
 func TestClockCheckNtpReportsTheStationsOwnValues(t *testing.T) {
+	t.Parallel()
 	r, _ := clkRig(t, clkBoot, clkNow)
 	clkNtp(r, "true", "true")
 	ntp := clkCheck(r)["ntp"].(map[string]any)
@@ -83,6 +88,7 @@ func TestClockCheckNtpReportsTheStationsOwnValues(t *testing.T) {
 }
 
 func TestClockCheckYear1970IsBelowTheLicenceFloor(t *testing.T) {
+	t.Parallel()
 	r, _ := clkRig(t, "1 ene 1970 00:00 UTC", "1 ene 1970 00:03 UTC")
 	out := clkCheck(r)
 	if out["clock_floor"] != true {
@@ -93,6 +99,7 @@ func TestClockCheckYear1970IsBelowTheLicenceFloor(t *testing.T) {
 
 // A page that cannot be read, or times that cannot be compared, are not_checked, never stepped false.
 func TestClockCheckUnreadableTimesAreNotCheckedNeverNotStepped(t *testing.T) {
+	t.Parallel()
 	r, sv := clkRig(t, clkBoot, clkNow)
 	shxServeSpy(sv, rtSysInfo, boxstation.SpyPage{Status: 403})
 	step := clkCheck(r)["step"].(map[string]any)
@@ -110,6 +117,7 @@ func TestClockCheckUnreadableTimesAreNotCheckedNeverNotStepped(t *testing.T) {
 }
 
 func TestClockCheckEventsAreNotCheckedWhenTheLogCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r, _ := clkRig(t, clkBoot, clkNow) // no route answers the history reads: 404
 	out := clkCheck(r)
 	if out["events"] != nil || out["events_status"] != "not_checked" || out["events_note"] == nil {

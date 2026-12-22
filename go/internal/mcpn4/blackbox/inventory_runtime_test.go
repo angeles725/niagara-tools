@@ -32,6 +32,7 @@ func trendRecord(timestamp, value string) map[string]any {
 }
 
 func TestInventoryDiffReportsAStatusConfigSlotAndNotTheRuntimeOnes(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	r.Station.SetRegistry(liveContracts())
 	src := r.AddWithOut("Src", 1)

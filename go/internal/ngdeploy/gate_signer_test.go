@@ -88,6 +88,10 @@ func TestTheGateIsToldTheSignerBuildShExpects(t *testing.T) {
 			noAlias(f)
 			f.zipJar(f.modules+"/demo-wb.jar", signedBy("ACMESIGN"))
 		}, "", noSignerWarn},
+		{"no alias: a home jar of a profile outside the mode gives no signer", func(f *fixture) {
+			noAlias(f)
+			f.zipJar(withHome(f.t, f, true)+"/demo-wb.jar", signedBy("ACMESIGN"))
+		}, "", noSignerWarn},
 	} {
 		f := newFixture(t)
 		t.Setenv("FAKE_OLD_VERSION", "1.0") // a jar in the station is a deployed one: the build raises its version

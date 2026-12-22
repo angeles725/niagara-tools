@@ -10,6 +10,7 @@ import (
 )
 
 func TestGlobalRunWithAKnownStationThatLeavesItsAddressOut(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	g.Station.Do(func(st *boxstation.Station) {
 		st.Component(st.ByHandle(g.handles["Nia"]), "NoAddress", "niagaraDriver:NiagaraStation", "")

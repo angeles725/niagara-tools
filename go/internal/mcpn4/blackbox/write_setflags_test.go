@@ -15,6 +15,7 @@ import (
 var flagsAccepted = []any{map[string]any{"id": "f"}}
 
 func TestSetFlagsDryRunIsTheDefaultShowsBothSetsAndTouchesNothing(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	reply := f.Srv.OK("n4_set_flags", f.args("oh")) // no dry_run argument
 	token, _ := reply["confirmation_token"].(string)
@@ -37,6 +38,7 @@ func TestSetFlagsDryRunIsTheDefaultShowsBothSetsAndTouchesNothing(t *testing.T) 
 }
 
 func TestSetFlagsExecutesWithTheTokenAndVerifiesByReadBack(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	out := f.Srv.RunWrite("n4_set_flags", f.args("oh"))
 	if out["dry_run"] != false || out["verdict"] != "verified" || out["requested"] != "ho" || out["observed"] != "ho" ||
@@ -71,6 +73,7 @@ func TestSetFlagsExecutesWithTheTokenAndVerifiesByReadBack(t *testing.T) {
 }
 
 func TestSetFlagsClearsEveryFlagWithAnEmptyString(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "ho")
 	out := f.Srv.RunWrite("n4_set_flags", f.args(""))
 	if out["verdict"] != "verified" || out["requested"] != "" || out["observed"] != "" || f.flags() != "" ||
@@ -80,6 +83,7 @@ func TestSetFlagsClearsEveryFlagWithAnEmptyString(t *testing.T) {
 }
 
 func TestSetFlagsExecutionNeedsTheTokenOfItsOwnPlan(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	if text := f.Srv.Err("n4_set_flags", withArgs(f.args("ho"), Args{"dry_run": false})); !strings.Contains(text, "confirmation") {
 		t.Errorf("no token: %s", text)
@@ -100,6 +104,7 @@ func TestSetFlagsExecutionNeedsTheTokenOfItsOwnPlan(t *testing.T) {
 // The op's reply is not the verdict: a station that answers the op and holds other flags is a
 // mismatch with both sets, and the batch is journaled as such.
 func TestSetFlagsReadBackMismatchIsReportedWithRequestedAndObserved(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	f.afterSync = func(st *boxstation.Station, _ map[string]any) { st.ByHandle(f.calc.Handle).Child("note").Flags = "r" }
 	out := f.Srv.RunWrite("n4_set_flags", f.args("ho"))
@@ -114,6 +119,7 @@ func TestSetFlagsReadBackMismatchIsReportedWithRequestedAndObserved(t *testing.T
 }
 
 func TestSetFlagsRefusalsSendNothingAndJournalNothing(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "ho")
 	for _, tc := range []struct {
 		name    string
@@ -148,6 +154,7 @@ func TestSetFlagsRefusalsSendNothingAndJournalNothing(t *testing.T) {
 // A slot the station lists without flags may be a frozen slot at its declared flags: when the
 // type contract cannot be read there is no faithful inverse, so nothing is planned.
 func TestSetFlagsRefusesWhenTheCurrentFlagsCannotBeDetermined(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "")
 	f.noTypes()
 	text := f.Srv.Err("n4_set_flags", f.args("h"))
@@ -163,6 +170,7 @@ func TestSetFlagsRefusesWhenTheCurrentFlagsCannotBeDetermined(t *testing.T) {
 }
 
 func TestSetFlagsIsListedAsAWriteToolOnlyWhenWritesAreAllowed(t *testing.T) {
+	t.Parallel()
 	tool := listedTools(writeRig(t, nil).Srv)["n4_set_flags"]
 	if tool == nil {
 		t.Fatal("n4_set_flags is not listed by a writes-allowed server")

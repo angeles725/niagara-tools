@@ -53,6 +53,7 @@ func pollWarnings(entry map[string]any) string {
 }
 
 func TestStationHealthPollReportsBusyCyclesAndRates(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, pollHeader+pollModbusOK, pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
 	want := map[string]any{"scheduler": "slot:/Drivers/ModbusNetwork/pollScheduler", "source": "driver:PollScheduler",
@@ -69,6 +70,7 @@ func TestStationHealthPollReportsBusyCyclesAndRates(t *testing.T) {
 }
 
 func TestStationHealthPollWarnsAtEightyPercentBusyWithTheGuideSentence(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, pollHeader+strings.Replace(pollModbusOK, "40% (4000ms", "80% (8000ms", 1), pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
 	if w := pollWarnings(polls[0]); polls[0]["busy_percent"] != 80.0 || !strings.Contains(w, guideBusy) ||
@@ -86,6 +88,7 @@ func TestStationHealthPollWarnsAtEightyPercentBusyWithTheGuideSentence(t *testin
 }
 
 func TestStationHealthPollWarnsWhenACycleTimeExceedsItsRate(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, pollHeader+strings.Replace(pollModbusOK, "average = 4000ms", "average = 7000ms", 1), pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
 	w := pollWarnings(polls[0])
@@ -96,6 +99,7 @@ func TestStationHealthPollWarnsWhenACycleTimeExceedsItsRate(t *testing.T) {
 }
 
 func TestStationHealthPollReadsDashStatisticsAsNotMeasured(t *testing.T) {
+	t.Parallel()
 	dash := "slot:/Drivers/ModbusNetwork/pollScheduler,-,-,-,-,-,-,1s,5s,30s,null,-,-,-\n"
 	r, _ := pollRig(t, pollHeader+dash, pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
@@ -108,6 +112,7 @@ func TestStationHealthPollReadsDashStatisticsAsNotMeasured(t *testing.T) {
 }
 
 func TestStationHealthPollFeedsABacnetNetworkFromBacnetPoll(t *testing.T) {
+	t.Parallel()
 	r, sv := pollRig(t, pollHeader+pollModbusOK, pollHeader+pollBacnetOK)
 	net, polls := pollOf(t, r, 0)
 	if net["network"] != "slot:/Drivers/BacnetNetwork" || len(polls) != 1 || polls[0]["source"] != "bacnet:BacnetPoll" ||
@@ -132,6 +137,7 @@ func TestStationHealthPollFeedsABacnetNetworkFromBacnetPoll(t *testing.T) {
 // A failed select leaves poll null with a note on the networks it feeds; the rest of the drivers
 // reply, and the network the other select feeds, are unchanged.
 func TestStationHealthPollIsNullWithANoteWhenASelectFails(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, "", pollHeader+pollBacnetOK)
 	want := r0(drvRig(t), Args{"drivers": true})["drivers"].(map[string]any)
 	got := shxSection(t, r0(r, Args{"drivers": true, "poll": true}), "drivers")
@@ -152,6 +158,7 @@ func TestStationHealthPollIsNullWithANoteWhenASelectFails(t *testing.T) {
 }
 
 func TestStationHealthPollNamesANetworkWithNoScheduler(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, pollHeader, pollHeader+pollBacnetOK)
 	net, _ := pollOf(t, r, 1)
 	if note, _ := net["poll_note"].(string); net["poll"] != nil || !strings.Contains(note, "no poll scheduler") {
@@ -161,6 +168,7 @@ func TestStationHealthPollNamesANetworkWithNoScheduler(t *testing.T) {
 
 // Without poll=true nothing is sent and the reply is the one of before; poll needs drivers.
 func TestStationHealthPollIsOffByDefaultAndNeedsDrivers(t *testing.T) {
+	t.Parallel()
 	r, sv := pollRig(t, pollHeader+pollModbusOK, pollHeader+pollBacnetOK)
 	want := r0(drvRig(t), Args{"drivers": true})["drivers"]
 	if got := r0(r, Args{"drivers": true, "poll": false})["drivers"]; !reflect.DeepEqual(got, want) {
@@ -182,6 +190,7 @@ func TestStationHealthPollIsOffByDefaultAndNeedsDrivers(t *testing.T) {
 
 // poll=true sends the two selects and nothing else beyond the three status queries.
 func TestStationHealthPollSendsTwoMoreRequests(t *testing.T) {
+	t.Parallel()
 	r, base := pollRig(t, pollHeader+pollModbusOK, pollHeader+pollBacnetOK)
 	r0(r, Args{"drivers": true})
 	r, sv := pollRig(t, pollHeader+pollModbusOK, pollHeader+pollBacnetOK)

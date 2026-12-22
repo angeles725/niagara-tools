@@ -11,6 +11,7 @@ import (
 )
 
 func TestUnauditedSourcesSelectsTheSyncInEnabledSlotOfTheUserExtension(t *testing.T) {
+	t.Parallel()
 	rows := unsFull()
 	rows[unsUserSync] = "Slot Path,Sync In Enabled\nslot:/Drivers/Net/Remote/Users,true\nslot:/Drivers/Net/Other/Users,false\n"
 	r, sv := unsRig(t, rows)

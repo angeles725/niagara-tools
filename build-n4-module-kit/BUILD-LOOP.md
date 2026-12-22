@@ -1076,7 +1076,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     check has passed, and a source or mirror dir starting with `-` is a usage error (exit 1)
     `[ev: retro go-toolbelt-small-port Δ2]`. The live cards hold to 120 characters a line where a line can be wrapped: `BUILD-LOOP.md`
     and `skill/SKILL.md` are wrapped, and `go/internal/cardwidth` fails a card with more overlong lines than its count
-    in `baseline.txt`, a number that only goes down `[ev: retro go-toolbelt-small-port Δ5]`.
+    in `baseline.txt`, a number that may not go up `[ev: retro go-toolbelt-small-port Δ5]`.
   - **A network tool's bats run against a local `127.0.0.1` stand-in** (plain http and a throwaway self-signed
     https), never a stub of the client binary: curl stubs pinned argv/stdin plumbing the port no longer has, while
     the stand-in cases passed on the bash script and the port alike (`tests/obix-link-audit.bats` `_station`).

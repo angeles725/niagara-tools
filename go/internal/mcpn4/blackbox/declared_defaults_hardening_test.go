@@ -9,6 +9,7 @@ import (
 )
 
 func TestAnUndecodableDefaultIsLeftOutWithANoteNamingIt(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{
 		"kitBench:Odd": map[string]any{"p": "baja:Component", "c": []any{
@@ -33,6 +34,7 @@ func TestAnUndecodableDefaultIsLeftOutWithANoteNamingIt(t *testing.T) {
 }
 
 func TestTheChildrenOfADeclaredStructDefaultAreMarkedDefault(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	out := r.Srv.OK("n4_navigate", Args{"ord": Folder, "depth": 3})
 	for _, dash := range objects(out["children"]) {

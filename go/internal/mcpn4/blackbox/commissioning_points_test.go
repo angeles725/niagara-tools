@@ -23,6 +23,7 @@ var comStatusTables = map[string][]string{
 }
 
 func TestCommissioningCountsPointsPerStatusAndListsTheOffenders(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comStatusTables)
 	s := comSection(t, r, "points", nil)
 	fault := comWant(t, s, "in_fault", 1, comDev1+"Flt")
@@ -39,6 +40,7 @@ func TestCommissioningCountsPointsPerStatusAndListsTheOffenders(t *testing.T) {
 }
 
 func TestCommissioningListsDownOrDisabledDevicesFirstAndCountsTheirPoints(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comStatusTables)
 	s := comSection(t, r, "points", nil)
 	devices := comWant(t, s, "devices_down_or_disabled", 2, "slot:/Drivers/NetA/Dev2", "slot:/Drivers/NetA/Dev3")
@@ -75,6 +77,7 @@ var comHistoryTables = map[string][]string{
 }
 
 func TestCommissioningListsThePointsWithoutAHistoryExtension(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comHistoryTables)
 	s := comSection(t, r, "histories", nil)
 	// without expect_histories the absence is a count, not a list and not a finding
@@ -99,6 +102,7 @@ func TestCommissioningListsThePointsWithoutAHistoryExtension(t *testing.T) {
 }
 
 func TestCommissioningListsHistoryExtensionsDisabledInFaultOrNeverRecorded(t *testing.T) {
+	t.Parallel()
 	r, sv := comRig(t, comHistoryTables)
 	s := comSection(t, r, "histories", nil)
 	ext := "slot:/Logic/Zone$20Sp/Cov"

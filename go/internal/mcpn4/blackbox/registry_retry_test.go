@@ -28,6 +28,7 @@ func failRegistry(r *Rig, failures int32) *int32 {
 }
 
 func TestASetOfADeclaredDefaultSurvivesOneFailedRegistryCall(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	calls := failRegistry(r, 1)
 	r.Srv.Dry("n4_set_slot", Args{"ord": Folder + "/" + c.Name, "slot": "flag", "value": true, "value_type": "baja:Boolean"})
@@ -37,6 +38,7 @@ func TestASetOfADeclaredDefaultSurvivesOneFailedRegistryCall(t *testing.T) {
 }
 
 func TestTwoFailedRegistryCallsRefuseWithARetryHint(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	calls := failRegistry(r, 2)
 	text := r.Srv.Err("n4_set_slot", Args{"ord": Folder + "/" + c.Name, "slot": "flag", "value": true, "value_type": "baja:Boolean"})
@@ -52,6 +54,7 @@ func TestTwoFailedRegistryCallsRefuseWithARetryHint(t *testing.T) {
 }
 
 func TestAnUnknownTypeAnswerIsNotRetried(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(map[string]any{"vendorX:Pump": map[string]any{"c": "", "isErr": true, "m": "vendorX:Pump", "s": ""}})
 	calls := failRegistry(r, 0)
@@ -63,6 +66,7 @@ func TestAnUnknownTypeAnswerIsNotRetried(t *testing.T) {
 }
 
 func TestAStationErrorFromTheRegistryIsNotRetried(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	var calls int32
 	r.Station.SetHook(func(frame map[string]any) (int, []byte) {

@@ -41,6 +41,7 @@ func proxyRig(t *testing.T) (*dRig, string) {
 func subscribeArgs(comp string) Args { return Args{"ord": Folder + "/" + comp, "seconds": 1} }
 
 func TestSubscribePointOnAComponentWithNoProxyExt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.addOut("Calc", "", num(1.0))
 	out := d.Srv.OK("n4_subscribe_point", subscribeArgs(nn))
@@ -56,6 +57,7 @@ func TestSubscribePointOnAComponentWithNoProxyExt(t *testing.T) {
 }
 
 func TestSubscribePointThatLosesItsSessionAtAReReadReconnectsAndRetries(t *testing.T) {
+	t.Parallel()
 	d, nn := proxyRig(t)
 	loads := loseReads(d, nn, 2)
 	out := d.Srv.OK("n4_subscribe_point", subscribeArgs(nn))
@@ -65,6 +67,7 @@ func TestSubscribePointThatLosesItsSessionAtAReReadReconnectsAndRetries(t *testi
 }
 
 func TestSubscribePointThatLosesItsSessionTwiceFails(t *testing.T) {
+	t.Parallel()
 	d, nn := proxyRig(t)
 	loseReads(d, nn, 2, 4)
 	text := d.Srv.Err("n4_subscribe_point", subscribeArgs(nn))
@@ -76,6 +79,7 @@ func TestSubscribePointThatLosesItsSessionTwiceFails(t *testing.T) {
 }
 
 func TestSubscribePointWhoseLoginIsRejectedAtAReReadFails(t *testing.T) {
+	t.Parallel()
 	d, nn := proxyRig(t)
 	loads := 0
 	d.Station.SetHook(func(frame map[string]any) (int, []byte) {

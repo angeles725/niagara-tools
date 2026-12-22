@@ -54,6 +54,7 @@ func bpThree() boxstation.SpyPage {
 }
 
 func TestBackupPreviewReturnsTheCountTheNamesAndTheExcludeListsAsFound(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	out := bpPreview(r, nil)
 	l := out["listing"].(map[string]any)
@@ -71,6 +72,7 @@ func TestBackupPreviewReturnsTheCountTheNamesAndTheExcludeListsAsFound(t *testin
 }
 
 func TestBackupPreviewLeavesAnExcludeListTheStationDoesNotReturnNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	od := bpPreview(r, nil)["exclude"].(map[string]any)["offline_directories"].(map[string]any)
 	if od["value"] != nil || od["note"] == nil {
@@ -79,6 +81,7 @@ func TestBackupPreviewLeavesAnExcludeListTheStationDoesNotReturnNullWithANote(t 
 }
 
 func TestBackupPreviewFlagsABackupNamedFileAndAFileTheCallerExpectsThatIsNotInTheList(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	out := bpPreview(r, Args{"expect_files": []any{"run-backup.json", "px/Home.px", "reports/missing.csv"}})
 	byFile := map[string]map[string]any{}
@@ -101,6 +104,7 @@ func TestBackupPreviewFlagsABackupNamedFileAndAFileTheCallerExpectsThatIsNotInTh
 }
 
 func TestBackupPreviewNamesTheRuleThatLeavesAFileOut(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	out := bpPreview(r, Args{"expect_files": []any{"history/Temp.hdb", "data/old.adb", "x.lock", "webFileCache/a.png", "console.txt"}})
 	flags := map[string]string{}
@@ -117,6 +121,7 @@ func TestBackupPreviewNamesTheRuleThatLeavesAFileOut(t *testing.T) {
 }
 
 func TestBackupPreviewCapsTheNamesAtTopAndSaysWhatItCut(t *testing.T) {
+	t.Parallel()
 	files := make([]string, 60)
 	for i := range files {
 		files[i] = fmt.Sprintf("file:^data/f%02d.txt", i)
@@ -129,6 +134,7 @@ func TestBackupPreviewCapsTheNamesAtTopAndSaysWhatItCut(t *testing.T) {
 }
 
 func TestBackupPreviewWhenTheEntryIsALinkIsNotCheckedAndNeverFollowsItButStillGivesTheLists(t *testing.T) {
+	t.Parallel()
 	link := boxstation.SpyPage{Body: []byte("<html><body><a href='/ord?spy:/" + bpRoute + "/listFiles'>List Station Backup Files</a></body></html>")}
 	r, sv := bpRig(t, link)
 	out := bpPreview(r, nil)
@@ -145,6 +151,7 @@ func TestBackupPreviewWhenTheEntryIsALinkIsNotCheckedAndNeverFollowsItButStillGi
 }
 
 func TestBackupPreviewSaysItIsAPreviewOfTheServiceListsAndWhatNeverGoesIntoTheFile(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	out := bpPreview(r, nil)
 	note, _ := out["note"].(string)
@@ -164,6 +171,7 @@ func TestBackupPreviewSaysItIsAPreviewOfTheServiceListsAndWhatNeverGoesIntoTheFi
 }
 
 func TestBackupPreviewOnAStationWithoutABackupServiceIsNotChecked(t *testing.T) {
+	t.Parallel()
 	r, _ := servletRig(t, nil)
 	out := bpPreview(r, nil)
 	if out["status"] != "not_checked" || out["reason"] == nil {

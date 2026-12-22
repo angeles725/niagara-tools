@@ -12,6 +12,7 @@ import (
 )
 
 func TestRestartForensicsReadsTheLocalizedLastSaveTimeInTheStationsOffset(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.15.6.20")
 	shxServeSpy(sv, rfManager, rfStatsPage("15 nov 2026 18:30 CST"))
 	out := rfRun(r)
@@ -27,6 +28,7 @@ func TestRestartForensicsReadsTheLocalizedLastSaveTimeInTheStationsOffset(t *tes
 }
 
 func TestRestartForensicsReadsAnEnglishMonthAndKeepsAnUnreadableLastSaveNull(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.15.6.20")
 	shxServeSpy(sv, rfManager, rfStatsPage("15 Nov 2026 18:30 CST"))
 	if save := rfRun(r)["last_save"].(map[string]any); save["time"] != "2026-11-15T18:30:00.000-06:00" {
@@ -47,6 +49,7 @@ func TestRestartForensicsReadsAnEnglishMonthAndKeepsAnUnreadableLastSaveNull(t *
 // pushed out by the Login records of the tool calls made since. An empty answer says so instead of "the newest event is
 // not a Startup".
 func TestRestartForensicsSaysTheSecurityHistoryMayHaveRolledWhenItHoldsNoStartupOrShutdown(t *testing.T) {
+	t.Parallel()
 	r, _ := rfRig(t, "4.15.6.20")
 	events := rfRun(r)["audit_events"].(map[string]any)
 	note, _ := events["note"].(string)

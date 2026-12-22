@@ -28,6 +28,7 @@ func mstpAddIPPortAndSiblings(r *Rig) {
 }
 
 func TestMstpReportANetworkWhoseOnlyPortIsTheIPOneHasNoMstpPortAndNoError(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, nil, []mstpDev{{"A", "1:192.0.2.10:47808"}})
 	mstpAddIPPortAndSiblings(r)
 	out := r.Srv.OK("n4_mstp_report", nil)
@@ -38,6 +39,7 @@ func TestMstpReportANetworkWhoseOnlyPortIsTheIPOneHasNoMstpPortAndNoError(t *tes
 }
 
 func TestMstpReportListsTheMstpPortBesideTheIPPortAndTheSlotsOfNetwork(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "MstpPort1", netNum: 2, addr: 1, maxMstr: 60}}, nil)
 	mstpAddIPPortAndSiblings(r)
 	out := r.Srv.OK("n4_mstp_report", nil)

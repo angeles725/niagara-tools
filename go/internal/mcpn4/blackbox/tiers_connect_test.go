@@ -9,6 +9,7 @@ import (
 )
 
 func TestTierAStation(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	out := r.Connect(nil)
 	if out["version"] != "4.14.0.162" || out["tier"] != "A" || out["tier_writes"] != "allowed" {
@@ -21,6 +22,7 @@ func TestTierAStation(t *testing.T) {
 }
 
 func TestUnknownVersionIsTierC(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	r.Station.SetVersion("")
 	out := r.Connect(nil)
@@ -30,6 +32,7 @@ func TestUnknownVersionIsTierC(t *testing.T) {
 }
 
 func TestADetectedVersionCarriesNoVersionError(t *testing.T) {
+	t.Parallel()
 	out := NewRig(t, nil).Connect(nil)
 	if _, has := out["version_error"]; has || out["version"] == nil {
 		t.Errorf("connect = %v", out)
@@ -37,6 +40,7 @@ func TestADetectedVersionCarriesNoVersionError(t *testing.T) {
 }
 
 func TestAMissingAboutEndpointIsReported(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	r.Station.SetVersion("")
 	if got, _ := r.Connect(nil)["version_error"].(string); !strings.Contains(got, "HTTP 404") {
@@ -45,6 +49,7 @@ func TestAMissingAboutEndpointIsReported(t *testing.T) {
 }
 
 func TestTierBStationReportsRefusedWithoutOptIn(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	r.Station.SetVersion("4.15.3.28")
 	if out := r.Connect(nil); out["tier"] != "B" || out["tier_writes"] != "refused" {
@@ -53,6 +58,7 @@ func TestTierBStationReportsRefusedWithoutOptIn(t *testing.T) {
 }
 
 func TestDescribeWithoutSessionHasNoTier(t *testing.T) {
+	t.Parallel()
 	desc := NewRig(t, nil).Srv.OK("n4_describe_session", nil)
 	tier, hasTier := desc["tier"]
 	version, hasVersion := desc["version"]

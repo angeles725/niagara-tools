@@ -43,6 +43,7 @@ func renameItem(name, to string) map[string]any {
 }
 
 func TestEveryWriteToolCanListTheInverseOfAHalfSentBatch(t *testing.T) {
+	t.Parallel()
 	planned := map[string]bool{}
 	for _, tool := range registry.Default().Write {
 		impl, ok := writeops.Impls[tool.Name]

@@ -33,6 +33,7 @@ func ptsBacnetPage() []byte {
 }
 
 func TestPointTuningStateReadsTheBacnetTableOfARealBacnetPage(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	shxServeSpy(sv, ptsPage, boxstation.SpyPage{Body: ptsBacnetPage()})
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
@@ -48,6 +49,7 @@ func TestPointTuningStateReadsTheBacnetTableOfARealBacnetPage(t *testing.T) {
 }
 
 func TestPointTuningStateAModbusPageStillHasNoBacnetRows(t *testing.T) {
+	t.Parallel()
 	r, _ := ptsRig(t, ptsModbus()...)
 	if out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint}); out["bacnet"] != nil {
 		t.Errorf("bacnet %s", jsonOf(t, out["bacnet"]))

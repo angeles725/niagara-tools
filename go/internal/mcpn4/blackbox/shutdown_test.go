@@ -54,14 +54,17 @@ func assertSignalClosesTheSession(t *testing.T, sig os.Signal) {
 }
 
 func TestSigintDeletesTheStationSessionAndExitsZero(t *testing.T) {
+	t.Parallel()
 	assertSignalClosesTheSession(t, syscall.SIGINT)
 }
 
 func TestSigtermDeletesTheStationSessionAndExitsZero(t *testing.T) {
+	t.Parallel()
 	assertSignalClosesTheSession(t, syscall.SIGTERM)
 }
 
 func TestSigintAfterMakeStillDeletesTheStationSession(t *testing.T) {
+	t.Parallel()
 	st, p := liveProc(t)
 	reached, release := make(chan struct{}), make(chan struct{})
 	t.Cleanup(func() { close(release) })
@@ -88,6 +91,7 @@ func TestSigintAfterMakeStillDeletesTheStationSession(t *testing.T) {
 }
 
 func TestAClientGoneMidReplyStillDeletesTheStationSession(t *testing.T) {
+	// serial: a parallel fork holds a copy of the closed stdout until its exec, and the reply can then be written
 	st, p := liveProc(t)
 	sendConnect(t, p)
 	p.ReadLine()

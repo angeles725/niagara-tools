@@ -17,6 +17,7 @@ import (
 )
 
 func TestCreateUserDryRunPlansThreeOpsAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	var synced []map[string]any // guarded by the station lock
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(_ *boxstation.Station, op map[string]any) { synced = append(synced, op) }})
@@ -57,6 +58,7 @@ func TestCreateUserDryRunPlansThreeOpsAndChangesNothing(t *testing.T) {
 }
 
 func TestCreateUserExecutesAddEnableAndVerifiesWhatItRead(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	args := userArgs("bob", "operator")
 	args["full_name"] = "Bob Lab"
@@ -99,6 +101,7 @@ func TestCreateUserExecutesAddEnableAndVerifiesWhatItRead(t *testing.T) {
 }
 
 func TestCreateUserFromASecretFileWithItsNewlineRemoved(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	out := r.Srv.RunWrite("n4_create_user", Args{"name": "bob", "roles": []any{}, "password_file": "bob.pw"})
 	if out["verdict"] != "verified" || r.slot("bob", "authenticator", "password") != userPassword {
@@ -110,6 +113,7 @@ func TestCreateUserFromASecretFileWithItsNewlineRemoved(t *testing.T) {
 }
 
 func TestCreateUserAskedDisabledSendsNoEnableOp(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	args := withArgs(userArgs("bob", "operator", "viewer"), Args{"enabled": false})
 	dry := r.Srv.Dry("n4_create_user", args)
@@ -127,6 +131,7 @@ func TestCreateUserAskedDisabledSendsNoEnableOp(t *testing.T) {
 }
 
 func TestCreateUserChoosesTheSchemeAndASuperRoleIsANote(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	args := withArgs(userArgs("bob", "admin"), Args{"authentication_scheme": "HTTPBasicScheme"})
 	dry := r.Srv.Dry("n4_create_user", args)
@@ -141,6 +146,7 @@ func TestCreateUserChoosesTheSchemeAndASuperRoleIsANote(t *testing.T) {
 }
 
 func TestCreateUserReadBackThatDiffersIsAMismatch(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		st.AfterAdd = func(st *boxstation.Station, node *boxstation.Node) {
@@ -155,6 +161,7 @@ func TestCreateUserReadBackThatDiffersIsAMismatch(t *testing.T) {
 }
 
 func TestACreateUserTokenRefusesAfterTheSourceChangedAndOnAnotherSession(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) {
 		u.files["bob.pw"] = userPassword
 	})
@@ -188,6 +195,7 @@ const tokenMismatch = "confirmation_token does not match this tool, these argume
 
 // A token issued on one station does not execute on another: its plan names the station session.
 func TestACreateUserTokenOfOneStationIsRefusedOnAnother(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.otherStation = true })
 	dry := r.Srv.Dry("n4_create_user", userArgs("bob"))
 	r.Srv.OK("n4_connect", Args{"station": otherName, "expected_station": otherName})
@@ -202,6 +210,7 @@ func TestACreateUserTokenOfOneStationIsRefusedOnAnother(t *testing.T) {
 }
 
 func TestCreateUserSendsTheRealPasswordOnlyInTheWire(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	var bodies []string // guarded by the station lock
 	r.Station.SetFaults(boxstation.Faults{Refuse: func(_ *boxstation.Station, key string, arg map[string]any) error {

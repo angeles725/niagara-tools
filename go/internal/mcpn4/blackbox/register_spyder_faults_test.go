@@ -44,6 +44,7 @@ func (s *spyderRig) objectIDSet(t *testing.T) bool {
 }
 
 func TestRegisterSpyderDoesNotSendTheFieldWriteWhenItCannotReadTheDevicesStatus(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	armed, refused := false, false
 	s.Station.SetFaults(boxstation.Faults{
@@ -72,6 +73,7 @@ func TestRegisterSpyderDoesNotSendTheFieldWriteWhenItCannotReadTheDevicesStatus(
 }
 
 func TestRegisterSpyderRefusedStepStopsTheSequenceWithAnUnverifiedVerdict(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.Station.SetFaults(boxstation.Faults{Refuse: func(_ *boxstation.Station, sck string, arg map[string]any) error {
 		for _, op := range objects(arg["ops"]) {
@@ -100,6 +102,7 @@ func TestRegisterSpyderRefusedStepStopsTheSequenceWithAnUnverifiedVerdict(t *tes
 }
 
 func TestRegisterSpyderTransportFailureOfTheFieldWriteIsInDoubtAndSaysTheControllerMayHoldTheInstance(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.dropAction("writeDeviceInstance")
 	out := s.Srv.RunWrite(registerTool, spyArgs)
@@ -122,6 +125,7 @@ func TestRegisterSpyderTransportFailureOfTheFieldWriteIsInDoubtAndSaysTheControl
 }
 
 func TestRegisterSpyderTransportFailureOfAnotherStepIsInDoubtWithoutTheControllerSentence(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.dropAction("submitPointDiscoveryJob")
 	out := s.Srv.RunWrite(registerTool, spyArgs)

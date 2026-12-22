@@ -28,6 +28,7 @@ func huntSpec(window float64) Args {
 func sawtooth(i int) float64 { return float64(i%2) * 30 }
 
 func TestHvacHuntingFindsASawToothWindow(t *testing.T) {
+	t.Parallel()
 	r, sv := hvRig(t, map[string][]string{"Out": huntPairs(sawtooth)})
 	out := hvCall(r, huntRule, huntSpec(60))
 	want := `{"count":1,"insufficient_data":{"count":0,"items":[],"more":0},"items":[{"fact":"hunting",` +
@@ -41,6 +42,7 @@ func TestHvacHuntingFindsASawToothWindow(t *testing.T) {
 }
 
 func TestHvacHuntingIgnoresASlowRampAndNoiseUnderTheDeadband(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Out": huntPairs(func(i int) float64 { return float64(i) * 2.5 })})
 	if out := hvCall(r, huntRule, huntSpec(60)); hvSummary(out, huntRule) != "ok" {
 		t.Errorf("a slow ramp over 27.5: %v", out)
@@ -58,6 +60,7 @@ func TestHvacHuntingIgnoresASlowRampAndNoiseUnderTheDeadband(t *testing.T) {
 }
 
 func TestHvacHuntingTooLittleDataIsInsufficientNotClean(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Out": {"0:10.0", "30:20.0"}}) // two records cannot show 4 reversals
 	out := hvCall(r, huntRule, huntSpec(60))
 	if got := hvSummary(out, huntRule); got != "no findings; 1 insufficient_data (not a clean result)" {
@@ -77,6 +80,7 @@ func TestHvacHuntingTooLittleDataIsInsufficientNotClean(t *testing.T) {
 }
 
 func TestHvacHuntingRefusesAMissingThresholdAndReportsAnUnreadableHistory(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, nil)
 	for _, drop := range []string{"window_minutes", "min_span", "min_reversals", "deadband"} {
 		spec := huntSpec(60)
@@ -96,6 +100,7 @@ func resetSpec() Args {
 }
 
 func TestHvacSetpointNeverResetsFindsAFlatSetpointUnderAMovingLoad(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Sp": {"0:12.0", "20:12.1"}, "Load": {"0:5.0", "30:25.0"}})
 	out := hvCall(r, resetRule, resetSpec())
 	want := `{"count":1,"insufficient_data":{"count":0,"items":[],"more":0},"items":[{"fact":"setpoint_never_resets",` +
@@ -106,6 +111,7 @@ func TestHvacSetpointNeverResetsFindsAFlatSetpointUnderAMovingLoad(t *testing.T)
 }
 
 func TestHvacSetpointNeverResetsIsCleanWhenTheSetpointMovesOrTheLoadIsFlat(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Sp": {"0:12.0", "20:15.0"}, "Load": {"0:5.0", "30:25.0"}})
 	if hvSummary(hvCall(r, resetRule, resetSpec()), resetRule) != "ok" {
 		t.Errorf("a setpoint that moved 3")
@@ -117,6 +123,7 @@ func TestHvacSetpointNeverResetsIsCleanWhenTheSetpointMovesOrTheLoadIsFlat(t *te
 }
 
 func TestHvacSetpointNeverResetsNeedsRecordsOfBothAndTheThresholds(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Sp": {"0:12.0"}, "Load": {}}) // no record of the load in the window
 	out := hvCall(r, resetRule, resetSpec())
 	if got := hvSummary(out, resetRule); got != "no findings; 1 insufficient_data (not a clean result)" {

@@ -15,6 +15,7 @@ import (
 func dangling(r *Rig, args Args) map[string]any { return r.Srv.OK("n4_find_dangling_outputs", args) }
 
 func TestReportsComponentsWhoseOutIsNotALinkSource(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	_, b, _ := linkedPair(r)
 	want := []any{map[string]any{"path": "/Folder/" + b.Name, "type": "kitControl:NumericConst"}}
@@ -24,6 +25,7 @@ func TestReportsComponentsWhoseOutIsNotALinkSource(t *testing.T) {
 }
 
 func TestScopeNoteWarnsAboutLinksFromOutside(t *testing.T) {
+	t.Parallel()
 	out := dangling(stationRig(t), Args{"ord": Folder})
 	if !reflect.DeepEqual(out["dangling"], []any{}) || !strings.Contains(jsonText(out["scope_note"]), "outside the subtree") {
 		t.Errorf("out = %v", out)
@@ -31,6 +33,7 @@ func TestScopeNoteWarnsAboutLinksFromOutside(t *testing.T) {
 }
 
 func TestComponentWithoutOutSlotIsNotReported(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "NoOut", "")
 	if got := dangling(r, Args{"ord": Folder})["dangling"]; !reflect.DeepEqual(got, []any{}) {
@@ -39,6 +42,7 @@ func TestComponentWithoutOutSlotIsNotReported(t *testing.T) {
 }
 
 func TestLinkFromAnotherSlotDoesNotCoverOut(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	a, b := r.AddWithOut("A", 1), r.AddWithOut("B", 1)
 	r.Set(a.Handle, "alt", StatusNumeric(1, "0"))
@@ -58,6 +62,7 @@ func linkWithSourceOrd(r *Rig, sourceOrd string) (a, b Component) {
 }
 
 func TestASlotPathSourceIsResolvedLikeAHandle(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	a, b := linkWithSourceOrd(r, "station:|slot:/Folder/A")
 	out := dangling(r, Args{"ord": Folder})
@@ -70,6 +75,7 @@ func TestASlotPathSourceIsResolvedLikeAHandle(t *testing.T) {
 }
 
 func TestAnUnresolvableSourceMakesCandidatesUnknownNotDangling(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	const source = "local:|foxs:|station:|bql:select x from y"
 	a, b := linkWithSourceOrd(r, source)
@@ -85,6 +91,7 @@ func TestAnUnresolvableSourceMakesCandidatesUnknownNotDangling(t *testing.T) {
 }
 
 func TestAHandleSourceOutsideTheSubtreeKeepsCandidatesDangling(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	_, b, _ := linkedPair(r)
 	out := dangling(r, Args{"ord": Folder + "/" + b.Name, "depth": 1})
@@ -105,6 +112,7 @@ func deepTargets(t *testing.T) (r *Rig, a, b, c Component) {
 }
 
 func TestOutputFeedingADeeperTargetIsNotDangling(t *testing.T) {
+	t.Parallel()
 	r, a, _, _ := deepTargets(t)
 	out := dangling(r, Args{"ord": Folder, "depth": 1})
 	if _, isList := out["dangling"].([]any); !isList {
@@ -116,6 +124,7 @@ func TestOutputFeedingADeeperTargetIsNotDangling(t *testing.T) {
 }
 
 func TestSourceInTheReportedRangeResolvesForADeeperTarget(t *testing.T) {
+	t.Parallel()
 	r, a, b, c := deepTargets(t)
 	got := links(r, Args{"ord": Folder, "depth": 2})
 	if len(got) != 1 || got[0]["source_path"] != "/Folder/"+a.Name || got[0]["target_path"] != "/Folder/"+c.Name+"/"+b.Name {
@@ -124,6 +133,7 @@ func TestSourceInTheReportedRangeResolvesForADeeperTarget(t *testing.T) {
 }
 
 func TestListLinksReportsOnlyLinksOfComponentsWithinDepth(t *testing.T) {
+	t.Parallel()
 	r, _, _, _ := deepTargets(t)
 	if got := r.Srv.OK("n4_list_links", Args{"ord": Folder, "depth": 1})["links"]; !reflect.DeepEqual(got, []any{}) {
 		t.Errorf("links = %v", got)
@@ -131,6 +141,7 @@ func TestListLinksReportsOnlyLinksOfComponentsWithinDepth(t *testing.T) {
 }
 
 func TestScopeNoteStatesWhatIsAndIsNotSeen(t *testing.T) {
+	t.Parallel()
 	r, _, _, _ := deepTargets(t)
 	note := jsonText(dangling(r, Args{"ord": Folder})["scope_note"])
 	if !strings.Contains(note, "one level below depth") || !strings.Contains(note, "outside the subtree") {

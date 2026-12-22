@@ -46,6 +46,7 @@ func pendFixture() []string {
 }
 
 func TestHistoriesAuditListsTheExtensionsWhoseHistoryWillBeRenamed(t *testing.T) {
+	t.Parallel()
 	r, sv := pendRig(t, pendFixture())
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	pending := objects(out["pending_rename"])
@@ -93,6 +94,7 @@ func TestHistoriesAuditListsTheExtensionsWhoseHistoryWillBeRenamed(t *testing.T)
 }
 
 func TestHistoriesAuditPendingRenameIsEmptyWhenEveryIdMatches(t *testing.T) {
+	t.Parallel()
 	r, _ := pendRig(t, []string{pendExt(pendDev+"Lit/hist", "true", "/FakeStation/Fixed", "Fixed"),
 		pendExt(pendDev+"Same/hist", "true", "/FakeStation/Same", "%parent.name%")})
 	out := r.Srv.OK("n4_histories_audit", Args{})
@@ -105,6 +107,7 @@ func TestHistoriesAuditPendingRenameIsEmptyWhenEveryIdMatches(t *testing.T) {
 }
 
 func TestHistoriesAuditPendingRenameKeepsTheListCap(t *testing.T) {
+	t.Parallel()
 	var exts []string
 	for i := 0; i < 101; i++ {
 		exts = append(exts, pendExt(fmt.Sprintf("%sP%d/hist", pendDev, i), "true", fmt.Sprintf("/FakeStation/Old%d", i), "%parent.name%"))
@@ -121,6 +124,7 @@ func TestHistoriesAuditPendingRenameKeepsTheListCap(t *testing.T) {
 }
 
 func TestHistoriesAuditPendingRenameNeverGuessesAnEmptyPattern(t *testing.T) {
+	t.Parallel()
 	r, _ := pendRig(t, []string{pendExt(pendDev+"A/hist", "true", "/FakeStation/B", "")})
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	counts, _ := out["counts"].(map[string]any)
@@ -133,6 +137,7 @@ func TestHistoriesAuditPendingRenameNeverGuessesAnEmptyPattern(t *testing.T) {
 // On 4.15.6.20 an interval change leaves the old data under <name>_cfg<n> and the extension keeps its id, so a
 // stored id with that suffix is no special case: it differs from the pattern like any other.
 func TestHistoriesAuditPendingRenameHasNoRuleForTheCfgSuffix(t *testing.T) {
+	t.Parallel()
 	r, _ := pendRig(t, []string{pendExt(pendDev+"Cfg/hist", "true", "/FakeStation/Cfg_cfg0", "%parent.name%")})
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	if got := objects(out["pending_rename"]); len(got) != 1 || got[0]["resolved_id"] != "/FakeStation/Cfg" {

@@ -19,6 +19,7 @@ func wantRefused(t *testing.T, d *dRig, name string, body map[string]any, want s
 }
 
 func TestTheStationModelRejectsNullTypesAndStatusFacets(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	for _, body := range []map[string]any{
 		{"nm": "p", "t": "baja:Folder", "s": []any{map[string]any{"nm": "p", "t": nil, "n": "v"}}},
@@ -31,6 +32,7 @@ func TestTheStationModelRejectsNullTypesAndStatusFacets(t *testing.T) {
 
 // Regression for the live failure of 2026-10-01 (N4.14 station LLM).
 func TestTheStationModelRejectsAnAddThatNestsComponents(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	wantRefused(t, d, "Grp", map[string]any{"nm": "p", "t": "baja:Folder", "s": []any{
 		map[string]any{"nm": "p", "n": "Src", "t": "kitControl:NumericConst"}}}, "Unable to process request")
@@ -41,6 +43,7 @@ func TestTheStationModelRejectsAnAddThatNestsComponents(t *testing.T) {
 }
 
 func TestTheStationModelRejectsDoubleSlashesLikeTheLiveStation(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	if err := d.loadSlots("station:|slot://Folder"); err == nil || !strings.Contains(err.Error(), "Illegal double slashes") {
 		t.Errorf("err = %v", err)
@@ -48,6 +51,7 @@ func TestTheStationModelRejectsDoubleSlashesLikeTheLiveStation(t *testing.T) {
 }
 
 func TestTheStationModelGivesWritablesAFrozenProxyExtAndRejectsAnother(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	sp := d.node(nn, "Sp")

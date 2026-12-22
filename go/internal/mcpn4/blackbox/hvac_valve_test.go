@@ -38,6 +38,7 @@ func fbSpec() Args {
 }
 
 func TestHvacCommandFeedbackNumericPairFindsAFeedbackThatLeftTheCommand(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Cmd": {"0:50.0"}, "Fb": {"0:50.0", "10:20.0", "40:50.0"}})
 	out := hvCall(r, fbRule, fbSpec())
 	want := `{"count":1,"items":[{"compared_as":"numeric","fact":"command_feedback_mismatch","mean_command":50,"mean_feedback":20,` +
@@ -52,6 +53,7 @@ func TestHvacCommandFeedbackNumericPairFindsAFeedbackThatLeftTheCommand(t *testi
 }
 
 func TestHvacCommandFeedbackBooleanPairNeedsNoMaxDifference(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Cmd": {"0:true"}, "Fb": {"0:true", "10:false", "40:true"}})
 	spec := fbSpec()
 	delete(spec, "max_difference")
@@ -63,6 +65,7 @@ func TestHvacCommandFeedbackBooleanPairNeedsNoMaxDifference(t *testing.T) {
 }
 
 func TestHvacCommandFeedbackRefusesANumericPairWithoutMaxDifferenceAndAMixedPair(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Cmd": {"0:50.0"}, "Fb": {"0:50.0"}, "BCmd": {"0:true"}})
 	spec := fbSpec()
 	delete(spec, "max_difference")
@@ -78,6 +81,7 @@ func limSpec() Args {
 }
 
 func TestHvacOutputAtLimitFindsAnOutputHeldAtTheTop(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Out": {"0:50.0", "20:100.0", "55:80.0"}})
 	out := hvCall(r, limRule, limSpec())
 	want := `{"count":1,"items":[{"fact":"output_at_limit","mean_output":100,` +
@@ -92,6 +96,7 @@ func TestHvacOutputAtLimitFindsAnOutputHeldAtTheTop(t *testing.T) {
 }
 
 func TestHvacOutputAtLimitAtMostAndTheRefusals(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Out": {"0:0.0", "50:40.0"}})
 	if got := hvSection(t, hvCall(r, limRule, Args{"output_history": "Out", "at_most": 1, "min_minutes": 30}), limRule)["count"]; got != float64(1) {
 		t.Errorf("at_most: count %v", got)
@@ -112,6 +117,7 @@ func leakHist() map[string][]string {
 }
 
 func TestHvacLeakWhenClosedFindsTheCoilStillChangingTheAirAndSettleSkipsTheFirstMinutes(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, leakHist())
 	out := hvCall(r, leakRule, leakSpec(5))
 	want := `{"count":1,"items":[{"fact":"leak_when_closed","mean_command":0,"mean_downstream":25,"mean_upstream":10,"peak_delta":15,` +
@@ -129,6 +135,7 @@ func TestHvacLeakWhenClosedFindsTheCoilStillChangingTheAirAndSettleSkipsTheFirst
 }
 
 func TestHvacLeakWhenClosedIgnoresAnOpenValveAndAFanThatIsOff(t *testing.T) {
+	t.Parallel()
 	h := leakHist()
 	h["Valve"] = []string{"0:50.0"}
 	r, _ := hvRig(t, h)
@@ -146,6 +153,7 @@ func TestHvacLeakWhenClosedIgnoresAnOpenValveAndAFanThatIsOff(t *testing.T) {
 }
 
 func TestHvacLeakWhenClosedRefusesAMissingThresholdAndReportsAnUnreadableHistory(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Valve": {"0:0.0"}, "Up": {"0:10.0"}}) // Down: 404
 	refuseMissing(t, r, leakRule, func() Args { return leakSpec(5) }, "closed_at_most", "max_delta", "min_minutes", "settle_minutes", "upstream_history")
 	if got := hvSummary(hvCall(r, leakRule, leakSpec(5)), leakRule); !strings.HasPrefix(got, "not checked: downstream_history /FakeStation/Down could not be read") {

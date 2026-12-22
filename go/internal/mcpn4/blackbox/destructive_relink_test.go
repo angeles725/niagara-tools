@@ -10,6 +10,7 @@ import (
 )
 
 func TestRelinksAreJournaledWithIntentBeforeTheSendAndAResult(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	back := d.rollback(removed["batch_id"])
@@ -37,6 +38,7 @@ func TestRelinksAreJournaledWithIntentBeforeTheSendAndAResult(t *testing.T) {
 }
 
 func TestTheRelinkIntentIsOnDiskBeforeTheRelinkIsSent(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	var mu sync.Mutex
@@ -66,6 +68,7 @@ func TestTheRelinkIntentIsOnDiskBeforeTheRelinkIsSent(t *testing.T) {
 // A rollback is outside --max-writes (retro 2026-11-17 Δ6): with the budget spent by the remove, it
 // still re-creates the group and its relinks and spends no write.
 func TestARollbackWithRelinksRunsWithTheBudgetSpent(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.restart(func(o *Options) { o.MaxWrites = 1 })
 	nn, removed := d.removeGroup()
@@ -79,6 +82,7 @@ func TestARollbackWithRelinksRunsWithTheBudgetSpent(t *testing.T) {
 }
 
 func TestRelinkSpecsAreHashedByPathNotByHandle(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	plan := planOf(d.Srv.Dry("n4_rollback", Args{"batch_id": removed["batch_id"]}))
@@ -89,6 +93,7 @@ func TestRelinkSpecsAreHashedByPathNotByHandle(t *testing.T) {
 }
 
 func TestTheRollbackJournalsAnInverseThatRemovesTheLinksItCreated(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	back := d.rollback(removed["batch_id"])
@@ -107,6 +112,7 @@ func TestTheRollbackJournalsAnInverseThatRemovesTheLinksItCreated(t *testing.T) 
 }
 
 func TestAnAmbiguousRelinkReplyMarksTheBatchInDoubt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	d.f.set(func(f *faults) {

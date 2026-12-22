@@ -59,6 +59,7 @@ func oaState(t *testing.T, r *Rig, name string, args Args) map[string]any {
 }
 
 func TestOverrideAuditExpiryStateNamesPastBeyondMaxOkAndNone(t *testing.T) {
+	t.Parallel()
 	const day = 24 * time.Hour
 	r := oaExpiryRig(t,
 		map[string]string{"Fan": oaAt(-3 * day), "Pump": oaAt(50 * 365 * day), "Valve": oaAt(20 * time.Minute)},
@@ -81,6 +82,7 @@ func TestOverrideAuditExpiryStateNamesPastBeyondMaxOkAndNone(t *testing.T) {
 }
 
 func TestOverrideAuditPastMarginMovesTheBoundary(t *testing.T) {
+	t.Parallel()
 	r := oaExpiryRig(t, map[string]string{"Fan": oaAt(-30 * time.Minute)}, nil)
 	for margin, want := range map[string]string{"": "past", "5m": "past", "1h": "ok", "1d": "ok"} {
 		args := Args{}
@@ -97,6 +99,7 @@ func TestOverrideAuditPastMarginMovesTheBoundary(t *testing.T) {
 }
 
 func TestOverrideAuditWithNoMaximumUsesTheThreeSixtySixDayFigureAndSaysSo(t *testing.T) {
+	t.Parallel()
 	const day = 24 * time.Hour
 	r := oaExpiryRig(t, map[string]string{"Fan": oaAt(365 * day), "Pump": oaAt(400 * day), "Valve": oaAt(time.Hour)},
 		map[string]string{"Valve": "maxOverrideDuration=r:0"})
@@ -111,6 +114,7 @@ func TestOverrideAuditWithNoMaximumUsesTheThreeSixtySixDayFigureAndSaysSo(t *tes
 }
 
 func TestOverrideAuditExpiryUsesThePointsMaximumWhenSet(t *testing.T) {
+	t.Parallel()
 	r := oaExpiryRig(t, map[string]string{"Fan": oaAt(2 * time.Hour)}, map[string]string{"Fan": "maxOverrideDuration=r:3600000"})
 	e := oaState(t, r, "Fan", Args{})
 	if e["expiry_state"] != "beyond_max" || e["expiry_limit_ms"] != 3600000.0 || e["expiry_limit_source"] != "the point's maxOverrideDuration facet" {
@@ -120,6 +124,7 @@ func TestOverrideAuditExpiryUsesThePointsMaximumWhenSet(t *testing.T) {
 
 // A clock that cannot be read is never guessed: the state is null and the count says unread.
 func TestOverrideAuditExpiryStateIsNullWhenTheStationClockCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r := oaExpiryRigAt(t, "not a time", map[string]string{"Fan": oaAt(time.Hour)}, nil)
 	out := r.Srv.OK("n4_override_audit", Args{"levels": []any{8}})
 	e := oaEntry(t, out, "Fan")

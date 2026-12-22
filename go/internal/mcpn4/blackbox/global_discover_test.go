@@ -12,6 +12,7 @@ import (
 func gdCall(r *Rig, args Args) map[string]any { return r.Srv.OK("n4_global_discover", args) }
 
 func TestGlobalDiscoverNetworksCarryTheirDiscoveryClass(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	out := gdCall(r, nil)
 	if out["mode"] != "inventory" || out["field_traffic"] != false {
@@ -36,6 +37,7 @@ func TestGlobalDiscoverNetworksCarryTheirDiscoveryClass(t *testing.T) {
 }
 
 func TestGlobalDiscoverDevicesCarryTheirDriversAddressFields(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	devs := objects(gdCall(r, nil)["devices"])
 	for name, want := range map[string]map[string]any{
@@ -58,6 +60,7 @@ func TestGlobalDiscoverDevicesCarryTheirDriversAddressFields(t *testing.T) {
 }
 
 func TestGlobalDiscoverTypeWithoutAKnownAddressIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	k := gdByName(t, objects(gdCall(r, nil)["devices"]), "name", "K1")
 	note, _ := k["address_note"].(string)
@@ -67,6 +70,7 @@ func TestGlobalDiscoverTypeWithoutAKnownAddressIsNullWithANote(t *testing.T) {
 }
 
 func TestGlobalDiscoverFailedAddressQueryLeavesTheRestIntact(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t, "from niagaraDriver:NiagaraStation")
 	out := gdCall(r, nil)
 	sup := gdByName(t, objects(out["devices"]), "name", "Sup")
@@ -80,6 +84,7 @@ func TestGlobalDiscoverFailedAddressQueryLeavesTheRestIntact(t *testing.T) {
 }
 
 func TestGlobalDiscoverLocalDeviceIsFlaggedAndLeftOutOfTheTotals(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	out := gdCall(r, nil)
 	local := gdByName(t, objects(out["devices"]), "name", "localDevice")
@@ -96,6 +101,7 @@ func TestGlobalDiscoverLocalDeviceIsFlaggedAndLeftOutOfTheTotals(t *testing.T) {
 }
 
 func TestGlobalDiscoverPointsPerDeviceByFlagWithACap(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	pts := objects(gdCall(r, Args{"max_not_ok": 1})["points"])
 	p := gdByName(t, pts, "device", "slot:/Drivers/BacnetNetwork/Ahu1")
@@ -106,6 +112,7 @@ func TestGlobalDiscoverPointsPerDeviceByFlagWithACap(t *testing.T) {
 }
 
 func TestGlobalDiscoverCutQueryMakesTheTotalsLowerBounds(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	out := gdCall(r, Args{"max_rows": 2})
 	totals := out["totals"].(map[string]any)
@@ -115,6 +122,7 @@ func TestGlobalDiscoverCutQueryMakesTheTotalsLowerBounds(t *testing.T) {
 }
 
 func TestGlobalDiscoverCoverageSaysWhatTheInventoryCannotShow(t *testing.T) {
+	t.Parallel()
 	r, _ := gdRig(t)
 	cov := objects(gdCall(r, nil)["coverage"])
 	if len(cov) != 8 {
@@ -130,6 +138,7 @@ func TestGlobalDiscoverCoverageSaysWhatTheInventoryCannotShow(t *testing.T) {
 }
 
 func TestGlobalDiscoverReadsOnlyAndRefusesAnUnavailableMode(t *testing.T) {
+	t.Parallel()
 	r, sv := gdRig(t)
 	gdCall(r, nil)
 	for _, q := range ordRequests(sv) {

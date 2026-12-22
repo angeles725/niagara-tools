@@ -5,6 +5,7 @@ package blackbox
 import "testing"
 
 func TestAMissingComponentIsNamedWithItsOrd(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	for _, c := range []struct {
 		tool, ord string

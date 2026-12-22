@@ -56,6 +56,7 @@ func wantAll(t *testing.T, text string, parts ...string) {
 
 // The bench case: later batches added a block under the created folder and linked into it.
 func TestRollbackOfACreateRefusesWhenLaterBatchesWorkedUnderIt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	block := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": box, "name": "Calc", "type": "kitControl:NumericConst"})
@@ -75,6 +76,7 @@ func TestRollbackOfACreateRefusesWhenLaterBatchesWorkedUnderIt(t *testing.T) {
 
 // Journal only: a later set-slot on the created block leaves no new child, the journal still knows.
 func TestRollbackOfACreateRefusesWhenALaterBatchSetASlotOnIt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	d.Set(d.node("Pump").Handle, "out", StatusNumeric(1.0, "0")) // the fake omits a default out
@@ -85,6 +87,7 @@ func TestRollbackOfACreateRefusesWhenALaterBatchSetASlotOnIt(t *testing.T) {
 
 // A later batch rolled back itself is no later work: the create rolls back as before.
 func TestRollbackOfACreateIgnoresALaterBatchAlreadyRolledBack(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	block := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": box, "name": "Calc", "type": "kitControl:NumericConst"})
@@ -98,6 +101,7 @@ func TestRollbackOfACreateIgnoresALaterBatchAlreadyRolledBack(t *testing.T) {
 
 // Live only: a child and a link added by hand (Workbench), with no journal entry.
 func TestRollbackOfACreateRefusesWhenItHoldsAChildNoBatchMade(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	d.Add(d.node("Box").Handle, "Manual", "")
@@ -106,6 +110,7 @@ func TestRollbackOfACreateRefusesWhenItHoldsAChildNoBatchMade(t *testing.T) {
 }
 
 func TestRollbackOfACreateRefusesWhenALinkWasAddedToItByHand(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	src := d.AddWithOut("Src", 1.0)
@@ -117,6 +122,7 @@ func TestRollbackOfACreateRefusesWhenALinkWasAddedToItByHand(t *testing.T) {
 // Nothing added under the created folder (its wsAnnotation is the create's own slot), and a later
 // batch under a sibling whose name only starts with it (/Box does not cover /Box2): unchanged.
 func TestRollbackOfACreateWithNothingAddedStillRemovesIt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, _ := d.createFolder("Box")
 	_, box2 := d.createFolder("Box2")
@@ -129,6 +135,7 @@ func TestRollbackOfACreateWithNothingAddedStillRemovesIt(t *testing.T) {
 
 // A non-create rollback keeps its behaviour: later work on the same component does not block it.
 func TestRollbackOfASetSlotIgnoresLaterBatchesOnTheComponent(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	set := d.Srv.RunWrite("n4_set_slot", setOut(nn))

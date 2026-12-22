@@ -28,6 +28,7 @@ func weekRegistry(t testing.TB, max int) map[string]any {
 }
 
 func TestReadScheduleAddsTheFactsOfAPlainWeeklySchedule(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	r.Station.SetRegistry(weekRegistry(t, 15))
 	out := readSchedule(r, "BoolSch")
@@ -57,6 +58,7 @@ func TestReadScheduleAddsTheFactsOfAPlainWeeklySchedule(t *testing.T) {
 }
 
 func TestReadScheduleSaysAnExtChildMeansImportedAndReadOnly(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	r.Station.SetRegistry(weekRegistry(t, 12))
 	r.Add(scheduleHandle(r, "BoolSch"), "ext", "niagaraDriver:NiagaraScheduleImportExt")
@@ -73,6 +75,7 @@ func TestReadScheduleSaysAnExtChildMeansImportedAndReadOnly(t *testing.T) {
 }
 
 func TestReadScheduleReadsTheWeekOfMonthRangeOfTheStation(t *testing.T) {
+	t.Parallel()
 	for _, max := range []int{12, 15} {
 		r := scheduleRig(t, true, nil)
 		r.Station.SetRegistry(weekRegistry(t, max))
@@ -84,6 +87,7 @@ func TestReadScheduleReadsTheWeekOfMonthRangeOfTheStation(t *testing.T) {
 
 // The recorded registry does not describe the range: null with a note, never a guess.
 func TestReadScheduleLeavesTheWeekRangeNullWhenTheRegistryDoesNotGiveIt(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "BoolSch")
 	if v, ok := out["week_of_month_max"]; !ok || v != nil {
@@ -95,6 +99,7 @@ func TestReadScheduleLeavesTheWeekRangeNullWhenTheRegistryDoesNotGiveIt(t *testi
 }
 
 func TestReadScheduleReadsCleanupExpiredEventsOff(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	r.Set(scheduleHandle(r, "BoolSch"), "cleanupExpiredEvents",
 		map[string]any{"nm": "p", "n": "cleanupExpiredEvents", "t": "baja:Boolean", "v": "false"})
@@ -109,6 +114,7 @@ func TestReadScheduleReadsCleanupExpiredEventsOff(t *testing.T) {
 
 // A trigger schedule is no control schedule: the slot is not its own, so null with a note.
 func TestReadScheduleSaysATriggerHasNoCleanupSlot(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "TrigSch")
 	if v, ok := out["cleanup_expired_events"]; !ok || v != nil {
@@ -120,6 +126,7 @@ func TestReadScheduleSaysATriggerHasNoCleanupSlot(t *testing.T) {
 }
 
 func TestReadScheduleStaysAReadWithoutAToken(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	if _, ok := readSchedule(r, "BoolSch")["confirmation_token"]; ok {
 		t.Error("a read issued a token")

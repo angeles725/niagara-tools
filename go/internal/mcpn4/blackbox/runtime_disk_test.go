@@ -11,6 +11,7 @@ import (
 )
 
 func TestStationRuntimeSaysNoRestartIsNeededWhenTheDiskMatchesWhatIsLoaded(t *testing.T) {
+	t.Parallel()
 	r, _ := rtRig(t, rtHome(t, rtInSync()))
 	out := r.Srv.OK("n4_station_runtime", nil)
 	disk := out["jars_on_disk"].(map[string]any)
@@ -23,6 +24,7 @@ func TestStationRuntimeSaysNoRestartIsNeededWhenTheDiskMatchesWhatIsLoaded(t *te
 }
 
 func TestStationRuntimeNamesEachMismatchAndSaysARestartIsNeeded(t *testing.T) {
+	t.Parallel()
 	jars := rtInSync()
 	jars[0].version = "1.0.1" // LabDash-rt: another version on disk
 	jars[1].age = rtAfterBoot // LabDash-ux: same version, replaced after the boot
@@ -46,6 +48,7 @@ func TestStationRuntimeNamesEachMismatchAndSaysARestartIsNeeded(t *testing.T) {
 }
 
 func TestStationRuntimeNeverFollowsALinkedJar(t *testing.T) {
+	t.Parallel()
 	home := rtHome(t, rtInSync())
 	elsewhere := filepath.Join(t.TempDir(), "outside.jar")
 	rtWriteJar(t, elsewhere, rtJar{"outside.jar", "outside-rt", "outside", "rt", "1", 0})

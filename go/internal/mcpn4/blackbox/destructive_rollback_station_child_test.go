@@ -10,6 +10,7 @@ import (
 )
 
 func TestRollbackOfACreateIgnoresTheStationManagedRoleHierarchies(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, _ := d.createFolder("Box")
 	d.Add(d.node("Box").Handle, "hierarchy_RoleHierarchies", "hierarchy:RoleHierarchies")
@@ -20,6 +21,7 @@ func TestRollbackOfACreateIgnoresTheStationManagedRoleHierarchies(t *testing.T) 
 }
 
 func TestRollbackOfACreateStillRefusesAnotherTypeUnderTheRoleHierarchiesName(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	d.Add(d.node("Box").Handle, "hierarchy_RoleHierarchies", "baja:Folder")

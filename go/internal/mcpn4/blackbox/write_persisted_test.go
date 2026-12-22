@@ -17,6 +17,7 @@ func persisted(t *testing.T, out map[string]any) (any, any, string) {
 }
 
 func TestSetSlotAndSetScheduleSayPersistedFalseAndTheAutoSavePeriod(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	shxSystemService(r.Station, map[string][2]string{savePeriodSlot: {"baja:RelTime", "1800000"}})
 	out := r.Srv.RunWrite("n4_set_slot", Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"})
@@ -35,6 +36,7 @@ func TestSetSlotAndSetScheduleSayPersistedFalseAndTheAutoSavePeriod(t *testing.T
 
 // A station that does not answer the SystemService gives null and the reason, never a period.
 func TestAnUnreadablePeriodIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	out := r.Srv.RunWrite("n4_set_slot", Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"})
 	p, minutes, note := persisted(t, out)
@@ -46,6 +48,7 @@ func TestAnUnreadablePeriodIsNullWithANote(t *testing.T) {
 
 // Nothing was written by a dry run: its reply has none of the three fields.
 func TestADryRunReplyHasNoPersistenceFields(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	shxSystemService(r.Station, map[string][2]string{savePeriodSlot: {"baja:RelTime", "1800000"}})
 	plan := r.Srv.Dry("n4_set_slot", Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"})
@@ -58,6 +61,7 @@ func TestADryRunReplyHasNoPersistenceFields(t *testing.T) {
 
 // n4_save_station reports its own persisted; the note is not added to it.
 func TestTheSaveReplyKeepsItsOwnPersisted(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	shxSystemService(d.Station, map[string][2]string{savePeriodSlot: {"baja:RelTime", "1800000"}})
 	out := d.Srv.RunWrite("n4_save_station", nil)

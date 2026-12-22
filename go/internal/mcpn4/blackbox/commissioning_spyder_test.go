@@ -47,6 +47,7 @@ func spyRig(t *testing.T, devices, io []string) (*Rig, *boxstation.Servlets) {
 }
 
 func TestCommissioningSpyderFlagsADeviceLeftDisabled(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	c := comWant(t, comSection(t, r, "spyder", nil), "disabled", 1, spyNet+"$32007")
 	if fact := comFact(c, spyNet+"$32007"); !strings.Contains(fact, "Enabled=false") || !strings.Contains(fact, "Ping") {
@@ -58,6 +59,7 @@ func TestCommissioningSpyderFlagsADeviceLeftDisabled(t *testing.T) {
 }
 
 func TestCommissioningSpyderFlagsADeviceStatusOtherThanOne(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	c := comWant(t, comSection(t, r, "spyder", nil), "device_status", 1, spyNet+"$32006")
 	if fact := comFact(c, spyNet+"$32006"); fact != "deviceStatus 4, want 1" {
@@ -66,6 +68,7 @@ func TestCommissioningSpyderFlagsADeviceStatusOtherThanOne(t *testing.T) {
 }
 
 func TestCommissioningSpyderFlagsACompileStatusFlagOtherThanZero(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	c := comWant(t, comSection(t, r, "spyder", nil), "compile_status", 1, spyNet+"$32006")
 	if fact := comFact(c, spyNet+"$32006"); fact != "compileStatusFlag 4, want 0" {
@@ -74,6 +77,7 @@ func TestCommissioningSpyderFlagsACompileStatusFlagOtherThanZero(t *testing.T) {
 }
 
 func TestCommissioningSpyderFlagsANonEmptyErrorStatus(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	c := comWant(t, comSection(t, r, "spyder", nil), "error_status", 1, spyNet+"$32009")
 	if fact := comFact(c, spyNet+"$32009"); fact != `sErrorStatus "Download failed"` {
@@ -82,6 +86,7 @@ func TestCommissioningSpyderFlagsANonEmptyErrorStatus(t *testing.T) {
 }
 
 func TestCommissioningSpyderWithoutASpecReportsOnlyTheDownloadState(t *testing.T) {
+	t.Parallel()
 	r, sv := spyRig(t, spyDevices, spyIO)
 	out := r.Srv.OK("n4_commissioning_report", Args{"sections": []any{"spyder"}})
 	s := shxSection(t, out, "spyder")
@@ -99,6 +104,7 @@ func TestCommissioningSpyderWithoutASpecReportsOnlyTheDownloadState(t *testing.T
 }
 
 func TestCommissioningSpyderComparesTheIOCompWithTheSpecTable(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	spec := map[string]any{
 		"2005": map[string]any{
@@ -125,6 +131,7 @@ func TestCommissioningSpyderComparesTheIOCompWithTheSpecTable(t *testing.T) {
 }
 
 func TestCommissioningSpyderSpecAloneAddsTheSectionToTheDefaultReport(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	if out := r.Srv.OK("n4_commissioning_report", Args{}); out["spyder"] != nil {
 		t.Errorf("the default report built the spyder section: %v", out["spyder"])
@@ -136,6 +143,7 @@ func TestCommissioningSpyderSpecAloneAddsTheSectionToTheDefaultReport(t *testing
 }
 
 func TestCommissioningSpyderFailedReadsAreNotChecked(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, nil, nil)
 	s := comSection(t, r, "spyder", Args{"spyder_spec": map[string]any{"2005": map[string]any{}}})
 	for _, name := range []string{"disabled", "device_status", "compile_status", "error_status", "io_mismatch"} {
@@ -154,6 +162,7 @@ func TestCommissioningSpyderFailedReadsAreNotChecked(t *testing.T) {
 }
 
 func TestCommissioningSpyderRefusesAMalformedSpec(t *testing.T) {
+	t.Parallel()
 	r, _ := spyRig(t, spyDevices, spyIO)
 	for _, spec := range []map[string]any{
 		{"2005": "RA_T"},

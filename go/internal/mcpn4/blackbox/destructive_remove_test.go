@@ -9,6 +9,7 @@ import (
 )
 
 func TestPlanSnapshotsTheSubtreeAsDataAndSendsNothing(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	plan := planOf(d.Srv.Dry("n4_remove_component", removeArgs(nn)))
@@ -49,6 +50,7 @@ func TestPlanSnapshotsTheSubtreeAsDataAndSendsNothing(t *testing.T) {
 }
 
 func TestLinksFromOutsideTheSubtreeAreReportedAsNotRestorable(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	other := d.AddWithOut("Other", 1.0)
@@ -66,6 +68,7 @@ func TestLinksFromOutsideTheSubtreeAreReportedAsNotRestorable(t *testing.T) {
 }
 
 func TestExecuteRemovesVerifiesAndJournalsTheSnapshotAsTheInverse(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	out := d.Srv.RunWrite("n4_remove_component", removeArgs(nn))
@@ -79,6 +82,7 @@ func TestExecuteRemovesVerifiesAndJournalsTheSnapshotAsTheInverse(t *testing.T) 
 }
 
 func TestMissingChildBadNameAndScopeAreRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	if text := d.Srv.Err("n4_remove_component", removeArgs("Nope")); !strings.Contains(text, "not found") {
 		t.Errorf("missing child: %s", text)
@@ -99,6 +103,7 @@ func TestMissingChildBadNameAndScopeAreRefused(t *testing.T) {
 }
 
 func TestReadBackReportsAChildThatIsStillThere(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.Add("3", "Keep", "")
 	plan := d.Srv.Dry("n4_remove_component", removeArgs("Keep"))

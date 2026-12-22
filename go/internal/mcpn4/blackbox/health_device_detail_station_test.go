@@ -79,6 +79,7 @@ func nsRequests(sv *boxstation.Servlets) (out []string) {
 }
 
 func TestStationHealthDeviceDetailGivesTheClientConnectionAndTheCauseClassOfADownStation(t *testing.T) {
+	t.Parallel()
 	r, sv := nsRig(t, nsConnCSV, true)
 	out := r0(r, Args{"drivers": true, "device_detail": true})
 	for name, want := range map[string]struct {
@@ -106,6 +107,7 @@ func TestStationHealthDeviceDetailGivesTheClientConnectionAndTheCauseClassOfADow
 }
 
 func TestStationHealthDeviceDetailClassesAnUnknownCauseAsOtherKeepingTheText(t *testing.T) {
+	t.Parallel()
 	conn := strings.Replace(nsConnCSV, "Connection refused", "Something the table does not know", 1)
 	r, _ := nsRig(t, conn, true)
 	d := nsStation(t, r0(r, Args{"drivers": true, "device_detail": true}), "S3")
@@ -116,6 +118,7 @@ func TestStationHealthDeviceDetailClassesAnUnknownCauseAsOtherKeepingTheText(t *
 }
 
 func TestStationHealthDeviceDetailClassesTheTimeoutAndNoRouteTextsAsUnreachable(t *testing.T) {
+	t.Parallel()
 	for _, cause := range []string{"Connection timed out", "No route to host", "Read timeout"} {
 		r, _ := nsRig(t, strings.Replace(nsConnCSV, "Connection refused", cause, 1), true)
 		d := nsStation(t, r0(r, Args{"drivers": true, "device_detail": true}), "S3")
@@ -126,6 +129,7 @@ func TestStationHealthDeviceDetailClassesTheTimeoutAndNoRouteTextsAsUnreachable(
 }
 
 func TestStationHealthDeviceDetailLeavesAStationWithoutAConnectionRowNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := nsRig(t, nsConnCSV, true)
 	drivers := shxSection(t, r0(r, Args{"drivers": true, "device_detail": true}), "drivers")
 	d := nsStation(t, map[string]any{"drivers": drivers}, "S6")
@@ -138,6 +142,7 @@ func TestStationHealthDeviceDetailLeavesAStationWithoutAConnectionRowNullWithANo
 }
 
 func TestStationHealthDeviceDetailFailedConnectionQueryIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := nsRig(t, "", false) // the station answers 404
 	drivers := shxSection(t, r0(r, Args{"drivers": true, "device_detail": true}), "drivers")
 	d := nsStation(t, map[string]any{"drivers": drivers}, "S1")
@@ -150,6 +155,7 @@ func TestStationHealthDeviceDetailFailedConnectionQueryIsNullWithANote(t *testin
 }
 
 func TestStationHealthClientConnectionIsReadOnlyWhenABadNiagaraStationIsListed(t *testing.T) {
+	t.Parallel()
 	r, sv := nsRig(t, nsConnCSV, true)
 	r0(r, Args{"drivers": true})
 	r0(r, Args{"drivers": true, "device_detail": false})

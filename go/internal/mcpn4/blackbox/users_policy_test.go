@@ -79,6 +79,7 @@ func upRig(t *testing.T) *Rig {
 }
 
 func TestUsersAuditFlagsAPasswordThatNeverExpires(t *testing.T) {
+	t.Parallel()
 	out := upRig(t).Srv.OK("n4_users_audit", nil)
 	if f := uaFlags(t, out, "admin"); f != `["admin","password_never_expires"]` {
 		t.Errorf("admin flags = %s", f)
@@ -97,6 +98,7 @@ func TestUsersAuditFlagsAPasswordThatNeverExpires(t *testing.T) {
 }
 
 func TestUsersAuditFlagsAUserWhoseAutoLogoffIsOff(t *testing.T) {
+	t.Parallel()
 	out := upRig(t).Srv.OK("n4_users_audit", nil)
 	if f := uaFlags(t, out, "off"); f != `["disabled","password_never_expires","auto_logoff_off"]` {
 		t.Errorf("off flags = %s", f)
@@ -115,6 +117,7 @@ func TestUsersAuditFlagsAUserWhoseAutoLogoffIsOff(t *testing.T) {
 }
 
 func TestUsersAuditRequestsAndRepliesOnlyTheNamedAuthenticatorSlots(t *testing.T) {
+	t.Parallel()
 	r := upRig(t)
 	loads := upLoads(r)
 	out := r.Srv.OK("n4_users_audit", nil)
@@ -145,6 +148,7 @@ func TestUsersAuditRequestsAndRepliesOnlyTheNamedAuthenticatorSlots(t *testing.T
 }
 
 func TestUsersAuditLeavesAgingNullWhenTheAuthenticatorHasNoPasswordConfig(t *testing.T) {
+	t.Parallel()
 	out := upRig(t).Srv.OK("n4_users_audit", nil)
 	idle := uaUser(t, out, "idle")
 	if idle["password_aging"] != nil || idle["sessions"] != nil || strings.Contains(uaFlags(t, out, "idle"), "never_expires") ||
@@ -158,6 +162,7 @@ func TestUsersAuditLeavesAgingNullWhenTheAuthenticatorHasNoPasswordConfig(t *tes
 }
 
 func TestUsersAuditStaysReadOnly(t *testing.T) {
+	t.Parallel()
 	r := upRig(t)
 	out := r.Srv.OK("n4_users_audit", nil)
 	if _, ok := out["confirmation_token"]; ok || len(r.Lines("journal.jsonl")) != 0 {
@@ -168,6 +173,7 @@ func TestUsersAuditStaysReadOnly(t *testing.T) {
 // A passwordConfig that is not a component is answered with the user, whose own expiration (the
 // account's) must never be read as the password's.
 func TestUsersAuditNeverReadsTheAccountExpirationAsThePasswordOne(t *testing.T) {
+	t.Parallel()
 	r := upRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		u := st.Root().Child("Services").Child("UserService").Child("old")

@@ -45,6 +45,7 @@ func tuneNets(t *testing.T, r *Rig) []map[string]any {
 }
 
 func TestStationHealthTuningGivesThreeFindingsForOneDefaultPolicy(t *testing.T) {
+	t.Parallel()
 	r, _ := tuneRig(t, tunePoliciesCSV)
 	tuning := tuneNets(t, r)[1]["tuning"].(map[string]any)
 	want := []any{"only the default policy", "stale time 0", "write on start on every policy"}
@@ -60,6 +61,7 @@ func TestStationHealthTuningGivesThreeFindingsForOneDefaultPolicy(t *testing.T) 
 }
 
 func TestStationHealthTuningGivesNoFindingForTwoPoliciesWithPointsOnEach(t *testing.T) {
+	t.Parallel()
 	r, _ := tuneRig(t, tunePoliciesCSV)
 	tuning := tuneNets(t, r)[0]["tuning"].(map[string]any)
 	if len(tuning["findings"].([]any)) != 0 {
@@ -76,6 +78,7 @@ func TestStationHealthTuningGivesNoFindingForTwoPoliciesWithPointsOnEach(t *test
 
 // A policy the station gave no value for is null, never a default: no finding rests on it.
 func TestStationHealthTuningLeavesAnUnansweredColumnNullAndRaisesNoFindingOnIt(t *testing.T) {
+	t.Parallel()
 	r, _ := tuneRig(t, tuneHeader+"slot:/Drivers/ModbusNetwork/TuningPolicies/defaultPolicy,null,0s,0s,,true,true\n")
 	tuning := tuneNets(t, r)[1]["tuning"].(map[string]any)
 	p := objects(tuning["policies"])[0]
@@ -88,6 +91,7 @@ func TestStationHealthTuningLeavesAnUnansweredColumnNullAndRaisesNoFindingOnIt(t
 }
 
 func TestStationHealthTuningCountsPointsOfAnUnknownPolicy(t *testing.T) {
+	t.Parallel()
 	r, _ := tuneRig(t, tuneHeader+"slot:/Drivers/BacnetNetwork/TuningPolicies/fast,1m,0s,0s,false,true,true\n")
 	tuning := tuneNets(t, r)[0]["tuning"].(map[string]any)
 	if tuning["points_unmatched"] != 2.0 || objects(tuning["policies"])[0]["points"] != 1.0 {
@@ -96,6 +100,7 @@ func TestStationHealthTuningCountsPointsOfAnUnknownPolicy(t *testing.T) {
 }
 
 func TestStationHealthTuningIsNullWithANoteWhenTheSelectFailsAndTheRestIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, _ := tuneRig(t, "")
 	base, _ := tuneRig(t, "")
 	want := r0(base, Args{"drivers": true})["drivers"].(map[string]any)
@@ -117,6 +122,7 @@ func TestStationHealthTuningIsNullWithANoteWhenTheSelectFailsAndTheRestIsUnchang
 
 // tuning=true adds the policy select only: the proxy policy name rides in the points query.
 func TestStationHealthTuningSendsOneMoreRequestAndIsOffByDefault(t *testing.T) {
+	t.Parallel()
 	r, sv := tuneRig(t, tunePoliciesCSV)
 	r0(r, Args{"drivers": true})
 	plain := ordRequests(sv)

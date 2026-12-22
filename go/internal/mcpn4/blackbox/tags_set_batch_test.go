@@ -8,6 +8,7 @@ import (
 )
 
 func TestSetTagsAddsAndRemovesOnSeveralPointsUnderOneToken(t *testing.T) {
+	t.Parallel()
 	d, pt := tagRig(t)
 	pt2 := d.Add("3", "Pt2", "control:NumericWritable")
 	label := map[string]any{"nm": "p", "t": "baja:String", "v": "old"}

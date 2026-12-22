@@ -42,6 +42,7 @@ func anySlice(lines []map[string]any) []any {
 }
 
 func TestTierAWritesWithoutAnnotation(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.14.0.162", nil)
 	if plan := r.Srv.Dry("n4_create_component", createPump); plan["tier_gate"] != nil || plan["confirmation_token"] == nil {
 		t.Errorf("plan = %v", plan)
@@ -52,6 +53,7 @@ func TestTierAWritesWithoutAnnotation(t *testing.T) {
 }
 
 func TestDryRunIsAllowedAndSaysTheTierWouldBlock(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.15.3.28", nil)
 	plan := r.Srv.Dry("n4_create_component", createPump)
 	gate, _ := plan["tier_gate"].(map[string]any)
@@ -66,6 +68,7 @@ func TestDryRunIsAllowedAndSaysTheTierWouldBlock(t *testing.T) {
 }
 
 func TestExecutionIsRefusedWithoutOptIn(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.15.3.28", nil)
 	plan := r.Srv.Dry("n4_create_component", createPump)
 	text := r.Srv.Err("n4_create_component", Execute(createPump, plan["confirmation_token"]))
@@ -81,6 +84,7 @@ func TestExecutionIsRefusedWithoutOptIn(t *testing.T) {
 }
 
 func TestTierBOperatorOptInAllowsWrites(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.15.3.28", func(o *Options) { o.AllowTierB = []string{StationName} })
 	if plan := r.Srv.Dry("n4_create_component", createPump); plan["tier_gate"] != nil || plan["confirmation_token"] == nil {
 		t.Errorf("plan = %v", plan)
@@ -91,6 +95,7 @@ func TestTierBOperatorOptInAllowsWrites(t *testing.T) {
 }
 
 func TestReadsAreUnaffected(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.15.3.28", nil)
 	for _, tool := range []string{"n4_navigate", "n4_read_slots", "n4_list_links"} {
 		r.Srv.OK(tool, Args{"ord": Folder})
@@ -98,6 +103,7 @@ func TestReadsAreUnaffected(t *testing.T) {
 }
 
 func TestExecutionIsRefusedWithTheProbeSteps(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.10.1.36", nil)
 	plan := r.Srv.Dry("n4_create_component", createPump)
 	if Dig(plan, "tier_gate", "tier") != "C" {
@@ -115,6 +121,7 @@ func TestExecutionIsRefusedWithTheProbeSteps(t *testing.T) {
 }
 
 func TestTierBOptInDoesNotOpenTierC(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.10.1.36", func(o *Options) { o.AllowTierB = []string{StationName} })
 	if got := Dig(r.Srv.Dry("n4_create_component", createPump), "tier_gate", "would_block"); got != true {
 		t.Errorf("would_block %v", got)
@@ -122,6 +129,7 @@ func TestTierBOptInDoesNotOpenTierC(t *testing.T) {
 }
 
 func TestUnknownVersionIsRefusedAsTierC(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "", nil)
 	plan := r.Srv.Dry("n4_create_component", createPump)
 	gate, _ := plan["tier_gate"].(map[string]any)
@@ -135,6 +143,7 @@ func TestUnknownVersionIsRefusedAsTierC(t *testing.T) {
 }
 
 func TestTierCOperatorOptInAllowsWrites(t *testing.T) {
+	t.Parallel()
 	r := tierRig(t, "4.10.1.36", func(o *Options) { o.AllowTierC = []string{StationName} })
 	if out := r.Srv.RunWrite("n4_create_component", createPump); out["verdict"] != "verified" {
 		t.Errorf("out = %v", out)

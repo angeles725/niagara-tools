@@ -103,6 +103,7 @@ func orphStandard(t *testing.T) (*Rig, *boxstation.Servlets) {
 }
 
 func TestHistoriesAuditListsTheHistoriesNoExtensionHolds(t *testing.T) {
+	t.Parallel()
 	r, sv := orphStandard(t)
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	orphans := objects(out["orphaned"])
@@ -160,6 +161,7 @@ func TestHistoriesAuditListsTheHistoriesNoExtensionHolds(t *testing.T) {
 }
 
 func TestHistoriesAuditReportsAnOrphanWhoseReadsFailWithoutGuessing(t *testing.T) {
+	t.Parallel()
 	r, _ := orphRig(t, orphPage([]string{"Temp", "Lost"}, nil))
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	orphans := objects(out["orphaned"])
@@ -170,6 +172,7 @@ func TestHistoriesAuditReportsAnOrphanWhoseReadsFailWithoutGuessing(t *testing.T
 }
 
 func TestHistoriesAuditOrphanedIsNotCheckedWhenThePageCannotBeRead(t *testing.T) {
+	t.Parallel()
 	for name, rig := range map[string]func() (*Rig, *boxstation.Servlets){
 		"no page": func() (*Rig, *boxstation.Servlets) { return orphRig(t, nil) },
 		"forbidden": func() (*Rig, *boxstation.Servlets) {
@@ -191,6 +194,7 @@ func TestHistoriesAuditOrphanedIsNotCheckedWhenThePageCannotBeRead(t *testing.T)
 }
 
 func TestHistoriesAuditOrphanedNeedsTheWholeStationAndEveryExtension(t *testing.T) {
+	t.Parallel()
 	for name, args := range map[string]Args{"base below the root": {"base": "station:|slot:/Plant"},
 		"extension read cut": {"max_histories": 2}} {
 		r, sv := orphStandard(t)
@@ -206,6 +210,7 @@ func TestHistoriesAuditOrphanedNeedsTheWholeStationAndEveryExtension(t *testing.
 }
 
 func TestHistoriesAuditOrphanedKeepsTheListCap(t *testing.T) {
+	t.Parallel()
 	names := []string{"Temp"}
 	for i := 0; i < 101; i++ {
 		names = append(names, fmt.Sprintf("G%d", i))

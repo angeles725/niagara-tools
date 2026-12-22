@@ -42,6 +42,7 @@ func noteText(dry map[string]any) string {
 }
 
 func TestRenameListsTheDescriptorsThatNameAnOldHistoryId(t *testing.T) {
+	t.Parallel()
 	exp := descriptorHead + "slot:/Drivers/NiagaraNetwork/Sup/Histories/NW,/FakeStation/NW\nslot:/Drivers/NiagaraNetwork/Sup/Histories/Other,/FakeStation/Other\n"
 	imp := descriptorHead + "slot:/Drivers/NiagaraNetwork/Jace/Histories/NWin,/FakeStation/NW\n"
 	h := descriptorRig(t, &imp, &exp)
@@ -68,6 +69,7 @@ func TestRenameListsTheDescriptorsThatNameAnOldHistoryId(t *testing.T) {
 }
 
 func TestRenameSaysWhenNoDescriptorNamesAChangedId(t *testing.T) {
+	t.Parallel()
 	empty := descriptorHead
 	h := descriptorRig(t, &empty, &empty)
 	notes := noteText(h.Srv.Dry("n4_rename_component", renameArgs("NW")))
@@ -77,6 +79,7 @@ func TestRenameSaysWhenNoDescriptorNamesAChangedId(t *testing.T) {
 }
 
 func TestRenameADescriptorReadThatFailsIsANoteNotAnError(t *testing.T) {
+	t.Parallel()
 	imp := descriptorHead + "slot:/Drivers/NiagaraNetwork/Jace/Histories/NWin,/FakeStation/NW\n"
 	h := descriptorRig(t, &imp, nil) // the export read is answered 404
 	dry := h.Srv.Dry("n4_rename_component", renameArgs("NW"))
@@ -91,6 +94,7 @@ func TestRenameADescriptorReadThatFailsIsANoteNotAnError(t *testing.T) {
 }
 
 func TestRenameReadsNoDescriptorWhenNoIdChangesOrTheFreezeKeepsIt(t *testing.T) {
+	t.Parallel()
 	empty := descriptorHead
 	h := descriptorRig(t, &empty, &empty)
 	h.Srv.Dry("n4_rename_component", renameArgs("Plain"))

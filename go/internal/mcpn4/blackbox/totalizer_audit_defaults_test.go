@@ -46,6 +46,7 @@ func totDefaultsRig(t *testing.T) *Rig {
 }
 
 func TestTotalizerAuditReadsTheSlotsAStationHasAndTheDefaultsItsLoadLeavesOut(t *testing.T) {
+	t.Parallel()
 	out := totRun(totDefaultsRig(t), nil)
 	tots := out["totalizers"].(map[string]any)
 	num := objects(tots["numeric"].(map[string]any)["items"])[0]
@@ -63,6 +64,7 @@ func TestTotalizerAuditReadsTheSlotsAStationHasAndTheDefaultsItsLoadLeavesOut(t 
 }
 
 func TestTotalizerAuditSaysStaleIsIntegratedForTheDefaultInvalidFlags(t *testing.T) {
+	t.Parallel()
 	got := strings.Join(totFindings(totRun(totDefaultsRig(t), nil)), "|")
 	if got != "stale_is_integrated tot@Meter" {
 		t.Errorf("findings = %s", got)

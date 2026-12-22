@@ -40,6 +40,7 @@ func devicesCSV(n int) string {
 }
 
 func TestCreateOfADeviceOverTheLicenceLimitIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _ := licWriteRig(t, licCapacity(labLimits...), devicesCSV(26))
 	refusedDry(t, r, "n4_create_component", createDevice,
 		"bacnet:BacnetDevice", "device.limit 26", "already counts 26 device(s)", "ndio, nrio, niagaraDriver")
@@ -49,6 +50,7 @@ func TestCreateOfADeviceOverTheLicenceLimitIsRefused(t *testing.T) {
 }
 
 func TestCreateOfADeviceUnderTheLicenceLimitIsPlanned(t *testing.T) {
+	t.Parallel()
 	r, _ := licWriteRig(t, licCapacity(labLimits...), devicesCSV(25))
 	plan := r.Srv.Dry("n4_create_component", createDevice)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" {
@@ -64,6 +66,7 @@ func TestCreateOfADeviceUnderTheLicenceLimitIsPlanned(t *testing.T) {
 }
 
 func TestCreateOfAnExcludedModuleDeviceIsNotCounted(t *testing.T) {
+	t.Parallel()
 	r, _ := licWriteRig(t, licCapacity(labLimits...), devicesCSV(26))
 	r.Station.SetSupertype("nrio:NrioDevice", "driver:Device")
 	plan := r.Srv.Dry("n4_create_component", withArgs(createDevice, Args{"type": "nrio:NrioDevice"}))
@@ -73,6 +76,7 @@ func TestCreateOfAnExcludedModuleDeviceIsNotCounted(t *testing.T) {
 }
 
 func TestCreateOfADeviceWithAnUnreadableLicenceIsPlannedWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := licWriteRig(t, nil, "") // no licence page: the spy read is a 404
 	plan := r.Srv.Dry("n4_create_component", createDevice)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" {
@@ -84,6 +88,7 @@ func TestCreateOfADeviceWithAnUnreadableLicenceIsPlannedWithANote(t *testing.T) 
 }
 
 func TestCreateOfANonDeviceTypeReadsNoLicence(t *testing.T) {
+	t.Parallel()
 	r, sv := licWriteRig(t, licCapacity("device.limit=0"), devicesCSV(5))
 	plan := r.Srv.Dry("n4_create_component", createPump)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" {
@@ -97,6 +102,7 @@ func TestCreateOfANonDeviceTypeReadsNoLicence(t *testing.T) {
 // A licence with no device.limit sets no ceiling: the dry run plans the device without the
 // station-wide device count (verifier note on PR #814), and adds no licence note.
 func TestCreateOfADeviceUnderAnUnlimitedLicenceSkipsTheCount(t *testing.T) {
+	t.Parallel()
 	r, sv := licWriteRig(t, licCapacity("point.limit=500", "excludedDevices=ndio;nrio;niagaraDriver"), devicesCSV(30))
 	plan := r.Srv.Dry("n4_create_component", createDevice)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" || strings.Contains(pyjsonText(plan["plan"]), "licence") {

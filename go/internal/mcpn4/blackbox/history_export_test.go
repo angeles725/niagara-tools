@@ -40,6 +40,7 @@ func exportRig(t *testing.T) (*Rig, *boxstation.Servlets, string) {
 }
 
 func TestExportHistoryWritesOnePrivateCsvUnderTheStateDir(t *testing.T) {
+	t.Parallel()
 	r, sv, state := exportRig(t)
 	out := r.Srv.OK("n4_export_history", Args{"history_ids": []any{"/FakeStation/Temp", "Door"}, "start": "24h"})
 	path, _ := out["path"].(string)
@@ -80,6 +81,7 @@ func TestExportHistoryWritesOnePrivateCsvUnderTheStateDir(t *testing.T) {
 }
 
 func TestExportHistoryMarksATruncatedHistory(t *testing.T) {
+	t.Parallel()
 	r, _, _ := exportRig(t)
 	out := r.Srv.OK("n4_export_history", Args{"history_ids": []any{"/FakeStation/Temp"}, "max_rows": 2})
 	per := objects(out["per_history"])
@@ -89,6 +91,7 @@ func TestExportHistoryMarksATruncatedHistory(t *testing.T) {
 }
 
 func TestExportHistoryRefusesABadIdOrListBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv, state := exportRig(t)
 	for _, ids := range []any{
 		[]any{"/FakeStation/Temp", "/FakeStation/../etc"},

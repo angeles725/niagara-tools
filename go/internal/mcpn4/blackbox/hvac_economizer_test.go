@@ -22,6 +22,7 @@ func ecoSpec() Args {
 }
 
 func TestHvacEconomizerNotUsedFindsFreeCoolingLeftUnused(t *testing.T) {
+	t.Parallel()
 	r, sv := hvRig(t, ecoHist())
 	out := hvCall(r, ecoRule, ecoSpec())
 	want := `{"count":1,"items":[{"fact":"economizer_not_used","mean_damper":10,"mean_oat":18,` +
@@ -35,6 +36,7 @@ func TestHvacEconomizerNotUsedFindsFreeCoolingLeftUnused(t *testing.T) {
 }
 
 func TestHvacEconomizerNotUsedIsCleanWhenTheDamperOpens(t *testing.T) {
+	t.Parallel()
 	h := ecoHist()
 	h["Damper"] = []string{"0:10.0", "5:80.0"} // open after 5 minutes: the 5 minutes at minimum are under min_minutes
 	r, _ := hvRig(t, h)
@@ -45,6 +47,7 @@ func TestHvacEconomizerNotUsedIsCleanWhenTheDamperOpens(t *testing.T) {
 }
 
 func TestHvacEconomizerNotUsedGatesSuppressTheFindingWhenOff(t *testing.T) {
+	t.Parallel()
 	for gate, hist := range map[string]string{"cooling_history": "Cool", "occupied_history": "Occ"} {
 		h := ecoHist()
 		h[hist] = []string{"0:false"}
@@ -63,6 +66,7 @@ func TestHvacEconomizerNotUsedGatesSuppressTheFindingWhenOff(t *testing.T) {
 }
 
 func TestHvacEconomizerMaxGapBreaksAPeriodInsteadOfBridgingIt(t *testing.T) {
+	t.Parallel()
 	h := ecoHist()
 	h["Oat"] = []string{"0:18.0", "50:25.0"} // no record for 50 minutes
 	r, _ := hvRig(t, h)
@@ -82,6 +86,7 @@ func TestHvacEconomizerMaxGapBreaksAPeriodInsteadOfBridgingIt(t *testing.T) {
 }
 
 func TestHvacEconomizerRulesRefuseAMissingThresholdAndReportAnUnreadableHistory(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Damper": {"0:10.0"}})
 	for _, drop := range []string{"oat_below", "damper_at_most_pct", "min_minutes"} {
 		spec := ecoSpec()
@@ -107,6 +112,7 @@ func matSpec() Args {
 }
 
 func TestHvacMixedAirOutOfRangeFindsAReadingBelowBothSources(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, matHist())
 	out := hvCall(r, matRule, matSpec())
 	want := `{"count":1,"items":[{"fact":"mixed_air_out_of_range","max_excess":5,"mean_mat":0,"mean_oat":5,"mean_rat":22,` +
@@ -117,6 +123,7 @@ func TestHvacMixedAirOutOfRangeFindsAReadingBelowBothSources(t *testing.T) {
 }
 
 func TestHvacMixedAirOutOfRangeFindsAReadingAboveBothSourcesAndToleratesASmallExcess(t *testing.T) {
+	t.Parallel()
 	h := matHist()
 	h["Mat"] = []string{"0:15.0", "10:25.5", "40:15.0"} // 3.5 above the higher source (22): over tolerance 2
 	r, _ := hvRig(t, h)
@@ -131,6 +138,7 @@ func TestHvacMixedAirOutOfRangeFindsAReadingAboveBothSourcesAndToleratesASmallEx
 }
 
 func TestHvacMixedAirOutOfRangeFanGateAndRefusals(t *testing.T) {
+	t.Parallel()
 	h := matHist()
 	h["Fan"] = []string{"0:false"}
 	r, _ := hvRig(t, h)

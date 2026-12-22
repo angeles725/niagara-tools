@@ -48,6 +48,7 @@ func retroCandidates(s *Server, args Args) []any {
 }
 
 func TestRetroToolIsListedReadOnlyInBothModes(t *testing.T) {
+	t.Parallel()
 	for _, allow := range []bool{false, true} {
 		s := Start(t, Options{AllowWrites: allow, StateDir: filepath.Join(t.TempDir(), "s")})
 		tool, ok := toolsByName(t, s)[retroTool]
@@ -62,6 +63,7 @@ func TestRetroToolIsListedReadOnlyInBothModes(t *testing.T) {
 }
 
 func TestRetroToolReturnsMarkdownAndCandidatesForTheServerStateDir(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{StateDir: mismatchState(t)})
 	out := s.OK(retroTool, Args{"since": "2000-01-01T00:00:00Z"})
 	if got := candidateKeys(out); !reflect.DeepEqual(got, []any{"verdict:mismatch"}) {
@@ -76,6 +78,7 @@ func TestRetroToolReturnsMarkdownAndCandidatesForTheServerStateDir(t *testing.T)
 }
 
 func TestRetroSinceDefaultsToTheServerStartSoADraftCoversTheSession(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{StateDir: mismatchState(t)}) // the batch was written before this start
 	if got := retroCandidates(s, Args{}); len(got) != 0 {
 		t.Errorf("default window candidates = %v", got)
@@ -89,6 +92,7 @@ func TestRetroSinceDefaultsToTheServerStartSoADraftCoversTheSession(t *testing.T
 }
 
 func TestRetroBadSinceIsAToolError(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{StateDir: filepath.Join(t.TempDir(), "s")})
 	if text := s.Err(retroTool, Args{"since": "nope"}); text != "not an ISO-8601 timestamp: 'nope'" {
 		t.Errorf("refusal = %q", text)
@@ -97,6 +101,7 @@ func TestRetroBadSinceIsAToolError(t *testing.T) {
 
 // A dangling report is an in-memory observation: only the server process knows it.
 func TestRetroADanglingReportBecomesACandidateOfThisSession(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.AddWithOut("A", 1)
 	if got := objects(dangling(r, Args{"ord": Folder})["dangling"]); len(got) != 1 {

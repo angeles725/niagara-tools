@@ -11,6 +11,7 @@ import (
 )
 
 func TestAnOutgoingLinkFromANestedChildIsListedAndRestored(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	grp := d.Add("3", "Grp", "baja:Folder")
 	inner := d.Add(grp.Handle, "Inner", "baja:Folder")
@@ -30,6 +31,7 @@ func TestAnOutgoingLinkFromANestedChildIsListedAndRestored(t *testing.T) {
 }
 
 func TestTwoSourcesIntoOneTargetSlotAreBothRestored(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	grp := d.Add("3", "Grp", "baja:Folder")
 	s1, s2 := d.Add(grp.Handle, "S1", ""), d.Add(grp.Handle, "S2", "")
@@ -50,6 +52,7 @@ func TestTwoSourcesIntoOneTargetSlotAreBothRestored(t *testing.T) {
 }
 
 func TestANonBooleanAcknowledgementIsRejected(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, _, _ := d.linkedConst()
 	for _, v := range []any{"true", 1, nil} {
@@ -70,6 +73,7 @@ func TestANonBooleanAcknowledgementIsRejected(t *testing.T) {
 }
 
 func TestATokenGoesStaleWhenTheOutgoingLinksChange(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, _ := d.linkedConst()
 	args := acknowledged(removeArgs(k.Name))
@@ -91,6 +95,7 @@ func TestATokenGoesStaleWhenTheOutgoingLinksChange(t *testing.T) {
 }
 
 func TestARollbackReportsAnOutgoingTargetThatIsGoneOrReplaced(t *testing.T) {
+	t.Parallel()
 	for _, replace := range []bool{false, true} {
 		d := destructiveRig(t, nil)
 		k, a, b := d.linkedConst()
@@ -111,6 +116,7 @@ func TestARollbackReportsAnOutgoingTargetThatIsGoneOrReplaced(t *testing.T) {
 }
 
 func TestARollbackUnderANarrowerScopeHoldingBothEndsVerifies(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	area := d.Add("3", "Area", "baja:Folder")
 	k := d.Add(area.Handle, "K", "")

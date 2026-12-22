@@ -17,6 +17,7 @@ func kindNames(rows []map[string]any) []any {
 }
 
 func TestScheduleKindsListsEveryKindWithItsTypeWithoutASession(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil) // never connected
 	out := r.Srv.OK("n4_list_schedule_kinds", Args{})
 	kinds := objects(out["schedule_kinds"])
@@ -46,6 +47,7 @@ func TestScheduleKindsListsEveryKindWithItsTypeWithoutASession(t *testing.T) {
 }
 
 func TestScheduleKindsListsTheFiveEventKindsWithTheirFields(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	events := objects(r.Srv.OK("n4_list_schedule_kinds", Args{})["event_kinds"])
 	want := []any{"date", "date_range", "week_and_day", "custom", "reference"}

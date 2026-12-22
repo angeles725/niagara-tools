@@ -9,6 +9,7 @@ import (
 // a trigger schedule change nothing, so the call is refused as "nothing to set" instead of
 // planning an empty date part (review R3-001: that part used to crash the planner).
 func TestSetScheduleEmptyDateListsAreNothingToSet(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for _, name := range []string{"Cal", "TrigSch"} {
 		before := readSchedule(r, name)

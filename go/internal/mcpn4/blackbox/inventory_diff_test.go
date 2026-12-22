@@ -64,6 +64,7 @@ func asJSONText(t *testing.T, v any) string {
 }
 
 func TestInventoryDiffShowsExactlyTheSlotTheAddedAndTheRemovedComponent(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	pump := r.Add("3", "Pump", "")
 	r.addProp(pump.Handle, "setpoint", "baja:Double", "20.0", "")
@@ -99,6 +100,7 @@ func TestInventoryDiffShowsExactlyTheSlotTheAddedAndTheRemovedComponent(t *testi
 }
 
 func TestInventorySnapshotsOfAnUnchangedStationDiffToEmpty(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	r.Station.SetRegistry(map[string]any{"kitBench:Ticker": map[string]any{"c": []any{
 		map[string]any{"st": "p", "n": "ticks", "f": "t"}}}})
@@ -126,6 +128,7 @@ func TestInventorySnapshotsOfAnUnchangedStationDiffToEmpty(t *testing.T) {
 }
 
 func TestInventoryDiffRefusesAPathOrAMissingName(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	a := r.snapshotName()
 	for _, bad := range []string{"../" + a, "exports/" + a, "..json", "a..b.json"} {
@@ -139,6 +142,7 @@ func TestInventoryDiffRefusesAPathOrAMissingName(t *testing.T) {
 }
 
 func TestInventorySlotsArgumentRecordsTheChosenSlotsOnly(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	calc := r.AddWithOut("Calc", 1)
 	r.addProp(calc.Handle, "facets", "baja:Facets", "units=C", "")

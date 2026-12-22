@@ -29,6 +29,7 @@ func mismatches(out map[string]any) map[string]map[string]any {
 }
 
 func TestOverrideAuditShowsTheDeviceLevelBesideTheStationsAndFlagsAHigherOne(t *testing.T) {
+	t.Parallel()
 	r := oaDeviceRig(t,
 		"slot:/Folder/Fan,75.0 {ok} @ 8,null,units=u:percent|priorityArray=s:bac=8\n"+
 			"slot:/Folder/Pump,1.0 {ok} @ 8,null,priorityArray=s:bac=1\n"+
@@ -62,6 +63,7 @@ func TestOverrideAuditShowsTheDeviceLevelBesideTheStationsAndFlagsAHigherOne(t *
 }
 
 func TestOverrideAuditTimedOverrideOnABacnetPointSaysTheDeviceKeepsIt(t *testing.T) {
+	t.Parallel()
 	r := oaDeviceRig(t, "slot:/Folder/Valve,20.0 {ok} @ 8,24-Nov-26 6:00 PM CST,priorityArray=s:bac=8\n"+
 		"slot:/Folder/Fan,20.0 {ok} @ 8,null,priorityArray=s:bac=8\n")
 	out := r.Srv.OK("n4_override_audit", Args{})
@@ -74,6 +76,7 @@ func TestOverrideAuditTimedOverrideOnABacnetPointSaysTheDeviceKeepsIt(t *testing
 }
 
 func TestOverrideAuditLeavesAWritableWithoutTheFacetUnchanged(t *testing.T) {
+	t.Parallel()
 	r := oaDeviceRig(t, "slot:/Folder/Fan,75.0 {ok} @ 8,null,units=u:percent\n"+
 		"slot:/Folder/Pump,1.0 {ok} @ 8,null,\n")
 	out := r.Srv.OK("n4_override_audit", Args{})
@@ -92,6 +95,7 @@ func TestOverrideAuditLeavesAWritableWithoutTheFacetUnchanged(t *testing.T) {
 
 // A facet the tool cannot read as a level is null with a note: never a guess.
 func TestOverrideAuditSaysSoWhenTheDeviceLevelCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r := oaDeviceRig(t, "slot:/Folder/Fan,75.0 {ok} @ 8,null,priorityArray=s:none\n")
 	out := r.Srv.OK("n4_override_audit", Args{})
 	fan := oaEntry(t, out, "Fan")
@@ -105,6 +109,7 @@ func TestOverrideAuditSaysSoWhenTheDeviceLevelCannotBeRead(t *testing.T) {
 // it, with a note that no device level was read. The routes answer only the query that has no
 // facets column, as a station that refuses the column would.
 func TestOverrideAuditFallsBackWhenTheStationRefusesTheFacetsColumn(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := oaRig(t, oaNumeric, oaBoolean)
 	routeOrds(sv,
 		boxstation.OrdRoute{Needle: "overrideExpiration from control:NumericWritable", Body: []byte(oaNumeric)},

@@ -74,6 +74,7 @@ func tsAudit(r *Rig) map[string]any {
 }
 
 func TestTagServiceAuditFlagsAnIndexedIdImpliedThroughAnAncestorCondition(t *testing.T) {
+	t.Parallel()
 	r, _, _ := tsRig(t, "hs:equip")
 	out := tsAudit(r)
 	found := objects(out["findings"])
@@ -88,6 +89,7 @@ func TestTagServiceAuditFlagsAnIndexedIdImpliedThroughAnAncestorCondition(t *tes
 }
 
 func TestTagServiceAuditHasNoFindingForTypeDerivedIds(t *testing.T) {
+	t.Parallel()
 	r, _, _ := tsRig(t, "n:point;hs:point")
 	out := tsAudit(r)
 	if len(objects(out["findings"])) != 0 || len(objects(out["not_checked"])) != 0 {
@@ -99,6 +101,7 @@ func TestTagServiceAuditHasNoFindingForTypeDerivedIds(t *testing.T) {
 }
 
 func TestTagServiceAuditListsARuleItCannotParseAsNotCheckedNeverAsClean(t *testing.T) {
+	t.Parallel()
 	r, _, tds := tsRig(t, "vend:thing;hs:nothing")
 	tsDictionary(r, tds, "vend", tsRule{"thing", "vendor:WeirdCondition", []string{"thing"}})
 	out := tsAudit(r)
@@ -113,6 +116,7 @@ func TestTagServiceAuditListsARuleItCannotParseAsNotCheckedNeverAsClean(t *testi
 }
 
 func TestTagServiceAuditReportsAFaultedServiceWithItsCause(t *testing.T) {
+	t.Parallel()
 	r, _, tds := tsRig(t, "")
 	r.Set(tds.Handle, "status", map[string]any{"nm": "p", "t": "baja:Status", "v": "2"})
 	r.Set(tds.Handle, "faultCause", map[string]any{"nm": "p", "t": "baja:String", "v": "licence missing"})
@@ -124,6 +128,7 @@ func TestTagServiceAuditReportsAFaultedServiceWithItsCause(t *testing.T) {
 }
 
 func TestTagServiceAuditShowsTheTagIndexingDisabledSlotAndOtherwiseNone(t *testing.T) {
+	t.Parallel()
 	r, _, tds := tsRig(t, "hs:equip")
 	if d := tsAudit(r)["tag_indexing_disabled"].(map[string]any); d["present"] != false {
 		t.Errorf("tag_indexing_disabled = %v", d)
@@ -139,6 +144,7 @@ func TestTagServiceAuditShowsTheTagIndexingDisabledSlotAndOtherwiseNone(t *testi
 }
 
 func TestTagServiceAuditReadsTheSpyCountsAndTheDictionaryCountAgainstTheLicenceLimit(t *testing.T) {
+	t.Parallel()
 	r, _, _ := tsRig(t, "")
 	out := tsAudit(r)
 	if info := out["index_info"].(map[string]any); info["status"] != "ok" || asJSONText(t, info["counts"]) != `{"entries":14,"indexedTags":2}` {
@@ -153,6 +159,7 @@ func TestTagServiceAuditReadsTheSpyCountsAndTheDictionaryCountAgainstTheLicenceL
 }
 
 func TestTagServiceAuditSaysWhatItCouldNotReadInsteadOfOmittingIt(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := tsRig(t, "")
 	shxServeSpy(sv, tsRoute, boxstation.SpyPage{Status: 403})
 	shxServeSpy(sv, licPath, boxstation.SpyPage{Status: 404})
@@ -166,6 +173,7 @@ func TestTagServiceAuditSaysWhatItCouldNotReadInsteadOfOmittingIt(t *testing.T) 
 }
 
 func TestTagServiceAuditLeavesASlotTheStationDoesNotReturnNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _, tds := tsRig(t, "")
 	r.Station.Do(func(st *boxstation.Station) {
 		n := st.ByHandle(tds.Handle)
@@ -183,6 +191,7 @@ func TestTagServiceAuditLeavesASlotTheStationDoesNotReturnNullWithANote(t *testi
 }
 
 func TestTagServiceAuditTakesASlotLeftOutOfTheLoadFromTheDeclaredDefault(t *testing.T) {
+	t.Parallel()
 	r, _, tds := tsRig(t, "")
 	r.Station.SetRegistry(map[string]any{"tagdictionary:TagDictionaryService": map[string]any{"p": "baja:Component", "c": []any{
 		dfxProp("tagRuleIndexEnabled", map[string]any{"nm": "p", "t": "baja:Boolean", "v": "true"}),
@@ -195,6 +204,7 @@ func TestTagServiceAuditTakesASlotLeftOutOfTheLoadFromTheDeclaredDefault(t *test
 }
 
 func TestTagServiceAuditIsReadOnlyAndMakesOneServiceLoadAndOneRuleReadPerDictionary(t *testing.T) {
+	t.Parallel()
 	r, _, _ := tsRig(t, "hs:equip")
 	tsAudit(r) // the first call also reads the type contracts, once per session
 	var loads []string

@@ -17,6 +17,7 @@ const (
 )
 
 func TestStationHealthPollDoesNotCompareTheCycleOfAnEmptyBucketWithItsRate(t *testing.T) {
+	t.Parallel()
 	r, _ := pollRig(t, pollHeader+pollEmptyRow+pollEmptyCounts, pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
 	if w := pollWarnings(polls[0]); w != "" {
@@ -29,6 +30,7 @@ func TestStationHealthPollDoesNotCompareTheCycleOfAnEmptyBucketWithItsRate(t *te
 }
 
 func TestStationHealthPollComparesTheCycleOfABucketThatHoldsPoints(t *testing.T) {
+	t.Parallel()
 	counts := "current=3 average=3,current=0 average=0,current=0 average=0\n"
 	r, _ := pollRig(t, pollHeader+pollEmptyRow+counts, pollHeader+pollBacnetOK)
 	_, polls := pollOf(t, r, 1)
@@ -39,6 +41,7 @@ func TestStationHealthPollComparesTheCycleOfABucketThatHoldsPoints(t *testing.T)
 }
 
 func TestStationHealthPollDoesNotWarnForABucketWhoseCountIsNotRead(t *testing.T) {
+	t.Parallel()
 	for _, counts := range []string{"-,-,-\n", ",,\n"} {
 		r, _ := pollRig(t, pollHeader+pollEmptyRow+counts, pollHeader+pollBacnetOK)
 		_, polls := pollOf(t, r, 1)

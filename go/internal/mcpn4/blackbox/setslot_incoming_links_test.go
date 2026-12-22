@@ -10,6 +10,7 @@ import (
 )
 
 func TestASetSlotDryRunListsTheLinksIntoTheSlot(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	k := r.AddWithOut("K", 10.0)
 	a := r.Add("3", "A", "")
@@ -34,6 +35,7 @@ func TestASetSlotDryRunListsTheLinksIntoTheSlot(t *testing.T) {
 
 // The token covers the links: one added after the dry run makes the execute refuse.
 func TestASetSlotTokenIsRefusedWhenALinkIntoTheSlotAppears(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	k := r.AddWithOut("K", 10.0)
 	a := r.Add("3", "A", "")

@@ -87,6 +87,7 @@ func rdyVerdicts(out map[string]any) map[string]string {
 }
 
 func TestRestartReadinessGivesOneVerdictFromTheClosedListForEachDriverAndPointState(t *testing.T) {
+	t.Parallel()
 	r, _ := rdyRig(t, rdyFull())
 	out := rdyRun(r, nil)
 	want := map[string]string{"MStart": "start-write", "MNull": "nothing-null", "BUp": "start-write", "BDown": "up-write-after-ping",
@@ -103,6 +104,7 @@ func TestRestartReadinessGivesOneVerdictFromTheClosedListForEachDriverAndPointSt
 }
 
 func TestRestartReadinessEveryVerdictTextSaysItIsNotMeasuredAndTheDriverNotCoveredIsSaid(t *testing.T) {
+	t.Parallel()
 	r, _ := rdyRig(t, rdyFull())
 	for _, it := range objects(rdyRun(r, nil)["points"].(map[string]any)["items"]) {
 		text, _ := it["text"].(string)
@@ -116,6 +118,7 @@ func TestRestartReadinessEveryVerdictTextSaysItIsNotMeasuredAndTheDriverNotCover
 }
 
 func TestRestartReadinessShowsTheFlagsThePolicyTheDeviceAndTheSavedInputsOfAPoint(t *testing.T) {
+	t.Parallel()
 	r, _ := rdyRig(t, rdyFull())
 	var down map[string]any
 	for _, it := range objects(rdyRun(r, nil)["points"].(map[string]any)["items"]) {
@@ -131,6 +134,7 @@ func TestRestartReadinessShowsTheFlagsThePolicyTheDeviceAndTheSavedInputsOfAPoin
 }
 
 func TestRestartReadinessTotalsPerNetworkAndPerVerdict(t *testing.T) {
+	t.Parallel()
 	r, _ := rdyRig(t, rdyFull())
 	out := rdyRun(r, nil)
 	by := out["totals"].(map[string]any)["by_verdict"].(map[string]any)

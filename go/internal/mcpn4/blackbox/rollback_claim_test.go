@@ -56,6 +56,7 @@ func holdARollback(t *testing.T) heldRollback {
 }
 
 func TestASecondServerCannotRollBackABatchWhileAnotherIs(t *testing.T) {
+	t.Parallel()
 	h := holdARollback(t)
 	r, other, batch := h.r, h.other, h.batch
 	second := other.Call("n4_rollback", h.execute)
@@ -84,6 +85,7 @@ func TestASecondServerCannotRollBackABatchWhileAnotherIs(t *testing.T) {
 }
 
 func TestARollbackClaimOfAKilledServerNoLongerBlocks(t *testing.T) {
+	t.Parallel()
 	h := holdARollback(t)
 	proc := h.r.Srv.Proc()
 	claimedBy := "claimed by pid " + strconv.Itoa(proc.cmd.Process.Pid) + ", "

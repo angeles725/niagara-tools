@@ -7,6 +7,7 @@ package blackbox
 import "testing"
 
 func TestCopyAddressOverridesAreCheckedBeforeTheStation(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	base := Args{"parent_ord": Folder, "name": "Temp", "new_names": []any{"Temp2"}, "dry_run": true}

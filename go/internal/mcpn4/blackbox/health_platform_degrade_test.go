@@ -13,6 +13,7 @@ import (
 // A transport or HTTP failure of the module manager page (here a 500) leaves modules null with a
 // note, like every other platform item; it never fails the call.
 func TestStationHealthPlatformModulesPageFailureIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, "sysManagers/moduleManager", boxstation.SpyPage{Body: []byte("boom"), Status: 500})
 	res := r.Srv.Call("n4_station_health", Args{"platform": true, "cpu_samples": 0})
@@ -28,6 +29,7 @@ func TestStationHealthPlatformModulesPageFailureIsNullWithANote(t *testing.T) {
 
 // A station certificate whose expiry point is down has expired, even on its last day (0 days).
 func TestStationHealthPlatformDownStationCertificateIsExpired(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfStationCerts(r.Station, map[string]string{"lastday": "0,0 {down}"})
 	p := pfPlatform(t, r, Args{"platform": true})
@@ -39,6 +41,7 @@ func TestStationHealthPlatformDownStationCertificateIsExpired(t *testing.T) {
 // With the station's date unknown a station certificate has no date: its warning says the days
 // alone, and it is not counted as an unreadable Expires cell of the Cryptography Info page.
 func TestStationHealthPlatformUnknownClockWarnsByDaysAlone(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	r.Station.Do(func(st *boxstation.Station) {
 		svc := st.Root().Child("Services").Child("PlatformServices").Child("SystemService")

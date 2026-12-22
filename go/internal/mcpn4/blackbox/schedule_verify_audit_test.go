@@ -71,6 +71,7 @@ func vaLimits(t *testing.T, found map[string]any) {
 }
 
 func TestVerifyAuditReturnsTheRowsTheWriteLeftWithTheirCountAndTheLimits(t *testing.T) {
+	t.Parallel()
 	r, sv := vaRig(t, boxstation.OrdRoute{Needle: vaNeedle, Body: []byte(vaRows)})
 	out := r.Srv.RunWrite("n4_set_schedule", vaArgs())
 	if out["verdict"] != "verified" {
@@ -103,6 +104,7 @@ func TestVerifyAuditReturnsTheRowsTheWriteLeftWithTheirCountAndTheLimits(t *test
 }
 
 func TestVerifyAuditOfAnEmptyHistoryIsAnEmptyListAndTheLimits(t *testing.T) {
+	t.Parallel()
 	r, _ := vaRig(t, boxstation.OrdRoute{Needle: vaNeedle,
 		Body: []byte("Timestamp,Operation,Target,Slot,Old,New,User\n")})
 	out := r.Srv.RunWrite("n4_set_schedule", vaArgs())
@@ -114,6 +116,7 @@ func TestVerifyAuditOfAnEmptyHistoryIsAnEmptyListAndTheLimits(t *testing.T) {
 }
 
 func TestVerifyAuditIsBoundedByAuditLimit(t *testing.T) {
+	t.Parallel()
 	r, _ := vaRig(t, boxstation.OrdRoute{Needle: vaNeedle, Body: []byte(vaRows)})
 	a := vaArgs()
 	a["audit_limit"] = 1
@@ -124,6 +127,7 @@ func TestVerifyAuditIsBoundedByAuditLimit(t *testing.T) {
 }
 
 func TestVerifyAuditThatCannotBeReadIsNullWithANoteAndNeverFailsTheWrite(t *testing.T) {
+	t.Parallel()
 	r, _ := vaRig(t) // no route: the station answers 404
 	out := r.Srv.RunWrite("n4_set_schedule", vaArgs())
 	if out["verdict"] != "verified" {
@@ -139,6 +143,7 @@ func TestVerifyAuditThatCannotBeReadIsNullWithANoteAndNeverFailsTheWrite(t *test
 }
 
 func TestVerifyAuditWithoutTheArgumentLeavesTheReplyAndTheStationUntouched(t *testing.T) {
+	t.Parallel()
 	r, sv := vaRig(t, boxstation.OrdRoute{Needle: vaNeedle, Body: []byte(vaRows)})
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", mondayRange()))
 	if _, has := out["audit_found"]; has || out["verdict"] != "verified" {
@@ -150,6 +155,7 @@ func TestVerifyAuditWithoutTheArgumentLeavesTheReplyAndTheStationUntouched(t *te
 }
 
 func TestVerifyAuditFalseReadsNothing(t *testing.T) {
+	t.Parallel()
 	r, sv := vaRig(t)
 	a := vaArgs()
 	a["verify_audit"] = false
@@ -160,6 +166,7 @@ func TestVerifyAuditFalseReadsNothing(t *testing.T) {
 }
 
 func TestVerifyAuditDryRunReadsNothingAndSaysItWillRead(t *testing.T) {
+	t.Parallel()
 	r, sv := vaRig(t, boxstation.OrdRoute{Needle: vaNeedle, Body: []byte(vaRows)})
 	dry := r.Srv.OK("n4_set_schedule", vaArgs())
 	if len(vaRequests(sv)) != 0 {
@@ -175,6 +182,7 @@ func TestVerifyAuditDryRunReadsNothingAndSaysItWillRead(t *testing.T) {
 
 // The schema refuses a malformed argument before any tool runs: nothing is planned, read or sent.
 func TestVerifyAuditArgumentsOfTheWrongShapeAreRefusedBeforeAnythingIsRead(t *testing.T) {
+	t.Parallel()
 	r, sv := vaRig(t)
 	for name, change := range map[string]Args{
 		"verify_audit not a boolean": {"verify_audit": "yes"},

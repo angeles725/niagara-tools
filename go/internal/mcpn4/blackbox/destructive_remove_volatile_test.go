@@ -38,6 +38,7 @@ func (d *dRig) alarmed() (nn, ext string) {
 }
 
 func TestARemoveTokenSurvivesARuntimeSlotTicking(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	dry := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -62,6 +63,7 @@ func TestARemoveTokenSurvivesARuntimeSlotTicking(t *testing.T) {
 }
 
 func TestARemoveTokenIsRefusedWhenConfigurationChanged(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	dry := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -72,6 +74,7 @@ func TestARemoveTokenIsRefusedWhenConfigurationChanged(t *testing.T) {
 }
 
 func TestARemoveTokenIsRefusedWhenAChildWasAdded(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.alarmed()
 	dry := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -86,6 +89,7 @@ func TestARemoveTokenIsRefusedWhenAChildWasAdded(t *testing.T) {
 
 // A dynamic slot flagged transient on the instance is never persisted: a runtime slot too.
 func TestARemoveTokenSurvivesATransientDynamicSlotChanging(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	d.Set(ext, "lastSeen", relTime("1"))
@@ -101,6 +105,7 @@ func TestARemoveTokenSurvivesATransientDynamicSlotChanging(t *testing.T) {
 
 // The dry-run plan marks each runtime slot it shows without a value; configuration keeps its value.
 func TestARemovePlanMarksEachRuntimeSlot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.alarmed()
 	add := objects(planOf(d.Srv.Dry("n4_remove_component", removeArgs(nn)))["inverse"])[0]
@@ -128,6 +133,7 @@ func (d *dRig) transientCache(ext string) string {
 
 // A child value below a transient slot is runtime too: its change keeps the token.
 func TestARemoveTokenSurvivesAChildValueBelowATransientSlot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	cache := d.transientCache(ext)
@@ -140,6 +146,7 @@ func TestARemoveTokenSurvivesAChildValueBelowATransientSlot(t *testing.T) {
 
 // Structure below a transient slot still counts: a child added there refuses the token.
 func TestARemoveTokenIsRefusedWhenAChildIsAddedBelowATransientSlot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	cache := d.transientCache(ext)
@@ -152,6 +159,7 @@ func TestARemoveTokenIsRefusedWhenAChildIsAddedBelowATransientSlot(t *testing.T)
 
 // A child retyped below a transient slot refuses the token: types stay hashed.
 func TestARemoveTokenIsRefusedWhenAChildIsRetypedBelowATransientSlot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	cache := d.transientCache(ext)

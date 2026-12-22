@@ -21,6 +21,7 @@ func journalHash(t *testing.T, d *dRig) string {
 
 // later batch rolled back, then re-done: the re-do is later work.
 func TestRollbackLaterWorkEdgeRolledBackThenRedone(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	b1 := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": box, "name": "Calc", "type": "kitControl:NumericConst"})
@@ -39,6 +40,7 @@ func TestRollbackLaterWorkEdgeRolledBackThenRedone(t *testing.T) {
 
 // sibling with a common prefix only: no refusal.
 func TestRollbackLaterWorkEdgeSiblingPrefixOnly(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, _ := d.createFolder("Box")
 	_, box2 := d.createFolder("Box2")
@@ -51,6 +53,7 @@ func TestRollbackLaterWorkEdgeSiblingPrefixOnly(t *testing.T) {
 
 // nested: create Box, Box/Sub, Box/Sub/Calc; Sub's rollback names Calc's batch only; unwinding newest first works.
 func TestRollbackLaterWorkEdgeNestedChainUnwinds(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	sub := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": box, "name": "Sub", "type": "baja:Folder"})
@@ -74,6 +77,7 @@ func TestRollbackLaterWorkEdgeNestedChainUnwinds(t *testing.T) {
 
 // copy_component into the created folder.
 func TestRollbackLaterWorkEdgeCopyIntoCreated(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	d.Add(d.node("Box").Handle, "Seed", "") // hand-made, so also an extra
@@ -84,6 +88,7 @@ func TestRollbackLaterWorkEdgeCopyIntoCreated(t *testing.T) {
 
 // copying the created component itself (the copy lands beside it): not under it, no refusal.
 func TestRollbackLaterWorkEdgeCopyOfCreatedIsBeside(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	d.Srv.RunWrite("n4_copy_component", Args{"parent_ord": Folder, "name": "Pump", "new_names": []any{"Pump2"}})
@@ -95,6 +100,7 @@ func TestRollbackLaterWorkEdgeCopyOfCreatedIsBeside(t *testing.T) {
 
 // journaled link whose target is inside the created component.
 func TestRollbackLaterWorkEdgeJournaledLinkTargetInside(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	src, _ := d.addOut("Src", "", num(1.0))
@@ -106,6 +112,7 @@ func TestRollbackLaterWorkEdgeJournaledLinkTargetInside(t *testing.T) {
 
 // a token from a dry run taken before the later work: the execution must not remove it.
 func TestRollbackLaterWorkEdgeStaleTokenAfterLaterWork(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out, box := d.createFolder("Box")
 	dry := d.Srv.Dry("n4_rollback", Args{"batch_id": out["batch_id"]})

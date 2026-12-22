@@ -10,6 +10,7 @@ import (
 )
 
 func TestAddHistoryOnABooleanPointCreatesABooleanInterval(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	fan := h.Add("3", "Fan", "control:BooleanWritable")
 	temp := h.Add("3", "Temp", "control:NumericWritable")
@@ -26,6 +27,7 @@ func TestAddHistoryOnABooleanPointCreatesABooleanInterval(t *testing.T) {
 }
 
 func TestAddHistoryRefusesAMismatchedTypeAtTheDryRun(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	fan := h.Add("3", "Fan", "control:BooleanWritable")
 	text := h.Srv.Err("n4_add_history", historyArgs(Args{"ext_type": "history:NumericIntervalHistoryExt"}, "Fan"))
@@ -38,6 +40,7 @@ func TestAddHistoryRefusesAMismatchedTypeAtTheDryRun(t *testing.T) {
 }
 
 func TestAddHistoryRefusesARepeatedHistoryId(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs+"slot:/Folder/Old/NumericInterval,/FakeStation/Temp\n")
 	h.Add("3", "Temp", "control:NumericWritable")
 	text := h.Srv.Err("n4_add_history", historyArgs(nil, "Temp"))
@@ -55,6 +58,7 @@ func TestAddHistoryRefusesARepeatedHistoryId(t *testing.T) {
 }
 
 func TestAddHistoryCapacityNoteUsesTheRealInterval(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	dry := h.Srv.Dry("n4_add_history", historyArgs(Args{"interval_ms": 100}, "Temp"))
@@ -66,6 +70,7 @@ func TestAddHistoryCapacityNoteUsesTheRealInterval(t *testing.T) {
 }
 
 func TestAddHistoryInFaultReadsMismatch(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.faultCause = "Duplicate history id: /FakeStation/Temp"
 	h.Add("3", "Temp", "control:NumericWritable")

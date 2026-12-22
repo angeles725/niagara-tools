@@ -22,6 +22,7 @@ var (
 // `test_file.py` in METHODOLOGY.md can only be a stale citation; cite the Go twin
 // (`pkg.TestName`, checked by TestEveryGoTestCitedInMethodologyExists) instead.
 func TestMethodologyCitesNoPythonTest(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	var cited []string
 	for _, name := range pyCite.FindAllString(kitDoc(t, "METHODOLOGY.md"), -1) {
@@ -40,6 +41,7 @@ func TestMethodologyCitesNoPythonTest(t *testing.T) {
 // *testing.T) of go/internal/mcpn4/pkg; a cited `box.TestReplayRecordedFrames/<scenario>` is a
 // scenario of box/testdata/replay.jsonl.
 func TestEveryGoTestCitedInMethodologyExists(t *testing.T) {
+	t.Parallel()
 	cites := goCite.FindAllStringSubmatch(kitDoc(t, "METHODOLOGY.md"), -1)
 	scenarios := replayScenarios(t)
 	seen, missing := map[string]bool{}, []string{}

@@ -22,6 +22,7 @@ func pxViewRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 }
 
 func TestPxViewsAreListedWithTheirFileAndMedia(t *testing.T) {
+	t.Parallel()
 	r, sv := pxViewRig(t)
 	out := r.Srv.OK("n4_list_px_views", nil)
 	views := objects(out["views"])
@@ -50,6 +51,7 @@ func TestPxViewsAreListedWithTheirFileAndMedia(t *testing.T) {
 }
 
 func TestTheRootScopesTheQueryAndAPipeIsRefused(t *testing.T) {
+	t.Parallel()
 	r, sv := pxViewRig(t)
 	r.Srv.OK("n4_list_px_views", Args{"root": "station:|slot:/Plant"})
 	if ords := ordRequests(sv); len(ords) == 0 || !strings.HasPrefix(ords[0], "station:|slot:/Plant|bql:") {
@@ -62,6 +64,7 @@ func TestTheRootScopesTheQueryAndAPipeIsRefused(t *testing.T) {
 }
 
 func TestTheSummaryParsesTheFetchedPx(t *testing.T) {
+	t.Parallel()
 	r, _ := fileRig(t, nil)
 	out := r.Srv.OK("n4_px_summary", Args{"file_ord": "file:^px/General.px"})
 	if out["status"] != "ok" || Dig(out, "summary", "media") != "workbench:WbPxMedia" {
@@ -76,6 +79,7 @@ func TestTheSummaryParsesTheFetchedPx(t *testing.T) {
 }
 
 func TestAMissingPxIsATypedResult(t *testing.T) {
+	t.Parallel()
 	r, _ := fileRig(t, nil)
 	out := r.Srv.OK("n4_px_summary", Args{"file_ord": "px/Nope.px"})
 	if out["status"] != "not_found" {
@@ -87,6 +91,7 @@ func TestAMissingPxIsATypedResult(t *testing.T) {
 }
 
 func TestATruncatedPxIsRefusedWithTheCapNamed(t *testing.T) {
+	t.Parallel()
 	r, _ := fileRig(t, nil)
 	if text := r.Srv.Err("n4_px_summary", Args{"file_ord": "px/General.px", "max_bytes": 1024}); !strings.Contains(text, "max_bytes") {
 		t.Errorf("refusal = %q", text)
@@ -94,6 +99,7 @@ func TestATruncatedPxIsRefusedWithTheCapNamed(t *testing.T) {
 }
 
 func TestAFileThatIsNotPxXMLIsRefused(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	serveFile(sv, "px/Bad.px", []byte("<html/>"), "text/xml")
 	if text := r.Srv.Err("n4_px_summary", Args{"file_ord": "px/Bad.px"}); !strings.Contains(text, "px") {

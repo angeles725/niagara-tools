@@ -8,6 +8,7 @@ import (
 )
 
 func TestAWriteAfterATornJournalLineIsListedAndRolledBack(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	d.Srv.RunWrite("n4_create_component", createArgs("Before"))

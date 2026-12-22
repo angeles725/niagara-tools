@@ -28,6 +28,7 @@ func comStationRig(t *testing.T, expiries ...string) (*Rig, *boxstation.Servlets
 }
 
 func TestCommissioningChecksTheStationOnlyWhenTheScopeIsTheWholeStation(t *testing.T) {
+	t.Parallel()
 	r, _ := comStationRig(t, "never")
 	out := r.Srv.OK("n4_commissioning_report", Args{"scope": Folder, "sections": []any{"station"}})
 	if s := shxSection(t, out, "station"); s["state"] != "skipped" || !strings.Contains(comSummary(out, "station"), "skipped: the scope is not the whole station") {
@@ -47,6 +48,7 @@ func TestCommissioningChecksTheStationOnlyWhenTheScopeIsTheWholeStation(t *testi
 }
 
 func TestCommissioningListsTheServicesInFault(t *testing.T) {
+	t.Parallel()
 	r, _ := comStationRig(t, "never")
 	s := comSection(t, r, "station", nil)
 	path := "slot:/Services/WeatherService"
@@ -57,6 +59,7 @@ func TestCommissioningListsTheServicesInFault(t *testing.T) {
 }
 
 func TestCommissioningWarnsOfALicenceExpiringSoon(t *testing.T) {
+	t.Parallel()
 	r, sv := comStationRig(t, "2026-12-15") // 30 days from the station date
 	c := comCheck(t, comSection(t, r, "station", nil), "licence_expiry")
 	if items := objects(c["items"]); c["count"] != 1.0 || !strings.Contains(items[0]["fact"].(string), "30 day(s)") {
@@ -73,6 +76,7 @@ func TestCommissioningWarnsOfALicenceExpiringSoon(t *testing.T) {
 }
 
 func TestCommissioningSaysTruncatedAtTheComponentCapAndAssertsNoAbsence(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comHistoryTables)
 	out := r.Srv.OK("n4_commissioning_report", Args{"sections": []any{"histories"}, "max_components": 1})
 	s := shxSection(t, out, "histories")
@@ -87,6 +91,7 @@ func TestCommissioningSaysTruncatedAtTheComponentCapAndAssertsNoAbsence(t *testi
 }
 
 func TestCommissioningNeverReportsAFailedQueryAsClean(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, map[string][]string{"points": {comFailed}, "histories": {comFailed}})
 	out := r.Srv.OK("n4_commissioning_report", Args{"sections": []any{"points", "histories", "naming"}})
 	for _, name := range []string{"points", "histories", "naming"} {
@@ -104,6 +109,7 @@ func TestCommissioningNeverReportsAFailedQueryAsClean(t *testing.T) {
 }
 
 func TestCommissioningPutsTheSummaryFirstAndStatesTheStationRequests(t *testing.T) {
+	t.Parallel()
 	r, sv := comStationRig(t, "never")
 	comAlarmService(r, "defaultAlarmClass")
 	gets, posts := getCount(sv), r.Station.Requests()
@@ -134,6 +140,7 @@ func TestCommissioningPutsTheSummaryFirstAndStatesTheStationRequests(t *testing.
 }
 
 func TestCommissioningBoundsEveryListAndRefusesAnUnknownSection(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comNamingTables)
 	c := comCheck(t, comSection(t, r, "naming", Args{"limit": 1}), "palette_default_names")
 	if c["count"] != 4.0 || len(objects(c["items"])) != 1 || c["more"] != 3.0 {

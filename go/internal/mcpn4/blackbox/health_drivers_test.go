@@ -46,6 +46,7 @@ func drvPoints(total, stale, fault, down float64) map[string]any {
 }
 
 func TestStationHealthDriversCountsDevicesAndProxyPointsPerNetwork(t *testing.T) {
+	t.Parallel()
 	out := r0(drvRig(t), Args{"drivers": true})
 	drivers := shxSection(t, out, "drivers")
 	want := []any{
@@ -78,6 +79,7 @@ func TestStationHealthDriversCountsDevicesAndProxyPointsPerNetwork(t *testing.T)
 
 // Without drivers (or with drivers=false) the reply is the one the tool gave before it.
 func TestStationHealthWithoutDriversKeepsItsReply(t *testing.T) {
+	t.Parallel()
 	want := []string{"capacity", "capacity_truncated", "devices", "elapsed_ms", "license", "networks", "points", "system", "totals"}
 	for _, args := range []Args{nil, {"drivers": false}} {
 		out := r0(drvRig(t), args)
@@ -93,6 +95,7 @@ func TestStationHealthWithoutDriversKeepsItsReply(t *testing.T) {
 }
 
 func TestStationHealthDriversCapsTheBadListsAndSaysSo(t *testing.T) {
+	t.Parallel()
 	drivers := shxSection(t, r0(drvRig(t), Args{"drivers": true, "max_bad": 0}), "drivers")
 	bacnet := objects(drivers["networks"])[0]
 	if len(objects(bacnet["points_bad"])) != 0 || bacnet["points_bad_truncated"] != true ||
@@ -103,6 +106,7 @@ func TestStationHealthDriversCapsTheBadListsAndSaysSo(t *testing.T) {
 }
 
 func TestStationHealthDriversIsNullWithANoteWhenASectionFailed(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxRouteHealth(sv, drvNetworksCSV, "", drvPointsCSV)
 	out := r0(r, Args{"drivers": true})
@@ -115,6 +119,7 @@ func TestStationHealthDriversIsNullWithANoteWhenASectionFailed(t *testing.T) {
 // A proxy point under no network and a point whose proxy type the station did not answer are
 // counted apart, never dropped silently; an unreadable status is unknown, never ok.
 func TestStationHealthDriversCountsWhatItCannotPlace(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxRouteHealth(sv, drvNetworksCSV, drvDevicesCSV, "Slot Path,Name,Type,Bits,Type\n"+
 		"slot:/Elsewhere/P,P,control:NumericPoint,0,bacnet:BacnetNumericProxyExt\n"+

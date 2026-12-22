@@ -64,6 +64,7 @@ func stopped(t *testing.T, r *Rig, tool string, args Args, k int) string {
 }
 
 func TestAHalfSentSetSlotBatchListsTheSentInverseAndMarksTheOneInDoubt(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	text := stopped(t, r, "n4_set_slot", Args{"writes": threeWrites()}, 2)
 	sent := listAfter(t, text, sentMarker)
@@ -85,6 +86,7 @@ func TestAHalfSentSetSlotBatchListsTheSentInverseAndMarksTheOneInDoubt(t *testin
 }
 
 func TestAFailedFirstOpListsNoSentInverse(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	text := stopped(t, r, "n4_set_slot", Args{"writes": threeWrites()}, 1)
 	if !strings.Contains(text, sentMarker+"[]. Inverse of op 1"+doubtSuffix) {
@@ -97,6 +99,7 @@ func TestAFailedFirstOpListsNoSentInverse(t *testing.T) {
 
 // The planned inverse of a rename is in reverse order: the sent one is not its first entry.
 func TestAHalfSentRenameListsTheRenameBackOfTheSentItemOnly(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	for _, name := range []string{"P", "Q", "R"} {
 		r.Add("3", name, "baja:Folder")
@@ -121,6 +124,7 @@ func TestAHalfSentRenameListsTheRenameBackOfTheSentItemOnly(t *testing.T) {
 // One remove is undone by several ops (a bare add, then one set per child), and the inverse of an
 // added date comes before them.
 func TestAHalfSentCalendarChangeListsTheUndoOfTheSentOpsOnly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("Cal", Args{"remove_date": []any{"NewYear"}, "add_date": []any{fridays}})
 	text := stopped(t, r, "n4_set_schedule", args, 2)
@@ -134,6 +138,7 @@ func TestAHalfSentCalendarChangeListsTheUndoOfTheSentOpsOnly(t *testing.T) {
 }
 
 func TestAHalfSentSpyderProgramListsTheNamesItChangedOnly(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	text := stopped(t, p.Rig, programTool, progArgs, 2)
 	sent, doubt := listAfter(t, text, sentMarker), listAfter(t, text, "Inverse of op 2"+doubtSuffix)
@@ -146,6 +151,7 @@ func TestAHalfSentSpyderProgramListsTheNamesItChangedOnly(t *testing.T) {
 }
 
 func TestAHalfSentTagBatchListsTheUndoOfTheSentOpsOnly(t *testing.T) {
+	t.Parallel()
 	d, _ := tagRig(t)
 	d.Add("3", "Pt2", "control:NumericWritable")
 	args := Args{"ords": []any{Folder + "/Pt", Folder + "/Pt2"}, "add": []any{map[string]any{"id": "tst:box"}}}

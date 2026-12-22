@@ -21,6 +21,7 @@ func m8Contracts() map[string]any {
 }
 
 func TestAWriteOfTheDeclaredDefaultReadsBackVerified(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		slot, valueType string
 		value           any
@@ -45,6 +46,7 @@ func TestAWriteOfTheDeclaredDefaultReadsBackVerified(t *testing.T) {
 }
 
 func TestAnUndeclaredOmittedSlotIsRefusedWithTheDeclaredDefaultRule(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(m8Contracts())
 	c := r.Add("3", "Dash", "kitBench:Dash")

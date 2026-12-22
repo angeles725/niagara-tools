@@ -24,6 +24,7 @@ func setSchedule(name string, extra Args) Args {
 }
 
 func TestSetScheduleReplacesOnlyTheDaysGivenAndReadsThemBack(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := readSchedule(r, "BoolSch")["weekly"].(map[string]any)
 	weekly := map[string]any{
@@ -50,6 +51,7 @@ func TestSetScheduleReplacesOnlyTheDaysGivenAndReadsThemBack(t *testing.T) {
 }
 
 func TestSetScheduleClearsADayGivenAnEmptyList(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"weekly": map[string]any{"wednesday": []any{}}}))
 	if got := jsonOf(t, readSchedule(r, "BoolSch")["weekly"].(map[string]any)["wednesday"]); got != "[]" {
@@ -58,6 +60,7 @@ func TestSetScheduleClearsADayGivenAnEmptyList(t *testing.T) {
 }
 
 func TestSetScheduleWritesTheValueOfEachKind(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for name, value := range map[string]any{"NumSch": 19.5, "EnumSch": 3, "StrSch": "eco"} {
 		args := setSchedule(name, Args{"weekly": map[string]any{"friday": []any{
@@ -74,6 +77,7 @@ func TestSetScheduleWritesTheValueOfEachKind(t *testing.T) {
 
 // Every fault is named (schedule.Weekly's own tests list each message) and nothing is sent.
 func TestSetScheduleNamesEveryFaultAndSendsNothing(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := jsonOf(t, readSchedule(r, "BoolSch")["weekly"])
 	weekly := map[string]any{"lunes": []any{}, "monday": []any{
@@ -92,6 +96,7 @@ func TestSetScheduleNamesEveryFaultAndSendsNothing(t *testing.T) {
 }
 
 func TestSetScheduleRefusesAWeeklyScheduleOnACalendarAndAnEmptyRequest(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("Cal", Args{"weekly": map[string]any{"monday": []any{}}}))
 	if !strings.Contains(text, "weekly: a calendar schedule has no weekly schedule") {
@@ -103,6 +108,7 @@ func TestSetScheduleRefusesAWeeklyScheduleOnACalendarAndAnEmptyRequest(t *testin
 }
 
 func TestSetScheduleRollbackRestoresThePreviousWeekExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := readSchedule(r, "StrSch")
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("StrSch", Args{"weekly": map[string]any{
@@ -117,6 +123,7 @@ func TestSetScheduleRollbackRestoresThePreviousWeekExactly(t *testing.T) {
 
 // It replaces every event of the schedule (M19): destructive, though n4_rollback restores it exactly.
 func TestSetScheduleIsListedAsAnIdempotentDestructiveWrite(t *testing.T) {
+	t.Parallel()
 	ann := annotations(t, listedTools(scheduleWriteRig(t).Srv)["n4_set_schedule"], "n4_set_schedule")
 	if ann["readOnlyHint"] != false || ann["destructiveHint"] != true || ann["idempotentHint"] != true {
 		t.Errorf("annotations %v", ann)
@@ -125,6 +132,7 @@ func TestSetScheduleIsListedAsAnIdempotentDestructiveWrite(t *testing.T) {
 
 // A day the station did not store as sent is reported, not raised: verdict mismatch.
 func TestSetScheduleReportsADayTheStationDidNotKeep(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		day := st.Root().Child("Folder").Child("BoolSch").Child("schedule").Child("week").Child("monday").Child("day")
@@ -139,6 +147,7 @@ func TestSetScheduleReportsADayTheStationDidNotKeep(t *testing.T) {
 
 // A schedule that is not there is named, with every fault that needs no station.
 func TestSetScheduleNamesAMissingScheduleWithTheRequestFaults(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("Nope", Args{"weekly": map[string]any{"lunes": []any{},
 		"monday": []any{map[string]any{"start": "09:00", "end": "08:00", "value": "x"}}}}))

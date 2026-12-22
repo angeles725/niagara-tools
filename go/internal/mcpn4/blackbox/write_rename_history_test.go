@@ -31,6 +31,7 @@ func renameArgs(name string, extra ...any) Args {
 }
 
 func TestRenameListsTheHistoryIdsItChanges(t *testing.T) {
+	t.Parallel()
 	h := renameRig(t)
 	notes, _ := planOf(h.Srv.Dry("n4_rename_component", renameArgs("NW")))["notes"].([]any)
 	want := "History ids that change with this rename (1): /FakeStation/NW -> /FakeStation/North " +
@@ -43,6 +44,7 @@ func TestRenameListsTheHistoryIdsItChanges(t *testing.T) {
 }
 
 func TestRenameWithFreezeHistoryNamesSetsEachNameInTheSameBatch(t *testing.T) {
+	t.Parallel()
 	h := renameRig(t)
 	args := renameArgs("NW", "freeze_history_names", true)
 	dry := h.Srv.Dry("n4_rename_component", args)
@@ -71,6 +73,7 @@ func TestRenameWithFreezeHistoryNamesSetsEachNameInTheSameBatch(t *testing.T) {
 }
 
 func TestRenameWithoutHistoryExtensionsKeepsItsNotes(t *testing.T) {
+	t.Parallel()
 	h := renameRig(t)
 	got, _ := planOf(h.Srv.Dry("n4_rename_component", renameArgs("Plain")))["notes"].([]any)
 	if len(got) != 2 || !strings.HasPrefix(got[1].(string), "Only dynamic slots can be renamed") {
@@ -79,6 +82,7 @@ func TestRenameWithoutHistoryExtensionsKeepsItsNotes(t *testing.T) {
 }
 
 func TestRenameSaysWhenTheHistoryExtensionsCouldNotBeRead(t *testing.T) {
+	t.Parallel()
 	h := renameRig(t)
 	routeOrds(h.sv) // the station answers no history table
 	notes, _ := planOf(h.Srv.Dry("n4_rename_component", renameArgs("NW")))["notes"].([]any)

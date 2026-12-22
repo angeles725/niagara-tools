@@ -37,6 +37,7 @@ func updateRig(t *testing.T, enabled string, before, after string) *historyRig {
 func updateArgs() Args { return renameArgs("NW", "update_history_ids", true) }
 
 func TestUpdateHistoryIdsInvokesTheActionAfterTheRenameAndReadsTheIdAndCountBack(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "42")
 	dry := h.Srv.Dry("n4_rename_component", updateArgs())
 	ops := objects(planOf(dry)["ops"])
@@ -63,6 +64,7 @@ func TestUpdateHistoryIdsInvokesTheActionAfterTheRenameAndReadsTheIdAndCountBack
 }
 
 func TestUpdateHistoryIdsIsAMismatchWhenRecordsAreLost(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "0")
 	dry := h.Srv.Dry("n4_rename_component", updateArgs())
 	done := h.Srv.OK("n4_rename_component", Execute(updateArgs(), dry["confirmation_token"]))
@@ -72,6 +74,7 @@ func TestUpdateHistoryIdsIsAMismatchWhenRecordsAreLost(t *testing.T) {
 }
 
 func TestUpdateHistoryIdsNamesTheExtensionAndItsFaultWhenTheIdDidNotUpdate(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "42")
 	h.Station.Do(func(st *boxstation.Station) {
 		st.Respond = func(st *boxstation.Station, action string, n *boxstation.Node) (any, bool) {
@@ -88,6 +91,7 @@ func TestUpdateHistoryIdsNamesTheExtensionAndItsFaultWhenTheIdDidNotUpdate(t *te
 }
 
 func TestUpdateHistoryIdsListsADisabledExtensionAsNotRun(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "false", "42", "42")
 	dry := h.Srv.Dry("n4_rename_component", updateArgs())
 	if ops := objects(planOf(dry)["ops"]); len(ops) != 1 || ops[0]["nm"] != "r" {
@@ -104,6 +108,7 @@ func TestUpdateHistoryIdsListsADisabledExtensionAsNotRun(t *testing.T) {
 }
 
 func TestRenameWithoutUpdateHistoryIdsRunsNoAction(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "42")
 	dry := h.Srv.Dry("n4_rename_component", renameArgs("NW"))
 	if ops := objects(planOf(dry)["ops"]); len(ops) != 1 || ops[0]["nm"] != "r" {
@@ -118,6 +123,7 @@ func TestRenameWithoutUpdateHistoryIdsRunsNoAction(t *testing.T) {
 // n4_rollback replays only the sync ops of an inverse: it renames back and does not run the
 // action again, which the plan says.
 func TestUpdateHistoryIdsRollbackRenamesBackAndThePlanSaysItDoesNotRunTheAction(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "42")
 	dry := h.Srv.Dry("n4_rename_component", updateArgs())
 	if n := noteText(dry); !strings.Contains(n, "n4_rollback replays only the renames") {
@@ -133,6 +139,7 @@ func TestUpdateHistoryIdsRollbackRenamesBackAndThePlanSaysItDoesNotRunTheAction(
 }
 
 func TestUpdateHistoryIdsNamesTheExtensionWhenTheStationRefusesTheAction(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "42", "42")
 	h.Station.Do(func(st *boxstation.Station) { st.Respond = nil })
 	dry := h.Srv.Dry("n4_rename_component", updateArgs())
@@ -145,6 +152,7 @@ func TestUpdateHistoryIdsNamesTheExtensionWhenTheStationRefusesTheAction(t *test
 // An empty history answers select count(*) as its column and no row (measured on 4.15.6.20): 0
 // records, not an unreadable count.
 func TestUpdateHistoryIdsReadsAZeroRowCountAsZeroRecords(t *testing.T) {
+	t.Parallel()
 	h := updateRig(t, "true", "", "")
 	routeOrds(h.sv,
 		boxstation.OrdRoute{Needle: "history:HistoryExt", Body: []byte(renameIDsCSV)},

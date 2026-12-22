@@ -30,6 +30,7 @@ func threeWrites() []any {
 }
 
 func TestABatchOfThreeWritesIsOneDryRunOneTokenAndVerified(t *testing.T) {
+	t.Parallel()
 	r, a, b := batchRig(t)
 	args := Args{"writes": threeWrites()}
 	plan := r.Srv.Dry("n4_set_slot", args)
@@ -64,6 +65,7 @@ func TestABatchOfThreeWritesIsOneDryRunOneTokenAndVerified(t *testing.T) {
 }
 
 func TestABatchEntryMismatchMakesTheWholeBatchAMismatch(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		st.ByHandle(a.Handle).Child("d").Value = "9.0"
@@ -78,6 +80,7 @@ func TestABatchEntryMismatchMakesTheWholeBatchAMismatch(t *testing.T) {
 // Each entry's incoming links reach the batch plan, with the entry's ord as target_ord, and its
 // note names the entry.
 func TestABatchPlanListsTheIncomingLinksOfEachEntry(t *testing.T) {
+	t.Parallel()
 	r, a, b := batchRig(t)
 	r.Link(a, "out", b, "out")
 	plan := r.Srv.Dry("n4_set_slot", Args{"writes": threeWrites()})
@@ -91,6 +94,7 @@ func TestABatchPlanListsTheIncomingLinksOfEachEntry(t *testing.T) {
 }
 
 func TestMixingTheSingleFormAndWritesIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _, _ := batchRig(t)
 	for extra, v := range map[string]any{"ord": Folder + "/A", "slot": "out", "value": 1.0,
 		"value_type": "baja:Double", "status": "0", "simple_type": "baja:String"} {
@@ -102,6 +106,7 @@ func TestMixingTheSingleFormAndWritesIsRefused(t *testing.T) {
 }
 
 func TestTheSameOrdAndSlotTwiceIsRefused(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	writes := threeWrites()
 	writes[2] = map[string]any{"ord": Folder + "/A", "slot": "out", "value": 8.0, "value_type": "baja:StatusNumeric"}
@@ -114,6 +119,7 @@ func TestTheSameOrdAndSlotTwiceIsRefused(t *testing.T) {
 }
 
 func TestOneEntryOutsideTheWriteScopeRefusesTheWholeBatch(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = []string{Folder + "/A"} })
 	r.ConnectVerified()
 	a, b := r.AddWithOut("A", 1.0), r.AddWithOut("B", 3.0)
@@ -131,6 +137,7 @@ func TestOneEntryOutsideTheWriteScopeRefusesTheWholeBatch(t *testing.T) {
 }
 
 func TestAChangedEntryValueAfterTheDryRunRefusesTheToken(t *testing.T) {
+	t.Parallel()
 	r, a, b := batchRig(t)
 	plan := r.Srv.Dry("n4_set_slot", Args{"writes": threeWrites()})
 	for i := range threeWrites() {
@@ -148,6 +155,7 @@ func TestAChangedEntryValueAfterTheDryRunRefusesTheToken(t *testing.T) {
 }
 
 func TestRollbackOfABatchRestoresEveryEntry(t *testing.T) {
+	t.Parallel()
 	r, a, b := batchRig(t)
 	set := r.Srv.RunWrite("n4_set_slot", Args{"writes": threeWrites()})
 	if set["verdict"] != "verified" || nodeValue(r, a.Handle, "d") != "4.5" {
@@ -169,6 +177,7 @@ func TestRollbackOfABatchRestoresEveryEntry(t *testing.T) {
 }
 
 func TestMoreThanFiftyWritesAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, _ := batchRig(t)
 	writes := []any{}
 	for i := 0; i < 51; i++ {

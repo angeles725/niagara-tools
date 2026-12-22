@@ -28,6 +28,7 @@ func replicateArgs() Args {
 }
 
 func TestOneTokenReplicatesEveryPointOntoEveryTarget(t *testing.T) {
+	t.Parallel()
 	d, _ := replicaRig(t, 200)
 	dry := d.Srv.Dry("n4_replicate_points", replicateArgs())
 	if ops := objects(planOf(dry)["ops"]); len(ops) != 4 {
@@ -57,6 +58,7 @@ func TestOneTokenReplicatesEveryPointOntoEveryTarget(t *testing.T) {
 }
 
 func TestAReplicationLargerThanTheRemainingBudgetIsRefusedUpFront(t *testing.T) {
+	t.Parallel()
 	d, _ := replicaRig(t, 3)
 	before := d.childNames(d.node("A"))
 	text := d.Srv.Err("n4_replicate_points", replicateArgs())
@@ -70,6 +72,7 @@ func TestAReplicationLargerThanTheRemainingBudgetIsRefusedUpFront(t *testing.T) 
 }
 
 func TestAReplicaThatWouldShadowAnExistingChildIsRefused(t *testing.T) {
+	t.Parallel()
 	d, a := replicaRig(t, 200)
 	d.Add(a.Handle, "K2", "")
 	text := d.Srv.Err("n4_replicate_points", replicateArgs())
@@ -82,6 +85,7 @@ func TestAReplicaThatWouldShadowAnExistingChildIsRefused(t *testing.T) {
 // #777's one write kept for the rollback): with the budget spent by the replication, the rollback still
 // removes every copy and leaves the count where it was.
 func TestAReplicationOfNAddsNeedsNWritesAndItsRollbackNone(t *testing.T) {
+	t.Parallel()
 	d, _ := replicaRig(t, 3)
 	if text := d.Srv.Err("n4_replicate_points", replicateArgs()); !strings.Contains(text, "this replication needs 4 write(s) but only 3 remain") {
 		t.Errorf("refusal = %s", text)
@@ -103,6 +107,7 @@ func TestAReplicationOfNAddsNeedsNWritesAndItsRollbackNone(t *testing.T) {
 // Two targets that name the same parent, one with a trailing slash, are one target (verifier of
 // #772, advisory 3: the station renamed the second copy and both landed under A).
 func TestATrailingSlashDoesNotMakeASecondTarget(t *testing.T) {
+	t.Parallel()
 	d, _ := replicaRig(t, 200)
 	args := Args{"source_parent_ord": Folder, "points": []any{"K1"}, "targets": []any{
 		map[string]any{"parent_ord": Folder + "/A"}, map[string]any{"parent_ord": Folder + "/A/"}}}

@@ -9,6 +9,7 @@ import (
 )
 
 func TestSetScheduleWritesTheDefaultOutputOfEachKind(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for name, value := range map[string]any{"BoolSch": true, "NumSch": 19.5, "EnumSch": 3, "StrSch": "eco", "Cal": true} {
 		if out := r.Srv.RunWrite("n4_set_schedule", setSchedule(name, Args{"default_output": value})); out["verdict"] != "verified" {
@@ -25,6 +26,7 @@ func TestSetScheduleWritesTheDefaultOutputOfEachKind(t *testing.T) {
 }
 
 func TestSetScheduleRefusesADefaultOutputOfTheWrongTypeOrKind(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("BoolSch", Args{"default_output": 5,
 		"weekly": map[string]any{"lunes": []any{}}}))
@@ -47,6 +49,7 @@ func TestSetScheduleRefusesADefaultOutputOfTheWrongTypeOrKind(t *testing.T) {
 // The rollback restores the default output and the days of every kind, an omitted
 // defaultOutput (StrSch's, at its null default) included.
 func TestSetScheduleRollbackRestoresTheDefaultOutputExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for name, v := range map[string][2]any{"NumSch": {12, 7.25}, "EnumSch": {1, 3}, "StrSch": {"x", "night"}} {
 		before := readSchedule(r, name)

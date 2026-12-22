@@ -13,6 +13,7 @@ import (
 )
 
 func TestJournalHoldsAWriteAheadIntentAndAResult(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	out := r.Srv.RunWrite("n4_create_component", createPump)
 	lines := r.Lines("journal.jsonl")
@@ -43,6 +44,7 @@ func TestJournalHoldsAWriteAheadIntentAndAResult(t *testing.T) {
 }
 
 func TestTheIntentIsOnDiskBeforeTheStationReceivesTheOp(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	var seen [][]any
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(*boxstation.Station, map[string]any) {
@@ -57,6 +59,7 @@ func TestTheIntentIsOnDiskBeforeTheStationReceivesTheOp(t *testing.T) {
 }
 
 func TestAReadBackThatRaisesAnythingElseIsFailedNotACrash(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	c := r.AddWithOut("Calc", 1.0)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
@@ -72,6 +75,7 @@ func TestAReadBackThatRaisesAnythingElseIsFailedNotACrash(t *testing.T) {
 }
 
 func TestAuditRecordsPlannedExecutedAndRefusedCalls(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Srv.RunWrite("n4_create_component", createPump)
 	r.Srv.Err("n4_create_component", withArgs(createPump, Args{"parent_ord": "station:|slot:/", "name": "X"}))
@@ -96,6 +100,7 @@ func TestAuditRecordsPlannedExecutedAndRefusedCalls(t *testing.T) {
 }
 
 func TestStateFilesArePrivate(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Srv.RunWrite("n4_create_component", createPump)
 	if info, err := os.Stat(r.StateDir); err != nil || info.Mode().Perm() != 0o700 {

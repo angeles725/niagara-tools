@@ -62,6 +62,7 @@ func outOf(op any) map[string]any {
 }
 
 func TestACopyOfANumericConstCarriesItsConfiguredOut(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	src := d.AddWithOut("K", 10.0)
@@ -80,6 +81,7 @@ func TestACopyOfANumericConstCarriesItsConfiguredOut(t *testing.T) {
 }
 
 func TestACopyThatLosesTheCarriedOutIsAMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	src := d.AddWithOut("K", 10.0)
@@ -91,6 +93,7 @@ func TestACopyThatLosesTheCarriedOutIsAMismatch(t *testing.T) {
 }
 
 func TestACopyOfANumericWritableStillLeavesItsComputedOutOut(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	src := d.Add("3", "W", "control:NumericWritable")

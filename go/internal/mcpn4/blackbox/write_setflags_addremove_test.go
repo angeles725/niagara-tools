@@ -18,6 +18,7 @@ func (f *flagsRig) edit(extra Args) Args {
 }
 
 func TestSetFlagsAddKeepsTheLettersTheSlotHeld(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	plan := planOf(f.Srv.Dry("n4_set_flags", f.edit(Args{"add": "o"})))
 	wantNotes := []any{"flags of slot 'note' on " + f.ord + `: current "h" (h hidden) -> requested "ho" (h hidden, o operator)`}
@@ -31,6 +32,7 @@ func TestSetFlagsAddKeepsTheLettersTheSlotHeld(t *testing.T) {
 }
 
 func TestSetFlagsRemoveDropsOnlyTheNamedLetters(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "ho")
 	out := f.Srv.RunWrite("n4_set_flags", f.edit(Args{"remove": "o"}))
 	if out["verdict"] != "verified" || f.flags() != "h" || !same(out["inverse"], []any{f.op("ho")}) {
@@ -39,6 +41,7 @@ func TestSetFlagsRemoveDropsOnlyTheNamedLetters(t *testing.T) {
 }
 
 func TestSetFlagsAddAndRemoveInOneCall(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	plan := planOf(f.Srv.Dry("n4_set_flags", f.edit(Args{"add": "os", "remove": "h"})))
 	if !same(plan["ops"], []any{f.op("so")}) && !same(plan["ops"], []any{f.op("os")}) {
@@ -47,6 +50,7 @@ func TestSetFlagsAddAndRemoveInOneCall(t *testing.T) {
 }
 
 func TestSetFlagsAddRemoveRefusals(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	for _, tc := range []struct {
 		args Args

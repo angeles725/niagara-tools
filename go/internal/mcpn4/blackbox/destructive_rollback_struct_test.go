@@ -56,6 +56,7 @@ func (d *dRig) alarmedAmps() (string, string) {
 }
 
 func TestARollbackKeepsAStructInsideItsParentAndRestoresItsBooleans(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(structContracts())
 	nn, _ := d.alarmedAmps()
@@ -89,6 +90,7 @@ func TestARollbackKeepsAStructInsideItsParentAndRestoresItsBooleans(t *testing.T
 // The struct's booleans are inside the snapshot (SnapshotDepth counts component levels), so the
 // remove plan does not list them as cut, and a compact dry run counts three components, not four.
 func TestAStructIsPartOfItsParentsBodyInTheRemoveSnapshot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(structContracts())
 	nn, _ := d.alarmedAmps()
@@ -107,6 +109,7 @@ func TestAStructIsPartOfItsParentsBodyInTheRemoveSnapshot(t *testing.T) {
 // A station registry that does not describe the types leaves them to the naming rule, and the plan
 // says which ones it decided.
 func TestARollbackPlanNamesTheTypesTheNamingRuleClassified(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, removed := d.removeGroup()
 	dry := d.Srv.Dry("n4_rollback", Args{"batch_id": removed["batch_id"]})
@@ -122,6 +125,7 @@ func TestARollbackPlanNamesTheTypesTheNamingRuleClassified(t *testing.T) {
 // read, so the remove plan reports it in snapshot_truncated instead of showing a complete snapshot;
 // the limitEnable booleans on that level (simples) are captured and not reported.
 func TestAStructAtTheLoadCutIsReportedAsTruncated(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	contracts := structContracts()
 	contracts["x:Inner"] = map[string]any{"p": "baja:Struct"}

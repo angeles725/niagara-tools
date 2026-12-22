@@ -49,6 +49,7 @@ func linesOutside(tree string, prefixes ...string) string {
 }
 
 func TestVerifySetSchedulePlansOneSetPerDayWithTheLoadedDayAsInverse(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("BoolSch", Args{"weekly": map[string]any{
 		"sunday": []any{}, "monday": []any{map[string]any{"start": "08:00", "end": "12:00", "value": true}}}})
@@ -72,6 +73,7 @@ func TestVerifySetSchedulePlansOneSetPerDayWithTheLoadedDayAsInverse(t *testing.
 }
 
 func TestVerifySetScheduleLeavesEverythingButTheDaysGivenByteIdentical(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := map[string]string{}
 	for _, n := range []string{"BoolSch", "NumSch", "EnumSch", "StrSch", "Cal", "TrigSch"} {
@@ -95,6 +97,7 @@ func TestVerifySetScheduleLeavesEverythingButTheDaysGivenByteIdentical(t *testin
 }
 
 func TestVerifySetScheduleRollbackRestoresTheTreeExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for name, v := range map[string][2]any{"BoolSch": {true, false}, "NumSch": {12, 7.25}, "EnumSch": {1, 3}, "Cal": {false, nil}} {
 		before := treeOf(r, name, false)
@@ -118,6 +121,7 @@ func TestVerifySetScheduleRollbackRestoresTheTreeExactly(t *testing.T) {
 }
 
 func TestVerifySetScheduleReportsADefaultOutputTheStationDidNotKeep(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		d := st.Root().Child("Folder").Child("NumSch").Child("defaultOutput")
@@ -130,6 +134,7 @@ func TestVerifySetScheduleReportsADefaultOutputTheStationDidNotKeep(t *testing.T
 }
 
 func TestVerifySetScheduleRollbackReportsADayTheStationDidNotRestore(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"weekly": map[string]any{"monday": []any{}}}))
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
@@ -142,6 +147,7 @@ func TestVerifySetScheduleRollbackReportsADayTheStationDidNotRestore(t *testing.
 }
 
 func TestVerifySetScheduleRollbackDoesNotOverwriteADayChangedSince(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"weekly": map[string]any{"monday": []any{}}}))
 	r.Set(handleAt(r, "BoolSch", "schedule/week/monday"), "day",
@@ -153,6 +159,7 @@ func TestVerifySetScheduleRollbackDoesNotOverwriteADayChangedSince(t *testing.T)
 }
 
 func TestVerifySetScheduleRollbackDoesNotOverwriteADefaultOutputChangedSince(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for name, v := range map[string][2]any{"EnumSch": {1, "2"}, "NumSch": {5, "6.0"}} {
 		out := r.Srv.RunWrite("n4_set_schedule", setSchedule(name, Args{"default_output": v[0]}))
@@ -166,6 +173,7 @@ func TestVerifySetScheduleRollbackDoesNotOverwriteADefaultOutputChangedSince(t *
 }
 
 func TestVerifySetScheduleRollbackReportsADefaultOutputTheStationDidNotRestore(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("EnumSch", Args{"default_output": 3}))
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {

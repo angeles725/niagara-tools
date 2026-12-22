@@ -20,6 +20,7 @@ func links(r *Rig, args Args) []map[string]any {
 }
 
 func TestListsLinkWithResolvedSourcePath(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	a, b, _ := linkedPair(r)
 	want := []map[string]any{{"target_path": "/Folder/" + b.Name, "link_name": "Link",
@@ -31,6 +32,7 @@ func TestListsLinkWithResolvedSourcePath(t *testing.T) {
 }
 
 func TestSourceOutsideTheLoadedSubtreeHasNullPath(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	a, b, _ := linkedPair(r)
 	got := links(r, Args{"ord": Folder + "/" + b.Name, "depth": 1})
@@ -40,6 +42,7 @@ func TestSourceOutsideTheLoadedSubtreeHasNullPath(t *testing.T) {
 }
 
 func TestNoLinksGivesEmptyList(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.AddWithOut("A", 1)
 	if got := r.Srv.OK("n4_list_links", Args{"ord": Folder})["links"]; !reflect.DeepEqual(got, []any{}) {
@@ -48,6 +51,7 @@ func TestNoLinksGivesEmptyList(t *testing.T) {
 }
 
 func TestConversionLinksAreIncluded(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	_, b, link := linkedPair(r)
 	r.Station.Do(func(st *boxstation.Station) { st.ByHandle(b.Handle).Child(link).Type = "baja:ConversionLink" })
@@ -57,6 +61,7 @@ func TestConversionLinksAreIncluded(t *testing.T) {
 }
 
 func TestDepthLimitsHowDeepComponentsAreScanned(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	linkedPair(r)
 	// from the root, B sits two levels down: depth 1 does not scan it, depth 2 does

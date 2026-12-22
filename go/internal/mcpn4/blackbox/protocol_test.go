@@ -9,6 +9,7 @@ import (
 )
 
 func TestInitializeReportsServerInfoAndCapabilities(t *testing.T) {
+	t.Parallel()
 	res := Start(t, Options{}).Request("initialize", Args{"protocolVersion": "2025-03-26"})
 	result, _ := res["result"].(map[string]any)
 	want := map[string]any{"serverInfo": map[string]any{"name": "mcp-n4", "version": serverVersion},
@@ -26,6 +27,7 @@ func protocolOf(s *Server, params any) any {
 }
 
 func TestInitializeFallsBackToNewestSupportedVersion(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	for _, params := range []any{Args{"protocolVersion": "1999-01-01"}, nil} {
 		if got := protocolOf(s, params); got != supportedProtocols[0] {
@@ -35,6 +37,7 @@ func TestInitializeFallsBackToNewestSupportedVersion(t *testing.T) {
 }
 
 func TestANewerProtocolVersionIsNotEchoedUntilItsSemanticsExist(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	for _, v := range supportedProtocols {
 		if got := protocolOf(s, Args{"protocolVersion": v}); got != v {
@@ -47,18 +50,21 @@ func TestANewerProtocolVersionIsNotEchoedUntilItsSemanticsExist(t *testing.T) {
 }
 
 func TestInitializedNotificationGetsNoReply(t *testing.T) {
+	t.Parallel()
 	if got := Start(t, Options{}).Notify("notifications/initialized", nil); got != nil {
 		t.Errorf("reply %v", got)
 	}
 }
 
 func TestPingReturnsEmptyResult(t *testing.T) {
+	t.Parallel()
 	if got := Start(t, Options{}).Request("ping", nil); !isEmptyObject(got["result"]) {
 		t.Errorf("ping = %v", got)
 	}
 }
 
 func TestUnknownMethodIs32601AndUnknownNotificationIsSilent(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	if code := ErrorCode(s.Request("nope", nil)); code != -32601 {
 		t.Errorf("code %d", code)
@@ -69,6 +75,7 @@ func TestUnknownMethodIs32601AndUnknownNotificationIsSilent(t *testing.T) {
 }
 
 func TestParseErrorIs32700WithNullId(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	out := s.decode(s.Line("{not json"))
 	if id, has := out["id"]; ErrorCode(out) != -32700 || !has || id != nil {
@@ -77,6 +84,7 @@ func TestParseErrorIs32700WithNullId(t *testing.T) {
 }
 
 func TestNonObjectMessageIsInvalidRequest(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	if code := ErrorCode(s.decode(s.Line("[1, 2]"))); code != -32600 {
 		t.Errorf("code %d", code)
@@ -84,12 +92,14 @@ func TestNonObjectMessageIsInvalidRequest(t *testing.T) {
 }
 
 func TestBlankLineIsIgnored(t *testing.T) {
+	t.Parallel()
 	if got := Start(t, Options{}).Line("   "); got != "" {
 		t.Errorf("reply %s", got)
 	}
 }
 
 func TestToolsListEntriesHaveSchemaAndReadOnlyAnnotations(t *testing.T) {
+	t.Parallel()
 	tools := listTools(Start(t, Options{}))
 	var names []string
 	for _, tool := range tools {
@@ -106,6 +116,7 @@ func TestToolsListEntriesHaveSchemaAndReadOnlyAnnotations(t *testing.T) {
 }
 
 func TestToolsCallRejectsBadParamsWith32602(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	for _, params := range []any{nil, Args{}, Args{"name": 5}, Args{"name": "ghost"},
 		Args{"name": "n4_navigate", "arguments": []any{}}} {
@@ -116,6 +127,7 @@ func TestToolsCallRejectsBadParamsWith32602(t *testing.T) {
 }
 
 func TestToolsCallValidatesRequiredTypeAndRange(t *testing.T) {
+	t.Parallel()
 	s := Start(t, Options{})
 	for _, c := range []struct {
 		tool string
@@ -129,6 +141,7 @@ func TestToolsCallValidatesRequiredTypeAndRange(t *testing.T) {
 }
 
 func TestToolNeedingASessionReportsNotConnected(t *testing.T) {
+	t.Parallel()
 	r := Start(t, Options{}).Call("n4_navigate", nil)
 	if !r.IsError || !strings.Contains(r.Text, "not connected") {
 		t.Errorf("result %v", r.Raw)

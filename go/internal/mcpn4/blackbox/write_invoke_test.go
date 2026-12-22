@@ -23,6 +23,7 @@ func spRig(t *testing.T, extra func(st *boxstation.Station, action string, n *bo
 var setSeven = Args{"action": "set", "arg": 7.0, "arg_type": "baja:Double"}
 
 func TestActionsOutsideTheAllowlistAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, ord, inv := spRig(t, nil)
 	for _, action := range []string{"save", "restart", "cancelMinTimer", "emergencyStop", "x"} {
 		text := r.Srv.Err("n4_invoke_action", Args{"ord": ord, "action": action})
@@ -37,6 +38,7 @@ func TestActionsOutsideTheAllowlistAreRefused(t *testing.T) {
 }
 
 func TestSetHappyPathVerifiesFallbackAndInverseRestoresIt(t *testing.T) {
+	t.Parallel()
 	r, c, ord, inv := spRig(t, nil)
 	args := withArgs(setSeven, Args{"ord": ord})
 	plan := r.Srv.Dry("n4_invoke_action", args)
@@ -56,6 +58,7 @@ func TestSetHappyPathVerifiesFallbackAndInverseRestoresIt(t *testing.T) {
 }
 
 func TestSetNeedsAnArgAndTheOthersTakeNone(t *testing.T) {
+	t.Parallel()
 	r, _, ord, _ := spRig(t, nil)
 	r.Srv.Err("n4_invoke_action", Args{"ord": ord, "action": "set"})
 	r.Srv.Err("n4_invoke_action", Args{"ord": ord, "action": "set", "arg": 1.0, "arg_type": "baja:Int"})
@@ -63,6 +66,7 @@ func TestSetNeedsAnArgAndTheOthersTakeNone(t *testing.T) {
 }
 
 func TestActiveHasNoInverseAndThePlanSaysSo(t *testing.T) {
+	t.Parallel()
 	r, _, ord, _ := spRig(t, nil)
 	plan := r.Srv.Dry("n4_invoke_action", Args{"ord": ord, "action": "active"})
 	inverse, isList := Dig(plan, "plan", "inverse").([]any)
@@ -78,6 +82,7 @@ func TestActiveHasNoInverseAndThePlanSaysSo(t *testing.T) {
 }
 
 func TestStateChangingActionsAreUnverifiedNotVerified(t *testing.T) {
+	t.Parallel()
 	r, c, ord, inv := spRig(t, nil)
 	for _, action := range []string{"active", "inactive", "auto"} {
 		if out := r.Srv.RunWrite("n4_invoke_action", Args{"ord": ord, "action": action}); out["verdict"] != "unverified" {
@@ -92,6 +97,7 @@ func TestStateChangingActionsAreUnverifiedNotVerified(t *testing.T) {
 
 // A state action is read back: out and its activeLevel, held to the state the action sets (#1419).
 func TestStateActionsAreVerifiedFromOutAndItsActiveLevel(t *testing.T) {
+	t.Parallel()
 	r, c, ord, inv := spRig(t, nil)
 	r.Station.Do(func(st *boxstation.Station) { // the fake station answers the actions it knows; override is one more
 		st.Respond = func(_ *boxstation.Station, action string, _ *boxstation.Node) (any, bool) {
@@ -116,6 +122,7 @@ func TestStateActionsAreVerifiedFromOutAndItsActiveLevel(t *testing.T) {
 }
 
 func TestSetReadBackMismatchIsReported(t *testing.T) {
+	t.Parallel()
 	lying := false
 	r, _, ord, _ := spRig(t, func(_ *boxstation.Station, action string, n *boxstation.Node) {
 		if lying && action == "set" {
@@ -134,6 +141,7 @@ func TestSetReadBackMismatchIsReported(t *testing.T) {
 // #1186: the dry run states the effective duration the point's maxOverrideDuration gives, and the
 // executed reply carries it with the station's overrideExpiration, which the verdict is held to.
 func TestOverrideStatesAndVerifiesTheEffectiveDuration(t *testing.T) {
+	t.Parallel()
 	r, c, ord, _ := spRig(t, nil)
 	r.Station.Do(func(st *boxstation.Station) {
 		st.Respond = func(_ *boxstation.Station, action string, _ *boxstation.Node) (any, bool) {

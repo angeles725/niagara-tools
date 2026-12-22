@@ -28,6 +28,7 @@ func refusedDry(t *testing.T, r *Rig, tool string, args Args, want ...string) {
 }
 
 func TestCreateOfAnUnknownTypeIsRefusedByItsName(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:Nope": nil, "modbusAsync:NoExt": nil})
 	refusedDry(t, r, "n4_create_component", withArgs(createPump, Args{"type": "kitControl:Nope"}),
@@ -42,6 +43,7 @@ func TestCreateOfAnUnknownTypeIsRefusedByItsName(t *testing.T) {
 // A 4.15.6.20 station answers loadTypes for a type it does not know with an error entry
 // ({"isErr": true, "m": spec, "c": "", "s": ""}, seen live on the lab station), not by leaving it out.
 func TestCreateOfATypeTheStationAnswersAsAnErrorIsRefusedByItsName(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NoSuchType": map[string]any{"c": "", "isErr": true, "m": "kitControl:NoSuchType", "s": ""}})
 	refusedDry(t, r, "n4_create_component", withArgs(createPump, Args{"type": "kitControl:NoSuchType"}),
@@ -55,6 +57,7 @@ func TestCreateOfATypeTheStationAnswersAsAnErrorIsRefusedByItsName(t *testing.T)
 // jar was removed and re-added under the same name kept its registry "Up-to-date" without the
 // module's types (client A retro 2026-11-16 rows M12, M14). The refusal names that route.
 func TestAnUnknownTypeRefusalNamesTheStaleRegistryRoute(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(map[string]any{"vendorX:Pump": map[string]any{"c": "", "isErr": true, "m": "vendorX:Pump", "s": ""}})
 	refusedDry(t, r, "n4_create_component", withArgs(createPump, Args{"type": "vendorX:Pump"}),
@@ -65,6 +68,7 @@ func TestAnUnknownTypeRefusalNamesTheStaleRegistryRoute(t *testing.T) {
 // An alarm extension has one palette type, alarm:AlarmSourceExt, with its algorithm as a child
 // (retro R1 delta M2): an unknown alarm:...Ext type names it; other unknown types get no such hint.
 func TestAnUnknownAlarmExtTypeNamesThePaletteType(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(map[string]any{"alarm:OutOfRangeAlarmExt": map[string]any{"c": "", "isErr": true, "m": "alarm:OutOfRangeAlarmExt", "s": ""}})
 	refusedDry(t, r, "n4_create_component", withArgs(createPump, Args{"type": "alarm:OutOfRangeAlarmExt"}),
@@ -79,6 +83,7 @@ func TestAnUnknownAlarmExtTypeNamesThePaletteType(t *testing.T) {
 }
 
 func TestLinkToAMissingSlotIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": numericConst})
 	refusedDry(t, r, "n4_create_link", withArgs(args, Args{"source_slot": "nope"}), "source slot", "nope", "does not exist")
@@ -87,6 +92,7 @@ func TestLinkToAMissingSlotIsRefused(t *testing.T) {
 }
 
 func TestAnIdenticalLinkIsRefusedButAnotherSlotIsNot(t *testing.T) {
+	t.Parallel()
 	r, src, tgt, args := linkRig(t)
 	name := r.Link(src, "out", tgt, "in10")
 	refusedDry(t, r, "n4_create_link", args, "identical link already exists", name)
@@ -96,6 +102,7 @@ func TestAnIdenticalLinkIsRefusedButAnotherSlotIsNot(t *testing.T) {
 // A name already taken under the parent is not refused (the station assigns another one and the
 // read-back and inverse follow it): the dry run says so in its first note.
 func TestCreateOfATakenNameWarnsFirstInTheDryRun(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Add("3", "Pump", "")
 	notes, _ := planOf(r.Srv.Dry("n4_create_component", createPump))["notes"].([]any)

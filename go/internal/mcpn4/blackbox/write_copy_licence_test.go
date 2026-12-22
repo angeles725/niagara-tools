@@ -37,6 +37,7 @@ func replicateK1() Args {
 }
 
 func TestCopyOfDevicesOverTheLicenceLimitIsRefused(t *testing.T) {
+	t.Parallel()
 	r := copyRig(t, 25, 0)
 	refusedDry(t, r, "n4_copy_component", copyDevice("Ahu2", "Ahu3"),
 		"this copy would add 2 devices: the station already counts 25/26 devices (licence tridium:globalCapacity "+
@@ -49,6 +50,7 @@ func TestCopyOfDevicesOverTheLicenceLimitIsRefused(t *testing.T) {
 }
 
 func TestReplicationOverTheProxyPointLimitIsRefused(t *testing.T) {
+	t.Parallel()
 	r := copyRig(t, 0, 499)
 	refusedDry(t, r, "n4_replicate_points", replicateK1(),
 		"this replication would add 2 points: the station already counts 499/500 points (licence tridium:globalCapacity "+
@@ -61,6 +63,7 @@ func TestReplicationOverTheProxyPointLimitIsRefused(t *testing.T) {
 }
 
 func TestCopyOfAPointOverTheProxyPointLimitIsRefused(t *testing.T) {
+	t.Parallel()
 	r := copyRig(t, 0, 500)
 	refusedDry(t, r, "n4_copy_component", Args{"parent_ord": Folder, "name": "K1", "new_names": []any{"K2"}},
 		"this copy would add 1 points: the station already counts 500/500 points")
@@ -68,6 +71,7 @@ func TestCopyOfAPointOverTheProxyPointLimitIsRefused(t *testing.T) {
 
 // A licence that cannot be read leaves the dry run of a copy as it was: no refusal, no note.
 func TestCopyWithAnUnreadableLicenceIsPlannedAsBefore(t *testing.T) {
+	t.Parallel()
 	r, _ := licWriteRig(t, nil, "") // no licence page: the spy read is a 404
 	r.Add("3", "Ahu1", "bacnet:BacnetDevice")
 	plan := r.Srv.Dry("n4_copy_component", copyDevice("Ahu2"))

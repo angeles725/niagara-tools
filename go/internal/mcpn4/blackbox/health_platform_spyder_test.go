@@ -50,6 +50,7 @@ func pfGuard(t *testing.T, limit string, totalKB, freeKB int) (map[string]any, m
 }
 
 func TestStationHealthPlatformSaysAFreeShareJustAboveTheLimitWouldBeRefused(t *testing.T) {
+	t.Parallel()
 	// 61000 of 200000 KB free is 30.5 %: truncated to 30, not above the limit 30, so the check refuses.
 	p, guard := pfGuard(t, "30", 200000, 61000)
 	if guard["free_to_maintain_pct"] != 30.0 || guard["free_pct_now"] != 30.5 || guard["would_refuse_estimate"] != true ||
@@ -62,6 +63,7 @@ func TestStationHealthPlatformSaysAFreeShareJustAboveTheLimitWouldBeRefused(t *t
 }
 
 func TestStationHealthPlatformSaysAFreeShareAboveTheLimitWouldNotBeRefused(t *testing.T) {
+	t.Parallel()
 	p, guard := pfGuard(t, "30", 200000, 62000) // 31.0 %
 	if guard["free_pct_now"] != 31.0 || guard["would_refuse_estimate"] != false || guard["note"] != spyderEstimateNote {
 		t.Fatalf("spyder_heap_guard = %v", guard)
@@ -72,6 +74,7 @@ func TestStationHealthPlatformSaysAFreeShareAboveTheLimitWouldNotBeRefused(t *te
 }
 
 func TestStationHealthPlatformGivesNullWithANoteWhenThereIsNoSpyderConfiguration(t *testing.T) {
+	t.Parallel()
 	p, _ := pfGuard(t, "-", 200000, 61000)
 	if v, present := p["spyder_heap_guard"]; !present || v != nil {
 		t.Fatalf("spyder_heap_guard = %v (present %v)", v, present)
@@ -82,6 +85,7 @@ func TestStationHealthPlatformGivesNullWithANoteWhenThereIsNoSpyderConfiguration
 }
 
 func TestStationHealthPlatformReturnsALimitOutsideZeroToHundredAsReadWithAWarning(t *testing.T) {
+	t.Parallel()
 	for _, limit := range []string{"150", "-5"} {
 		p, guard := pfGuard(t, limit, 200000, 61000)
 		if guard["free_to_maintain_pct"] == nil || fmt.Sprint(guard["free_to_maintain_pct"]) != limit {
@@ -94,6 +98,7 @@ func TestStationHealthPlatformReturnsALimitOutsideZeroToHundredAsReadWithAWarnin
 }
 
 func TestStationHealthPlatformLeavesTheEstimateNullWhenTheHeapOrTheLimitIsUnread(t *testing.T) {
+	t.Parallel()
 	_, guard := pfGuard(t, "", 200000, 61000) // the slot is not in the load
 	if guard["free_to_maintain_pct"] != nil || guard["would_refuse_estimate"] != nil || guard["free_pct_now"] != 30.5 ||
 		guard["limit_note"] == nil {

@@ -28,6 +28,7 @@ func replyWith(reply any) boxstation.Faults {
 var refusedLink = []any{map[string]any{"v": false, "r": "type mismatch", "s": nil}}
 
 func TestHappyPathIsVerifiedAndInverseRemovesTheLink(t *testing.T) {
+	t.Parallel()
 	r, src, tgt, args := linkRig(t)
 	plan := r.Srv.Dry("n4_create_link", args)
 	wantOps := []any{map[string]any{"ssc": "checkLinks", "arg": map[string]any{
@@ -46,6 +47,7 @@ func TestHappyPathIsVerifiedAndInverseRemovesTheLink(t *testing.T) {
 }
 
 func TestBadSlotNamesAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Srv.Err("n4_create_link", withArgs(args, Args{"target_slot": "in 10"}))
 	if hasChild(r, tgt.Handle, "Link") {
@@ -54,6 +56,7 @@ func TestBadSlotNamesAreRefused(t *testing.T) {
 }
 
 func TestCreateLinkReadBackMismatchIsReported(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Station.SetFaults(boxstation.Faults{CheckLink: func(st *boxstation.Station, arg map[string]any, orig func(map[string]any) any) any {
 		res := orig(arg)
@@ -67,6 +70,7 @@ func TestCreateLinkReadBackMismatchIsReported(t *testing.T) {
 }
 
 func TestStationRejectionIsFailedWithReasonAndNothingJournaled(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Station.SetFaults(replyWith(refusedLink))
 	out := r.Srv.RunWrite("n4_create_link", args)

@@ -31,6 +31,7 @@ func alarmTextRig(t *testing.T, body string) (*Rig, *boxstation.Servlets) {
 }
 
 func TestAlarmTextCheckReportsTheLC9FindingsOfBogNav(t *testing.T) {
+	t.Parallel()
 	r, sv := alarmTextRig(t, alarmTextRows)
 	out := r.Srv.OK("n4_alarm_text_check", nil)
 	want := []any{
@@ -61,6 +62,7 @@ func TestAlarmTextCheckReportsTheLC9FindingsOfBogNav(t *testing.T) {
 }
 
 func TestAlarmTextCheckCleanSubtreeHasNoFindings(t *testing.T) {
+	t.Parallel()
 	r, sv := alarmTextRig(t, alarmTextHeader+"slot:/Logic/Ok/Ext,High %alarmData.presentValue%,,Normal\n")
 	out := r.Srv.OK("n4_alarm_text_check", Args{"base": "station:|slot:/Logic"})
 	if f, _ := out["findings"].([]any); f == nil || len(f) != 0 {
@@ -75,6 +77,7 @@ func TestAlarmTextCheckCleanSubtreeHasNoFindings(t *testing.T) {
 }
 
 func TestAlarmTextCheckRefusesABaseOutsideTheStationTree(t *testing.T) {
+	t.Parallel()
 	r, sv := alarmTextRig(t, alarmTextRows)
 	if text := r.Srv.Err("n4_alarm_text_check", Args{"base": "alarm:"}); !strings.Contains(text, "base must be") {
 		t.Errorf("alarm: base: %q", text)
@@ -88,6 +91,7 @@ func TestAlarmTextCheckRefusesABaseOutsideTheStationTree(t *testing.T) {
 }
 
 func TestAlarmTextCheckSaysWhenTheRowCapCutTheExtensions(t *testing.T) {
+	t.Parallel()
 	r, _ := alarmTextRig(t, alarmTextRows)
 	out := r.Srv.OK("n4_alarm_text_check", Args{"max_rows": 1})
 	if out["truncated"] != true || out["alarm_extensions"] != float64(1) || !strings.Contains(pyStr(out["note"]), "max_rows") {

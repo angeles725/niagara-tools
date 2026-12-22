@@ -8,6 +8,7 @@ import (
 )
 
 func TestHealthDiffSaysTheStationRestartedBetweenTwoSnapshots(t *testing.T) {
+	t.Parallel()
 	r, sv := hsRig(t)
 	hsSnap(r, "a", nil)
 	hsUptime(sv, 40)
@@ -23,6 +24,7 @@ func TestHealthDiffSaysTheStationRestartedBetweenTwoSnapshots(t *testing.T) {
 }
 
 func TestHealthDiffDoesNotGuessARestartWithoutTwoUptimes(t *testing.T) {
+	t.Parallel()
 	r, sv := hsRig(t)
 	hsSnap(r, "a", nil)
 	shxServeSpy(sv, "sysInfo", boxstation.SpyPage{Body: []byte("<html><body>nothing</body></html>")})
@@ -35,6 +37,7 @@ func TestHealthDiffDoesNotGuessARestartWithoutTwoUptimes(t *testing.T) {
 }
 
 func TestHealthDiffListsAValueReadOnOneSideAsNotReadNeverAsZero(t *testing.T) {
+	t.Parallel()
 	r, sv := hsRig(t)
 	hsSnap(r, "a", nil)
 	shxServeSpy(sv, pfJmxPath, boxstation.SpyPage{Body: []byte(strings.Replace(string(pfJmxPage("2097152")),
@@ -51,6 +54,7 @@ func TestHealthDiffListsAValueReadOnOneSideAsNotReadNeverAsZero(t *testing.T) {
 }
 
 func TestHealthDiffRefusesAMissingOrForeignSnapshot(t *testing.T) {
+	t.Parallel()
 	r, _ := hsRig(t)
 	hsSnap(r, "a", nil)
 	r.Srv.OK("n4_behavior_snapshot", Args{"name": "beh"})

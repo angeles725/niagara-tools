@@ -18,6 +18,7 @@ const (
 // JD-A-004: a secret file loses exactly one trailing "\r\n" or "\n"; an environment value is used as
 // it is; a value that is blank, padded with whitespace or holds a control character is refused.
 func TestCreateUserSecretValueHygiene(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) {
 		u.files["crlf.pw"] = userPassword + "\r\n"
 		u.files["two.pw"] = userPassword + "\n\n"
@@ -65,6 +66,7 @@ func TestCreateUserSecretValueHygiene(t *testing.T) {
 // JD-A-009: the secret directory is checked again at every read, a file with another hard link is
 // refused, and a file is only read when it is a regular file.
 func TestCreateUserSecretFileIsRecheckedAtEveryRead(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	file := Args{"name": "bob", "roles": []any{}, "password_file": "bob.pw"}
 	if err := os.Link(filepath.Join(r.secretDir, "bob.pw"), filepath.Join(r.secretDir, "other.pw")); err != nil {
@@ -110,6 +112,7 @@ func TestCreateUserSecretFileIsRecheckedAtEveryRead(t *testing.T) {
 // refusal keeps the text it was given, scrubbed: a role named like the password shows it before the
 // execution (a dry run never sent it anywhere) and ***, never the password, after.
 func TestCreateUserScrubFilterHoldsOnlyThePasswordsOfExecutedBatches(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	named := userArgs("carl", userPassword) // a role id that is the password: refused, and the text echoes it
 	reason := func() string {

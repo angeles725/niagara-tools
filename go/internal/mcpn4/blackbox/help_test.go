@@ -8,6 +8,7 @@ import (
 )
 
 func TestNHelpServesTheFullTextWhileToolsListIsShort(t *testing.T) {
+	t.Parallel()
 	srv := Start(t, Options{})
 	listed, _ := listedTools(srv)["n4_station_health"]["description"].(string)
 	if len(listed) == 0 || len(listed) > 200 {
@@ -24,6 +25,7 @@ func TestNHelpServesTheFullTextWhileToolsListIsShort(t *testing.T) {
 }
 
 func TestNHelpUnknownToolListsCloseNames(t *testing.T) {
+	t.Parallel()
 	srv := Start(t, Options{})
 	got := srv.Err("n4_help", Args{"tool": "station_health"})
 	if !strings.Contains(got, "unknown tool: station_health") || !strings.Contains(got, "n4_station_health") {
@@ -32,6 +34,7 @@ func TestNHelpUnknownToolListsCloseNames(t *testing.T) {
 }
 
 func TestToolsFlagOverTheRealBinary(t *testing.T) {
+	t.Parallel()
 	srv := Start(t, Options{Extra: []string{"--tools", "alarms"}})
 	listed := listedTools(srv)
 	for _, want := range []string{"n4_connect", "n4_help", "n4_read_alarms"} {
@@ -52,6 +55,7 @@ func TestToolsFlagOverTheRealBinary(t *testing.T) {
 }
 
 func TestUnknownProfileIsAStartupErrorWithExit2(t *testing.T) {
+	t.Parallel()
 	_, err := StartErr(t, Options{Extra: []string{"--tools", "core,bogus"}})
 	se, ok := err.(*StartupError)
 	if !ok || se.Code != 2 || !strings.Contains(se.Stderr, "unknown profile 'bogus'") || !strings.Contains(se.Stderr, "known: all, core") {

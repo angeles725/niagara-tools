@@ -34,6 +34,7 @@ func rfxMatches(r *Rig, types ...any) (out [][]any, reply map[string]any) {
 }
 
 func TestTypesFilterMatchesASubtypeOfAGivenType(t *testing.T) {
+	t.Parallel()
 	r, ext, device, _ := rfxHistoryRig(t)
 	got, reply := rfxMatches(r, "history:HistoryExt")
 	if want := [][]any{{ext.Name, "history:NumericIntervalHistoryExt", true}}; !reflect.DeepEqual(got, want) {
@@ -50,6 +51,7 @@ func TestTypesFilterMatchesASubtypeOfAGivenType(t *testing.T) {
 }
 
 func TestTypesFilterDoesNotMatchASupertypeOrASibling(t *testing.T) {
+	t.Parallel()
 	r, _, _, _ := rfxHistoryRig(t)
 	r.Add("3", "Base", "history:HistoryExt")
 	if got, _ := rfxMatches(r, "history:NumericIntervalHistoryExt", "history:BooleanCovHistoryExt"); len(got) != 1 ||
@@ -59,6 +61,7 @@ func TestTypesFilterDoesNotMatchASupertypeOrASibling(t *testing.T) {
 }
 
 func TestTypesFilterWithTheExactTypeAsksTheRegistryNothing(t *testing.T) {
+	t.Parallel()
 	r, _, _, pump := rfxHistoryRig(t)
 	r.Station.Do(func(st *boxstation.Station) { // only Pump is left: every listed type is an exact match
 		folder := st.ByHandle("3")
@@ -80,6 +83,7 @@ func TestTypesFilterWithTheExactTypeAsksTheRegistryNothing(t *testing.T) {
 }
 
 func TestTypesFilterFallsBackToExactTypesWhenTheRegistryCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r, ext, _, _ := rfxHistoryRig(t)
 	r.Station.SetHook(func(frame map[string]any) (int, []byte) {
 		msgs, _ := frame["m"].([]any)

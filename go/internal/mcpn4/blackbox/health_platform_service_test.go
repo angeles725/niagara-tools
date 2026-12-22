@@ -20,6 +20,7 @@ func pfQnxRig(t *testing.T) *Rig {
 // A QNX controller whose lowDiskSpace is true: one warning naming the flag and its threshold; a
 // flag the load left out is its declared default (false), never missing.
 func TestPlatformFaultsOfAControllerWithLowDiskSpace(t *testing.T) {
+	t.Parallel()
 	r := pfQnxRig(t)
 	loads := pfCountSystemLoads(r.Station)
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -48,6 +49,7 @@ func TestPlatformFaultsOfAControllerWithLowDiskSpace(t *testing.T) {
 
 // A JACE-9000 class service has no RAM-disk slot: the flag is absent, not false, and nothing fails.
 func TestPlatformFaultsOfAServiceWithoutRamDiskSlots(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcNpsdk, append(append([]svcSlot{}, svcBase...), svcController...), pfRoomyMemory)
 	pfFilesystems(r, [3]string{"flash", "1000000", "400000"})
@@ -67,6 +69,7 @@ func TestPlatformFaultsOfAServiceWithoutRamDiskSlots(t *testing.T) {
 // A Windows Supervisor: no threshold slots (not applicable, not an error), its filesystems
 // listed, and the 10 % free warning says the 10 % is the controller default.
 func TestPlatformFaultsAndFilesystemsOfASupervisor(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfRoomyMemory)
 	pfFilesystems(r, [3]string{"C$3a$5c", "500000000", "30000000"}, [3]string{"D$3a$5c", "100000000", "50000000"})
@@ -87,6 +90,7 @@ func TestPlatformFaultsAndFilesystemsOfASupervisor(t *testing.T) {
 
 // On a controller the same filesystem warning does not call itself a Supervisor's.
 func TestPlatformFilesystemWarningOnAControllerIsNotLabelledSupervisor(t *testing.T) {
+	t.Parallel()
 	r := pfQnxRig(t)
 	pfFilesystems(r, [3]string{"ram", "1000", "50"})
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -99,6 +103,7 @@ func TestPlatformFilesystemWarningOnAControllerIsNotLabelledSupervisor(t *testin
 // gives no default, a filesystem entry with no free space, and watchdog and auto-save slots the
 // service does not have.
 func TestPlatformServiceSlotsNotReturnedAreNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcQnx, []svcSlot{{"numCpus", "baja:Integer", "1"}, {"lowHeap", "baja:Boolean", ""}, {"lowMemory", "baja:Boolean", "false"}}, pfRoomyMemory)
 	pfFilesystems(r, [3]string{"flash", "1000", ""})
@@ -127,6 +132,7 @@ func TestPlatformServiceSlotsNotReturnedAreNullWithANote(t *testing.T) {
 
 // A service with no filesystemAttributes slot gives filesystems null with a note.
 func TestPlatformServiceWithNoFilesystemSlotHasNullFilesystems(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfRoomyMemory)
 	p := pfPlatform(t, r, pfArgs(nil))

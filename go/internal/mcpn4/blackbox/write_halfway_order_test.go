@@ -73,6 +73,7 @@ func pairArgs(extra string) Args {
 
 // Ops: rename NW, rename SE, update NW, update SE. Inverse: SE back, NW back, update NW, update SE.
 func TestARenameStoppedAtAHistoryUpdateListsBothRenamesBackAndTheFirstUpdate(t *testing.T) {
+	t.Parallel()
 	h := historyPairRig(t)
 	planned, text := stoppedAt(t, h.Rig, "n4_rename_component", pairArgs("update_history_ids"), "invokeAction", 2)
 	if len(planned) != 4 || planned[0]["nm"] != "r" || planned[2]["ssc"] != "invokeAction" {
@@ -82,6 +83,7 @@ func TestARenameStoppedAtAHistoryUpdateListsBothRenamesBackAndTheFirstUpdate(t *
 }
 
 func TestARenameWithHistoryUpdatesStoppedAtARenameListsNoUpdate(t *testing.T) {
+	t.Parallel()
 	h := historyPairRig(t)
 	planned, text := stoppedAt(t, h.Rig, "n4_rename_component", pairArgs("update_history_ids"), "syncTo", 2)
 	wantListed(t, text, planned, 2, 0, 1)
@@ -89,6 +91,7 @@ func TestARenameWithHistoryUpdatesStoppedAtARenameListsNoUpdate(t *testing.T) {
 
 // Ops: freeze NW, freeze SE, rename NW, rename SE. Inverse: SE back, NW back, thaw NW, thaw SE.
 func TestARenameWithFrozenNamesStoppedAtTheSecondRenameListsTheRenameBackAndBothThaws(t *testing.T) {
+	t.Parallel()
 	h := historyPairRig(t)
 	planned, text := stoppedAt(t, h.Rig, "n4_rename_component", pairArgs("freeze_history_names"), "syncTo", 4)
 	if len(planned) != 4 || planned[0]["nm"] != "r" || planned[2]["nm"] != "s" {
@@ -104,6 +107,7 @@ func twoDays() map[string]any {
 }
 
 func TestAHalfSentWeeklyChangeListsTheDaysAlreadySentOnly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	planned, text := stoppedAt(t, r, "n4_set_schedule", setSchedule("BoolSch", Args{"weekly": twoDays()}), "syncTo", 2)
 	if len(planned) != 2 {
@@ -114,6 +118,7 @@ func TestAHalfSentWeeklyChangeListsTheDaysAlreadySentOnly(t *testing.T) {
 
 // Parts in plan order: two days, then the default output.
 func TestAHalfSentMultiPartScheduleChangeListsThePartsAlreadySentOnly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("BoolSch", Args{"weekly": twoDays(), "default_output": true})
 	planned, text := stoppedAt(t, r, "n4_set_schedule", args, "syncTo", 3)

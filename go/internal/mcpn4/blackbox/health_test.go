@@ -11,6 +11,7 @@ import (
 )
 
 func TestStationHealthAnswersTheSystemValuesWithADerivedMemoryPercentage(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	want := map[string]any{"stationName": "LabStation", "hostId": "Lab-0000-0000", "model": "Workstation",
 		"niagaraVersion": "4.15.6.20", "osName": "Linux", "javaVmVersion": "25.0",
@@ -27,6 +28,7 @@ func TestStationHealthAnswersTheSystemValuesWithADerivedMemoryPercentage(t *test
 }
 
 func TestStationHealthCountsPointsPerStatusFlagAndNamesTheNotOkOnes(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	want := map[string]any{"total": 5.0, "ok": 2.0, "null_only": 0.0, "proxy": 4.0, "by_flag": map[string]any{"down": 1.0, "fault": 1.0, "stale": 2.0},
 		"not_ok_count": 3.0, "truncated": false, "rows_truncated": false, "not_ok": []any{
@@ -39,6 +41,7 @@ func TestStationHealthCountsPointsPerStatusFlagAndNamesTheNotOkOnes(t *testing.T
 }
 
 func TestStationHealthNamesTheNetworksAndDevicesThatAreNotOk(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	out := r.Srv.OK("n4_station_health", nil)
 	wantNets := map[string]any{"total": 2.0, "ok": 1.0, "null_only": 0.0, "disabled": 1.0, "by_flag": map[string]any{"disabled": 1.0},
@@ -62,6 +65,7 @@ func TestStationHealthNamesTheNetworksAndDevicesThatAreNotOk(t *testing.T) {
 }
 
 func TestStationHealthReadsCapacityFromTheSpyMetricsPage(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	capacity := shxSection(t, r.Srv.OK("n4_station_health", nil), "capacity")
 	resources := objects(capacity["resources"])
@@ -81,6 +85,7 @@ func TestStationHealthReadsCapacityFromTheSpyMetricsPage(t *testing.T) {
 }
 
 func TestStationHealthCapacityIsNullWithANoteWhenTheSpyPageIsUnreachable(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	for status, word := range map[int]string{403: "forbidden", 404: "not_found"} {
 		shxServeSpy(sv, "metrics", boxstation.SpyPage{Status: status})
@@ -97,6 +102,7 @@ func TestStationHealthCapacityIsNullWithANoteWhenTheSpyPageIsUnreachable(t *test
 }
 
 func TestStationHealthCapacityIsNullWhenThePageHasNoCapacityRows(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxServeSpy(sv, "metrics", boxstation.SpyPage{Body: shxSpyFixture(t, "metrics-no-capacity.html")})
 	out := r.Srv.OK("n4_station_health", nil)
@@ -107,6 +113,7 @@ func TestStationHealthCapacityIsNullWhenThePageHasNoCapacityRows(t *testing.T) {
 }
 
 func TestStationHealthReportsAFailingSectionAndStillAnswersTheOthers(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil) // no SystemService in this station
 	shxRouteHealth(sv, shxNetworksCSV, "", shxPointsCSV)
 	shxServeSpy(sv, "metrics", boxstation.SpyPage{Body: shxSpyFixture(t, "metrics.html")})
@@ -131,6 +138,7 @@ func TestStationHealthReportsAFailingSectionAndStillAnswersTheOthers(t *testing.
 }
 
 func TestStationHealthCapsTheNotOkListAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	points := shxSection(t, r.Srv.OK("n4_station_health", Args{"max_not_ok": 1}), "points")
 	if points["truncated"] != true || points["not_ok_count"] != 3.0 || len(objects(points["not_ok"])) != 1 ||
@@ -144,6 +152,7 @@ func TestStationHealthCapsTheNotOkListAndSaysSo(t *testing.T) {
 }
 
 func TestStationHealthMarksCountsOfACutQueryAsLowerBounds(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	out := r.Srv.OK("n4_station_health", Args{"max_rows": 2})
 	points := shxSection(t, out, "points")
@@ -156,6 +165,7 @@ func TestStationHealthMarksCountsOfACutQueryAsLowerBounds(t *testing.T) {
 }
 
 func TestStationHealthNeverCallsAnUnreadableStatusOk(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxRouteHealth(sv, shxNetworksCSV, shxDevicesCSV, "Slot Path,Name,Type,Bits,Type\nslot:/A,A,control:NumericPoint,,x:Ext\n"+
 		"slot:/B,B,control:NumericPoint,0,x:Ext\n")
@@ -166,6 +176,7 @@ func TestStationHealthNeverCallsAnUnreadableStatusOk(t *testing.T) {
 }
 
 func TestStationHealthWithARefusedLoginIsAnAuthError(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	sv.SetPassword("changed")
 	if text := r.Srv.Err("n4_station_health", nil); !strings.Contains(text, "401") {
@@ -174,6 +185,7 @@ func TestStationHealthWithARefusedLoginIsAnAuthError(t *testing.T) {
 }
 
 func TestStationHealthIsAReadToolThatNeedsASession(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	if tool := toolsByName(t, r.Srv)["n4_station_health"]; Dig(tool, "annotations", "readOnlyHint") != true {
 		t.Errorf("tools/list entry = %v", tool)
@@ -186,6 +198,7 @@ func TestStationHealthIsAReadToolThatNeedsASession(t *testing.T) {
 // A status whose only flag is null is a point with no value (an unlinked input, for example):
 // counted under null_only, never listed as not ok. null beside another flag is not ok.
 func TestStationHealthCountsANullOnlyStatusApartFromTheNotOkOnes(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxRouteHealth(sv, shxNetworksCSV, shxDevicesCSV, "Slot Path,Name,Type,Bits,Type\n"+
 		"slot:/Logic/Ok,Ok,control:NumericWritable,0,control:NullProxyExt\n"+
@@ -213,6 +226,7 @@ func TestStationHealthCountsANullOnlyStatusApartFromTheNotOkOnes(t *testing.T) {
 
 // Item 6: the capacity is never silently partial.
 func TestStationHealthCapacityIsNeverSilentlyPartial(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	six := ""
 	for _, kind := range []string{"Networks", "Devices", "Points", "Links", "Histories", "Schedules"} {
@@ -252,6 +266,7 @@ func TestStationHealthCapacityIsNeverSilentlyPartial(t *testing.T) {
 
 // Item 7: totals say when a query that feeds them was cut.
 func TestStationHealthTotalsSayWhenAQueryFeedingThemWasCut(t *testing.T) {
+	t.Parallel()
 	r, _ := shxHealthRig(t)
 	if got := shxSection(t, r.Srv.OK("n4_station_health", nil), "totals")["rows_truncated"]; got != false {
 		t.Errorf("whole queries: totals.rows_truncated = %v", got)
@@ -263,6 +278,7 @@ func TestStationHealthTotalsSayWhenAQueryFeedingThemWasCut(t *testing.T) {
 
 // Item 8a: proxy counts the points whose proxy extension is not control:NullProxyExt.
 func TestStationHealthCountsTheProxyPointsApartFromEveryControlPoint(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	points := shxSection(t, r.Srv.OK("n4_station_health", nil), "points")
 	if points["total"] != 5.0 || points["proxy"] != 4.0 {
@@ -281,6 +297,7 @@ func TestStationHealthCountsTheProxyPointsApartFromEveryControlPoint(t *testing.
 
 // Item 8b and 8c: the licence tally beside the live count, and the warning that it only grows.
 func TestStationHealthPutsTheLiveCountBesideTheLicenceTally(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	rows := shxCapacityRow("Networks", "none", "3") + shxCapacityRow("Devices", "50", "4") +
 		shxCapacityRow("Points", "1,250", "4") + shxCapacityRow("Links", "none", "94")

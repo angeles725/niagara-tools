@@ -31,17 +31,20 @@ func refusedRegister(t *testing.T, s *spyderRig, args Args, want ...string) {
 }
 
 func TestRegisterSpyderIsRefusedOverTheLicenceDeviceLimit(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 26)
 	refusedRegister(t, s, spyArgs, "device.limit 26", "already counts 26 device(s)")
 }
 
 func TestRegisterSpyderIsRefusedForANameInUseWithTheEscapedLookupHint(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.Add(s.net, "$32016", spyderType)
 	refusedRegister(t, s, spyArgs, "$32016", "already in use", "name = '$2432016'")
 }
 
 func TestRegisterSpyderIsRefusedForAnInstanceInUse(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.instances = "slot:/Folder/Other/Vav7,device:2016\nslot:/Folder/Other/Vav8,device:2017\n"
 	s.routes(5)
@@ -49,11 +52,13 @@ func TestRegisterSpyderIsRefusedForAnInstanceInUse(t *testing.T) {
 }
 
 func TestRegisterSpyderIsNeverPlannedAtTheFactoryInstance(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	refusedRegister(t, s, withArgs(spyArgs, Args{"instance": 9999.0}), "9999", "factory instance")
 }
 
 func TestRegisterSpyderIsRefusedOnADisabledOrFaultedNetwork(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.Set(s.net, "status", map[string]any{"nm": "p", "t": "baja:Status", "v": "1"})
 	refusedRegister(t, s, spyArgs, spyNetOrd, "disabled")
@@ -64,6 +69,7 @@ func TestRegisterSpyderIsRefusedOnADisabledOrFaultedNetwork(t *testing.T) {
 }
 
 func TestRegisterSpyderNeedsABacnetNetworkAndValidAddresses(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	refusedRegister(t, s, withArgs(spyArgs, Args{"network_ord": Folder}), "not a bacnet:BacnetNetwork")
 	refusedRegister(t, s, withArgs(spyArgs, Args{"name": "a/b"}), "plain slot name")
@@ -75,6 +81,7 @@ func TestRegisterSpyderNeedsABacnetNetworkAndValidAddresses(t *testing.T) {
 }
 
 func TestRegisterSpyderModelCheckNeedsDiscoveryAndAKnownModel(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	refusedRegister(t, s, withArgs(spyArgs, Args{"expected_model": "PUB6438S", "discover": false}), "expected_model", "discover")
 	refusedRegister(t, s, withArgs(spyArgs, Args{"expected_model": "XYZ"}), "XYZ", "PUB1012S")
@@ -83,6 +90,7 @@ func TestRegisterSpyderModelCheckNeedsDiscoveryAndAKnownModel(t *testing.T) {
 // writeDeviceInstance has no inverse and a duplicate instance makes the station rebind addresses
 // (B1165): an instance lookup that cannot be read is a refusal before the token, not a note.
 func TestRegisterSpyderIsRefusedWhenTheInstanceLookupCannotBeRead(t *testing.T) {
+	t.Parallel()
 	const why = "refusing before the token"
 	s := newSpyderRig(t, 5)
 	routeOrds(s.sv, boxstation.OrdRoute{Needle: "from driver:Device", Body: []byte(devicesCSV(5))},

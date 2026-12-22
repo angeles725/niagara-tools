@@ -3,6 +3,7 @@ package cardwidth
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -51,23 +52,21 @@ func TestParseBaseline(t *testing.T) {
 	}
 }
 
-// TestCheckOnlyLetsTheCountGoDown: more overlong lines than the baseline, a card with none in it and a
-// baseline above the count are each a message; a card at its baseline is clean.
-func TestCheckOnlyLetsTheCountGoDown(t *testing.T) {
-	counts := map[string]int{"a.md": 0, "b.md": 5, "c.md": 2, "d.md": 1}
-	msgs := Check(counts, map[string]int{"b.md": 5, "c.md": 3, "d.md": 0, "gone.md": 1})
-	want := []string{
-		"c.md: 2 line(s) over 120 characters, baseline says 3: lower it in go/internal/cardwidth/baseline.txt",
-		"d.md: 1 line(s) over 120 characters, 0 allowed: wrap them",
-		"gone.md: in the baseline but not a live card",
+// TestCheckFailsOnlyACardThatGetsWorse: more overlong lines than the baseline and a baseline card that is gone
+// fail; a card with fewer only reports its number and the command that records it; a card at its baseline is clean.
+func TestCheckFailsOnlyACardThatGetsWorse(t *testing.T) {
+	counts := map[string]int{"a.md": 0, "b.md": 5, "c.md": 2, "d.md": 1, "e.md": 0}
+	failures, improved := Check(counts, map[string]int{"b.md": 5, "c.md": 3, "e.md": 4, "gone.md": 1})
+	want := []string{"d.md: 1 line(s) over 120 characters, 0 allowed: wrap them", "gone.md: in the baseline but not a live card"}
+	if len(failures) != len(want) || !strings.HasPrefix(failures[0], want[0]) || !strings.HasPrefix(failures[1], want[1]) {
+		t.Errorf("failures %q, want prefixes %q", failures, want)
 	}
-	if len(msgs) != len(want) {
-		t.Fatalf("messages %q", msgs)
+	lower := []string{
+		"c.md: 2 line(s) over 120 characters, baseline says 3: lower it with: sed -i 's|^c.md .*|c.md 2|' go/internal/cardwidth/baseline.txt",
+		"e.md: 0 line(s) over 120 characters, baseline says 4: lower it with: sed -i '\\|^e.md |d' go/internal/cardwidth/baseline.txt",
 	}
-	for i := range want {
-		if !strings.HasPrefix(msgs[i], want[i]) {
-			t.Errorf("message %d: %q, want prefix %q", i, msgs[i], want[i])
-		}
+	if !slices.Equal(improved, lower) {
+		t.Errorf("improved %q, want %q", improved, lower)
 	}
 }
 
@@ -121,8 +120,12 @@ func TestTheLiveCardsStayWithinTheirBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, msg := range Check(counts, base) {
+	failures, improved := Check(counts, base)
+	for _, msg := range failures {
 		t.Error(msg)
+	}
+	for _, msg := range improved {
+		t.Log(msg)
 	}
 	for _, card := range []string{"build-n4-module-kit/BUILD-LOOP.md", "build-n4-module-kit/skill/SKILL.md"} {
 		if n, ok := counts[card]; !ok || n != 0 {

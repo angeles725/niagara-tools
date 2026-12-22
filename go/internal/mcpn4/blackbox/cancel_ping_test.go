@@ -101,6 +101,7 @@ func await(t *testing.T, reached chan struct{}) {
 }
 
 func TestAPingIsAnsweredWhileACallRuns(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	reached, release, _ := hold(t, r, "loadSlots", 1)
 	p := r.Srv.Proc()
@@ -142,6 +143,7 @@ func stoppedWrite(t *testing.T, stop func(t *testing.T, p *Proc)) map[string]any
 }
 
 func TestACancelledWriteStopsAndIsJournaledAsAnInterruptedOne(t *testing.T) {
+	t.Parallel()
 	cancelledRecord := stoppedWrite(t, func(t *testing.T, p *Proc) {
 		send(t, p, cancelled(1), RPC("blackbox/sync", nil, 2))
 		if got := nextLine(t, p); got["id"] != 2.0 {
@@ -170,6 +172,7 @@ func keysOf(m map[string]any) []string {
 }
 
 func TestACallCancelledWhileQueuedIsNeverRun(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	args := Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"}
 	tok := r.Srv.Dry("n4_set_slot", args)["confirmation_token"]
@@ -191,6 +194,7 @@ func TestACallCancelledWhileQueuedIsNeverRun(t *testing.T) {
 }
 
 func TestACancelledPollDoesNotWaitForItsNextSample(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	p := r.Srv.Proc()
 	send(t, p, toolCall("n4_poll", Args{"query": "select name from control:ControlPoint", "samples": 3, "interval_s": 10}, 1))

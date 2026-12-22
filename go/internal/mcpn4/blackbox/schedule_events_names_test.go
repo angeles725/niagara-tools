@@ -8,6 +8,7 @@ import (
 
 // A name given twice to remove is a fault, for events and dates alike, and nothing is sent.
 func TestSetScheduleRefusesANameRemovedTwice(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	for sched, args := range map[string]Args{
@@ -27,6 +28,7 @@ func TestSetScheduleRefusesANameRemovedTwice(t *testing.T) {
 // A reference must name an existing calendar: another schedule or a missing ORD is refused, under
 // the event's own index, and a relative ORD gets only its format fault (no load).
 func TestSetScheduleRefusesAReferenceToNoCalendar(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for ord, want := range map[string]string{
 		Folder + "/NumSch": "add_special_event[1].rule.calendar: '" + Folder + "/NumSch' names no calendar (it is a schedule:NumericSchedule)",

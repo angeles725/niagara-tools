@@ -12,6 +12,7 @@ import (
 )
 
 func TestSpyPageReturnsTheTablesOfAPageAsData(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	out := r.Srv.OK("n4_spy_page", Args{"path": "metrics"})
 	if out["status"] != "ok" || out["http_status"] != 200.0 || out["path"] != "metrics" || out["title"] != "metrics" ||
@@ -32,6 +33,7 @@ func TestSpyPageReturnsTheTablesOfAPageAsData(t *testing.T) {
 }
 
 func TestSpyPageListsChildPagesAsRelativePathsThatCanBeReadNext(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	out := r.Srv.OK("n4_spy_page", nil)
 	links := objects(out["links"])
@@ -47,6 +49,7 @@ func TestSpyPageListsChildPagesAsRelativePathsThatCanBeReadNext(t *testing.T) {
 }
 
 func TestSpyPageRefusesUnsafePathsBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	before := getCount(sv)
 	for _, bad := range []string{"spy:/metrics", "https://other.invalid/x", "//other.invalid/x", "../metrics",
@@ -65,6 +68,7 @@ func TestSpyPageRefusesUnsafePathsBeforeAnyRequest(t *testing.T) {
 }
 
 func TestSpyPageNamesTheActionsOfAPageAndNeverTheirFormFields(t *testing.T) {
+	t.Parallel()
 	r, _ := shxSpyRig(t)
 	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
 	if got := res.Structured["actions"]; !reflect.DeepEqual(got, []any{"util/gc", "util/forceThreadDump"}) {
@@ -76,6 +80,7 @@ func TestSpyPageNamesTheActionsOfAPageAndNeverTheirFormFields(t *testing.T) {
 }
 
 func TestSpyPageAnswersATypedStatusForAPageItCannotRead(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "securityInfo", boxstation.SpyPage{Status: 403})
 	shxServeSpy(sv, "gone", boxstation.SpyPage{Status: 404})
@@ -96,6 +101,7 @@ func TestSpyPageAnswersATypedStatusForAPageItCannotRead(t *testing.T) {
 }
 
 func TestSpyPageCapsRowsAndBytesAndSaysWhichCapCut(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	out := r.Srv.OK("n4_spy_page", Args{"path": "metrics", "max_rows": 4})
 	if out["truncated"] != true || out["row_count"] != 4.0 || !reflect.DeepEqual(out["truncated_by"], []any{"max_rows"}) {
@@ -110,6 +116,7 @@ func TestSpyPageCapsRowsAndBytesAndSaysWhichCapCut(t *testing.T) {
 }
 
 func TestSpyPageWithARefusedLoginIsAnAuthErrorNotAStatus(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	sv.SetPassword("changed")
 	if text := r.Srv.Err("n4_spy_page", Args{"path": "metrics"}); !strings.Contains(text, "401") {
@@ -118,6 +125,7 @@ func TestSpyPageWithARefusedLoginIsAnAuthErrorNotAStatus(t *testing.T) {
 }
 
 func TestSpyPageNeedsASessionAndNoWriteMode(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	tool := toolsByName(t, r.Srv)["n4_spy_page"]
 	if Dig(tool, "annotations", "readOnlyHint") != true {
@@ -129,6 +137,7 @@ func TestSpyPageNeedsASessionAndNoWriteMode(t *testing.T) {
 }
 
 func TestSpyPageNeverReturnsFormFieldContentEvenInsideATableCell(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "form", boxstation.SpyPage{Body: []byte("<table><tr><td><form method=post action='/ord?spy:/util/x?csrfToken=FIELDX'>" +
 		"<textarea name=t>FIELDX</textarea><select><option>FIELDX</select><button>FIELDX</button></form>label</td></tr></table>")})
@@ -145,6 +154,7 @@ func TestSpyPageNeverReturnsFormFieldContentEvenInsideATableCell(t *testing.T) {
 // The reply is bounded as a whole: a page built to amplify (empty tables, one row of many
 // cells, one long link name) comes back small and marked truncated.
 func TestSpyPageBoundsTheWholeReplyWhateverThePageHolds(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	for name, c := range map[string]struct{ body, cut string }{
 		"tables": {strings.Repeat("<table></table>", 139000), "tables"},
@@ -166,6 +176,7 @@ func TestSpyPageBoundsTheWholeReplyWhateverThePageHolds(t *testing.T) {
 func spy414Util(t *testing.T) []byte { return shxSpyFixture(t, "util-4.14.html") }
 
 func TestSpyPageDoesNotReturnTheTokenedLinksOfA414PageAndNamesThemRefused(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "util", boxstation.SpyPage{Body: spy414Util(t)})
 	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
@@ -187,6 +198,7 @@ func TestSpyPageDoesNotReturnTheTokenedLinksOfA414PageAndNamesThemRefused(t *tes
 }
 
 func TestSpyPageRefusalNamesTheRuleAndNeverEchoesTheToken(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	before := getCount(sv)
 	text := r.Srv.Err("n4_spy_page", Args{"path": "util/gc$3ftoken$3dFIXTURE-TOKEN-VALUE"})
@@ -208,6 +220,7 @@ func TestSpyPageRefusalNamesTheRuleAndNeverEchoesTheToken(t *testing.T) {
 }
 
 func TestSpyPageStillReadsPagesThatOnlyLookLikeActions(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	for _, path := range []string{"nav/localhost/station/Reset", "sysManagers/engineManager/hogs", "sysManagers/engineManager"} {
 		shxServeSpy(sv, path, boxstation.SpyPage{Body: shxSpyFixture(t, "metrics.html")})
@@ -220,6 +233,7 @@ func TestSpyPageStillReadsPagesThatOnlyLookLikeActions(t *testing.T) {
 }
 
 func TestSpyPageOn415KeepsItsActionsAndHasNoRefusedLinks(t *testing.T) {
+	t.Parallel()
 	r, _ := shxSpyRig(t)
 	res := r.Srv.Call("n4_spy_page", Args{"path": "util"})
 	if !reflect.DeepEqual(res.Structured["actions"], []any{"util/gc", "util/forceThreadDump"}) {

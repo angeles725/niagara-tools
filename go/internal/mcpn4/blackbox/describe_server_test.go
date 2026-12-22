@@ -56,6 +56,7 @@ func touch(t *testing.T, path string, offset time.Duration) {
 }
 
 func TestDescribeReportsTheServerBuildWithoutASession(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	s, bin := copiedServer(t)
 	out := s.OK("n4_describe_session", nil)
 	server, _ := out["server"].(map[string]any)
@@ -71,6 +72,7 @@ func TestDescribeReportsTheServerBuildWithoutASession(t *testing.T) {
 }
 
 func TestDescribeWarnsWhenTheBinaryOnDiskIsNewerThanTheServer(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	s, bin := copiedServer(t)
 	touch(t, bin, time.Hour)
 	out := s.OK("n4_describe_session", nil)
