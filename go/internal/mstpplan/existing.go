@@ -52,5 +52,8 @@ func ReadExisting(path string) (Existing, error) {
 			set[v] = true
 		}
 	}
+	if !header {
+		return e, fmt.Errorf("%s: header must be mac,device_id", path)
+	}
 	return e, nil
 }

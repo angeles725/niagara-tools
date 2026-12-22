@@ -56,8 +56,8 @@
 #               ledger.d fragment committed alone, a pending retro, or the trailers); information, never a failure
 #               [ev: retro delivery-guards-and-ui-contrast Δ2]
 #   jar-lock    ONE filtered `lsof -Fn` pass over <niagara_home>/modules/*.jar
-#               -> PASS|WARN(locked)|SKIP(lsof absent or returning an empty listing, or niagara_home is
-#               9p/drvfs) — never a false PASS
+#               -> PASS|WARN(locked)|SKIP(lsof absent or returning an empty listing, modules/ missing or
+#               unreadable, or niagara_home is 9p/drvfs) — never a false PASS
 #   sample-*    [--sample] gradle.properties niagara_home exists (C:\\… read as /mnt/c/…) and carries the
 #               <niagara_home> version (sample-home; WARN when either path has no X.Y.Z to compare);
 #               niagara_user_home is set (WARN when missing) and has no <…> placeholder (sample-user);

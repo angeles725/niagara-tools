@@ -98,3 +98,32 @@ func TestCommandsSeeOnlyTheDeclaredEnvironment(t *testing.T) {
 		t.Errorf("rows\n%s\nwant %q: the fake saw the test process's environment", out, want)
 	}
 }
+
+func TestJarLockSkipsAModulesFolderItCannotList(t *testing.T) {
+	for name, locked := range map[string]bool{"missing": false, "no permission": true} {
+		t.Run(name, func(t *testing.T) {
+			if locked && os.Geteuid() == 0 {
+				t.Skip("root reads a mode 000 path")
+			}
+			d := t.TempDir()
+			mk(t, d, "gr/", "nh/", "bin/lsof")
+			if err := os.Chmod(d+"/bin/lsof", 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cause := "No such file or directory"
+			if locked {
+				cause = "Permission denied"
+				mk(t, d, "nh/modules/A.jar")
+				if err := os.Chmod(d+"/nh/modules", 0); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(d+"/nh/modules", 0o755) })
+			}
+			f := &fakeHost{out: map[string]string{"/bin/lsof": "p1\nn/usr/bin/lsof\n"}}
+			want := "SKIP  jar-lock      cannot read " + d + "/nh/modules: " + cause + " — jar locks not checked"
+			if got := jarRow(t, f, d, "ext4 / ext4 rw 0 0\n"); got != want {
+				t.Errorf("row %q, want %q", got, want)
+			}
+		})
+	}
+}

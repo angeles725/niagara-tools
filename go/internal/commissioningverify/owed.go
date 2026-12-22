@@ -77,7 +77,7 @@ func owedRows(file, text string) []string {
 		}
 	}
 	flush()
-	if pipes && !seen {
+	if !seen && (pipes || strings.TrimSpace(text) == "") { // an empty file states nothing
 		out = append(out, "no values-owed table (header Slot | Owed by | Unit | Safe default | Status) in "+file)
 	}
 	return out

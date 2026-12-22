@@ -82,7 +82,7 @@ var sourceLints = []sourceLint{
 	{"link-target-flags", "lint-link-target-flags", false, ""},
 }
 
-// sourceChecks runs every source lint on src. Exit 3 is a SKIP row, the lint's FAIL (and WARN) rows are relayed
+// sourceChecks runs every source lint on src. Exit 3 is a SKIP row that leaves the run incomplete, the lint's FAIL (and WARN) rows are relayed
 // with the lint prefix dropped, a non-zero exit with no such row is a FAIL row (never PASS), else the check
 // PASSes; link-target-flags gets the wiring map and names it in its Table 2 reason and PASS detail.
 func (r *report) sourceChecks(tb string, src srcDir, strict bool, wmap string) {
@@ -112,6 +112,7 @@ func (r *report) sourceChecks(tb string, src srcDir, strict bool, wmap string) {
 		}
 		switch {
 		case code == 3:
+			r.unscanned = true
 			r.emit(skip, check, "env fault (exit 3) — run "+l.script+".sh manually")
 		case len(rows) > 0:
 			for _, row := range rows {
