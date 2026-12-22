@@ -20,7 +20,7 @@ Commits and issues are in the task table and log of `odd/tasks/next-improvements
 | Δ1 | A security check or a guard is finished only after somebody who did not write it attacked it: #1798 and #1805 passed their tests and the attack still found leaks, twice for #1805 | `BUILD-LOOP.md` §7 |
 | Δ2 | Join the copies of a helper before adding a rule that needs one more, and read where they differ: three defects were found there #1796 | `go/README.md` |
 | Δ3 | The local CI replay does not run the citation and retro gates of the pre-push hook: four citations of `types/algorithms.md` passed it and were refused at the push #1811 | `scripts/ci-local.sh` |
-| Δ4 | An attack needs a closing criterion before it starts: four rounds on #1805 went on because names were judged as guarantees; the fourth, with four guarantees stated first, ended it | `BUILD-LOOP.md` §7 |
+| Δ4 | An attack needs a closing criterion before it starts: four rounds on #1805 went on because names were judged as guarantees; the fourth, with four guarantees stated first, ended it #1805 | `BUILD-LOOP.md` §7 |
 
 ## Lessons
 - Tools that said nothing when they could not read a file hid most of the defects: "could not check" is never "fine".
