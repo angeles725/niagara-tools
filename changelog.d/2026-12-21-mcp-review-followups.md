@@ -10,3 +10,5 @@
 - Tests: every write tool can list the inverse of a half-sent batch; the order of a rename with history updates and
   of a multi-part schedule change; a station call after a cancelled call; a rejected login at each audit read.
   `METHODOLOGY.md` row L6 now states what a torn line blocks.
+- `n4_list_batches` no longer names in `rolled_back_by` a rollback that was refused whole or never sent, and the advice for
+  a cut result line no longer says to remove it, which could not free the batch (#1787).

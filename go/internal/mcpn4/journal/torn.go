@@ -50,6 +50,12 @@ func cutMembers(torn string) map[string]any {
 // cutAdvice is what to check before a cut line is removed, "" when none of bad is one.
 func cutAdvice(bad []Unreadable, batchID string) string {
 	for _, u := range bad {
+		if m := cutMembers(u.Torn); m["phase"] == "result" && m["batch_id"] == batchID {
+			return ". The cut line is the result of this batch, and without it the batch is in doubt, so removing the " +
+				"line does not help: compare the station with the batch's intent line and undo it by hand"
+		}
+	}
+	for _, u := range bad {
 		if u.Torn != "" {
 			return ". A JSONDecodeError line is cut short, so the journal cannot show whether what it records was " +
 				"sent: open journal.jsonl at that line and read on the station whether the changes of batch " + batchID +

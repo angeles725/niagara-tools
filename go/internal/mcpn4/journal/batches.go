@@ -38,11 +38,11 @@ func (j *Journal) ListBatches(limit int) (*pyjson.Object, error) {
 }
 
 // Batches is the batch list of n4_list_batches (tools_read.py): one summary per view, newest
-// first, with the ids of the batches recorded as rolling it back.
+// first, with the ids of the batches that rolled it back (a rollback with nothing applied is none).
 func Batches(views []*pyjson.Object) ([]any, error) {
 	rolled := map[string][]any{}
 	for _, v := range views {
-		if of := get(v, "rollback_of"); pyjson.Truthy(of) {
+		if of := get(v, "rollback_of"); pyjson.Truthy(of) && !unapplied(v) {
 			key, err := pyjson.DictKey(of)
 			if err != nil {
 				return nil, err
@@ -155,7 +155,7 @@ func (j *Journal) EarlierRollbacks(batchID string) error {
 			return &pyjson.Exception{Type: "KeyError"}
 		}
 		switch {
-		case get(e, "state") == StateRefused, get(e, "state") == StateNotSent: // nothing applied
+		case unapplied(e):
 			continue
 		case get(e, "state") == "in-doubt":
 			return toolError("a rollback of batch " + batchID + " (" + pyjson.Str(id) + ") is in-doubt: inspect the station")

@@ -52,6 +52,12 @@ const (
 	VerdictNotSent = "not_sent"
 )
 
+// unapplied is a batch of which the station applied nothing.
+func unapplied(view *pyjson.Object) bool {
+	state := get(view, "state")
+	return state == StateRefused || state == StateNotSent
+}
+
 // merge is _merge: the intent without its phase, inverse/accepted/verdict reset, the relink and
 // component ops when their write-ahead record exists, the result over it (without phase and
 // ts) with result_ts, and the state: in-doubt, completed, refused or not-sent.
