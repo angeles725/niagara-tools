@@ -6,6 +6,11 @@ WARN  lint-history-null-context  @DIR@/src/S.java:12  history-edit: S.chained() 
 WARN  lint-history-null-context  @DIR@/src/S.java:15  history-edit: S.kept() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
 WARN  lint-history-null-context  @DIR@/src/S.java:19  history-edit: S.cast() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
 WARN  lint-history-null-context  @DIR@/src/S.java:23  history-edit: S.alias() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:28  history-edit: S.castOpen() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:31  history-edit: S.parens() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:34  history-edit: S.required() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:37  history-edit: S.reused() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
+WARN  lint-history-null-context  @DIR@/src/S.java:48  history-edit: S.elsewhere() opens a history connection with a null Context and calls update(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection or put "// history-ctx-ok: <reason>" on the line above (types/security.md § 1.4)
 -- stderr --
 -- src/S.java --
 package com.x;
@@ -33,5 +38,29 @@ public class S extends BWebServlet {
     HistoryDatabaseConnection c = db.getDbConnection(null);
     HistoryDatabaseConnection d = c;
     d.update(h, rec);
+  }
+  void castOpen(WebOp op) throws Exception {
+    ((HistoryDatabaseConnection) db.getDbConnection(null)).update(h, rec);
+  }
+  void parens(WebOp op) throws Exception {
+    (db.getDbConnection(null)).update(h, rec);
+  }
+  void required(WebOp op) throws Exception {
+    Objects.requireNonNull(db.getDbConnection(null)).update(h, rec);
+  }
+  void reused(WebOp op) throws Exception {
+    HistoryDatabaseConnection md = db.getDbConnection(null);
+    md.update(h, rec);
+  }
+  private MessageDigest digest;
+  void others(Mac mac, byte[] bytes) throws Exception {
+    db.getConnection(null);
+    digest.update(bytes);
+    this.digest.update(bytes);
+    mac.update(bytes);
+  }
+  void elsewhere(Holder holder) throws Exception {
+    db.getConnection(null);
+    holder.digest.update(h, rec);
   }
 }

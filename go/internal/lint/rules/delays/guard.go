@@ -31,11 +31,12 @@ func (r *file) conditionGuard(lnum int, expr string) bool {
 		if c.negated {
 			tests, weak = failsTests, "&&"
 		}
-		if strings.Contains(c.text, weak) {
+		if strings.Contains(c.text, weak) || negation.MatchString(c.text) {
 			continue
 		}
+		text := turned(c.text)
 		for _, p := range guardPatterns(expr, tests) {
-			if p.MatchString(c.text) {
+			if p.MatchString(text) {
 				r.emit(lint.Pass, lnum, "guarded at :"+strconv.Itoa(lnum))
 				return true
 			}
@@ -48,6 +49,14 @@ func (r *file) conditionGuard(lnum int, expr string) bool {
 		}
 	}
 	return false
+}
+
+// turned writes each whole comparison that has the number first the other way round: 0 < x reads x > 0.
+func turned(cond string) string {
+	return numberFirst.ReplaceAllStringFunc(cond, func(s string) string {
+		m := numberFirst.FindStringSubmatch(s)
+		return m[1] + m[4] + mirrored[m[3]] + m[2] + m[7]
+	})
 }
 
 // guarded looks back to the start of the call's method or lambda body (scopeStart) for a positivity guard on

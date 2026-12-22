@@ -58,11 +58,11 @@ func components(toks []javasrc.Token) map[string]bool {
 
 // declares: the token before a name( with no receiver makes it a declaration (or new Name(), not a call.
 func declares(p javasrc.Token) bool {
-	return p.Kind == javasrc.TokIdent && p.Text != "else" && p.Text != "return" || p.Text == ">"
+	return p.Kind == javasrc.TokIdent && p.Text != "else" && p.Text != "return" && p.Text != "do" || p.Text == ">"
 }
 
 // ownAdd: the class holding token at declares an add of n parameters that does not return Property, so it is what a
-// return or else add( with n arguments calls, not BComponent.add.
+// return, else, do or -> add( with n arguments calls, not BComponent.add.
 func ownAdd(decls []javasrc.Decl, at, n int) bool {
 	i, ok := enclosing(decls, at)
 	for _, d := range decls {
@@ -91,14 +91,14 @@ func slotAdds(toks []javasrc.Token, decls []javasrc.Decl, comps map[string]bool)
 			} else if r != "this" {
 				recv = r + "."
 			}
-		case declares(p):
+		case declares(p) && !(p.Text == ">" && toks[k-2].Text == "-"): // -> add( is a call
 			continue // void add(...)
 		}
 		args := linescan.ArgRanges(toks, k+1)
 		if n := len(args); n != 2 && n != 3 && n != 5 {
 			continue
 		}
-		if p := toks[k-1].Text; (p == "else" || p == "return") && ownAdd(decls, k, len(args)) {
+		if p := toks[k-1].Text; (p == "else" || p == "return" || p == "do" || p == ">") && ownAdd(decls, k, len(args)) {
 			continue
 		}
 		name := toks[args[0][0]:args[0][1]]

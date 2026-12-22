@@ -21,6 +21,10 @@ PASS  lint-delays     @DIR@/t/Guards.java:9  guarded at :9
 WARN  lint-delays     @DIR@/t/Guards.java:12  unfloored  the ternary condition reads period but does not show it is positive
 WARN  lint-delays     @DIR@/t/Guards.java:15  unfloored  the ternary condition reads period but does not show it is positive
 WARN  lint-delays     @DIR@/t/Guards.java:18  unfloored  the ternary condition reads period but does not show it is positive
+WARN  lint-delays     @DIR@/t/Guards.java:21  unfloored  the ternary condition reads period but does not show it is positive
+PASS  lint-delays     @DIR@/t/Guards.java:24  guarded at :24
+PASS  lint-delays     @DIR@/t/Guards.java:27  guarded at :27
+WARN  lint-delays     @DIR@/t/Guards.java:30  unfloored  the ternary condition reads period but does not show it is positive
 -- stderr --
 -- t/Floors.java --
 package demo;
@@ -66,5 +70,17 @@ public final class Guards extends BComponent {
   }
   void both(boolean fast, long period) {
     a = Clock.schedule(this, fast && period <= 0 ? BRelTime.make(1000) : BRelTime.make(period), null, null);
+  }
+  void not(long period) {
+    a = Clock.schedule(this, !(period > 0) ? BRelTime.make(period) : BRelTime.make(5), null, null);
+  }
+  void first(long period) {
+    a = Clock.schedule(this, 0 < period ? BRelTime.make(period) : BRelTime.make(5), null, null);
+  }
+  void firstOtherwise(long period) {
+    a = Clock.schedule(this, 0 >= period ? BRelTime.make(5) : BRelTime.make(period), null, null);
+  }
+  void moved(long period, long x) {
+    a = Clock.schedule(this, 0 < period - x ? BRelTime.make(period) : BRelTime.make(5), null, null);
   }
 }
