@@ -1,6 +1,6 @@
 /*
  * rpcShape.test.js — the pure half of the RPC caller: how a long list is cut into calls, how replies merge, what a write
- * may carry. No station, no browser: node --test <Module>-rt/srcTest/rc/*.test.js
+ * may carry. No station, no browser: node --test ModuleA-rt/srcTest/rc/*.test.js
  */
 'use strict';
 var test = require('node:test');

@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalLibrary-rt — minimal library module skeleton (rt profile, no Java, no palette).
+ * MinimalLibrary-rt — a library other modules depend on (rt profile, no palette).
  */
 
 import com.tridium.gradle.plugins.module.util.ModulePart.RuntimeProfile.*
@@ -19,7 +19,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalLibrary rt — minimal library module skeleton"
+description = "MinimalLibrary rt — a library other modules depend on"
 
 moduleManifest {
   moduleName.set("MinimalLibrary")
@@ -30,6 +30,9 @@ dependencies {
   // NRE dependencies
   nre(":nre")
 
-  // Niagara module dependencies: baja only, the wrapped library has no Niagara API dependency
+  // Niagara module dependencies: baja only, the library has no other Niagara API dependency
   api(":baja")
+
+  moduleTestImplementation(":test-wb")
+  moduleTestImplementation("junit:junit:4.13.2")
 }

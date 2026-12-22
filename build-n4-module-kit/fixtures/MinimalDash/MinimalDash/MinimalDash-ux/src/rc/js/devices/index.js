@@ -17,7 +17,7 @@ var MinimalDashDevices = (function () {
   var Textures = typeof MinimalDashTextures !== 'undefined' ? MinimalDashTextures : require('./textures.js');
 
   /*
-   * sample — the skeleton model: replace it with the module's real devices, one builder each.
+   * sample — a model to start from: replace it with the module's real devices, one builder each.
    * source: none (a placeholder box, not a real device)
    * variant: none
    * dimensions: approximate

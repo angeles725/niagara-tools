@@ -103,3 +103,20 @@ section() {
   [ "$status" -eq 0 ]
   [ -x "$out/ModuleA/gradlew" ]
 }
+
+@test "TC-DOC-TYPES: skill/SKILL.md lists every scaffold type and gives add-concern its --root" {
+  local joined entry t types
+  joined="$(tr '\n' ' ' < "$SKILL" | tr -s ' ')"
+  entry="$(grep -oE 'toolbelt/scaffold-module\.sh` \([^)]*\)' <<<"$joined")"
+  types="$("$KIT/toolbelt/scaffold-module.sh" Mod "$BATS_TEST_TMPDIR/o" --vendor v --type nope 2>&1 |
+    sed -n 's/.*--type <\([^>]*\)>.*/\1/p' | head -1 | tr '|' ' ')"
+  [ -n "$types" ]
+  for t in $types; do
+    grep -qE "[<|]${t}[>|]" <<<"$entry" || { echo "not listed: $t"; false; }
+  done
+  # every add-concern command names --root
+  run grep -oE 'add-concern <Name>[^`]*' <<<"$joined"
+  [ "${#lines[@]}" -ge 1 ]
+  run grep -v -- '--root <module-root>' <<<"$output"
+  [ "$status" -eq 1 ] || { echo "$output"; false; }
+}

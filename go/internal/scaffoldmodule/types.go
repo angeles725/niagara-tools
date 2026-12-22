@@ -21,7 +21,8 @@ type moduleType struct {
 }
 
 // moduleTypes is the --type table. The driver fixture ships its own loopback station test, so it has no
-// overlay (types/driver-authoring.md § 12.1); the library fixture holds no Java, so it has none either. The
+// overlay (types/driver-authoring.md § 12.1). The library fixture holds no Java, so templates/library adds one pure
+// class and its test (a jar with no class fails verify-module). The
 // service starts from the library fixture (a bare -rt part): templates/service replaces its plumbing and adds the
 // minimal service and one pure class; --with-sample export lays templates/service-job (the export job) instead
 // (types/service.md). The background worker starts from it the same way:
@@ -37,7 +38,7 @@ var moduleTypes = []moduleType{
 	{name: "logic", fixture: "MinimalPan", linkInSlots: `"setpoint", "interval"`, offload: true},
 	{name: "dashboard", fixture: "MinimalDash", linkInSlots: `"setpoint", "status"`, ownLogin: true},
 	{name: "driver", fixture: "MinimalDriver", docSuffix: "Network"},
-	{name: "library", fixture: "MinimalLibrary", kind: "library", noDoc: true},
+	{name: "library", fixture: "MinimalLibrary", kind: "library", overlay: "library", noDoc: true},
 	{name: "service", fixture: "MinimalLibrary", overlay: "service", docSuffix: "Service",
 		sample: "export", sampleOverlay: "service-job"},
 	{name: "rpc-endpoint", fixture: "MinimalLibrary", overlay: "rpc-endpoint/files", docSuffix: "Endpoint"},

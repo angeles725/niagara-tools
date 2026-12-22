@@ -21,6 +21,16 @@ func findJar(root, name string) []string {
 	return found
 }
 
+// findCached is findJar in each gradle cache in turn: the first that holds name answers.
+func findCached(caches []string, name string) []string {
+	for _, cache := range caches {
+		if found := findJar(cache, name); len(found) > 0 {
+			return found
+		}
+	}
+	return nil
+}
+
 // sourceRel is the source location of <pkg.TestClass> below a source root: the file path without the
 // extension (the packages as a path, then the class name). A class in the default package sits directly
 // under the root.

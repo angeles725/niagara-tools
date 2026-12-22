@@ -26,7 +26,7 @@ type deps struct {
 
 // declaredDeps reads them. Nothing is downloaded: a coordinate "g:a:v" is looked up as a-v.jar in the gradle cache,
 // a files("x.jar") under the part. A part without a gradle.kts, or one that does not scan, declares nothing.
-func declaredDeps(rt, cache string) deps {
+func declaredDeps(rt string, caches []string) deps {
 	var d deps
 	parts := []string{rt}
 	seen := map[string]bool{}
@@ -54,7 +54,7 @@ func declaredDeps(rt, cache string) deps {
 					continue
 				}
 				seen[name] = true
-				if found := findJar(cache, name); len(found) > 0 {
+				if found := findCached(caches, name); len(found) > 0 {
 					d.jars = append(d.jars, found[0])
 				} else {
 					d.missing = append(d.missing, name)

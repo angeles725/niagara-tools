@@ -1,6 +1,6 @@
 /*
  * watchShape.test.js — the pure half of the watch widget: what the page accepts from the server's point list, how a row
- * reads, how rows become HTML. No station, no browser: node --test <Module>-ux/srcTest/rc/spec/*.test.js
+ * reads, how rows become HTML. No station, no browser: node --test ModuleA-ux/srcTest/rc/spec/*.test.js
  */
 'use strict';
 var test = require('node:test');

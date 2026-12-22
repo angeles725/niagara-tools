@@ -223,8 +223,9 @@ and `Tests`); a change that spans concerns names each one. A new file adds its r
 concern adds a row with at least one test. No map: add one (`modularity: legacy` + `legacy-reason:` for an existing
 module) before the first edit, or record why not in the feature doc. `[ev: retro modularity-module-map Δ4]` Tools:
 `$KIT/toolbelt/module-map.sh where <file|concern> --root <module-root>` names a file's concern, its files and tests;
-`module-map.sh tests <concern>` runs only that concern's pure tests; `module-map.sh add-concern <Name>` (or
-`scaffold-module.sh add-concern`) writes a new concern's folder, pure class, test and map row.
+`module-map.sh tests <concern>` runs only that concern's pure tests;
+`module-map.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]` (or `scaffold-module.sh add-concern`,
+same arguments) writes a new concern's folder, pure class, test and map row.
 Before you report done, run `$KIT/toolbelt/lint-module-map.sh --base <base-ref> <module-root>`: MM8 names every
 file your change added (a test, a vendored file) that no row lists (WARN in `legacy`, FAIL in `strict`); add its row.
 `[ev: retro modularity-structure Δ1]` `[ev: retro modularity-structure Δ4]` Restructuring an existing module toward
@@ -435,7 +436,9 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   `$KIT/toolbelt/template-drift.sh <module-root>` (read-only: which kit fixes a module's copy of the dashboard-login or
   service-job template lacks; exit 0 current / 1 old shape / 2 usage / 3 no module root) [ev: issue #1572],
   `$KIT/toolbelt/scaffold-module.sh` (a new module skeleton,
-  `<ModuleName> <out-dir> --vendor <v> [--type logic|dashboard|driver]`, from `fixtures/`; run once, before the first
+  `<ModuleName> <out-dir> --vendor <v>
+  [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>]`,
+  from `fixtures/` and `templates/`; run once, before the first
   build, then `BUILD-LOOP.md` § 1.a) [ev: retro build-kit-bench-session Δ17], `$KIT/toolbelt/schema-risk.sh`
   (two-snapshot slot diff; verdict=SAFE/LOSSY/OUTAGE; exits 0/1/2/3/4) [ev: retro campaign7-tool-integration],
   `$KIT/toolbelt/report-module.sh` (aggregated conformance report per module; `--console-dir <dir>` for triage-console

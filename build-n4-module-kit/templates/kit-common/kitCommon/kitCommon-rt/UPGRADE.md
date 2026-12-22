@@ -7,7 +7,7 @@ new `kitCommon-rt` part, rebuild, redeploy.
 
 1. Compare `KitCommon.VERSION` in your copy with the kit's (`build-n4-module-kit/templates/kit-common`), and read the
    `CHANGELOG.md` sections between them.
-2. Copy the kit's `kitCommon-rt/src/` and `srcTest/` over yours (the package is your vendor's: `com.<vendor>.kitCommon.model`).
+2. Copy the kit's `kitCommon-rt/src/` and `srcTest/` over yours (the package is your vendor's: `com.example.kitCommon.model`).
 3. Run `toolbelt/run-pure-test.sh --all <root>/kitCommon-rt`, then build. Bump `defaultModuleVersion` in the root
    `build.gradle.kts` for a MINOR or MAJOR release: it sets the floor in every consumer's `module.xml`.
 4. One `kitCommon-rt` jar runs on a station: when two module roots each carry the part, deploy the higher version.

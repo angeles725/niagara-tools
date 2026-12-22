@@ -145,7 +145,9 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
 - **DUX2 — purity gradient:** keep data-shapers pure by injecting the Baja touch as a `Function`/`Predicate`; `DashboardReader.buildEquipmentResponse(BComponent)` (takes a live component) is the anti-pattern — `JsonUtil` (0 Baja imports) is the target shape. [ev: corpus B762]
 - **DJS1 — testable SPA JS:** split inline JS into files + add a dual-export shim (`if(typeof module!=='undefined')module.exports=…`) + a Node harness for logic tests; `node --check` proves syntax only. ModuleB's 2300-line inline `index.html` is the anti-pattern. [ev: corpus B762] **For NEW servlet-SPAs DJS1 extends to the whole `rc/` tree (CSS too, not only JS):** `index.html` = markup only, `css/` split by layer, `js/` split by responsibility, no inline `<style>`/`<script>` beyond a boot tag — the canonical tree is `frontend-standard.md` § Component layout. A deployed single-file SPA is not restructured unless the user explicitly requests the split. `[ev: retro dashboard-rc-file-split Δ1]`
 - **Run the node tests by file, never by directory:** `node --test <Module>-ux/srcTest/rc/*.test.js` (`.cjs` files:
-  `*.test.cjs`); `node --test <dir>` fails on Node 22 (it loads the directory as a module). `report-module.sh` runs
+  `*.test.cjs`); `node --test <dir>` fails on Node 22 (it loads the directory as a module). The scaffold's own offline specs
+  are `node --test <Module>-ux/srcTest/rc/spec/<Module>{Contract,Devices,Session}Spec.js`
+  (`<Module>Spec.js` is a Jasmine placeholder). `report-module.sh` runs
   the file form for the `-ux` part (row `js-tests`, `frontend-standard.md` § 11), so a broken JS suite is a FAIL in
   the punch-list. The dashboard scaffold's `srcTest/rc/spec/*Spec.js` files (Jasmine specs, the contract script)
   are not matched: name a new node test `*.test.js` to have the row run it. `[ev: issue #1124]`

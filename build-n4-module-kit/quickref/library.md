@@ -53,6 +53,8 @@ bash scripts/ng-deploy.sh --mode C
 From `scaffold-module.sh --type library`, under `<out-dir>/<Module>/`:
 
 - `<Module>/<Module>-rt/` — <Module>-rt.gradle.kts, module-include.xml, module-permissions.xml
+- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — model/Limit.java
+- `<Module>/<Module>-rt/srcTest/` — 1 file
 - `<Module>/` — MODULE-MAP.md
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
 - `odd/` — VERSION-LEDGER.md

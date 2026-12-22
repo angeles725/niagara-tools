@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalPan-rt — B790 minimal correct N4 module skeleton (rt profile).
+ * MinimalPan-rt — a setpoint component with a periodic tick (rt profile).
  */
 
 import com.tridium.gradle.plugins.bajadoc.task.Bajadoc
@@ -33,7 +33,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalPan rt — B790 minimal correct N4 module skeleton"
+description = "MinimalPan rt — a setpoint component with a periodic tick"
 
 moduleManifest {
   moduleName.set("MinimalPan")

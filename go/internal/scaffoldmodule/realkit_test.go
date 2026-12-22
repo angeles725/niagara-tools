@@ -42,6 +42,20 @@ func TestRealKitRoundTrip(t *testing.T) {
 		if len(want) == 0 {
 			t.Fatalf("%s: no bundled fixture at %s", typ, kit)
 		}
+		if typ == "library" {
+			// templates/library adds these two files and one map row; every other difference fails below.
+			for _, rel := range []string{libraryClass, libraryTest} {
+				if _, ok := got[rel]; !ok {
+					t.Errorf("library: not emitted: %s", rel)
+				}
+				delete(got, rel)
+			}
+			const moduleMap = "MinimalLibrary/MODULE-MAP.md"
+			if !strings.Contains(got[moduleMap], libraryMapRow) {
+				t.Errorf("library: %s lacks the row of the class", moduleMap)
+			}
+			got[moduleMap] = strings.Replace(got[moduleMap], libraryMapRow, "", 1)
+		}
 		for rel, content := range got {
 			base := filepath.Base(rel)
 			// The overlay files come from templates/station-test (pinned by TestStationTestOverlay and the
@@ -68,6 +82,14 @@ func TestRealKitRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+const (
+	libraryClass  = "MinimalLibrary/MinimalLibrary-rt/src/com/example/MinimalLibrary/model/Limit.java"
+	libraryTest   = "MinimalLibrary/MinimalLibrary-rt/srcTest/test/com/example/MinimalLibrary/model/LimitTest.java"
+	libraryMapRow = "| limit | rt | MinimalLibrary-rt/src/com/example/MinimalLibrary/model/Limit.java | " +
+		"MinimalLibrary-rt/srcTest/test/com/example/MinimalLibrary/model/LimitTest.java | " +
+		"the range rule changes, or the library's first real class replaces it |\n"
+)
 
 // vendorPackage renames the fixtures' lower-case vendor (their package, com/angeles) to lower in every path and text of
 // the tree, as the scaffold does for a module's vendor.

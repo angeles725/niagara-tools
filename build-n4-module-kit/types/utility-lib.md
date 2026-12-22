@@ -172,7 +172,8 @@ and, in a strict module, its `model/` classes and tests (L3). Pinned by the `kin
 `go/internal/lint/rules/structure` and `TestDeclaredKindMapPassesModuleMap`.
 
 **Start from the scaffold:** `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> --type library` emits Shape A
-(the `-rt` part of `<types/>`, a permissions file and the gradle root, from `fixtures/MinimalLibrary`) with the
+(the `-rt` part of `<types/>`, a permissions file and the gradle root, from `fixtures/MinimalLibrary`, plus one pure class,
+`model/Limit`, with its test from `templates/library`: replace it with the library's own code) with the
 `type: library` line already in its `<module-root>/MODULE-MAP.md`; `lint-structure`, `lint-module-map` and the permissions lint pass it
 clean (`tests/scaffold-module-map.bats` TC-MAP-LIB). The fixture has not been built with gradle (no Niagara install
 in the session that added it): run `build.sh` on the first scaffold before relying on it. `[ev: retro doc-coverage-audit Δ10]`
