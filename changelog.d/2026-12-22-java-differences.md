@@ -1,1 +1,2 @@
-Added an offline JavaDifferences report to explain one-sided JavaReference declarations without changing strict matches.
+### Added
+- Explain one-sided JavaReference declarations offline with [JavaDifferences](../docs/JAVA-DIFFERENCES.md) without changing strict matches.
