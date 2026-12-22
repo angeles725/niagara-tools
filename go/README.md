@@ -248,6 +248,9 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    FAIL rows); the engine fills an unset one. Return a non-nil error only when the file cannot be
    analyzed (e.g. unbalanced braces): the engine prints `<lint>: cannot scan <path>: <rule-id>: <error>`
    on stderr and exits 3, as for an unreadable file. Never drop a file silently.
+   A damaged `.java` (a NUL byte, or an end inside a comment or a text block: `javasrc.File.Damage`) is the
+   engine's: `cannot scan <path>: <why>`, exit 3, and no per-file or tree rule gets it. A rule that reads its
+   own files (a `RootRule`) is not covered.
    Row columns: `Finding.Check` is the sub-check shown in the check column (empty shows the rule ID), so
    one rule can report several named checks. `Line` 0 is a file-level finding printed as `<path>: <msg>`;
    rows with `Line` ≥ 1 are unchanged. `Spec.BarePathRow` prints a `Line` 0 finding as `<path>  <msg>`

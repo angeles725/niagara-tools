@@ -17,6 +17,8 @@ import (
 	"path"
 	"sort"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // LicenceFile reports whether a file name is a licence file of another project: LICENSE, LICENCE, COPYING or
@@ -47,7 +49,19 @@ const globMeta = `*?[]{}()!\`
 
 // Roots are the third-party roots below rc: slash paths relative to rc, sorted, none inside another.
 func Roots(rc string) []string {
-	roots := append(licenceRoots(rc), declaredRoots(rc)...)
+	roots, _ := find(rc)
+	return roots
+}
+
+// unread is a directory below rc that could not be listed, so no one knows whether it holds a library.
+type unread struct {
+	rel string
+	err *lint.WalkError
+}
+
+func find(rc string) ([]string, []unread) {
+	licenced, faults := licenceRoots(rc)
+	roots := append(licenced, declaredRoots(rc)...)
 	roots = append(roots, stateRoots(rc)...)
 	sort.Strings(roots)
 	// A sibling such as lib-addon sorts between lib and lib/js. Check all ancestors,
@@ -64,7 +78,7 @@ nextRoot:
 		seen[r] = true
 		out = append(out, r)
 	}
-	return out
+	return out, faults
 }
 
 // Below reports whether path (relative to the same top as the roots) is one of the roots or lies under one.
@@ -85,11 +99,17 @@ func skipped(name string) bool {
 
 // licenceRoots are the directories below rc that hold a regular licence file, in walk order; the outermost
 // wins and is not entered.
-func licenceRoots(rc string) []string {
-	var out []string
+func licenceRoots(rc string) (out []string, faults []unread) {
 	var walk func(rel string)
 	walk = func(rel string) {
-		entries, _ := os.ReadDir(rc + "/" + rel)
+		dir := rc
+		if rel != "." {
+			dir += "/" + rel
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			faults = append(faults, unread{rel, &lint.WalkError{Path: dir, Err: err}})
+		}
 		for _, e := range entries {
 			n := e.Name()
 			if !e.IsDir() || skipped(n) {
@@ -110,7 +130,7 @@ func licenceRoots(rc string) []string {
 		}
 	}
 	walk(".")
-	return out
+	return out, faults
 }
 
 // hasLicence reports whether directory dir holds a regular licence file of its own.

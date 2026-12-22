@@ -6,10 +6,12 @@ package jasmineux
 
 import (
 	"errors"
-	"path/filepath"
+	"io/fs"
+	"os"
+	"syscall"
 
-	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
 // ID is the lint name printed in every row.
@@ -33,15 +35,31 @@ type rule struct{}
 func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Warn }
 
+// isDir is fsutil.IsDir that tells "not there" from "cannot be read".
+func isDir(p string) (bool, error) {
+	st, err := os.Stat(p)
+	switch {
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+		return false, nil
+	case err != nil:
+		return false, errors.New("cannot read " + p + ": " + strerror.Text(err))
+	}
+	return st.IsDir(), nil
+}
+
 // CheckRoot WARNs when root/src/rc is a directory and root/srcTest/rc/spec holds no *.js (dot and *-worktrees
 // sub-directories pruned, as every walk); a module without src/rc is not checked (no row, exit 0, the
-// documented exit-0 exception of lint-empty-root ER5). A spec directory the walk cannot read is an error.
+// documented exit-0 exception of lint-empty-root ER5). A directory that cannot be read is an error.
 func (rule) CheckRoot(root string) ([]lint.Finding, error) {
-	if !fsutil.IsDir(filepath.Join(root, "src", "rc")) {
-		return nil, nil
+	if ships, err := isDir(root + "/src/rc"); !ships {
+		return nil, err
 	}
 	spec := root + "/srcTest/rc/spec"
-	if fsutil.IsDir(spec) {
+	tested, err := isDir(spec)
+	if err != nil {
+		return nil, err
+	}
+	if tested {
 		files, err := lint.Walk(spec, lint.Selection{Names: []string{"*.js"}})
 		if err != nil {
 			return nil, errors.New("cannot list every file under " + spec + ": " + err.Error())

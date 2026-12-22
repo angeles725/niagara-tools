@@ -13,7 +13,7 @@
 #   An unclassified foreign warning is in neither list (unknown stays unknown).
 # Usage: triage-console.sh [--package PKG] [--tag TAG_LIST] [--module-prefix PFX_LIST]
 #                          [--site] [--console-dir DIR] <console.txt|dir>...
-# Exit: 0 no own rows · 1 any own row · 3 usage/env (an option without its value, an unreadable console,
+# Exit: 0 no own rows · 1 any own row · 3 usage/env (an option without its value, an unreadable or binary console,
 #   no Go toolchain or a failed build)
 # Sanitized stdin mode (put --summary first; normal triage can print raw messages):
 #   triage-console.sh --summary --source station|workbench < console.txt

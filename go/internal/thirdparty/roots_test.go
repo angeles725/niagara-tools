@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -117,6 +118,33 @@ func TestBelow(t *testing.T) {
 		"app/lib/threejs/a.js": false, "app/main.js": false, "ff/a.js": false, "": false} {
 		if got := Below(roots, path); got != want {
 			t.Errorf("Below(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+// A directory that cannot be read may hold a library: the listing reports it, never drops it.
+func TestFilesReportUnreadableDir(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("running as root: chmod 000 does not block reads")
+	}
+	rc := tree(t, "lib/LICENSE", "other/x.js")
+	for _, locked := range []string{rc + "/lib", rc + "/other", rc} {
+		must(t, os.Chmod(locked, 0))
+		var bad []string
+		list := func(dir string) ([]string, []error) {
+			if _, err := os.ReadDir(dir); err != nil {
+				return nil, []error{err}
+			}
+			return nil, nil
+		}
+		for tr := range Files(rc).Walk(false, list) {
+			if len(tr.Errors) > 0 {
+				bad = append(bad, strings.TrimSuffix(tr.Dir, "/."))
+			}
+		}
+		must(t, os.Chmod(locked, 0o755))
+		if len(bad) != 1 || bad[0] != locked {
+			t.Errorf("%s locked: unreadable %q", locked, bad)
 		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
@@ -53,5 +54,31 @@ func TestDirs(t *testing.T) {
 	want := ID + ": cannot list every file under " + root + "/srcTest/rc/spec: find: '" + locked + "': Permission denied\n"
 	if code, out, errs := run(root); code != 3 || out != "" || errs != want {
 		t.Errorf("locked: exit %d out %q err %q, want 3, no row and %q", code, out, errs, want)
+	}
+}
+
+// A directory on the way to src/rc or the specs that cannot be read is exit 3 naming it, never clean.
+func TestUnreadable(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("running as root: chmod 000 does not block reads")
+	}
+	for _, c := range []struct{ locked, path string }{{".", "/src/rc"}, {"src", "/src/rc"}, {"srcTest", "/srcTest/rc/spec"}} {
+		root := t.TempDir()
+		for _, d := range []string{"src/rc", "srcTest/rc/spec"} {
+			if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		locked := filepath.Join(root, c.locked)
+		if err := os.Chmod(locked, 0); err != nil {
+			t.Fatal(err)
+		}
+		code, out, errs := run(root)
+		if err := os.Chmod(locked, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if code != 3 || out != "" || !strings.Contains(errs, root+c.path) {
+			t.Errorf("%s locked: exit %d out %q err %q", c.locked, code, out, errs)
+		}
 	}
 }

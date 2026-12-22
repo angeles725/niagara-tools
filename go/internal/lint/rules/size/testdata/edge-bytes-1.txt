@@ -5,12 +5,12 @@
 1
 @DIR@
 -- want --
-exit 0
+exit 3
 WARN  lint-size  @DIR@/C1.java:2  class C1 has 7 hand-written lines (> 0, slotomatic regions excluded) -- split by concern into pure classes / child components (types/logic.md § Composition)
 WARN  lint-size  @DIR@/C1.java:6  method m() in pure class C1 spans 3 lines (> 1) -- split into named phase methods (types/logic.md § Pure-class extraction)
 WARN  lint-size  @DIR@/C2.java:2  class C2 has 4 hand-written lines (> 0, slotomatic regions excluded) -- split by concern into pure classes / child components (types/logic.md § Composition)
-WARN  lint-size  @DIR@/C4.java:2  class C4 has 6 hand-written lines (> 0, slotomatic regions excluded) -- split by concern into pure classes / child components (types/logic.md § Composition)
 -- stderr --
+lint-size: cannot scan @DIR@/C4.java: it ends inside a /* comment
 -- C1.java --
 package com.x;
 public class C1 {

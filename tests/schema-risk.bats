@@ -108,6 +108,8 @@ pair() { run "$SR" "$FX/$1/before" "$FX/$1/after"; }
   # Mutation: SR-empty-before -- reading the after slots as the before side (awk NR==FNR on an empty first file) prints remove_slot rows, LOSSY
   mkdir -p "$BATS_TEST_TMPDIR/before"
   cp "$FX/add_slot/before/module-include.xml" "$BATS_TEST_TMPDIR/before/"
+  mkdir -p "$BATS_TEST_TMPDIR/before/com/angeles/MinimalPan"
+  echo 'public class BMinimalPan {}' > "$BATS_TEST_TMPDIR/before/com/angeles/MinimalPan/BMinimalPan.java"
   run "$SR" "$BATS_TEST_TMPDIR/before" "$FX/add_slot/after"
   [ "$status" -eq 0 ]
   [[ "$output" == *"add_slot  MinimalPan.setpoint"* ]]
@@ -131,13 +133,13 @@ pair() { run "$SR" "$FX/$1/before" "$FX/$1/after"; }
 
 @test "SR-unbalanced an annotation whose parentheses never close is an UNKNOWN row (OUTAGE), never a silent skip (L3)" {
   # Mutation: SR-unbalanced -- joining the open annotation to the end of input swallows the slot after it and reads SAFE
-  mkdir -p "$BATS_TEST_TMPDIR/after/p"
+  mkdir -p "$BATS_TEST_TMPDIR/after/com/angeles/MinimalPan"
   cp "$FX/add_slot/before/module-include.xml" "$BATS_TEST_TMPDIR/after/"
   sed 's/@NiagaraProperty(name="setpoint", type="double", defaultValue="0.0", flags=Flags.SUMMARY|Flags.OPERATOR)/@NiagaraProperty(name="setpoint", type="double"/' \
-    "$FX/add_slot/before/com/angeles/MinimalPan/BMinimalPan.java" > "$BATS_TEST_TMPDIR/after/p/BMinimalPan.java"
+    "$FX/add_slot/before/com/angeles/MinimalPan/BMinimalPan.java" > "$BATS_TEST_TMPDIR/after/com/angeles/MinimalPan/BMinimalPan.java"
   run "$SR" "$FX/add_slot/before" "$BATS_TEST_TMPDIR/after"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"OUTAGE  UNKNOWN  MinimalPan.<unparsed>@$BATS_TEST_TMPDIR/after/p/BMinimalPan.java:"* ]]
+  [[ "$output" == *"OUTAGE  UNKNOWN  <unparsed>@$BATS_TEST_TMPDIR/after/com/angeles/MinimalPan/BMinimalPan.java:"* ]]
   [[ "$output" == *"verdict=OUTAGE"* ]]
 }
 

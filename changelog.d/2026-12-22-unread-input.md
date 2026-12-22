@@ -1,0 +1,18 @@
+### Fixed — `schema-risk` compares each type with itself (issue #1814)
+
+- A slot removed or retyped in one type was hidden by a slot of the same name in another type, and a type that was gone
+  gave no row: both read SAFE. Rows now name their own type, and a type that is gone is `remove_type`, LOSSY.
+
+### Fixed — input that could not be read no longer reads as clean (issue #1812)
+
+- `schema-risk`: a type that `module-include.xml` declares needs a readable source with its class on each side that
+  declares it (a removed type: the before side), and no `.java` may be damaged; else exit 4 and no verdict.
+- `n4lint`: a `.java` with a NUL byte, or one that ends inside a comment or a text block, is `cannot scan <path>`,
+  exit 3, and no per-file or tree rule reads it. Unbalanced braces are not judged, and rules that read their own
+  files are unchanged.
+- `lint-vendored`, `lint-vendor-floor`: a directory below `rc/` that cannot be searched for a third-party library is
+  an environment fault.
+- `lint-jasmine-ux`: an unreadable root, `src` or `srcTest` is exit 3, naming the path.
+- `gen-lint-index`: an unlistable `toolbelt/` is exit 3, not "the lint headers are valid".
+- `rc-scan`: a scanned file with a NUL byte is exit 3.
+- `triage-console`: an empty console says that it is empty; a binary one (a NUL byte and no console record) is exit 3.

@@ -1046,7 +1046,7 @@ _vf_module() {
   KIT_ESLINT=/nonexistent run "$RM" --lint-only "$t"
   [[ "$output" != *"bundle-gzip"* ]]
   mkdir -p "$t/DemoPan-ux/src/rc/dist"
-  head -c 409600 /dev/zero > "$t/DemoPan-ux/src/rc/dist/app.js"
+  head -c 409600 /dev/zero | tr "\0" ";" > "$t/DemoPan-ux/src/rc/dist/app.js"
   KIT_ESLINT=/nonexistent run "$RM" --lint-only "$t"
   [ "$status" -eq 0 ]
   [[ "$output" == *"DemoPan-ux  WARN  bundle-gzip  dist/app.js  400 KB over 300 KB with no app.js.gz twin"* ]]

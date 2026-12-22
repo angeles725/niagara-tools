@@ -2,17 +2,13 @@ package lint
 
 import (
 	"bufio"
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"sort"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
-	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/strerror"
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
@@ -62,17 +58,10 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 		}
 		trees := rootScans(specs, stopped)
 		for _, p := range files {
-			data, err := os.ReadFile(p)
-			if err != nil {
-				if shortScanError(specs, root, p) { // awk_lint_each printed the shell's reason only
-					r.envError(0, fmt.Sprintf("cannot scan %s: %s", p, strerror.Text(err)))
-				} else { // awk_lint_run printed the first line of awk's own error
-					r.envError(0, fmt.Sprintf("cannot scan %s: awk: fatal: cannot open file `%s' for reading: %s", p, p, strerror.Text(err)))
-				}
+			f, ok := r.load(specs, root, p)
+			if !ok {
 				continue
 			}
-			lines, _ := javasrc.Lines(bytes.NewReader(data)) // a bytes.Reader never fails
-			f := javasrc.NewFile(p, lines)
 			for i, sp := range specs {
 				if stopped[i] || sp.Root != nil || !sp.Select.keeps(root, p) {
 					continue

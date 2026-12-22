@@ -13,18 +13,20 @@ type Tree struct {
 
 // FileSet is the source of vendored files for the floor and the ledger.
 type FileSet struct {
-	rc    string
-	roots []string
+	rc     string
+	roots  []string
+	unread []unread
 }
 
 // Files discovers the third-party roots once. The caller checks vendor/ separately:
 // a dangling link is a fault for the floor but absent for the ledger.
 func Files(rc string) FileSet {
-	return FileSet{rc: rc, roots: Roots(rc)}
+	roots, faults := find(rc)
+	return FileSet{rc: rc, roots: roots, unread: faults}
 }
 
 // Walk lists vendor/ first if present, then each root in Roots order, including
-// empty trees. The ledger can stop at the first error; the floor needs them all.
+// empty trees, then each directory the root search could not read, as a Tree with its error. The ledger can stop at the first error; the floor needs them all.
 // list chooses the files within a tree: only the floor enters hidden directories.
 func (s FileSet) Walk(vendorPresent bool, list func(string) ([]string, []error)) iter.Seq[Tree] {
 	return func(yield func(Tree) bool) {
@@ -38,6 +40,12 @@ func (s FileSet) Walk(vendorPresent bool, list func(string) ([]string, []error))
 		}
 		for _, root := range s.roots {
 			if !visit(root) {
+				return
+			}
+		}
+		for _, u := range s.unread {
+			// one under a root was already listed, and reported, with that root
+			if !Below(s.roots, u.rel) && !yield(Tree{Dir: u.err.Path, Errors: []error{u.err}}) {
 				return
 			}
 		}

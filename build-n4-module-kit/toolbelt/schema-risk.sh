@@ -15,18 +15,20 @@
 #       every unresolved removal -> remove_slot_unknown (LOSSY), every unresolved retype ->
 #       retype_unknown (OUTAGE). Never downgrade on uncertainty (B795 §795.2).
 #   L3  An annotation whose parentheses never balance in its file, or with no name, and a slot-kind
-#       swap (property<->action at same name) emit UNKNOWN -> OUTAGE (`<Type>.<unparsed>@<file>:<line>`
+#       swap (property<->action at same name) emit UNKNOWN -> OUTAGE (`<unparsed>@<file>:<line>`
 #       for the annotation; the lines after an unbalanced one are still read). No silent skips.
 #   L4  @Range enum-tag changes (add/remove/rename tag on a BFrozenEnum @Range) are NOT auto-detected from snapshots; only slot annotations are harvested, never @Range. Manually diff @Range declarations before deploy.
 #
-# Exit: 0=SAFE  1=LOSSY  2=OUTAGE  3=usage  4=env (unreadable snapshot or *.java / missing tool / no Go toolchain or a failed build)
+# Exit: 0=SAFE  1=LOSSY  2=OUTAGE  3=usage  4=env (unreadable snapshot or *.java, a damaged one, a declared type with no source / missing tool / no Go toolchain or a failed build)
 # Exit-code justification: usage (3) and env (4) sit ABOVE the verdict domain (0-2) so that a
 # bad invocation never masquerades as OUTAGE in a deployment script.  This deviates from the
 # kit's usual 2=usage/3=env convention by design (D4a).
 #
 # Rows: `<verdict>  <change_kind>  <Type>.<slot>: <evidence> (<note>)`, then `verdict=<V>` (the worst cell).
-# <Type> is the first non-empty name of a <type> element of the before module-include.xml (`Module` when none;
-# a <dependency> or a commented-out <type> never names it); a module-include.xml that is not well-formed XML is env (4).
+# Each type is compared with itself. <Type> is the name of the <type> element that declares the class, or the class
+# when none does (a <dependency> or a commented-out <type> never names it). A type that is gone is one remove_type row
+# (`<Type>:`, LOSSY: the station skips its components and all they hold). A module-include.xml that is not
+# well-formed XML is env (4).
 # Several rows of one category list in declaration order: the after snapshot's for add_slot, the before
 # snapshot's for removals, kind swaps and retypes (the bash classifier printed gawk for-in hash order).
 #

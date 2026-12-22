@@ -30,7 +30,7 @@
 # Walk: a vendor/ that is a symlink is followed (as `find -H` follows a root); a symlink below it is neither
 # followed nor listed. The list fails closed, before any tool is asked: an unreadable sub-directory, a
 # vendor/ link that leads nowhere, or an rc dir the process may not search (so nobody can tell whether it
-# holds a vendor/) is one `lint-vendor-floor: env fault: ...` line naming the path and exit 3.
+# holds a vendor/, a directory below it that cannot be searched for a third-party root) is one `lint-vendor-floor: env fault: ...` line naming the path and exit 3.
 # [ev: retro go-lint-vendor-floor Δ1]
 #
 # Usage:  lint-vendor-floor.sh <rc-dir> [--strict]
