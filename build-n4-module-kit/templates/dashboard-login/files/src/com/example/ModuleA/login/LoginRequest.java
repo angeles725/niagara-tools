@@ -8,6 +8,8 @@ import com.example.ModuleA.login.model.LoginRedirect;
 import com.example.ModuleA.login.model.LoginView;
 import com.example.ModuleA.login.model.PasswordStrength;
 import com.example.ModuleA.login.model.SchemeChoice;
+// Expected lint-private-api-import WARN: the session, LoginSupport and the stock login page have no javax.baja API.
+// On a Niagara version change, rebuild, retest the login on a station and repin the web-rt vendorVersion floor.
 import com.tridium.authn.BAuthenticationService;
 import com.tridium.authn.BDigestAuthenticationScheme;
 import com.tridium.web.CookieUtil;

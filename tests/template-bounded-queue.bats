@@ -40,7 +40,7 @@ _junit() {
   unset NIAGARA_HOME
   run "$KIT/toolbelt/run-pure-test.sh" --scratch "$BATS_TEST_TMPDIR" --all "$R"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
-  [[ "$output" == *"OK (8 tests)"* ]] || { echo "$output"; false; }
+  [[ "$output" == *"OK (9 tests)"* ]] || { echo "$output"; false; }
 }
 
 @test "TB3: the pure offer, the policy and the test compile as Java 8 without Baja, with no lint warning" {

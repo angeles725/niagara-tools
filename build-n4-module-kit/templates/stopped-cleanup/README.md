@@ -49,15 +49,34 @@ running (§ Test it) is what would settle it. `[ev: issue #1561]`
 already gone must not leave an executor running and a subscriber registered. `stopped()` logs one line with every
 step's outcome when any failed. An `InterruptedException` sets the thread's flag again. An `Error` is not caught.
 
+## Add to an existing module
+
+1. Copy `ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleACleanup" name="ModuleACleanup"/>
+   ```
+4. Copy the key lines of `ModuleA-rt/module.lexicon` into yours (each key once).
+5. Copy `module-permissions.xml`, or add its `<req-permission>` to yours (the plumbing row of the map lists the file).
+6. No gradle change: it needs only `:baja`, which the module already has.
+7. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | cleanup | rt | ModuleA-rt/src/com/example/ModuleA/BModuleACleanup.java; ModuleA-rt/src/com/example/ModuleA/model/StopSequence.java; ModuleA-rt/src/com/example/ModuleA/model/ShutdownWait.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/StopSequenceTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/ShutdownWaitTest.java | the teardown steps, their order or the grace period changes |
+8. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), then `toolbelt/report-module.sh <root>` (0 FAIL).
+
 ## Use
 
-1. `scaffold-module.sh <Mod> <out> --vendor <v> --type library`, then copy `ModuleA-rt/src`, `srcTest` and
-   `module-permissions.xml` over the module's `-rt` part (merge the request if the module has one) and rename
-   `ModuleA`.
-2. Merge the `<type>` row into `module-include.xml` and the lexicon lines into `module.lexicon`.
-3. Keep the three steps and the order; replace the tick's work (`slowWork`) and what is subscribed. Add a step by
+1. Add the files (§ Add to an existing module); a new module starts from
+   `scaffold-module.sh <Mod> <out> --vendor <v> --type library`.
+2. Keep the three steps and the order; replace the tick's work (`slowWork`) and what is subscribed. Add a step by
    `.step("name", () -> ...)` in the place its dependencies say.
-4. Run `:slotomatic` before `:jar`: the `tick` action is generated, so `stub-compile` lists this one file in its
+3. Run `:slotomatic` before `:jar`: the `tick` action is generated, so `stub-compile` lists this one file in its
    baseline (`cannot find symbol (variable tick)`).
 
 `lint-timers.sh` passes `timer-ticket` (the cancel is reached from `stopped()`); `jdk-thread` FAILs only if the module

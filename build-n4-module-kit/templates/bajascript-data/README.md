@@ -54,3 +54,29 @@ AMD ids; no Gradle build was run against them here.
 The widget resolves the ORDs as the signed-in user, so the station enforces that user's permissions on every call. The
 server-side list only keeps the page to the points the integrator named: it is not a permission check, and a user who can
 read other points can read them without this page.
+
+## Add to an existing module
+
+1. Copy `files/ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`. The view is a `-ux` part: when your module has none, copy
+   `files/ModuleA-ux` whole as `<Module>-ux/`; otherwise copy its `src` and `srcTest` and merge its `module-include.xml`
+   types, `module.lexicon` lines and gradle dependencies into yours.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleADataPanel" name="ModuleADataPanel"/>
+   ```
+4. Copy the key lines of `files/ModuleA-rt/module.lexicon` into yours (each key once), and the `<p n=...>`
+   row of its `module.palette` into yours, with your module's palette symbol in place of `@SYM@`.
+5. No gradle change: it needs only `:baja`, which the module already has.
+6. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | point-list | rt | ModuleA-rt/src/com/example/ModuleA/BModuleADataPanel.java; ModuleA-rt/src/com/example/ModuleA/model/PanelPoints.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/PanelPointsTest.java | the panel slot, the server-side call or the accepted ORDs change |
+   | watch-view | ux | ModuleA-ux/src/com/example/ModuleA/ux/BModuleADataView.java; ModuleA-ux/src/rc/js/ModuleAWatch.js; ModuleA-ux/src/rc/js/watchShape.js | ModuleA-ux/srcTest/rc/spec/ModuleAWatch.test.js; ModuleA-ux/srcTest/rc/spec/watchShape.test.js | the widget, its BajaScript calls or the view registration changes |
+   | plumbing | ux | ModuleA-ux/ModuleA-ux.gradle.kts; ModuleA-ux/module-include.xml; ModuleA-ux/module.lexicon; ModuleA-ux/module-permissions.xml | — | build, packaging or lexicon only |
+7. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), `node --test <Module>-ux/srcTest/rc/spec/*.test.js`,
+   then `toolbelt/report-module.sh <root>` (0 FAIL).

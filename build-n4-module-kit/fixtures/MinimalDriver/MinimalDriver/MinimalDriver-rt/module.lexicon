@@ -4,17 +4,17 @@
 #
 
 # --- Component type display names ---
-MinimalDriverNetwork.displayName=Minimal Driver Network
-MinimalDriverDevice.displayName=Minimal Driver Device
-MinimalDriverDeviceFolder.displayName=Minimal Driver Device Folder
-MinimalDriverPointDeviceExt.displayName=Minimal Driver Points
-MinimalDriverPointFolder.displayName=Minimal Driver Point Folder
-MinimalDriverProxyExt.displayName=Minimal Driver Proxy Ext
-MinimalDriverUdpCommConfig.displayName=Minimal Driver UDP Config
-MinimalDriverDeviceDiscoveryPreferences.displayName=Minimal Driver Device Discovery Preferences
-MinimalDriverDeviceDiscoveryLeaf.displayName=Minimal Driver Device Discovery Leaf
-MinimalDriverPointDiscoveryPreferences.displayName=Minimal Driver Point Discovery Preferences
-MinimalDriverPointDiscoveryLeaf.displayName=Minimal Driver Point Discovery Leaf
+MinimalDriverNetwork.displayName=MinimalDriver Network
+MinimalDriverDevice.displayName=MinimalDriver Device
+MinimalDriverDeviceFolder.displayName=MinimalDriver Device Folder
+MinimalDriverPointDeviceExt.displayName=MinimalDriver Points
+MinimalDriverPointFolder.displayName=MinimalDriver Point Folder
+MinimalDriverProxyExt.displayName=MinimalDriver Proxy Ext
+MinimalDriverUdpCommConfig.displayName=MinimalDriver UDP Config
+MinimalDriverDeviceDiscoveryPreferences.displayName=MinimalDriver Device Discovery Preferences
+MinimalDriverDeviceDiscoveryLeaf.displayName=MinimalDriver Device Discovery Leaf
+MinimalDriverPointDiscoveryPreferences.displayName=MinimalDriver Point Discovery Preferences
+MinimalDriverPointDiscoveryLeaf.displayName=MinimalDriver Point Discovery Leaf
 
 # --- Slots ---
 udpConfig=UDP Config

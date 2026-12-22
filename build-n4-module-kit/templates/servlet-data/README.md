@@ -57,3 +57,31 @@ below it.
 
 This template reads. A write adds a CSRF check, the permission on the target and a write with the caller's Context:
 copy `types/servlet-write.md` and keep its five steps in order. `lint-servlet-write-guards` flags a servlet that drops one.
+
+## Add to an existing module
+
+1. Copy `files/ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleADataServlet" name="ModuleADataServlet"/>
+   ```
+4. Copy the key lines of `files/ModuleA-rt/module.lexicon` into yours (each key once), and the `<p n=...>`
+   row of its `module.palette` into yours, with your module's palette symbol in place of `@SYM@`.
+5. Add to `<Module>-rt/<Module>-rt.gradle.kts`:
+
+   ```kotlin
+   dependencies {
+     api(":web-rt")
+     compileOnly("javax.servlet:javax.servlet-api:3.1.0")
+   }
+   ```
+6. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | data-api | rt | ModuleA-rt/src/com/example/ModuleA/BModuleADataServlet.java; ModuleA-rt/src/com/example/ModuleA/model/DataAccess.java; ModuleA-rt/src/com/example/ModuleA/model/DataQuery.java; ModuleA-rt/src/com/example/ModuleA/model/DataReply.java; ModuleA-rt/src/com/example/ModuleA/model/DataRoute.java; ModuleA-rt/src/com/example/ModuleA/model/JsonOut.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/DataAccessTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/DataQueryTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/DataReplyTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/JsonOutTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/DataRouteTest.java | a route, a query bound, a permission decision, the reply shape or the size cap changes |
+7. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), then `toolbelt/report-module.sh <root>` (0 FAIL).

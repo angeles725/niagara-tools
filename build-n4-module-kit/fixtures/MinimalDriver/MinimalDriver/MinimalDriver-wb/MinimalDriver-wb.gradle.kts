@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDriver-wb — minimal correct N4 NDriver point manager (wb profile).
+ * MinimalDriver-wb — the NDriver point manager (wb profile).
  */
 
 import com.tridium.gradle.plugins.bajadoc.task.Bajadoc
@@ -33,7 +33,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalDriver wb — minimal correct N4 NDriver point manager"
+description = "MinimalDriver wb — the NDriver point manager"
 
 moduleManifest {
   moduleName.set("MinimalDriver")

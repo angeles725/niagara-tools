@@ -42,10 +42,24 @@ request replaces the queued one". `[ev: code javax/baja/util/Queue.java:140-155]
 `toolbelt/lint-unbounded-queue.sh --strict` is clean on this source: both factories pass a size, and
 `IngestQueue` has no constructor without one. The lint does not follow a queue to a worker in another file.
 
+## Add to an existing module
+
+1. Copy `ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. No type to register (`IngestQueue` is a helper class) and no gradle change: it needs only `:baja`.
+4. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | ingest-queue | rt | ModuleA-rt/src/com/example/ModuleA/IngestQueue.java; ModuleA-rt/src/com/example/ModuleA/model/BoundedOffer.java; ModuleA-rt/src/com/example/ModuleA/model/FullPolicy.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/BoundedOfferTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/FullPolicyTest.java | the queue size, a full-queue policy or a counter changes |
+5. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), then `toolbelt/report-module.sh <root>` (0 FAIL).
+
 ## Use
 
-1. `scaffold-module.sh <Mod> <out> --vendor <v> --type library`, then copy `ModuleA-rt/src` and `srcTest` over the
-   module's `-rt` part and rename `ModuleA`. There is no type to register: `IngestQueue` is a helper class.
+1. Add the files (§ Add to an existing module); a new module starts from
+   `scaffold-module.sh <Mod> <out> --vendor <v> --type library`.
 2. Build it where the worker is built (`started()`), and hand its queue to the worker:
 
    ```java
@@ -63,7 +77,7 @@ request replaces the queued one". `[ev: code javax/baja/util/Queue.java:140-155]
 
 ## Test it
 
-`toolbelt/run-pure-test.sh --all templates/bounded-queue/ModuleA-rt` runs `BoundedOfferTest` (8 tests). The adapter
+`toolbelt/run-pure-test.sh --all templates/bounded-queue/ModuleA-rt` runs `BoundedOfferTest` and `FullPolicyTest` (9 tests). The adapter
 needs a station: with the worker blocked, offer `capacity + 1` items and read the counter that the policy names.
 `templates/background-worker` has a queue of its own (`BoundedWorkQueue`, `offer` and `poll`, one policy) for a
 `BWorker`; this one keeps the stock `Queue` that `Worker` takes directly.

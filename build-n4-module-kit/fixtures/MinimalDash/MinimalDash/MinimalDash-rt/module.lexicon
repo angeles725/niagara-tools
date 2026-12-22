@@ -4,7 +4,7 @@
 #
 
 # --- Component type display names ---
-MinimalDash.displayName=Minimal Dashboard
+MinimalDash.displayName=MinimalDash
 
 # --- Slots: BARE slot name, never Type.slot (NSlot.java:42, read by name) ---
 setpoint=Setpoint

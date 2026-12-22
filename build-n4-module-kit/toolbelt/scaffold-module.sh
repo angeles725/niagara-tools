@@ -35,9 +35,10 @@
 #                                ships its own login)
 #                                + the shared kitCommon module beside the module's root (<out-dir>/<ModuleName>/kitCommon,
 #                                templates/kit-common) and api(project(":kitCommon-rt")) in the -rt gradle file
-#                                JS tests: run them by file, `node --test <Module>-ux/srcTest/rc/*.test.js`
-#                                (`node --test <dir>` fails on Node 22); report-module.sh row `js-tests` runs
-#                                that form, so name a node test `*.test.js` (types/frontend-standard.md § 11)
+#                                JS tests: run them by file (`node --test <dir>` fails on Node 22); the scaffold's specs:
+#                                `node --test <Module>-ux/srcTest/rc/spec/<Module>{Contract,Devices,Session}Spec.js`
+#                                (<Module>Spec.js is a Jasmine placeholder). report-module.sh row `js-tests` runs only
+#                                *.test.js|cjs, so name a new node test so (types/frontend-standard.md § 11)
 #                    driver    — NDriver -rt (UDP comm config subclass, codec, discovery) + -wb point manager
 #                                (MinimalDriver fixture; types/driver-authoring.md § 1.6-§ 1.11, § 5, § 12)
 #                    service   — a minimal station service (getServiceTypes, lifecycle stubs) + one pure class and test, the
@@ -59,8 +60,9 @@
 #                                submit action whose work item carries its Context, a clean stop in stopped()), the Baja-free queue
 #                                and its test: the library fixture's root with templates/background-worker laid over its -rt part
 #                                (types/background-worker.md)
-#                    library   — a classpath-carrier -rt part: no Java, `<types/>`, no palette, `type: library` in its MODULE-MAP.md
-#                                header (MinimalLibrary fixture; types/utility-lib.md § 1 and § 6) [ev: retro doc-coverage-audit Δ10]
+#                    library   — a -rt part with one pure class and its test (replace them), `<types/>`, no palette, `type: library`
+#                                in its MODULE-MAP.md header (MinimalLibrary fixture + templates/library; types/utility-lib.md
+#                                § 1 and § 6) [ev: retro doc-coverage-audit Δ10]
 #   --type history-chart  a history chart: -rt reader + pure range/rollup/point-budget classes, -ux servlet + JS client
 #                                (the library fixture's root with templates/history-chart laid over it; types/queries.md § 10)
 #                    third-party — a library module that wraps one third-party library plus a consumer module: the library

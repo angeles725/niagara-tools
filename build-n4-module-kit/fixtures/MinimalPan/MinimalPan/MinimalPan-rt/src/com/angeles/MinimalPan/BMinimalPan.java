@@ -22,10 +22,10 @@ import javax.baja.units.BUnit;
 import com.angeles.MinimalPan.model.MinimalPanLogic;
 
 /**
- * BMinimalPan — B790 minimal correct N4 module skeleton.
+ * BMinimalPan — a setpoint component with a periodic tick.
  *
  * <p>One OPERATOR-writable setpoint, a configurable periodic timer, and a HIDDEN
- * tick action. Demonstrates the minimal viable Baja component: property lifecycle,
+ * tick action. Shows a Baja component's property lifecycle,
  * Clock.Ticket management, and the annotation/slotomatic pattern.</p>
  *
  * <p>All control logic is in {@link MinimalPanLogic} (zero-Baja, unit-testable).</p>
@@ -34,7 +34,7 @@ import com.angeles.MinimalPan.model.MinimalPanLogic;
  * {@code cycleCount} are READONLY | TRANSIENT, so an operator or a dashboard reads them without the spy pages (a
  * super user only) and the station never saves them in config.bog. They reset to 0 at a station start.</p>
  *
- * [ev: B790 §790.1 / §790.2 — minimal N4 module skeleton]
+ * [ev: B790 §790.1 / §790.2]
  */
 @NiagaraType
 @NiagaraProperty(
@@ -165,7 +165,7 @@ public class BMinimalPan
     long start = System.nanoTime();
     try
     {
-      // Minimal skeleton — no output slots to update.
+      // No output slots to update yet.
       // A real module would run its control logic here.
     }
     finally

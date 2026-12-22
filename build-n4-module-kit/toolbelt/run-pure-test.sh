@@ -30,8 +30,8 @@
 #                    run ends in exit 3 when the rest passes; any other compile error is exit 3 too. Nothing left to run is exit 3, never a pass.
 #
 # DEPENDENCIES: the part's <part>.gradle.kts, and that of each sibling part it names with project(":x"), adds that
-# sibling's src/ and the jars it declares ("group:artifact:version" looked up in ~/.gradle, files("x.jar") under the
-# part) to the class path. Nothing is downloaded.
+# sibling's src/ and the jars it declares ("group:artifact:version" looked up in the gradle cache, files("x.jar") under the
+# part) to the class path. Nothing is downloaded. The gradle cache is $GRADLE_USER_HOME when it is set, then ~/.gradle.
 #
 # A -ux or -wb part (<Mod>-ux, <Mod>-wb) also gets the sibling <Mod>-rt/src on the source path, after its own src/
 # and test root, so a ux test that uses a pure rt class (a model both parts read) compiles through the wrapper

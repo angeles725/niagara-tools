@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDash-rt — minimal correct N4 dashboard facade skeleton (rt profile).
+ * MinimalDash-rt — the dashboard facade component (rt profile).
  */
 
 import com.tridium.gradle.plugins.bajadoc.task.Bajadoc
@@ -33,7 +33,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalDash rt — minimal correct N4 dashboard facade skeleton"
+description = "MinimalDash rt — the dashboard facade component"
 
 moduleManifest {
   moduleName.set("MinimalDash")

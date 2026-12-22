@@ -14,7 +14,7 @@ import java.io.InputStream;
 import java.util.function.Function;
 
 /**
- * BMinimalDashServlet — minimal dashboard servlet scaffold.
+ * BMinimalDashServlet — the dashboard servlet.
  *
  * <p>A single BWebServlet that routes every request under "/minimaldash/" by
  * delegating to {@link MinimalDashDispatch#route} (a pure, WSL-testable function).

@@ -67,17 +67,22 @@ func (r *run) tools(rt string) (toolset, int) {
 	if !onPath(javac) {
 		return toolset{}, r.die(ExitEnv, msgNoJavac)
 	}
-	cache := r.s.Env("HOME") + "/" + gradleDir
-	t := toolset{rt: rt, junits: findJar(cache, junitJar), hamcrests: findJar(cache, hamcrestJar)}
+	caches := []string{r.s.Env("HOME") + "/" + gradleDir}
+	searched := "~/.gradle"
+	if g := r.s.Env(userHomeEnv); g != "" {
+		caches = []string{g, caches[0]}
+		searched = "$GRADLE_USER_HOME or ~/.gradle"
+	}
+	t := toolset{rt: rt, junits: findCached(caches, junitJar), hamcrests: findCached(caches, hamcrestJar)}
 	if abs, err := filepath.Abs(rt); err == nil {
 		t.rt = abs
 	}
-	t.deps = declaredDeps(t.rt, cache)
+	t.deps = declaredDeps(t.rt, caches)
 	if len(t.junits) == 0 {
-		return t, r.die(ExitEnv, msgNoJUnit)
+		return t, r.die(ExitEnv, strings.Replace(msgNoJUnit, "~/.gradle", searched, 1))
 	}
 	if len(t.hamcrests) == 0 {
-		return t, r.die(ExitEnv, msgNoHamcrest)
+		return t, r.die(ExitEnv, strings.Replace(msgNoHamcrest, "~/.gradle", searched, 1))
 	}
 	return t, ExitOK
 }
@@ -147,7 +152,11 @@ func (r *run) compile(probe *javacProbe, out, classpath, sourcepath string, sour
 // order, so the choice is the same on every host).
 func (r *run) noticeCopies(name string, found []string) {
 	if len(found) > 1 {
-		fmt.Fprintf(r.s.Err, prefix+msgSeveralJars+"\n", name, len(found), found[0])
+		where := "~/.gradle"
+		if g := r.s.Env(userHomeEnv); g != "" && strings.HasPrefix(found[0], g) {
+			where = "$GRADLE_USER_HOME"
+		}
+		fmt.Fprintf(r.s.Err, prefix+msgSeveralJars+"\n", name, len(found), where, found[0])
 	}
 }
 

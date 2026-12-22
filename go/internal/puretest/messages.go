@@ -21,11 +21,12 @@ const (
 )
 
 // The tools and jars a run needs. JUnit and Hamcrest live in the gradle cache or distribution under
-// $HOME/.gradle, not in the repository or the Niagara install.
+// $GRADLE_USER_HOME or $HOME/.gradle, not in the repository or the Niagara install.
 const (
 	javac       = "javac"
 	java        = "java"
 	gradleDir   = ".gradle"
+	userHomeEnv = "GRADLE_USER_HOME" // searched before $HOME/.gradle when set
 	junitJar    = "junit-4.13.2.jar"
 	hamcrestJar = "hamcrest-core-1.3.jar"
 	runner      = "org.junit.runner.JUnitCore"
@@ -49,7 +50,7 @@ const (
 	msgNoJUnit     = junitJar + " not in ~/.gradle — run one './gradlew :<mod>-rt:compileTestJava' to fetch it"
 	msgNoHamcrest  = hamcrestJar + " not in ~/.gradle — run one gradle build to fetch it"
 	msgNoSource    = "test source not found: %s/srcTest[/test]/%s.java"
-	msgSeveralJars = "NOTICE %s found %d times under ~/.gradle, using %s"
+	msgSeveralJars = "NOTICE %s found %d times under %s, using %s"
 	msgNoTemp      = "cannot make a temporary directory: %v"
 	// msgTmpFallback warns, and the run goes on, when neither --scratch nor TMPDIR names where the compile output
 	// goes (#1510 item 3): it lands in the system temporary directory (/tmp), wiped by a WSL restart.

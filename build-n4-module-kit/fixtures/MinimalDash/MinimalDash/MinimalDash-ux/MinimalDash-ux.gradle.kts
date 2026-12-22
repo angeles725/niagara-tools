@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDash-ux — minimal correct N4 dashboard servlet skeleton (ux profile).
+ * MinimalDash-ux — the dashboard servlet (ux profile).
  */
 
 import com.tridium.gradle.plugins.bajadoc.task.Bajadoc
@@ -33,7 +33,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalDash ux — minimal correct N4 dashboard servlet skeleton"
+description = "MinimalDash ux — the dashboard servlet"
 
 moduleManifest {
   moduleName.set("MinimalDash")
