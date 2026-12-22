@@ -97,6 +97,11 @@ before the merge. It uses a clean checkout and someone who did not write the fix
    - Relations: every command, rule and tool is reachable from the index, its help and its card agree with what it does, and
      every link and citation resolves.
 8. What fails is fixed and the check is run again. The report says what was not checked. T10 and T11 wait for it.
+S11. «Trabaja en lo que quede pendiente, esos isseus, eesos buhs, Tambien trabaja con esto» and the row "Quedan 56 archivos Go
+    antiguos de más de 200 líneas (el mayor, de 414)". This replaces "split only when touched". A file is divided by what its parts
+    do, in the same package, with moves only; first delete what is repeated or dead. No new layer, no export, no renamed behaviour.
+    A file that is one idea and reads well may stay, with the reason in `modularity-debt.txt`.
+    Branch `feature/next-followups`, cut from `b8c10ac2f`; pull request #1824 does not change.
 
 ## Tasks
 | ID | Specs | Status | Needs | Work and proof | Commit |
@@ -123,9 +128,14 @@ before the merge. It uses a clean checkout and someone who did not write the fix
 | T23 | S9 | done | - | Audits: structure and duplication; value and speed of the tests; speed of the tools | `c4ec64c57` `32bc19e3f` |
 | T24 | S9 | done | T23 | Restructure the worst functions and remove copies and dead code, one unit per commit | `9b603b043` `2b02b7782` `efdd02f88` `482997f60` |
 | T25 | S9 | done | T23 | Fix, merge or remove tests that prove nothing; make the suites faster | `ae46418a5` `6c5835a6c` |
-| T26 | S9 | open | T23 | Speed up the slow tools, with numbers | |
+| T26 | S9 | doing | T23 | Speed up the slow tools, with numbers: #1793 first | |
 | T27 | S9 | open | T23 | New tools that the audits and daily work justify | |
 | T28 | S10 | doing | T24 T25 | Verify that the base is stable, on a clean checkout, before the merge | |
+| T29 | S11 | doing | - | #1817, #1819: a linked source, a missing part, a bad CRC, a lost enum option and a new TRANSIENT are never clean; split `verifymodule` | |
+| T30 | S11 | doing | - | #1820: leftovers of the MCP write path; split the long `mcpn4` files | |
+| T31 | S11 | open | T26 | Split the long files of `javasrc`, `lint` and its rules | |
+| T32 | S11 | open | - | Split the other long files; #1821 and the open point of #1761 | |
+| T33 | S11 | open | T29 | Small open issues of the kit: #1172 #1182 #1356 #1548 #1559 #1560 #1561 #1563 #1568; #1067 #1185 #1199 #1346 | |
 | T10 | S3 | open | T1 T2 T3 T4 T5 T28 | Merge `origin/main` (3 commits, root README removed), changelog, full CI with umask 022, gate table | |
 | T11 | S3 | open | T5 T6 T7 T8 T9 T10 T13 T14 T19 T20 T21 T22 T24 T25 T26 T27 T28 | Pull request, merge into `main`, closing issues; tell the user before the merge | |
 | T12 | S3 | blocked | station | Live proof of the shipped MCP tools; authenticated MinimalDash; restored boot | |
