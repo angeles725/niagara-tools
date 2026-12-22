@@ -230,3 +230,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   FAILED: the rollback of a removed secret-named tag wrote the mask `***` to the station and said `verified` (a regression of
   `515eaa69d`), and `n4_set_tags` recorded a secret. Cause: protection tool by tool. It moves to one point before any op is sent.
   #1806 runs on branch `refactor/argument-modes` in `next-review`.
+- 2026-12-21: second adversarial check of #1798: silent cases of the first list 32 to 7, but the alias shortcut trusted names that
+  change. Last design round, measured with the 285 saved cases (`/tmp/servlet-cases`, copy in `_respaldo-2026-12-21`). After it the
+  limits left are written in the header and the work goes on: a text check is not a data flow analysis.
