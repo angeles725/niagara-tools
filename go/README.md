@@ -386,7 +386,8 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    intended difference in the PR.
 6. Fix the bash lint's truth bugs only after the byte-identical port, one commit each, RED first: a
    hand-written `testdata/truth-*.txt` case (same format) plus a bats test whose `# Mutation:` pin names it.
-   A line-matching rule reads `linescan.Code(f)` (or `f.Stripped()` when the token lives in a literal, `f.Tokens()` for tokens: computed once per file),
+   A line-matching rule reads `linescan.Code(f)` (or `f.Stripped()` when the token lives in a literal, `f.Tokens()`
+   for tokens: computed once per file),
    never the raw line cut at its first `//` (string-unaware: a `//` in "http://h" hid the rest of the line).
    An annotation harvest calls `javasrc.Annotations` and never counts parentheses itself; it reads the
    name and flags from the annotation's `Code` (`Text`, which `NiagaraProperties` hands over, keeps the comments of
