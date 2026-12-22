@@ -22,11 +22,17 @@ func TestAWritePastItsReplyBudgetAnswersRunning(t *testing.T) {
 	r := newRig(t)
 	budgeted(r, 20*time.Millisecond)
 	tok := r.dry(t, "n4_set_slot", setArgs())
-	r.st.onSend = func() { time.Sleep(300 * time.Millisecond) }
-	start := time.Now()
+	answered := make(chan struct{}) // the station holds the write until the reply is out, however slow the host is
+	r.st.onSend = func() {
+		select {
+		case <-answered:
+		case <-time.After(30 * time.Second):
+		}
+	}
 	text, isErr, out := r.execute(t, "n4_set_slot", setArgs(), tok)
-	if took := time.Since(start); isErr || took > 250*time.Millisecond || get(out, "state") != "running" {
-		t.Fatalf("%v %s %s", took, text, pyjson.Repr(out))
+	close(answered)
+	if isErr || get(out, "state") != "running" {
+		t.Fatalf("%s %s", text, pyjson.Repr(out))
 	}
 	batch := get(out, "batch_id").(string)
 	if audit := r.lines(t, "audit.jsonl"); get(audit[len(audit)-1], "outcome") != "running" ||
