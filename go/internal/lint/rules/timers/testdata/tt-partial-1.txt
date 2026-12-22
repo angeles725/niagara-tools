@@ -1,8 +1,8 @@
 -- root --
 src
 -- want --
-exit 1
-FAIL  timer-ticket  @DIR@/src/C2.java:5  stopped() does not cancel ticket b (a cancel in a comment, a string or of another ticket does not count)
+exit 0
+WARN  timer-ticket  @DIR@/src/C2.java:5  stopped() does not cancel ticket b (a cancel in a comment, a string or of another ticket does not count) -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one
 -- src/C2.java --
 package demo;
 import javax.baja.sys.*;

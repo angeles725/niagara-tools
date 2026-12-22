@@ -22,7 +22,7 @@ func TestMultiFilePassOrder(t *testing.T) {
 }
 `
 	const (
-		ticket = "FAIL  timer-ticket  @:3  schedules a Clock ticket but has no stopped() override to cancel it\n"
+		ticket = "WARN  timer-ticket  @:3  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one\n"
 		flag   = "FAIL  companion-flag  @:6  flag 'armed' set beside Clock.schedule* not cleared in stopped()/started()\n"
 		job    = "WARN  job-cancel  @:5  BProbe run() loops with no isAlive() check -- cancel only interrupts the job thread; add if (!isAlive()) throw new JobCancelException(); (types/logic-authoring.md Job contract)\n"
 		sched  = "FAIL  changed-sched  @:6  Clock.schedule reachable from changed()/started() without isRunning()/atSteadyState() guard in scheduling body\n"

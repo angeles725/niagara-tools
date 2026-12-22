@@ -34,14 +34,15 @@ setup() {
   [[ "$output" == *"report-module:"* ]] && [[ "$output" == *"CLEAN"* ]]
 }
 
-@test "RM2: a timer-leak class surfaces the lint-timers FAIL row and exits 1" {
+@test "RM2: a discarded ticket surfaces the lint-timers FAIL row and exits 1" {
   run "$RM" --lint-only "$FX/leak"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]]
-  [[ "$output" == *"timer-ticket"* ]]
+  [[ "$output" == *"FAIL  discarded-ticket"* ]]
+  [[ "$output" == *"WARN  timer-ticket"* ]]
   [[ "$output" == *"BLeak"* ]]
-  # the relayed row keeps the line lint-timers points at: "timer-ticket  BLeak.java:<n>  <msg>"
-  [[ "$output" =~ timer-ticket\ \ BLeak\.java:[0-9]+\ \ [a-z] ]]
+  # the relayed row keeps the line lint-timers points at: "discarded-ticket  BLeak.java:<n>  <msg>"
+  [[ "$output" =~ discarded-ticket\ \ BLeak\.java:[0-9]+\ \ [A-Za-z] ]]
 }
 
 @test "RM3: no --plano row on an rt-only tree (the check is gated on a ux src/rc/index.html)" {

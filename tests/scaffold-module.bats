@@ -14,7 +14,7 @@
 # NAMED MUTATIONS (run post-green):
 #   - drop the <MOD>-rt.gradle.kts emission        -> TC3 diff fails (tree differs from the fixture).
 #   - emit module.xml instead of module-include.xml -> TC3 fails (B793 correction #3).
-#   - drop the stopped() cancel in the emitted component -> TC4 lint-timers FAILs locally.
+#   - drop the stopped() cancel in the emitted component -> TC4 lint-timers WARNs timer-ticket, no PASS row.
 
 # The cases are split by concern: this file (arguments, the emitted trees, the round trip, signing, literal
 # values, a failed emit), scaffold-module-driver.bats and scaffold-module-driver-station.bats (--type driver),
@@ -157,6 +157,8 @@ fixture_without_markers() {
   [[ "$output" == *"ALL PASS"* ]]
   run bash "$KIT/toolbelt/lint-timers.sh" "$RT/src"
   [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS  timer-ticket"* ]] || { echo "$output"; false; }
+  [[ "$output" != *"WARN  timer-ticket"* ]] || { echo "$output"; false; }
 }
 
 @test "TC-SIGN: every scaffold type emits the root signing block, so lint-structure L15 stays silent (issue #266)" {

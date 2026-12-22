@@ -1,4 +1,4 @@
-### Fixed — eight lint rules no longer FAIL correct code (issue #1813)
+### Fixed — nine lint rules no longer FAIL correct code (issue #1813)
 
 A FAIL now needs the file to show the defect; what a file cannot decide is a WARN, so a module that failed on one of
 these may now pass with a WARN to read.
@@ -16,3 +16,5 @@ these may now pass with a WARN to read.
 - `lint-auditor-tamper`: a read of `Nre.auditor` gives no row; a static import of it WARNs. Every assignment
   still FAILs.
 - `lint-no-audit-visible`: a `READONLY` property with `NO_AUDIT` gives no row.
+- `lint-timers` `timer-ticket`: every form is a WARN. The platform drops the ticket of a component that is not running
+  (`NClockTicket.process`), so a missing cancel only matters when a stop and start come in quick succession.

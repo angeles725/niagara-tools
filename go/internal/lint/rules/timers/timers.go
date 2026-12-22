@@ -20,6 +20,10 @@ import (
 // ID is the rule ID: the n4lint rule name and the prefix of its stderr lines.
 const ID = "lint-timers"
 
+// leftTicket is what a missing cancel can cause: NClockTicket.process drops a ticket only while its component
+// is not running.
+const leftTicket = " -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one"
+
 // Spec registers lint-timers with the argument contract of toolbelt/lint-timers.sh: no --strict, a wrong call exits 2.
 func Spec() lint.Spec {
 	return lint.Spec{

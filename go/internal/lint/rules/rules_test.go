@@ -33,7 +33,7 @@ func TestAllRuleOrder(t *testing.T) {
 	a := filepath.Join(root, "A.java")
 	ncw := "WARN  lint-null-context-write  " + a + ":2  null-Context write: void a() { parent.set(p, v, null); Clock.schedule(this, null, x, null); }\n"
 	timers := "FAIL  discarded-ticket  " + a + ":2  Clock.schedule result is discarded — assign it to a Clock.Ticket field\n" +
-		"FAIL  timer-ticket  " + a + ":2  schedules a Clock ticket but has no stopped() override to cancel it\n"
+		"WARN  timer-ticket  " + a + ":2  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one\n"
 	delays := "FAIL  lint-delays     " + a + ":2  unfloored  cannot verify floor: null\n"
 	main := lint.Command(All()...)
 	for args, want := range map[string]string{

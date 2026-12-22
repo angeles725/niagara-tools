@@ -6,7 +6,8 @@ exit 1
 DemoPan-rt  SKIP  verify-module  no built jar under build/libs (floor check not run)
 DemoPan-rt  PASS  dup-keys  0
 DemoPan-rt  PASS  slot-coverage  100.0%
-DemoPan-rt  FAIL  timer-ticket  BLeak.java:3  schedules a Clock ticket but has no stopped() override to cancel it
+DemoPan-rt  FAIL  discarded-ticket  BLeak.java:3  Clock.schedule result is discarded — assign it to a Clock.Ticket field
+DemoPan-rt  WARN  timer-ticket  BLeak.java:3  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one
 DemoPan-rt  PASS  lint-lexicon-ascii  all lexicon files are ASCII-clean
 DemoPan-rt  PASS  lint-link-target-flags  clean (no wiring map)
 DemoPan-rt  PASS  lint-no-system-out  clean
@@ -34,7 +35,7 @@ DemoPan-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create
 (module)  SKIP  lint-dashboard-write-save  no *.java under a -ux part's src/
 (module)  SKIP  lint-ntpl-manifest-deps  no *.gradle.kts and no *.ntpl under the root
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 19 PASS · 1 FAIL · 1 WARN · 9 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 1 artifact · 19 PASS · 1 FAIL · 2 WARN · 9 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
