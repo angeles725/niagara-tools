@@ -219,3 +219,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-21: #1807 `f9df9e082`, #1798 `9f48b09f7`, #1808 `bdac6e3b9`. The native review of #1798 did not finish: the reviewer
   gave no output in 120 s (lineage `review-4e58f17e9e5764de`, left open, no verdict). An adversarial check by someone who did
   not write the fix takes its place; until it ends, #1798 is not called verified.
+- 2026-12-21: the adversarial check of #1798 failed: 32 of 96 unprotected handlers were silent, most of them also before the
+  change. Cause: a check and a write matched by any shared variable name, and an unreadable side matched everything. New rule:
+  the same rendered object, or a row. #1808 had one regression (history rule). Both reopened; the same verifier checks again.
