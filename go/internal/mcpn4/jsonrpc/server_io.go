@@ -2,8 +2,10 @@ package jsonrpc
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -87,7 +89,7 @@ func readLines(in io.Reader, done <-chan struct{}) <-chan inputLine {
 	go func() {
 		r := bufio.NewReader(in)
 		for {
-			line, err := r.ReadBytes('\n')
+			line, err := readLine(r)
 			select {
 			case lines <- inputLine{line, err}:
 			case <-done:
@@ -101,9 +103,32 @@ func readLines(in io.Reader, done <-chan struct{}) <-chan inputLine {
 	return lines
 }
 
+// MaxLineBytes is the longest request line that is parsed, its "\n" not counted. The argument
+// lists the tools cap hold 100 items at most, and the largest recorded request is under 10 KB.
+const MaxLineBytes = 4 << 20
+
+// readLine is r.ReadBytes('\n') that keeps no more than one buffer past MaxLineBytes: the rest
+// of a longer line is read and dropped.
+func readLine(r *bufio.Reader) ([]byte, error) {
+	var line []byte
+	for {
+		part, err := r.ReadSlice('\n')
+		if len(line) <= MaxLineBytes+1 {
+			line = append(line, part...)
+		}
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return line, err
+		}
+	}
+}
+
 // decode is one input line as a message. An unreadable line has its parse error reply in bad; a
 // blank one is not ok.
 func decode(line []byte) (msg any, bad []byte, ok bool) {
+	if len(bytes.TrimSuffix(line, []byte("\n"))) > MaxLineBytes { // its id is not read either
+		return nil, encode(errorReply(nil, InvalidRequest,
+			fmt.Sprintf("request line longer than %d bytes: it was not run", MaxLineBytes))), true
+	}
 	line = Strip(line)
 	if len(line) == 0 {
 		return nil, nil, false

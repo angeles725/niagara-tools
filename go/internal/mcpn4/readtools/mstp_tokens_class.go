@@ -10,7 +10,7 @@ import (
 type classification struct {
 	class       string
 	also        []string
-	used        map[string][2]float64 // counter -> first and second reading (second = first without a window)
+	used        map[string][2]any // counter -> first and second reading (second = first without a window; nil: not read)
 	unevaluated []string
 	reason      string
 }
@@ -20,17 +20,17 @@ type classification struct {
 // flat over the window, or validframes 0 without one); the other groups need a rise of one of their
 // counters over the window. A counter absent from a reading is skipped, never taken as 0.
 func classifyTokens(first, second map[string]float64, windowed bool) classification {
-	c := classification{used: map[string][2]float64{}}
+	c := classification{used: map[string][2]any{}}
 	var matched []string
 	if solo, ok := first["solemaster"]; ok && solo == 1 {
 		switch {
 		case windowed && has(first, "rxbytestotal") && has(second, "rxbytestotal"):
-			c.used["rxbytestotal"], c.used["solemaster"] = [2]float64{first["rxbytestotal"], second["rxbytestotal"]}, [2]float64{solo, second["solemaster"]}
+			c.used["rxbytestotal"], c.used["solemaster"] = [2]any{first["rxbytestotal"], second["rxbytestotal"]}, [2]any{solo, reading(second, "solemaster")}
 			if second["rxbytestotal"] == first["rxbytestotal"] {
 				matched = append(matched, classQuiet)
 			}
 		case !windowed && has(first, "validframes"):
-			c.used["validframes"], c.used["solemaster"] = [2]float64{first["validframes"], first["validframes"]}, [2]float64{solo, solo}
+			c.used["validframes"], c.used["solemaster"] = [2]any{first["validframes"], first["validframes"]}, [2]any{solo, solo}
 			if first["validframes"] == 0 {
 				matched = append(matched, classQuiet)
 			}
@@ -43,7 +43,7 @@ func classifyTokens(first, second map[string]float64, windowed bool) classificat
 				continue
 			}
 			seen = true
-			c.used[name] = [2]float64{first[name], second[name]}
+			c.used[name] = [2]any{first[name], second[name]}
 			rose = rose || second[name] != first[name]
 		}
 		switch {
@@ -74,6 +74,14 @@ func classifyTokens(first, second map[string]float64, windowed bool) classificat
 }
 
 func has(m map[string]float64, name string) bool { _, ok := m[name]; return ok }
+
+// reading is the value of the counter, nil when the reading lacks it.
+func reading(m map[string]float64, name string) any {
+	if v, ok := m[name]; ok {
+		return v
+	}
+	return nil
+}
 
 // risen is whether the counter was read twice and moved.
 func risen(first, second map[string]float64, name string) bool {

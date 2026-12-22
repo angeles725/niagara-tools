@@ -139,7 +139,7 @@ func ratesObject(first, second map[string]float64, window int) *pyjson.Object {
 	return o
 }
 
-func usedObject(used map[string][2]float64) *pyjson.Object {
+func usedObject(used map[string][2]any) *pyjson.Object {
 	names := make([]string, 0, len(used))
 	for n := range used {
 		names = append(names, n)

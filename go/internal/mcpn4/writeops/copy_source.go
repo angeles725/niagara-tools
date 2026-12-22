@@ -61,11 +61,16 @@ func hideBoundConfigs(ct *plan.Contracts, nodes *pyjson.Object, rootOrd string) 
 		if get(box.Node(nodes, path), "t") != templateConfigType {
 			continue
 		}
-		kids := box.Children(nodes, path)
-		for _, n := range kids.Keys() {
-			if held := box.Node(kids, n); get(held, "v") != "" && boundSecret(ct, nodes, rootOrd, path, n) {
-				box.Hide(held)
-			}
+		hideBound(ct, box.Children(nodes, path), nodes, rootOrd, path)
+	}
+}
+
+// hideBound hides each of slots, those of the templateConfig at cfg of instance (the load of
+// rootOrd), that boundSecret holds for.
+func hideBound(ct *plan.Contracts, slots, instance *pyjson.Object, rootOrd, cfg string) {
+	for _, n := range slots.Keys() {
+		if held := box.Node(slots, n); get(held, "v") != "" && boundSecret(ct, instance, rootOrd, cfg, n) {
+			box.Hide(held)
 		}
 	}
 }

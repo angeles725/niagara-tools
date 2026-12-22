@@ -163,7 +163,7 @@ func TestAnOldJournalSecretIsNotShownAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := strings.ReplaceAll(string(lines), "baja:String", "baja:Password")
+	old := strings.ReplaceAll(string(sealField.ReplaceAll(lines, nil)), "baja:String", "baja:Password")
 	if err := os.WriteFile(file, []byte(old), 0o600); err != nil {
 		t.Fatal(err)
 	}

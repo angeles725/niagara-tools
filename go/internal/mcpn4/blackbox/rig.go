@@ -96,6 +96,7 @@ func (r *Rig) Lines(name string) []map[string]any {
 		if err := json.Unmarshal(sc.Bytes(), &line); err != nil {
 			r.T.Fatalf("%s: %v", name, err)
 		}
+		delete(line, "crc") // the journal's line checksum, no part of the record
 		out = append(out, line)
 	}
 	return out

@@ -1,6 +1,7 @@
 package readtools
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -155,17 +156,8 @@ func (t *Tools) ListPxViews(args *pyjson.Object) (*pyjson.Object, error) {
 		}
 		var owner any
 		if slot, _ := view.Get("slot_path"); slot != nil {
-			s := strings.TrimPrefix(slot.(string), "slot:")
-			head := strings.TrimRight(s, "/")
-			if i := strings.LastIndexByte(head, '/'); i >= 0 {
-				head = head[:i]
-			} else {
-				head = ""
-			}
-			if head == "" {
-				head = "/"
-			}
-			owner = bql.StationSlot + head
+			head := strings.TrimRight(strings.TrimPrefix(slot.(string), "slot:"), "/")
+			owner = bql.StationSlot + cmp.Or(head[:max(strings.LastIndexByte(head, '/'), 0)], "/")
 		}
 		view.Set("owner_path", owner)
 		views = append(views, view)

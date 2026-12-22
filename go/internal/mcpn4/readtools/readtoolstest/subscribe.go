@@ -7,7 +7,7 @@ import (
 )
 
 // sscLog keeps, per station, every component-space call a client sent ("sub <ord>", "unsub <ord>"),
-// in order: station.go holds the other fakes and may not grow (filesize debt).
+// in order.
 var sscLog = struct {
 	sync.Mutex
 	calls map[*Station][]string

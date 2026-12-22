@@ -48,11 +48,14 @@ func splitLines(data []byte) []line {
 			out = append(out, line{n: n, reason: "UnicodeDecodeError"})
 			continue
 		}
-		if v, err := loads(raw); err == nil {
-			if o, ok := v.(*pyjson.Object); ok {
-				out = append(out, line{n: n, entry: o})
-			}
-		} else if isTorn(raw) {
+		v, err := loads(raw)
+		o, _ := v.(*pyjson.Object)
+		switch {
+		case changed(raw, o):
+			out = append(out, line{n: n, reason: reasonChanged})
+		case o != nil:
+			out = append(out, line{n: n, entry: unsealed(o)})
+		case err != nil && isTorn(raw):
 			out = append(out, line{n: n, reason: "JSONDecodeError", torn: string(raw)})
 		}
 	}

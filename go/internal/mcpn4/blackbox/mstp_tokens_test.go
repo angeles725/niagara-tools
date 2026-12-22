@@ -6,6 +6,7 @@ package blackbox
 // captures of a station. Slot reads only: the fake station fails the test on a write or an invoke.
 
 import (
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -129,4 +130,22 @@ func TestMstpCountersOffKeepsTheReplyAndAWindowNeedsThem(t *testing.T) {
 		}
 	}
 	gdrContains(t, "refusal", r.Srv.Err("n4_mstp_report", Args{"window_s": 5}), "counters=true")
+}
+
+// A counter the second reading lacks is unknown there, not 0 (#1820).
+func TestMstpCountersMissingFromTheSecondReadingIsUnknown(t *testing.T) {
+	// serial: the slot goes 300 ms in, between the two samples
+	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60, tokens: [][2]string{
+		{"parseAllMetrics", "true"}, {"solemaster", "1"}, {"rxbytestotal", "100"}}}}, nil)
+	time.AfterFunc(300*time.Millisecond, func() {
+		r.Station.Do(func(st *boxstation.Station) {
+			tok := st.Root().Child("Drivers").Child("BacnetNetwork").Child("bacnetComm").Child("network").Child("P1").Child("Tokens")
+			tok.Children = slices.DeleteFunc(tok.Children, func(n *boxstation.Node) bool { return n.Name == "solemaster" })
+		})
+	})
+	tok := tokensPort(t, r.Srv.OK("n4_mstp_report", Args{"counters": true, "window_s": 1}), "P1")
+	used, _ := tok["classification_counters"].(map[string]any)
+	if !same(used["solemaster"], map[string]any{"first": 1, "second": nil}) {
+		t.Errorf("solemaster = %v (tokens %v)", used["solemaster"], tok)
+	}
 }

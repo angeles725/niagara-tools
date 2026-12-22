@@ -118,15 +118,9 @@ func (c *Client) Request(method string, params *pyjson.Object) (any, error) {
 	for {
 		var line string
 		var open bool
-		wait := time.Until(deadline)
-		if wait < minWait { // every wait is at least minWait, even past the deadline
-			wait = minWait
-		}
-		timer := time.NewTimer(wait)
 		select {
 		case line, open = <-c.lines:
-			timer.Stop()
-		case <-timer.C:
+		case <-time.After(max(time.Until(deadline), minWait)): // every wait is at least minWait, even past the deadline
 			return nil, smokef("timeout waiting for %s", method)
 		}
 		if !open {

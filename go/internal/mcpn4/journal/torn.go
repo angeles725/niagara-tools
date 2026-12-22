@@ -50,6 +50,12 @@ func cutMembers(torn string) map[string]any {
 // cutAdvice is what to check before a cut line is removed, "" when none of bad is one.
 func cutAdvice(bad []Unreadable, batchID string) string {
 	for _, u := range bad {
+		if u.Reason == reasonChanged {
+			return ". A ChecksumError line was changed after it was written: compare what it records with the station " +
+				"before you repair or remove it, because without the line of a rollback that rollback can run again"
+		}
+	}
+	for _, u := range bad {
 		if m := cutMembers(u.Torn); m["phase"] == "result" && m["batch_id"] == batchID {
 			return ". The cut line is the result of this batch, and without it the batch is in doubt, so removing the " +
 				"line does not help: compare the station with the batch's intent line and undo it by hand"
