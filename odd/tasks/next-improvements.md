@@ -287,3 +287,6 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
   conditions: full CI green twice in a row and `schema-risk` approved; an independent review of the delicate parts that had none (station
   writes, passwords, commands that block or approve an install); a tag on `main` before the merge; a merge commit, not a squash; small PRs after.
 - 2026-12-22: every bats suite on a clean clone: 3,680 ok, 5 not ok, all in test fixtures or this plan, fixed in `636aa31ac` and `1f5fb3bdc`.
+- 2026-12-22: #1814 closed after three rounds. Second attack: 7,222 cases, SAFE still wrong when the superclass outside the snapshot
+  changed. Now what cannot be compared is never SAFE. Checked by who did not write it: 595 superclass changes over the real parts, none SAFE;
+  the writer's sweep: 3,499 removals LOSSY. Limits people must check by hand: enum `@Range` tags (L4) and `Flags.TRANSIENT` added (L5).

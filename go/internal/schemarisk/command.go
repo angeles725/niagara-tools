@@ -1,6 +1,7 @@
 package schemarisk
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"os"
@@ -105,16 +106,19 @@ func Main(args []string, s cli.Stdio) int {
 	byClass := len(types[0]) == 0
 	names := map[string]bool{}
 	var slots [2]map[string][]Slot
+	var lasts [2]map[string]*javaClass // where each chain leaves the snapshot
 	for i, side := range sides {
-		slots[i] = map[string][]Slot{}
+		slots[i], lasts[i] = map[string][]Slot{}, map[string]*javaClass{}
+		compared := types[i]
 		if byClass {
-			for fqn, c := range side.classes {
-				names[fqn], slots[i][fqn] = true, c.slots
+			compared = map[string]string{}
+			for fqn := range side.classes {
+				compared[fqn] = fqn
 			}
-			continue
 		}
-		for name, class := range types[i] {
-			names[name], slots[i][name] = true, side.inherited(dotted(class))
+		for name, class := range compared {
+			names[name] = true
+			slots[i][name], lasts[i][name] = side.inherited(dotted(class))
 		}
 	}
 	worst, verdict := 0, "SAFE"
@@ -137,6 +141,11 @@ func Main(args []string, s cli.Stdio) int {
 		for _, c := range Diff(slots[0][name], slots[1][name]) {
 			row(label+"."+c.Label, c)
 		}
+		// a side that extended nothing inherited nothing to lose
+		if b, a := lasts[0][name], lasts[1][name]; b != nil && a != nil && b.super != "" && !sameOutside(b, a) {
+			change := b.outside() + "->" + cmp.Or(a.outside(), "none")
+			row(label+" "+change, Change{Kind: "change_superclass"})
+		}
 	}
 	for _, c := range unknown {
 		row(c.Label, c)
@@ -158,32 +167,6 @@ func declaredTypes(doc *xmlsrc.Doc) map[string]string {
 		}
 	}
 	return types
-}
-
-// sourceFault is why side holds no readable source of class, "" when it does. The source is the file that
-// declares it, else the one named after it (its outer class, when nested).
-func sourceFault(files map[string]*javasrc.File, side *classSet, class string) string {
-	found := side.classes[dotted(class)]
-	if found != nil && found.undeclared {
-		found = nil
-	}
-	outer, _, _ := strings.Cut(class, "$")
-	for _, f := range slices.Sorted(maps.Keys(files)) {
-		named := strings.HasSuffix(f, "/"+strings.ReplaceAll(outer, ".", "/")+".java")
-		if !named && (found == nil || found.file != f) {
-			continue
-		}
-		if why := files[f].Damage(); why != "" {
-			return "cannot scan " + f + ": " + why
-		}
-		if found == nil {
-			return f + " does not declare " + class
-		}
-	}
-	if found == nil {
-		return "no source for " + class
-	}
-	return ""
 }
 
 // lines splits text into awk records: newline-terminated, a last unterminated line kept.

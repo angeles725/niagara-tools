@@ -2,8 +2,11 @@ package schemarisk
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
 // classSet is one side: its classes by qualified name.
@@ -52,13 +55,68 @@ func (s *classSet) base(c *javaClass) *javaClass {
 	return s.classes[c.super]
 }
 
-// inherited is the slots of the class named fqn and of its superclasses inside the snapshot, the base's first.
-func (s *classSet) inherited(fqn string) []Slot {
-	var out []Slot
+// inherited is the slots of the class named fqn and of its superclasses inside the snapshot, the base's first,
+// and the last of those classes (nil when the snapshot has no class fqn): what it extends is outside.
+func (s *classSet) inherited(fqn string) (out []Slot, last *javaClass) {
 	seen := map[*javaClass]bool{}
 	for c := s.classes[fqn]; c != nil && !seen[c]; c = s.base(c) {
-		seen[c] = true
+		seen[c], last = true, c
 		out = append(slices.Clone(c.slots), out...)
 	}
-	return out
+	declared := map[string]bool{} // by a class of the chain that does not override it
+	for _, sl := range out {
+		declared[sl.Name] = declared[sl.Name] || !sl.Override
+	}
+	for i := range out {
+		out[i].Override = !declared[out[i].Name]
+	}
+	return out, last
+}
+
+// outside is the superclass of c, qualified when an import or its own spelling says so.
+func (c *javaClass) outside() string {
+	head, _, _ := strings.Cut(c.super, ".")
+	for _, im := range c.imports {
+		if strings.HasSuffix("."+im, "."+head) {
+			return im + strings.TrimPrefix(c.super, head)
+		}
+	}
+	return c.super
+}
+
+// sameOutside reports whether a and b extend the same class. A name that no import qualifies is a qualified one
+// when its side imports that package by wildcard or is in it.
+func sameOutside(a, b *javaClass) bool {
+	short, long := a.outside(), b.outside()
+	if len(short) > len(long) {
+		short, long, a = long, short, b
+	}
+	pkg, ok := strings.CutSuffix(long, "."+short)
+	return short == long || ok && (pkg == a.pkg || pkg == "java.lang" || slices.Contains(a.imports, pkg+".*"))
+}
+
+// sourceFault is why side holds no readable source of class, "" when it does. The source is the file that
+// declares it, else the one named after it (its outer class, when nested).
+func sourceFault(files map[string]*javasrc.File, side *classSet, class string) string {
+	found := side.classes[dotted(class)]
+	if found != nil && found.undeclared {
+		found = nil
+	}
+	outer, _, _ := strings.Cut(class, "$")
+	for _, f := range slices.Sorted(maps.Keys(files)) {
+		named := strings.HasSuffix(f, "/"+strings.ReplaceAll(outer, ".", "/")+".java")
+		if !named && (found == nil || found.file != f) {
+			continue
+		}
+		if why := files[f].Damage(); why != "" {
+			return "cannot scan " + f + ": " + why
+		}
+		if found == nil {
+			return f + " does not declare " + class
+		}
+	}
+	if found == nil {
+		return "no source for " + class
+	}
+	return ""
 }

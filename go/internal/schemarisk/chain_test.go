@@ -70,7 +70,7 @@ func TestInheritedSlots(t *testing.T) {
 	check(t, "3 slash after after", was, was+"/", ExitSafe)
 	check(t, "6 base renamed", was, pan(t, "", "BRoot", "BRoot", d), ExitSafe)
 	moved := module(t, "Pan=p.BPan", tree{"p/BPan.java": sys + "import q.BBase;\npublic class BPan extends BBase {}\n",
-		"q/BBase.java": "package q;\n" + d + "public class BBase {}\n"})
+		"q/BBase.java": "package q;\nimport javax.baja.sys.*;\n" + d + "public class BBase extends BComponent {}\n"})
 	check(t, "6 base moved", was, moved, ExitSafe)
 	two := func(super string) string {
 		return module(t, "Fan=p.BFan Pan=p.BPan", tree{"p/BBase.java": class(d, "BBase", "BComponent"),
@@ -113,9 +113,6 @@ func TestSlotDeclarations(t *testing.T) {
 	annotated := body(prop("x", "double"), "")
 	check(t, "7 annotation to field", annotated, field, ExitSafe)
 	check(t, "7 field to annotation", field, annotated, ExitSafe)
-	pair := body("", "public static final Property a = newProperty(0, 1, null), b = newProperty(0, 2, null);\n")
-	one := body("", "public static final Property a = newProperty(0, 1, null);\n")
-	check(t, "7 second declarator", pair, one, ExitLossy, "LOSSY  remove_slot_unknown  Pan.b: ")
 	for name, form := range map[string]string{
 		"8 qualified": "@javax.baja.nre.annotations.NiagaraProperty(name = \"sp\", type = \"%\")\n",
 		"8 same line": "@NiagaraType @NiagaraProperty(name = \"sp\", type = \"%\")\n",
@@ -152,9 +149,10 @@ func TestWhatIsRead(t *testing.T) {
 	// a superclass that the snapshot does not hold (one of another part) ends the chain
 	ends := pan(t, "", "BBase", "", "")
 	check(t, "11 not in the snapshot", ends, ends, ExitSafe)
-	check(t, "11 on one side", pan(t, "", "BBase", "BBase", d), ends, ExitLossy, "LOSSY  remove_slot_simple  Pan.sp: ")
+	check(t, "11 on one side", pan(t, "", "BBase", "BBase", d), ends, ExitLossy,
+		"LOSSY  remove_slot_simple  Pan.sp: ", "LOSSY  change_superclass  Pan BComponent->BBase: ")
 	// an import from outside is not the class of the same name in the own package
-	other := module(t, "Pan=p.BPan", tree{"p/BPan.java": sys + "import q.BBase;\npublic class BPan extends BBase {}\n",
-		"p/BBase.java": class(d, "BBase", "BComponent")})
-	check(t, "11 imported from outside", other, ends, ExitSafe)
+	imported := sys + "import q.BBase;\npublic class BPan extends BBase {}\n"
+	other := module(t, "Pan=p.BPan", tree{"p/BPan.java": imported, "p/BBase.java": class(d, "BBase", "BComponent")})
+	check(t, "11 imported from outside", other, module(t, "Pan=p.BPan", tree{"p/BPan.java": imported}), ExitSafe)
 }

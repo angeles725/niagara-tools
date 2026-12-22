@@ -24,15 +24,12 @@ func join(prefix, name string) string {
 	return prefix + "." + name
 }
 
-// annotated are the slot annotations; newSlot is the call that creates the slot a field of each type holds.
-var (
-	annotated = map[string]bool{"NiagaraProperty": true, "NiagaraAction": true, "NiagaraTopic": true}
-	newSlot   = map[string]string{"Property": "newProperty", "Action": "newAction", "Topic": "newTopic"}
-)
+// kinds is the slot kind that each field type and each slot annotation (the type after "Niagara") declares.
+var kinds = map[string]string{"Property": "property", "Action": "action", "Topic": "topic"}
 
 // readClasses is the classes of one source of the snapshot in dir with the slots of each, and the 1-based lines
-// of the slot annotations that never close or have no name. A slot annotation that belongs to no class goes
-// to the class the file is named after.
+// of the slot annotations that never close, or whose name (or a property's type) is not one string literal. A
+// slot annotation that belongs to no class goes to the class the file is named after.
 func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []int) {
 	toks := javasrc.Tokens(f.Stripped())
 	pkg, imports := javasrc.Header(toks)
@@ -88,26 +85,26 @@ func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []
 		return orphan
 	}
 	for i, t := range toks {
-		at := -1
-		if annotated[t.Text] {
+		kind, at := kinds[strings.TrimPrefix(t.Text, "Niagara")], -1
+		if kind != "" && strings.HasPrefix(t.Text, "Niagara") {
 			at = javasrc.AnnotationStart(toks, i)
 		}
 		if at < 0 {
 			continue
 		}
-		name, typ := "", ""
+		var args []javasrc.Token
 		if i+1 < len(toks) && toks[i+1].Text == "(" {
 			if shut := javasrc.CloseOf(toks, i+1); shut < len(toks) {
-				name, typ = argument(toks[i+2:shut], "name"), argument(toks[i+2:shut], "type")
+				args = toks[i+2 : shut]
 			}
 		}
-		if name == "" {
+		s := Slot{Kind: kind, Name: literal(argument(args, "name")), Override: argument(args, "override") == "true"}
+		if kind == "property" {
+			s.Type = literal(argument(args, "type"))
+		}
+		if s.Name == "" || kind == "property" && s.Type == "" {
 			unparsed = append(unparsed, toks[at].Line+1)
 			continue
-		}
-		s := Slot{"property", name, typ}
-		if t.Text != "NiagaraProperty" {
-			s = Slot{"action", name, "action"}
 		}
 		c := owner(at)
 		c.slots = append(c.slots, s)
@@ -118,7 +115,8 @@ func readClasses(dir string, f *javasrc.File) (classes []*javaClass, unparsed []
 	return classes, unparsed
 }
 
-// argument is the string that the annotation arguments give to param itself, not to a nested annotation.
+// argument is the value that the annotation arguments give to param itself, not to a nested annotation; "" when
+// they give none or it is more than one token.
 func argument(args []javasrc.Token, param string) string {
 	depth := 0
 	for i, t := range args {
@@ -128,34 +126,32 @@ func argument(args []javasrc.Token, param string) string {
 		case ")", "}":
 			depth--
 		case param:
-			if depth == 0 && i+2 < len(args) && args[i+1].Text == "=" {
-				if v := args[i+2].Text; len(v) > 1 && v[0] == '"' && v[len(v)-1] == '"' {
-					return v[1 : len(v)-1]
-				}
+			if depth == 0 && i+2 < len(args) && args[i+1].Text == "=" && (i+3 == len(args) || args[i+3].Text == ",") {
+				return args[i+2].Text
 			}
 		}
 	}
 	return ""
 }
 
-// addFields adds the slots that c declares only as a static field: the type of such a property is not known ("").
+// literal is the content of the string literal v, "" when v is none.
+func literal(v string) string {
+	if len(v) > 1 && v[0] == '"' && v[len(v)-1] == '"' {
+		return v[1 : len(v)-1]
+	}
+	return ""
+}
+
+// addFields adds the slots that c declares only as a static field, whatever initializes it: the type of such a
+// property is not known ("").
 func addFields(c *javaClass, toks []javasrc.Token, d javasrc.Class) {
 	for _, f := range javasrc.Fields(toks, d.Body) {
-		kind := f.Type[strings.LastIndexByte(f.Type, '.')+1:]
-		if !f.Static || newSlot[kind] == "" {
+		kind := kinds[f.Type[strings.LastIndexByte(f.Type, '.')+1:]]
+		if !f.Static || kind == "" {
 			continue
 		}
-		for k := f.Init[0]; k < f.Init[1]; k++ { // every declarator of the declaration
-			if toks[k].Text != newSlot[kind] || toks[k-1].Text != "=" {
-				continue
-			}
-			s := Slot{"property", toks[k-2].Text, ""}
-			if kind != "Property" {
-				s = Slot{"action", s.Name, "action"}
-			}
-			if !slices.ContainsFunc(c.slots, func(o Slot) bool { return o.Name == s.Name }) {
-				c.slots = append(c.slots, s)
-			}
+		if !slices.ContainsFunc(c.slots, func(o Slot) bool { return o.Name == f.Name }) {
+			c.slots = append(c.slots, Slot{Kind: kind, Name: f.Name})
 		}
 	}
 }

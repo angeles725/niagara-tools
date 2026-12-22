@@ -7,6 +7,10 @@
   folder no longer changes the result.
 - Slots declared only as a `newProperty`/`newAction`/`newTopic` field, and qualified or same-line annotations, are
   read; `srcTest` is not. A class declared twice is exit 4.
+- A name or type that is not one string literal is OUTAGE; another superclass from outside the module is the new
+  row `change_superclass`, LOSSY; a field slot is read whatever initializes it; action and topic are two kinds;
+  classes of a module with no types compare inherited slots; a removed override of an outside slot, and `String`
+  written as `BString` or `baja:String`, are no change.
 
 ### Fixed — input that could not be read no longer reads as clean (issue #1812)
 
