@@ -283,3 +283,7 @@ T4: #1752 is proved on the fake station only; the issue stays open until a live 
 - 2026-12-22: #1814, `schema-risk` said SAFE when a slot was lost in one type and kept in another. The first correction was attacked and
   failed; the second compares the slots each type has, inherited ones included. It is attacked again before T28 closes.
 - 2026-12-22: #1746 (module name) and #1811 (local gate) closed by documentation; the reason is in each issue.
+- 2026-12-22: user decision, verbatim: "Vamos con la excepcion". The PR to `main` asks for `size:exception`, for this PR only, with five
+  conditions: full CI green twice in a row and `schema-risk` approved; an independent review of the delicate parts that had none (station
+  writes, passwords, commands that block or approve an install); a tag on `main` before the merge; a merge commit, not a squash; small PRs after.
+- 2026-12-22: every bats suite on a clean clone: 3,680 ok, 5 not ok, all in test fixtures or this plan, fixed in `636aa31ac` and `1f5fb3bdc`.
