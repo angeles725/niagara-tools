@@ -188,7 +188,7 @@ public class JavaNames {
             if (from >= 0) for (var w : words.tailMap((int) from).entrySet()) if (w.getValue().equals(d.name)) { d.position = w.getKey(); break; }
             if (hints != null && d.generated() && !exposed.contains(d.position)) {
                 d.origin = preferred != null ? preferred : hints.get(d.position);
-                if (d.origin == null) d.origin = type(t);
+                if (d.origin == null || d.origin == JavaNameHints.RESULT && telling(t) && free(type(t).text).equals(type(t).text)) d.origin = type(t);
                 d.renamed = free(d.origin.text);
             }
             variables.add(d); trees.put(t, d); scopes.peek().put(d.name, d);
@@ -227,7 +227,19 @@ public class JavaNames {
         if (PLAIN.containsKey(raw)) base = PLAIN.get(raw);
         else base = lower(raw.replaceFirst("^(?:BI|B|I)(?=[A-Z][a-z])", ""));
         if (!SourceVersion.isIdentifier(base) || generic(base)) base = "value";
-        return new Name(many ? base.endsWith("s") ? base + "Array" : base + "s" : base, false);
+        if (!many && SourceVersion.isKeyword(base)) base = base.equals("boolean") ? "flag" : base + "Value";
+        return new Name(many ? plural(base) : base, false);
+    }
+    static String plural(String s) {
+        return s.endsWith("s") ? s + "Array" : s.matches(".*[^aeiou]y") ? s.substring(0, s.length() - 1) + "ies" : s.matches(".*(?:x|z|ch|sh)") ? s + "es" : s + "s";
+    }
+    /** Types whose name says less than result: plain values, Object, the usual containers and one- or two-letter names. */
+    static final Pattern VAGUE = Pattern.compile("Object|BObject|BValue|B?(?:String|Boolean|Integer|Long|Double|Float|Short|Byte|Character)|Collection|Vector|Hashtable"
+            + "|(?:Array|Linked)?List|(?:Linked)?(?:Hash|Tree)?(?:Map|Set)|StringBu(?:ilder|ffer)|\\w{1,2}");
+    static boolean telling(VariableTree t) {
+        Tree type = t.getType();
+        while (type instanceof ArrayTypeTree || type instanceof ParameterizedTypeTree) type = type instanceof ArrayTypeTree a ? a.getType() : ((ParameterizedTypeTree) type).getType();
+        return type != null && !(type instanceof PrimitiveTypeTree) && !VAGUE.matcher(type instanceof MemberSelectTree s ? s.getIdentifier() : type.toString()).matches();
     }
 
     static Scopes parse(JavaCompiler compiler, String code) throws IOException {

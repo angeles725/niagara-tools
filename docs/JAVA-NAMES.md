@@ -22,7 +22,11 @@ java -XX:-UsePerfData -Xss16m -cp "$TMPDIR/classes" JavaNames views-dir new-dir 
 1. Where the value starts: `getUnitName()` gives `unitName`, `get("speed")` gives `speedValue`, `obj.limit` gives `limit`,
    and an element of `names` gives `name`.
 2. The only parameter of `setLimit` gives `limit`; the one of `equals` gives `other`.
-3. Where it goes: a field, the first argument of `setLimit(...)`, an array `index`, a `count` that is incremented, a returned `result`.
+3. Where it goes: a field, the argument of `setLimit(value)` or `setLimit(value, context)`, an array `index`, a `count` that is
+   incremented on its own, a returned `result`. A local that is assigned again and goes to two different places takes neither name,
+   and `result` gives way to a type that says more (`errorType`).
+
+Prefixes (`f_name`) and constants (`MAX_VALUE`) are spelled as locals: `name`, `maxValue`.
 
 One- and two-letter member names are ignored, because obfuscated classes use them.
 
