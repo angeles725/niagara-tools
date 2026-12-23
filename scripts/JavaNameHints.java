@@ -64,7 +64,8 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         return super.visitEnhancedForLoop(t, v);
     }
     @Override public Void visitAssignment(AssignmentTree t, Void v) {
-        if (t.getVariable() instanceof MemberSelectTree || t.getVariable() instanceof IdentifierTree && local(t.getVariable()) instanceof JavaNames.Variable d && d.field) hint(local(t.getExpression()), 3, use(last(t.getVariable())));
+        var target = local(t.getVariable());
+        if (t.getVariable() instanceof MemberSelectTree || target != null && target.field) hint(local(t.getExpression()), 3, use(last(t.getVariable())));
         return super.visitAssignment(t, v);
     }
     @Override public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
