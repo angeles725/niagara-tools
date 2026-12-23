@@ -31,10 +31,10 @@ const ID = "lint-action-handler"
 // Spec registers the rule with the argument contract of toolbelt/lint-action-handler.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-action-handler.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-action-handler.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 
@@ -51,7 +51,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
 	for _, c := range classes {
 		ms := doMethods(toks, c)
-		acts := Actions(toks, c)
+		acts := javasrc.Actions(toks, c)
 		all, far := withAncestors(toks, classes, c, ms)
 		out = append(out, handlerRows(acts, all, far)...)
 		out = append(out, pairRows(acts, ms)...)

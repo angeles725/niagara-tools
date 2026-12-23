@@ -91,6 +91,7 @@ func (c *batchesCase) assertListed(unreadable []any) map[string]any {
 }
 
 func TestBatchesThePythonWrittenBatchesAreListedAsPythonListsThem(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_the_python_written_batches_are_listed_as_python_lists_them")
 	for _, args := range []Args{{}, {"limit": 1}, {"limit": 6}, {"limit": 1000}} {
 		got := c.srv.Call("n4_list_batches", args)
@@ -118,6 +119,7 @@ func TestBatchesThePythonWrittenBatchesAreListedAsPythonListsThem(t *testing.T) 
 }
 
 func TestBatchesTornAndOddLinesAreReadAsPythonReadsThem(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_torn_and_odd_lines_are_read_as_python_reads_them")
 	c.append("{torn\n[1]\r{\"batch_id\": 1, \"phase\": \"intent\"}\r\n" +
 		"{\"batch_id\": true, \"phase\": \"result\", \"verdict\": \"v\", \"ts\": NaN}\n")
@@ -132,12 +134,14 @@ func TestBatchesTornAndOddLinesAreReadAsPythonReadsThem(t *testing.T) {
 }
 
 func TestBatchesALinePythonCannotDecodeIsOneUnreadableRowNotAFailedList(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_a_line_python_cannot_decode_is_one_unreadable_row_not_a_failed_list")
 	c.insert(4, "{\"batch_id\": \"\xff\", \"phase\": \"result\"}\n") // issue #448
 	c.assertListed([]any{"unreadable journal line 5: UnicodeDecodeError"})
 }
 
 func TestBatchesAnUnhashableBatchIdIsOneUnreadableRowNotAFailedList(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_an_unhashable_batch_id_is_one_unreadable_row_not_a_failed_list")
 	c.insert(2, "{\"batch_id\": [1], \"phase\": \"intent\"}\n")
 	c.append("{\"batch_id\": \"ee\", \"phase\": \"component-intent\", \"ops\": 7}\n" +
@@ -148,6 +152,7 @@ func TestBatchesAnUnhashableBatchIdIsOneUnreadableRowNotAFailedList(t *testing.T
 }
 
 func TestBatchesAReadableJournalSaysNothingAboutUnreadableLines(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_a_readable_journal_says_nothing_about_unreadable_lines")
 	reply := c.srv.OK("n4_list_batches", nil)
 	keys := make([]string, 0, len(reply))
@@ -161,6 +166,7 @@ func TestBatchesAReadableJournalSaysNothingAboutUnreadableLines(t *testing.T) {
 }
 
 func TestBatchesItNeedsNoSessionAndNoJournalListsNothing(t *testing.T) {
+	t.Parallel()
 	c := newBatchesCase(t, "test_it_needs_no_session_and_no_journal_lists_nothing")
 	if err := os.Remove(c.journal); err != nil {
 		t.Fatal(err)

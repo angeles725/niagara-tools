@@ -1,9 +1,10 @@
 package writeops
 
 import (
+	"slices"
+
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
-	"slices"
 )
 
 // The read-back of a ping network (Modbus, SNMP, oBIX): these drivers have no discovery, so the

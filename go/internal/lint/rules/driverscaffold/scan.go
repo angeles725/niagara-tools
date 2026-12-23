@@ -16,6 +16,8 @@ var (
 	// the type of an anonymous class, never a method (issue #282 item 3).
 	newType = regexp.MustCompile(`(^|[^A-Za-z0-9_])new[[:space:]]+([A-Za-z_][A-Za-z0-9_]*[[:space:]]*\.[[:space:]]*)*$`)
 	factory = regexp.MustCompile(`MessageFactory[^/]*\.java$`)
+	// abstractType is the header of an abstract class (or of an abstract method, which opens no block).
+	abstractType = regexp.MustCompile(`(^|[^A-Za-z0-9_$])abstract[[:space:]]`)
 )
 
 // scanner reads a file's blanked code line by line, char by char. A method body is the text between a
@@ -30,7 +32,8 @@ type scanner struct {
 	ann      javasrc.AnnotationSkip // the header annotation being skipped
 	negative bool                   // a "}" closed more than was open
 	hdr      strings.Builder
-	pline    int // line of the header's first "(" (0 = none yet)
+	pline    int          // line of the header's first "(" (0 = none yet)
+	abstract map[int]bool // by depth: the last block opened there, not a method, is an abstract class
 	// the method being read
 	name          string
 	hline         int
@@ -82,6 +85,8 @@ func (s *scanner) line(n int, raw, code string) {
 				s.body.Reset()
 				s.rawbody.Reset()
 				s.rawbody.WriteString(raw)
+			} else {
+				s.abstract[s.depth] = abstractType.MatchString(s.hdr.String())
 			}
 			s.resetHeader()
 		case c == '}' || c == ';':
@@ -129,7 +134,9 @@ func (s *scanner) finish() {
 	}
 	norm := b.String()
 	if s.name == "doPing" {
-		if norm == "pingOk();" || norm == "this.pingOk();" {
+		if stub := norm == "pingOk();" || norm == "this.pingOk();"; stub && s.abstract[s.mdep-1] {
+			s.row(lint.Warn, s.hline, "doPing() of an abstract class only calls pingOk(): a subclass that does not override it reports every device UP")
+		} else if stub {
 			s.row(lint.Fail, s.hline, "doPing() only calls pingOk(): every device reports UP (wizard stub, silent success)")
 		} else if strings.Contains(s.rawbody.String(), "TODO - add ping implementation") {
 			s.row(lint.Fail, s.hline, "doPing() still holds the wizard TODO: replace it with a real reachability check")

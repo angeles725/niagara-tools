@@ -14,6 +14,7 @@ func loginArgs() Args {
 }
 
 func TestCreateUserLoginCheckIsOkForAGoodPassword(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	dry := r.Srv.Dry("n4_create_user", loginArgs())
 	if !containsNote(planOf(dry)["notes"], "login_check: after a verified read-back, one HTTP Basic login") {
@@ -33,6 +34,7 @@ func TestCreateUserLoginCheckIsOkForAGoodPassword(t *testing.T) {
 }
 
 func TestCreateUserLoginCheckFailsOnceForAWrongPasswordWithoutALatch(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	r.Station.Do(func(st *boxstation.Station) { // the station logs the user in under another password
 		set := st.AfterSet
@@ -60,6 +62,7 @@ func TestCreateUserLoginCheckFailsOnceForAWrongPasswordWithoutALatch(t *testing.
 }
 
 func TestCreateUserLoginCheckIsOffByDefaultAndNotRunOnAMismatch(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	if out := r.Srv.RunWrite("n4_create_user", withArgs(userArgs("bob"), nil)); Dig(out, "observed", "login_check") != nil {
 		t.Errorf("a login check nobody asked for: %v", out)

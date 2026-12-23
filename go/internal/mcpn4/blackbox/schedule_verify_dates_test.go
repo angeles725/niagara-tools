@@ -25,6 +25,7 @@ var everyDateKind = []any{
 }
 
 func TestVerifyEveryDateKindReadsBackAndRollsBackTheTreeExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	for _, name := range []string{"Cal", "TrigSch"} {
 		before := treeOf(r, name, false)
@@ -48,6 +49,7 @@ func TestVerifyEveryDateKindReadsBackAndRollsBackTheTreeExactly(t *testing.T) {
 }
 
 func TestVerifyARemovedDateComesBackWithItsTreeExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := treeOf(r, "Cal", false)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("Cal", Args{"remove_date": []any{"NewYear", "Shutdown"}}))
@@ -60,6 +62,7 @@ func TestVerifyARemovedDateComesBackWithItsTreeExactly(t *testing.T) {
 }
 
 func TestVerifyDateAndTimeFaultsAreNamedAndNothingIsSent(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("TrigSch", Args{"times": []any{"06:00", "6:30", "06:00", "24:00", 7},
@@ -79,6 +82,7 @@ func TestVerifyDateAndTimeFaultsAreNamedAndNothingIsSent(t *testing.T) {
 }
 
 func TestVerifyTimesReplaceAllAndRollBackExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := treeOf(r, "TrigSch", false)
 	for _, times := range [][]any{{"23:59", "00:00"}, {}} {
@@ -95,6 +99,7 @@ func TestVerifyTimesReplaceAllAndRollBackExactly(t *testing.T) {
 }
 
 func TestVerifyDatesStayInsideTheWriteScope(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("Cal", Args{"remove_date": []any{"NewYear"}})
 	dry := r.Srv.Dry("n4_set_schedule", args)
@@ -112,6 +117,7 @@ func TestVerifyDatesStayInsideTheWriteScope(t *testing.T) {
 }
 
 func TestVerifyTimesRollbackDoesNotOverwriteTimesChangedSince(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("TrigSch", Args{"times": []any{"05:00"}}))
 	r.Station.Do(func(st *boxstation.Station) {
@@ -123,6 +129,7 @@ func TestVerifyTimesRollbackDoesNotOverwriteTimesChangedSince(t *testing.T) {
 }
 
 func TestVerifyDatesRollbackReportsADateTheStationDidNotRestore(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("Cal", Args{"remove_date": []any{"NewYear"}}))
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {

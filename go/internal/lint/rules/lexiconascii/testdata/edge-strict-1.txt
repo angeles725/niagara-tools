@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-lexicon-ascii: not a directory: --strict
+lint-lexicon-ascii: unknown option: --strict
+usage: lint-lexicon-ascii.sh <module-root>
 -- Mod/Mod-rt/module.lexicon --
 a=b
 bad=café

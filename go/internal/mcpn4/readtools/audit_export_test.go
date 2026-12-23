@@ -15,8 +15,6 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/readtools/readtoolstest"
 )
 
-const expAuditQ = "history:/FakeStation/AuditHistory"
-
 // expServer is secServer with a private state dir and the audit records answered too.
 func expServer(t *testing.T) (*readtoolstest.Server, string) {
 	t.Helper()

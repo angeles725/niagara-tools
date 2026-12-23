@@ -47,6 +47,39 @@ assets are (`templates/dashboard-login`). A bajaux view belongs in a `-ux` part,
 emits. Whether a page loads `nmodule/<Module>/rc/js/...` from the `-rt` jar on a given station is not confirmed here
 [INFER]; move `src/rc` to a `-ux` part if it does not.
 
+## Add to an existing module
+
+1. Copy `files/ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleAEndpoint" name="ModuleAEndpoint"/>
+   ```
+4. Copy the key lines of `files/ModuleA-rt/module.lexicon` into yours (each key once), and the `<p n=...>`
+   row of its `module.palette` into yours, with your module's palette symbol in place of `@SYM@`.
+5. Add to `<Module>-rt/<Module>-rt.gradle.kts`:
+
+   ```kotlin
+   // the browser caller goes into the jar as rc/
+   tasks.named<Jar>("jar") {
+     from("src/rc") {
+       include("**/*")
+       into("rc")
+     }
+   }
+   ```
+6. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | rpc | rt | ModuleA-rt/src/com/example/ModuleA/BModuleAEndpoint.java; ModuleA-rt/src/com/example/ModuleA/model/RpcAccess.java; ModuleA-rt/src/com/example/ModuleA/model/RpcPayload.java; ModuleA-rt/src/com/example/ModuleA/model/RpcReply.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/RpcAccessTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/RpcPayloadTest.java; ModuleA-rt/srcTest/test/com/example/ModuleA/model/RpcReplyTest.java | an RPC method, a payload bound, a permission decision or the reply shape changes |
+   | rpc-client | rt | ModuleA-rt/src/rc/js/rpcClient.js; ModuleA-rt/src/rc/js/rpcShape.js | ModuleA-rt/srcTest/rc/rpcClient.test.js; ModuleA-rt/srcTest/rc/rpcShape.test.js | the browser call, the chunk size or the reply merge changes |
+7. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), `node --test <Module>-rt/srcTest/rc/*.test.js`,
+   then `toolbelt/report-module.sh <root>` (0 FAIL).
+
 ## Grounding
 
 - Official: `[CERT-doc]` `niagara-help/versions/4.15.6.20/devguide-clean/niagaraRpc.txt` (an RPC is invoked from FOX,

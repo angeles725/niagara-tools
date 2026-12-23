@@ -1,13 +1,13 @@
+Declared difference: issue #1798: a set with one argument is no component write (U.java:3).
 -- args --
 @DIR@/m
 -- want --
 exit 1
-FAIL  auth  N.java:2  handler writes without getRemoteUser()/getUser() auth gate
-FAIL  auth  R.java:2  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  N.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+FAIL  auth  R.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 WARN  catch-no-400  R.java:9  catch around parse without 400 response (silent default may write bad value)
-FAIL  auth  U.java:2  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  U.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 WARN  unbounded-set  U.java:2  typed set* in handler without MIN/MAX facet enforcement
-FAIL  auth  U.java:3  handler writes without getRemoteUser()/getUser() auth gate
 -- stderr --
 -- m/Empty.java --
 -- m/N.java (noeol) --

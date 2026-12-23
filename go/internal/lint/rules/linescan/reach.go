@@ -6,14 +6,19 @@ import "github.com/angeles725/niagara-tools/go/internal/javasrc"
 func BareCalls(body []javasrc.Token) []string {
 	var out []string
 	for k, t := range body {
-		if t.Kind != javasrc.TokIdent || k+1 >= len(body) || body[k+1].Text != "(" {
-			continue
-		}
-		if k == 0 || body[k-1].Text != "." && body[k-1].Text != "new" || k >= 2 && body[k-1].Text == "." && body[k-2].Text == "this" {
+		if bareCall(body, k) {
 			out = append(out, t.Text)
 		}
 	}
 	return out
+}
+
+// bareCall reports whether toks[k] is a name called with no receiver or on this.
+func bareCall(toks []javasrc.Token, k int) bool {
+	if toks[k].Kind != javasrc.TokIdent || k+1 >= len(toks) || toks[k+1].Text != "(" {
+		return false
+	}
+	return k == 0 || toks[k-1].Text != "." && toks[k-1].Text != "new" || k >= 2 && toks[k-1].Text == "." && toks[k-2].Text == "this"
 }
 
 // Reach maps each declaration (an index into decls) that a seed reaches to the seed it is reached from: a seed to itself,

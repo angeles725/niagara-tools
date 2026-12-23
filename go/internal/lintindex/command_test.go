@@ -271,3 +271,19 @@ func TestScanAutoFromMemberTable(t *testing.T) {
 		t.Errorf("no report-module.sh: rows %+v, want every lint Auto no", rows)
 	}
 }
+
+// A toolbelt/ that cannot be listed holds lints nobody read: never "the lint headers are valid".
+func TestMainUnlistableToolbelt(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("running as root: chmod 000 does not block reads")
+	}
+	root, tb := kit(t, map[string]string{"lint-a.sh": "# lint-a.sh — a\n"})
+	if err := os.Chmod(tb, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(tb, 0o755) })
+	code, out, errs := run("", "--check", root)
+	if code != ExitEnv || out != "" || !strings.Contains(errs, "cannot list "+tb+": ") {
+		t.Errorf("exit %d out %q err %q", code, out, errs)
+	}
+}

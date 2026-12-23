@@ -13,6 +13,7 @@ import (
 )
 
 func TestRollbackOfARemovedNumericConstRestoresItsConfiguredOut(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	k := d.AddWithOut("K", 10.0)
@@ -27,6 +28,7 @@ func TestRollbackOfARemovedNumericConstRestoresItsConfiguredOut(t *testing.T) {
 }
 
 func TestRollbackOfARemovedNumericConstThatLosesItsOutIsAMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	k := d.AddWithOut("K", 10.0)
@@ -38,6 +40,7 @@ func TestRollbackOfARemovedNumericConstThatLosesItsOutIsAMismatch(t *testing.T) 
 }
 
 func TestTheRemoveSnapshotStillDropsAComputedOut(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContracts()
 	w := d.Add("3", "W", "control:NumericWritable")
@@ -54,6 +57,7 @@ func TestTheRemoveSnapshotStillDropsAComputedOut(t *testing.T) {
 // A remove planned on a station whose registry channel answers an error keeps the snapshot it took
 // before contracts were read (out left out), instead of failing a remove that worked before.
 func TestARemoveWhoseRegistryCallFailsKeepsTheBaselineSnapshot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k := d.AddWithOut("K", 10.0)
 	d.f.set(func(f *faults) {

@@ -70,6 +70,7 @@ func saEntry(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestScheduleAuditReportsALinkedWeeklyScheduleWithItsNextEvent(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "")
 	out := r.Srv.OK("n4_schedule_audit", Args{})
 	e := saEntry(t, out, "BoolSch")
@@ -86,6 +87,7 @@ func TestScheduleAuditReportsALinkedWeeklyScheduleWithItsNextEvent(t *testing.T)
 }
 
 func TestScheduleAuditListsTheSchedulesNothingReads(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "")
 	out := r.Srv.OK("n4_schedule_audit", Args{})
 	want := `[{"schedule":"station:|slot:/Folder/NumSch"},{"schedule":"station:|slot:/Folder/StrSch"}]`
@@ -102,6 +104,7 @@ func TestScheduleAuditListsTheSchedulesNothingReads(t *testing.T) {
 }
 
 func TestScheduleAuditPlacesOnlyTheSpecialEventsInsideTheHorizon(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "")
 	out := r.Srv.OK("n4_schedule_audit", Args{"horizon": "7d"})
 	ev := saEntry(t, out, "BoolSch")["special_events"].(map[string]any)
@@ -118,6 +121,7 @@ func TestScheduleAuditPlacesOnlyTheSpecialEventsInsideTheHorizon(t *testing.T) {
 }
 
 func TestScheduleAuditFollowsAReferenceToItsCalendar(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "station:|slot:/Folder/Cal")
 	out := r.Srv.OK("n4_schedule_audit", Args{"horizon": "45d"})
 	b := saEntry(t, out, "BoolSch")
@@ -139,6 +143,7 @@ func TestScheduleAuditFollowsAReferenceToItsCalendar(t *testing.T) {
 }
 
 func TestScheduleAuditLeavesAnUnreadableNextTimeNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "")
 	out := r.Srv.OK("n4_schedule_audit", Args{})
 	e := saEntry(t, out, "StrSch")
@@ -152,6 +157,7 @@ func TestScheduleAuditLeavesAnUnreadableNextTimeNullWithANote(t *testing.T) {
 }
 
 func TestScheduleAuditWithoutKnobCountLeavesLinksUnknown(t *testing.T) {
+	t.Parallel()
 	list := "Slot Path\nslot:/Folder/NumSch\n"
 	r, _ := saRig(t, "", boxstation.OrdRoute{Needle: "select slotPath from schedule:ControlSchedule", Body: []byte(list)})
 	out := r.Srv.OK("n4_schedule_audit", Args{})
@@ -162,6 +168,7 @@ func TestScheduleAuditWithoutKnobCountLeavesLinksUnknown(t *testing.T) {
 }
 
 func TestScheduleAuditRefusesABadHorizon(t *testing.T) {
+	t.Parallel()
 	r, _ := saRig(t, "")
 	for _, h := range []string{"0d", "1w", "400d", "7"} {
 		if msg := r.Srv.Err("n4_schedule_audit", Args{"horizon": h}); !strings.Contains(msg, "horizon must be") {

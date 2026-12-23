@@ -14,13 +14,18 @@ type moduleType struct {
 	overlay     string // templates/<overlay> laid over the fixture copy ("" = none; typeoverlay.go)
 	docSuffix   string // the registered name of the type its help page documents is <Module><docSuffix> (doc.go)
 	noDoc       bool   // the module registers no component type, so --with-doc has no page to name
-	offload     bool   // the fixture carries the opt-in async-offload component --with-offload emits (offload.go)
+	sample      string // the sample --with-sample may ask for ("" = the type has none)
+	// sampleOverlay is the templates/<overlay> that replaces overlay when the sample is asked for (sample.go).
+	sampleOverlay string
+	offload       bool // the fixture carries the opt-in async-offload component --with-offload emits (offload.go)
 }
 
 // moduleTypes is the --type table. The driver fixture ships its own loopback station test, so it has no
-// overlay (types/driver-authoring.md § 12.1); the library fixture holds no Java, so it has none either. The
-// service starts from the library fixture (a bare -rt part): templates/service-job replaces its plumbing and
-// adds the service and its job (types/service.md). The background worker starts from it the same way:
+// overlay (types/driver-authoring.md § 12.1). The library fixture holds no Java, so templates/library adds one pure
+// class and its test (a jar with no class fails verify-module). The
+// service starts from the library fixture (a bare -rt part): templates/service replaces its plumbing and adds the
+// minimal service and one pure class; --with-sample export lays templates/service-job (the export job) instead
+// (types/service.md). The background worker starts from it the same way:
 // templates/background-worker replaces the plumbing and adds a BWorker over a bounded queue
 // (types/background-worker.md).
 // The third-party type also starts from it: templates/library-module
@@ -33,8 +38,9 @@ var moduleTypes = []moduleType{
 	{name: "logic", fixture: "MinimalPan", linkInSlots: `"setpoint", "interval"`, offload: true},
 	{name: "dashboard", fixture: "MinimalDash", linkInSlots: `"setpoint", "status"`, ownLogin: true},
 	{name: "driver", fixture: "MinimalDriver", docSuffix: "Network"},
-	{name: "library", fixture: "MinimalLibrary", kind: "library", noDoc: true},
-	{name: "service", fixture: "MinimalLibrary", overlay: "service-job", docSuffix: "Service"},
+	{name: "library", fixture: "MinimalLibrary", kind: "library", overlay: "library", noDoc: true},
+	{name: "service", fixture: "MinimalLibrary", overlay: "service", docSuffix: "Service",
+		sample: "export", sampleOverlay: "service-job"},
 	{name: "rpc-endpoint", fixture: "MinimalLibrary", overlay: "rpc-endpoint/files", docSuffix: "Endpoint"},
 	{name: "servlet-data", fixture: "MinimalLibrary", overlay: "servlet-data/files", docSuffix: "DataServlet"},
 	{name: "bajascript-data", fixture: "MinimalLibrary", overlay: "bajascript-data/files", docSuffix: "DataPanel"},
@@ -53,6 +59,7 @@ const (
 	optType          = "--type"
 	optWithDoc       = "--with-doc"     // a flag: no value
 	optWithOffload   = "--with-offload" // a flag: no value
+	optWithSample    = "--with-sample"
 )
 
 // Option defaults. --vendor has none: the scaffold never guesses the module's identity.

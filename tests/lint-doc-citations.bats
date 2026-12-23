@@ -4,10 +4,15 @@
 # lint whose rule the documentation does not state says so ("Not documented by Tridium"). The count may only grow:
 # its floor is build-n4-module-kit/doc-citations-baseline.txt (a devguide page cite counts too, issue #1568).
 
+# The index is built once: it reads every lint script and guide, and no test writes it.
+setup_file() {
+  bash "$BATS_TEST_DIRNAME/../build-n4-module-kit/toolbelt/kit-state.sh" lint-index | doc_rows > "$BATS_FILE_TMPDIR/docs"
+}
+
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
   BASELINE="$KIT/doc-citations-baseline.txt"
-  bash "$KIT/toolbelt/kit-state.sh" lint-index | doc_rows > "$BATS_TEST_TMPDIR/docs"
+  DOCS="$BATS_FILE_TMPDIR/docs"
 }
 
 # name|Doc cell of every lint row of the generated index
@@ -32,8 +37,8 @@ floor() {
 @test "LDC-count: no fewer lints are cited to the official documentation than the baseline file holds" {
   lints=$(floor lints)
   want=$(floor cited)
-  [ "$(wc -l < "$BATS_TEST_TMPDIR/docs")" -ge "$lints" ]   # the sentinel: the index was read
-  cited=$(grep -vc '|—$' "$BATS_TEST_TMPDIR/docs" || true)
+  [ "$(wc -l < "$DOCS")" -ge "$lints" ]   # the sentinel: the index was read
+  cited=$(grep -vc '|—$' "$DOCS" || true)
   [ "$cited" -ge "$want" ] || { echo "lints with a Doc citation: $cited, baseline $want"; false; }
 }
 
@@ -48,7 +53,7 @@ floor() {
   for l in lint-async-blocking lint-timers lint-lifecycle-guard lint-slotomatic-markers \
            lint-subscribe-without-unsubscribe lint-servlet-write-guards lint-servlet lint-niagara-rpc \
            lint-lexicon-ascii; do
-    row=$(grep "^$l.sh|" "$BATS_TEST_TMPDIR/docs")
+    row=$(grep "^$l.sh|" "$DOCS")
     [ -n "$row" ] || { echo "no row for $l"; false; }
     [ "${row#*|}" != "—" ] || { echo "$l has no Doc citation"; false; }
   done
@@ -61,7 +66,7 @@ floor() {
            lint-license-isoperational-gate lint-no-audit-visible lint-permissions-xml lint-poll-no-ping \
            lint-post-permission lint-property-accessors lint-recoverable-recipient lint-setter-action \
            lint-slot-default-type lint-structure lint-write-path; do
-    row=$(grep "^$l.sh|" "$BATS_TEST_TMPDIR/docs")
+    row=$(grep "^$l.sh|" "$DOCS")
     [ -n "$row" ] || { echo "no row for $l"; false; }
     [ "${row#*|}" != "—" ] || { echo "$l has no Doc citation"; false; }
   done
@@ -69,24 +74,24 @@ floor() {
 
 @test "LDC-observability: each diagnostic rule keeps its own Doc entry" {
   for lint in lint-logger-name lint-log-flood lint-spy-page; do
-    row=$(grep "^${lint}\.sh|" "$BATS_TEST_TMPDIR/docs")
+    row=$(grep "^${lint}\.sh|" "$DOCS")
     [ -n "${row#*|}" ]
     [ "${row#*|}" != "—" ] || { echo "$lint has no Doc citation"; false; }
   done
 }
 
 @test "LDC-bql-literal: the concatenation check cites the query guide" {
-  grep -Eq '^lint-bql-string-concat\.sh\|types/queries\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+  grep -Eq '^lint-bql-string-concat\.sh\|types/queries\.md:[0-9]+$' "$DOCS"
 }
 
 @test "LDC-bql-scope: the unbounded query check cites the query guide" {
-  grep -Eq '^lint-bql-unbounded\.sh\|types/queries\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+  grep -Eq '^lint-bql-unbounded\.sh\|types/queries\.md:[0-9]+$' "$DOCS"
 }
 
 # Follow the generated link: a numeric line in the right guide can still point at the wrong contract.
 check_contract() {
   local row line
-  row=$(awk -F'|' -v name="$1.sh" '$1 == name { print }' "$BATS_TEST_TMPDIR/docs") || return 1
+  row=$(awk -F'|' -v name="$1.sh" '$1 == name { print }' "$DOCS") || return 1
   line=${row##*:}
   [[ "$line" =~ ^[1-9][0-9]*$ ]] || return 1
   [ "$row" = "$1.sh|$2:$line" ] || return 1
@@ -103,11 +108,11 @@ check_contract() {
 @test "LDC-boundary: a range ending at line 12 must not match line 120" {
   echo 'lint-example.sh|example.md:1' > "$BATS_TEST_TMPDIR/docs"
   echo '[CERT-doc] guide.txt:10-120' > "$BATS_TEST_TMPDIR/example.md"
-  KIT=$BATS_TEST_TMPDIR run check_contract lint-example example.md 'guide.txt:10-12'
+  KIT=$BATS_TEST_TMPDIR DOCS=$BATS_TEST_TMPDIR/docs run check_contract lint-example example.md 'guide.txt:10-12'
   [ "$status" -eq 1 ]
   [ -z "$output" ]
   echo '[CERT-doc] guide.txt:10-12' > "$BATS_TEST_TMPDIR/example.md"
-  KIT=$BATS_TEST_TMPDIR check_contract lint-example example.md 'guide.txt:10-12'
+  KIT=$BATS_TEST_TMPDIR DOCS=$BATS_TEST_TMPDIR/docs check_contract lint-example example.md 'guide.txt:10-12'
 }
 
 @test "LDC-changed-write: the callback warning cites graph persistence" {
@@ -147,12 +152,12 @@ check_contract() {
 }
 
 @test "LDC-runtime: service lookup and failed reads cite their own guides" {
-  grep -Eq '^lint-service-types\.sh\|types/service\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
-  grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+  grep -Eq '^lint-service-types\.sh\|types/service\.md:[0-9]+$' "$DOCS"
+  grep -Eq '^lint-failed-read-default\.sh\|types/logic\.md:[0-9]+$' "$DOCS"
 }
 
 @test "LDC-confirm: the web editor flag check stays linked from the browser widget guide" {
-  grep -Eq '^lint-confirm-required\.sh\|types/bajaux-widgets\.md:[0-9]+$' "$BATS_TEST_TMPDIR/docs"
+  grep -Eq '^lint-confirm-required\.sh\|types/bajaux-widgets\.md:[0-9]+$' "$DOCS"
 }
 
 @test "LDC-silent: a rule the documentation does not state carries a 'Not documented by Tridium' note" {

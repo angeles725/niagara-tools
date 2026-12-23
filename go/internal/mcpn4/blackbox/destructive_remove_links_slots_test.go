@@ -9,6 +9,7 @@ import (
 )
 
 func TestALinkAtTheSnapshotsLastLevelIsNamedByItsSlots(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	grp := d.Add("3", "Grp", "baja:Folder")
 	a := d.Add(grp.Handle, "A", "baja:Folder")

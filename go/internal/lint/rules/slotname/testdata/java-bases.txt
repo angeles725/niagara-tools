@@ -1,0 +1,30 @@
+-- args --
+--version
+9.9
+--index-dir
+@DIR@/idx
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-slot-name  @DIR@/src/A.java:10  get("invented") on BPoint: no slot "invented" on x.alpha.BPoint or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+WARN  lint-slot-name  @DIR@/src/B.java:4  get("lowe") on B: no slot "lowe" on B's own annotations or on javax.baja.sys.BStruct or its supertypes in the 9.9.9.1 index (a dynamic slot is not in it) (types/module-wiring.md § 4.8)
+-- stderr --
+-- src/A.java --
+package com.x;
+import javax.baja.sys.BStruct;
+import javax.baja.control.BControlPoint;
+import x.alpha.BPoint;
+class A {
+  void f(BStruct s, BControlPoint cp, BPoint p) {
+    s.get("low");
+    s.set("high", v);
+    cp.get("inB");
+    p.get("invented");
+  }
+}
+-- src/B.java --
+package com.x;
+import javax.baja.sys.BStruct;
+class B extends BStruct {
+  void f() { get("lowe"); }
+}

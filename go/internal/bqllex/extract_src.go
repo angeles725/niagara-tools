@@ -31,7 +31,7 @@ func fromJava(path, src string, base int) Found {
 			ts = append(ts, tok{text: t.Text, line: t.Line})
 		}
 	}
-	return group(path, ts, base, namesBql(src))
+	return group(path, ts, base, namesBql(src), strings.Contains(src, "java.sql"))
 }
 
 // fromJS reads the strings and templates of JavaScript text.
@@ -48,7 +48,7 @@ func fromJS(path, src string, base int) Found {
 			ts = append(ts, tok{text: t.Text, line: t.Line, plus: t.Kind == jssrc.Punct && (t.Text == "+" || t.Text == "+=")})
 		}
 	}
-	return group(path, ts, base, namesBql(src))
+	return group(path, ts, base, namesBql(src), strings.Contains(src, "java.sql"))
 }
 
 // javaText is the text between the quotes of a "..." literal or the delimiters of a """ text block.
@@ -62,7 +62,7 @@ func javaText(lit string) string {
 // group joins each run of literals added to one another into one expression and keeps the ones that are queries. A
 // run a + joins to anything else, or a template with a substitution, is built at run time: it counts as dynamic when
 // its literal part already reads as a query, and is never lexed (a half query would fail on its cut).
-func group(path string, ts []tok, base int, bareOK bool) Found {
+func group(path string, ts []tok, base int, bareOK, sql bool) Found {
 	var f Found
 	for i := 0; i < len(ts); i++ {
 		if !ts[i].lit {
@@ -85,10 +85,40 @@ func group(path string, ts []tok, base int, bareOK bool) Found {
 			if dynamic {
 				f.Dynamic++
 			} else {
-				f.Queries = append(f.Queries, Query{File: path, Line: base + ts[i].line + 1, Text: q})
+				u := use{ord: ordQuery.MatchString(b.String()), whole: wholeArgument(ts, i, j),
+					prefix: builderPiece(ts, i, j), sql: sql}
+				f.Queries = append(f.Queries,
+					Query{File: path, Line: base + ts[i].line + 1, Text: q, Shape: shapeError(q, u)})
 			}
 		}
 		i = j
 	}
 	return f
+}
+
+func textAt(ts []tok, i int) string {
+	if i < 0 || i >= len(ts) || ts[i].lit {
+		return ""
+	}
+	return ts[i].text
+}
+
+// wholeArgument is whether the literals ts[i..j] are all of the argument of BOrd.make, Ord.make or BqlQuery.make.
+// Any other literal may be a prefix that code adds to later.
+func wholeArgument(ts []tok, i, j int) bool {
+	owner := textAt(ts, i-4)
+	return textAt(ts, i-1) == "(" && textAt(ts, i-2) == "make" && textAt(ts, j+1) == ")" &&
+		(owner == "BOrd" || owner == "Ord" || owner == "BqlQuery")
+}
+
+// builderPiece is whether the literals ts[i..j] start a longer text: a StringBuilder, append or concat.
+func builderPiece(ts []tok, i, j int) bool {
+	if textAt(ts, j+2) == "concat" {
+		return true
+	}
+	switch textAt(ts, i-2) {
+	case "StringBuilder", "StringBuffer", "append", "concat":
+		return textAt(ts, i-1) == "("
+	}
+	return false
 }

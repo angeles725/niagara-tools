@@ -14,7 +14,7 @@ import javax.baja.sys.Type;
 import javax.baja.units.BUnit;
 
 /**
- * BMinimalDash — minimal dashboard facade component.
+ * BMinimalDash — the dashboard facade component.
  *
  * <p>A pure slot container: one OPERATOR-writable config slot ({@code setpoint})
  * and one SUMMARY display slot ({@code status}) that the integrator links from

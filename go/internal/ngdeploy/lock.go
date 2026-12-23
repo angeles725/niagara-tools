@@ -17,8 +17,8 @@ import (
 // that says whose it is, how old, and how to tell that the run is gone (a second line when its pid now runs
 // another program); it is never removed for that run (the doctrine of the jars left aside: nothing is
 // deleted that this run did not make). A directory the run is not allowed to write
-// gets no lock: the run cannot change it either. From its first lock on, the run catches SIGINT and
-// SIGTERM (interrupted), so that it ends through unlock.
+// gets no lock: the run cannot change it either. From its first lock on, the run catches the
+// endingSignals (interrupted), so that it ends through unlock.
 func (d *deploy) lock(dir string) int {
 	path := dir + "/" + lockName
 	host, _ := os.Hostname()

@@ -13,8 +13,8 @@ public class HistoryJsonTest
   public void aSeriesIsOneObjectWithParallelArrays()
   {
     SeriesBuilder b = new SeriesBuilder(RollupPlan.choose(1000L, 1, 1000), 1000, 10);
-    b.add(1000L, 1.5);
     b.add(2000L, -2.0);
+    b.add(1000L, 1.5);
     String json = HistoryJson.series("/S/h", "1h", 0L, 3600000L, b.finish());
     assertEquals("{\"id\":\"/S/h\",\"range\":\"1h\",\"from\":0,\"to\":3600000,\"rollupMs\":0,\"records\":2,"
         + "\"skipped\":0,\"truncated\":false,\"t\":[1000,2000],\"v\":[1.5,-2.0]}", json);

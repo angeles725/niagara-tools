@@ -47,6 +47,7 @@ func alarmNode(r *Rig, h string, path ...string) (out *boxstation.Node) {
 }
 
 func TestAddAlarmCreatesAConfiguredOutOfRangeExtensionAndRollsBack(t *testing.T) {
+	t.Parallel()
 	h := newAlarmRig(t)
 	temp := h.Add("3", "Temp", "control:NumericWritable")
 	out := h.Srv.RunWrite("n4_add_alarm", Args{"points": []any{Folder + "/Temp"}, "high_limit": 80, "deadband": 1,
@@ -83,6 +84,7 @@ func TestAddAlarmCreatesAConfiguredOutOfRangeExtensionAndRollsBack(t *testing.T)
 }
 
 func TestAddAlarmRefusesAtTheDryRunAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	h := newAlarmRig(t)
 	fan := h.Add("3", "Fan", "control:BooleanWritable")
 	for _, c := range []struct {
@@ -114,6 +116,7 @@ func TestAddAlarmRefusesAtTheDryRunAndWritesNothing(t *testing.T) {
 }
 
 func TestAddAlarmSetsAFaultLimitOnTheFaultAlgorithm(t *testing.T) {
+	t.Parallel()
 	h := newAlarmRig(t)
 	temp := h.Add("3", "Temp", "control:NumericWritable")
 	out := h.Srv.RunWrite("n4_add_alarm", Args{"points": []any{Folder + "/Temp"}, "fault_high_limit": 100,

@@ -3,9 +3,11 @@ package niagararpc
 // The write detection of an RPC body: the first write call, and whether a write check stands before it.
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 var (
@@ -35,10 +37,7 @@ func firstWrite(toks []javasrc.Token, from, to int) (int, string) {
 		if kind == 0 || (p > from && !isCall(toks[p-1])) {
 			continue
 		}
-		cl := matchTok(toks, p+1, "(", ")")
-		if cl < 0 {
-			cl = to
-		}
+		cl := min(javasrc.CloseOf(toks, p+1), to)
 		n, first := args(toks[p+2 : cl])
 		if kind == 1 && (n < 2 || first == "number") || kind == 2 && n < 2 {
 			continue
@@ -103,4 +102,21 @@ func guarded(toks []javasrc.Token, from, before int) bool {
 		}
 	}
 	return false
+}
+
+// helperWrite is the first unguarded write of a private method that the method whose body starts at token body calls
+// with no write check before the call: its token index, its name and the method's; -1 when there is none.
+func helperWrite(toks []javasrc.Token, decls []javasrc.Decl, body int) (int, string, string) {
+	from := slices.IndexFunc(decls, func(d javasrc.Decl) bool { return d.Body[0] == body })
+	if from < 0 {
+		return -1, "", ""
+	}
+	check := func(k int) bool { return guarded(toks, k, k+1) }
+	for _, h := range linescan.Unchecked(toks, decls, from, check) {
+		d := decls[h.Decl]
+		if w, call := firstWrite(toks, d.Body[0], d.Body[1]); w >= 0 && !guarded(toks, d.Body[0], w) {
+			return w, call, d.Name
+		}
+	}
+	return -1, "", ""
 }

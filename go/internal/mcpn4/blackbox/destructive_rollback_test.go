@@ -24,6 +24,7 @@ func invokeSet(comp string) Args {
 }
 
 func TestRollbackOfACreateRemovesTheComponentAsALinkedBatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
 	reply := d.Srv.Dry("n4_rollback", Args{"batch_id": out["batch_id"]})
@@ -43,6 +44,7 @@ func TestRollbackOfACreateRemovesTheComponentAsALinkedBatch(t *testing.T) {
 }
 
 func TestRollbackFollowsTheServerAssignedName(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.Add("3", "Pump", "")
 	out := d.Srv.RunWrite("n4_create_component", createArgs("Pump"))
@@ -56,6 +58,7 @@ func TestRollbackFollowsTheServerAssignedName(t *testing.T) {
 }
 
 func TestRollbackOfASetSlotRestoresThePreviousValue(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	out := d.Srv.RunWrite("n4_set_slot", setOut(nn))
@@ -69,6 +72,7 @@ func TestRollbackOfASetSlotRestoresThePreviousValue(t *testing.T) {
 
 // F6 (audit 2026-10-03): compare before restore.
 func TestASlotChangedAfterTheBatchIsNotOverwrittenByItsRollback(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	out := d.Srv.RunWrite("n4_set_slot", setOut(nn))
@@ -85,6 +89,7 @@ func TestASlotChangedAfterTheBatchIsNotOverwrittenByItsRollback(t *testing.T) {
 }
 
 func TestASlotChangedBetweenDryRunAndConfirmIsRefusedAtConfirm(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	out := d.Srv.RunWrite("n4_set_slot", setOut(nn))
@@ -97,6 +102,7 @@ func TestASlotChangedBetweenDryRunAndConfirmIsRefusedAtConfirm(t *testing.T) {
 }
 
 func TestRollbackOfANestedStatusSlotRestoresAndVerifiesIt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Calc", "", num(1.0))
 	sp := StatusNumeric(7.5, "0")
@@ -114,6 +120,7 @@ func TestRollbackOfANestedStatusSlotRestoresAndVerifiesIt(t *testing.T) {
 }
 
 func TestAFallbackChangedAfterInvokeSetIsNotOverwritten(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Sp", "control:NumericWritable", nil)
 	out := d.Srv.RunWrite("n4_invoke_action", invokeSet(nn))
@@ -125,6 +132,7 @@ func TestAFallbackChangedAfterInvokeSetIsNotOverwritten(t *testing.T) {
 }
 
 func TestRollbackOfALinkRemovesIt(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	src, _ := d.addOut("Src", "", num(1.0))
 	tgt, tgtH := d.addOut("Tgt", "", nil)
@@ -142,6 +150,7 @@ func TestRollbackOfALinkRemovesIt(t *testing.T) {
 }
 
 func TestRollbackOfInvokeSetRestoresTheFallback(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, h := d.addOut("Sp", "control:NumericWritable", nil)
 	out := d.Srv.RunWrite("n4_invoke_action", invokeSet(nn))
@@ -155,6 +164,7 @@ func TestRollbackOfInvokeSetRestoresTheFallback(t *testing.T) {
 
 // Live finding 2 (2026-10-01): `station:|slot:/` + `/` made `station:|slot://X`.
 func TestAFolderRemovedAtTheStationRootRollsBack(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.restart(func(o *Options) { o.WriteScopes = []string{destructiveStationRootOr} })
 	top := d.Add("2", "RootGrp", "baja:Folder")

@@ -11,8 +11,11 @@
 # Scans *.java under <src-root>, dot-dirs, srcTest/ and a part's own test/ and build/ not entered (main source only). Java is read as code: a call in a
 # comment, a Javadoc or a string never matches. An add is a call of `add` with two, three or five arguments (name, value[, flags[, facets, context]])
 # with no receiver, on `this`, or on a component: a name the file declares with a BXxx or Component type, or assigns from a cast to one, `new BXxx(`
-# or get( / getParent( (a collection's add, a map's put and an undeclared receiver are NOT rows).
+# or get( / getParent( (a collection's add, a map's put and an undeclared receiver are NOT rows). An add whose first argument is an int (a number, a
+# name declared int, long, short or byte, arithmetic of those: AgentList add(index, x)) is a collection's add too.
 #   unescaped-name   The first argument is not a string literal, is not `null` (the station picks a unique name) or a constant (an upper case name or chain: WS, AutoSetup.SERVLET_NAME) and holds no SlotPath.escape( call.
+#                    Not a row either, the name is legal whatever the data: getTypeName(), or a literal that starts with a letter (or a constant)
+#                    followed by int indexes ("value" + (i + 1)) or a last "?" (CONST + "?", the station picks a free name).
 #   add-in-callback  The first argument is not a string literal or null, no argument names TRANSIENT, the add is in changed/added/removed with a
 #                    Property parameter, a do<Action> handler, a poll or message callback (doPing, ping, poll, readOk, onMessage, ...) or a same-class
 #                    method one of them calls (to any depth), and the class has no remove( call. Both rows on one call when the name is not escaped.

@@ -48,11 +48,11 @@ func (s templateState) kitCommon() bool {
 
 // check reads the sources of a root and returns, per template found, its state; a template with no located class
 // is absent. Templates come in the order of the fix table.
-func check(root string) []templateState {
+func check(root string, u *unread) []templateState {
 	byName := map[string]*templateState{}
-	var order []string
-	for _, path := range javaFiles(root) {
+	for _, path := range javaFiles(root, u) {
 		data, err := os.ReadFile(path)
+		u.add(path, err)
 		if err != nil || len(data) > maxFile {
 			continue
 		}
@@ -65,7 +65,6 @@ func check(root string) []templateState {
 			if st == nil {
 				st = &templateState{name: f.template}
 				byName[f.template] = st
-				order = append(order, f.template)
 			}
 			st.findings = append(st.findings, finding{f, filepath.Base(path), f.judge(tokens)})
 		}

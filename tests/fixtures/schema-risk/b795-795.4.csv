@@ -8,6 +8,8 @@ remove_slot_complex,SAFE,B754-754.6-r6,shunt-to-dynamic
 remove_slot_simple,LOSSY,B754-754.6-r7,value-dropped
 remove_action_or_topic,LOSSY,B754-754.6-r8,warn-skip
 remove_slot_unknown,LOSSY,B754-754.6-r6r7-failsafe,use-when-subtype-unknown
+remove_type,LOSSY,B754-754.6-r12,subtree-skipped
+change_superclass,LOSSY,INFER-outside-superclass,inherited-slots-not-compared
 rename_slot,LOSSY,B754-754.6-r9,orphaned-not-migrated
 retype_complex,LOSSY,B754-754.6-r10,reverts-to-default
 retype_simple,OUTAGE,B754-754.6-r11-B739,unparseable-v-propagates

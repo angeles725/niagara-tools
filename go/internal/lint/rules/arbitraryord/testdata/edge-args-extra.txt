@@ -3,8 +3,9 @@
 extra
 --strict
 -- want --
-exit 0
-WARN  lint-arbitrary-ord  @DIR@/a/src/A.java:1  BOrd.make from a variable: class A { void f(String q){ BOrd.make(q); } }
+exit 3
 -- stderr --
+lint-arbitrary-ord: unknown option: --strict
+usage: lint-arbitrary-ord.sh <src-root>
 -- a/src/A.java --
 class A { void f(String q){ BOrd.make(q); } }

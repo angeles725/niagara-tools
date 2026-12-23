@@ -2,9 +2,9 @@
 @DIR@/Mod
 --strict
 -- want --
-exit 3
+exit 1
+WARN  lint-license-isoperational-gate  @DIR@/Mod/src/com/x/BS.java:6  licensed class: doPoll() acts with no isOperational()/isFault()/isFatalFault() gate -- the license fault does not stop callbacks; add `if (!isOperational()) return;` (types/security.md §5.1)
 -- stderr --
-usage: lint-license-isoperational-gate.sh [--strict] <src-root>
 -- Mod/src/com/x/BS.java --
 package com.x;
 public class BS extends BAbstractService {

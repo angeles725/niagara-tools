@@ -22,6 +22,7 @@ var shutdown = map[string]any{"name": "Plant Shutdown", "kind": "date_range",
 	"ranges": []any{map[string]any{"start": "00:00", "end": "24:00", "value": false}}}
 
 func TestSetScheduleAddsAndRemovesSpecialEventsKeepingTheOrder(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{shutdown},
 		"remove_special_event": []any{"Christmas Break", "Probe"}}))
@@ -40,6 +41,7 @@ func TestSetScheduleAddsAndRemovesSpecialEventsKeepingTheOrder(t *testing.T) {
 }
 
 func TestSetScheduleRefusesAnExpiredEventUnlessAllowed(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	old := map[string]any{"name": "Old", "kind": "date", "rule": map[string]any{"year": 2020, "month": "jan", "day": 1}, "ranges": []any{}}
 	text := r.Srv.Err("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{old}}))
@@ -54,6 +56,7 @@ func TestSetScheduleRefusesAnExpiredEventUnlessAllowed(t *testing.T) {
 }
 
 func TestSetScheduleNamesEveryEventFault(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("BoolSch", Args{"remove_special_event": []any{"Nope"},
 		"add_special_event": []any{map[string]any{"name": "Summer", "kind": "date", "rule": map[string]any{}, "ranges": []any{}}}}))
@@ -70,6 +73,7 @@ func TestSetScheduleNamesEveryEventFault(t *testing.T) {
 }
 
 func TestSetScheduleReplacesAnEventAndRollsBackTheList(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := jsonOf(t, readSchedule(r, "BoolSch")["special_events"])
 	summer := map[string]any{"name": "Summer", "kind": "custom", "rule": map[string]any{"months": []any{"jul", "aug"}},

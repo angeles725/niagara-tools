@@ -76,6 +76,7 @@ func rfStrs(v any) []string {
 }
 
 func TestRestartForensicsOn415AStartupWithNoShutdownBeforeItIsAnUncleanStop(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.15.6.20")
 	rfRoutes(sv, rfSecurityHead+"2026-11-15T20:50:30.000-06:00,Startup,,Station startup has completed.\n"+
 		"2026-11-10T09:00:00.000-06:00,Startup,,Station startup has completed.\n", nil)
@@ -90,6 +91,7 @@ func TestRestartForensicsOn415AStartupWithNoShutdownBeforeItIsAnUncleanStop(t *t
 }
 
 func TestRestartForensicsOn415AShutdownBeforeTheStartupIsACleanStop(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.15.6.20")
 	rfRoutes(sv, rfSecurityHead+"2026-11-15T20:50:30.000-06:00,Startup,,Station startup has completed.\n"+
 		"2026-11-15T20:49:40.000-06:00,Shutdown,,Station shutdown has been requested.\n"+
@@ -104,6 +106,7 @@ func TestRestartForensicsOn415AShutdownBeforeTheStartupIsACleanStop(t *testing.T
 }
 
 func TestRestartForensicsOn414AHistoryGapBeforeTheBootIsAProbableUncleanStop(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.14.0.162")
 	rfRoutes(sv, "", map[string]string{"Temp": "2026-11-15T20:20:00.000-06:00", "Press": "2026-11-15T20:48:00.000-06:00"})
 	out := rfRun(r)
@@ -123,6 +126,7 @@ func TestRestartForensicsOn414AHistoryGapBeforeTheBootIsAProbableUncleanStop(t *
 }
 
 func TestRestartForensicsOn414WithNothingUnusualNeverSaysClean(t *testing.T) {
+	t.Parallel()
 	r, _ := rfRig(t, "4.14.0.162")
 	out := rfRun(r)
 	if out["verdict"] != "no_evidence_of_unclean_stop" || out["probable_unclean_stop"] != false {
@@ -137,6 +141,7 @@ func TestRestartForensicsOn414WithNothingUnusualNeverSaysClean(t *testing.T) {
 }
 
 func TestRestartForensicsGivesTheUptimeTheSaveAndTheLossWindow(t *testing.T) {
+	t.Parallel()
 	r, _ := rfRig(t, "4.14.0.162")
 	out := rfRun(r)
 	if up := out["uptime"].(map[string]any); up["uptime_s"] != 14034.985 {
@@ -155,6 +160,7 @@ func TestRestartForensicsGivesTheUptimeTheSaveAndTheLossWindow(t *testing.T) {
 }
 
 func TestRestartForensicsSaysWhatItCouldNotReadWithItsReason(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.14.0.162")
 	shxServeSpy(sv, rfManager, boxstation.SpyPage{Status: 403})
 	shxServeSpy(sv, rtSysInfo, boxstation.SpyPage{Status: 404})
@@ -176,6 +182,7 @@ func TestRestartForensicsSaysWhatItCouldNotReadWithItsReason(t *testing.T) {
 }
 
 func TestRestartForensicsIsReadOnlyAndSaysTheNonCriticalLimit(t *testing.T) {
+	t.Parallel()
 	r, sv := rfRig(t, "4.14.0.162")
 	out := rfRun(r)
 	for _, key := range []string{"confirmation_token", "plan", "batch_id"} {

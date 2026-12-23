@@ -8,6 +8,7 @@ import (
 )
 
 func TestScopeRootRuleAdmitsNoNeighbourName(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	for _, n := range []string{"Root/", "Root/X", "..", "", "Root|slot:x", "Root "} {
 		if text := r.Srv.Err("n4_create_component", Args{"parent_ord": Folder, "name": n, "type": "baja:Folder"}); !strings.Contains(text, "outside the write scope") {
@@ -23,6 +24,7 @@ func TestScopeRootRuleAdmitsNoNeighbourName(t *testing.T) {
 }
 
 func TestScopeRootUnderTheStationRootIsNamedWithOneSlash(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t) // scope Folder, which exists
 	text := r.Srv.Err("n4_create_component", Args{"parent_ord": "station:|slot:/", "name": "Folder", "type": "baja:Folder"})
 	if !strings.Contains(text, "'station:|slot:/Folder' already exists") {
@@ -31,6 +33,7 @@ func TestScopeRootUnderTheStationRootIsNamedWithOneSlash(t *testing.T) {
 }
 
 func TestScopeRootThatAppearsAfterTheDryRunIsRefusedAtExecute(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	args := Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"}
 	tok := r.Srv.Dry("n4_create_component", args)["confirmation_token"]
@@ -47,6 +50,7 @@ func TestScopeRootThatAppearsAfterTheDryRunIsRefusedAtExecute(t *testing.T) {
 // the created path as the create was), but not once later work was written inside the root, and
 // n4_remove_component of the root stays refused: a scope never deletes itself and its contents in one call.
 func TestTheSameScopeRollsBackItsRootCreateOnlyWhileNothingWasWrittenInside(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	out := r.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"})
 	r.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder + "/Root", "name": "Inner", "type": "baja:Folder"})
@@ -65,6 +69,7 @@ func TestTheSameScopeRollsBackItsRootCreateOnlyWhileNothingWasWrittenInside(t *t
 }
 
 func TestLinkWithNoScopeAndAChainedTargetAreRefusedOnTheTarget(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = nil })
 	r.ConnectVerified()
 	r.AddWithOut("A", 1)

@@ -1,8 +1,9 @@
 # Live doctrine cards not yet wrapped at 120 characters: "<card> <lines over the limit>".
-# The number may only go down (go/internal/cardwidth TestTheLiveCardsStayWithinTheirBaseline): wrap a card,
-# then delete its line here. BUILD-LOOP.md and skill/SKILL.md are wrapped and not listed; keep them so.
+# The number may not go up (go/internal/cardwidth TestTheLiveCardsStayWithinTheirBaseline). After wrapping a
+# card, lower or delete its line here: `go test -v ./internal/cardwidth` prints the command.
+# BUILD-LOOP.md and skill/SKILL.md are wrapped and not listed; keep them so.
 # [ev: retro go-toolbelt-small-port Δ5]
-CONTRIBUTING.md 13
+CONTRIBUTING.md 11
 build-n4-module-kit/METHODOLOGY.md 143
 build-n4-module-kit/ORCHESTRATION.md 3
 build-n4-module-kit/README.md 7

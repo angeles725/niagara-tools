@@ -17,6 +17,7 @@ func rdyList(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestRestartReadinessSafeStateListsNullFallbackNrioCommLossAndNrioWriteOnStart(t *testing.T) {
+	t.Parallel()
 	r, _ := rdyRig(t, rdyFull())
 	out := rdyRun(r, nil)
 	nf := rdyList(t, out, "null_fallback")
@@ -35,6 +36,7 @@ func TestRestartReadinessSafeStateListsNullFallbackNrioCommLossAndNrioWriteOnSta
 }
 
 func TestRestartReadinessAStationWithoutNrioCountsZeroAndAsksNoModuleQuery(t *testing.T) {
+	t.Parallel()
 	tb := rdyFull()
 	tb.networks = strings.ReplaceAll(tb.networks, "nrio:NrioNetwork", "other:OtherNetwork")
 	tb.points = strings.ReplaceAll(tb.points, "nrio:Nrio16WriteProxyExt", "other:OtherProxyExt")
@@ -46,6 +48,7 @@ func TestRestartReadinessAStationWithoutNrioCountsZeroAndAsksNoModuleQuery(t *te
 }
 
 func TestRestartReadinessAFailedReadIsNotCheckedAndNeverAVerdict(t *testing.T) {
+	t.Parallel()
 	tb := rdyFull()
 	tb.policies = ""
 	r, _ := rdyRig(t, tb)
@@ -68,6 +71,7 @@ func TestRestartReadinessAFailedReadIsNotCheckedAndNeverAVerdict(t *testing.T) {
 }
 
 func TestRestartReadinessAFailedDeviceTableLeavesTheDeviceDependentVerdictsOut(t *testing.T) {
+	t.Parallel()
 	tb := rdyFull()
 	tb.devices = ""
 	r, _ := rdyRig(t, tb)
@@ -78,6 +82,7 @@ func TestRestartReadinessAFailedDeviceTableLeavesTheDeviceDependentVerdictsOut(t
 }
 
 func TestRestartReadinessCapsTheListAndAsksOneQueryPerTableAndIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, sv := rdyRig(t, rdyFull())
 	out := rdyRun(r, Args{"limit": 3})
 	points := out["points"].(map[string]any)

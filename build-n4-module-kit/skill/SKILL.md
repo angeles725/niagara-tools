@@ -83,7 +83,7 @@ Then read `$KIT/METHODOLOGY.md` + `$KIT/BUILD-LOOP.md` + the type guide, and run
   from the jars it moved aside, backup or not), or it names the jar that is NEW or MISSING and the `<jar>.ng-deploy-old`
   file to rename back before any restart. A `.ng-deploy-old` file a deploy that did not finish left in the station is
   never deleted by the tool: the next deploy is exit 40 with nothing changed until you rename it over its jar (go back)
-  or delete it (keep what is there); a SIGINT or SIGTERM during the copy undoes it and exits 130 or 143
+  or delete it (keep what is there); a SIGINT, SIGTERM or SIGHUP during the copy undoes it, exit 130, 143 or 129
   `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Exit 21: the backup exists but an older one
   could not be purged, nothing was copied; the backup and its purge run just before the copy, so a run that stops
   earlier leaves `_backups/` as it was (coordination-stretch retro D4). Exit 41: the jars are copied but
@@ -223,8 +223,9 @@ and `Tests`); a change that spans concerns names each one. A new file adds its r
 concern adds a row with at least one test. No map: add one (`modularity: legacy` + `legacy-reason:` for an existing
 module) before the first edit, or record why not in the feature doc. `[ev: retro modularity-module-map Δ4]` Tools:
 `$KIT/toolbelt/module-map.sh where <file|concern> --root <module-root>` names a file's concern, its files and tests;
-`module-map.sh tests <concern>` runs only that concern's pure tests; `module-map.sh add-concern <Name>` (or
-`scaffold-module.sh add-concern`) writes a new concern's folder, pure class, test and map row.
+`module-map.sh tests <concern>` runs only that concern's pure tests;
+`module-map.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]` (or `scaffold-module.sh add-concern`,
+same arguments) writes a new concern's folder, pure class, test and map row.
 Before you report done, run `$KIT/toolbelt/lint-module-map.sh --base <base-ref> <module-root>`: MM8 names every
 file your change added (a test, a vendored file) that no row lists (WARN in `legacy`, FAIL in `strict`); add its row.
 `[ev: retro modularity-structure Δ1]` `[ev: retro modularity-structure Δ4]` Restructuring an existing module toward
@@ -435,7 +436,9 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   `$KIT/toolbelt/template-drift.sh <module-root>` (read-only: which kit fixes a module's copy of the dashboard-login or
   service-job template lacks; exit 0 current / 1 old shape / 2 usage / 3 no module root) [ev: issue #1572],
   `$KIT/toolbelt/scaffold-module.sh` (a new module skeleton,
-  `<ModuleName> <out-dir> --vendor <v> [--type logic|dashboard|driver]`, from `fixtures/`; run once, before the first
+  `<ModuleName> <out-dir> --vendor <v>
+  [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb>]`,
+  from `fixtures/` and `templates/`; run once, before the first
   build, then `BUILD-LOOP.md` § 1.a) [ev: retro build-kit-bench-session Δ17], `$KIT/toolbelt/schema-risk.sh`
   (two-snapshot slot diff; verdict=SAFE/LOSSY/OUTAGE; exits 0/1/2/3/4) [ev: retro campaign7-tool-integration],
   `$KIT/toolbelt/report-module.sh` (aggregated conformance report per module; `--console-dir <dir>` for triage-console
@@ -451,7 +454,8 @@ Report: kit path, type chosen, layers built, preview + build outcome (bytecode 5
   `$KIT/toolbelt/station-snapshot.sh` (audit-surface snapshot: copies config.bog +
   console*.txt, writes manifest.json with sha256; exit 0 ok / 1 copy fail / 3 usage; run before/after deploy; source
   never written) [ev: retro campaign8-station-snapshot], `$KIT/toolbelt/lint-servlet.sh` (BWebServlet security lint:
-  auth gate, input-400, unbounded-set, cache-nofinger, log-in-handler, csrf-xrw-only; exit 0 clean or WARN-only / 1 any
+  auth (a write needs a permission check that stops the request; `getUser() == null` is not one), input-400,
+  unbounded-set, cache-nofinger, log-in-handler, csrf-xrw-only; exit 0 clean or WARN-only / 1 any
   FAIL / 3 usage; run on any -ux profile with BWebServlet subclasses) [ev: retro campaign8-lint-servlet]; source never
   written) [ev: retro campaign8-station-snapshot].`$KIT/toolbelt/lint-structure.sh` (module source-tree structure lint,
   rules L1–L18 in `types/structure.md`; exit 0 clean / 1 FAIL / 3 usage; run at start of step 5 pre-gate)

@@ -24,7 +24,7 @@ const testPid = 4242
 // gh-present case has its own fake gh in the tree, which finds cat through <case>/.tools.
 func TestGolden(t *testing.T) {
 	golden.Runner{
-		Cases: 55,
+		Cases: 57,
 		Setup: func(t *testing.T, dir string, env map[string]string) []string {
 			env[DefaultRootEnv] = dir
 			env[ScriptEnv] = dir + "/toolbelt/kit-ticket.sh"

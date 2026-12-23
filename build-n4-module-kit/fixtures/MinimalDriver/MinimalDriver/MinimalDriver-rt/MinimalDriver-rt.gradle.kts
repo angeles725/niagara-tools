@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDriver-rt — minimal correct N4 NDriver skeleton (rt profile).
+ * MinimalDriver-rt — the NDriver network, device and points (rt profile).
  */
 
 import com.tridium.gradle.plugins.bajadoc.task.Bajadoc
@@ -33,7 +33,7 @@ plugins {
   id("com.tridium.convention.niagara-home-repositories")
 }
 
-description = "MinimalDriver rt — minimal correct N4 NDriver skeleton"
+description = "MinimalDriver rt — the NDriver network, device and points"
 
 moduleManifest {
   moduleName.set("MinimalDriver")

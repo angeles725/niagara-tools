@@ -37,7 +37,10 @@ func (d *deploy) checkSettings() int {
 		}
 	}
 	d.module, d.station = d.env("MODULE_NAME"), station
-	d.moduleDir = dirname(d.env("GRADLEW_PATH")) + "/" + d.module
+	d.moduleDir = d.moduleRoot() + "/" + d.module
+	if root := builtRoot(); root != "" && !sameDirectory(root, d.moduleRoot()) {
+		return d.fail(ExitEnv, msgOtherRoot, d.env("GRADLEW_PATH"), root, d.moduleRoot(), root)
+	}
 	return proceed
 }
 

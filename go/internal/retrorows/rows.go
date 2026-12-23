@@ -29,7 +29,6 @@ var (
 	headingRe  = regexp.MustCompile(`^#{2,6} +(.*)$`)
 	deltaHead  = regexp.MustCompile(`(?i)delta`)
 	notDelta   = regexp.MustCompile(`(?i)\b(not (a )?(kit )?delta|no delta|already|reinforced|rationale|verdict|summary|run quality|state, not)`)
-	sepCell    = regexp.MustCompile(`^:?-+:?$`)
 	trailIssue = regexp.MustCompile(`\s+#([0-9]+)\s*$`)
 	changeHead = regexp.MustCompile(`\b(delta|change|proposal|proposed)\b`)
 	doneRe     = regexp.MustCompile(`^\**(APPLIED|DISMISSED|SHIPPED|REJECTED|FOLDED|PARKED)\b`)

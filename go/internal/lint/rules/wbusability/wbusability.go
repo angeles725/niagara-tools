@@ -34,7 +34,6 @@ const ID = "lint-wb-usability"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-wb-usability.sh [--strict] <wb-src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},

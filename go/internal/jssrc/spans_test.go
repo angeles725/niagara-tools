@@ -2,7 +2,6 @@ package jssrc
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -43,39 +42,15 @@ func TestLineCommentAt(t *testing.T) {
 }
 
 func TestSpans(t *testing.T) {
-	src := "a = 'x//y'; // c\n/* b\n */ t = `${ \"q\" /* i */ }`; r = /\"/g"
+	src := "a = 'x//y'; // c\n/* b\n */ t = `${ \"q\" /* i */ }`; r = /\"/g; d = \"/* e */\""
 	var got []string
 	for _, sp := range Spans(src) {
 		kind := map[SpanKind]string{Comment: "comment", Literal: "literal"}[sp.Kind]
 		got = append(got, kind+":"+src[sp.From:sp.To])
 	}
 	want := []string{"literal:x//y", "comment:// c", "comment:/* b\n */", "literal:${ \"q\" /* i */ }",
-		"literal:q", "comment:/* i */", "literal:\""}
+		"literal:q", "comment:/* i */", "literal:\"", "literal:/* e */"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Spans:\n got %q\nwant %q", got, want)
-	}
-}
-
-func TestCommentAt(t *testing.T) {
-	src := "a = 'x//y'; // c\n/* b */ d = \"/* e */\""
-	for _, tc := range []struct {
-		name string
-		off  int
-		want bool
-	}{
-		{"code", 0, false},
-		{"inside a string", strings.Index(src, "//y"), false},
-		{"line comment start", strings.Index(src, "// c"), true},
-		{"line comment text", strings.Index(src, " c") + 1, true},
-		{"the newline after a line comment", strings.Index(src, "\n"), false},
-		{"block comment", strings.Index(src, "b */"), true},
-		{"after the block comment", strings.Index(src, " d"), false},
-		{"block marker in a string", strings.Index(src, "e */"), false},
-		{"out of range", len(src) + 3, false},
-		{"negative", -1, false},
-	} {
-		if got := CommentAt(src, tc.off); got != tc.want {
-			t.Errorf("%s: CommentAt(%d) = %v, want %v", tc.name, tc.off, got, tc.want)
-		}
 	}
 }

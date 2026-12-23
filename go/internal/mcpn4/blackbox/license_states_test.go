@@ -19,6 +19,7 @@ func licStates() []byte {
 }
 
 func TestLicenseInfoReportsALicenceThatIsNotValidAsSuch(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licStates())
 	out := r.Srv.OK("n4_license_info", nil)
 	for name, state := range map[string]string{"A.license": "expired", "B.license": "invalid", "D.license": "Valid", "E.license": ""} {
@@ -37,6 +38,7 @@ func TestLicenseInfoReportsALicenceThatIsNotValidAsSuch(t *testing.T) {
 }
 
 func TestStationHealthSaysWhichLicencesAreNotValid(t *testing.T) {
+	t.Parallel()
 	r, sv := licHealthRig(t, licStates())
 	got := shxSection(t, r.Srv.OK("n4_station_health", nil), "license")
 	warning, _ := got["warning"].(string)
@@ -51,6 +53,7 @@ func TestStationHealthSaysWhichLicencesAreNotValid(t *testing.T) {
 }
 
 func TestStationHealthFailsWhenTheLicencePageRefusesTheLogin(t *testing.T) {
+	t.Parallel()
 	r, sv := licHealthRig(t, licSmall("2027-03-31"))
 	shxServeSpy(sv, licPath, boxstation.SpyPage{Status: 401})
 	if text := r.Srv.Err("n4_station_health", nil); !strings.Contains(text, "401") {
@@ -59,6 +62,7 @@ func TestStationHealthFailsWhenTheLicencePageRefusesTheLogin(t *testing.T) {
 }
 
 func TestLicenseInfoReportsAnExpiryItCannotReadAsADate(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licPage("HostId=H", "Licenses", "A.license [expires: tomorrow] {valid}", "B.license [expires: 2027-02-30] {valid}",
 		"C.license [expires: Never] {valid}", "D.license [expires: 2027-03-31] {valid}", "Features", "tridium:x [expires: 31/03/2027]"))
 	out := r.Srv.OK("n4_license_info", nil)
@@ -79,6 +83,7 @@ func TestLicenseInfoReportsAnExpiryItCannotReadAsADate(t *testing.T) {
 }
 
 func TestStationHealthWarnsOfAnExpiryItCouldNotRead(t *testing.T) {
+	t.Parallel()
 	r, _ := licHealthRig(t, licPage("HostId=H", "Licenses", "A.license [expires: tomorrow] {valid}", "B.license [expires: 2027-03-31] {valid}"))
 	got := shxSection(t, r.Srv.OK("n4_station_health", nil), "license")
 	if warning, _ := got["warning"].(string); !strings.Contains(warning, "1 expiry value(s)") || licNamed(t, got["licenses"], "A.license")["days_left"] != nil {
@@ -87,6 +92,7 @@ func TestStationHealthWarnsOfAnExpiryItCouldNotRead(t *testing.T) {
 }
 
 func TestLicenseInfoNeedsAWholeStationTimeForDaysLeft(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"2026-11-15garbage", "2026-11-15", "garbage", "2026-02-30T00:00:00.000+00:00", "2026-11-15T19:05:43.877-06:00x"} {
 		r, _ := licRig(t, bad, licSmall("2026-11-01"))
 		out := r.Srv.OK("n4_license_info", nil)
@@ -102,6 +108,7 @@ func TestLicenseInfoNeedsAWholeStationTimeForDaysLeft(t *testing.T) {
 }
 
 func TestStationHealthLicenceErrorSaysWhatHappenedForEachStatus(t *testing.T) {
+	t.Parallel()
 	r, sv := licHealthRig(t, licSmall("2027-03-31"))
 	plain := boxstation.SpyPage{Body: []byte("HostId=H"), ContentType: "text/plain"}
 	other := boxstation.SpyPage{Body: []byte("<html><body><p>Something else</p></body></html>")}

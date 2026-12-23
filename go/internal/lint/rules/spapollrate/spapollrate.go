@@ -34,7 +34,6 @@ const minIntervalFlag = "--min-interval-ms"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:          rule{floor: 2000},
-		Mode:          lint.One,
 		Usage:         "usage: lint-spa-poll-rate.sh [--strict] [--min-interval-ms <n>] <ux-src-root>",
 		Select:        lint.Selection{Names: []string{"*.html", "*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},
 		EmptyError:    lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},
@@ -68,6 +67,7 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	consts := bindings(toks)
 	var out []lint.Finding
 	paused, known := false, false
+	var blind error // the property search could not read a source: the run is incomplete (exit 3)
 	for i, t := range toks {
 		if t.Kind != jssrc.Ident || (t.Text != "setInterval" && t.Text != "setTimeout") || i+1 >= len(toks) || toks[i+1].Text != "(" {
 			continue
@@ -80,7 +80,11 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		text := join(delay)
 		ms, ok := interval(delay, consts)
 		if !ok && len(delay) > 2 {
-			ms, ok = member(delay, siblingProps(f.Path))
+			vals, err := siblingProps(f.Path)
+			if err != nil {
+				blind = err
+			}
+			ms, ok = member(delay, vals)
 		}
 		switch {
 		case !ok:
@@ -95,7 +99,7 @@ func (r rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			}
 		}
 	}
-	return out, nil
+	return out, blind
 }
 
 // num prints a number without a trailing ".0".

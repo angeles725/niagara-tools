@@ -59,7 +59,7 @@ func Detached(toks []javasrc.Token, body [2]int) [][2]int {
 		case toks[i].Text == "-" && i+1 < body[1] && toks[i+1].Text == ">":
 			from, to := i+2, i+2
 			if from < body[1] && toks[from].Text == "{" {
-				to = closing(toks, from, body[1])
+				to = javasrc.CloseOf(toks, from)
 			} else {
 				for depth := 0; to < body[1]; to++ {
 					if t := toks[to].Text; t == "(" || t == "[" || t == "{" {
@@ -82,9 +82,9 @@ func Detached(toks []javasrc.Token, body [2]int) [][2]int {
 			if k+1 >= body[1] || toks[k+1].Text != "(" {
 				continue
 			}
-			end := closing(toks, k+1, body[1])
+			end := javasrc.CloseOf(toks, k+1)
 			if end+1 < body[1] && toks[end+1].Text == "{" {
-				out = append(out, [2]int{end + 1, closing(toks, end+1, body[1])})
+				out = append(out, [2]int{end + 1, javasrc.CloseOf(toks, end+1)})
 			}
 		}
 	}
@@ -99,20 +99,4 @@ func In(ranges [][2]int, i int) bool {
 		}
 	}
 	return false
-}
-
-// closing is the index of the bracket that closes the one at toks[open], or end when it never closes.
-func closing(toks []javasrc.Token, open, end int) int {
-	depth := 0
-	for k := open; k < end; k++ {
-		switch toks[k].Text {
-		case "(", "{", "[":
-			depth++
-		case ")", "}", "]":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return end
 }

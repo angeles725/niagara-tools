@@ -11,14 +11,15 @@ const (
 	versionUnknown = "unknown"
 
 	// options and env file
-	msgUnknownFlag   = "unknown flag: %s"
-	msgNeedsArgument = "%s requires an argument"
-	msgInvalidMode   = "invalid --mode '%s'; valid values are A, B, C, D"
-	msgFileMode      = "MODE set by the env file is not A, B, C or D"
-	msgEnvFileSyntax = "env file %s" // a envfile.SyntaxError: "<path>: line N: <reason>"
-	msgEnvFileRead   = "env file %s cannot be read: %s"
-	msgEnvFileDir    = "env file %s is a directory"
-	msgEnvFileOwned  = "env file %s: line %d: %s is set by ng-deploy and cannot be assigned"
+	msgUnknownFlag    = "unknown flag: %s"
+	msgNeedsArgument  = "%s requires an argument"
+	msgInvalidMode    = "invalid --mode '%s'; valid values are A, B, C, D"
+	msgFileMode       = "MODE set by the env file is not A, B, C or D"
+	msgEnvFileSyntax  = "env file %s" // a envfile.SyntaxError: "<path>: line N: <reason>"
+	msgEnvFileRead    = "env file %s cannot be read: %s"
+	msgEnvFileDir     = "env file %s is a directory"
+	msgEnvFileMissing = "env file %s does not exist"
+	msgEnvFileOwned   = "env file %s: line %d: %s is set by ng-deploy and cannot be assigned"
 	// msgEnvFileGuarded takes the file, the line, the key, the step it would switch off and the flag that does.
 	msgEnvFileGuarded = "env file %s: line %d: %s would switch %s off, which an env file may not do: give %s on the command line"
 	// msgEnvFileSchemaTool takes the file and the line of a SCHEMA_RISK_BIN assignment.
@@ -34,6 +35,7 @@ const (
 	msgBackslashes     = "STATION_MODULES_DIR must use WSL /mnt/c/... paths, not Windows-style backslashes"
 	msgStationMissing  = "STATION_MODULES_DIR path not found: %s"
 	msgStationRead     = "INFO STATION_MODULES_DIR %s read as %s"
+	msgMissingProgram  = "required program not found on PATH: %s (install it and run again; nothing was written)"
 
 	// backup
 	warnBackupSkipped  = "WARN backup skipped (--no-backup); ensure the module jars are committed to git for rollback."
@@ -47,8 +49,12 @@ const (
 		"(roll back with the jars: echo %s > .last-deploy-sha, in the directory the deploy ran from)"
 	msgBackupRecordLine = "backup record: %s held the line \"%s\" for target %s before this deploy " +
 		"(roll back with the jars: put that line back in the place of the %s %s line)"
+	// msgBackupRecordAdded takes the station directory and the jars it did not hold.
+	msgBackupRecordAdded = "backup record: %s did not hold %s before this deploy " +
+		"(roll back with the jars: delete what this deploy added, extracting the archive leaves it there)"
 	msgBackupFailed = "backup failed: %s"
-	msgPurgeFailed  = "backup written (%s), but an older backup could not be purged: %s: %s"
+	warnBackupLeft  = "WARN the unfinished archive %s could not be removed (%s); delete it"
+	warnPurgeFailed = "WARN the deploy went through, but an older backup could not be purged: %s: %s"
 	msgBackupCheck  = "backup failed: cannot check %s: %s"
 
 	// annotation detection and slotomatic
@@ -78,7 +84,11 @@ const (
 	msgBuild       = "build: mode %s — %s"
 	msgBuildFailed = "build failed (gradlew exited non-zero)"
 	msgBuildOK     = "build ok"
-	msgNoDeploy    = "no-deploy: jars in build/libs/"
+	// msgOtherRoot takes GRADLEW_PATH, the root gradle builds, the root of GRADLEW_PATH and the former again.
+	msgOtherRoot = "GRADLEW_PATH is %s, but gradle builds the module root of this directory, %s: the jars beside GRADLEW_PATH would not be the ones built; run from %s, or set GRADLEW_PATH to the gradlew of %s"
+	// msgNotBuilt takes the jar and its path in build/libs.
+	msgNotBuilt = "copy refused: %s is not the jar this run built (%s changed, or cannot be read, since the build); nothing was copied to the station"
+	msgNoDeploy = "no-deploy: jars in build/libs/"
 
 	// version-bump precheck
 	msgVersionUnreadable   = "version-bump precheck cannot verify %s: vendorVersion unreadable (built='%s' deployed='%s')"

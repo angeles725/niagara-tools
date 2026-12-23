@@ -10,8 +10,8 @@ import (
 )
 
 // copySource is one source component as n4_copy_component and n4_replicate_points capture it:
-// the loaded tree, its type contracts, the configured body every copy adds, the nodes left out
-// and the links found inside it (never copied).
+// the loaded tree, its type contracts, the configured body every copy adds, the nodes left out,
+// the links found inside it (never copied) and the secret slots (never copied).
 type copySource struct {
 	name     string
 	root     *pyjson.Object
@@ -19,6 +19,7 @@ type copySource struct {
 	body     *pyjson.Object
 	stripped []strippedNode
 	links    int
+	secrets  []string
 }
 
 // loadCopySource loads child source of parentOrd one level deeper than CopyDepth (anything there
@@ -45,18 +46,36 @@ func loadCopySource(c plan.Client, parentOrd, source string, parentNodes *pyjson
 	if err != nil {
 		return nil, err
 	}
+	hideBoundConfigs(ct, nodes, childOrd)
 	body, stripped, s, err := configured(ct, root)
 	if err != nil {
 		return nil, err
 	}
-	return &copySource{source, root, ct, body, stripped, len(s.links)}, nil
+	return &copySource{source, root, ct, body, stripped, len(s.links), s.secrets}, nil
 }
 
-// linksNote is the note of a source holding links a copy does not carry; nil when it has none.
-func (s *copySource) linksNote() []any {
-	if s.links == 0 {
-		return nil
+// hideBoundConfigs hides each templateConfig slot of the load of rootOrd that boundSecret holds for:
+// a copy leaves it out like the secret itself.
+func hideBoundConfigs(ct *plan.Contracts, nodes *pyjson.Object, rootOrd string) {
+	for _, path := range nodes.Keys() {
+		if get(box.Node(nodes, path), "t") != templateConfigType {
+			continue
+		}
+		kids := box.Children(nodes, path)
+		for _, n := range kids.Keys() {
+			if held := box.Node(kids, n); get(held, "v") != "" && boundSecret(ct, nodes, rootOrd, path, n) {
+				box.Hide(held)
+			}
+		}
 	}
-	return []any{strconv.Itoa(s.links) + " link(s) inside " + pyjson.StrRepr(s.name) +
-		" are not copied: create them on each copy with n4_create_link"}
+}
+
+// leftOutNotes are the notes of the links and secrets a copy does not carry.
+func (s *copySource) leftOutNotes() []any {
+	out := secretNote(s.secrets, "NOT copied, each copy keeps the default (set them by hand)")
+	if s.links == 0 {
+		return out
+	}
+	return append(out, strconv.Itoa(s.links)+" link(s) inside "+pyjson.StrRepr(s.name)+
+		" are not copied: create them on each copy with n4_create_link")
 }

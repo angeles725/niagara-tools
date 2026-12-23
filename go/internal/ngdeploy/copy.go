@@ -29,7 +29,7 @@ type stagedJar struct {
 // after every precheck, verify and the gate passed. Each jar is copied with cp to a staged name beside its
 // target; then the station's jars are moved aside, the staged ones renamed in, and the ones aside removed.
 // Every step after the cp is a rename within one directory, so a jar is replaced whole or not at all, and
-// a step that fails, or a SIGINT or SIGTERM between two steps (interrupt.go), is undone from the jars
+// a step that fails, or one of the endingSignals between two steps (interrupt.go), is undone from the jars
 // moved aside (restore.go), with or without a backup. A failure is exit 40 with a line that says what the
 // station holds; no staged file outlives the run, and a jar stays aside only when it could not be moved
 // back or removed. The copy starts only in a station that holds no jar aside and nothing odd under the
@@ -56,6 +56,13 @@ func (d *deploy) copyJars() int {
 		}
 		if !staged {
 			return d.fail(ExitCopy, msgCopyFailed, jar.name, stationSite.unchanged())
+		}
+		if !d.asBuilt(jar.name, jar.staged) {
+			return d.fail(ExitCopy, msgNotBuilt, jar.name, d.builtJars()[i])
+		}
+		// the mode of the jar it replaces (cp wrote into that jar, so the mode stayed), given after the bytes were read
+		if st, err := os.Stat(jar.target); err == nil {
+			os.Chmod(jar.staged, st.Mode().Perm()) // best effort: a file system without modes keeps its own
 		}
 	}
 	for _, jar := range jars {
@@ -95,8 +102,8 @@ func (d *deploy) copyJars() int {
 	return proceed
 }
 
-// stage copies a built jar to its staged name, over whatever a killed run left there, and gives it the
-// mode of the jar it replaces (cp wrote into that jar, so the mode stayed). cp says why when it fails.
+// stage copies a built jar to its staged name, over whatever a killed run left there. cp says why when it
+// fails.
 func (d *deploy) stage(jar *stagedJar, built string) bool {
 	if err := os.RemoveAll(jar.staged); err != nil {
 		fmt.Fprintf(d.s.Err, msgCannotRun+"\n", jar.staged, strerror.Text(err))
@@ -104,9 +111,6 @@ func (d *deploy) stage(jar *stagedJar, built string) bool {
 	}
 	if d.show("cp", built, jar.staged) != 0 {
 		return false
-	}
-	if st, err := os.Stat(jar.target); err == nil {
-		os.Chmod(jar.staged, st.Mode().Perm()) // best effort: a file system without modes keeps its own
 	}
 	return true
 }

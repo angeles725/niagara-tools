@@ -4,6 +4,8 @@
 package historynullcontext
 
 import (
+	"strings"
+
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
@@ -24,10 +26,6 @@ func servesRequests(toks []javasrc.Token) bool {
 		}
 	}
 	return false
-}
-
-func isAction(name string) bool {
-	return len(name) > 2 && name[:2] == "do" && name[2] >= 'A' && name[2] <= 'Z'
 }
 
 var edits = map[string]bool{"update": true, "clearAllRecords": true, "clearOldRecords": true, "deleteHistory": true, "deleteHistories": true}
@@ -65,7 +63,7 @@ func method(toks []javasrc.Token, d javasrc.Decl) []row {
 			if nullArg(toks, k+1) && nullAt < 0 {
 				nullAt = toks[k].Line
 			}
-		case edits[name] && toks[k+1].Text == "(" && edit == "":
+		case edits[name] && toks[k+1].Text == "(" && edit == "" && (name != "update" || !onOther(toks, k)):
 			edit = name
 		case (name == "scan" || name == "timeQuery") && k >= 2 && toks[k-1].Text == "." && conns[toks[k-2].Text] && !readTested:
 			out = append(out, row{toks[k].Line, readMsg(name)})
@@ -82,6 +80,27 @@ func method(toks []javasrc.Token, d javasrc.Decl) []row {
 			"(): the edit is not audited (a clear is recorded with no user) and the permission check grants everything; pass the user's Context (the WebOp or cx) to getDbConnection"})
 	}
 	return out
+}
+
+// onOther: the call at k is made on a name (or this.name) that the file declares and never
+// as a connection (or var). Any other receiver may be one.
+func onOther(toks []javasrc.Token, k int) bool {
+	if toks[k-1].Text != "." || toks[k-3].Text == "." && toks[k-4].Text != "this" {
+		return false
+	}
+	declared := false
+	for i := 1; i+1 < len(toks); i++ {
+		if toks[i].Text != toks[k-2].Text {
+			continue
+		}
+		if t, ok := linescan.Declared(toks[i-1 : i+2])[toks[i].Text]; ok {
+			if t == "var" || strings.HasSuffix(t, "Connection") {
+				return false
+			}
+			declared = true
+		}
+	}
+	return declared
 }
 
 func readMsg(call string) string {

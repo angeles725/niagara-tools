@@ -9,7 +9,7 @@ import (
 
 const (
 	deltasHeader = "| Δ | Delta | Target file / § | Token |"
-	labelsLine   = "Labels: `kit`, `from-run`, `campaign-9`\n"
+	labelsLine   = "Labels: `area:build-n4-module`\n"
 )
 
 // placeholderBody is the ticket with no retro content: the gh-absent body, and the gh body without a readable

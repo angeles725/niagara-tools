@@ -1,0 +1,25 @@
+-- args --
+--data
+@DIR@/data
+--version
+4.14.0.162
+--next
+4.15.6.20
+@DIR@/src
+-- want --
+exit 0
+ADVISORY  lint-deprecated-api  @DIR@/src  checked against the deprecated list of Niagara 4.14.0.162 (0 entries); next Niagara 4.15.6.20 (1 entries)
+WARN  lint-deprecated-api  @DIR@/src/A.java:4  javax.baja.x.Sink.put(Runnable, Collection<T>) is deprecated in the next version, Niagara 4.15.6.20 (the build targets 4.14.0.162): no replacement given (types/module-wiring.md § Deprecated API)
+-- stderr --
+-- data/4.14.0.162.tsv --
+# none
+-- data/4.15.6.20.tsv --
+method	javax.baja.x.Sink.put(Runnable, Collection<T>)
+-- src/A.java --
+import javax.baja.x.Sink;
+class A {
+  void f(List<String> items, String[] names) {
+    Sink.put(() -> run(1, 2), items);
+    Sink.put(() -> run(), names);
+  }
+}

@@ -7,6 +7,8 @@ public class CatchWith400 extends BWebServlet {
     double v;
     try { v = Double.parseDouble(raw); }
     catch (NumberFormatException e) { op.getResponse().sendError(400); return; }
-    ((BComponent) resolve(op)).setDouble("setpoint", v);
+    BComponent target = (BComponent) resolve(op);
+    if (!target.getPermissions(op).hasOperatorWrite()) { op.getResponse().sendError(403); return; }
+    target.setDouble("setpoint", v);
   }
 }

@@ -8,8 +8,8 @@ first now.
 -- args --
 @DIR@
 -- want --
-exit 1
-FAIL  lint-recovery-path  @DIR@/C.java:5  LRP: COut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
+exit 0
+WARN  lint-recovery-path  @DIR@/C.java:5  LRP: COut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
 -- stderr --
 -- C.java --
 package com.x;

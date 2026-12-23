@@ -28,7 +28,7 @@ func TestConfigureExitCode(t *testing.T) {
 		{"wrapped", fmt.Errorf("wrap: %w", &ExitError{Code: 4, Msg: "x\n"}), 4},
 		{"plain", errors.New("lint-c: plain\n"), 3},
 	} {
-		sp := Spec{Rule: exitFake{fakeRule{"lint-c", "MARK", Fail}, tc.err}, Mode: Valued, Option: "--map",
+		sp := Spec{Rule: exitFake{fakeRule{"lint-c", "MARK", Fail}, tc.err}, Options: []string{"--map"},
 			Usage: "usage: lint-c.sh [--map <file>] <src>", Select: Selection{Names: []string{"*.java"}}}
 		s, o, e := stdio()
 		code := Command(sp)([]string{"lint-c", "--map", "m", root}, s)

@@ -56,6 +56,7 @@ func entries(inverse any, key string) []map[string]any {
 }
 
 func TestALinkedGroupRollsBackWithoutNullTypesOrLinkDrivenInputs(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.linkedGroup()
 	removed := d.Srv.RunWrite("n4_remove_component", removeArgs(nn))
@@ -101,6 +102,7 @@ func TestALinkedGroupRollsBackWithoutNullTypesOrLinkDrivenInputs(t *testing.T) {
 }
 
 func TestTheRemovePlanRecordsTheValueOfALinkDrivenInput(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.linkedGroup()
 	reply := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -129,6 +131,7 @@ func TestTheRemovePlanRecordsTheValueOfALinkDrivenInput(t *testing.T) {
 
 // The link source keeps propagating between dry run and confirm (PR #187 blocking review R3-001).
 func TestALinkDrivenValueThatChangesAfterTheDryRunKeepsTheTokenValid(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.linkedGroup()
 	plan := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -145,6 +148,7 @@ func TestALinkDrivenValueThatChangesAfterTheDryRunKeepsTheTokenValid(t *testing.
 }
 
 func TestASkippedRelinkReportsTheCapturedInputValue(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.linkedGroup()
 	removed := d.Srv.RunWrite("n4_remove_component", removeArgs(nn))
@@ -171,6 +175,7 @@ func TestASkippedRelinkReportsTheCapturedInputValue(t *testing.T) {
 }
 
 func TestAnInputLinkedFromOutsideTheSubtreeIsReportedNotLost(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.linkedGroup()
 	other := d.AddWithOut("Other", 1.0)

@@ -3,6 +3,8 @@ package dashboardsave
 import (
 	"regexp"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
 // method is one top-level method (or constructor) of a file: its name, the 1-based lines of its declaration
@@ -34,8 +36,8 @@ func methodsOf(code string) []method {
 		if at < until || keywords[name] || anonymous.MatchString(tail(code[:at])) {
 			continue
 		}
-		close := matching(code, loc[1]-1, '(', ')')
-		if close < 0 {
+		close := javasrc.MatchByte(code, loc[1]-1, '(', ')')
+		if close == len(code) {
 			continue
 		}
 		b := bodyOpen.FindStringIndex(code[close+1:])
@@ -43,8 +45,8 @@ func methodsOf(code string) []method {
 			continue
 		}
 		open := close + b[1]
-		end := matching(code, open, '{', '}')
-		if end < 0 {
+		end := javasrc.MatchByte(code, open, '{', '}')
+		if end == len(code) {
 			continue
 		}
 		out = append(out, method{name: name, first: lineAt(code, at), end: lineAt(code, end), body: code[open+1 : end]})
@@ -63,18 +65,3 @@ func tail(s string) string {
 
 // lineAt is the 1-based line of offset at in code.
 func lineAt(code string, at int) int { return strings.Count(code[:at], "\n") + 1 }
-
-// matching is the offset of the bracket closing the one at open, or -1 when it never closes.
-func matching(code string, open int, in, out byte) int {
-	for depth, i := 0, open; i < len(code); i++ {
-		switch code[i] {
-		case in:
-			depth++
-		case out:
-			if depth--; depth == 0 {
-				return i
-			}
-		}
-	}
-	return -1
-}

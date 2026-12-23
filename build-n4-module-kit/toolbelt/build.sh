@@ -100,7 +100,7 @@
 #   --restore-mirror <kept-jar>  builds nothing: copies a jar a mirror build kept (below) back into that mirror's
 #                   modules/, leaves the kept copy and ends the cycle (below). Refuses a path not shaped
 #                   <mirror>/.mirror-replaced/<name>.<sha12> (exit 2); a missing kept jar, one whose sha256 prefix is
-#                   not <sha12>, or a home without .niagara-mirror (exit 10, nothing written); a failed copy is exit 1.
+#                   not <sha12>, a home without .niagara-mirror or a mirror in use (exit 10); a failed copy is exit 1.
 #   --no-drift-check  skip the deployed-baseline drift gate below (Δ2) — fix the version bump, don't skip, unless
 #                   you have a real reason (e.g. this niagara_home was never the deploy target)
 #                   The mirror is a build sandbox, not a station: a jar it holds is not a release. After a passing mirror
@@ -113,11 +113,11 @@
 #                   check skipped" line, no exit 51. No record, an unreadable one or another digest: exit 51 as before.
 #                   Gitignore .build/ in the module repository (the kit fixtures' .gitignore ignore build/ only).
 #   $JAVA8          JDK 8 path (default /usr/lib/jvm/java-8-openjdk-amd64; the --target block's jdk wins over it)
-# Profiles: by default every <MOD>-<p> dir (p = rt, ux, wb, doc, in that order) that has a gradle file AND sources
-#   under src/ is built; a scaffold (gradle file, no sources) is reported "skipped". --profiles replaces
-#   auto-detection entirely. The -doc help part (scaffold-module.sh --with-doc) gets :<MOD>-doc:clean and :jar and
-#   no slotomatic (it registers no type), so its jar exists for the verify gate and report-module reaches CLEAN
-#   instead of INCOMPLETE. [ev: retro wymx-planta3-module Δ1]
+# Profiles: by default each <MOD>-<p> dir (p = rt, ux, wb, doc) with a gradle file AND sources under src/ is built (no
+#   sources: "skipped"); --profiles replaces auto-detection. The -doc help part (scaffold-module.sh --with-doc) gets
+#   :clean and :jar, no slotomatic (no type), so it is verified and report-module reaches CLEAN, not INCOMPLETE. [ev:
+#   retro wymx-planta3-module Δ1] Without --profiles, each part with a <MOD>-<p>.gradle.kts that is left out gets one
+#   "build.sh: WARN — part <MOD>-<p> not built (...)" line naming the list (no test part); exit unchanged. (#1745)
 # After gradle, verify-module.sh (same dir) runs on every produced jar with --src <module-root>/<MOD>.
 # Expected signer: the gate also gets --expected-signer <alias>, so a jar signed with another key (the signing
 #   plugin's default development key) FAILs its `signed` row (exit 50). The alias is the niagaraSigningAlias gradle
@@ -200,10 +200,10 @@
 #   this cycle" is the first jar replaced since the last --restore-mirror, recorded in
 #   <mirror>/.mirror-replaced/<MOD>-<p>.jar.first; nothing else ends the cycle, so AFTER DEPLOYING a build to the
 #   station delete that .first file (the mirror then holds what the station runs), or the next build still names
-#   the pre-deploy jar. A pointer that cannot be written is one WARN, and that line names no first jar (list
-#   .mirror-replaced/ and pick the one the station runs). A jar that cannot be kept is one WARN ("was NOT kept").
-#   The exit code never changes. Nothing is kept for a
-#   real niagara_home, under --no-drift-check (no snapshot), on a first deploy, or when the run restored modules/.
+#   the pre-deploy jar. A pointer that cannot be written is one WARN and names no first jar (pick the one the station
+#   runs); a jar that cannot be kept is one WARN ("was NOT kept"). One run at a time owns a mirror (.mirror-build.lock,
+#   dropped when it ends): a second one is exit 10, naming the owner. The exit code never
+#   changes. Nothing is kept for a real niagara_home, under --no-drift-check, on a first deploy, or after a restore.
 # Mirror source line (Δ2): a mirror is NOT the installation it was made from, so a passing mirror build ends (after the
 #   line above, when there is one) with one "==> mirror: <mirror> was made from <installation> (Niagara <version>); the
 #   jars built this run were NOT installed in <installation>/modules — to install them, stop the station and close
@@ -257,7 +257,7 @@
 #   CI); $BUILD_N4_KIT_RESOLVE names another resolver (tests). -h and --restore-mirror skip it. The Go binary never sees these lines.
 # Exit: 0 chain passed (or mirror restored) · 1 a copy the run needs failed (temporary dir, baseline, --restore-mirror,
 #   --schema-baseline-ref extraction) · 2 usage (and the --schema-baseline-ref refusals above) · 10 environment (preflight FAIL, no JDK 8, not a niagara_home, a real niagara_home
-#   without --install-into-home, no profile) ·
+#   without --install-into-home, no profile, a mirror in use by another run) ·
 #   30 gradle failed (under --compile-only: javac failed) · 31 :clean locked · 32 post-jar modules/ copy locked · 33 mirror path or $HOME has whitespace ·
 #   34 Slot-o-Matic skipped a file in a passing gradle run · 35 gradle's cache holds a lock or a damaged checksum file a killed
 #   build left (names the cache path and the recovery) · 50 gate or report-module FAIL ·

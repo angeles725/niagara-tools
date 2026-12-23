@@ -40,6 +40,7 @@ func pathTail(path any, k int) []string {
 }
 
 func TestAGroupWithWritablesRollsBackWithoutReAddingFrozenChildren(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	removed := d.Srv.RunWrite("n4_remove_component", removeArgs(nn))
@@ -83,6 +84,7 @@ func TestAGroupWithWritablesRollsBackWithoutReAddingFrozenChildren(t *testing.T)
 }
 
 func TestDescendantsOfASkippedFrozenChildAreSkippedToo(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	d.Add(d.node(nn, "Sp", "proxyExt").Handle, "Inner", "")
@@ -112,6 +114,7 @@ func TestDescendantsOfASkippedFrozenChildAreSkippedToo(t *testing.T) {
 }
 
 func TestARollbackWithoutFrozenChildrenReportsNone(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	_, removed := d.removeGroup()
 	back := d.rollback(removed["batch_id"])
@@ -124,6 +127,7 @@ func TestARollbackWithoutFrozenChildrenReportsNone(t *testing.T) {
 }
 
 func TestFrozenChildConfigNotRestoredDowngradesTheVerdictToPartial(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	d.configureProxyExt(nn)
@@ -146,6 +150,7 @@ func TestFrozenChildConfigNotRestoredDowngradesTheVerdictToPartial(t *testing.T)
 }
 
 func TestAFrozenChildOfAnotherTypeIsReportedAsNotRestored(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	ext := d.node(nn, "Sp", "proxyExt")
@@ -163,6 +168,7 @@ func TestAFrozenChildOfAnotherTypeIsReportedAsNotRestored(t *testing.T) {
 
 // The fresh frozen child already holds the captured config: nothing was lost.
 func TestAFrozenChildWhoseConfigMatchesKeepsTheVerdictVerified(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.writableGroup()
 	d.configureProxyExt(nn)

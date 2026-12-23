@@ -4,18 +4,17 @@ import (
 	"errors"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/jsonrpc"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/ord"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/safety"
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/token"
 )
 
 // Handler is _make_handler(name): the tool's pipeline plus its audit line.
 func (e *Engine) Handler(name string, impl Impl) jsonrpc.Handler {
 	return func(args *pyjson.Object) (*pyjson.Object, error) {
-		batchID := ""
+		batchID, shown := "", token.HideValues(args)                 // until the plan has read what the call writes
 		out, err := jsonrpc.Recover(func() (*pyjson.Object, error) { // a panic is audited as an error
-			out, id, err := e.process(name, impl, args)
+			out, id, err := e.process(name, impl, args, func() { shown = args })
 			batchID = id
 			return out, err
 		})
@@ -23,7 +22,7 @@ func (e *Engine) Handler(name string, impl Impl) jsonrpc.Handler {
 		if errors.As(err, &running) { // audited when it went out; the background work audits its end
 			return running.Reply, nil
 		}
-		return e.finish(name, args, batchID, out, err)
+		return e.finish(name, shown, batchID, out, err)
 	}
 }
 
@@ -66,45 +65,33 @@ func (e *Engine) finish(name string, args *pyjson.Object, batchID string, out *p
 
 // process is _process: the plan and either its dry run or its execution; batchID is "" for a
 // dry run.
-func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjson.Object, batchID string, err error) {
+func (e *Engine) process(name string, impl Impl, args *pyjson.Object, planRead func()) (out *pyjson.Object,
+	batchID string, err error) {
 	w, sess := e.State, e.Ctx.Session
 	dry := true
 	if v, ok := args.Get("dry_run"); ok {
 		dry = pyjson.Truthy(v)
 	}
-	if sess == nil {
-		return nil, "", ToolError(safety.ReasonNotConnected + ": call n4_connect first")
-	}
-	if !sess.IdentityVerified {
-		return nil, "", ToolError(safety.ReasonIdentity + ": reconnect with n4_connect and pass " +
-			"expected_station=<the station's stationName> before any write")
-	}
-	tierBlock := e.Ctx.TierBlock(sess) // METHODOLOGY section 5: a dry run is still allowed
-	if tierBlock != "" && !dry {
-		return nil, "", ToolError(tierBlock)
-	}
-	if spendsBudget(name) && w.WritesExecuted >= w.MaxWrites {
-		return nil, "", budgetRefusal(w.MaxWrites)
-	}
-	if err := checkScope(impl, w.Scope, args); err != nil {
-		return nil, "", err
-	}
-	client, ok := sess.Client.(Client)
-	if !ok {
-		return nil, "", &PyError{Type: "AttributeError", Msg: "the station client cannot write"}
-	}
-	var planned *Planned
-	if impl.PlanWith != nil {
-		planned, err = impl.PlanWith(client, args, w, sess)
-	} else {
-		planned, err = impl.Plan(client, args)
-	}
-	if err == nil {
-		err = checkChannelOps(planned.Ops) // before the token and the journal: nothing planned
-	}
+	client, tierBlock, err := e.preconditions(name, impl, args, dry)
 	if err != nil {
 		return nil, "", err
 	}
+	release, owned := func() {}, true
+	if impl.Claim != nil && !dry {
+		if release, err = impl.Claim(w, args); err != nil {
+			return nil, "", err
+		}
+	}
+	defer func() {
+		if owned { // else the write's run releases it: it may go on after the reply
+			release()
+		}
+	}()
+	planned, err := e.planAndGuard(client, impl, args, sess)
+	if err != nil {
+		return nil, "", err
+	}
+	planRead()
 	if planned.Nothing != nil {
 		return planned.Nothing, "", nil
 	}
@@ -121,28 +108,14 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	if dry {
 		return e.dryRun(name, args, plan, planHash, tierBlock, list(planned.Inverse), planned.Preview, planned.Summary)
 	}
-	if err := w.checkStateFiles(); err != nil { // a loose file fails before the token and any send
+	if err := e.spendToken(name, args, planHash, sess); err != nil {
 		return nil, "", err
 	}
-	tok, _ := args.Get("confirmation_token")
-	if err := w.Tokens.Consume(name, args, planHash, tok); err != nil {
-		return nil, "", w.offerReplan(err, name, tok, sess.SessionID)
-	}
-	w.forgetIssued(tok)
 	if len(planned.Secret) > 0 { // an executing call only, before any station text can be read, sent or answered
 		e.Ctx.AddSecret(string(planned.Secret))
 	}
-	batchID = w.NewBatchID()
-	targets := planned.Targets
-	if targets == nil {
-		targets = pyjson.NewObject()
-	}
-	intent := obj("batch_id", batchID, "ts", session.Now(), "tool", name, "ops", list(planned.Ops),
-		"inverse_plan", list(planned.Inverse), "station_name", sess.StationName, "phase", "intent", "targets", targets)
-	withKeys(intent, planned, IntentKeys)
-	if w.Journal.Append(intent) != nil { // write-ahead: no intent on disk, no op on the wire
-		return nil, "", ToolError("nothing was sent: the journal intent could not be written (batch " + batchID +
-			"); the confirmation token is spent, run the dry run again")
+	if batchID, err = e.journalIntent(name, planned, sess); err != nil {
+		return nil, "", err
 	}
 	if spendsBudget(name) {
 		w.WritesExecuted += planned.cost() // counted once sent, whatever the station answers
@@ -151,7 +124,9 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	// unexpected exception) too.
 	sent = true                // the batch owns the secret from here: sendAll clears it
 	budget := w.budgetReport() // read here: the write may still run when the reply goes out
+	owned = false
 	run := func() (*pyjson.Object, error) {
+		defer release()
 		out, err := jsonrpc.Recover(func() (*pyjson.Object, error) { return e.execute(client, impl, args, planned, batchID) })
 		var doubt *InDoubt
 		var refused *Refused
@@ -166,23 +141,4 @@ func (e *Engine) process(name string, impl Impl, args *pyjson.Object) (out *pyjs
 	}
 	out, err = e.within(name, args, batchID, budget, run)
 	return out, batchID, err
-}
-
-// checkScope is the scope step of a write: the tool's own rule when it has one, else every ORD it
-// lists under a prefix, and at least one prefix configured when it lists none (whole-station or
-// journal-driven writes).
-func checkScope(impl Impl, scope *ord.Scope, args *pyjson.Object) error {
-	if impl.ScopeCheck != nil {
-		return impl.ScopeCheck(scope, args)
-	}
-	ords := impl.ScopeOrds(args)
-	for _, o := range ords {
-		if err := scope.Check(o); err != nil {
-			return err
-		}
-	}
-	if len(ords) == 0 {
-		return scope.RequireAny()
-	}
-	return nil
 }

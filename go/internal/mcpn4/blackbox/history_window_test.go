@@ -33,6 +33,7 @@ func hwRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 }
 
 func TestReadHistoryFromToBoundsTheRangeTheStationAnswers(t *testing.T) {
+	t.Parallel()
 	r, sv := hwRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Setpoint",
 		"from": "2026-11-16T08:00:00Z", "to": "2026-11-16T09:00:00Z"})
@@ -51,6 +52,7 @@ func TestReadHistoryFromToBoundsTheRangeTheStationAnswers(t *testing.T) {
 }
 
 func TestReadHistoryRefusesFromWithStartOrALateFrom(t *testing.T) {
+	t.Parallel()
 	r, sv := hwRig(t)
 	for _, bad := range []Args{
 		{"history_id": "/FakeStation/Setpoint", "from": "1h", "start": "2h"},
@@ -69,6 +71,7 @@ func TestReadHistoryRefusesFromWithStartOrALateFrom(t *testing.T) {
 }
 
 func TestReadHistoryStatusNotOkKeepsOnlyTheNonOkRecords(t *testing.T) {
+	t.Parallel()
 	r, sv := hwRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Setpoint", "status": "not-ok"})
 	reqs := ordRequests(sv)
@@ -87,6 +90,7 @@ func TestReadHistoryStatusNotOkKeepsOnlyTheNonOkRecords(t *testing.T) {
 }
 
 func TestReadHistoryTypeOfACovAndOfAnIntervalHistory(t *testing.T) {
+	t.Parallel()
 	r, sv := hwRig(t)
 	cov := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Setpoint", "history_type": true})
 	want := map[string]any{"kind": "cov", "interval": nil, "interval_ms": nil,
@@ -111,6 +115,7 @@ func TestReadHistoryTypeOfACovAndOfAnIntervalHistory(t *testing.T) {
 }
 
 func TestReadHistoryWithoutTheNewArgumentsAnswersAsBefore(t *testing.T) {
+	t.Parallel()
 	r, sv := hwRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Setpoint", "limit": 5})
 	reqs := ordRequests(sv)

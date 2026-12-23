@@ -23,6 +23,7 @@ func (d *dRig) freeze(name string) {
 // then the station declares C frozen instead. The plan hash does not change, the token holds, and the
 // station answers the FrozenSlotException at execute for the C the order lists.
 func TestReorderSlotsExecuteNamingAFrozenSlotGetsTheStationsRefusal(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	d.freeze("A")
 	args := reorderArgs("C", "B")
@@ -39,6 +40,7 @@ func TestReorderSlotsExecuteNamingAFrozenSlotGetsTheStationsRefusal(t *testing.T
 
 // The count rule comes first: an order that lists a frozen slot and every dynamic one is one too many.
 func TestReorderSlotsStationCountsOnlyDynamicChildren(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	args := reorderArgs("C", "B", "A")
 	dry := d.Srv.Dry("n4_reorder_slots", args)
@@ -51,6 +53,7 @@ func TestReorderSlotsStationCountsOnlyDynamicChildren(t *testing.T) {
 
 // With A frozen the station keeps it in front, and the dynamic children take the order given.
 func TestReorderSlotsKeepsAFrozenSlotInFrontAtExecute(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	d.freeze("A")
 	done := d.Srv.RunWrite("n4_reorder_slots", reorderArgs("C", "B"))
@@ -65,6 +68,7 @@ func TestReorderSlotsKeepsAFrozenSlotInFrontAtExecute(t *testing.T) {
 // The tool says what it can reorder: dynamic properties, not dynamic actions or topics (the BOX
 // load lists properties, and a ReorderOp looks every name up as a property).
 func TestReorderSlotsSaysOnlyPropertiesMove(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	// The full text is n4_help's; the listing only says it moves properties.
 	desc, _ := d.Srv.OK("n4_help", Args{"tool": "n4_reorder_slots"})["description"].(string)

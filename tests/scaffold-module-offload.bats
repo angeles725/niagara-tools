@@ -53,6 +53,8 @@ load lib/scaffold-setup
   run "$KIT/toolbelt/lint-timers.sh" "$M/Acme-rt/src"
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL "* ]]
+  [[ "$output" == *"PASS  timer-ticket"* ]] || { echo "$output"; false; }
+  [[ "$output" != *"WARN  timer-ticket"* ]] || { echo "$output"; false; }
   run "$KIT/toolbelt/lint-structure.sh" "$M"
   [ "$status" -eq 0 ]
 }

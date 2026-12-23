@@ -114,7 +114,7 @@ func TestPlanKeysAndPriorValuesInTheTokenAndTheIntent(t *testing.T) {
 	if isErr {
 		t.Fatal(text)
 	}
-	if got := strings.Join(intent.Keys(), ","); got != "batch_id,ts,tool,ops,inverse_plan,station_name,phase,targets,rollback_of,relinks" {
+	if got := strings.Join(intent.Keys(), ","); got != "batch_id,ts,tool,ops,inverse_plan,station_name,phase,targets,rollback_of,relinks,snapshot_truncated" {
 		t.Errorf("intent keys %s", got)
 	}
 	if got := pyjson.Repr(get(intent, "inverse_plan").([]any)[1]); !strings.Contains(got, "'prior': 2") {

@@ -10,6 +10,7 @@ import (
 )
 
 func TestHappyPathIsVerifiedWithAnnotation(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	out := r.Srv.RunWrite("n4_create_component", withArgs(createPump,
 		Args{"wire_sheet": Args{"x": 4, "y": 6, "w": 10}}))
@@ -25,6 +26,7 @@ func TestHappyPathIsVerifiedWithAnnotation(t *testing.T) {
 }
 
 func TestCollisionRenameIsFollowedInReadBackAndInverse(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Add("3", "Pump", "")
 	out := r.Srv.RunWrite("n4_create_component", createPump)
@@ -36,6 +38,7 @@ func TestCollisionRenameIsFollowedInReadBackAndInverse(t *testing.T) {
 }
 
 func TestBadNameOrTypeIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	for _, bad := range []Args{{"name": "../x"}, {"name": "a/b"}, {"name": "a$20b"}, {"name": ""}, {"type": "NoModule"},
 		{"type": "a:b:c"}} {
@@ -47,6 +50,7 @@ func TestBadNameOrTypeIsRefused(t *testing.T) {
 }
 
 func TestBadWireSheetIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	for _, ws := range []Args{{"x": 1}, {"x": "a", "y": 1}, {"x": 1, "y": 2, "w": true}} {
 		r.Srv.Err("n4_create_component", withArgs(createPump, Args{"name": "P", "wire_sheet": ws}))
@@ -54,6 +58,7 @@ func TestBadWireSheetIsRefused(t *testing.T) {
 }
 
 func TestCreateComponentReadBackMismatchIsReportedNotRaised(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		if pump := st.ByHandle("3").Child("Pump"); pump != nil {

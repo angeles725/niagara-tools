@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 0
-WARN  lint-bql-string-concat  @DIR@/m/A.java:2  bql concat: q = BqlQuery.make("select * where n=" + u);
+exit 3
 -- stderr --
+lint-bql-string-concat: unexpected argument: @DIR@/n
+usage: lint-bql-string-concat.sh <src-root>
 -- m/A.java --
 class A {
   q = BqlQuery.make("select * where n=" + u);

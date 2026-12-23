@@ -3,6 +3,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-silent-protection: unknown option: -
 usage: lint-silent-protection.sh [--strict] <java-src-dir>
 -- m/com/x/S.java --
 package com.x;

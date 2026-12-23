@@ -49,6 +49,7 @@ func TestAJarWithNoTypeEntryIsCountedAsZero(t *testing.T) {
 }
 
 // An unzip that fails did not show the whole module.xml, whatever it printed: exit 50, never unzip's status.
+// A missing unzip is refused before the build instead (programs_test.go).
 func TestAModuleXMLThatCannotBeReadExits50(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -62,7 +63,6 @@ func TestAModuleXMLThatCannotBeReadExits50(t *testing.T) {
 		}, "unzip: cannot find zipfile\n", "9"},
 		{"unzip fails with nothing printed", func(f *fixture) { f.write(f.dir+"/do/unzip", "exit 3\n") }, "", "3"},
 		{"exit 1 is not passed on as a bare fault", func(f *fixture) { f.write(f.dir+"/do/unzip", "exit 1\n") }, "", "1"},
-		{"no unzip", func(f *fixture) { f.remove(f.bin + "/unzip") }, "ng-deploy.sh: unzip: command not found\n", "127"},
 	} {
 		f := newFixture(t)
 		tc.arrange(f)

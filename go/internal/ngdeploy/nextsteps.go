@@ -73,7 +73,7 @@ func (d *deploy) closingValues() *strings.Replacer {
 		}
 	}
 	backup := ""
-	if d.backedUp {
+	if d.written != "" {
 		backup = undoBackup
 	}
 	done, doneTail := doneCopied, ""

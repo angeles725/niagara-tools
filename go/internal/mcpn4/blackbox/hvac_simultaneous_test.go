@@ -23,6 +23,7 @@ func simSpec(minutes float64) Args {
 }
 
 func TestHvacSimultaneousHeatCoolFindsA20MinuteOverlap(t *testing.T) {
+	t.Parallel()
 	r, sv := hvRig(t, simHist())
 	out := hvCall(r, "simultaneous_heat_cool", simSpec(15))
 	want := `{"count":1,"items":[{"fact":"simultaneous_heat_cool","mean_cooling":40,"mean_heating":50,` +
@@ -39,6 +40,7 @@ func TestHvacSimultaneousHeatCoolFindsA20MinuteOverlap(t *testing.T) {
 }
 
 func TestHvacSimultaneousHeatCoolIgnoresAnOverlapShorterThanMinMinutes(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Heat": {"0:50.0"}, "Cool": {"0:0.0", "10:40.0", "20:0.0"}})
 	out := hvCall(r, "simultaneous_heat_cool", simSpec(15))
 	if hvSummary(out, "simultaneous_heat_cool") != "ok" || hvSection(t, out, "simultaneous_heat_cool")["count"] != float64(0) {
@@ -47,6 +49,7 @@ func TestHvacSimultaneousHeatCoolIgnoresAnOverlapShorterThanMinMinutes(t *testin
 }
 
 func TestHvacSimultaneousHeatCoolNeedsBothAboveTheThreshold(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Heat": {"0:4.0"}, "Cool": {"0:40.0"}})
 	out := hvCall(r, "simultaneous_heat_cool", simSpec(15))
 	if hvSection(t, out, "simultaneous_heat_cool")["count"] != float64(0) {
@@ -55,6 +58,7 @@ func TestHvacSimultaneousHeatCoolNeedsBothAboveTheThreshold(t *testing.T) {
 }
 
 func TestHvacSimultaneousHeatCoolFanOffSuppressesTheFinding(t *testing.T) {
+	t.Parallel()
 	h := simHist()
 	h["Fan"] = []string{"0:false"}
 	r, _ := hvRig(t, h)
@@ -77,6 +81,7 @@ func TestHvacSimultaneousHeatCoolFanOffSuppressesTheFinding(t *testing.T) {
 }
 
 func TestHvacSimultaneousHeatCoolOccupiedHistoryGatesToo(t *testing.T) {
+	t.Parallel()
 	h := simHist()
 	h["Occ"] = []string{"0:false"}
 	r, _ := hvRig(t, h)
@@ -88,6 +93,7 @@ func TestHvacSimultaneousHeatCoolOccupiedHistoryGatesToo(t *testing.T) {
 }
 
 func TestHvacSimultaneousHeatCoolCutsAnOpenEventAtTheEndOfTheWindow(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Heat": {"0:50.0"}, "Cool": {"0:0.0", "40:40.0"}})
 	out := hvCall(r, "simultaneous_heat_cool", simSpec(15))
 	items := hvSection(t, out, "simultaneous_heat_cool")["items"].([]any)
@@ -100,6 +106,7 @@ func TestHvacSimultaneousHeatCoolCutsAnOpenEventAtTheEndOfTheWindow(t *testing.T
 }
 
 func TestHvacSimultaneousHeatCoolUnreadableHistoryIsNotCheckedNeverClean(t *testing.T) {
+	t.Parallel()
 	r, _ := hvRig(t, map[string][]string{"Heat": {"0:50.0"}}) // Cool: the station answers 404
 	out := hvCall(r, "simultaneous_heat_cool", simSpec(15))
 	if got := hvSummary(out, "simultaneous_heat_cool"); !strings.HasPrefix(got, "not checked: cooling_history /FakeStation/Cool could not be read") {
@@ -111,6 +118,7 @@ func TestHvacSimultaneousHeatCoolUnreadableHistoryIsNotCheckedNeverClean(t *test
 }
 
 func TestHvacRefusesAMissingThresholdByName(t *testing.T) {
+	t.Parallel()
 	r, sv := hvRig(t, simHist())
 	for _, drop := range []string{"min_open_pct", "min_minutes"} {
 		spec := simSpec(15)

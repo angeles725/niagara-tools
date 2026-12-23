@@ -22,17 +22,14 @@ import (
 // ID is the lint name printed in every row.
 const ID = "lint-silent-protection"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-silent-protection.sh: flags, then
-// one root (extra arguments ignored), a usage error prints the usage line alone and exits 3, and a root
+// Spec registers the rule with the argument contract of toolbelt/lint-silent-protection.sh: a root
 // with no .java file is the K20 ERROR row. The walk stops on an unreadable directory (scan_files_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-silent-protection.sh [--strict] <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no Java sources found (K20: wrong path or empty scaffold)"},
-		BareUsage:  true,
 	}
 }
 
@@ -171,7 +168,7 @@ func properties(raw []string, emit func(name, flags string)) {
 
 // allowlisted is the bash surface-name allowlist, matched on the lower-cased name.
 func allowlisted(name string) bool {
-	n := asciiLower(name)
+	n := lint.ASCIILower(name)
 	if strings.Contains(n, "skip") {
 		return true
 	}
@@ -258,16 +255,6 @@ func awkSplit(s string) []string {
 
 // inList is the bash in_list(): word between single spaces in " " list " ".
 func inList(word, list string) bool { return strings.Contains(" "+list+" ", " "+word+" ") }
-
-func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
-}
 
 // cap1 is toupper(substr(s,1,1)) substr(s,2) in the C locale.
 func cap1(s string) string {

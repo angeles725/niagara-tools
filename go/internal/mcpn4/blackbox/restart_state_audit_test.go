@@ -84,6 +84,7 @@ func rsaFindings(out map[string]any) []string {
 }
 
 func TestRestartStateAuditFindsEachOfTheFourChecksAndNothingElse(t *testing.T) {
+	t.Parallel()
 	r, _ := rsaRig(t, rsaRows())
 	out := rsaRun(r, nil)
 	want := "a CntA|a CntD|a LtA|a Shot|b LtB|c Wr1|d LL1"
@@ -102,6 +103,7 @@ func TestRestartStateAuditFindsEachOfTheFourChecksAndNothingElse(t *testing.T) {
 }
 
 func TestRestartStateAuditCountsTheStatefulObjectsPerTypeWithTheirRestartClass(t *testing.T) {
+	t.Parallel()
 	r, _ := rsaRig(t, rsaRows())
 	classes := rsaRun(r, nil)["classes"].(map[string]any)
 	for name, count := range map[string]float64{"counter": 4, "one_shot": 2, "latch": 3, "lead_lag": 2, "sequence": 1, "boolean_writable": 4} {
@@ -113,6 +115,7 @@ func TestRestartStateAuditCountsTheStatefulObjectsPerTypeWithTheirRestartClass(t
 }
 
 func TestRestartStateAuditAStationWithNoneOfTheTypesCountsZeroAndFindsNothing(t *testing.T) {
+	t.Parallel()
 	rows := map[string]string{}
 	for typ := range rsaRows() {
 		rows[typ] = "Slot Path,A,B\n"
@@ -130,6 +133,7 @@ func TestRestartStateAuditAStationWithNoneOfTheTypesCountsZeroAndFindsNothing(t 
 }
 
 func TestRestartStateAuditAFailedReadIsNotCheckedAndTheOtherClassesAreStillAnswered(t *testing.T) {
+	t.Parallel()
 	rows := rsaRows()
 	delete(rows, rsaShot)
 	r, _ := rsaRig(t, rows)
@@ -147,6 +151,7 @@ func TestRestartStateAuditAFailedReadIsNotCheckedAndTheOtherClassesAreStillAnswe
 }
 
 func TestRestartStateAuditAnUnreadableMinimumOffTimeIsNotAFindingAndIsCounted(t *testing.T) {
+	t.Parallel()
 	r, _ := rsaRig(t, rsaRows())
 	wr := rsaRun(r, nil)["classes"].(map[string]any)["boolean_writable"].(map[string]any)
 	if wr["unjudged"] != 1.0 {
@@ -155,6 +160,7 @@ func TestRestartStateAuditAnUnreadableMinimumOffTimeIsNotAFindingAndIsCounted(t 
 }
 
 func TestRestartStateAuditLimitCutsTheFindingsAndSaysThereIsMoreAndIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, sv := rsaRig(t, rsaRows())
 	out := rsaRun(r, Args{"limit": 2})
 	f := out["findings"].(map[string]any)

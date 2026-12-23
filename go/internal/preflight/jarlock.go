@@ -7,13 +7,14 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/fstype"
 	"github.com/angeles725/niagara-tools/go/internal/modulejars"
+	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
 // jarLock warns about module jars a process holds open (a running station), from ONE `lsof -Fn`
 // listing matched against the jar set: a per-jar lsof (or a per-jar scan of the listing) took minutes
 // on a 1013-jar home [ev: retro r10-fork-per-line-again Δ1]. lsof stays the source: /proc/<pid>/fd alone misses mapped files and
 // other users' processes lsof may see. Never a false PASS: SKIP on a 9p/drvfs niagara_home (lsof
-// cannot see a Windows-side lock), without lsof, or on an empty listing (a working lsof always lists
+// cannot see a Windows-side lock), without lsof, on a modules folder that cannot be listed, or on an empty listing (a working lsof always lists
 // its own files). A match is a whole `n<path>` line, by path string, not device+inode.
 func (r *run) jarLock() {
 	if r.win {
@@ -28,14 +29,18 @@ func (r *run) jarLock() {
 		r.row("SKIP", "jar-lock", "lsof not in PATH — install lsof to enable jar-lock detection")
 		return
 	}
+	dir := r.nh + "/" + modulejars.Dir
+	jars, err := modulejars.Regular(dir)
+	if err != nil {
+		r.row("SKIP", "jar-lock", "cannot read "+dir+": "+strerror.Text(err)+" — jar locks not checked")
+		return
+	}
 	listing := strings.TrimRight(string(r.h.output(lsof, []string{"-Fn"}, false)), "\n")
 	held := map[string]bool{}
 	for _, ln := range strings.Split(listing, "\n") {
 		held[ln] = true
 	}
 	locked := ""
-	dir := r.nh + "/" + modulejars.Dir
-	jars, _ := modulejars.Regular(dir)
 	for _, name := range jars {
 		if held["n"+dir+"/"+name] {
 			locked += " " + name

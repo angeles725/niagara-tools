@@ -39,6 +39,7 @@ const ledgerTemplate = "# VERSION-LEDGER\n\n| Module | Version |\n|---|---|\n| <
 func kitFiles() map[string]string {
 	files := map[string]string{
 		"templates/VERSION-LEDGER.md":                                                   ledgerTemplate,
+		"templates/library/MODULE-MAP.md":                                               "# MODULE-MAP — ModuleA\n",
 		"templates/station-test/moduleTest-include.xml":                                 "<type class=\"test.com.example.ModuleA.BModuleALinkTest\"/>\n",
 		"templates/station-test/srcTest/test/com/example/ModuleA/BModuleALinkTest.java": "package test.com.example.ModuleA;\n// Example ModuleA\nString[] in = { @LINK_IN_SLOTS@ };\n",
 	}

@@ -31,11 +31,14 @@ return {
   Both load and read require a nonblank string without CR or LF. Spaces around text are preserved.
 - Typing marks a draft dirty only when it differs from the loaded label. Reading does **not**
   commit it or clear the flag. Another successful load discards the draft and sets a new baseline.
+- The input follows the widget's state: `setReadonly(true)` makes it read-only (the text can still be selected) and
+  `setEnabled(false)` disables it, whether the call comes before or after a load. Call these, not the `do…` hooks.
 - On close, await `close()` to remove the listener and input. Do not reuse the destroyed instance.
 
 ## Check the example
 
 From the repository root: `node --test tests/fixtures/field-editor/field-editor.test.cjs`.
+Read-only and disabled are checked by the `P7` case of `tests/template-defects.bats`.
 The AMD, Widget and DOM doubles check local behavior, not browser rendering or station integration.
 
 Reference scope: Niagara 4.15.6.20, under `devguide-clean/jsdoc/`:

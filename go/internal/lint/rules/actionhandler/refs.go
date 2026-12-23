@@ -12,7 +12,7 @@ const skipsPipeline = " runs the handler outside the action pipeline (no links, 
 // body of a post(Action...) override (lint-async-blocking judges that) and outside a nested class.
 func refRows(toks []javasrc.Token, classes []javasrc.Class, c javasrc.Class, decls []javasrc.Decl) []lint.Finding {
 	names := map[string]bool{}
-	for _, a := range Actions(toks, c) {
+	for _, a := range javasrc.Actions(toks, c) {
 		if a.Name != "" {
 			names[doName(a.Name)] = true
 		}
@@ -65,7 +65,7 @@ func inAny(ranges [][2]int, i int) bool {
 }
 
 // lambdaTo is the index of the action handler a lambda inside the call whose "(" is at open calls first
-// (`-> doX(` or `-> { doX(`), or 0.
+// (`-> doX(` or `-> { doX(`, this. and Outer.this. allowed), or 0.
 func lambdaTo(toks []javasrc.Token, open, end int, names map[string]bool) int {
 	for depth, j := 0, open; j < end; j++ {
 		switch toks[j].Text {
@@ -79,6 +79,12 @@ func lambdaTo(toks []javasrc.Token, open, end int, names map[string]bool) int {
 			k := j + 2
 			if j+1 < end && toks[j+1].Text == ">" && k < end && toks[k].Text == "{" {
 				k++
+			}
+			if k+4 < end && toks[k+1].Text == "." && toks[k+2].Text == "this" {
+				k += 2 // Outer.this.doX(
+			}
+			if k+2 < end && toks[k].Text == "this" && toks[k+1].Text == "." {
+				k += 2
 			}
 			if j+1 < end && toks[j+1].Text == ">" && k+1 < end && names[toks[k].Text] && toks[k+1].Text == "(" {
 				return k

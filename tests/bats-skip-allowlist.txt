@@ -17,9 +17,6 @@
 # (toolbelt/eslint/package.json), so "no javac", "junit not in ~/.gradle", "eslint not installed" and
 # "acorn not installed" are deliberately NOT here: one of them in CI means a setup step broke.
 
-# Campaign close gates: run only at a campaign close, by an explicit env switch.
-^campaign-[0-9]+ close gate — run with C[0-9]+_CLOSE=1 at close$
-^C[0-9]+ close gate — set C[0-9]+_CLOSE=1 to run$
 ^C[0-9]+_[A-Z_]+ not set \(set to fixed-tree [A-Za-z0-9-]+/src dir to run\)$
 
 # Real-tree smokes over client checkouts and station bogs: never on a runner (the repository is public).
@@ -35,6 +32,7 @@
 ^no Chrome \(set KIT_CHROME or PUPPETEER_EXECUTABLE_PATH\)$
 ^no Niagara modules \(baja.jar, driver-rt.jar, alarm-rt.jar\) for the spy recipe compile \(local-only\)$
 ^launcher not installed on this machine$
+^gson-2\.10\.1\.jar is not in ~/\.gradle: run one gradle build of a third-party module to fetch it$
 ^WS_TEMPLATE_N4_HOME is not set to an installation$
 ^nre\.jar or a testng jar was not found$
 
@@ -43,3 +41,5 @@
 
 # A guard over a retired mechanism (every awk_lint_each lint is ported to Go).
 ^no awk_lint_each lint left \(all ported to n4lint\)$
+# Only when bats runs as root (a container): root opens any file, so "cannot read" cannot be staged. The runner is not root.
+^root reads a mode-000 file$

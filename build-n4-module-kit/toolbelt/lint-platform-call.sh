@@ -22,11 +22,14 @@
 # permission check before it (checkInvoke, checkWrite, getPermissionsFor, canInvoke, hasOperatorInvoke, hasAdminInvoke, or
 # check( / has( naming an invoke or write permission, as lint-post-permission reads them); and every PlatformDaemon.make( in
 # changed(), started(), stopped(), atSteadyState() or onExecute(), outside a lambda or anonymous class (the hand-off to a
-# worker). A method with no caller (a timer, a lifecycle callback, a helper) is not judged for permission. Escape:
+# worker). A method with no caller (a timer, a lifecycle callback, a helper) is not judged for permission on its own.
+# A PRIVATE method of the same class that one of these methods or callbacks calls is judged from it, one level (issue
+# #1800): the row names both, and a check before the call protects the helper as one inside it does. Escape:
 # `// platform-call-ok: <reason>` on the comment line directly above, or at the end of the line; a marker with no reason, or
 # one further up, does not. Advisory: WARN, never a verdict.
-# Limits: one file, no data flow; a call made through a helper of another class, a static import, or a reflective invoke is not
-# read; a check in a helper the handler calls is not seen (the marker says so).
+# Limits: one file, no data flow; a call two levels away, through a non-private helper or one of another class, a static import,
+# or a reflective invoke is not read; a check in a helper the handler calls covers the private helpers called after it, not a
+# host call written in the handler itself (the marker says so).
 #
 # Implementation: rule package go/internal/lint/rules/platformcall on the shared engine go/internal/lint
 # (go/README.md). This wrapper is the stable entry point: go/go-tool.sh `go_tool_bin` builds go/bin/n4lint when

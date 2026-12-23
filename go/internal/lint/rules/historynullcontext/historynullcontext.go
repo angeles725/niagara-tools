@@ -40,7 +40,6 @@ const ID = "lint-history-null-context"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-history-null-context.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -62,7 +61,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	serves := servesRequests(toks)
 	var out []lint.Finding
 	for _, d := range javasrc.Decls(toks) {
-		if !serves && !isAction(d.Name) {
+		if !serves && !javasrc.IsDoName(d.Name) {
 			continue
 		}
 		for _, r := range method(toks, d) {

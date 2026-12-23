@@ -2,11 +2,11 @@
 @DIR@/m//
 -- want --
 exit 1
-FAIL  auth  @DIR@/m//A.java:1  handler writes without getRemoteUser()/getUser() auth gate
-FAIL  auth  @DIR@/m//a-b/C.java:1  handler writes without getRemoteUser()/getUser() auth gate
-FAIL  auth  @DIR@/m//a/B.java:1  handler writes without getRemoteUser()/getUser() auth gate
-FAIL  auth  @DIR@/m//a/aa/D.java:1  handler writes without getRemoteUser()/getUser() auth gate
-FAIL  auth  @DIR@/m//b/Z.java:1  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  @DIR@/m//A.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+FAIL  auth  @DIR@/m//a-b/C.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+FAIL  auth  @DIR@/m//a/B.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+FAIL  auth  @DIR@/m//a/aa/D.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
+FAIL  auth  @DIR@/m//b/Z.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 -- stderr --
 -- m/A.java --
 class X extends BWebServlet { void doGet(WebOp op) { c.set("v", 1); } }

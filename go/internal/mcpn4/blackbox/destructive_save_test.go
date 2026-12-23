@@ -32,6 +32,7 @@ func (d *dRig) homeServer(content string, rewrite bool) string {
 }
 
 func TestPlanIsASaveOnTheRootHandleWithNoInverse(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	plan := planOf(d.Srv.Dry("n4_save_station", nil))
 	if !same(plan["ops"], []any{map[string]any{"ssc": "invokeAction", "arg": map[string]any{"h": "2", "a": "save"}}}) {
@@ -43,6 +44,7 @@ func TestPlanIsASaveOnTheRootHandleWithNoInverse(t *testing.T) {
 }
 
 func TestWithoutAStationHomePersistenceIsUnknownAndSaysHowToConfigure(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	out := d.Srv.RunWrite("n4_save_station", nil)
 	hint, _ := Dig(out, "evidence", "hint").(string)
@@ -55,6 +57,7 @@ func TestWithoutAStationHomePersistenceIsUnknownAndSaysHowToConfigure(t *testing
 }
 
 func TestAChangedConfigBogProvesPersistenceWithEvidence(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	path := d.homeServer("bog-before", true)
 	sum := sha256.Sum256([]byte("bog-before"))
@@ -75,6 +78,7 @@ func TestAChangedConfigBogProvesPersistenceWithEvidence(t *testing.T) {
 func isNumber(v any) bool { _, ok := v.(float64); return ok }
 
 func TestAMissingConfigBogIsUnknown(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	path := d.homeServer("bog", true)
 	if err := os.Remove(path); err != nil {
@@ -96,6 +100,7 @@ func TestAMissingConfigBogIsUnknown(t *testing.T) {
 }
 
 func TestAWriteScopeIsStillRequired(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.restart(func(o *Options) { o.WriteScopes = nil })
 	if text := d.Srv.Err("n4_save_station", nil); !strings.Contains(text, "no --write-scope") {
@@ -107,6 +112,7 @@ func TestAWriteScopeIsStillRequired(t *testing.T) {
 }
 
 func TestAConfigBogThatBecomesUnreadableAfterTheSaveIsUnverified(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	path := d.homeServer("bog", false)
 	d.Station.Do(func(st *boxstation.Station) {

@@ -32,6 +32,7 @@ func hintOf(out map[string]any) string {
 }
 
 func TestAnAlreadyLinkedRefusalWithoutFanInNamesTheFlagAndSetFlags(t *testing.T) {
+	t.Parallel()
 	r, tgt, args := fanInRig(t, "", "sL")
 	r.Station.SetFaults(replyWith(alreadyLinked))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -56,6 +57,7 @@ func TestAnAlreadyLinkedRefusalWithoutFanInNamesTheFlagAndSetFlags(t *testing.T)
 }
 
 func TestAnAlreadyLinkedRefusalWithFanInSaysAnotherCauseAndQuotesTheStation(t *testing.T) {
+	t.Parallel()
 	r, _, args := fanInRig(t, "", "sfL")
 	r.Station.SetFaults(replyWith(alreadyLinked))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -73,6 +75,7 @@ func TestAnAlreadyLinkedRefusalWithFanInSaysAnotherCauseAndQuotesTheStation(t *t
 // Whether f lifts the refusal on a writable's inN was not tried (issue #1345): the hint gives the
 // flags and does not tell the caller to set f.
 func TestAnAlreadyLinkedRefusalOnAWritableInputDoesNotPromiseFanIn(t *testing.T) {
+	t.Parallel()
 	r, _, args := fanInRig(t, "control:NumericWritable", "")
 	r.Station.SetFaults(replyWith(alreadyLinked))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -87,6 +90,7 @@ func TestAnAlreadyLinkedRefusalOnAWritableInputDoesNotPromiseFanIn(t *testing.T)
 }
 
 func TestOtherRefusalsAndAcceptedLinksCarryNoFanInHint(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	r.Station.SetFaults(replyWith(refusedLink))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -101,6 +105,7 @@ func TestOtherRefusalsAndAcceptedLinksCarryNoFanInHint(t *testing.T) {
 }
 
 func TestADryRunOfALinkIntoALinkedSlotIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, _, args := fanInRig(t, "", "sL")
 	r.Station.SetFaults(replyWith(alreadyLinked))
 	plan := r.Srv.Dry("n4_create_link", args)
@@ -117,6 +122,7 @@ func notesOf(plan map[string]any) (out []string) {
 }
 
 func TestABatchEntryRefusedAsAlreadyLinkedCarriesTheHint(t *testing.T) {
+	t.Parallel()
 	r, _, args := fanInRig(t, "", "sL")
 	r.Station.SetFaults(replyWith(alreadyLinked))
 	out := r.Srv.RunWrite("n4_create_link", Args{"links": []any{map[string]any{

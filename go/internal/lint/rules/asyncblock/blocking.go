@@ -20,6 +20,11 @@ func blocking(toks []javasrc.Token, body [2]int) []string { return blockingOutsi
 // blockingOutside is blocking that leaves out the token ranges skip (lambda and anonymous-class bodies, which
 // run elsewhere).
 func blockingOutside(toks []javasrc.Token, body [2]int, skip [][2]int) []string {
+	return scanBlocking(toks, body, skip, true)
+}
+
+// scanBlocking is blockingOutside; waits adds the TimeUnit sleeps and Future.get(), which Blocking leaves to its caller.
+func scanBlocking(toks []javasrc.Token, body [2]int, skip [][2]int, waits bool) []string {
 	var hits []string
 	seen := map[string]bool{}
 	add := func(label string, tok int) {
@@ -43,6 +48,10 @@ func blockingOutside(toks []javasrc.Token, body [2]int, skip [][2]int) []string 
 		switch {
 		case t.Text == "Thread" && next(1, ".") && next(2, "sleep") && next(3, "("):
 			add("Thread.sleep()", i+2)
+		case waits && t.Text == "TimeUnit" && next(1, ".") && next(3, ".") && next(4, "sleep") && next(5, "("):
+			add("TimeUnit.sleep()", i+4)
+		case waits && t.Kind == javasrc.TokIdent && next(2, "get") && futureGet(toks, body[0], i):
+			add("Future.get()", i+2)
 		case t.Text == "HttpClient":
 			add("HttpClient", i)
 		case call[t.Text] != "" && next(1, "(") && i > body[0]:
@@ -81,5 +90,5 @@ func directRows(toks []javasrc.Token, p javasrc.Decl) []lint.Finding {
 // Blocking is blocking for another lint (intrinsiclock IL4): the blocking constructs in toks[body[0]:body[1]] as
 // "label line N", leaving out the token ranges skip, which run elsewhere.
 func Blocking(toks []javasrc.Token, body [2]int, skip [][2]int) []string {
-	return blockingOutside(toks, body, skip)
+	return scanBlocking(toks, body, skip, false)
 }

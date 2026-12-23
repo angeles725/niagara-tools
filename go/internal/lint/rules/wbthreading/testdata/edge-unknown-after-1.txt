@@ -5,6 +5,7 @@
 exit 3
 -- stderr --
 lint-wb-threading: unknown option: -x
+usage: lint-wb-threading.sh [--strict] <wb-src-dir>
 -- root1/com/x/A.java --
 class A {
   public CommandArtifact doInvoke() {

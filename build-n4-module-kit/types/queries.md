@@ -69,6 +69,12 @@ try (TableCursor<?> c = t.cursor()) {
   `[CERT-doc]` `niagara-help/versions/4.15.6.20/bajadoc-clean/javax/baja/bql/BqlQuery.txt:22-27` lists the
   signatures. The concatenation warning is kit policy. A literal is not a column name or a query fragment.
 
+**Writable points only:** name the writable type as the extent, for example
+`station:|slot:/Drivers|bql:select slotPath, out from control:BooleanWritable`. The extent holds the type and its
+subtypes: the devguide's `from control:ControlPoint` returns every kind of control point. A `where` on the read-only
+type reads all the points to say the same. `[CERT-doc]`
+`niagara-help/versions/4.15.6.20/devguide-clean/bql.txt:28`
+
 ## 3. Cost table: what is indexed, what scans
 
 | Query shape | What the station does | Evidence |
@@ -299,10 +305,11 @@ The Tridium course ships ten classes and a test twin for each (`BTestNgStation` 
 `toolbelt/bql-lex.sh` lexes the BQL of your sources with the install's own `BqlTokenizer`, on a bare JVM with no
 station (the bql-lex paragraph of `BUILD-LOOP.md`). `[ev: code BqlLexHelper.java:24-36]`
 
-- **Reach: lexing only.** It finds what the tokenizer rejects: an unterminated string
-  (`invalid.string.unterminated`), a symbol BQL has no token for (`?`, `|` inside a query, `…`). It does NOT parse, so
-  a type spec with no module prefix (`from Component`), a slot that does not exist, a bad `where`, a missing `from`
-  or a `top` placed wrong all pass. Semantics need a station: `BqlParser` has a `main` but dies initialising
+- **Reach: the lexer and two shape checks.** It finds what the tokenizer rejects: an unterminated string
+  (`invalid.string.unterminated`), a symbol BQL has no token for (`?`, `|` inside a query, `…`). It also fails a `from`
+  name with no module prefix (`from Component`) and a whole query that ends too early (`... where x =`). It does NOT
+  parse, so a slot that does not exist, a bad expression, a missing `from` or a `top` placed wrong all pass.
+  Semantics need a station: `BqlParser` has a `main` but dies initialising
   `OrdQuery` with no booted `Sys`, and `BOrd.make`/`parse` hit the same wall (an integrator's note, Sep 26, `[INFER]`
   here: the kit did not run it). `lint-bql-unbounded.sh` and `lint-bql-string-concat.sh` stay the checks on cost and
   on a query built from input.
@@ -321,11 +328,11 @@ and the JS client); open `<servlet>/index.html?id=/<station>/<history>` after a 
 
 | Rule | Where it lives | What pins it |
 |---|---|---|
-| The range is pushed to the database: `timeQuery(history, from, to)`, no time filter in Java | `HistoryReader` (adapter) | `TC-HC3` source check |
+| The range is pushed to the database: `timeQuery(history, from, to, true)`, newest first, no time filter in Java | `HistoryReader` (adapter) | `TC-HC3` source check |
 | The range is an allow-list (`1h 6h 24h 7d 30d`), the window ends "now", a bad value is a 400 before any query | `HistoryRequest` | `HistoryRequestTest` |
 | The id is checked for its shape (`/station/history`) before it becomes a `BHistoryId`, so it never carries query text | `HistoryRequest` | `HistoryRequestTest` |
 | Rollup when the window holds more than the budget: the count and the first and last timestamp give an estimate, the bucket is the smallest step that fits | `RollupPlan` | `RollupPlanTest` |
-| The record cap (200 000) stops the read and the answer says `truncated`; the point budget (default 1000, at most 5000) thins whatever is left | `SeriesBuilder`, `PointBudget` | `SeriesBuilderTest`, `PointBudgetTest` |
+| The record cap (200 000) stops the read, so a larger window keeps its **newest** records, and the answer says `truncated`; the point budget (default 1000, at most 5000) thins whatever is left | `SeriesBuilder`, `PointBudget` | `SeriesBuilderTest`, `PointBudgetTest` |
 | The caller's Context is passed through, never null; operator read on the history is tested first | `HistoryReader` | `TC-HC3`, `lint-history-null-context` |
 | The connection and the cursor are try-with-resources; `getHistory`'s result is closed in a `finally` | `HistoryReader` | `TC-HC3` |
 | The work runs on a servlet thread, never the engine thread | `BModuleAHistoryServlet` | § 2 |

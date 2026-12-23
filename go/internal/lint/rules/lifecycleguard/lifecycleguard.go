@@ -16,6 +16,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -25,7 +26,6 @@ const ID = "lint-lifecycle-guard"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-lifecycle-guard.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -50,12 +50,14 @@ var callbacks = map[string][]string{
 	"removed": {"Property", "BValue", "Context"},
 }
 
-// startCallbacks run on every component start, a drop into a running station included: started(), a service's
-// serviceStarted() (BAbstractService.started calls it) and descendantsStarted().
+// startCallbacks run on every start, also in a running station; BAbstractService.started calls serviceStarted().
 var startCallbacks = map[string]bool{"started": true, "serviceStarted": true, "descendantsStarted": true}
 
 // Check reports LG1 at each unguarded callback and LG2 at each stationStarted-only class, at the method name.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
+	if linescan.Workbench(f.Path) { // a widget's changed() runs in Workbench: the guard would switch it off
+		return nil, nil
+	}
 	toks := javasrc.Tokens(f.Stripped())
 	decls := javasrc.Decls(toks)
 	// started is the set of classes (by enclosing body) that declare a no-argument start callback.
@@ -72,7 +74,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		body := toks[d.Body[0]:d.Body[1]]
 		switch {
 		case d.Name == "stationStarted" && len(d.Params) == 0:
-			if acts(body) && !started[owner(toks, d)] {
+			if firstAction(body) != nil && !started[owner(toks, d)] {
 				out = append(out, lint.Finding{Line: d.Line + 1, Msg: lg2})
 			}
 		case params(d, callbacks[d.Name]):
@@ -119,8 +121,8 @@ func params(d javasrc.Decl, want []string) bool {
 	return true
 }
 
-// statements splits a body into its top-level statements: a block statement (if, for, ...) runs to the end of its
-// last block or its terminating semicolon at depth 0, as the next statement starts after it.
+// statements splits a body at each top-level closing brace and semicolon (an else is a piece of its own: only the
+// condition of the first statement after the super calls is read).
 func statements(body []javasrc.Token) [][]javasrc.Token {
 	var out [][]javasrc.Token
 	depth, start := 0, 0
@@ -131,7 +133,7 @@ func statements(body []javasrc.Token) [][]javasrc.Token {
 		case ")", "]":
 			depth--
 		case "}":
-			if depth--; depth == 0 && !elseFollows(body, k) {
+			if depth--; depth == 0 {
 				out, start = append(out, body[start:k+1]), k+1
 			}
 		case ";":
@@ -144,18 +146,6 @@ func statements(body []javasrc.Token) [][]javasrc.Token {
 		out = append(out, body[start:])
 	}
 	return out
-}
-
-// elseFollows keeps an if-else chain (and a try's catch/finally) one statement.
-func elseFollows(body []javasrc.Token, k int) bool {
-	if k+1 >= len(body) {
-		return false
-	}
-	switch body[k+1].Text {
-	case "else", "catch", "finally":
-		return true
-	}
-	return false
 }
 
 // superCall: the statement is super.<name>(...);.
@@ -172,9 +162,6 @@ func firstAction(body []javasrc.Token) []javasrc.Token {
 	}
 	return nil
 }
-
-// acts: the body holds a statement besides super calls.
-func acts(body []javasrc.Token) bool { return firstAction(body) != nil }
 
 // guard: the statement is an if whose parenthesized condition calls isRunning (on this or on any receiver) or
 // Sys.atSteadyState() (the station finished loading, so no decode is in flight: a stronger form Tridium uses).

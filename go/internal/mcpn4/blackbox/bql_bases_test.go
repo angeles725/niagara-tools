@@ -11,6 +11,7 @@ import (
 )
 
 func TestBqlQueryReadsTheAlarmAndHistoryBases(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	routeOrds(sv,
 		boxstation.OrdRoute{Needle: "alarm:|bql:", Body: []byte("Timestamp,Source State\n16 nov 2026 00:08:56 CST,Offnormal\n")},

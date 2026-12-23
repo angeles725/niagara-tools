@@ -66,6 +66,7 @@ func slotsByName(out map[string]any) (names []string, by map[string]map[string]a
 }
 
 func TestReadSlotsOnAStructPathListsTheStructsOwnFields(t *testing.T) {
+	t.Parallel()
 	r, ext := stsRig(t)
 	out := r.Srv.OK("n4_read_slots", Args{"ord": ext + "/toOffnormalTimes"})
 	names, by := slotsByName(out)
@@ -89,6 +90,7 @@ func TestReadSlotsOnAStructPathListsTheStructsOwnFields(t *testing.T) {
 }
 
 func TestReadSlotsOnAStructAtItsDefaultListsTheContractFields(t *testing.T) {
+	t.Parallel()
 	r, ext := stsRig(t)
 	out := r.Srv.OK("n4_read_slots", Args{"ord": ext + "/toFaultTimes"})
 	names, by := slotsByName(out)
@@ -105,6 +107,7 @@ func TestReadSlotsOnAStructAtItsDefaultListsTheContractFields(t *testing.T) {
 }
 
 func TestReadSlotsOnAStatusPropertyListsItsValueAndStatus(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.AddWithOut("Calc", 5.5)
 	out := r.Srv.OK("n4_read_slots", Args{"ord": Folder + "/" + c.Name + "/out"})
@@ -116,6 +119,7 @@ func TestReadSlotsOnAStatusPropertyListsItsValueAndStatus(t *testing.T) {
 }
 
 func TestReadSlotsOnASimplePropertyListsThePropertyItself(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Calc", "")
 	r.Set(c.Handle, "label", map[string]any{"nm": "p", "t": "baja:String", "v": "hello"})
@@ -127,6 +131,7 @@ func TestReadSlotsOnASimplePropertyListsThePropertyItself(t *testing.T) {
 }
 
 func TestReadSlotsOnAComponentIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, ext := stsRig(t)
 	out := r.Srv.OK("n4_read_slots", Args{"ord": ext})
 	names, _ := slotsByName(out)
@@ -141,6 +146,7 @@ func TestReadSlotsOnAComponentIsUnchanged(t *testing.T) {
 // A component with a struct slot named like the component itself is still read as the component:
 // the extra load of the would-be parent answers another handle.
 func TestAComponentWithAStructNamedLikeItselfIsReadAsTheComponent(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Same", "")
 	r.Station.Do(func(st *boxstation.Station) {

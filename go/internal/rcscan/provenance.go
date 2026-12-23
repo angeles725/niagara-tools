@@ -99,7 +99,7 @@ func (s *fileScan) eval(a, b int) *shape {
 	sh := s.resolve(ts[a].Text, a)
 	// a function declaration only when no local binding shadows its name (`const series = () => data`)
 	// Mutation: RC-declared-shadow -- falling back past a local binding clears the shadowing const's server data
-	if sh == nil && a+1 < b && ts[a+1].Text == "(" && ts[a+1].Kind == jssrc.Punct && jssrc.Lookup(v.binds[ts[a].Text], ts[a].Text, a) == nil {
+	if sh == nil && a+1 < b && ts[a+1].Text == "(" && ts[a+1].Kind == jssrc.Punct && !jssrc.Declares(v.binds[ts[a].Text], ts[a].Text, a) {
 		sh = s.declared(ts[a].Text, a)
 	}
 	for k := a + 1; k < b && sh != nil; {

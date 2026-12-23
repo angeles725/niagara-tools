@@ -36,12 +36,12 @@ func TestBackupsOfARelativeGradlewPathAreAbsoluteToo(t *testing.T) {
 // directory holds stay.
 func TestThePurgeKeepsToTheModuleRootsBackups(t *testing.T) {
 	f := newFixture(t)
-	f.deployed()
+	upgrade(t, f)
 	for day := 1; day <= 4; day++ {
 		f.write(f.src+"/_backups/demo-pre-2026010"+string(rune('0'+day))+"-000000.tar.gz", "")
 	}
 	f.write(f.work+"/_backups/demo-pre-20260101-000000.tar.gz", "")
-	f.want(f.run("--no-deploy", "--keep", "2"), ExitOK)
+	f.want(f.run("--keep", "2"), ExitOK)
 	if kept, _ := filepath.Glob(f.src + "/_backups/demo-pre-*"); len(kept) != 2 || !f.exists(f.work+"/_backups/demo-pre-20260101-000000.tar.gz") {
 		t.Errorf("kept %v", kept)
 	}

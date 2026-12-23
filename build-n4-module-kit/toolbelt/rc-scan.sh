@@ -152,8 +152,8 @@
 # Mutation: RS-unreadable -- skipping a file the scan cannot read (the awk's fatal-and-continue) passes clean
 #
 # Go: the checks run in go/internal/rcscan (go/cmd/rc-scan), built on demand by go/go-tool.sh; this script is
-# the thin wrapper (same arguments, rows and exits). An unreadable rc file is an env error (exit 3), never a
-# skipped file. [ev: retro go-rc-scan]
+# the thin wrapper (same arguments, rows and exits). An unreadable rc file, or one with a NUL byte, is an env
+# error (exit 3), never a skipped file. [ev: retro go-rc-scan]
 # This script is VCS-free by design; version control is never invoked.
 # kit-links.bats L2 enforces the no-version-control rule on all toolbelt scripts.
 # [ev: retro campaign8-rc-scan]

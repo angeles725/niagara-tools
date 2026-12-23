@@ -15,7 +15,7 @@ func (d *deploy) copyFailed(jars []*stagedJar, failed *stagedJar, why error) int
 	return d.failHeld(why, d.station, ExitCopy, msgCopyFailed, failed.name+": "+strerror.Text(why), undo(jars, stationSite))
 }
 
-// copyInterrupted undoes the copy after a SIGINT or SIGTERM; the run ends with 128 + the signal.
+// copyInterrupted undoes the copy after a SIGINT, SIGTERM or SIGHUP; the run ends with 128 + the signal.
 func (d *deploy) copyInterrupted(jars []*stagedJar, signals *interrupts) int {
 	return d.fail(signals.exitCode(), msgCopyInterrupted, signals.name(), undo(jars, stationSite))
 }

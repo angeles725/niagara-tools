@@ -1,5 +1,7 @@
 package nomd5credential
 
+import "github.com/angeles725/niagara-tools/go/internal/lint"
+
 // words splits s into lower-cased words: a run of letters ends at any other byte, at a lower-to-upper change
 // (userPin -> user, pin) and before the last capital of a capital run followed by a lower-case letter
 // (PINCode -> pin, code). Digits and punctuation separate words.
@@ -8,7 +10,7 @@ func words(s string) []string {
 	start := -1
 	flush := func(end int) {
 		if start >= 0 && end > start {
-			out = append(out, lower(s[start:end]))
+			out = append(out, lint.ASCIILower(s[start:end]))
 		}
 		start = -1
 	}

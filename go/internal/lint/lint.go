@@ -1,5 +1,5 @@
 // Package lint is the engine of the kit's Java lints: one Rule interface, one Finding type and row
-// formatter, one argument parser (the parse modes of the former bash lib lib/awk-lint.sh), one fail-closed file
+// formatter, one argument parser (Parse, over what a Spec declares), one fail-closed file
 // walker (the walk of the former lib/scan-files.sh; both libs are removed) and one runner that reads and scans each file once for every
 // selected rule. A rule lives in its own package under rules/ and holds only its check; see go/README.md. A rule's
 // registration (Spec) is in spec.go.
@@ -131,7 +131,7 @@ type RowError struct{ Row string }
 
 func (e *RowError) Error() string { return e.Row }
 
-// Configurer is implemented by a rule that reads a value option (Spec.Option, Mode Valued) before it scans:
+// Configurer is implemented by a rule that reads an option or its file operand before it scans:
 // when the rule runs alone, Configure gets the parsed Args after the root check and before the walk and
 // returns a NEW rule value of the same kind (Rule, TreeRule or RootRule) holding what it read, which runs
 // instead; the registered rule is never changed, so in one process a later run (alone or in a rule list,

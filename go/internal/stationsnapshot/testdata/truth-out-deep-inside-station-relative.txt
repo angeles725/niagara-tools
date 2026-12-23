@@ -1,0 +1,20 @@
+-- args --
+demo
+demo/x/y
+-- want --
+exit 3
+-- stderr --
+station-snapshot: <out-dir> must not be inside <station-dir>
+-- @kind --
+truth: a missing out dir inside the station is refused; the bash
+compared the spelled path when the parent was missing and wrote into the station
+-- @env --
+PATH=@DIR@/.tools
+-- demo/config.bog --
+<bajaObjectGraph/>
+-- demo/console_1.txt --
+INFO station started
+-- demo/console_2.txt --
+WARNING something
+-- demo/history/old.log --
+old history data

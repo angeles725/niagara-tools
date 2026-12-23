@@ -47,6 +47,9 @@ func (d *deploy) guardHome() int {
 		return proceed
 	}
 	if code := d.refuseAsideIn(d.homeDir, backupProfiles, ExitEnv, msgHomeAsideFound); code != proceed {
+		if !d.sameDir {
+			d.refuseAside() // the same killed run may have left the station without a jar: say that too
+		}
 		return code
 	}
 	if !d.sameDir {
@@ -157,7 +160,7 @@ func (d *deploy) deployedJar(name string) string {
 	return d.station + "/" + name
 }
 
-// interrupted turns the exit code of a phase into 128 + the signal when a SIGINT or SIGTERM arrived since
+// interrupted turns the exit code of a phase into 128 + the signal when one of the endingSignals arrived since
 // the run took its first lock and the copy has not gone through: the run stops there, with a line,
 // whatever the phase answered (a build the signal ended says so itself first). The copy reports its own.
 func (d *deploy) interrupted(code int) int {

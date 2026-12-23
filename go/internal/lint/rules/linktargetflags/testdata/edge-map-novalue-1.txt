@@ -3,4 +3,5 @@
 -- want --
 exit 3
 -- stderr --
+lint-link-target-flags: --wiring-map requires a value
 usage: lint-link-target-flags.sh [--wiring-map <docs/wiring-map.md>] <java-src-dir>

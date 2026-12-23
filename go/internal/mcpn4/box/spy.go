@@ -26,7 +26,7 @@ func (c *Client) GetSpy(urlPath string, timeout float64, maxBytes int) (*File, e
 // getPage is the GET of GetFile and GetSpy: the body up to maxBytes with its Content-Type and
 // Content-Length, a 403 or 404 as an HttpStatusError on channel.
 func (c *Client) getPage(urlPath, channel string, timeout float64, maxBytes int) (*File, error) {
-	resp, err := c.do(c.interrupt, "GET", urlPath, nil, nil, timeout, maxBytes+1)
+	resp, err := c.do(c.ctx(), "GET", urlPath, nil, nil, timeout, maxBytes+1)
 	if err != nil {
 		if st, ok := err.(*httpStatus); ok && (st.code == 403 || st.code == 404) {
 			return nil, &Error{Kind: KindHTTPStatus, Msg: fmt.Sprintf("HTTP %d from station", st.code),

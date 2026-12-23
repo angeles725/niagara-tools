@@ -47,9 +47,9 @@ func TestBuildSlots(t *testing.T) {
 		t.Errorf("supers: %q, %q", base.Super, x.Classes["x.alpha.BPoint"].Super)
 	}
 	want := map[string]Slot{
-		"enabled": {Kind: Property, Type: "x.core.BBoolean", Default: "true"},
-		"reset":   {Kind: Action, Type: "x.core.BInt", Default: "BInt.make(1)"},
-		"fired":   {Kind: Topic, Type: "x.core.BString"},
+		"enabled": {Kind: Property, Type: "x.core.BBoolean", Default: "true", Flags: "s"},
+		"reset":   {Kind: Action, Type: "x.core.BInt", Default: "BInt.make(1)", Flags: "o"},
+		"fired":   {Kind: Topic, Type: "x.core.BString", Flags: "-"},
 		"ratio":   {Kind: Property, Type: "BDouble", Default: "BDouble.make(0.5)"},
 	}
 	if len(base.Slots) != len(want) {

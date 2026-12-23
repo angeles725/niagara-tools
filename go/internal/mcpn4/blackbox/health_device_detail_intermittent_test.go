@@ -66,6 +66,7 @@ func imNetwork(t *testing.T, out map[string]any, i int) map[string]any {
 }
 
 func TestStationHealthDeviceDetailNamesTheIntermittentDevice(t *testing.T) {
+	t.Parallel()
 	r, _ := imRig(t)
 	a := imNetwork(t, r0(r, Args{"drivers": true, "device_detail": true}), 0)
 	want := []any{map[string]any{"device": "slot:/Drivers/A/DevA", "fault_points": 3.0, "total_points": 4.0}}
@@ -85,6 +86,7 @@ func TestStationHealthDeviceDetailNamesTheIntermittentDevice(t *testing.T) {
 }
 
 func TestStationHealthDeviceDetailKeepsTheDownPatternAndStillListsTheIntermittentDevice(t *testing.T) {
+	t.Parallel()
 	r, _ := imRig(t)
 	b := imNetwork(t, r0(r, Args{"drivers": true, "device_detail": true}), 1)
 	want := []any{map[string]any{"device": "slot:/Drivers/B/Y", "fault_points": 1.0, "total_points": 2.0}}
@@ -97,6 +99,7 @@ func TestStationHealthDeviceDetailKeepsTheDownPatternAndStillListsTheIntermitten
 }
 
 func TestStationHealthDeviceDetailHasNoIntermittentDeviceWhereNoneIs(t *testing.T) {
+	t.Parallel()
 	r, _ := imRig(t)
 	c := imNetwork(t, r0(r, Args{"drivers": true, "device_detail": true}), 2)
 	if got, ok := c["intermittent"].([]any); !ok || len(got) != 0 {
@@ -110,6 +113,7 @@ func TestStationHealthDeviceDetailHasNoIntermittentDeviceWhereNoneIs(t *testing.
 // The list joins rows already read: device_detail sends the same five requests as before (the three
 // health queries and the two detail queries), beside the timeout selects of drivers=true (#1216).
 func TestStationHealthIntermittentListSendsNoRequestOfItsOwn(t *testing.T) {
+	t.Parallel()
 	r, sv := imRig(t)
 	r0(r, Args{"drivers": true, "device_detail": true})
 	n := 0
@@ -124,6 +128,7 @@ func TestStationHealthIntermittentListSendsNoRequestOfItsOwn(t *testing.T) {
 }
 
 func TestStationHealthDriversWithoutDeviceDetailHasNoIntermittentList(t *testing.T) {
+	t.Parallel()
 	r, _ := imRig(t)
 	for i := 0; i < 3; i++ {
 		n := imNetwork(t, r0(r, Args{"drivers": true}), i)

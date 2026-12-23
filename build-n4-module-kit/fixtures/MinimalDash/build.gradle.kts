@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDash — minimal correct N4 dashboard scaffold (facade -rt + servlet -ux).
+ * MinimalDash — a dashboard (facade -rt + servlet -ux).
  */
 
 plugins {

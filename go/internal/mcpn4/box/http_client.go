@@ -15,7 +15,8 @@ import (
 // the client keeps what a browser would: one cookie jar and keep-alive connections, per socket
 // timeout (the timeout is a deadline of each read and write of the connection, set when it is dialled).
 // Basic credentials still go with every request; the station ignores them while its session stands,
-// and when it refuses the session (a 401, or it forgot the session) the next request logs in again.
+// and when it refuses the session (a 401, or it forgot the session) the next request logs in again
+// (after a 401, once the pause of auth_pause.go ends).
 
 // httpClient is the client for requests whose socket timeout is d. It is safe for concurrent use.
 func (c *Client) httpClient(d time.Duration) *http.Client {

@@ -123,6 +123,26 @@ public class BMyService extends BComponent {
 canonical identity token used everywhere — type comparisons, agent lookup, and ORD resolution
 all go through `BX.TYPE` [INFER]. `[ev: organized/docSource/docSource-doc/extracted/baja/javax/baja/sys/Sys.java:443-446]`
 
+### 2.1 · A part left empty on purpose `[ev: issue #1744]`
+
+A part that registers no type (`<types/>`, no class, no rc file) FAILs the `bytecode` row of `verify-module.sh` and,
+for `-wb`/`-ux`, L9 of `lint-structure.sh`. To keep it, declare it in the header of `<module-root>/MODULE-MAP.md`,
+before the first table row:
+
+```
+empty-part: ux — the web views ship with a later version
+```
+
+- The profile is `rt`, `ux`, `wb`, `se` or `doc`, and the reason is required; anything else is refused and the FAIL
+  stays.
+- A held declaration turns both FAILs into an INFO row that quotes the reason, for that part only, and `verify-module.sh
+  --src` prints no error when that part has no `src/`.
+- A declared part that holds classes, rc files or types is reported as a stale declaration (WARN) and judged as
+  usual: remove the line.
+
+`build.sh` still builds only parts with sources; for a declared part without `src/` it prints the not-built WARN
+(`build-verify.md`) unless `--profiles` names it.
+
 ---
 
 ## 3 · Agent-on registration — two equivalent paths
@@ -308,7 +328,9 @@ Writing the handler (own `OrdQuery`, the two exceptions, `canRead()` on every re
   indexed class, `this`, or no receiver in a class that extends one (its own `@NiagaraProperty`, `@NiagaraAction` and
   `@NiagaraTopic` names count); a BajaScript variable assigned from `baja.$("module:Type")`; the `<p>` with no `t=` and
   no `h=`, and the `<a>`, of a `.bog` or palette. A name on no class of the chain is a WARN (a dynamic slot is not in
-  the index, and `BComponent`, `BComplex` and `BFolder` are not judged); a name that is a slot of another kind, such as
+  the index, and `BComponent`, `BComplex` and `BFolder` are not judged, nor a variable of a base class such as
+  `BStruct` or `BWidget`
+  whose value is a subclass); a name that is a slot of another kind, such as
   `getAction("enabled")` of a property, is a FAIL. `// slot-name-ok: <reason>` on the line above waives a Java or script
   row. `type-index.sh slots --kind action <module:Type>` lists the action slots of a type and its supertypes (the check
   a link into an action needs, #1271). `[ev: issue #1271]`

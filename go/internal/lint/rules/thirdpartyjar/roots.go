@@ -2,6 +2,8 @@ package thirdpartyjar
 
 import (
 	"encoding/xml"
+	"path"
+	"slices"
 	"strings"
 )
 
@@ -28,6 +30,15 @@ func rootOf(pkg string) string {
 
 // under reports whether slash path p is prefix or lies below it.
 func under(p, prefix string) bool { return p == prefix || strings.HasPrefix(p, prefix+"/") }
+
+// moduleOf is the module name of a <module>-<profile>.jar, "" for any other jar.
+func moduleOf(jar string) string {
+	name, profile, ok := strings.Cut(strings.TrimSuffix(path.Base(jar), ".jar"), "-")
+	if !ok || !slices.Contains([]string{"rt", "ux", "wb", "se"}, profile) {
+		return ""
+	}
+	return name
+}
 
 // ownBase is the module's package base of a slash package: its first three segments (com/acme/mymodule), the
 // directory a relocated library sits under (com/acme/mymodule/shaded/...).

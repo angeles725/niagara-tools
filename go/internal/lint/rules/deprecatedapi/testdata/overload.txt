@@ -1,0 +1,30 @@
+-- args --
+--data
+@DIR@/data
+--version
+4.15.6.20
+@DIR@/src
+-- want --
+exit 1
+ADVISORY  lint-deprecated-api  @DIR@/src  checked against the deprecated list of Niagara 4.15.6.20 (1 entries)
+FAIL  lint-deprecated-api  @DIR@/src/A.java:10  javax.baja.nre.util.Array(Collection<T>) is deprecated in Niagara 4.15.6.20: use Array(Class, Collection) (types/module-wiring.md § Deprecated API)
+FAIL  lint-deprecated-api  @DIR@/src/A.java:11  javax.baja.nre.util.Array(Collection<T>) is deprecated in Niagara 4.15.6.20: use Array(Class, Collection) (types/module-wiring.md § Deprecated API)
+WARN  lint-deprecated-api  @DIR@/src/A.java:12  the argument's type is not known from this file, so another overload may be the one called: javax.baja.nre.util.Array(Collection<T>) is deprecated in Niagara 4.15.6.20: use Array(Class, Collection) (types/module-wiring.md § Deprecated API)
+-- stderr --
+-- data/4.15.6.20.tsv --
+constructor	javax.baja.nre.util.Array(Collection<T>)	use Array(Class, Collection)
+-- src/A.java --
+import javax.baja.nre.util.Array;
+class A {
+  private final Map<String,String>[] maps = null;
+  void f(String[] names, Collection<String> items, int counts[]) {
+    Array<String> a = new Array<>(String.class);
+    Array<Map.Entry> b = new Array<>(java.util.Map.Entry.class);
+    Array<String> c = new Array<>(names);
+    Array<String> d = new Array<>(new String[] { "x" });
+    Array<Integer> e = new Array<>(counts); new Array<>(this.maps);
+    Array<String> g = new Array<>(items);
+    Array<String> h = new Array<>(new ArrayList<String>());
+    Array<String> i = new Array<>(lookup.names());
+  }
+}

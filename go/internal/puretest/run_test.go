@@ -119,6 +119,31 @@ func TestSeveralCopiesOfAJarNameTheOneUsed(t *testing.T) {
 	}
 }
 
+// TestGradleUserHomeIsSearchedFirst: with GRADLE_USER_HOME set its jars are used, ~/.gradle supplies what it
+// lacks, and the messages name what was searched.
+func TestGradleUserHomeIsSearchedFirst(t *testing.T) {
+	f := newFixture(t)
+	f.userHome = f.dir + "/guh"
+	f.write("guh/caches/x/junit-4.13.2.jar", "")
+	f.write("guh/caches/y/junit-4.13.2.jar", "")
+	if code := f.run(f.rt, testClass); code != ExitOK {
+		t.Fatalf("exit %d stderr %q", code, f.err)
+	}
+	junit := f.userHome + "/caches/x/junit-4.13.2.jar"
+	if got := f.call("java"); !strings.Contains(got, ":"+junit+":"+f.hamcrest) {
+		t.Errorf("java call %s", got)
+	}
+	if want := "run-pure-test: NOTICE junit-4.13.2.jar found 2 times under $GRADLE_USER_HOME, using " + junit + "\n"; !strings.Contains(f.err, want) {
+		t.Errorf("stderr %q, want %q", f.err, want)
+	}
+	if err := os.RemoveAll(f.dir + "/home/.gradle"); err != nil {
+		t.Fatal(err)
+	}
+	if code := f.run(f.rt, testClass); code != ExitEnv || !strings.Contains(f.err, "hamcrest-core-1.3.jar not in $GRADLE_USER_HOME or ~/.gradle — run") {
+		t.Errorf("exit %d stderr %q", code, f.err)
+	}
+}
+
 // TestSourceRoot: srcTest/test/ wins over srcTest/; srcTest/ is used when only it holds the test.
 func TestSourceRoot(t *testing.T) {
 	f := newFixture(t)

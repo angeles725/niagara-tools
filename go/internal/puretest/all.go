@@ -12,8 +12,9 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 )
 
-// `run-pure-test --all <module-rt-dir>`: every *Test.java under srcTest/ is compiled by one javac and run by
-// one JUnitCore, each class named from its package line, then one summary line (issue #1115).
+// `run-pure-test --all <module-rt-dir>`: every *Test.java under srcTest/ that can run outside a station is
+// compiled by one javac and run by one JUnitCore, each class named from its package line, then one summary line
+// (issue #1115). The others get one SKIP line each.
 
 const (
 	flagAll    = "--all"
@@ -42,7 +43,6 @@ func (r *run) all(rt string) int {
 	var classes, roots []string
 	used := map[string]bool{}
 	for _, src := range sources {
-		classes = append(classes, classOf(src))
 		for _, root := range testRoots {
 			if strings.HasPrefix(src, t.rt+"/"+root+"/") {
 				used[root] = true
@@ -55,11 +55,22 @@ func (r *run) all(rt string) int {
 			roots = append(roots, t.rt+"/"+root)
 		}
 	}
+	path := t.deps.sourcePath(sourcePath(t.rt, roots, r.s.Env(kitJavaEnv)))
+	sources, noJar := r.runnable(t, path, sources)
+	if len(sources) == 0 {
+		return r.die(ExitEnv, msgAllSkipped, t.rt+"/"+testBase)
+	}
+	for _, src := range sources {
+		classes = append(classes, classOf(src))
+	}
 	var out bytes.Buffer
 	tee := &run{cli.Stdio{Out: io.MultiWriter(r.s.Out, &out), Err: r.s.Err, Getenv: r.s.Getenv}, r.scratch}
-	code = tee.build(t, sourcePath(t.rt, roots, r.s.Env(kitJavaEnv)), sources, classes...)
+	code = tee.build(t, path, sources, classes...)
 	if tests, failures, ok := summarize(out.String()); ok {
 		fmt.Fprintf(r.s.Err, prefix+msgSummary+"\n", len(classes), tests, failures)
+	}
+	if code == ExitOK && noJar > 0 {
+		return r.die(ExitEnv, msgNotRun, noJar)
 	}
 	return code
 }

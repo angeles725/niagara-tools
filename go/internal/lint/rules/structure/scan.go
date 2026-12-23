@@ -10,16 +10,18 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/ktssrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/modulemap"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
 // scan is one run over a module root: the rows in report order and the first thing it could not read.
 type scan struct {
 	root     string
-	mode     lint.Modularity // the module map's mode: strict turns on strict L3/L3b
-	packages map[string]bool // strict only: every package the module's src/ declares (L3b)
-	types    map[string]bool // every type name the module's module-include.xml files declare (L17)
-	kind     string          // the kind the module map declares ("" for none): kind.go
+	mode     lint.Modularity       // the module map's mode: strict turns on strict L3/L3b
+	packages map[string]bool       // strict only: every package the module's src/ declares (L3b)
+	types    map[string]bool       // every type name the module's module-include.xml files declare (L17)
+	kind     string                // the kind the module map declares ("" for none): kind.go
+	empty    []modulemap.EmptyPart // the parts the module map declares empty: kindscan.go
 	out      []lint.Finding
 	err      error
 

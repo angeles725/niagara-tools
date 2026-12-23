@@ -99,6 +99,9 @@ login, and does not latch):
 every station call is refused for `--auth-cooldown` seconds (default and minimum 30), with
 the reason and the seconds left; `n4_describe_session` shows `auth_paused`. Only an
 `n4_connect` with other credentials may try during the cooldown; a good login clears it.
+A 401 also pauses the client inside the call that met it (#1780): once it is seen, the requests not yet sent,
+parallel reads included, are refused without being sent (only those already in flight reach the station), and
+`n4_histories_audit` fails instead of turning each refused read into a note. A 403 does not pause.
 
 Per-call secrets (`n4_create_user`'s password): the server hides every secret it has sent in every spelling a station
 could echo it in (as is, JSON-, HTML- and URL-escaped, base64) from replies, audit lines, errors and the journal. A
@@ -132,6 +135,25 @@ a tool keeps open stay free-form: `alarm_values` (tag -> ordinal), `expect_histo
 lists, which their tools check themselves; so do the untyped `value`, `arg`, `default_output` and
 `capacity` (a number or `"unlimited"`). `capacity_records` is the same argument as a number of records,
 refused together with `capacity`.
+
+A successful reply carries its data as JSON text in `content` and, when that text is at most 64 KiB
+(`jsonrpc.LargeReplyBytes`), as `structuredContent` too. A longer one (a large file, spy page or
+query) is sent once, in `content` only: every protocol version the server speaks has and requires
+`content`, and `structuredContent` is optional for a tool without an `outputSchema` (no tool here
+declares one). A client that reads `structuredContent` must fall back to the JSON of
+`content[0].text`, as `live-smoke` does; one that reads only `structuredContent` gets no data from a
+reply over 64 KiB.
+
+Tool calls run one at a time, and the server keeps reading while one runs. A `ping` is answered at
+once, so it can overtake the call's reply; every other request waits its turn.
+`notifications/cancelled` with the id of the running call stops its station requests and its waits
+between samples, and the call gets no reply; naming a queued call drops it unrun. A cancelled write
+is treated like an interrupted one (Ctrl-C): no further op is sent, none is sent twice, and the
+journal says what is known, so read `n4_list_batches` before you redo it: the row of a batch stopped
+halfway holds its inverses (see that tool). A cancellation that comes
+after the reply (a write already answered `state: running`) is ignored. A cancelled `n4_connect`
+leaves no session, and a cancelled save may still check the local `config.bog` for up to 30 s
+before the next call starts.
 
 ### Install to a stable path and register a station per harness
 
@@ -414,7 +436,16 @@ Read tools (all `readOnlyHint`): `n4_connect`, `n4_describe_session`, `n4_naviga
 `n4_neql_query`, `n4_list_tag_dictionaries`, `n4_tag_coverage`, `n4_list_templates`, `n4_poll`, `n4_subscribe_point`, `n4_audit_trail_health`, `n4_log_summary`, `n4_relation_explain`, `n4_tag_service_audit`, `n4_restart_forensics`, `n4_dr_load_report`, `n4_power_loss_readiness`, `n4_restore_facts`, `n4_backup_preview`, `n4_unaudited_sources`, `n4_explain_change`, `n4_restart_state_audit`, `n4_totalizer_audit`, `n4_history_import_audit`, `n4_restart_readiness`, `n4_health_snapshot`, `n4_health_diff`, `n4_global_discover`, `n4_mstp_report`, `n4_clock_check`.
 `n4_list_batches` lists the journaled write batches newest first (`batch_id`, `tool`,
 `station_name`, `ts`, `state`, `verdict`, `rollback_of`, `rolled_back_by`): the way to find a
-`batch_id` for `n4_rollback`. It reads the journal only and needs no session.
+`batch_id` for `n4_rollback`. It reads the journal only and needs no session. The row of an `in-doubt` batch
+that stopped after some of its ops also holds `sent` (how many the station accepted), `inverse` (theirs) and
+`inverse_plan` (the planned inverse of the whole batch, the op in doubt and the ops never sent included: apply an
+entry of it only where a read-back shows its op was applied) (#1787).
+The intent record is flushed to disk (fsync) before the write request is sent. A line torn by a write that was
+cut short (#1781) is listed as unreadable and blocks only the rollback of a batch whose id its text mentions; the
+next record starts on its own line, so it is not lost with the torn one. A torn line does not block that batch
+when it proves to be the intent of its rollback that was never sent (#1787): its text says `intent`, it holds no
+zero bytes and nothing else in the file shows its batch. Otherwise the refusal says what to read on the station
+before the line is removed by hand.
 
 For an inventory, use `n4_inventory` (networks, devices and points under `/Drivers`, with the
 network's built-in `localDevice` flagged `local` and counted apart) or `n4_bql_query` first.
@@ -1366,7 +1397,8 @@ credential and lock-out checks run again) and retries a read or a dry run once, 
 (#1536); an execution
 (`dry_run=false`) is not retried, because its token belonged to the lost session: the reply says
 so, ops sent before the loss may have applied, so check `n4_list_batches`, read the targets
-back and redo the dry run. `n4_describe_session` lists the
+back and redo the dry run. That reply, also when the reconnect fails, ends with what the write itself reported
+(#1783): the batch id, the ops sent and their inverse. `n4_describe_session` lists the
 configured station names and, with or without a session, a `server` block: `build` (the git
 revision the binary was built from, `+modified` for a dirty tree, `unknown` without a VCS
 stamp), `built_at` (the commit time, else the binary's mtime at start), `started_at` and
@@ -2707,17 +2739,22 @@ Every write call goes through these layers:
    `n4_connect`), so a token never executes after a reconnect or on another station.
 7. **Write-ahead journal.** Before any op is sent, an `intent` record
    `{batch_id, ts, tool, ops, inverse_plan, station_name, phase, targets}` (a rollback adds
-   `rollback_of` and, when present, `relinks` and `components`) is appended to
+   `rollback_of` and, when present, `relinks` and `components`; a removal of flagged slots adds `slot_flags`) is appended to
    `<state-dir>/journal.jsonl`; if that fails nothing is sent (the token stays
-   spent). After the reply a `result` record `{batch_id, phase, accepted, inverse,
+   spent) and the batch is recorded as `not-sent`; when the journal cannot take that record either, the reply
+   says that it may show `in-doubt` (#1787). After the reply a `result` record `{batch_id, phase, accepted, inverse,
    verdict}` follows, holding the real inverse (for example the server-assigned
-   name). An intent without a result, or a result flagged `in_doubt` (the station
+   name) and, for the entries that remove or rename by name, the `identities` of what that name holds. An intent without a result, or a result flagged `in_doubt` (the station
    reply was ambiguous or malformed), is an `in-doubt` batch: the station may or
    may not have applied it, so inspect it before retrying. Any failure after the
    intent is written is reported with its `batch_id` (reply and audit line, outcome
    `error`). When op k of a multi-op batch fails, the error names the ops already
    sent, their replies and their inverse, and an in-doubt `result` record
-   (`sent`, `failed_op`, partial `accepted` and `inverse`) is journaled; a rollback
+   (`sent`, `failed_op`, partial `accepted` and `inverse`) is journaled. That inverse
+   holds the sent ops only, never an op that was not sent. Op k itself is in doubt:
+   the error lists its inverse apart (apply it only if a read-back shows that op was
+   applied), or says that none is listed (an inverse built from the station's reply,
+   which never came; an action such as compile); a rollback
    that stops after re-creating components lists the components that now exist.
    One exception: when the station answers the first op with its own error reply
    (`Illegal parent`, `Slot ... already exists`, `Could not find Source Slot`,
@@ -2735,19 +2772,20 @@ Every write call goes through these layers:
    failure that is not a timeout (an HTTP status, a refused connection, a login) is final
    (retro 2026-11-10 row 6).
    Journal states, as `n4_list_batches` shows them: `completed`, `in-doubt`,
-   `refused`.
+   `refused`, `not-sent`.
 8. **Audit.** Every write call, dry, executed or refused, appends a line to
    `<state-dir>/audit.jsonl`; arguments whose key contains `pass`, `secret`, `token`
-   or `credential` are replaced by `***`.
+   or `credential` are replaced by `***`, and so are `value`, `arg`, `settings` and `configs` of a call refused
+   before its plan was made (see *Slots that hold a secret*).
    *Who the audit names.* Every write goes in as the one station user the server logs in
    with (over `HTTPBasicScheme`), so the station's AuditHistory (`n4_read_audit`, field
    `user`) names that account for every write made through mcp-n4, not the person at the
    keyboard. For a write session that must be traceable to a person, give each operator a
    station user and connect with it (`n4_connect`). The server's own records name no
    person either: an `n4_list_batches` row holds `batch_id`, `tool`, `station_name`, `ts`,
-   `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`
-   (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
-   rollback keys (`plan/engine.go:140-142`); an `audit.jsonl` line holds `ts`, `tool`,
+   `result_ts`, `state`, `verdict`, `rollback_of` and `rolled_back_by`, plus
+   `sent`, `inverse` and `inverse_plan` for a batch stopped halfway (`journal/batches.go`); the journal intent adds `ops`, `inverse_plan`, `targets` and the
+   rollback keys (`plan/engine.go:153-155`); an `audit.jsonl` line holds `ts`, `tool`,
    `batch_id`, `dry_run`, `outcome`, `reason` and `args_redacted` (`plan/record.go:15-16`).
    None of them carries the operator, the station user or a client name (read from the
    code of this repository; no station was read).
@@ -2789,6 +2827,65 @@ The state directory is created with mode 0700 and the files with 0600, but only
 when the server creates them. An existing `--state-dir` that is owned by another
 user or is group/world-writable makes write mode refuse to start (exit 2); the
 server never chmods a directory it did not create.
+
+**Slots that hold a secret.** A slot holds a secret when its type says so. A known type that is not a string decides
+alone. For a string, or a slot whose type is not known, the name decides too: some Tridium drivers keep a password in
+a plain string (`devicePassword`, the SNMP communities). Niagara escapes are undone (`$20`, `$3a`), the name is split
+into words at capitals, digits and separators, and it says secret when it has:
+
+- `password`, `passwd`, `passphrase`, `passcode`, `pwd`, `apikey`, `privatekey`, `privkey` or `contrasena` anywhere,
+  words joined (`SmtpPassWord`, `api key`), or `community` followed by `string`, `read` or `write`;
+- `secret` or `community` at its end (`SNMPcommunity`), or `secret`, `psk` or `clave` as a word;
+- `token` or `pass` as the last word (not `byPass`, `lowPass`, `highPass`, `bandPass`, `allPass`, `firstPass`);
+  `tokens` in a known string only, because it is also a counter. `credential` counts in a type only.
+
+A flag, a rule or a setting about a secret is not one: a last word `set`, a first word like `require`, `use` or `max`,
+a word `per`, or a name that goes on after the secret with `length`, `age`, `timeout`, `strength`, `config` and the like
+(the lists are in `go/internal/mcpn4/box/secret_name.go`). The `value` of a status string is judged by the string's
+name. **The type is a guarantee; the name is a guess**: a password kept in a plain string with another name, in a
+facets value (`password=s:...`) or in a point whose own name is `devicePassword` is shown. The value of a secret slot is replaced by `***` as soon as it is loaded, and the load marks it: a text that is
+just `***` on another slot is an ordinary value. The display string of a struct that holds a secret is replaced too.
+
+- No write tool writes such a slot or a masked value: each plan is checked before its confirmation token, its journal
+  intent and its first request (`go/internal/mcpn4/plan/guard.go`). Set the value in Workbench. `n4_create_user` keeps
+  its own password path.
+- A `templateConfig` slot that the station copies to a secret slot is a secret too: `n4_set_slot` and `n4_apply`
+  refuse it, `n4_copy_component`, `n4_replicate_points` and `n4_deploy_template` leave it out. Every `ConfigBinding` of
+  the slot counts, and a target that is itself a bound config slot is followed on. **A binding whose end cannot be
+  judged counts as secret**: the target is not found (for example outside what was loaded, or a slot ORD left behind by
+  a rename), or the type of its slot (of the last field, for a struct) is neither loaded nor declared. A binding to
+  `#Name` or `#DisplayName` makes no secret.
+- `n4_rename_component` refuses to give a string known as a secret by its name a name that does not say so.
+- `n4_copy_component`, `n4_replicate_points`, `n4_apply` and `n4_deploy_template` leave a secret slot out. The plan
+  names it, and the executed reply lists `secrets_not_written` with the verdict `partial`. A deploy refuses a secret
+  value that the caller gives.
+- `n4_remove_component` and `n4_set_tags` (removing a tag) remove the secret but do not record it. The executed reply
+  lists `secrets_not_restored`; the removal itself is complete. A rollback does not bring it back: it lists
+  `secrets_not_restored` and its verdict is `partial`. A batch that only removed secrets has nothing to roll back.
+  What was deeper than the recorded depth is not named one by one; its rollback is `partial` too.
+- `n4_bql_query`, `n4_poll` and `n4_neql_query` refuse a query that names a secret slot, in the select list, `where` or
+  `order by`. A single-quoted string, a double-quoted one after a comparison or `like`, the queried type and the ORD before
+  the query are not read (a `base` that is itself a secret slot is not refused). For `select *` a column is
+  masked when its header names a secret, and by nothing else: **a localized station's header can escape it**.
+- A station's HTTP refusal text is passed on. If it repeats a value that the rule above does not know as a secret, the
+  reply shows it.
+- Not covered: `n4_read_file`, the history and audit exports, `n4_spy_page`, `n4_read_audit` and `n4_explain_change`
+  return what the station answers.
+
+**State files written by an earlier version may hold such values** (`n4_set_slot` and `n4_remove_component` recorded
+them). Nothing rewrites those files; `n4_list_batches` masks the values it shows and `n4_rollback` refuses such a
+batch. To find the candidate lines without printing them (only file name and line number are shown):
+
+```bash
+grep -niE 'pass|pwd|secret|psk|clave|contrase|credential|api.{0,3}key|private.{0,3}key|community|[^_]token' <state-dir>/journal.jsonl <state-dir>/audit.jsonl | cut -d: -f1,2
+```
+
+A slot whose name says none of these words is found by its type in `journal.jsonl`; its `audit.jsonl` lines name the
+same `ord` and `slot`. If a line holds a value:
+
+1. Change that password on the station. This is what closes the exposure.
+2. Stop the server, copy the file to a place only you can read (mode 0600), and remove the line from the original
+   with an editor. A batch whose journal lines you remove can no longer be rolled back.
 
 Tool rules:
 
@@ -2859,6 +2956,8 @@ Tool rules:
   under the write scope too, and the read-back reads the value there as well (`mismatch` when it did not
   arrive). A binding to `#Name` or `#DisplayName` would rename the target, so it is refused: rename with
   `n4_rename_component`. A target handle not found in the instance is refused. [ev: issue #990]
+  The slot may be named from the config (`ord=<instance>/templateConfig`, `slot=<name>`) or from the instance
+  (`ord=<instance>`, `slot=templateConfig/<name>`).
   A `targetOrd` that is a slot ORD inside the instance (what `n4_apply` leaves on its copies) is followed
   the same way; one outside the instance is refused. [ev: issue #934]
 - `n4_create_link(links: [{source_ord, source_slot, target_ord, target_slot}, ...])` is the
@@ -3301,7 +3400,7 @@ Tool rules:
   password is in the plan only as a placeholder naming its source (`<password from env NAME>`); the real value
   goes into the request after the token is accepted and the journal intent is written, and the plan hash holds
   an HMAC of it under the per-process key of the tokens, so a changed source between the dry run and the
-  execution makes the token refuse. `n4_set_slot` still has no `baja:Password` type.
+  execution makes the token refuse. `n4_set_slot` writes no secret slot.
   Refused before any token, each with a fixed text that never holds the password (a password refusal names the
   rule and the number it requires, never a length, a hash, a prefix or an echo): no password source configured;
   a station URL that is not `https://`, also under `--allow-http-for-tests`; a name that is not a plain slot name
@@ -3394,7 +3493,7 @@ Tool rules:
   COV histories with a 0.5 A tolerance and 50000 records: one dry run, one token).
   A station failure at op k stops the batch: the ops before it stand and the batch is
   journaled in-doubt; the error names the inverse of the sent ops, which you apply by
-  hand (`n4_rollback` refuses in-doubt batches).
+  hand (`n4_rollback` refuses in-doubt batches), and marks op k as in doubt.
 - `n4_add_alarm(points)` adds one alarm extension per point (1 to 50), configured,
   in one batch under one confirmation token. See "Alarm extension recipe" below.
 - `n4_copy_component(parent_ord, name, new_names)` adds the configuration of one
@@ -3580,10 +3679,29 @@ Destructive tools use the same pipeline:
   rolled back, a rollback itself, an `in-doubt` batch (it shows the journaled
   intent so a human decides; an in-doubt `n4_replicate_points` batch whose failed add is journaled
   is the exception: see that tool), a `refused` batch (the station applied nothing, so
-  there is nothing to roll back) and a batch from another station. A refused
-  rollback does not count as an earlier rollback. The current
+  there is nothing to roll back), a `not-sent` batch and a batch from another station. A refused
+  rollback does not count as an earlier rollback. Two servers that share a `--state-dir`
+  never both roll back one batch: the executing call (`dry_run: false`) first claims it, and
+  while another process holds that claim the call is refused (`a rollback of batch <id> is
+  already running (claimed by pid <n>, since <time>)`) with nothing sent. The claim is a
+  kernel lock (`flock`) on `<state-dir>/rollback-<batch_id>.lock`, held until the write has ended
+  and is journaled, also past the reply budget. The kernel drops it when its process ends, so a
+  server that crashed or was killed never blocks a later rollback; the `.lock`
+  files stay, and you do not need to delete them. The current
   `--write-scope` is enforced on every ORD the batch touched, and each recorded
-  handle must still belong to its ORD. Before restoring a slot or fallback it reads
+  handle must still belong to its ORD. Before a remove or rename it checks that the name still holds what the
+  batch made (a component by its handle; a slot without a handle by its type, and for a link or relation also by its
+  source and its slots or id) and otherwise refuses the whole rollback, names the path and changes nothing. No value is
+  compared or journaled for this: a tag, property or component edited since the batch is still removed or renamed back.
+  A component that was removed and then restored by a rollback has a new handle, so undoing its creation (or a link
+  from it) is refused: if it is the one you mean, use `n4_remove_component` (`n4_set_tags` for a tag) or
+  `n4_rename_component`. When the identity cannot be read at the write, the write's reply says so in `warnings` and
+  its rollback acts by name; a write that stopped halfway (in doubt) gives no such warning. A batch journaled without identities is rolled back by
+  name and the dry run and reply list `identity_not_recorded`. The station can give a removed component's handle
+  out again after a restart, which this check cannot tell apart. A removal records the flags of the slots it takes
+  (`slot_flags`), but its rollback sets none: after the re-add, each recorded flag the component does not hold is
+  listed in `flags_not_restored` (`path`, `flags`) and the verdict is `partial`. Set those again by hand in
+  Workbench. A default flag comes back with the re-add and is not listed. Before restoring a slot or fallback it reads
   the slot and refuses when it no longer holds what the batch wrote (a later change is
   never overwritten; restore it by hand with `n4_set_slot`). The flags an
   `n4_set_flags` batch set are checked the same way and restored by a set-flags op,
@@ -4250,9 +4368,11 @@ lease, so one left behind would keep the point polled until the session ends. `e
 `not_stale` (the point was never stale; `after` holds the value the subscription refreshed),
 `not_polled` (the point is down, disabled or in fault: the driver does not poll it, so the
 subscription cannot clear stale; ping the device ext with `n4_invoke_action`), `read_failed`
-or `timeout` (still stale, with a note on the device and the poll rate). `before` and `after`
-are `{value, status_flags, proxy_ext, proxy_status_flags}`; `unsubscribed` is true, or false
-with `unsubscribe_error`. It writes no slot; the only effect is the driver's normal poll
+or `timeout` (still stale, with a note on the device and the poll rate). A session lost or a login rejected at a
+re-read is not `read_failed`: the call fails like any other read, and a lost session reconnects once and repeats
+the call (#1782). `before` and `after`
+are `{value, status_flags, proxy_ext, proxy_status_flags}` (the proxy fields are left out on a component with no
+proxy ext); `unsubscribed` is true, or false with `unsubscribe_error`. It writes no slot; the only effect is the driver's normal poll
 traffic for that point while it is subscribed.
 
 `n4_job_leftovers(children_limit=1000, max_jobs=200)` (#1318) lists what the station's JobService still holds, which no
@@ -4630,6 +4750,15 @@ The draft is the server's own drafting code (`go/internal/mcpn4/retro`).
 The whole suite is Go. `go/internal/mcpn4/blackbox` drives the real server as a separate process
 over stdio against the `boxstation` fake (the test binary re-executes itself as the server, so
 no prebuilt `go/bin` is needed). CI runs it in the `go` job (`go test -count=1 ./...`).
+
+The race detector needs its own time limit for that package: `go test` stops a package after 10
+minutes by default, and `blackbox` under `-race` takes about 33 minutes (issue #1784). Run it with
+
+```
+(cd go && go test -race -count=1 -timeout 60m ./internal/mcpn4/blackbox)
+```
+
+The other packages finish inside the default limit.
 
 Test isolation rules:
 

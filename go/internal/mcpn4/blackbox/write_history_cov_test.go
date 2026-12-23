@@ -9,6 +9,7 @@ import (
 )
 
 func TestAddHistoryCovModeCreatesAChangeOfValueExtension(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	fan := h.Add("3", "Fan", "control:BooleanWritable")
 	args := historyArgs(Args{"mode": "cov"}, "Fan")
@@ -30,6 +31,7 @@ func TestAddHistoryCovModeCreatesAChangeOfValueExtension(t *testing.T) {
 }
 
 func TestAddHistoryCapacityIsSetAndReadBack(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	temp := h.Add("3", "Temp", "control:NumericWritable")
 	out := h.Srv.RunWrite("n4_add_history", historyArgs(Args{"capacity": 20160}, "Temp"))

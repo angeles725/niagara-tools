@@ -2,6 +2,7 @@ package writeops
 
 import (
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/journal"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/ord"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
@@ -66,8 +67,8 @@ func laterWork(c plan.Client, w *plan.State, view *pyjson.Object, ops []any, tar
 }
 
 // laterBatches is "<batch id> (<tool>)" of every batch journaled after bid on the same station,
-// newest first, whose recorded targets are created or under it; a rollback batch, and a batch
-// undone by a completed rollback that did not fail, are no later work.
+// newest first, whose recorded targets are created or under it; a rollback batch, a batch never
+// sent, and a batch undone by a completed rollback that did not fail, are no later work.
 func laterBatches(w *plan.State, view *pyjson.Object, bid, created string) ([]string, error) {
 	later, err := laterBatchViews(w, view, bid, created)
 	return batchLabels(later), err
@@ -109,7 +110,8 @@ func laterBatchViews(w *plan.State, view *pyjson.Object, bid, created string) ([
 	for i := len(views) - 1; i > after && after >= 0; i-- {
 		v := views[i]
 		id, _ := get(v, "batch_id").(string)
-		if pyjson.Truthy(get(v, "rollback_of")) || undone[id] || !box.PyEqual(get(v, "station_name"), get(view, "station_name")) {
+		if pyjson.Truthy(get(v, "rollback_of")) || undone[id] || get(v, "state") == journal.StateNotSent ||
+			!box.PyEqual(get(v, "station_name"), get(view, "station_name")) {
 			continue
 		}
 		if t, ok := get(v, "targets").(*pyjson.Object); ok && anyUnder(under, t.Keys()) {

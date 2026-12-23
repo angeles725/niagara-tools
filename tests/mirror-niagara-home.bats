@@ -100,6 +100,7 @@ teardown() { rm -rf "$TMPDIR_T"; }
     run "$M" "$TMPDIR_T/nh" "$spelling"
     [ "$status" -eq 20 ]
     [[ "$output" == *"is a symlink"* ]]
-    [ -L "$TMPDIR_T/mir" ] && [ -d "$TMPDIR_T/real/old" ]
+    [ -L "$TMPDIR_T/mir" ]
+    [ -d "$TMPDIR_T/real/old" ]
   done
 }

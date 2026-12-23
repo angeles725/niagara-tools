@@ -31,8 +31,8 @@ type options struct {
 	files               []string
 }
 
-// Main runs triage-console. Exit: 0 no own row, 1 any own row, 3 usage/env.
-func Main(args []string, s cli.Stdio) int {
+// fileMain runs the original file-based triage protocol.
+func fileMain(args []string, s cli.Stdio) int {
 	o, err := parse(args, s)
 	if err != "" {
 		fmt.Fprint(s.Err, err)
@@ -54,12 +54,11 @@ func Main(args []string, s cli.Stdio) int {
 	pkg, tags, prefixes, subject := esc.value(o.pkg), esc.value(o.tags), esc.value(o.prefixes), esc.value(subject)
 	contents := make([]string, len(files))
 	for i, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil { // the bash failed open here (awk's fatal open skipped every row)
-			fmt.Fprintf(s.Err, "triage-console: cannot read %s: %s\n", f, strerror.Text(err))
+		content, ok := readConsole(f, s)
+		if !ok {
 			return 3
 		}
-		contents[i] = string(b)
+		contents[i] = content
 	}
 	sc := newScanner(pkg, tags, prefixes, o.site)
 	for _, c := range contents {

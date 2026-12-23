@@ -7,10 +7,16 @@
 # with nothing to report prints no row (the report-module member tells that PASS "clean" from SKIP "no
 # BWebServlet" by reading the same header, go/internal/reportmodule declaresServlet) [ev: retro wymx-planta3-module Δ3]. Dot-directories and *-worktrees sub-directories are pruned (D9b). Reports per-check rows.
 #
+# auth, unbounded-set and log-in-handler also read the PRIVATE methods of the class that a handler calls, one level
+# (issue #1800), when the handler's own body has no row of that check: the row stays on the handler and names both.
+# For auth, a permission call in the handler (or in an earlier helper) before the call protects the helper.
+#
 # Checks:
-#   auth          FAIL  a doGet/doPost/service handler body contains a write (.setDouble/.setFloat/
-#                       .setInt/.setLong/.setRelTime/.setString( or a set( not preceded by an identifier character) with no
-#                       getRemoteUser()/.getUser() gate in the same method body.
+#   auth          FAIL  a doGet/doPost/service handler body has a component write with no permission decision that
+#                       stops the request first: of the written target, or of the user's global permissions
+#                       (getUser().getPermissions().has…, checkCanWrite). `getUser() == null` or a logged user is
+#                       no decision. The write calls and the forms read are those of lint-servlet-write-guards.sh,
+#                       no-target-permission (issue #1798).
 #   input-400     FAIL  Double.parseDouble( or Integer.parseInt( that no try statement encloses (its block or a
 #                       try-with-resources specification, go/internal/javasrc TryBlocks) whose try keyword is in
 #                       the same method or class-level lambda body (javasrc Scopes) (fixed 2026-10-24: the 5-line

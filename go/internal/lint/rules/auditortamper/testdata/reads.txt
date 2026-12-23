@@ -1,0 +1,25 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+FAIL  lint-auditor-tamper  @DIR@/src/T.java:5  Nre.auditor is the station auditor itself, a public static field: assigning it switches the audit trail off with no permission check and no trace (types/security.md § 1.4)
+-- stderr --
+-- src/R.java --
+package com.x;
+import com.tridium.sys.Nre;
+public class R {
+  void read(Object e) {
+    Auditor auditor = Nre.auditor;
+    if (Nre.auditor != null) Nre.auditor.audit(e);
+    boolean off = Nre.auditor == null;
+    log(Nre.auditor);
+  }
+}
+-- src/T.java --
+package javax.baja.sys;
+public class T {
+  public static void setAuditor(Auditor auditor)
+  {
+    Nre.auditor = auditor;
+  }
+}

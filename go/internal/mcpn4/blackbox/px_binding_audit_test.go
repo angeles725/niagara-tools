@@ -42,6 +42,7 @@ func pbaOrds(list any) []string {
 }
 
 func TestTheAuditReportsOnlyDefiniteMissesAsBroken(t *testing.T) {
+	t.Parallel()
 	r, _ := pbaRig(t)
 	out := r.Srv.OK("n4_px_binding_audit", nil)
 	wantStrings(t, "broken", pbaOrds(out["broken"]),
@@ -76,6 +77,7 @@ func TestTheAuditReportsOnlyDefiniteMissesAsBroken(t *testing.T) {
 }
 
 func TestOneFileWithoutABaseLeavesRelativeOrdsUnknown(t *testing.T) {
+	t.Parallel()
 	r, _ := pbaRig(t)
 	out := r.Srv.OK("n4_px_binding_audit", Args{"file_ord": "px/Audit.px"})
 	wantStrings(t, "broken", pbaOrds(out["broken"]), []string{"station:|slot:/Folder/Gone", "station:|slot:/Nowhere/Deep/X"})
@@ -89,6 +91,7 @@ func TestOneFileWithoutABaseLeavesRelativeOrdsUnknown(t *testing.T) {
 }
 
 func TestTheBindingCapTruncatesAndABadBaseIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _ := pbaRig(t)
 	out := r.Srv.OK("n4_px_binding_audit", Args{"file_ord": "px/Audit.px", "max_bindings": 2})
 	if out["truncated"] != true || Dig(out, "counts", "bindings") != 2.0 {

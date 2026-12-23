@@ -1,6 +1,9 @@
 package logflood
 
-import "github.com/angeles725/niagara-tools/go/internal/javasrc"
+import (
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
+)
 
 // guarded lists the token ranges of body where a log call runs only on a change: the then-branch of an
 // `if (...)` whose condition compares against another value, and everything after an
@@ -12,12 +15,12 @@ func guarded(toks []javasrc.Token, body [2]int) [][2]int {
 		if toks[i].Text != "if" || toks[i+1].Text != "(" {
 			continue
 		}
-		condEnd := closing(toks, i+1, body[1])
+		condEnd := javasrc.CloseOf(toks, i+1)
 		if !compares(toks, i+2, condEnd) {
 			continue
 		}
 		from := condEnd + 1
-		to := statementEnd(toks, from, body[1])
+		to := linescan.StmtEnd(toks, from)
 		out = append(out, [2]int{from, to})
 		first := from
 		if first < body[1] && toks[first].Text == "{" {
@@ -52,26 +55,6 @@ func fixed(t javasrc.Token) bool {
 	return t.Kind == javasrc.TokLiteral || t.Kind == javasrc.TokNumber || t.Text == "null" || t.Text == "true" || t.Text == "false"
 }
 
-// statementEnd is the index just past the statement at toks[from]: a braced block, or the text to its `;`.
-func statementEnd(toks []javasrc.Token, from, end int) int {
-	if from < end && toks[from].Text == "{" {
-		return closing(toks, from, end) + 1
-	}
-	for depth, k := 0, from; k < end; k++ {
-		switch toks[k].Text {
-		case "(", "[", "{":
-			depth++
-		case ")", "]", "}":
-			depth--
-		case ";":
-			if depth == 0 {
-				return k + 1
-			}
-		}
-	}
-	return end
-}
-
 // blockEnd is the index of the "}" that closes the block holding toks[from], or end.
 func blockEnd(toks []javasrc.Token, from, end int) int {
 	for depth, k := 0, from; k < end; k++ {
@@ -80,21 +63,6 @@ func blockEnd(toks []javasrc.Token, from, end int) int {
 			depth++
 		case "}":
 			if depth--; depth < 0 {
-				return k
-			}
-		}
-	}
-	return end
-}
-
-// closing is the index of the bracket that closes the one at toks[open], or end.
-func closing(toks []javasrc.Token, open, end int) int {
-	for depth, k := 0, open; k < end; k++ {
-		switch toks[k].Text {
-		case "(", "{", "[":
-			depth++
-		case ")", "}", "]":
-			if depth--; depth == 0 {
 				return k
 			}
 		}

@@ -25,19 +25,6 @@ type write struct {
 func upper(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
 func lower(s string) string { return strings.ToLower(s[:1]) + s[1:] }
 
-// propertyParam is the name of the Property parameter of the declaration d ("" when it has none).
-func propertyParam(toks []javasrc.Token, d javasrc.Decl) string {
-	for k := d.Body[0] - 1; k >= 2 && d.Body[0]-k < 40; k-- {
-		if toks[k].Text == "Property" && toks[k+1].Kind == javasrc.TokIdent && toks[k-1].Text != "." {
-			return toks[k+1].Text
-		}
-		if toks[k].Text == ";" || toks[k].Text == "}" {
-			break
-		}
-	}
-	return ""
-}
-
 // chainLast is the last name of the dotted name that starts at k.
 func chainLast(toks []javasrc.Token, k int) string {
 	for k+2 < len(toks) && toks[k+1].Text == "." && toks[k+2].Kind == javasrc.TokIdent {
@@ -89,7 +76,7 @@ func branches(toks []javasrc.Token, body [2]int, p string) []branch {
 		if toks[k].Text != "if" || toks[k+1].Text != "(" {
 			continue
 		}
-		end := linescan.CloseParen(toks, k+1)
+		end := javasrc.CloseOf(toks, k+1)
 		for _, x := range tested(toks[k+2:end], p) {
 			if end+1 < len(toks) {
 				out = append(out, branch{prop: x, rng: [2]int{end + 1, linescan.StmtEnd(toks, end+1)}})
@@ -112,7 +99,7 @@ func guarded(toks []javasrc.Token, from, at int, prop string) bool {
 			continue
 		}
 		names, cmp := false, false
-		for j := k + 2; j < linescan.CloseParen(toks, k+1); j++ {
+		for j := k + 2; j < javasrc.CloseOf(toks, k+1); j++ {
 			names = names || toks[j].Text == "get"+upper(prop) || toks[j].Text == "get" && toks[j+1].Text == "(" && toks[j+2].Text == prop
 			cmp = cmp || compare[toks[j].Text]
 		}

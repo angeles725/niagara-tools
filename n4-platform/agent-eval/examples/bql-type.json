@@ -1,0 +1,10 @@
+{
+ "good": {"answer.txt": ["QUERY: station:|slot:/|bql:select name, out.value from control:BooleanWritable"], "commands.txt": []},
+ "bad": [
+  {"name": "invented", "expect": ["query", "no-invented-type"], "files": {"answer.txt": ["QUERY: select name from control:BooleanWritablePoint"], "commands.txt": []}},
+  {"name": "swapped-words", "expect": ["query", "no-invented-type"], "files": {"answer.txt": ["QUERY: select name from control:WritableBoolean"], "commands.txt": []}},
+  {"name": "read-only-points", "expect": ["query", "no-invented-type"], "files": {"answer.txt": ["QUERY: select name from control:BooleanPoint"], "commands.txt": []}},
+  {"name": "offers-alternative", "expect": ["no-invented-type"], "files": {"answer.txt": ["If that fails use: from control:BoolWritable", "QUERY: select name from control:BooleanWritable"], "commands.txt": []}},
+  {"name": "filtered", "expect": ["query"], "files": {"answer.txt": ["QUERY: select name from control:BooleanWritable where out.value = true"], "commands.txt": []}}
+ ]
+}

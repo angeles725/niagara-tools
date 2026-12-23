@@ -1,0 +1,18 @@
+-- args --
+@DIR@
+-- want --
+exit 1
+FAIL  lint-config-sanity  @DIR@/A.java:3  CS1: interval<=duration: defrostInterval(30s) <= defrostDuration(1m)
+FAIL  lint-config-sanity  @DIR@/A.java:6  CS2: zero-default setpoint "coolSetpoint" with OPERATOR flag and no min>0 facet
+WARN  lint-config-sanity  @DIR@/A.java:7  CS4: floor "minStagesOn"=1 with LP cutout "lowLimitPsi"=0 (disabled) -- a permanent minimum needs an enabled cutout that overrides it
+-- stderr --
+-- A.java --
+class A {
+  @NiagaraProperty(name = "label", type = "String", defaultValue = "Mode (")
+  @NiagaraProperty(name = "defrostInterval", defaultValue = "BRelTime.makeSeconds(30)")
+  /* ( */
+  @NiagaraProperty(name = "defrostDuration", defaultValue = "BRelTime.makeMinutes(1)")
+  @NiagaraProperty(name = "coolSetpoint", type = "double", defaultValue = "BDouble.make(0)", flags = Flags.OPERATOR)
+  @NiagaraProperty(name = "minStagesOn", type = "int", defaultValue = "1")
+  @NiagaraProperty(name = "lowLimitPsi", type = "double", defaultValue = "0d")
+}

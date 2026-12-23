@@ -4,8 +4,10 @@
 @DIR@/b
 @DIR@/a
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-persist-hot-write: unexpected argument: @DIR@/a
+usage: lint-persist-hot-write.sh [--strict] <src-root>
 -- a/A.java --
 class A {
   static final Property xHours = newProperty(0, 0.0, null);

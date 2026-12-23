@@ -652,29 +652,9 @@ GRADLEW
 # (go/internal/buildmodule TestAJarTheGateCannotReadIsNeverEqualToItself, TestAFailedRestoreAfterACannotVerifyIsReported).
 # [ev: retro go-build-module-port Δ3]
 #
-# Fault injection for the restore-failure pins below: a read-only modules/<jar> (chmod 444) makes the copy of the
-# pre-build jar back into modules/<jar> fail exactly as a station or Workbench lock would. The stock fake gradlew never
-# writes modules/, so the jar there is still the pre-build one afterwards.
-@test "BS-drift-restore-fail-truth: a failed restore names the cause and says what modules/ really holds (#226)" {
-  # Mutation: BS-drift-restore-fail-truth -- the old unconditional text claimed modules/ "now holds the NEW jar"
-  # and dropped cp's stderr, so the operator could neither trust the message nor see why the restore failed.
-  mkdir -p "$TMPDIR_T/nh/modules"
-  _mkjar_ver "$TMPDIR_T/nh/modules/Foo-rt.jar" "1.0.0" "old-behavior"
-  cp "$TMPDIR_T/nh/modules/Foo-rt.jar" "$TMPDIR_T/pre-build-baseline.jar"
-  chmod 444 "$TMPDIR_T/nh/modules/Foo-rt.jar"
-  if [ -w "$TMPDIR_T/nh/modules/Foo-rt.jar" ]; then skip "running as root: chmod 444 does not block writes"; fi
-  mkdir -p "$ROOT/Foo/Foo-rt/build/libs"
-  _mkjar_ver "$ROOT/Foo/Foo-rt/build/libs/Foo-rt.jar" "1.0.0" "NEW-behavior-fix"
-  run "$B" "$ROOT" Foo "$TMPDIR_T/nh"
-  chmod 644 "$TMPDIR_T/nh/modules/Foo-rt.jar"
-  [ "$status" -eq 51 ]
-  [[ "$output" == *"FAILED TO RESTORE"* ]]
-  [[ "$output" == *"Permission denied"* ]]
-  [[ "$output" == *"still holds the pre-build jar"* ]]
-  if [[ "$output" == *"now holds the NEW jar"* ]]; then return 1; fi
-  cmp -s "$TMPDIR_T/nh/modules/Foo-rt.jar" "$TMPDIR_T/pre-build-baseline.jar"
-}
-
+# BS-drift-restore-fail-truth (a failed restore names its cause and what modules/ holds, #226) is a Go test too: a
+# restore renames a whole file over the entry, so a read-only jar no longer makes it fail
+# (go/internal/buildmodule TestFailedRestoreSaysWhatModulesHolds).
 @test "BS-drift-meta-inf-only: two jars with only META-INF entries and the same version are unchanged, not exit 52 (#226)" {
   # Mutation: BS-drift-meta-inf-only -- under pipefail, `grep -v '^META-INF/'` with no payload line exits 1, the
   # content hash fails and an unchanged resource-only jar is reported "cannot verify" (exit 52).

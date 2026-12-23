@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // loginStation is a station that issues a JSESSIONID to a request without a valid one (one "Login") and
@@ -124,6 +125,7 @@ func TestARefusedLoginDropsTheCookieSoTheNextRequestStartsAgain(t *testing.T) {
 	if _, err := c.About(0, 0); err == nil {
 		t.Fatal("a 401 answered without an error")
 	}
+	c.now = func() time.Time { return time.Now().Add(time.Hour) } // the pause after the 401 is over
 	if _, err := c.About(0, 0); err != nil {
 		t.Fatal(err)
 	}

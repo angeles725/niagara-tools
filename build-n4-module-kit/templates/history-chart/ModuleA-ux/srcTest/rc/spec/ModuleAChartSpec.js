@@ -231,6 +231,11 @@ function drawCase() {
   check(d === 'M0,50L100,0', 'chart: path is ' + d);
   check(Chart.path([{ t: 5, v: 3 }, { t: 5, v: 3 }], 100, 50).indexOf('NaN') === -1, 'chart: a flat series has NaN');
   check(Chart.path([{ t: 5, v: 3 }], 100, 50).indexOf('NaN') === -1, 'chart: one point has NaN');
+  var els = {};
+  var root = { querySelector: function (q) { els[q] = els[q] || { setAttribute: function () {} }; return els[q]; } };
+  Chart.render(root, { points: [{ t: 1, v: 1 }], rollupMs: 0, truncated: true, range: '24h' });
+  check(/only the newest records/.test(els['#note'].textContent),
+    'chart: the truncation note does not say the newest records are shown: ' + els['#note'].textContent);
 }
 
 function contractCase() {

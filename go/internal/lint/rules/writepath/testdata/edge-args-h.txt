@@ -1,9 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
+exit 0
+usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]
 -- stderr --
-lint-write-path: unknown option: -h
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

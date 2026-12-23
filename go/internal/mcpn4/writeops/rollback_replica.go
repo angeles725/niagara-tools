@@ -108,6 +108,10 @@ func replicaUndoPlan(c plan.Client, w *plan.State, view *pyjson.Object, bid stri
 			"and found as added, so there is nothing this rollback can prove it created; inspect by hand: " +
 			strings.Join(strs(notes), "; "))
 	}
+	unidentified, err := sameThings(c, used, removes, identitiesOf(view, removes))
+	if err != nil {
+		return nil, err
+	}
 	head := fmt.Sprintf("rolls back in-doubt batch %s (%s): removes the %d copy(ies) the station accepted and the "+
 		"read-back finds as added; the add that failed may or may not have been applied and is never removed "+
 		"blindly: check it and n4_remove_component it by hand", bid, replicateTool, len(removes))
@@ -116,9 +120,11 @@ func replicaUndoPlan(c plan.Client, w *plan.State, view *pyjson.Object, bid stri
 		k, _ := pyjson.DictKey(get(used, o))
 		ordOfH[k] = o
 	}
-	return &plan.Planned{Ops: removes, Inverse: []any{}, Notes: append([]any{head}, notes...), Targets: used,
+	p := &plan.Planned{Ops: removes, Inverse: []any{}, Notes: append([]any{head}, notes...), Targets: used,
 		Keys: obj("rollback_of", bid),
-		Data: &rollbackData{rollbackOf: bid, targets: used, ordOf: ordOfH, copies: copies}}, nil
+		Data: &rollbackData{rollbackOf: bid, targets: used, ordOf: ordOfH, copies: copies}}
+	sayUnidentified(p, unidentified)
+	return p, nil
 }
 
 // replicaTargetNodes loads a recorded target once: under today's write scope, with the handle the

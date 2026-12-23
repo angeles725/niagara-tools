@@ -173,10 +173,7 @@ func unchangedSince(c plan.Client, view *pyjson.Object, ops []any, targets *pyjs
 			seen = get(o, "value")
 		}
 		if !box.PyEqual(seen, w.value) {
-			return plan.ToolError("slot " + pyjson.Repr(n) + " on " + where + " changed since batch " +
-				pyjson.Str(get(view, "batch_id")) + " wrote it (the batch wrote " + canonical(w.value) +
-				", the station now holds " + canonical(seen) + "): refusing to overwrite a later change. " +
-				"Restore it by hand with n4_set_slot if that is still wanted")
+			return changedSince(view, box.Node(nodes, slot), slot, where, w.value, seen)
 		}
 	}
 	return nil
@@ -215,7 +212,7 @@ func observeOp(nodes, op *pyjson.Object, slot string) (any, error) {
 
 // flatten is _flatten: a nested snapshot body as its own slots and one spec per descendant
 // component, parents first (breadth-first), with paths relative to the top, never handles.
-func flatten(top int, body any, oracle plan.ComponentOracle) (*pyjson.Object, []any, error) {
+func flatten(top int, body any, oracle *plan.RegistryOracle) (*pyjson.Object, []any, error) {
 	var specs []any
 	type item struct {
 		path string
@@ -266,7 +263,7 @@ func flatten(top int, body any, oracle plan.ComponentOracle) (*pyjson.Object, []
 }
 
 // ownSlots is _own_slots: a body without its component children (plain slots, wsAnnotation).
-func ownSlots(body *pyjson.Object, oracle plan.ComponentOracle) (*pyjson.Object, error) {
+func ownSlots(body *pyjson.Object, oracle *plan.RegistryOracle) (*pyjson.Object, error) {
 	out := obj()
 	for _, k := range body.Keys() {
 		if k != "s" && k != "n" {

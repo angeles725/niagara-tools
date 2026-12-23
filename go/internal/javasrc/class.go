@@ -7,6 +7,7 @@ type Class struct {
 	Kind    string // "class", "interface", "enum" or "record"
 	Name    string // the simple name
 	Extends string // a class's superclass, simple name (a qualified name's last part, type arguments dropped); "" when none
+	Super   string // the same superclass as written, qualified or not
 	Line    int    // the 0-based line of the name token
 	At      int    // the token index of its kind keyword
 	Body    [2]int // the body's token range [Body[0], Body[1]): inside its braces
@@ -34,7 +35,8 @@ func Classes(toks []Token) []Class {
 			case s == ")":
 				paren--
 			case s == "extends" && angle == 0 && paren == 0 && c.Kind == "class":
-				c.Extends = typeName(toks, j+1)
+				c.Super = qualifiedName(toks, j+1)
+				c.Extends = c.Super[strings.LastIndexByte(c.Super, '.')+1:]
 			}
 			if angle == 0 && paren == 0 && (toks[j].Text == "{" || toks[j].Text == ";") {
 				break
@@ -43,66 +45,20 @@ func Classes(toks []Token) []Class {
 		if j >= len(toks) || toks[j].Text != "{" {
 			continue
 		}
-		c.Body = [2]int{j + 1, matchBrace(toks, j)}
+		c.Body = [2]int{j + 1, CloseOf(toks, j)}
 		out = append(out, c)
 	}
 	return out
 }
 
 // Annotated reports whether an annotation named name (its last identifier, so @a.b.Name too) stands among
-// the modifiers and annotations before c's kind keyword. The walk back skips each annotation's parenthesized
-// arguments whole and stops at any other token, such as the end of the previous member.
+// the modifiers and annotations before c's kind keyword (see Head).
 func Annotated(toks []Token, c Class, name string) bool {
-	for i := c.At - 1; i >= 0; i-- {
-		switch t := toks[i]; {
-		case t.Text == ")":
-			for depth := 0; i >= 0; i-- {
-				if toks[i].Text == ")" {
-					depth++
-				} else if toks[i].Text == "(" {
-					if depth--; depth == 0 {
-						break
-					}
-				}
-			}
-		case t.Kind == TokIdent:
-			if t.Text == name && i > 0 && (toks[i-1].Text == "@" || toks[i-1].Text == ".") {
-				return true
-			}
-		case t.Text != "@" && t.Text != ".":
-			return false
-		}
-	}
-	return false
-}
-
-// typeName is the simple name of the (possibly qualified) type starting at toks[i]: its last identifier
-// before type arguments or the end of the name.
-func typeName(toks []Token, i int) string {
-	name := ""
-	for ; i < len(toks) && toks[i].Kind == TokIdent; i += 2 {
-		name = toks[i].Text
-		if i+1 >= len(toks) || toks[i+1].Text != "." {
-			break
-		}
-	}
-	return name
-}
-
-// matchBrace is the index of the "}" matching the "{" at toks[open], or len(toks) when it is unbalanced.
-func matchBrace(toks []Token, open int) int {
-	depth := 0
-	for j := open; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "{":
-			depth++
-		case "}":
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return len(toks)
+	found := false
+	Head(toks, c, func(i int) {
+		found = found || toks[i].Text == name && i > 0 && (toks[i-1].Text == "@" || toks[i-1].Text == ".")
+	})
+	return found
 }
 
 // Field is one field declaration directly in a class body; a declaration of several names is its first.
@@ -139,10 +95,10 @@ func Fields(toks []Token, body [2]int) []Field {
 			}
 		case "{":
 			if paren == 0 && !hasAssign(toks[start:j]) { // a member body, not an initializer
-				j = matchBrace(toks, j)
+				j = CloseOf(toks, j)
 				start = j + 1
 			} else {
-				j = matchBrace(toks, j) // an array or anonymous-class initializer: the declaration goes on
+				j = CloseOf(toks, j) // an array or anonymous-class initializer: the declaration goes on
 			}
 		}
 	}
@@ -265,6 +221,21 @@ func Descendants(classes []Class, bases ...string) map[string]bool {
 				break
 			}
 			seen[p] = true
+		}
+	}
+	return out
+}
+
+// Implemented is the simple names after `implements` in c's header, a qualified name by its last part.
+func Implemented(toks []Token, c Class) []string {
+	var out []string
+	in := false
+	for k := c.At; k < c.Body[0]-1 && k < len(toks); k++ {
+		switch {
+		case toks[k].Text == "implements":
+			in = true
+		case in && toks[k].Kind == TokIdent && (k+1 >= len(toks) || toks[k+1].Text != "."):
+			out = append(out, toks[k].Text)
 		}
 	}
 	return out

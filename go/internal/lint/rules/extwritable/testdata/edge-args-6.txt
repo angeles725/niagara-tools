@@ -1,9 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
+exit 0
 usage: lint-ext-writable-shape.sh [--strict] <java-src-dir>
+-- stderr --
 -- m/BA.java --
 package a;
 @NiagaraProperty(name="sp", type="BStatusNumeric", defaultValue="new BStatusNumeric()", flags=Flags.OPERATOR)

@@ -1,9 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
+exit 0
 usage: lint-silent-protection.sh [--strict] <java-src-dir>
+-- stderr --
 -- m/com/x/S.java --
 package com.x;
 public class S {

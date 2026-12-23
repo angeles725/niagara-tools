@@ -74,7 +74,7 @@ func testAnnotation(toks []javasrc.Token, at int) (test, expects bool) {
 		t := toks[i]
 		switch {
 		case t.Text == ")" || t.Text == ">" || t.Text == "]":
-			open := openOf(toks, i)
+			open := javasrc.OpenOf(toks, i)
 			if open < 0 {
 				return test, expects
 			}
@@ -121,40 +121,6 @@ func hasAttr(args []javasrc.Token, name string) bool {
 	return false
 }
 
-// openOf is the index of the token opening the bracket closed at toks[i] (")", ">" or "]"), -1 when unbalanced.
-func openOf(toks []javasrc.Token, i int) int {
-	closer := toks[i].Text
-	opener := map[string]string{")": "(", ">": "<", "]": "["}[closer]
-	depth := 0
-	for j := i; j >= 0; j-- {
-		switch toks[j].Text {
-		case closer:
-			depth++
-		case opener:
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return -1
-}
-
-// closeOf is the index of the ")" closing the "(" at toks[i], len(toks) when it is not closed.
-func closeOf(toks []javasrc.Token, i int) int {
-	depth := 0
-	for j := i; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "(":
-			depth++
-		case ")":
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return len(toks)
-}
-
 // split is the top-level comma-separated arguments of a call's argument tokens.
 func split(args []javasrc.Token) [][]javasrc.Token {
 	if len(args) == 0 {
@@ -194,7 +160,7 @@ func skipFirst(body []javasrc.Token) string {
 	if want == "" || j >= len(body) || body[j].Text != "(" {
 		return ""
 	}
-	end := closeOf(body, j)
+	end := javasrc.CloseOf(body, j)
 	if end+1 >= len(body) || body[end+1].Text != ";" {
 		return ""
 	}
@@ -249,7 +215,7 @@ func assertions(body []javasrc.Token, scope *helpers) (real, trivial int) {
 				real++
 			}
 		case isAssertion(t.Text):
-			if trivialCall(t.Text, split(body[k+2:closeOf(body, k+1)])) {
+			if trivialCall(t.Text, split(body[k+2:javasrc.CloseOf(body, k+1)])) {
 				trivial++
 			} else {
 				real++

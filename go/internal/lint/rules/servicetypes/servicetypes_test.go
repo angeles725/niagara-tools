@@ -173,7 +173,7 @@ func TestSpec(t *testing.T) {
 	s := Spec()
 	if s.Rule.ID() != "lint-service-types" || s.Usage != "usage: lint-service-types.sh [--strict] <src-root>" ||
 		!reflect.DeepEqual(s.Select.Names, []string{"*.java"}) || len(s.Select.Prune) != 0 ||
-		s.Mode != lint.One || s.Rule.Severity() != lint.Fail || s.UsageExit != 0 {
+		s.ManyRoots || s.NoStrict || s.Rule.Severity() != lint.Fail || s.UsageExit != 0 {
 		t.Errorf("Spec() = %+v", s)
 	}
 }

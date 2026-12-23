@@ -12,18 +12,20 @@
 // string literal in the body (a BQL ord resolved on the engine thread), judged on the do overload the introspector
 // runs (doX(), doX(P), doX(Context), doX(P, Context), in that order of preference); and a post(Action...) override that runs
 // the handler directly (`this::doX` or `-> doX(`), which skips the action pipeline. Only `flags = ... Flags.ASYNC`
-// is read (a numeric flags value is not), and a do method inherited from another file is not seen.
+// is read (a numeric flags value is not), and a do method inherited from another file is not seen. TimeUnit sleeps and
+// get() on a declared Future are blocking calls too, and a handler with none of its own is judged on the private methods
+// it calls, one level (waits.go).
 package asyncblock
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 )
 
 // ID is the lint name printed in every row.
@@ -32,10 +34,10 @@ const ID = "lint-async-blocking"
 // Spec registers the rule with the argument contract of toolbelt/lint-async-blocking.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-async-blocking.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-async-blocking.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 
@@ -74,7 +76,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			out = append(out, directRows(toks, p)...)
 		}
 		out = append(out, callbackRows(toks, c, decls, len(posts) > 0)...)
-		actions := actionhandler.Actions(toks, c)
+		actions := javasrc.Actions(toks, c)
 		covered := handedOver(toks, posts, actions)
 		for _, a := range actions {
 			if a.Name == "" || !a.HasFlag("ASYNC") || covered[a.Name] {
@@ -84,7 +86,11 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			if !ok {
 				continue
 			}
-			if hits := blocking(toks, d.Body); len(hits) > 0 {
+			hits := blocking(toks, d.Body)
+			if len(hits) == 0 {
+				hits = helperHits(toks, decls, slices.IndexFunc(decls, func(x javasrc.Decl) bool { return x.Body == d.Body }))
+			}
+			if len(hits) > 0 {
 				why := block
 				if len(posts) > 0 {
 					why = blockPost

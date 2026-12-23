@@ -18,13 +18,18 @@ import (
 // slot of that class or a supertype: a name that is on none is a WARN (a dynamic slot is not in the index), a name
 // that is a slot of another kind is a FAIL (a frozen slot holds the name). A property whose `// tridium-default:
 // module:Type.slot` comment says it mirrors a Tridium default must carry the docSource default. With no index the
-// exit is 4, never a pass. A `// slot-name-ok: <reason>` line above waives a Java or script row.
+// exit is 4, never a pass. A `// slot-name-ok: <reason>` line above waives a Java or script row. A missing name on a
+// variable of a base class (the value is a subclass) is no row; on a concrete type and in a class extending a base it is.
 func TestGolden(t *testing.T) {
 	command := lint.Command(Spec())
 	golden.Runner{
-		Cases: 12, AtLeast: true,
+		Cases: 13, AtLeast: true,
 		Setup: func(t *testing.T, dir string, _ map[string]string) []string {
-			if _, err := typeindex.Save(filepath.Join(dir, "idx"), indexed.FixtureIndex()); err != nil {
+			x := indexed.FixtureIndex()
+			for _, base := range []string{"javax.baja.sys.BStruct", "javax.baja.control.BControlPoint"} {
+				x.Classes[base] = typeindex.Class{Super: "javax.baja.sys.BComplex"}
+			}
+			if _, err := typeindex.Save(filepath.Join(dir, "idx"), x); err != nil {
 				t.Fatal(err)
 			}
 			return []string{"idx/"}

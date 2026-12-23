@@ -38,6 +38,7 @@ func (d *dRig) fedBy(c Component, src string) bool {
 }
 
 func TestTheRemoveInverseRecordsEachOutgoingLink(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, b := d.linkedConst()
 	plan, _ := d.removeAcknowledged(Folder, k.Name)
@@ -58,6 +59,7 @@ func TestTheRemoveInverseRecordsEachOutgoingLink(t *testing.T) {
 }
 
 func TestARollbackReCreatesTheOutgoingLinksAndReadsVerified(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, b := d.linkedConst()
 	_, out := d.removeAcknowledged(Folder, k.Name)
@@ -74,6 +76,7 @@ func TestARollbackReCreatesTheOutgoingLinksAndReadsVerified(t *testing.T) {
 }
 
 func TestARollbackWhoseStationDropsAnOutgoingLinkReadsMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, a, b := d.linkedConst()
 	_, out := d.removeAcknowledged(Folder, k.Name)
@@ -96,6 +99,7 @@ func TestARollbackWhoseStationDropsAnOutgoingLinkReadsMismatch(t *testing.T) {
 }
 
 func TestARollbackRefusesAnOutgoingLinkWhoseTargetLeftTheWriteScope(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	area := d.Add("3", "Area", "baja:Folder")
 	k := d.Add(area.Handle, "K", "")

@@ -19,7 +19,6 @@ const ID = "lint-session-store-lazy-evict"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:  rule{},
-		Mode:  lint.First,
 		Usage: "usage: lint-session-store-lazy-evict.sh [--strict] <src-root>",
 		// srcTest is pruned: the rule guards production session stores, and test sources never ship in
 		// the module jar (truth audit T5: InventoryPlanTest, FordDispatchTest).

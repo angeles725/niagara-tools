@@ -51,22 +51,6 @@ func Hits(toks []javasrc.Token, decls []javasrc.Decl) []Hit {
 	return out
 }
 
-// matchOpen is the index of the ( that the ) at close pairs with.
-func matchOpen(toks []javasrc.Token, close int) int {
-	depth := 0
-	for k := close; k >= 0; k-- {
-		switch toks[k].Text {
-		case ")":
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return -1
-}
-
 // lastCall: the expression toks[from:to] (the statement's tokens up to its ;) ends in a call of resolve or get that passes no
 // Context, and the call as a row writes it ("resolve(base, null)"); "" when it does not.
 func lastCall(toks []javasrc.Token, from, to int) string {
@@ -76,7 +60,7 @@ func lastCall(toks []javasrc.Token, from, to int) string {
 	if to-1 < from || toks[to-1].Text != ")" {
 		return ""
 	}
-	open := matchOpen(toks, to-1)
+	open := javasrc.OpenOf(toks, to-1)
 	if open < from+1 || toks[open-1].Kind != javasrc.TokIdent || toks[open-1].Text != "resolve" && toks[open-1].Text != "get" {
 		return ""
 	}

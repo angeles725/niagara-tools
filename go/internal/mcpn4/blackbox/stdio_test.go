@@ -47,6 +47,7 @@ func structured(reply map[string]any) map[string]any {
 }
 
 func TestSessionOverStdioAgainstTheFakeStation(t *testing.T) {
+	t.Parallel()
 	st := boxstation.New(User, e2ePassword, StationName).Start(t)
 	code, replies, stdout, stderr := runServer(t, []string{
 		RPC("initialize", Args{"protocolVersion": "2025-06-18"}, 1), RPC("notifications/initialized", nil, nil),
@@ -83,6 +84,7 @@ func TestSessionOverStdioAgainstTheFakeStation(t *testing.T) {
 }
 
 func TestHTTPStationIsRefusedWithoutTheFlagOverStdio(t *testing.T) {
+	t.Parallel()
 	st := boxstation.New(User, e2ePassword, StationName).Start(t)
 	code, replies, _, stderr := runServer(t, nil, "--station", StationName+"="+st.URL)
 	if code == 0 || replies != nil || !strings.Contains(stderr, "https") || st.Requests() != 0 {
@@ -91,6 +93,7 @@ func TestHTTPStationIsRefusedWithoutTheFlagOverStdio(t *testing.T) {
 }
 
 func TestConnectWithoutAConfiguredStationIsRefusedOverStdio(t *testing.T) {
+	t.Parallel()
 	_, replies, _, _ := runServer(t, []string{call(1, "n4_connect", Args{"station": StationName})})
 	result, _ := replies[0]["result"].(map[string]any)
 	text := jsonText(result["content"])

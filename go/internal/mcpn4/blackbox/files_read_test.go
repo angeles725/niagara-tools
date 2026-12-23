@@ -21,6 +21,7 @@ func sha(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:
 func pngBytes(tail []byte) []byte { return append([]byte("\x89PNG\r\n\x1a\n"), tail...) }
 
 func TestAPxFileIsReturnedAsTextOverTheFileServletPath(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	px := syntheticPx(t)
 	out := r.Srv.OK("n4_read_file", Args{"file_ord": "file:^px/General.px"})
@@ -37,6 +38,7 @@ func TestAPxFileIsReturnedAsTextOverTheFileServletPath(t *testing.T) {
 }
 
 func TestABinaryFileReturnsSizeAndDigestWithoutContent(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	png := pngBytes(bytes.Repeat(func() []byte {
 		b := make([]byte, 256)
@@ -57,6 +59,7 @@ func TestABinaryFileReturnsSizeAndDigestWithoutContent(t *testing.T) {
 }
 
 func TestTheSizeCapTruncatesAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	serveFile(sv, "px/Big.px", []byte("<px>"+strings.Repeat("a", 5000)+"</px>"), "text/xml")
 	out := r.Srv.OK("n4_read_file", Args{"file_ord": "px/Big.px", "max_bytes": 1024})
@@ -74,6 +77,7 @@ func TestTheSizeCapTruncatesAndSaysSo(t *testing.T) {
 }
 
 func TestUnsafePathsAndBogFilesSendNothing(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	for _, bad := range []string{"../config.bog", "/etc/passwd", "px/", "px|slot:/", "config.bog", "file:/etc/passwd"} {
 		r.Srv.Err("n4_read_file", Args{"file_ord": bad})
@@ -84,6 +88,7 @@ func TestUnsafePathsAndBogFilesSendNothing(t *testing.T) {
 }
 
 func TestA401OnTheFilePathLatchesAndIsNotRetried(t *testing.T) {
+	t.Parallel()
 	r, sv := fileRig(t, nil)
 	sv.SetPassword("changed") // the station now rejects the session's credentials
 	before := getCount(sv)
@@ -103,6 +108,7 @@ func TestA401OnTheFilePathLatchesAndIsNotRetried(t *testing.T) {
 }
 
 func TestTheFileToolsAreListedAsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, _ := fileRig(t, nil)
 	tools := toolsByName(t, r.Srv)
 	for _, name := range []string{"n4_read_file", "n4_list_px_views", "n4_px_summary"} {
@@ -124,6 +130,7 @@ func outputRig(t *testing.T) (*Rig, *boxstation.Servlets, string) {
 }
 
 func TestOutputFileSavesTheCompleteBytesPrivately(t *testing.T) {
+	t.Parallel()
 	r, sv, state := outputRig(t)
 	png := pngBytes(make([]byte, 300))
 	serveFile(sv, "images/logo.png", png, "image/png")
@@ -142,6 +149,7 @@ func TestOutputFileSavesTheCompleteBytesPrivately(t *testing.T) {
 }
 
 func TestATruncatedReadIsNotSavedAndAPathNameIsRefused(t *testing.T) {
+	t.Parallel()
 	r, sv, state := outputRig(t)
 	serveFile(sv, "px/Big.px", bytes.Repeat([]byte("x"), 4000), "text/xml")
 	out := r.Srv.OK("n4_read_file", Args{"file_ord": "px/Big.px", "max_bytes": 1024, "output_file": "big.px"})

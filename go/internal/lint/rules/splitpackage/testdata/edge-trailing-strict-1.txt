@@ -2,9 +2,9 @@
 @DIR@/proj
 --strict
 -- want --
-exit 3
+exit 1
+WARN  split-package-check  com.s  declared in 2 modules: A/A-rt (A/A-rt/src/a/U.java), B/B-rt (B/B-rt/src/b/U.java) -- first-dependency-wins shadows one copy; one package belongs to one module (types/issues-and-gotchas.md §D4c)
 -- stderr --
-usage: split-package-check.sh [--strict] <project-root>
 -- proj/A/A-rt/build.gradle.kts --
 -- proj/A/A-rt/src/.keep --
 k

@@ -54,17 +54,36 @@ producer is bounded by construction (one operator action at a time). `[ev: issue
    (`types/logic.md` § Off-engine work).
 
 `toolbelt/lint-unbounded-thread.sh --strict` and `lint-unbounded-queue.sh --strict` are clean on this source;
-`lint-timers.sh` WARNs `jdk-thread` for any class that holds an executor, by design.
+`lint-timers.sh` `jdk-thread` FAILs only if the module drops the `MANAGE_EXECUTION` request.
+
+## Add to an existing module
+
+1. Copy `ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleAExporter" name="ModuleAExporter"/>
+   ```
+4. Copy the key lines of `ModuleA-rt/module.lexicon` into yours (each key once).
+5. Copy `module-permissions.xml`, or add its `<req-permission>` to yours (the plumbing row of the map lists the file).
+6. No gradle change: it needs only `:baja`, which the module already has.
+7. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | executor | rt | ModuleA-rt/src/com/example/ModuleA/BModuleAExporter.java; ModuleA-rt/src/com/example/ModuleA/model/BoundedExecutor.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/BoundedExecutorTest.java | the executor, its capacity or what it runs changes |
+8. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), then `toolbelt/report-module.sh <root>` (0 FAIL).
 
 ## Use
 
-1. `scaffold-module.sh <Mod> <out> --vendor <v> --type library`, then copy `ModuleA-rt/src`, `srcTest` and
-   `module-permissions.xml` over the module's `-rt` part (merge the permission request if the module has one) and
-   rename `ModuleA`.
-2. Merge the `<type>` row into `module-include.xml` and the lexicon line into `module.lexicon`.
-3. Put the module's blocking work in the `Runnable` a caller passes to `submit`. Write results back with
+1. Add the files (§ Add to an existing module); a new module starts from
+   `scaffold-module.sh <Mod> <out> --vendor <v> --type library`.
+2. Put the module's blocking work in the `Runnable` a caller passes to `submit`. Write results back with
    `set(slot, value, cx)` and the Context of the caller; end the task when its thread is interrupted.
-4. Run `:slotomatic` before `:jar`.
+3. Run `:slotomatic` before `:jar`.
 
 ## Test it
 

@@ -23,6 +23,7 @@ func pumpToken(t *testing.T, r *Rig) string {
 }
 
 func TestDryRunIsTheDefaultAndSendsNoMutation(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	plan := r.Srv.OK("n4_create_component", createPump)
 	wantOps := []any{map[string]any{"nm": "a", "h": "3", "n": "Pump",
@@ -42,6 +43,7 @@ func TestDryRunIsTheDefaultAndSendsNoMutation(t *testing.T) {
 }
 
 func TestExecuteWithoutATokenIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	text := r.Srv.Err("n4_create_component", withArgs(createPump, Args{"dry_run": false}))
 	if !strings.Contains(text, "confirmation_token") || len(r.Children()) != 0 {
@@ -52,6 +54,7 @@ func TestExecuteWithoutATokenIsRefused(t *testing.T) {
 // A re-used create token reads as a plan mismatch: the create that ran took the name, so the
 // re-plan now carries the taken-name note and its plan_hash differs from the one the token binds.
 func TestAReusedCreateTokenIsAPlanMismatch(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	r.Srv.OK("n4_create_component", Execute(createPump, token))
@@ -65,6 +68,7 @@ func TestAReusedCreateTokenIsAPlanMismatch(t *testing.T) {
 // A token whose plan is the same after it ran (a save plans one invokeAction on the root, no
 // inverse, no state-dependent note) is refused as already used.
 func TestATokenIsSingleUse(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	token := d.Srv.Dry("n4_save_station", nil)["confirmation_token"]
 	d.Srv.OK("n4_save_station", Execute(nil, token))
@@ -77,6 +81,7 @@ func TestATokenIsSingleUse(t *testing.T) {
 // The caller approved a plan with the name free: if the name is taken before the execute, the
 // execute refuses on the plan mismatch instead of letting the station rename silently.
 func TestANameTakenAfterTheDryRunRefusesTheExecute(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	r.Add("3", "Pump", "")
@@ -88,6 +93,7 @@ func TestANameTakenAfterTheDryRunRefusesTheExecute(t *testing.T) {
 }
 
 func TestATamperedTokenIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	last := "0"
@@ -101,6 +107,7 @@ func TestATamperedTokenIsRefused(t *testing.T) {
 }
 
 func TestArgsChangedAfterTheTokenWasIssuedAreRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	text := r.Srv.Err("n4_create_component", Execute(withArgs(createPump, Args{"name": "Other"}), token))
@@ -110,6 +117,7 @@ func TestArgsChangedAfterTheTokenWasIssuedAreRefused(t *testing.T) {
 }
 
 func TestATokenForAnotherToolIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.AddWithOut("A", 1)
 	token := pumpToken(t, r)
@@ -118,6 +126,7 @@ func TestATokenForAnotherToolIsRefused(t *testing.T) {
 }
 
 func TestStationStateChangedSinceTheDryRunIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	a := r.AddWithOut("A", 1)
 	args := Args{"ord": Folder + "/A", "slot": "out", "value": 5.0, "value_type": "baja:StatusNumeric"}
@@ -129,6 +138,7 @@ func TestStationStateChangedSinceTheDryRunIsRefused(t *testing.T) {
 }
 
 func TestATokenFromAnEarlierSessionIsRefusedAfterAReconnect(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	r.ConnectVerified() // same station, new session
@@ -139,6 +149,7 @@ func TestATokenFromAnEarlierSessionIsRefusedAfterAReconnect(t *testing.T) {
 }
 
 func TestATokenFromStationACannotExecuteOnStationB(t *testing.T) {
+	t.Parallel()
 	other := boxstation.New(User, Password, "Other").Start(t)
 	r := writeRig(t, func(o *Options) { o.Stations["Other"] = other.URL })
 	r.ConnectVerified()
@@ -153,6 +164,7 @@ func TestATokenFromStationACannotExecuteOnStationB(t *testing.T) {
 }
 
 func TestWritesBeyondTheSessionBudgetAreRefused(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	r.Srv.RunWrite("n4_create_component", withArgs(createPump, Args{"name": "A"}))
@@ -165,6 +177,7 @@ func TestWritesBeyondTheSessionBudgetAreRefused(t *testing.T) {
 // F5 (audit 2026-10-03): the budget is per server process. A per-session budget let a reconnect
 // reset --max-writes, so it bounded nothing across sessions.
 func TestReconnectingKeepsTheProcessBudget(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	r.Srv.RunWrite("n4_create_component", withArgs(createPump, Args{"name": "A"}))

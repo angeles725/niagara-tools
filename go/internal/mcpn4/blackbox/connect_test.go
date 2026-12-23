@@ -12,6 +12,7 @@ import (
 )
 
 func TestConnectReturnsStationIdentityAndMode(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	want := map[string]any{"station_name": StationName, "base_url": r.Station.URL, "root_handle": "2",
 		"mode": "read-only", "version": "4.14.0.162", "version_source": "/obix/about/",
@@ -22,6 +23,7 @@ func TestConnectReturnsStationIdentityAndMode(t *testing.T) {
 }
 
 func TestConnectReportsWritesAllowedMode(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, func(r *Rig, o *Options) { o.AllowWrites, o.StateDir = true, r.StateDir })
 	if got := r.Connect(nil)["mode"]; got != "writes-allowed" {
 		t.Errorf("mode %v", got)
@@ -29,6 +31,7 @@ func TestConnectReportsWritesAllowedMode(t *testing.T) {
 }
 
 func TestCredentialsComeFromTheOperatorConfiguredEnvPrefix(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, func(_ *Rig, o *Options) {
 		o.CredentialEnv, o.Env = "LAB", map[string]string{"LAB_USER": User, "LAB_PASSWORD": Password}
 	})
@@ -38,6 +41,7 @@ func TestCredentialsComeFromTheOperatorConfiguredEnvPrefix(t *testing.T) {
 }
 
 func TestCredentialEnvIsNotAToolArgument(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	var schema map[string]any
 	for _, tool := range listTools(r.Srv) {
@@ -63,6 +67,7 @@ func TestCredentialEnvIsNotAToolArgument(t *testing.T) {
 }
 
 func TestHTTPStationIsRefusedAtStartWithoutTheTestFlag(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	o := r.Opts
 	o.AllowHTTP = false
@@ -74,6 +79,7 @@ func TestHTTPStationIsRefusedAtStartWithoutTheTestFlag(t *testing.T) {
 }
 
 func TestUnknownStationNameIsRefusedAndNamesTheFlag(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	text := r.Srv.Err("n4_connect", Args{"station": "other"})
 	if !strings.Contains(text, "--station") || !strings.Contains(text, StationName) || r.Station.Requests() != 0 {
@@ -82,6 +88,7 @@ func TestUnknownStationNameIsRefusedAndNamesTheFlag(t *testing.T) {
 }
 
 func TestNoConfiguredStationIsRefusedAndNamesTheFlag(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, func(_ *Rig, o *Options) { o.Stations = nil })
 	text := r.Srv.Err("n4_connect", Args{"station": StationName})
 	if !strings.Contains(text, "--station NAME=URL") || r.Station.Requests() != 0 {
@@ -90,12 +97,14 @@ func TestNoConfiguredStationIsRefusedAndNamesTheFlag(t *testing.T) {
 }
 
 func TestExpectedStationMatchConnects(t *testing.T) {
+	t.Parallel()
 	if got := NewRig(t, nil).Connect(Args{"expected_station": StationName})["station_name"]; got != StationName {
 		t.Errorf("station_name %v", got)
 	}
 }
 
 func TestDescribeBeforeConnectReportsDisconnected(t *testing.T) {
+	t.Parallel()
 	want := map[string]any{"connected": false, "station_name": nil, "base_url": nil, "mode": "read-only",
 		"server_version": serverVersion, "configured_stations": []any{StationName}, "version": nil,
 		"version_source": nil, "tier": nil, "tier_writes": nil}
@@ -105,6 +114,7 @@ func TestDescribeBeforeConnectReportsDisconnected(t *testing.T) {
 }
 
 func TestDescribeAfterConnect(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	r.Connect(nil)
 	want := map[string]any{"connected": true, "station_name": StationName, "base_url": r.Station.URL,
@@ -116,6 +126,7 @@ func TestDescribeAfterConnect(t *testing.T) {
 }
 
 func TestDescribeListsOnlyNamesNeverUrlsOrCredentials(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, func(_ *Rig, o *Options) {
 		o.Stations = map[string]string{"b": "http://user:pw@h/", "a": "http://h2/"}
 	})

@@ -8,6 +8,7 @@ import (
 )
 
 func TestCompactDryRunSummarisesTheSnapshotAndKeepsTheHash(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	full := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -32,6 +33,7 @@ func TestCompactDryRunSummarisesTheSnapshotAndKeepsTheHash(t *testing.T) {
 }
 
 func TestCompactRemoveExecutesAndRollsBackLikeTheFullOne(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	args := removeArgs(nn)
@@ -46,6 +48,7 @@ func TestCompactRemoveExecutesAndRollsBackLikeTheFullOne(t *testing.T) {
 }
 
 func TestRemoveWithoutCompactKeepsItsInverse(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	plan := planOf(d.Srv.Dry("n4_remove_component", removeArgs(nn)))
@@ -57,6 +60,7 @@ func TestRemoveWithoutCompactKeepsItsInverse(t *testing.T) {
 // The summary counts links that leave the component (acknowledge_links) and inputs linked from outside the subtree
 // (issue #971 item 5).
 func TestCompactSummaryCountsOutgoingLinksAndInputsLinkedFromOutside(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, _, _ := d.linkedConst()
 	args := acknowledged(removeArgs(k.Name))

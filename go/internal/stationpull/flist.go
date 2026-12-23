@@ -19,18 +19,12 @@ var (
 	columnTok = regexp.MustCompile(`^([\d,.]+|\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|\d{1,2}:\d{2}(:\d{2})?([.,]\d+)?|[AaPp][Mm])$`)
 )
 
-// ParseFlist reads the rows of a `plat flist -recurse` answer. The CRC is the last field of a row (digits
+// parseFlist reads the rows of a `plat flist -recurse` answer. The CRC is the last field of a row (digits
 // with thousands commas). The name is the text before the first column gap (a tab or two spaces), so it
 // may hold single spaces; a row with single-spaced columns loses its trailing size/date/time columns
 // instead. Lines without a CRC (boot log, header, stack trace) and directory rows (name ending in /) are
-// skipped.
-func ParseFlist(text string) []Row {
-	rows, _ := parseFlist(text)
-	return rows
-}
-
-// parseFlist is ParseFlist plus the rows whose CRC field is digits but no CRC32 (too large): such a
-// row is a listed file that cannot be checked, so the pull fails rather than skip it.
+// skipped. bad are the rows whose CRC field is digits but no CRC32 (too large): such a row is a listed file
+// that cannot be checked, so the pull fails rather than skip it.
 func parseFlist(text string) (rows []Row, bad []string) {
 	for _, line := range strings.Split(strings.ReplaceAll(text, "\r", ""), "\n") {
 		line = strings.TrimSpace(line)

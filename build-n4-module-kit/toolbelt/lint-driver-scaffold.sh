@@ -3,7 +3,8 @@
 #
 # The devkit NDriver wizard generates `public void doPing() { // TODO - add ping implementation  pingOk(); }`
 # (devkit-wb.jar!gradle/ndriver/BNfooDevice.java.vm:102-111): left as is, every device reports UP
-# forever, so a dead device never goes DOWN (silent success). That is a FAIL. The wizard's other
+# forever, so a dead device never goes DOWN (silent success). That is a FAIL; in an abstract class it is a WARN, since
+# a subclass may override the method. The wizard's other
 # placeholders compile and run but do nothing useful, so they WARN. See types/driver-authoring.md § 5.
 # [ev: retro n4-course-handson-ndriver Δ2] [ev: retro n4-course-handson-ndriver Δ6]
 #
@@ -24,7 +25,7 @@
 # never a method, so its members are checked (issue #282). Java is read through the shared scanner
 # (go/internal/javasrc Strip: comments out, literal text kept), then literal contents are blanked, so a
 # "tcp://" or "/*" string, a '{' char or a text block holding braces cannot move a boundary. A file whose
-# braces do not balance, or that ends inside a block comment, a text block, an unterminated "..."/'...'
+# braces do not balance, or that ends inside an unterminated "..."/'...'
 # literal or an annotation argument list, gets one WARN row: its boundaries are not trusted, so a stub in it
 # may be missed. The path is printed as is (a backslash in it stays one). VCS-free by design.
 # [ev: retro r8-276-driver-scaffold Δ2] [ev: retro go-lint-driver-scaffold Δ1]

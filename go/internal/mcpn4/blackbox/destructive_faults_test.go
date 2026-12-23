@@ -90,9 +90,7 @@ func (f *faults) seen(arg map[string]any) {
 	if !f.recording {
 		return
 	}
-	for _, op := range objects(arg["ops"]) {
-		f.sent = append(f.sent, op)
-	}
+	f.sent = append(f.sent, objects(arg["ops"])...)
 }
 
 // envelope is the station's reply to message m: body, or an error reply for err.

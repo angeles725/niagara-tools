@@ -17,11 +17,11 @@
 #       "pointers": [ {"relpath":"…","bytes":<n>} … ] }
 #
 #   Row format:  printf '%-4s  %-14s  %s  %s\n' STATUS station-snap relpath detail
-#   Exits:       0 ok · 1 a listed file could not be copied · 2 usage (fewer than two arguments) · 3 environment (K20), including no Go toolchain
+#   Exits:       0 ok · 1 a listed file could not be copied, or part of the station could not be read (FAIL row; the manifest leaves it out) · 2 usage (fewer than two arguments) · 3 environment (K20), including no Go toolchain
 #                or a failed build
 #
 # Source is opened read-only (no write, no chmod, no temp file in station-dir).
-# Refuses <out-dir> inside <station-dir> (exit 3).
+# Refuses an <out-dir> that is, contains or lies inside <station-dir>, symlinks resolved (exit 3). A manifest not written is exit 1.
 #
 # Implementation: go/internal/stationsnapshot (goldens recorded from the bash script at 4d602a9b by
 # go/internal/lint/rules/golden/record/record.sh). go/go-tool.sh `go_tool_bin` builds go/bin/station-snapshot

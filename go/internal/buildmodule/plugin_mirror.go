@@ -5,10 +5,10 @@ import (
 	"os"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/pluginship"
 )
 
 // pluginVersionDir is the name of a plugin version directory: three numeric components.
@@ -67,19 +67,6 @@ func shippedPlugins(repo string) []string {
 			out = append(out, e.Name())
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return versionLess(out[i], out[j]) })
+	sort.Slice(out, func(i, j int) bool { return pluginship.Less(out[i], out[j]) })
 	return out
-}
-
-// versionLess orders X.Y.Z strings numerically per component.
-func versionLess(a, b string) bool {
-	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
-	for i := range pa {
-		x, _ := strconv.Atoi(pa[i])
-		y, _ := strconv.Atoi(pb[i])
-		if x != y {
-			return x < y
-		}
-	}
-	return false
 }

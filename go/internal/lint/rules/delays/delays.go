@@ -1,6 +1,8 @@
 // Package delays is the lint-delays rule: a Clock.schedule / Clock.schedulePeriodically delay or
 // period with no strictly-positive floor, which Niagara rejects at runtime ("time <= 0") and drops the
-// schedule. Port of the awk in toolbelt/lint-delays.sh (the wrapper keeps the user-facing contract and
+// schedule. A zero the file shows (a BRelTime(0), a Math.max floor <= 0, a slot whose facet MIN is 0 and whose
+// value the file never tests) FAILs; a value the file cannot bound (a variable, a helper, a slot with no MIN
+// facet) WARNs, since a guard elsewhere may floor it. Port of the awk in toolbelt/lint-delays.sh (the wrapper keeps the user-facing contract and
 // its header documents the rule and its mutation pins).
 //
 // It is a TreeRule because a helper method proven to floor its result (D2b) may be declared in any file
@@ -21,13 +23,12 @@ const id = "lint-delays"
 // check is the bash row's check column: printf "%-14s" of the lint name.
 var check = padRight(id, 14)
 
-// Spec registers the rule with the argument contract of toolbelt/lint-delays.sh: the first argument is
-// the root and no flag is parsed; the walk is scan_files_or_exit (a walk error stops the rule). A root
+// Spec registers the rule with the argument contract of toolbelt/lint-delays.sh: no --strict; the walk is scan_files_or_exit (a walk error stops the rule). A root
 // with no *.java keeps the K20 row of the bash lint's scan_files_nonempty_or_exit.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.Raw,
+		NoStrict:   true,
 		Usage:      "usage: lint-delays.sh <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},
@@ -100,9 +101,6 @@ const sigLines = 20
 
 // num prints an awk number the way awk turns an integral value into a string.
 func num(v float64) string { return strconv.FormatFloat(v, 'f', 0, 64) }
-
-// awkIndex is awk's index(s, t): the 1-based position of t in s, 0 when absent (1 for an empty t).
-func awkIndex(s, t string) int { return strings.Index(s, t) + 1 }
 
 func padRight(s string, n int) string {
 	if len(s) >= n {

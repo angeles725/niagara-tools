@@ -40,7 +40,7 @@ const ID = "lint-module-map"
 // WARN-only, 1 on any FAIL, 3 on a usage error, a root with no part, an unreadable directory under a part or an
 // unreadable map file.
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Option: baseOption,
+	return lint.Spec{Root: rule{}, NoStrict: true, Options: []string{baseOption},
 		Usage: "usage: lint-module-map.sh [--base <ref>] <module-root>", BarePathRow: true,
 		EmptyError: lint.EmptyRow{Msg: "no module parts found (no *-rt, *-ux, *-wb or *-se sub-directory: wrong path or not a module root)"}}
 }

@@ -12,6 +12,7 @@ import (
 )
 
 func TestRegisterSpyderPlansEveryStepUnderOneToken(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	plan := s.Srv.Dry(registerTool, spyArgs)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" {
@@ -44,6 +45,7 @@ func TestRegisterSpyderPlansEveryStepUnderOneToken(t *testing.T) {
 }
 
 func TestRegisterSpyderExecutesAndReadsEveryStepBack(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	out := s.Srv.RunWrite(registerTool, spyArgs)
 	if out["verdict"] != "verified" {
@@ -75,6 +77,7 @@ func TestRegisterSpyderExecutesAndReadsEveryStepBack(t *testing.T) {
 }
 
 func TestRegisterSpyderWithoutDiscoveryAsksNoPoints(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	out := s.Srv.RunWrite(registerTool, withArgs(spyArgs, Args{"discover": false}))
 	if out["verdict"] != "verified" || Dig(out["observed"], "discover") != nil {
@@ -86,6 +89,7 @@ func TestRegisterSpyderWithoutDiscoveryAsksNoPoints(t *testing.T) {
 }
 
 func TestRegisterSpyderModelCheckComparesTheDiscoveredHardware(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	out := s.Srv.RunWrite(registerTool, withArgs(spyArgs, Args{"expected_model": "PUB6438S"}))
 	if out["verdict"] != "verified" || Dig(out["observed"], "model_check") != "PUB6438S" {
@@ -103,6 +107,7 @@ func TestRegisterSpyderModelCheckComparesTheDiscoveredHardware(t *testing.T) {
 // A new Spyder that starts in fault cannot take writeDeviceInstance (BOX: "raise() failed. Cannot find
 // vmUuid"): the run refuses that step with the dry-run refusal's words and keeps the inverse.
 func TestRegisterSpyderRefusesTheFieldWriteOnASpyderInFault(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	s.faulted = true
 	out := s.Srv.RunWrite(registerTool, spyArgs)
@@ -120,6 +125,7 @@ func TestRegisterSpyderRefusesTheFieldWriteOnASpyderInFault(t *testing.T) {
 }
 
 func TestRollbackOfARegistrationRemovesTheDevice(t *testing.T) {
+	t.Parallel()
 	s := newSpyderRig(t, 5)
 	out := s.Srv.RunWrite(registerTool, spyArgs)
 	args := Args{"batch_id": out["batch_id"]}

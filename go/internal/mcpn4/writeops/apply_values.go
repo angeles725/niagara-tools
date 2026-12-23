@@ -20,6 +20,9 @@ func (g *applyGolden) configValueType(slot string) (valueType, wire string, err 
 	n := kidNamed(g.cfg, slot)
 	t, _ := get(n, "t").(string)
 	switch {
+	case boundSecret(g.ct, g.flat, g.ord, "templateConfig", slot): // the station copies the config on
+		return "", "", plan.ToolError("config slot " + pyjson.StrRepr(slot) + " is bound to a slot that holds a secret or may: " +
+			"n4_apply writes no secret")
 	case t == "":
 		return "", "", plan.ToolError("config slot " + pyjson.StrRepr(slot) + " has no type in the golden's templateConfig load")
 	case plan.IsStatusType(t) || get(n, "s") != nil:

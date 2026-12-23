@@ -2,8 +2,6 @@ package prepush
 
 import (
 	"regexp"
-
-	"github.com/angeles725/niagara-tools/go/internal/livedoctrine"
 )
 
 // Data only: every path class, trailer and tool location the gates read. All patterns are matched
@@ -95,6 +93,3 @@ const (
 	denylistEnv       = "NIAGARA_CLIENT_DENYLIST"
 	denylistUnderHome = "/.config/niagara-private/client-denylist.txt"
 )
-
-// IsLiveDoctrine is livedoctrine.Is, kept for internal/cardwidth, which has not moved to the leaf package yet.
-func IsLiveDoctrine(path string) bool { return livedoctrine.Is(path) }

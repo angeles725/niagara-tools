@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/bql"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -50,8 +51,8 @@ type oaExpiry struct {
 // readExpirySlots reads overrideExpiration and the facets from a writable's loaded nodes.
 func readExpirySlots(nodes *pyjson.Object) *oaExpiry {
 	e := &oaExpiry{}
-	e.at, e.atOK = bql.ParseAbsTime(facetText(nodes, "overrideExpiration"))
-	if ms, found, ok := facetMs(facetText(nodes, "facets"), limitFacet); found && ok && ms > 0 {
+	e.at, e.atOK = bql.ParseAbsTime(box.TextOf(nodes, "overrideExpiration"))
+	if ms, found, ok := box.FacetMs(box.TextOf(nodes, "facets"), limitFacet); found && ok && ms > 0 {
 		e.limit, e.limitSet = ms, true
 	}
 	return e

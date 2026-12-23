@@ -90,6 +90,11 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		if wireType, err = simpleWireType(nodes, slot, slotType, simpleType); err != nil {
 			return nil, err
 		}
+		if _, hidden := node.Get(box.HiddenKey); t == nil && !hidden { // the load gave no type: the slot has its declared type
+			if slotType, wireType, err = frozenTypes(c, nodes, slot, simpleType); err != nil {
+				return nil, err
+			}
+		}
 		if wireType != slotType {
 			notes = append(notes, "the value type "+slotType+" is replaced by "+wireType+
 				"; the rollback restores "+slotType)
@@ -103,6 +108,9 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	config, err := configTargetOf(c, ordText, slot, nodes)
 	if err != nil {
+		return nil, err
+	}
+	if err := refuseSecretSlot(c, nodes, ordText, slot, node, config); err != nil {
 		return nil, err
 	}
 	keys := obj()
@@ -124,6 +132,7 @@ func setSlotPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	return &plan.Planned{
 		Ops:     []any{setOp(h, slot, op)},
 		Inverse: []any{setOp(h, slot, inverse)},
+		Undoes:  []int{0},
 		Notes:   notes, Targets: targets, Keys: withKeys(obj("incoming_links", links), keys), Data: setSlotData{requested, wireType, slotKey(h, nodes, slot), config}}, nil
 }
 

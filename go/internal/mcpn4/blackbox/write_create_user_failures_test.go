@@ -29,6 +29,7 @@ func failAt(r *userRig, suffix, text string) {
 }
 
 func TestCreateUserAddRefusedByTheStationIsJournaledRefused(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	const station = "ValueError: cannot set role operator"
 	failAt(r, "", station)
@@ -40,6 +41,7 @@ func TestCreateUserAddRefusedByTheStationIsJournaledRefused(t *testing.T) {
 }
 
 func TestCreateUserFailureAfterTheAddLeavesTheUserDisabledAndSaysSo(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		suffix, want string
 		sent         int
@@ -75,6 +77,7 @@ func TestCreateUserFailureAfterTheAddLeavesTheUserDisabledAndSaysSo(t *testing.T
 }
 
 func TestCreateUserFirstOpTransportFailureIsInDoubt(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	r.Station.SetHook(func(frame map[string]any) (int, []byte) {
 		if msgs, _ := frame["m"].([]any); len(msgs) > 0 {
@@ -98,6 +101,7 @@ func TestCreateUserFirstOpTransportFailureIsInDoubt(t *testing.T) {
 // PRESERVE: n4_set_slot still refuses a baja:Password value with its own text, and the tool opens no
 // other write tool's scope.
 func TestCreateUserLeavesSetSlotAndCreateComponentAlone(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.scopes = []string{userServiceOrd, Folder} })
 	res := r.Srv.Request("tools/call", Args{"name": "n4_set_slot", "arguments": Args{"ord": Folder, "slot": "x",
 		"value_type": "baja:Password", "value": "x"}})
@@ -113,6 +117,7 @@ func TestCreateUserLeavesSetSlotAndCreateComponentAlone(t *testing.T) {
 }
 
 func TestCreateUserIsAServedWriteToolInTheWriteClass(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	tool := listedTools(r.Srv)["n4_create_user"]
 	if tool == nil {

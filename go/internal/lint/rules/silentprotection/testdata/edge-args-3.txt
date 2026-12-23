@@ -3,8 +3,9 @@
 @DIR@/m
 -- want --
 exit 3
-ERROR  lint-silent-protection  @DIR@/other  no Java sources found (K20: wrong path or empty scaffold)
 -- stderr --
+lint-silent-protection: unexpected argument: @DIR@/m
+usage: lint-silent-protection.sh [--strict] <java-src-dir>
 -- m/com/x/S.java --
 package com.x;
 public class S {

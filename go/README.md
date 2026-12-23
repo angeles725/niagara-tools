@@ -6,6 +6,8 @@ rebase or a checkout that leaves the content alone costs nothing), then execs it
 hash in `${XDG_CACHE_HOME:-~/.cache}/niagara-tools/bin/<hash>/`; `bin/<tool>` is a link to it. CI runs gofmt, vet,
 test and `go build -o bin/ ./cmd/...`.
 
+[BASE.md](BASE.md) is the page to read first: who owns each concept, what may import what and how to add a check.
+
 ## Layout
 
 | Path | Holds |
@@ -14,10 +16,10 @@ test and `go build -o bin/ ./cmd/...`.
 | `internal/cli/` | injectable stdio (`cli.Stdio`) and the `cli.Main` signature every command uses |
 | `internal/gitcmd/` | the only place a tool starts git. `Command{Dir, Env, Stderr}.Run(args...)` returns a `Result`: the stdout byte for byte, git's exit code (`NotExited` when it could not be started or a signal ended it) and the error, with `OK()` (exit 0) and `Started()` (git answered, whatever it answered). `Dir` is passed as `-C`, an empty one runs `git <args>` in the process directory; `Env` entries are added to the process environment for that run only. `Run(dir, errTo, args...)` is the short form (stdout, exited 0). `gitcmdtest/` is the fake git of the callers' tests: the test binary under the name git (`ServeFake` in `TestMain`), which records argv, environment and directory of every start and answers with a scripted stdout, stderr and exit code |
 | `internal/strerror/` | `Text`: an OS error as C `strerror()` words it in the C locale, and `FindQuote`: a path as GNU find quotes it in that locale (the text find and awk print), shared by `lint` and `jarversion` |
-| `internal/javasrc/` | the Java scanner only: `Strip` (and `StripComments`, which also returns each line's comment text), `Methods`, `Lines`, `BlankLiterals` and `BlankLine` (literal contents blanked, quotes kept), `MaskLiterals` (the same contents replaced by blanks, line lengths kept), `AnnotationSkip` (an annotation and its argument list read past char by char), `NiagaraProperties` (each `@NiagaraProperty` annotation joined to its balanced `)`, with `ParenDepth`), `Tokens` (Strip output as tokens, a literal or text block one token), `Decls` (the method and constructor bodies of each class body, with class, parameter types and `@Override`), `Statements` and `Shape` (a body's statement count and normalized token sequence), `Unescape` (the \\ \" \' \` escapes of a literal's text read) — the lint rules share these — and `File` (one file's lines plus its scan results, computed once; `File.Marker`: a Slot-o-Matic `RegionBegin`/`RegionEnd` marker inside a comment, never in a literal) |
+| `internal/javasrc/` | the Java scanner only: `Strip` (and `StripComments`, which also returns each line's comment text), `Methods`, `Lines`, `BlankLiterals` and `BlankLine` (literal contents blanked, quotes kept), `MaskLiterals` (the same contents replaced by blanks, line lengths kept), `AnnotationSkip` (an annotation and its argument list read past char by char), `NiagaraProperties` (each `@NiagaraProperty` annotation joined to its balanced `)`) over `Annotations`, the one reader of slot annotations, `Tokens` (Strip output as tokens, a literal or text block one token), `Decls` (the method and constructor bodies of each class body, with class, parameter types and `@Override`), `Statements` and `Shape` (a body's statement count and normalized token sequence), `Unescape` (the \\ \" \' \` escapes of a literal's text read) — the lint rules share these — and `File` (one file's lines plus its scan results, computed once; `File.Marker`: a Slot-o-Matic `RegionBegin`/`RegionEnd` marker inside a comment, never in a literal) |
 | `internal/jssrc/` | the JavaScript tokenizer only: `Tokens` (comments dropped; strings, template literals with their `${...}` nesting and regex literals as single tokens, each with its line; a template's `Subs` hold each substitution's tokens), `Code`, `HTMLScripts`, and over tokens `Match` (each bracket's closer), `Expr` (where an expression ends, ASI included) and `Bindings` / `Lookup` (lexical const/let/var, parameter and for-of names with the token range each is visible in), for a rule that reads `rc/**/*.js` or a page's scripts |
 | `internal/props/` | `Read`: a `.properties` file as `java.util.Properties.load` reads it (continuations, `#`/`!` comments, `=`/`:`/space separators, escapes), each entry with the line it starts on |
-| `internal/lint/` | the lint engine: `Rule` (per file), `TreeRule` (all the files under a root at once), `Finding` + `Row()`, `Parse` (the `awk_lint_parse` modes `One`/`First`/`Each`/`Raw`, plus `Exact`: one argument, no flag parsed, and `Leading`: only a first `--strict` is a flag, as a bash lint's `[ "${1:-}" = "--strict" ] && shift`), `Walk` (the fail-closed walk of toolbelt/lib/scan-files.sh; dot and `*-worktrees` sub-directories are never entered; a `Selection` takes find `-name` patterns, `Except` (`-not -name`), `Paths` (`-path` on the file) and `PrunePaths` (`--prune-path`)), `Run` (exit 0 / 1 on a FAIL row or a WARN/FAIL row under `--strict` / 3 env, which wins over 1; PASS and ADVISORY rows never count) and `Command` (n4lint) |
+| `internal/lint/` | the lint engine: `Rule` (per file), `TreeRule` (all the files under a root at once), `Finding` + `Row()`, `Parse` (the one command line of every rule, from what its `Spec` declares), `Walk` (the fail-closed walk of toolbelt/lib/scan-files.sh; dot and `*-worktrees` sub-directories are never entered; a `Selection` takes find `-name` patterns, `Except` (`-not -name`), `Paths` (`-path` on the file) and `PrunePaths` (`--prune-path`)), `Run` (exit 0 / 1 on a FAIL row or a WARN/FAIL row under `--strict` / 3 env, which wins over 1; PASS and ADVISORY rows never count) and `Command` (n4lint) |
 | `internal/lint/gradledeps.go` | `DeclaredDeps`: the module names a `*.gradle.kts` token stream declares (`api`, `nre`, `implementation` with a `":X"` or `project(":X")` argument, comments and string contents no code); the one reader, called by verify-module's phantom-dep check and by lint-ntpl-manifest-deps |
 | `internal/modulejars/` | `Names` and `Regular`: the one reader of an installation's `modules/` (the non-dot `*.jar` entries in name order; `Regular` keeps a regular file, a link followed, and drops a dangling link or a directory; a directory that cannot be listed is the error, never an empty list); read by mirror-niagara-home, preflight's jar-lock check and lint-ntpl-manifest-deps, which each keep only the predicate that is theirs |
 | `internal/lint/rules/<rule>/` | one lint rule: its `Check`, its `Spec()` and its table tests |
@@ -32,7 +34,7 @@ test and `go build -o bin/ ./cmd/...`.
 | `internal/envfile/` | `Load` and `Parse`: an operator env file read without a shell, as the plain assignments a bash `source` would run (`KEY=value`, `export KEY=value`, quotes, comments), with `$NAME`, `${NAME}` and a leading `~` expanded as bash does (an earlier line of the file first, then the caller's `Lookup`; an unset variable is refused by name); any other construct (a command, `$(...)`, `${NAME:-x}`, `$1`, `~user`) is a `SyntaxError` with file and line that never quotes the line or a value; read by ng-deploy |
 | `internal/vendorversion/` | the one reader and comparator of a module version (it replaced the bash lib toolbelt/lib/vendor-version.sh): `ModuleVersion` (a jar's own vendorVersion, read with `unzip -p`), `ModuleXMLVersion`, `SourceVersion` (the first `defaultModuleVersion("X")` call), `Cmp`; read by build-module, ng-deploy and check-installed-line |
 | `internal/modjar/` | what the build and the deploy of a module share about the niagara_home the build writes into and about who signs its jars: `MirrorMarker` and `IsMirror` (a home made by `mirror-niagara-home.sh`; a home without the marker is refused by both tools unless `--install-into-home`), `ConfiguredAlias` (the `niagaraSigningAlias` gradle property in gradle's precedence), `Signers` and `OneSigner` (the signer of the deployed jars), `ExpectedSigner` (what the verify gate gets as `--expected-signer`, never the development signer `DevSigner` from a deployed jar) and the two warning texts each tool words its remedy after; read by build-module and ng-deploy |
-| `internal/slotomaticskip/` | `Scan` and `ScanFile`: the files Slot-o-Matic skipped according to a gradle log (it replaced the bash lib toolbelt/lib/slotomatic-skip.sh), one `FAIL slotomatic-skip <path> (<reason>)` row each; read by build-module and ng-deploy |
+| `internal/slotomaticskip/` | `Scan`: the files Slot-o-Matic skipped according to a gradle log (it replaced the bash lib toolbelt/lib/slotomatic-skip.sh), one `FAIL slotomatic-skip <path> (<reason>)` row each; read by build-module and ng-deploy |
 | `internal/fstype/` | `For`: the filesystem type backing a path, from `$N4_FSTYPE_MOUNTS_FILE` or a `df -T` output the caller supplies, and `IsWindowsMount` (9p/drvfs); read by preflight and build-module (the bash lib toolbelt/lib/fs-type.sh is retired: the tests keep its answers) |
 | `internal/findwalk/` | `Walk`: a tree walked as GNU find does (root followed on request, `-maxdepth`, bytewise name order), `HasDir` and `HasDirWithin` (`find -type d -name`); read by preflight, build-module and run-pure-test |
 | `internal/orientguard/` + `cmd/orient-guard/` | `orient-guard <module-root>`, the BUILD-LOOP §0.a location guard of `toolbelt/orient-guard.sh`: `canon.go` resolves the path as `realpath` does (all but the last component must exist) and, for a path that cannot be resolved, as far as it exists; `guard.go` compares it with the legal prefix and prints the row; rows, messages and exit codes are in `messages.go` |
@@ -40,7 +42,7 @@ test and `go build -o bin/ ./cmd/...`.
 | `internal/puretest/` + `cmd/run-pure-test/` | `run-pure-test <module-rt-dir> <pkg.TestClass>` (`toolbelt/run-pure-test.sh`): finds JUnit and Hamcrest under `$HOME/.gradle` (`locate.go`), compiles the test with `javac` into a temporary directory and runs JUnitCore from the module dir (`run.go`); `proc.go` gives a child's status as a shell reports it; messages, exit codes and tool names are in `messages.go` |
 | `internal/lint/rules/linescan/` | shared by the line-matching rules (ports of `awk_lint_each` / `awk_lint_strip_run` lints): `Code` (a file's lines with comments blanked and literal contents removed, the view a code token is matched in) and the row texts `Source` (leading space trimmed) and `Trimmed` (both ends) |
 | `internal/lint/rules/golden/` | test helper: `Runner` replays a `testdata/*.txt` case set hermetically (the case's env only, exact output, the whole post-run tree), `record/record.sh` records one from the pinned bash (`record/README.md`: format and recording); `Run`/`RunMain` are Runner wrappers for the lint goldens, `Unreadable` checks the `awk_lint_run` failure contract, `BuildJar` builds the zip a `(jar)` section spells |
-| `internal/bogaudit/` | `bog-audit` (`toolbelt/bog-audit.sh`): a station bog read once through `xmlsrc` and replayed through the python line scanner's state machine it replaced, `--source-dir` read as that scanner read it (`htmltext.Decode`, `javasrc.ParenDepth`), Python's `repr`/`str(float)`/`float()` in `pyfmt.go`; its own CLI, not an n4lint rule (one bog file plus repeatable `--module`, `CHECK<n>  <STATUS>` rows); goldens in `testdata/` (`<path> (zip)` sections are zipped as `file.xml`) |
+| `internal/bogaudit/` | `bog-audit` (`toolbelt/bog-audit.sh`): a station bog read once through `xmlsrc` and replayed through the python line scanner's state machine it replaced, `--source-dir` read as that scanner read it (`htmltext.Decode`, `javasrc.Annotations`), Python's `repr`/`str(float)`/`float()` in `pyfmt.go`; its own CLI, not an n4lint rule (one bog file plus repeatable `--module`, `CHECK<n>  <STATUS>` rows); goldens in `testdata/` (`<path> (zip)` sections are zipped as `file.xml`) |
 | `cmd/bog-audit/` | `bog-audit <config.bog\|file.xml> --module <MOD>... [--source-dir <DIR>] [--strict]` |
 | `internal/vendorfloor/` + `cmd/lint-vendor-floor/` | `lint-vendor-floor <rc-dir> [--strict]` (`toolbelt/lint-vendor-floor.sh`): vendored browser libraries under `<rc-dir>/vendor` parsed at the Chromium 83 floor and scanned for APIs above it. One file per concern: `apis.go` (the API table, data), `messages.go` (every printed text), `walk.go`, `tools.go` (`KIT_NODE`, `KIT_ACORN`, the toolbelt install), `classify.go` (verdicts), `command.go` (arguments, exit codes 0/1/3/4). node + acorn are external tools: `driver.js` (`go:embed`, run as `node -`) only parses and tokenizes and emits JSON lines decoded by `driver.go`. Standalone, not an `n4lint` rule: it has a SKIP row and exit 4 for a missing tool, which `lint.Run` does not model. Its node tests skip with a reason when node or acorn is missing. The ledger check `lint-vendored` (`toolbelt/lint-vendored.sh`, rule `internal/lint/rules/vendored`) is a separate `n4lint` rule: it reads `rc/vendor/VENDORED.md` and the kit's `data/vendored-defects.md` (`--defects`), no node. |
 | `cmd/n4lint/` | `n4lint <rule>[,<rule>...] <args>...` or `n4lint --all [--strict] [--] <src-root>...` |
@@ -51,10 +53,10 @@ test and `go build -o bin/ ./cmd/...`.
 | `cmd/commissioning-verify/` | `commissioning-verify <module-root> [--bog <config.bog>] [--module <MOD>] [--values-owed <file>] [--wiring-map <file>] [--strict]` |
 | `internal/reportmodule/` | `Main` of `report-module`, the aggregated module conformance report of toolbelt/report-module.sh: `discover` (the artifact walk), the `perArtifact`/`perModule` member tables (`members.go`: script, suffix gate, input, row filter, verdict), run by `step` (`member_run.go`), `parseRows` (the one row parser, `rows.go`), the special members (`special.go`, `eslint.go`) and `summary`; the FAIL baseline `<module-root>/.report-baseline` (`baseline.go` reads it and groups FAIL rows NEW / BASE, `baseline_key.go` the row key, `baseline_write.go` `--write-baseline`, `baseline_messages.go` the texts); every member runs through its toolbelt wrapper (`REPORT_MODULE_TOOLBELT`); `Scripts` feeds INDEX.md's Auto column; exit 0 / 1 FAIL / 2 usage / 3 env / 4 INCOMPLETE; goldens replayed by `golden.Runner` (`testdata/README.md`) |
 | `cmd/report-module/` | `report-module <module-root> [--target-version x.y] [--console-dir <dir>] [--profile hmi\|lan\|both\|unknown] [--legacy] [--wiring-map <file>] [--first-deploy] [--lint-only] [--write-baseline] [--no-baseline]` |
-| `internal/scaffoldmodule/` + `cmd/scaffold-module/` | `scaffold-module <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic\|dashboard\|driver\|library\|service>] [--with-doc] [--with-offload]` (`toolbelt/scaffold-module.sh`): copies the kit's `fixtures/<Type>` tree to `<out-dir>/<ModuleName>` with the fixture's names replaced in paths and text, adds the `templates/station-test` overlay (logic, dashboard) and `odd/VERSION-LEDGER.md` without its sample row. The kit is found from the toolbelt the wrapper was invoked from (`SCAFFOLD_MODULE_TOOLBELT`, unresolved). One file per concern: `types.go` (the `--type` table, defaults and tokens, data), `messages.go` (every printed text), `args.go`, `name.go` (the ModuleName rule), `values.go` (the option gate: `--vendor` required, the version shapes `x.y` and `x.y.z`), `subst.go` (the rules, applied in one pass), `cleanup.go` (a failed emit removes the tree this run created), `copytree.go` (the walk, built by concatenation so a symlinked toolbelt keeps its own kit; jars and wrapper scripts verbatim), `overlay.go`, `concern.go` (`add-concern` runs `<toolbelt>/module-map.sh` and returns its exit), `command.go` (step order, exit 0 / 2 usage / 3 env). VCS-free. |
+| `internal/scaffoldmodule/` + `cmd/scaffold-module/` | `scaffold-module <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type <logic\|dashboard\|driver\|library\|service>] [--with-doc] [--with-offload] [--with-sample export]` (`toolbelt/scaffold-module.sh`): copies the kit's `fixtures/<Type>` tree to `<out-dir>/<ModuleName>` with the fixture's names replaced in paths and text, adds the `templates/station-test` overlay (logic, dashboard) and `odd/VERSION-LEDGER.md` without its sample row. The kit is found from the toolbelt the wrapper was invoked from (`SCAFFOLD_MODULE_TOOLBELT`, unresolved). One file per concern: `types.go` (the `--type` table, defaults and tokens, data), `messages.go` (every printed text), `args.go`, `name.go` (the ModuleName rule), `values.go` (the option gate: `--vendor` required, the version shapes `x.y` and `x.y.z`), `subst.go` (the rules, applied in one pass), `cleanup.go` (a failed emit removes the tree this run created), `copytree.go` (the walk, built by concatenation so a symlinked toolbelt keeps its own kit; jars and wrapper scripts verbatim), `overlay.go`, `concern.go` (`add-concern` runs `<toolbelt>/module-map.sh` and returns its exit), `command.go` (step order, exit 0 / 2 usage / 3 env). VCS-free. |
 | `internal/filesize/` | the size rule for this tree (`modularity-debt.txt`, `script-debt.txt`), run by `go test ./...` and by `scripts/ci-local.sh --changed`; see [filesize](#filesize) |
 | `internal/cisteps/` + `cmd/ci-steps/` | the ci.yml reader of `scripts/ci-local.sh` and its `--changed` plan: `Parse` (the steps), `Select` (shellcheck, bats lints, gofmt) and `Gates` (gates.go: one table, changed file -> `go test` of the packages that read the tree, a ci.yml step replayed, or pr-size). `TestEveryCIStepAndTreeGateHasALocalTwin` fails, naming the step or package and where to add it, when a ci.yml run step or a Go test that reads the repository has no row there or a reason in `FullOnly`/`NotTreeGates`; so a new CI gate cannot miss the pre-push replay (#973, #983) |
-| `internal/schemarisk/` | `Main` of `schema-risk`: the B795 §795.4 slot-diff classifier of toolbelt/schema-risk.sh. `Parse` harvests the `@NiagaraProperty`/`@NiagaraAction`/`@NiagaraTopic` slots of a snapshot (an annotation joined until its parentheses balance, `javasrc.ParenDepth`), `Diff` classifies each change, and the embedded `b795-795.4.csv` gives its verdict; exit 0 SAFE / 1 LOSSY / 2 OUTAGE / 3 usage / 4 env |
+| `internal/schemarisk/` | `Main` of `schema-risk`: the B795 §795.4 slot-diff classifier of toolbelt/schema-risk.sh. `Parse` harvests the `@NiagaraProperty`/`@NiagaraAction`/`@NiagaraTopic` slots of a snapshot (an annotation joined until its parentheses balance, `javasrc.Annotations`), `Diff` classifies each change, and the embedded `b795-795.4.csv` gives its verdict; exit 0 SAFE / 1 LOSSY / 2 OUTAGE / 3 usage / 4 env |
 | `cmd/schema-risk/` | `schema-risk <before-dir> <after-dir>` |
 | `internal/newretro/` | `Command` of `new-retro` (`toolbelt/new-retro.sh`): writes the retro stub, regenerates retros/INDEX.md in process through `retroindex.Generate`/`Output` (the stub is removed again when that fails) and flips retro_pending in BUILD-STATE.src.md (`Flip`, the awk it replaced); the kit root is `$KIT`, a leading `<kit-root>` holding retros/, or `NEW_RETRO_DEFAULT_ROOT`; goldens in `testdata/` recorded by `rules/golden/record/record.sh` and replayed by `golden.Runner` (the date is injected) |
 | `cmd/new-retro/` | `new-retro [<kit-root>] <module\|kit> <slug> [--date YYYY-MM-DD] [--deltas N]` |
@@ -240,12 +242,15 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
 ## Adding a lint rule
 
 1. Create `internal/lint/rules/<name>/` with a type that implements `lint.Rule` (`ID`, `Severity`,
-   `Check(*javasrc.File) ([]lint.Finding, error)`), plus `Spec() lint.Spec` carrying the parse mode,
+   `Check(*javasrc.File) ([]lint.Finding, error)`), plus `Spec() lint.Spec` carrying what its command line takes,
    usage line and file selection of the bash lint it replaces. `Check` sets `Line` and `Msg`, and
    `Severity` only on a finding that differs from the rule's `Severity()` (a rule that emits WARN and
    FAIL rows); the engine fills an unset one. Return a non-nil error only when the file cannot be
    analyzed (e.g. unbalanced braces): the engine prints `<lint>: cannot scan <path>: <rule-id>: <error>`
    on stderr and exits 3, as for an unreadable file. Never drop a file silently.
+   A damaged `.java` (a NUL byte, or an end inside a comment or a text block: `javasrc.File.Damage`) is the
+   engine's: `cannot scan <path>: <why>`, exit 3, and no per-file or tree rule gets it. A rule that reads its
+   own files (a `RootRule`) is not covered.
    Row columns: `Finding.Check` is the sub-check shown in the check column (empty shows the rule ID), so
    one rule can report several named checks. `Line` 0 is a file-level finding printed as `<path>: <msg>`;
    rows with `Line` ≥ 1 are unchanged. `Spec.BarePathRow` prints a `Line` 0 finding as `<path>  <msg>`
@@ -265,30 +270,27 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    `Spec.StrictFails` prints the rule's WARN rows as FAIL under `--strict`, for a bash lint that rewrote its
    severity column (`v = strict ? "FAIL" : "WARN"`); the exit code is 1 either way. `Spec.RelPaths` prints a
    per-file rule's row path as `${file#"$root/"}` (relative to the root; a root given with a trailing `/`
-   keeps the whole path, as the expansion does). `Mode` `Trailing` parses `<root> [--strict]...`: the first
-   argument is the root as given, every later one must be `--strict`, and anything else prints
-   `<lint>: unknown option: <arg>` (exit 3) before the root is checked (reference: `rules/servlet`).
-   `Mode` `Valued` parses `[<option> <value>]... <root>` for a lint with one value option (`Spec.Option`,
-   e.g. `--wiring-map`): the option and the root in any order, the last value wins, and a missing value, any
-   other `-` argument or a second root prints the usage line alone. The rule reads the value by implementing
-   `lint.Configurer`: run alone, it gets the parsed `Args` after the root check and before the walk and
-   returns a new rule value of its kind holding what it read, which runs instead (never mutate the
+   keeps the whole path, as the expansion does). Every rule reads one command
+   line (`lint.Parse`): its options and one root, the options anywhere before `--`, which ends them (a path
+   spelled like an option is given as `./--strict`). `-h`/`--help` print the usage line and exit 0. An unknown
+   option, an operand too many, or an option without its value prints `<lint>: <what and which argument>` and
+   the usage line, and a missing operand the usage line alone; both exit `Spec.UsageExit` (3 when unset). A
+   root that is no directory is `<lint>: not a directory: <root>`, exit 3. A rule declares only what differs:
+   `ManyRoots` (one or more roots), `NoStrict` (no `--strict`; the bash lint had none), `Options` (value
+   options, e.g. `--wiring-map`: every value kept in `Args.Values`, `Args.Last` for the last), `Flags` (boolean
+   ones, e.g. `--no-default-allow`: `Args.Flags`), `IntFlags` and `FileOperand`. A rule reads its options by
+   implementing `lint.Configurer`: run alone, it gets the parsed `Args` after the root check and before the
+   walk and returns a new rule value of its kind holding what it read, which runs instead (never mutate the
    registered rule: a later run in the same process, or a rule list, would see the values); a non-nil error
-   is printed verbatim on stderr and exits 3 (reference: `rules/linktargetflags`). Repeatable
-   value options go in `Spec.Options` (every value, in order, in `Args.Values[<option>]`) and `--strict` is a
-   flag only with `Spec.ValuedStrict` (reference: `rules/inlinesiteliteral`). Boolean flags go in `Spec.Flags`
-   (e.g. `--no-default-allow`): anywhere, no value, `Args.Flags[<flag>]` true when given; `<flag>=<v>` is an
-   unknown option (reference: `rules/privateapiimport`).
-   `Mode` `Anywhere` takes `--strict` before or after the root; another `-` argument prints
-   `<lint>: unknown option: <arg>` and a second root `<lint>: unexpected argument: <arg>` (exit 3, no usage
-   line), and no root the usage line (reference: `rules/wbthreading`). `Spec.CheckFirst` prints a finding as
+   is printed verbatim on stderr and exits 3 (reference: `rules/linktargetflags`). A rule list and `--all`
+   take `--strict` and one or more roots.
+   `Spec.CheckFirst` prints a finding as
    `<check>  <SEV>  <path>:<line>  <msg>` (the check before the severity), the row lint-wb-threading always
    printed; the empty-root ERROR row keeps the standard shape.
-   `Mode` `FileFirst` parses `[--strict] <file> <root>...` for a lint whose first operand is a file (only a
-   first `--strict` is a flag; the file must be a regular file, its error `<lint>: <Spec.Option> not found:
-   <file>` printed before any root is checked; every later operand is a root). `Spec.Option` is the file's
-   noun here, read by the same `ParseValued`/`ValueOptions.Option` as a `Valued` option; the rule reads the
-   file (`Args.Option`) in `Configure`; `n4lint --all` leaves it out and a rule list refuses it. `Spec.Joined` gives
+   `Spec.FileOperand` is for a lint whose first
+   operand is a file (only a noun, `manual`): the file must be a regular file, its error `<lint>: <noun> not
+   found: <file>` printed before any root is checked, the rule reads it (`Args.File`) in `Configure`, `n4lint
+   --all` leaves it out and a rule list refuses it. `Spec.Joined` gives
    a `TreeRule` the files of every root in one `CheckTree` call after the last root, and a finding with
    `Line` 0 and no `Path` prints `<SEV>  <check>  <msg>`; severity `Summary` prints `SUMMARY` and never
    affects the exit code (reference: `rules/manuallabels`, one UI haystack and one total over its roots).
@@ -303,11 +305,9 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    `Spec.OptionalInAll` applies that opt-out under `n4lint --all` only, for a rule whose files belong to one
    profile (`rules/spapoll` reads a -ux root's `*.html`/`*.js`; `--all` also runs on -rt roots without them);
    run by name or in a rule list the rule keeps the ERROR row.
-   It is decided per root after the walk, so a walk error wins and prints no ERROR row. `Spec.BareUsage` prints only the usage line on an unknown flag
-   (`-h` included), for a bash lint whose `-*)` case printed the usage alone; the exit stays `UsageExit`.
-   `Spec.IntFlags` (with `Spec.Configure`) takes a bash lint's own numeric options (`--max-class <n>`, its
-   `AL_FLAG_HOOK`) among the leading flags and builds the rule from their values; a bad value prints
-   `<lint>: <flag> needs a non-negative integer` and the usage line (exit 3).
+   It is decided per root after the walk, so a walk error wins and prints no ERROR row. `Spec.IntFlags` (with `Spec.Configure`) takes a
+   bash lint's own numeric options (`--max-class <n>`, its `AL_FLAG_HOOK`) and builds the rule from their
+   values; a bad value is `<lint>: <option> needs a non-negative integer`.
    `Spec.ShortScanError` words an unreadable file as `awk_lint_each` did (`<lint>: cannot scan <path>: <reason>`)
    instead of `awk_lint_run`'s awk error (reference: `rules/agentonshape`).
    Every engine feature lands as one `Spec` field (or severity) plus a doc and a table test; a rule opts
@@ -336,7 +336,7 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    }
 
    func Spec() lint.Spec {
-   	return lint.Spec{Tree: rule{}, Mode: lint.One, Usage: "usage: lint-x.sh <src-root>", UsageExit: 2,
+   	return lint.Spec{Tree: rule{}, Usage: "usage: lint-x.sh <src-root>", UsageExit: 2,
    		Select: lint.Selection{Names: []string{"*.java"}}}
    }
    ```
@@ -347,11 +347,7 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    (`Msg` required) and exits 3 like any empty root; it reads files itself and returns a non-nil error, which
    fails closed like a `TreeRule` error, for anything it cannot read. `n4lint --all` (source roots) leaves it
    out; it runs by name or in a rule list.
-   `Spec.ValuedNamed` gives Mode `Valued` lint-write-path's named errors instead of the usage line alone
-   (`<lint>: unknown option: <arg>`, `<lint>: <option> requires a file argument`, `<lint>: unexpected
-   argument: <arg>`, all exit 3) and lets an empty argument leave the root unset; with `Spec.Options` and
-   `ValuedStrict` it parses `<root>` with `--strict` and several value options anywhere, and the rule reads
-   the last value of each (`Args.Values`) through `lint.Configurer` (reference port: `rules/writepath`). A `TreeRule`
+   A `TreeRule`
    or `RootRule` error that is a `*lint.RowError` prints its `Row` on stdout (after the findings returned
    with it) instead of `<lint>: <error>` on stderr, still exit 3, for a bash lint whose env errors were
    stdout rows. `Finding.Status` prints another first column (`STALE`, `DRIFT`) for a row that counts as
@@ -392,9 +388,10 @@ Exit 0 means all checked filenames exist as regular files, 1 means missing pages
    hand-written `testdata/truth-*.txt` case (same format) plus a bats test whose `# Mutation:` pin names it.
    A line-matching rule reads `linescan.Code(f)` (or `f.Stripped()` when the token lives in a literal),
    never the raw line cut at its first `//` (string-unaware: a `//` in "http://h" hid the rest of the line).
-   An annotation harvest joins `@NiagaraProperty` lines with `javasrc.PropertyScan` over the
-   `javasrc.MaskLiterals` view of the `javasrc.Strip` lines and reads the name and flags from the
-   stripped text: on raw lines a `(` in a javadoc or a string literal held the scan open and dropped every
+   An annotation harvest calls `javasrc.Annotations` and never counts parentheses itself; it reads the
+   name and flags from the annotation's `Code` (`Text`, which `NiagaraProperties` hands over, keeps the comments of
+   raw lines: give it `f.Stripped()`): on raw lines a `(` in a javadoc or a string literal held the scan
+   open and dropped every
    annotation after it, and a flag word in a comment changed the table. `[ev: retro r10-generate-wiring-map-go Δ3]`
 
 Do not copy the walker, the formatter, the argument parser or the comment stripper into a rule package;

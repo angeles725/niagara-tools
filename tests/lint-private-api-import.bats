@@ -38,7 +38,7 @@ MSG='is private API (devguide apiInfo: no compatibility guaranteed)'
   [ "$(grep -c "^WARN  lint-private-api-import  " <<< "$output")" -eq 7 ]
   run "$L" --no-default-allow=1 "$DRV"
   [ "$status" -eq 3 ]
-  [ "$output" = "usage: lint-private-api-import.sh [--strict] [--allow <glob>]... [--no-default-allow] <module-root>" ]
+  [ "$output" = $'lint-private-api-import: unknown option: --no-default-allow=1\nusage: lint-private-api-import.sh [--strict] [--allow <glob>]... [--no-default-allow] <module-root>' ]
   run "$L" --default-allow off "$DRV"
   [ "$status" -eq 3 ]
   run grep -q 'default-allow off' "$L"

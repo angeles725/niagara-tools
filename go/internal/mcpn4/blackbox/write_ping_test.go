@@ -105,6 +105,7 @@ func pingRows(t *testing.T, out map[string]any) []map[string]any {
 }
 
 func TestPingOfADeviceReportsTheHealthItMovedAndIsVerified(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t)
 	p.health(p.dev, pingOld, "", "")
 	p.afterPing(func(st *boxstation.Station, _ *boxstation.Node) { setHealth(st, p.dev, pingNew, "", "") })
@@ -130,6 +131,7 @@ func TestPingOfADeviceReportsTheHealthItMovedAndIsVerified(t *testing.T) {
 }
 
 func TestPingOfADeviceUnderADisabledNetworkNamesTheNetworkAndMovesNothing(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t)
 	p.slots(p.net, [3]string{"enabled", "baja:Boolean", "false"}, [3]string{"status", "baja:Status", "1"})
 	p.slots(p.dev, [3]string{"status", "baja:Status", "1"})
@@ -153,6 +155,7 @@ func TestPingOfADeviceUnderADisabledNetworkNamesTheNetworkAndMovesNothing(t *tes
 }
 
 func TestPingOfADisabledOrDownDeviceNamesItsStatus(t *testing.T) {
+	t.Parallel()
 	for flag, bits := range map[string]string{"disabled": "1", "down": "4"} {
 		p := newPingRig(t)
 		p.slots(p.dev, [3]string{"status", "baja:Status", bits})
@@ -166,6 +169,7 @@ func TestPingOfADisabledOrDownDeviceNamesItsStatus(t *testing.T) {
 }
 
 func TestPingOfAnEnabledOkDeviceThatMovedNothingSaysTheCheckMayStillRun(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t)
 	p.health(p.dev, pingOld, "", "")
 	out := ping(p, pingDevOrd)
@@ -176,6 +180,7 @@ func TestPingOfAnEnabledOkDeviceThatMovedNothingSaysTheCheckMayStillRun(t *testi
 }
 
 func TestPingOfANetworkReadsEveryDeviceWithOneQueryAndListsTheChangedFirst(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t)
 	before := pingHeader +
 		"slot:/Folder/Net1/Dev1,0," + pingOld + ",null,null\n" +
@@ -216,6 +221,7 @@ func TestPingOfANetworkReadsEveryDeviceWithOneQueryAndListsTheChangedFirst(t *te
 }
 
 func TestPingOfADisabledNetworkNamesTheNetworkAsWhyNothingChanged(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t)
 	p.slots(p.net, [3]string{"enabled", "baja:Boolean", "false"}, [3]string{"status", "baja:Status", "1"})
 	p.deviceQuery(pingHeader + "slot:/Folder/Net1/Dev1,1," + pingOld + ",null,null\n")
@@ -228,6 +234,7 @@ func TestPingOfADisabledNetworkNamesTheNetworkAsWhyNothingChanged(t *testing.T) 
 }
 
 func TestPingThatReadsNothingStaysUnverifiedAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	p := newPingRig(t) // no BQL route: the device query answers 404
 	out := ping(p, pingNet)
 	hint, _ := Dig(out, "observed", "hint").(string)

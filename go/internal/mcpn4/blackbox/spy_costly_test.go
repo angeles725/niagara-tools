@@ -24,6 +24,7 @@ const costlyLinksPage = "<html><body><ul>" +
 	"</ul></body></html>"
 
 func TestSpyPageTagsEachLinkCostlyOrPage(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "menu", boxstation.SpyPage{Body: []byte(costlyLinksPage)})
 	kinds := map[string]any{}
@@ -40,6 +41,7 @@ func TestSpyPageTagsEachLinkCostlyOrPage(t *testing.T) {
 }
 
 func TestSpyPageOnACostlyPageNeedsAllowCostlyAndSendsNothingWithout(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	for _, path := range []string{"sysManagers/engineManager/hogs", "platform diagnostics/flash disk usage", "localHistory/Trend1",
 		"console/console.txt", "niagaraNetwork/stations/Other/pointsClient", "niagaraNetwork/stations/Other/pointsServer"} {
@@ -63,6 +65,7 @@ func TestSpyPageOnACostlyPageNeedsAllowCostlyAndSendsNothingWithout(t *testing.T
 }
 
 func TestSpyPageFetchesACheapPageWithoutTheFlag(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "sysManagers/engineManager/asyncQueue", boxstation.SpyPage{Body: []byte("<html><body>q</body></html>")})
 	for _, path := range []string{"metrics", "sysManagers/engineManager/asyncQueue", "localHistory"} {
@@ -74,6 +77,7 @@ func TestSpyPageFetchesACheapPageWithoutTheFlag(t *testing.T) {
 }
 
 func TestSpyPageNotesTheActionLayoutOfTheStationVersion(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "util", boxstation.SpyPage{Body: shxSpyFixture(t, "util-4.14.html")})
 	out := r.Srv.OK("n4_spy_page", Args{"path": "util"})
@@ -94,6 +98,7 @@ func TestSpyPageNotesTheActionLayoutOfTheStationVersion(t *testing.T) {
 }
 
 func TestSpyPageSaysWhenTheStationVersionIsNotKnownAndAddsNoRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	r.Station.SetVersion("")
 	r.Connect(nil)

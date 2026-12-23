@@ -6,7 +6,6 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/callbacks"
 )
 
@@ -24,14 +23,14 @@ func callbackRows(toks []javasrc.Token, c javasrc.Class, decls []javasrc.Decl, h
 	scheduled := callbacks.Scheduled(toks, c)
 	async := map[string]bool{}
 	if !hasPost {
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if a.Name != "" && a.HasFlag("ASYNC") {
 				async["do"+strings.ToUpper(a.Name[:1])+a.Name[1:]] = true
 			}
 		}
 	}
 	var out []lint.Finding
-	for _, d := range decls {
+	for i, d := range decls {
 		label := d.Name + "()"
 		switch {
 		case d.Class != c.Name || d.Anonymous:
@@ -42,7 +41,11 @@ func callbackRows(toks []javasrc.Token, c javasrc.Class, decls []javasrc.Decl, h
 		default:
 			continue
 		}
-		if hits := blockingOutside(toks, d.Body, callbacks.Detached(toks, d.Body)); len(hits) > 0 {
+		hits := blockingOutside(toks, d.Body, callbacks.Detached(toks, d.Body))
+		if len(hits) == 0 {
+			hits = helperHits(toks, decls, i)
+		}
+		if len(hits) > 0 {
 			out = append(out, lint.Finding{Severity: lint.Warn, Line: d.Line + 1,
 				Msg: fmt.Sprintf(callback, label, strings.Join(hits, ", "))})
 		}

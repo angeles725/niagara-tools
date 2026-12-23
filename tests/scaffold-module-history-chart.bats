@@ -64,7 +64,7 @@ hc_tools() {
   hc_scaffold
   R="$P/HistoryReader.java"
   grep -q 'db.getConnection(cx)' "$R"
-  grep -q 'conn.timeQuery(history, from, to)' "$R"
+  grep -q 'conn.timeQuery(history, from, to, true)' "$R"
   grep -q 'getPermissions(cx).hasOperatorRead()' "$R"
   grep -q 'try (HistorySpaceConnection conn' "$R"
   grep -q 'try (TableCursor<BHistoryRecord> cursor' "$R"

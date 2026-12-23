@@ -69,6 +69,8 @@ setup() {
 
 @test "F5: pending rows are ignored (no WARN for pending-orphan)" {
   run "$SCRIPT" "$INDEX" "$KITROOT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"5 folded, 2 cited, 3 uncited"* ]]
   [[ "$output" != *"2026-01-05-pending-orphan"* ]]
 }
 
@@ -260,6 +262,8 @@ _alias_fixture() {
 @test "F18: an exact stem is never an alias row and still credits under --exact-stems" {
   _alias_fixture
   run "$SCRIPT" --exact-stems --deltas-since 2026-09-24 "$D/retros/INDEX.md" "$D"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"4 folded, 3 cited, 1 uncited"* ]]
   [[ "$output" != *"\"comppan-fase1-staging\" —"* ]]
   [[ "$output" != *"retro alias \"go-sweep-fold-audit\""* ]]
   [[ "$output" != *"2026-10-01-comppan-fase1-staging.md"* ]]
@@ -299,6 +303,8 @@ _alias_fixture() {
 
 @test "F22: no research retros directory: no DEGRADED line (the previous output)" {
   run "$SCRIPT" --strict "$INDEX" "$KITROOT"
+  [ "$status" -eq 1 ]                        # the fixture has uncited rows
+  [[ "$output" == *"5 folded, 2 cited, 3 uncited"* ]]
   [[ "$output" != *"DEGRADED"* ]]
 }
 

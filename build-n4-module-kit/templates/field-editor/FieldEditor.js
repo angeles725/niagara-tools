@@ -25,8 +25,28 @@ define(['bajaux/Widget'], function (Widget) {
     doLoad(value) {
       this.baseline = label(value);
       this.input.value = this.baseline;
-      this.input.disabled = false;
+      this.showState();
       this.setModified(false);
+    }
+
+    // The widget starts enabled and writable; bajaux calls these after initialize for every change of either state.
+    doEnabled(enabled) {
+      this.off = !enabled;
+      this.showState();
+    }
+
+    doReadonly(readonly) {
+      this.locked = readonly;
+      this.showState();
+    }
+
+    // Disabled until a value is loaded. A read-only value stays selectable, so it is not disabled.
+    showState() {
+      if (!this.input) {
+        return;
+      }
+      this.input.disabled = !!this.off || typeof this.baseline !== 'string';
+      this.input.readOnly = !!this.locked;
     }
 
     doRead() {

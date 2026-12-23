@@ -21,6 +21,7 @@ func (d *dRig) outside(nn string) string {
 }
 
 func TestASubtreeWithOutputsDisclosesThatOutgoingLinksCannotBeSeen(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	notes := planOf(d.Srv.Dry("n4_remove_component", removeArgs(nn)))["notes"]
@@ -31,6 +32,7 @@ func TestASubtreeWithOutputsDisclosesThatOutgoingLinksCannotBeSeen(t *testing.T)
 }
 
 func TestASubtreeWithoutOutputsHasNoSuchNote(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	plain := d.Add("3", "Plain", "baja:Folder")
 	plan := planOf(d.Srv.Dry("n4_remove_component", removeArgs(plain.Name)))
@@ -43,6 +45,7 @@ func TestASubtreeWithoutOutputsHasNoSuchNote(t *testing.T) {
 }
 
 func TestAScanRootListsTheOutgoingLinksThatTheRemoveWouldBreak(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	other := d.outside(nn)
@@ -60,6 +63,7 @@ func TestAScanRootListsTheOutgoingLinksThatTheRemoveWouldBreak(t *testing.T) {
 }
 
 func TestLinksInsideTheSubtreeAreNotReportedAsOutgoing(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	args := removeArgs(nn)
@@ -76,6 +80,7 @@ func TestLinksInsideTheSubtreeAreNotReportedAsOutgoing(t *testing.T) {
 }
 
 func TestTheScanRootMustBeInsideTheWriteScope(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	args := removeArgs(nn)
@@ -86,6 +91,7 @@ func TestTheScanRootMustBeInsideTheWriteScope(t *testing.T) {
 }
 
 func TestTheScanResultIsCoveredByThePlanHash(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	plain := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -117,6 +123,7 @@ func (d *dRig) deepGroup() string {
 }
 
 func TestASubtreeDeeperThanTheSnapshotIsReportedInThePlan(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn := d.deepGroup()
 	reply := d.Srv.Dry("n4_remove_component", removeArgs(nn))
@@ -150,6 +157,7 @@ func TestASubtreeDeeperThanTheSnapshotIsReportedInThePlan(t *testing.T) {
 }
 
 func TestAShallowSubtreeHasNoTruncationEntry(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, _ := d.group("Grp")
 	plan := planOf(d.Srv.Dry("n4_remove_component", removeArgs(nn)))

@@ -14,10 +14,12 @@ import (
 
 func bytesReader(b []byte) io.Reader { return bytes.NewReader(b) }
 
-// use is one use of a deprecated API: its 0-based line and the entry.
+// use is one use of a deprecated API: its 0-based line and the entry; unsure when the file cannot tell it from another
+// overload.
 type use struct {
-	line int
-	e    entry
+	line   int
+	e      entry
+	unsure bool
 }
 
 // scan lists the uses of a file that hit an entry of l, in token order, one per line and entry.
@@ -26,10 +28,16 @@ func scan(f *javasrc.File, l *list) []use {
 	r := &resolver{l: l, explicit: map[string]string{}, own: map[string]string{}, declared: linescan.Declared(toks)}
 	var out []use
 	seen := map[string]bool{}
-	add := func(line int, e entry) {
-		if k := e.kind + "\t" + e.member + "\t" + string(rune(line)); !seen[k] {
+	put := func(u use) {
+		if k := u.e.kind + "\t" + u.e.member + "\t" + string(rune(u.line)); !seen[k] {
 			seen[k] = true
-			out = append(out, use{line, e})
+			out = append(out, u)
+		}
+	}
+	add := func(line int, e entry) { put(use{line: line, e: e}) }
+	call := func(open int, classes []string, name string, line int) {
+		if e, f := r.member(toks, open, classes, name); f != no {
+			put(use{line, e, f == unsure})
 		}
 	}
 	for k := 0; k+1 < len(toks); k++ {
@@ -52,7 +60,7 @@ func scan(f *javasrc.File, l *list) []use {
 		switch {
 		case toks[k-1].Text == "new" && toks[k+1].Text != ".":
 			if open := afterGenerics(toks, k+1); open > 0 && toks[open].Text == "(" {
-				r.member(toks, open, r.chain(t.Text), "<init>", add, toks[k].Line)
+				call(open, r.chain(t.Text), "<init>", toks[k].Line)
 			}
 		case toks[k-1].Text == "." && k >= 2:
 			if recv := receiver(toks, k-2); recv != "" {
@@ -60,14 +68,14 @@ func scan(f *javasrc.File, l *list) []use {
 					if recv == "this" && overrides(toks, decls, k) {
 						continue
 					}
-					r.member(toks, k+1, r.receiver(recv, decls, k), t.Text, add, t.Line)
+					call(k+1, r.receiver(recv, decls, k), t.Text, t.Line)
 				} else {
 					r.field(r.receiver(recv, decls, k), t.Text, add, t.Line)
 				}
 			}
 		case toks[k+1].Text == "(" && bareCall(toks, k):
-			if d := enclosing(decls, k); d >= 0 && !overrides(toks, decls, k) {
-				r.member(toks, k+1, r.chain(decls[d].Class), t.Text, add, t.Line)
+			if d, ok := linescan.Enclosing(decls, k); ok && !overrides(toks, decls, k) {
+				call(k+1, r.chain(decls[d].Class), t.Text, t.Line)
 			}
 		}
 	}
@@ -127,15 +135,8 @@ func afterGenerics(toks []javasrc.Token, j int) int {
 	if toks[j].Text != "<" {
 		return j
 	}
-	for depth := 0; j < len(toks); j++ {
-		switch toks[j].Text {
-		case "<":
-			depth++
-		case ">":
-			if depth--; depth == 0 {
-				return j + 1
-			}
-		}
+	if c := javasrc.CloseOf(toks, j); c < len(toks) {
+		return c + 1
 	}
 	return -1
 }

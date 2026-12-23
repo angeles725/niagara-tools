@@ -1,6 +1,7 @@
 # CLAUDE.md — niagara-tools agent guide
 
-Agent-facing companion. Read this before taking any deploy or build action.
+Agent-facing companion. Read this before taking any deploy or build action. New here? [AGENTS.md](AGENTS.md) says
+which branch you are on and what to read for your task.
 
 ## 1. When to invoke `ng-deploy.sh`
 
@@ -143,7 +144,7 @@ When a change touches `scripts/ng-deploy.sh`'s flag/exit/env surface (or you've 
 1. Edit `VERSION` per the SemVer rules in `CONTRIBUTING.md §4`.
 2. Add a `## [vX.Y.Z] - YYYY-MM-DD` section to the top of `CHANGELOG.md` (Keep a Changelog
    format + SDD-slug + engram-obs references).
-3. Run the gate: `bats tests/*.bats && shellcheck scripts/*.sh tests/*.bats`.
+3. Run the gate: `scripts/ci-local.sh`. It must exit 0.
 4. Commit (Conventional Commits) and `git tag vX.Y.Z`.
 
 Full recipe: see [CONTRIBUTING.md §5 Release process](CONTRIBUTING.md). Do NOT add a version string to the

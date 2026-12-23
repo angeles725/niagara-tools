@@ -7,17 +7,6 @@ import (
 
 func joined(a []string) string { return strings.Join(a, " ") }
 
-func rowOf(t *testing.T, rows []Row, id string) Row {
-	t.Helper()
-	for _, r := range rows {
-		if r.ID == id {
-			return r
-		}
-	}
-	t.Fatalf("no row %q in %v", id, rows)
-	return Row{}
-}
-
 func TestJavaUsesOnlyTheJdk8RowOfPreflight(t *testing.T) {
 	f := &fake{res: allGood()}
 	h := hostWith(f)

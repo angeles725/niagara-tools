@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/other
 -- want --
-exit 0
-WARN  lint-silent-protection  @DIR@/m/com/x/S.java:4  a forces stage/sheds stage on condition -- no status/reason/alarm surface in scope; add a *Alarm/*Reason SUMMARY slot or a BAlarmSourceExt
+exit 3
 -- stderr --
+lint-silent-protection: unexpected argument: @DIR@/other
+usage: lint-silent-protection.sh [--strict] <java-src-dir>
 -- m/com/x/S.java --
 package com.x;
 public class S {

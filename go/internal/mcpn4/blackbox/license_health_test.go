@@ -20,6 +20,7 @@ func licHealthRig(t *testing.T, page []byte) (*Rig, *boxstation.Servlets) {
 }
 
 func TestStationHealthCarriesTheLicencesWithTheirDaysLeft(t *testing.T) {
+	t.Parallel()
 	r, _ := licHealthRig(t, licRecorded(t))
 	want := map[string]any{
 		"licenses": []any{map[string]any{"name": "VendorA.license", "expires": "2027-03-31", "valid": true, "days_left": 136.0},
@@ -34,6 +35,7 @@ func TestStationHealthCarriesTheLicencesWithTheirDaysLeft(t *testing.T) {
 }
 
 func TestStationHealthWarnsWhenTheNearestExpiryIsWithinSixtyDays(t *testing.T) {
+	t.Parallel()
 	r, sv := licHealthRig(t, licSmall("2027-01-15", "never")) // 61 days from the station date
 	if got := shxSection(t, r.Srv.OK("n4_station_health", nil), "license"); got["warning"] != nil {
 		t.Errorf("61 days away: %v", got)
@@ -52,6 +54,7 @@ func TestStationHealthWarnsWhenTheNearestExpiryIsWithinSixtyDays(t *testing.T) {
 }
 
 func TestStationHealthReportsAFailingLicenceSectionAndStillAnswersTheOthers(t *testing.T) {
+	t.Parallel()
 	r, sv := licHealthRig(t, licRecorded(t))
 	for name, page := range map[string]boxstation.SpyPage{"forbidden": {Status: 403},
 		"not_recognized": {Body: []byte("<html><body><p>Something else</p></body></html>")}} {
@@ -69,6 +72,7 @@ func TestStationHealthReportsAFailingLicenceSectionAndStillAnswersTheOthers(t *t
 }
 
 func TestStationHealthLicenceWithoutAStationDateHasNoDaysLeftAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	shxRouteHealth(sv, shxNetworksCSV, shxDevicesCSV, shxPointsCSV)
 	shxServeSpy(sv, licPath, boxstation.SpyPage{Body: licSmall("2026-11-01")})
@@ -81,6 +85,7 @@ func TestStationHealthLicenceWithoutAStationDateHasNoDaysLeftAndSaysWhy(t *testi
 }
 
 func TestStationHealthLicenceNotesWhatThePageReadingCouldNotDo(t *testing.T) {
+	t.Parallel()
 	r, _ := licHealthRig(t, licPage("HostId=Lab-0000", "Licenses", "A.license [expires: 2027-03-31] {valid}", "what is this"))
 	got := shxSection(t, r.Srv.OK("n4_station_health", nil), "license")
 	if note, _ := got["note"].(string); !strings.Contains(note, "1 line(s)") || !strings.Contains(note, "Certificates, Features, Brand") {

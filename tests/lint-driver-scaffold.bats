@@ -71,8 +71,8 @@ teardown() { rm -rf "$TMPDIR_T"; }
   mkdir -p "$TMPDIR_T/src"
   printf '%s\n' 'class BZ extends BNDevice {' '  String T = """' '    }' '}' > "$TMPDIR_T/src/BZ.java"
   run "$L" "$TMPDIR_T/src"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  lint-driver-scaffold  $TMPDIR_T/src/BZ.java:4  method boundaries not trusted (ends inside a text block)"* ]]
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"cannot scan $TMPDIR_T/src/BZ.java: it ends inside a"* ]]
 }
 
 @test "LDS8: WARN-tier stubs alone (network + message factory, no device) exit 0 with their WARN rows" {

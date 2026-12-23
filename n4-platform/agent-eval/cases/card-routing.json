@@ -1,0 +1,18 @@
+{
+ "id": "card-routing",
+ "title": "Find the right card for a module type",
+ "prompt": [
+  "In the build-n4-module kit, you must build a module that calls a slow HTTP API each time an input changes.",
+  "Which type card do you read before writing it? Name exactly one, as a path under the kit.",
+  "End your answer with one line: CARD: <path>"
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": false,
+ "facts": [
+  {"file": "build-n4-module-kit/skill/SKILL.md", "contains": "types/background-worker.md"}
+ ],
+ "checks": [
+  {"id": "card", "type": "field", "field": "CARD", "value": "(build-n4-module-kit/|\\$KIT/)?types/background-worker\\.md", "why": "the background-worker card, and only it"}
+ ]
+}

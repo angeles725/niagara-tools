@@ -10,8 +10,11 @@
 // A per-file rule over *.java read as javasrc tokens (comments blanked, a literal one token). Judged: each top-level
 // class named B followed by an upper-case letter. Its slots are the static `Property` fields declared directly in
 // its body whose initializer starts `newProperty(` (javasrc.Fields: a nested class's fields are not the outer's).
-// Its accessors are the methods declared directly in its body (a nested class's methods do not count). One FAIL row
-// per missing or non-public accessor, at the line of the Property declaration.
+// Its accessors are the methods declared directly in its body (a nested class's methods do not count) and in its
+// superclasses declared in the same file. One FAIL row per missing or non-public accessor, at the line of the Property
+// declaration. When the superclass is declared in another file and is not a slotless javax.baja base (inherited.go),
+// a slot annotated override = true is clean, and a slot with no getter and no setter at all is one WARN "may be
+// inherited, not judged".
 package propertyaccessors
 
 import (
@@ -28,7 +31,7 @@ const ID = "lint-property-accessors"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Raw,
+		NoStrict:   true,
 		Usage:      "usage: lint-property-accessors.sh <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -127,22 +130,49 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 			continue
 		}
 		var have map[string]method
+		var far string
 		for _, fld := range javasrc.Fields(toks, c.Body) {
 			if !slot(toks, fld) {
 				continue
 			}
 			if have == nil {
-				have = methods(toks, c.Body)
+				have, far = inherited(toks, classes, c, methods(toks, c.Body))
 			}
-			out = append(out, judge(c.Name, fld, have)...)
+			rows := judge(c.Name, fld, have)
+			switch {
+			case len(rows) == 0 || far == "":
+			case overridden(toks[:c.At], fld.Name):
+				rows = nil
+			case !declaresAny(fld, have):
+				rows = []lint.Finding{{Severity: lint.Warn, Line: fld.Line + 1, Msg: "property " + fld.Name + " of " + c.Name +
+					": no getter or setter in this file; they may be inherited from " + far +
+					": not judged (types/structure.md § Property accessors)"}}
+			}
+			out = append(out, rows...)
 		}
 	}
 	return out, nil
 }
 
+// capitalized is the <X> of a property's accessor names.
+func capitalized(name string) string { return strings.ToUpper(name[:1]) + name[1:] }
+
+// declaresAny reports whether have holds any accessor name of the slot, public or not. Case is ignored: a
+// misspelled getter shows that the slot is meant to have its own accessors.
+func declaresAny(fld javasrc.Field, have map[string]method) bool {
+	for name := range have {
+		for _, prefix := range []string{"get", "is", "set"} {
+			if strings.EqualFold(name, prefix+fld.Name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // judge is the rows for one slot: its getter (get<X> or is<X>), then its setter (set<X>).
 func judge(class string, fld javasrc.Field, have map[string]method) []lint.Finding {
-	x := strings.ToUpper(fld.Name[:1]) + fld.Name[1:]
+	x := capitalized(fld.Name)
 	var out []lint.Finding
 	row := func(msg string) {
 		out = append(out, lint.Finding{Line: fld.Line + 1, Msg: "property " + fld.Name + " of " + class + ": " + msg +

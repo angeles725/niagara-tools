@@ -59,3 +59,25 @@ setup() {
   [ "$(grep -c '^class	' "$KIT/data/deprecated-api/4.14.0.162.tsv")" -eq 38 ]
   [ "$(grep -c '^method	' "$KIT/data/deprecated-api/4.14.0.162.tsv")" -eq 142 ]
 }
+
+@test "GDA5: a page cut before its closing tag is exit 3 and writes nothing" {
+  head -n 25 "$FX/bajadoc/deprecated-list.html" > "$BATS_TEST_TMPDIR/cut.html"
+  run "$G" 4.99.0.1 "$BATS_TEST_TMPDIR/cut.html" "$BATS_TEST_TMPDIR/out"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"cut.html is cut short (no </html>)"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/out" ]
+}
+
+@test "GDA6: --all does not skip a version folder, or a versions folder, that cannot be read" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads a mode-000 file"
+  help="$BATS_TEST_TMPDIR/help"
+  mkdir -p "$help/bajadoc" "$help/versions/4.98.0.2/bajadoc"
+  cp "$FX/bajadoc/deprecated-list.html" "$help/bajadoc/"
+  for d in "$help/versions/4.98.0.2" "$help/versions"; do
+    chmod 000 "$d"
+    run "$G" --all "$help" "$BATS_TEST_TMPDIR/out"
+    chmod 755 "$d"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"gen-deprecated-api: cannot read $d"*"Permission denied"* ]]
+  done
+}

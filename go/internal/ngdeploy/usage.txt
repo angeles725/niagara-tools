@@ -9,14 +9,15 @@ Options:
                              C = rt jar only  (Java BComponent changes)
                              D = rt + wb jars (a module with a workbench part, as the driver scaffold builds:
                                  the same build, backup, verify, gate and all-or-nothing copy for both jars)
-  --env-file <PATH>        Source env from PATH instead of .env.local
+  --env-file <PATH>        Source env from PATH instead of .env.local; a PATH that does not exist is exit 10
   --no-deploy              Build only; do not copy or verify (jars stay in build/libs/)
   --no-backup              Skip the backup step (opt-in; prints a one-line rollback WARN).
                              No companion flag required — the default backup is a safe
                              lightweight one, so skipping it is a plain choice.
-  --full-backup            Back up the WHOLE modules dir (every sibling module), old behavior.
+  --full-backup            Back up the WHOLE modules dir (every sibling module), old behavior; through a link to it,
+                             the files behind the link.
                              Default is lightweight: only this module's own -rt/-ux/-wb jars.
-  --keep <N>               Backups to retain per module (default 3); older ones auto-purged.
+  --keep <N>               Backups to retain per module (default 3); older ones purged after a deploy that succeeded.
   --target <name>          After a deploy that went through, record it for that target in
                              <module root>/.deploy-targets (see "Deploy targets" below). The name is one word of
                              letters, digits, '.', '_' and '-', starting with a letter or a digit, of your own
@@ -76,6 +77,12 @@ Required env vars (from .env.local or --env-file):
   EXPECTED_RT_TYPES  (required for mode A or C)
   EXPECTED_UX_TYPES  (required for mode A or B)
   EXPECTED_WB_TYPES  (required for mode D)
+  GRADLEW_PATH is the gradlew of the module root the run is started in: a run started under a directory with a
+  settings.gradle(.kts) that is another one than gradlew's is exit 10, before anything is locked or built.
+
+Only the built bytes are installed: what the build left in build/libs is noted by its SHA-256 before any check
+reads it, and a jar that changed afterwards (another build of the same module root, a rewrite while the gate ran)
+is exit 40 naming it, after the gate or at the copy, with the station's jars as they were.
 
 Required for mode A, C or D unless --first-deploy:
   SCHEMA_BASELINE_DIR  — the DEPLOYED -rt source baseline (module-include.xml + *.java), diffed by
@@ -87,9 +94,13 @@ Backups:
   .gitignore lists it), not in the directory ng-deploy.sh is run from, as
   <module root>/_backups/<MODULE_NAME>-pre-<YYYYMMDD-HHMMSS>.tar.gz, and every line that names one prints that
   absolute path, however GRADLEW_PATH is spelled; the newest KEEP_N of the module are kept there (backups an older
-  version wrote under the directory it ran from are not looked at: move or delete them). It is written,
-  and the older ones purged, just before the copy, after the build and every check (with --no-deploy: after
-  the build), so a run that stops before then leaves _backups as it was. When STATION_MODULES_DIR is
+  version wrote under the directory it ran from are not looked at: move or delete them). It is written just
+  before the copy, after the build and every check, what the station refuses included (with --no-deploy: after
+  the build), so a run refused before then leaves _backups as it was. The older ones are purged only by a run
+  that ended with exit 0 after its copy: --no-deploy, a refused or a failed run removes none, and one that
+  cannot be listed or removed is a WARN, the deploy being done. The archive is written as <archive>.part and
+  renamed when complete, so a killed run leaves nothing that counts as a backup (delete a .part it left). An
+  archive tar did not finish is removed (exit 20). When STATION_MODULES_DIR is
   <NIAGARA_HOME>/modules it holds the jars that were there before the build, under their jar names. The step
   prints "backup: <archive>" and "backup ok: <archive>" only when it writes one. It writes none when the station
   already holds every jar of the mode byte for byte as built (a repeat of a deploy: nothing is replaced): one
@@ -98,9 +109,12 @@ Backups:
   -rt/-ux/-wb jar in STATION_MODULES_DIR it prints "backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>;
   nothing to archive" and creates nothing. To restore a default (lightweight) backup, with the station stopped:
     tar -xzf <module root>/_backups/<archive> -C "$STATION_MODULES_DIR"
-  and a --full-backup one, which holds the modules directory itself:
-    tar -xzf <module root>/_backups/<archive> -C "$(dirname "$STATION_MODULES_DIR")"
-  There is no --restore: a rollback is that tar, the two records below, and the policy after that.
+  and a --full-backup one, which holds the modules directory itself (without the lock file), a link to it
+  staying a link:
+    tar -xzf <module root>/_backups/<archive> -C "$STATION_MODULES_DIR" --strip-components=1
+  Extracting deletes nothing: then delete the jars the station did not hold before the deploy (the run names
+  them: "backup record: <dir> did not hold <jars> before this deploy").
+  There is no --restore: a rollback is that tar, that removal, the two records below, and the policy after that.
   The records. The backup holds the jars only; a deploy that went through then replaces .last-deploy-sha (the
   working directory the deploy ran from) and, with --target, the line of that target and module in
   <module root>/.deploy-targets. Right after "backup ok" the step prints what they held, when they held one:
@@ -196,8 +210,8 @@ NIAGARA_HOME and its modules directory:
   -Dmaven.repo.local=$HOME/.m2/repository unless set), GRADLE_USER_HOME pinned, and --no-daemon on every gradlew
   call, so the signing plugin cannot read the real ~/.tridium keystore; a mirror path or $HOME with whitespace
   is exit 10 before gradle runs. In both cases the module's own -rt/-ux/-wb jars there are moved
-  aside (<jar>.ng-deploy-old) before the build, and when the build, a check or the copy fails, or SIGINT or
-  SIGTERM arrives before the copy, they are moved back and the jars the build added are removed: the directory
+  aside (<jar>.ng-deploy-old) before the build, and when the build, a check or the copy fails, or SIGINT,
+  SIGTERM or SIGHUP arrives before the copy, they are moved back and the jars the build added are removed: the directory
   holds what it held before the build, and a NOTICE says so ("the jars the build installed ... were taken out
   again" only when every jar was put back or removed; one that names the jar of another origin left in place
   otherwise; or, when the build installed none, "the build installed no jar ...; the module jars moved aside for
@@ -217,8 +231,8 @@ The run lock:
   therefore holds a lock file, .ng-deploy.lock, in every modules directory it changes: <NIAGARA_HOME>/modules,
   then STATION_MODULES_DIR when that is another directory and the run deploys (always in that order). The
   locks are taken before the run looks at either directory and removed when it ends, however it ends: success,
-  any failure, SIGINT or SIGTERM (from its first lock on, the run catches both and ends with 130 or 143 after it
-  put things back). The file holds four lines: "pid <pid>", "host <host>", "started <UTC time>", "command
+  any failure, SIGINT, SIGTERM or SIGHUP (from its first lock on, the run catches them and ends with 130, 143 or
+  129 after it put things back; a run started with SIGHUP ignored, as under nohup, goes on ignoring it). The file holds four lines: "pid <pid>", "host <host>", "started <UTC time>", "command
   <program>" (the name ps -p <pid> -o comm= prints for the run: ng-deploy).
   A lock that is there stops the deploy (exit 10): "another ng-deploy run holds <file> (pid <pid> on host
   <host>, started <time>, <age> ago): ...". A lock is never removed for the run that made it, so a run that was
@@ -292,12 +306,12 @@ Optional:
 Exit codes at a glance (the list after this table has every case):
   stage                 code          meaning
   done                  0             success, or --help / --version
-  configuration         10, 12        env file, path, option, lock or baseline missing; nothing was built or copied
-  backup                1, 20, 21     the _backups directory, the archive or the purge of older ones failed
+  configuration         10, 12        env file, path, option, program, lock or baseline missing; nothing was built or copied
+  backup                1, 20         the _backups directory or the archive failed
   build                 15, 30        slotomatic (15) or gradlew (30) failed
   verify, before copy   50 to 55      a check on build/libs refused the jar; nothing reached the station
   copy                  40, 41        the copy failed (undone), or it went through and the record failed
-  signal                130, 143      SIGINT or SIGTERM; the run put things back first
+  signal                129, 130, 143 SIGHUP, SIGINT or SIGTERM; the run put things back first
   Code 50 is the verify stage and the same number build.sh gives when the verify-module gate or report-module
   FAILs (build-verify.md, "Exit codes of build.sh"); here it also covers the type count, a module.xml that cannot
   be read, BUILD_ID, and a gate binary that is missing (no gate is not a pass). The meaning is one: a verification
@@ -306,7 +320,11 @@ Exit codes at a glance (the list after this table has every case):
 Exit codes:
   0   success (or --help)
   1   the backup directory (<module root>/_backups) could not be made (mkdir's own status, usually 1); nothing was copied
-  10  missing required env var, invalid path or option value, or an env file that is a directory, cannot be
+  10  a GRADLEW_PATH of another module root than the one the run is started in; a program the run executes is not on PATH, named before anything is locked, built or written: unzip
+      (not with --no-deploy), tar (when there is a backup to write: a jar of the module in the station, or
+      --full-backup; not with --no-backup). No run needs zip;
+      or a missing required env var, invalid path or option value, or an env file that is a directory, an
+      --env-file that does not exist, one that cannot be
       read, holds a line that is not a plain assignment, or sets NO_GATE=1 / NO_BACKUP=1 / MODE=B /
       VERIFY_MODULE_BIN without the flag, or SCHEMA_RISK_BIN; or --no-deploy when STATION_MODULES_DIR is <NIAGARA_HOME>/modules;
       or a --build-state file that cannot be read or is empty, a malformed expected_signer record, or one that
@@ -318,13 +336,13 @@ Exit codes:
       or, before the backup and before gradle runs, a NIAGARA_HOME that names no directory or names a file, or one
       that is a directory and not a mirror without
       --install-into-home, or a <jar>.ng-deploy-old file of the module in <NIAGARA_HOME>/modules (a run that was
-      killed left it; rename it over its jar or delete it); or, just before the build, a jar of the module there
+      killed left it; rename it over its jar or delete it; a leftover in the station is named after it);
+      or, just before the build, a jar of the module there
       that cannot be moved aside
   15  slotomatic failed or skipped a file (METHODOLOGY K15), or annotation changes detected in strict mode;
       strict mode also refuses when the detection could not run, which includes a .last-deploy-sha that is
       malformed or names a commit git does not know (outside strict mode: a NOTICE, and the diff starts at HEAD~1)
   20  backup failed (tar returned non-zero); nothing was copied
-  21  the backup was written, but an older backup of the module could not be purged (nothing was copied)
   30  build (gradlew) returned non-zero
   40  copy of the jars to STATION_MODULES_DIR failed. The copy is all-or-nothing: every jar is staged beside its
       target (<jar>.ng-deploy-new), the station's jars are moved aside (<jar>.ng-deploy-old), the staged ones
@@ -334,7 +352,8 @@ Exit codes:
       bytes, to rename back before the station restarts. Refused here before anything is copied or changed:
       a station that holds a .ng-deploy-old file for the -rt or -ux jar (a deploy that did not finish left
       it; ng-deploy never deletes one it did not create: rename it over its jar to go back, or delete it to
-      keep what is there), and a directory or a dangling link under the name of a jar
+      keep what is there), a directory or a dangling link under the name of a jar, and a jar of build/libs
+      that changed after the build
       When STATION_MODULES_DIR is <NIAGARA_HOME>/modules nothing is copied; exit 40 is then a jar of the mode that
       the build did not leave there with the bytes of build/libs (the previous jars are put back). A directory
       or a dangling link under the name of a jar of the mode in <NIAGARA_HOME>/modules is exit 40 before the
@@ -349,12 +368,12 @@ Exit codes:
       is exit 40 there, with no build ("copy refused: <jar> in <dir> cannot be moved"); one that could not be
       moved back is named with both paths and the rename to make. SIGINT, SIGTERM or SIGHUP during the two moves
       waits until the jar is back, then ends the run (128 + the signal), as one does while the probe looks at a
-      jar it does not move. A <jar>.ng-probe a killed run left is moved
+      jar it does not move. A <jar>.ng-probe a killed run left (of a jar of the mode, or of the -rt or -ux jar) is moved
       back under the jar's name when the jar is missing (a NOTICE says so); beside the jar it is exit 40 with the
       fix: compare the two, keep the one the station should load under the jar's name, delete the other; a
       <jar>.ng-probe that is not a regular file (a directory, a symbolic link) is exit 40 naming what it is,
       left in place: a run never leaves one
-  130, 143  SIGINT or SIGTERM during the copy: the copy was undone as for exit 40 and the line says so; or between
+  129, 130, 143  SIGHUP, SIGINT or SIGTERM during the copy: the copy was undone as for exit 40 and the line says so; or between
       the first run lock and the copy: nothing was copied, <NIAGARA_HOME>/modules was put back and the locks
       were removed
   41  the jars were copied, but the deployed commit could not be read (git rev-parse HEAD) or written to

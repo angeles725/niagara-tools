@@ -40,10 +40,10 @@ func (l *lwc) wait(cmd *exec.Cmd) int {
 	if err := cmd.Start(); err != nil {
 		return 127
 	}
-	done := make(chan struct{})
+	done, stop := make(chan struct{}), l.ctx.Done() // read here: the goroutine may outlive this call
 	go func() {
 		select {
-		case <-l.ctx.Done():
+		case <-stop:
 			syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		case <-done:
 		}

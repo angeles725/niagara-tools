@@ -27,7 +27,7 @@ func TestModeDGatesAndBacksUpTheWbJar(t *testing.T) {
 	if want := "vm.sh <--src> <" + f.src + "/demo> <--expected-signer> <acmesigner> <" + f.builtJar("rt") + "> <" + f.builtJar("wb") + ">\n"; !strings.Contains(f.calls(), want) {
 		t.Errorf("the gate did not run on the -rt and the -wb jar; calls:\n%s", f.calls())
 	}
-	if want := "tar <-czf> <_backups/demo-pre-TS.tar.gz> <-C> <" + f.modules + "> <demo-rt.jar> <demo-wb.jar>\n"; !strings.Contains(stamp(f.calls()), want) {
+	if want := "tar <-czf> <_backups/demo-pre-TS.tar.gz.part> <-C> <" + f.modules + "> <demo-rt.jar> <demo-wb.jar>\n"; !strings.Contains(stamp(f.calls()), want) {
 		t.Errorf("the backup did not archive the -rt and the -wb jar; calls:\n%s", f.calls())
 	}
 }

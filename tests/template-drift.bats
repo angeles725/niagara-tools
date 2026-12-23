@@ -50,7 +50,9 @@ setup() {
 @test "TD3: a freshly scaffolded dashboard and service module are current and call kit-common" {
   # Named mutation: edit LoginAssets.java of the template so its `ord` no longer calls SafePaths -> the copy is unknown.
   for t in dashboard service; do
-    run "$KIT/toolbelt/scaffold-module.sh" ColdBox "$BATS_TEST_TMPDIR/$t" --type "$t" --vendor Acme
+    sample=()
+    [ "$t" != service ] || sample=(--with-sample export)
+    run "$KIT/toolbelt/scaffold-module.sh" ColdBox "$BATS_TEST_TMPDIR/$t" --type "$t" --vendor Acme "${sample[@]}"
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     run "$TD" "$BATS_TEST_TMPDIR/$t/ColdBox/ColdBox"
     [ "$status" -eq 0 ] || { echo "$t: $output"; false; }

@@ -32,6 +32,7 @@ func schedNotes(out map[string]any) string {
 }
 
 func TestWeekValueAboveTheStationsRangeIsRefusedWithoutSendingAnything(t *testing.T) {
+	t.Parallel()
 	r := weekRig(t, 12)
 	sent := countSyncs(r)
 	cases := map[string]Args{
@@ -63,6 +64,7 @@ func TestWeekValueAboveTheStationsRangeIsRefusedWithoutSendingAnything(t *testin
 }
 
 func TestWeekValueAtTheStationsMaximumIsAcceptedWithoutAnExportNote(t *testing.T) {
+	t.Parallel()
 	r := weekRig(t, 12)
 	ev := weekEvent(map[string]any{"week": "calendarWeek6", "weekday": "monday"}, "week_and_day")
 	out := r.Srv.OK("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{ev}}))
@@ -75,6 +77,7 @@ func TestWeekValueAtTheStationsMaximumIsAcceptedWithoutAnExportNote(t *testing.T
 }
 
 func TestWeekValueUpToFifteenIsAcceptedOn415WithTheExportNote(t *testing.T) {
+	t.Parallel()
 	r := weekRig(t, 15)
 	ev := weekEvent(map[string]any{"week": "before_last21", "weekday": "monday"}, "week_and_day")
 	args := setSchedule("BoolSch", Args{"add_special_event": []any{ev}})
@@ -93,6 +96,7 @@ func TestWeekValueUpToFifteenIsAcceptedOn415WithTheExportNote(t *testing.T) {
 
 // A range the registry does not give is never guessed: nothing is refused, and the note says so.
 func TestWeekValueIsNotRefusedWhenTheStationRangeIsUnknown(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	ev := weekEvent(map[string]any{"week": "before_last7", "weekday": "monday"}, "week_and_day")
 	got := schedNotes(r.Srv.OK("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{ev}})))
@@ -103,6 +107,7 @@ func TestWeekValueIsNotRefusedWhenTheStationRangeIsUnknown(t *testing.T) {
 
 // Every other rule is unchanged, on a 4.14 range too.
 func TestWeekValuesBelowThirteenAreUnchanged(t *testing.T) {
+	t.Parallel()
 	r := weekRig(t, 12)
 	ev := weekEvent(map[string]any{"week": "last7days", "weekday": "friday"}, "week_and_day")
 	out := r.Srv.OK("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{ev}}))
@@ -112,6 +117,7 @@ func TestWeekValuesBelowThirteenAreUnchanged(t *testing.T) {
 }
 
 func TestListScheduleKindsMarksExactlyWeekValues13To15(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	events := objects(r.Srv.OK("n4_list_schedule_kinds", Args{})["event_kinds"])
 	marked := map[string]bool{}

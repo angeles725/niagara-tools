@@ -49,6 +49,7 @@ func setting(t *testing.T, settings any, slot string) string {
 }
 
 func TestSecurityPolicyReturnsEachValueBesideItsDefault(t *testing.T) {
+	t.Parallel()
 	out := policyRig(t).Srv.OK("n4_security_policy", nil)
 	svc, _ := out["user_service"].(map[string]any)
 	for slot, want := range map[string]string{
@@ -85,6 +86,7 @@ func TestSecurityPolicyReturnsEachValueBesideItsDefault(t *testing.T) {
 }
 
 func TestSecurityPolicyListsASchemeWithoutPasswordConfigurationWithANote(t *testing.T) {
+	t.Parallel()
 	out := policyRig(t).Srv.OK("n4_security_policy", nil)
 	x509 := objects(out["authentication_schemes"])[2]
 	note, _ := x509["note"].(string)
@@ -94,6 +96,7 @@ func TestSecurityPolicyListsASchemeWithoutPasswordConfigurationWithANote(t *test
 }
 
 func TestSecurityPolicyIsReadOnlyAndReturnsNoOtherSlot(t *testing.T) {
+	t.Parallel()
 	r := policyRig(t)
 	out := r.Srv.OK("n4_security_policy", nil)
 	raw := jsonOf(t, out)
@@ -108,6 +111,7 @@ func TestSecurityPolicyIsReadOnlyAndReturnsNoOtherSlot(t *testing.T) {
 }
 
 func TestSecurityPolicyNamesAnUnreadableServiceInsteadOfFailing(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	out := r.Srv.OK("n4_security_policy", nil)
 	if out["user_service"] != nil || jsonOf(t, out["authentication_schemes"]) != "[]" ||

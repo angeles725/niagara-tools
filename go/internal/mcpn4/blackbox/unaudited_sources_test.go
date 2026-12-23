@@ -97,6 +97,7 @@ func unsWant(t *testing.T, out map[string]any, name string, count float64, ords 
 }
 
 func TestUnauditedSourcesListsOneItemOfEachGroupWithItsFact(t *testing.T) {
+	t.Parallel()
 	r, _ := unsRig(t, unsFull())
 	out := unsRun(r, nil)
 	unsWant(t, out, "user_sync_in", 1, "station:|slot:/Drivers/Net/Remote/Users")
@@ -122,6 +123,7 @@ func TestUnauditedSourcesListsOneItemOfEachGroupWithItsFact(t *testing.T) {
 }
 
 func TestUnauditedSourcesOnAStationWithNoneGivesCountZero(t *testing.T) {
+	t.Parallel()
 	rows := unsFull()
 	for typ := range rows {
 		rows[typ] = "Slot Path,X\n"
@@ -135,6 +137,7 @@ func TestUnauditedSourcesOnAStationWithNoneGivesCountZero(t *testing.T) {
 }
 
 func TestUnauditedSourcesAFailedQueryLeavesTheOtherGroupsAnswered(t *testing.T) {
+	t.Parallel()
 	rows := unsFull()
 	delete(rows, unsProgram)
 	r, _ := unsRig(t, rows)
@@ -148,6 +151,7 @@ func TestUnauditedSourcesAFailedQueryLeavesTheOtherGroupsAnswered(t *testing.T) 
 }
 
 func TestUnauditedSourcesABacnetTypeThatFailsIsNamedAndTheOthersAreCounted(t *testing.T) {
+	t.Parallel()
 	rows := unsFull()
 	delete(rows, unsBinary)
 	r, _ := unsRig(t, rows)
@@ -158,6 +162,7 @@ func TestUnauditedSourcesABacnetTypeThatFailsIsNamedAndTheOthersAreCounted(t *te
 }
 
 func TestUnauditedSourcesInboundPointsShipNotCheckedBecauseTheirTypesAreNotConfirmed(t *testing.T) {
+	t.Parallel()
 	r, _ := unsRig(t, unsFull())
 	g := unsGroup(t, unsRun(r, nil), "null_context_inbound")
 	if g["status"] != "not_checked" || g["reason"] != "type not confirmed" || g["count"] != nil {
@@ -166,6 +171,7 @@ func TestUnauditedSourcesInboundPointsShipNotCheckedBecauseTheirTypesAreNotConfi
 }
 
 func TestUnauditedSourcesLimitCutsTheItemsAndSaysThereIsMore(t *testing.T) {
+	t.Parallel()
 	rows := unsFull()
 	rows[unsProgram] = "Slot Path\nslot:/Folder/P1\nslot:/Folder/P2\nslot:/Folder/P3\n"
 	r, _ := unsRig(t, rows)
@@ -176,6 +182,7 @@ func TestUnauditedSourcesLimitCutsTheItemsAndSaysThereIsMore(t *testing.T) {
 }
 
 func TestUnauditedSourcesAsksOneQueryPerTypeAndOneLinkScanAndNamesWhatTheListIs(t *testing.T) {
+	t.Parallel()
 	r, sv := unsRig(t, unsFull())
 	out := unsRun(r, nil)
 	asked := strings.Join(ordRequests(sv), "\n")

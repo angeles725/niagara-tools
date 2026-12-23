@@ -10,6 +10,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 const id = "lint-null-context-write"
@@ -18,7 +19,6 @@ const id = "lint-null-context-write"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.Leading, // an optional leading --strict (issue #1263), then the root as before
 		Usage:  "usage: lint-null-context-write.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_run, which scans the partial list (env line, then rows, exit 3).
@@ -46,8 +46,12 @@ var (
 
 const space = " \t\n\v\f\r" // awk's [[:space:]] in the C locale
 
-// Check never fails: every file it is given is scanned line by line, as the awk did.
+// Check never fails: every file it is given is scanned line by line, as the awk did. A -wb part is Workbench
+// client code (the session carries the user): no row of the rule applies to it.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
+	if linescan.Workbench(f.Path) {
+		return nil, nil
+	}
 	// bql[i] is the 1-based column in code[i] of the opening quote of the first "..." literal on line i
 	// whose text holds "bql:" (0 when none).
 	st := f.Stripped()
@@ -80,10 +84,6 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	out = append(out, noContext(f, code, wrote)...)
-	// -wb parts are client code (the session carries the user): skipped by the bql rule only.
-	if strings.Contains(f.Path, "-wb/") {
-		return out, nil
-	}
 	for i := range code {
 		if bql[i] == 0 {
 			continue

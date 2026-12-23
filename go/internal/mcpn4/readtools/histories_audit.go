@@ -85,6 +85,7 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	start := t.Ctx.Clock()
 	r.start = start
+	before, _ := t.rejections()
 	exts, err := r.readExts()
 	if err != nil {
 		return nil, err
@@ -113,6 +114,10 @@ func (t *Tools) HistoriesAudit(args *pyjson.Object) (*pyjson.Object, error) {
 	if r.flat {
 		r.flatCheck(exts)
 		r.stage("flat")
+	}
+	// the pooled reads and some of the others keep a failed read as a note
+	if after, rejected := t.rejections(); after > before {
+		return nil, rejected
 	}
 	out := r.reply(base, span, minSpan, len(exts))
 	out.Set("elapsed_ms", int(math.RoundToEven((t.Ctx.Clock()-start)*1000)))
@@ -175,24 +180,4 @@ func (r *haRun) readPoints() ([]string, error) {
 		r.noHistoryNote = fmt.Sprintf(haCutAbsence, "history extensions", r.maxHistories)
 	}
 	return points, nil
-}
-
-// floatArg is args.get(key, def) for a number the schema bounds.
-func floatArg(args *pyjson.Object, key string, def float64) float64 {
-	if v, ok := args.Get(key); ok {
-		if f, err := v.(pyjson.Number).Float64(); err == nil {
-			return f
-		}
-	}
-	return def
-}
-
-// boolArg is args.get(key, def) for a boolean the schema checked.
-func boolArg(args *pyjson.Object, key string, def bool) bool {
-	if v, ok := args.Get(key); ok {
-		if b, ok := v.(bool); ok {
-			return b
-		}
-	}
-	return def
 }

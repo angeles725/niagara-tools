@@ -12,7 +12,8 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/lint/rules/golden"
 )
 
-// TestGolden replays every run recorded from the bash slot-coverage.sh (testdata/*.txt).
+// TestGolden replays every run recorded from the bash slot-coverage.sh (testdata/*.txt). Declared difference: the
+// bash kept the blanks around a lexicon key; here they are not part of it (#1807).
 func TestGolden(t *testing.T) { golden.RunMain(t, Main, 60) }
 
 // unreadableTree writes the tree TestUnreadable runs on: one type, two lexicon keys and three sources.

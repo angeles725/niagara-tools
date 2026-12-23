@@ -38,6 +38,9 @@ type Problem struct {
 // wrapper of go/internal/reportmodule) or one a bash report-module.sh text invokes (InvokedByReport).
 // A report-module.sh that cannot be read marks every lint Auto no and is reported in warn.
 func Scan(tb string) (rows []Row, problems []Problem, warn string, err error) {
+	if _, err := os.ReadDir(tb); err != nil { // Glob reads an unlistable directory as one with no lint
+		return nil, nil, "", err
+	}
 	paths, err := filepath.Glob(filepath.Join(tb, "lint-*.sh"))
 	if err != nil {
 		return nil, nil, "", err

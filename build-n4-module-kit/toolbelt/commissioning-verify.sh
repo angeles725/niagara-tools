@@ -19,8 +19,8 @@
 #                       The default differs from report-module.sh (which also tries <module-root>/../docs)
 #                       because this tool takes the repo root while build.sh passes <repo>/<MOD> to
 #                       report-module; both resolve <repo>/docs/wiring-map.md. The chosen map is named in
-#                       the row detail. Exit 3 is SKIP here (this script's env convention for every source
-#                       lint; report-module maps it to ERROR + exit 3). A non-zero exit with no FAIL row is
+#                       the row detail. Exit 3 is a SKIP row here that leaves the run INCOMPLETE (below), for
+#                       every source lint (report-module maps it to ERROR + exit 3). A non-zero exit with no FAIL row is
 #                       a FAIL row, never PASS -- for every source lint above, not only this one (the bash tool
 #                       PASSed config-sanity, status-parity and recovery-path on exit 126/127 or a crash).
 #                       [ev: retro go-commissioning-verify]
@@ -40,7 +40,8 @@
 #   values-owed  one MANUAL row per table row whose Status cell does not start with
 #                filled/provided (columns: Slot | Owed by | Unit | Safe default | Status); a row
 #                with fewer cells is a MANUAL "malformed" row (fails closed); alignment rows skip;
-#                one PASS row when every value is provided; one MANUAL row when no table exists.
+#                one PASS row when every value is provided; one MANUAL row when no table exists,
+#                an empty file included.
 #                An unreadable table is exit 3 before any row (the bash tool PASSed it). [ev: retro go-commissioning-verify]
 #   [ev: retro panccadia-commissioning-lessons Δ11] [ev: retro panccadia-version-defect-ledger Δ4]
 #
@@ -56,6 +57,11 @@
 # Row format: STATUS  commissioning  <check>  <detail>
 # Summary:    commissioning-verify: P PASS · F FAIL · W WARN · S SKIP · M MANUAL  ->  CLEAN|ISSUES
 # Exit:       0 clean (zero FAIL) · 1 any FAIL · 2 usage (an unknown option, a missing value or root, --bog without --module) · 3 environment
+# INCOMPLETE: a folder or file that exists and could not be read (a source tree, docs/, the wiring map, the --bog,
+#             also a malformed one) is a `SKIP  commissioning  source-read  cannot read <path>: <cause>` row. With
+#             such a row, or a source lint that could not scan (exit 3: its SKIP row), the summary ends
+#             `INCOMPLETE` (`ISSUES (+INCOMPLETE)` with a FAIL) and the exit is 3, over 1. A check skipped
+#             because its optional input was not given stays CLEAN. [ev: issue #1791]
 # VCS-free by design (kit-links.bats L2). Named in BUILD-LOOP.md (kit-links.bats L5).
 # [ev: retro live-commissioning-verification-gaps]
 #

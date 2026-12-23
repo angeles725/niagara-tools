@@ -18,18 +18,15 @@ import (
 // ID is the rule's lint name.
 const ID = "lint-status-parity"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-status-parity.sh: [--strict] [--]
-// and only the first root is read (First), an unknown flag prints the usage line alone, a WARN prints as
+// Spec registers the rule with the argument contract of toolbelt/lint-status-parity.sh: a WARN prints as
 // FAIL under --strict, the row subject is the class with no ":" after it, and an incomplete walk or a
 // root with no *.java stops the lint (scan_files_nonempty_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:        rule{},
-		Mode:        lint.First,
 		Usage:       "usage: lint-status-parity.sh [--strict] <java-src-dir>",
 		Select:      lint.Selection{Names: []string{"*.java"}},
 		EmptyError:  lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},
-		BareUsage:   true,
 		StrictFails: true,
 		BarePathRow: true,
 	}
@@ -47,7 +44,7 @@ var (
 )
 
 // Check counts the config and status slot names of the file's @NiagaraProperty annotations (as
-// javasrc.NiagaraProperties joins them, each read to its balanced ")"), read in f.Stripped() so a
+// javasrc.NiagaraProperties joins them, each read to the ")" that balances it), read in f.Stripped() so a
 // commented-out slot is not one, and WARNs once when N > 1 and M < N. It never fails: a file it cannot read is the runner's "cannot scan" error.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	n, m := 0, 0

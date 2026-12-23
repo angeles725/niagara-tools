@@ -24,6 +24,7 @@ setup() {
 
 @test "TCS2: an unclassified foreign warning is in neither list (unknown stays unknown)" {
   run "$TC" --site --package com.vendor --tag plant "$FX/console-site.txt"
+  [ "$status" -eq 1 ]
   [[ "$output" != *"longer than expected"* ]]
 }
 

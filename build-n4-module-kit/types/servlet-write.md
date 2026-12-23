@@ -1,7 +1,7 @@
 # Servlet write template — CSRF token + permission on the TARGET
 
-A copy-ready `doPost` for any `-ux`/`-rt` servlet endpoint that writes a slot. It adds the two guards a write
-needs beyond the global `OPERATOR_WRITE` bit of `types/dashboard.md` § DWS1: the session-bound **CSRF token**,
+A copy-ready `doPost` for any `-ux`/`-rt` servlet endpoint that writes a slot. It has the two guards every write
+needs (`types/dashboard.md` § DWS1, gates 1 and 2): the session-bound **CSRF token**,
 and the caller's permission **on the component being written**, never on the servlet or on the user.
 `toolbelt/lint-servlet-write-guards.sh` flags code that drops either one; `tests/lint-servlet-write-guards.bats`
 lints the template below, so the template and the lint cannot drift apart.
@@ -21,7 +21,7 @@ public final class BPanelServlet extends BWebServlet {
   public void doPost(WebOp op) throws Exception {
     // 1. CSRF: the session-bound Niagara token (x-niagara-csrfToken header, else the csrfToken parameter)
     try {
-      CsrfUtil.verifyCsrfToken(op.getRequest());
+      CsrfUtil.verifyCsrfToken(op.getRequest());   // throws javax.baja.session.CsrfException
     } catch (CsrfException e) {
       op.getResponse().sendError(403);
       return;
@@ -104,15 +104,42 @@ web-module servlet (`HttpServlet` + `WEB-INF/web.xml`, the web-module recipe of 
   name (`BUser u = userService.getUser(name); u.getPermissions((Context) u)`, `Context` plain or fully qualified), also in
   a helper class that names no servlet type, when a servlet of its directory names it (a helper in another directory is
   not seen). `[ev: code BUser.java:1509-1545]` `[ev: code BIProtected.java:39-52]` `[ev: issue #1256]`
-- A `set(…)` / `setDouble(…)` / `invoke(…)` with no target check earlier in the same method (`no-target-permission`,
-  WARN): keep the check in the writing method, or call `requireTargetWrite(…)` there. Only a component write counts: a
-  bare `set(v)` with one argument, a numeric first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`),
-  and a receiver the file
-  declares only as a `PreparedStatement`, `List`, `Atomic*`, `Calendar` or `ThreadLocal` are not writes (a generated one-argument
-  setter, `comp.setDouble(42.0)`, is one), and a file with
-  only those is no "servlet writes" either. `[ev: retro kit-p1-security-guards Δ6]` The check must name the written
-  receiver (`other.getPermissions(op)` does not guard `target.set(…)`) and its result must be used in a condition or
-  an assignment; a `requireTargetWrite` declared in the same file counts only when it checks its first parameter.
+- A handler that writes with no permission decision that stops the request first (`auth`, FAIL, in `lint-servlet`).
+  Naming the user is not a decision: `op.getUser() == null`, a logged user or a check whose result is only logged
+  still fail. A target check passes. The user's global bit (`op.getUser().getPermissions().has…`, `checkCanWrite`,
+  `types/dashboard.md` § DWS1) passes `auth` but still gives the next row. `[ev: issue #1798]`
+- A component write with no check of its target that stops the request first (`no-target-permission`, WARN). The
+  lint reads these forms: the write inside `if (check)` or in the `else` of `if (!check)`; `return`, `throw`,
+  `break` or `continue` in the branch taken when the check fails; a `boolean` or `BPermissions` local holding the
+  decision; `user.check(target, permissions)`, `checkWrite` or `checkInvoke`, which throw, also inside a bare block,
+  `synchronized`, or a `try` whose every `catch` leaves; `requireTargetWrite(…)`. The check is
+  `target.getPermissions(op)`, `user.getPermissionsFor(target)` or `ordTarget.canWrite()`. `user` is `getUser()`
+  asked of a parameter of the method (`op`, `cx`, `req`) or of the servlet's own request, or a local holding it.
+- Check the object you write: both must be the same expression, apart from casts, `this.`, `.get()`,
+  `.getComponent()` and `.asComponent()` (`other.getPermissions(op)` does not guard `target.set(…)`, nor does
+  `folder` guard `folder.get(n)`). Every name in it must keep one value: a local assigned once, a parameter never
+  assigned, a field the method does not assign; a cursor or iterator moved with `next()` counts as assigned. A local
+  given such an expression with no call in it stands for it (`BComponent c = target;`).
+- These do not count: a read bit; a `null` Context or one made there (`new BasicContext()`); `check` or `has` with a
+  permission the lint cannot see (a field, a parameter); `strict && !check`; `admin || check`; a refusal that only
+  some paths reach. An invoke permission guards only `invoke`. A form the lint does not read keeps the row: write
+  one of the forms above.
+- Both rules count the same calls as writes: `set`, `setBoolean`, `setDouble`, `setFloat`, `setInt`, `setLong`,
+  `setRelTime`, `setString`, `add`, `remove`, `invoke`, `rename`, `setFlags`, `reorder`, also as a method reference.
+  Not writes: `set(v)`, `add(v)`, `rename(x)` or `setFlags(x)` with one argument, `remove()` with none, a numeric
+  first argument followed by a value (JDBC `setInt(1, v)`, `List.set(0, x)`), and a receiver the file declares only
+  as a collection, `PreparedStatement`, `Atomic*`, `Calendar` or `ThreadLocal`, nor `ArrayUtil`. A generated
+  one-argument setter is a write when it is one of the calls above (`comp.setDouble(42.0)`); others, such as
+  `setEnabled(true)`, are not seen. `[ev: retro kit-p1-security-guards Δ6]` An unqualified `set(…)` writes the
+  servlet itself: it counts only in a method that takes the `WebOp` or `HttpServletRequest`, so the servlet's
+  generated slot setters do not.
+- A write check also allows `invoke`, a labelled `break` is read as leaving the method, and the same call text is
+  read as the same object (`getService()` checked, `getService()` written). The lint follows no data flow.
+- The check and the write stay in the same method body: `lint-servlet-write-guards.sh` judges each write in the method
+  that holds it, so a check in the handler does not cover a write in a private helper. `lint-servlet` `auth` follows
+  the handler one level into private methods of the class, where a permission call before the call protects the helper
+  (issue #1800). A `requireTargetWrite` declared in the same file counts only when it cannot answer yes without
+  checking its first parameter.
 - A `BWebServlet` that writes with no CSRF token check (`no-csrf`, WARN): only a `verifyCsrfToken(` call or a mapped
   `CsrfProtectedFilter` counts, never a variable named `csrfToken`; `lint-servlet` `csrf-xrw-only` reports the
   X-Requested-With-only case. A servlet that is a thin adapter over its dispatch class (`types/dashboard.md` DUX1)

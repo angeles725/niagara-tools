@@ -2,9 +2,9 @@
 -h
 @DIR@/m
 -- want --
-exit 3
+exit 0
+usage: lint-demand-scope.sh [--strict] <java-src-dir>
 -- stderr --
-lint-demand-scope: not a directory: -h
 -- m/A.java --
 class A {
   int step(double suction, double lim) {

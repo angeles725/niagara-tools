@@ -45,6 +45,7 @@ func ptsRig(t *testing.T, rows ...string) (*Rig, *boxstation.Servlets) {
 }
 
 func TestPointTuningStateReadsTheCapturedModbusPage(t *testing.T) {
+	t.Parallel()
 	r, sv := ptsRig(t, ptsModbus()...)
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
 	want := `{"fatal_fault":false,"last_working_age_s":null,"read_age_s":null,"read_fault":null,"stale":true,"state":"{down disabled desiredSub}",` +
@@ -74,6 +75,7 @@ func TestPointTuningStateReadsTheCapturedModbusPage(t *testing.T) {
 }
 
 func TestPointTuningStateParsesAgesAndIgnoresUnknownRowsAndTheMisspeltOne(t *testing.T) {
+	t.Parallel()
 	rows := []string{"stale", "false", "tuning.writeTicks", "3sec", "tuning.readTicks", "120ms", "lastWorking", "2sec",
 		"tuning.writePending", "true", "somethingNew", "42"} // no wrieDesiredTicks row, an unknown row
 	r, _ := ptsRig(t, rows...)
@@ -92,6 +94,7 @@ func TestPointTuningStateParsesAgesAndIgnoresUnknownRowsAndTheMisspeltOne(t *tes
 }
 
 func TestPointTuningStateAnAgeInAnUnknownUnitIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := ptsRig(t, "stale", "false", "tuning.writeTicks", "3 fortnights")
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
 	if out["write_age_s"] != nil || !strings.Contains(jsonOf(t, out["notes"]), "tuning.writeTicks") {
@@ -100,6 +103,7 @@ func TestPointTuningStateAnAgeInAnUnknownUnitIsNullWithANote(t *testing.T) {
 }
 
 func TestPointTuningStateAddsTheBacnetRowsAsPrinted(t *testing.T) {
+	t.Parallel()
 	// written from the code's own printing of BBacnetProxyExt (not captured on a station)
 	r, _ := ptsRig(t, append(ptsModbus(), "asnType", "Real", "lastReadError", "null", "lastWriteLevel", "8", "subState", "{subscribed}",
 		"prioritizedPV", "21.5")...)
@@ -110,6 +114,7 @@ func TestPointTuningStateAddsTheBacnetRowsAsPrinted(t *testing.T) {
 }
 
 func TestPointTuningStateAPointWithNoProxyExtensionIsNotChecked(t *testing.T) {
+	t.Parallel()
 	r, sv := ptsRig(t) // no page: the station answers Spy Not Found
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
 	if out["status"] != "not_checked" || !strings.Contains(out["reason"].(string), "no proxyExt page") {
@@ -124,6 +129,7 @@ func TestPointTuningStateAPointWithNoProxyExtensionIsNotChecked(t *testing.T) {
 }
 
 func TestPointTuningStateAForbiddenPageSaysSpyPagesNeedASuperUser(t *testing.T) {
+	t.Parallel()
 	r, sv := ptsRig(t)
 	shxServeSpy(sv, ptsPage, boxstation.SpyPage{Status: 403})
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
@@ -133,6 +139,7 @@ func TestPointTuningStateAForbiddenPageSaysSpyPagesNeedASuperUser(t *testing.T) 
 }
 
 func TestPointTuningStateAPageWithoutAProxyExtTableIsNotChecked(t *testing.T) {
+	t.Parallel()
 	r, sv := ptsRig(t)
 	shxServeSpy(sv, ptsPage, boxstation.SpyPage{Body: []byte("<html><body><table><tr><th colspan='2'>Other</th></tr><tr><td>a</td><td>b</td></tr></table></body></html>")})
 	out := r.Srv.OK("n4_point_tuning_state", Args{"point": ptsPoint})
@@ -142,6 +149,7 @@ func TestPointTuningStateAPageWithoutAProxyExtTableIsNotChecked(t *testing.T) {
 }
 
 func TestPointTuningStateRefusesABadPointBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := ptsRig(t, ptsModbus()...)
 	for _, bad := range []string{"", "Drivers/Net", "station:|slot:/Drivers//Net", "station:|slot:/Drivers/x$3ftoken$3dy"} {
 		if res := r.Srv.Call("n4_point_tuning_state", Args{"point": bad}); !res.IsError {

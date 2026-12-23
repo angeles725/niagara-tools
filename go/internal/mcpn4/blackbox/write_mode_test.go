@@ -10,6 +10,7 @@ import (
 )
 
 func TestReadOnlyServerHasNoWriteToolsAndCallingOneIs32601(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	listed := listedTools(r.Srv)
 	if len(listed) == 0 {
@@ -43,6 +44,7 @@ func annotations(t *testing.T, tool map[string]any, name string) map[string]any 
 }
 
 func TestWritesAllowedServerListsWriteToolsWithAnnotations(t *testing.T) {
+	t.Parallel()
 	tools := listedTools(writeRig(t, nil).Srv)
 	for _, name := range writeTools {
 		ann := annotations(t, tools[name], name)
@@ -58,6 +60,7 @@ func TestWritesAllowedServerListsWriteToolsWithAnnotations(t *testing.T) {
 }
 
 func TestDestructiveToolsAreListedWithDestructiveAnnotations(t *testing.T) {
+	t.Parallel()
 	tools := listedTools(writeRig(t, nil).Srv)
 	for _, name := range destructiveTools {
 		ann := annotations(t, tools[name], name)
@@ -68,6 +71,7 @@ func TestDestructiveToolsAreListedWithDestructiveAnnotations(t *testing.T) {
 }
 
 func TestWriteWithoutASessionIsRefused(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, nil)
 	if text := r.Srv.Err("n4_create_component", createPump); !strings.Contains(text, "not connected") {
 		t.Errorf("refusal = %s", text)
@@ -75,6 +79,7 @@ func TestWriteWithoutASessionIsRefused(t *testing.T) {
 }
 
 func TestOutOfScopeParentIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	text := r.Srv.Err("n4_create_component", withArgs(createPump, Args{"parent_ord": "station:|slot:/"}))
 	if !strings.Contains(text, "outside the write scope") || len(r.Children()) != 0 {
@@ -83,6 +88,7 @@ func TestOutOfScopeParentIsRefused(t *testing.T) {
 }
 
 func TestNoScopeConfiguredRefusesEveryWrite(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = nil })
 	r.ConnectVerified()
 	if text := r.Srv.Err("n4_create_component", createPump); !strings.Contains(text, "no --write-scope") {
@@ -91,6 +97,7 @@ func TestNoScopeConfiguredRefusesEveryWrite(t *testing.T) {
 }
 
 func TestPrefixBoundaryIsRespected(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = []string{"station:|slot:/Fold"} })
 	r.ConnectVerified()
 	if text := r.Srv.Err("n4_create_component", createPump); !strings.Contains(text, "outside the write scope") {
@@ -99,6 +106,7 @@ func TestPrefixBoundaryIsRespected(t *testing.T) {
 }
 
 func TestALinkTargetOutsideTheScopeIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.AddWithOut("A", 1)
 	text := r.Srv.Err("n4_create_link", Args{"source_ord": Folder + "/A", "source_slot": "out",

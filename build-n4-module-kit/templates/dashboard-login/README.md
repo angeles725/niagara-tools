@@ -13,6 +13,12 @@ the scaffold emits as `<group>/kitCommon` and the `-rt` gradle file depends on (
 adapters' tests stay here; the cores' own tests are in `kitCommon-rt/srcTest`. `run-pure-test.sh` puts
 `kitCommon/kitCommon-rt/src` on the source path of the module's parts, so the tests below compile in the emitted module.
 
+## Expected WARN rows
+
+The `lint-private-api-import` WARNs on `BModuleALoginTemplate` and `LoginRequest` are expected: the web session,
+`LoginSupport` and the stock login page have no `javax.baja` API. On a Niagara version change, rebuild, retest the login
+on a station and repin the `web-rt` `vendorVersion` floor.
+
 ## Start never fails
 
 `BModuleAService.stationStarted()` calls `LoginActivator.apply` and the station-save scheduling through

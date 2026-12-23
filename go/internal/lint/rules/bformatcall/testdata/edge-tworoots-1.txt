@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-bformat-call: unexpected argument: @DIR@/root
 usage: lint-bformat-call.sh [--strict] <src-root>
 -- root/A.java --
 class A { String f = "%time(HH:mm)%"; }

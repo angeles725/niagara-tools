@@ -8,7 +8,7 @@ import (
 )
 
 // runBatch lexes the queries in one JVM and prints one row each: OK <file>:<line> <query>, or FAIL with the
-// tokenizer's error before the query, then the SUMMARY row. The exit is 1 when any query failed.
+// tokenizer's error, else the shape error, before the query, then the SUMMARY row. The exit is 1 when any query failed.
 func runBatch(s cli.Stdio, java, javac string, cp []string, qs []Query, dynamic int) int {
 	var results []string
 	if len(qs) > 0 {
@@ -23,12 +23,16 @@ func runBatch(s cli.Stdio, java, javac string, cp []string, qs []Query, dynamic 
 	}
 	fails := 0
 	for i, q := range qs {
-		if results[i] == "" {
+		bad := results[i]
+		if bad == "" {
+			bad = q.Shape
+		}
+		if bad == "" {
 			fmt.Fprintf(s.Out, "OK    %s:%d  %s\n", q.File, q.Line, oneLine(q.Text))
 			continue
 		}
 		fails++
-		fmt.Fprintf(s.Out, "FAIL  %s:%d  %s: %s\n", q.File, q.Line, results[i], oneLine(q.Text))
+		fmt.Fprintf(s.Out, "FAIL  %s:%d  %s: %s\n", q.File, q.Line, bad, oneLine(q.Text))
 	}
 	fmt.Fprintf(s.Out, "SUMMARY  bql-lex  queries=%d ok=%d fail=%d skipped=%d\n",
 		len(qs), len(qs)-fails, fails, dynamic)

@@ -74,3 +74,16 @@ func hasParam(d javasrc.Decl, typ string) bool {
 }
 
 func lowerFirst(s string) string { return strings.ToLower(s[:1]) + s[1:] }
+
+// PropertyParam is the name of the Property parameter of the declaration d ("" when it has none).
+func PropertyParam(toks []javasrc.Token, d javasrc.Decl) string {
+	for k := d.Body[0] - 1; k >= 2 && d.Body[0]-k < 40; k-- {
+		if toks[k].Text == "Property" && toks[k+1].Kind == javasrc.TokIdent && toks[k-1].Text != "." {
+			return toks[k+1].Text
+		}
+		if toks[k].Text == ";" || toks[k].Text == "}" {
+			break
+		}
+	}
+	return ""
+}

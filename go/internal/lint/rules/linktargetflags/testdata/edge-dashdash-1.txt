@@ -2,9 +2,9 @@
 --
 @DIR@/root
 -- want --
-exit 3
+exit 1
+FAIL  lint-link-target-flags  @DIR@/root/com/x/A.java:3  LTF1: link-in target "sl" (link comment) carries READONLY -- LinkCheck refuses a READONLY target; declare it SUMMARY only and guard writes server-side
 -- stderr --
-usage: lint-link-target-flags.sh [--wiring-map <docs/wiring-map.md>] <java-src-dir>
 -- root/com/x/A.java --
 class A {
 // Commissioning link from control

@@ -9,6 +9,7 @@ import (
 )
 
 func TestCommissioningAuditTrailIsSkippedBelowTheWholeStationAndReadsNothing(t *testing.T) {
+	t.Parallel()
 	r, sv := atRig(t)
 	gets, posts := getCount(sv), r.Station.Requests()
 	out := r.Srv.OK("n4_commissioning_report", Args{"scope": Folder, "sections": []any{"audit_trail"}})
@@ -22,6 +23,7 @@ func TestCommissioningAuditTrailIsSkippedBelowTheWholeStationAndReadsNothing(t *
 }
 
 func TestCommissioningAuditTrailIsNotInTheDefaultSections(t *testing.T) {
+	t.Parallel()
 	r, sv := atRig(t)
 	out := r.Srv.OK("n4_commissioning_report", Args{})
 	if out["audit_trail"] != nil || comSummary(out, "audit_trail") != "" {
@@ -35,6 +37,7 @@ func TestCommissioningAuditTrailIsNotInTheDefaultSections(t *testing.T) {
 }
 
 func TestCommissioningAuditTrailReadsWithoutPlanTokenOrJournal(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	r, sv := uaRigWith(t, "", func(o *Options) {
 		o.AllowWrites, o.StateDir, o.WriteScopes, o.MaxWrites = true, dir, []string{Folder}, 200
@@ -58,6 +61,7 @@ func TestCommissioningAuditTrailReadsWithoutPlanTokenOrJournal(t *testing.T) {
 }
 
 func TestCommissioningAuditTrailNamesTheUsersWhoseSlotsWereNotRead(t *testing.T) {
+	t.Parallel()
 	r, sv := uaRig(t, "")
 	for _, name := range []string{"admin", "off", "old", "idle"} { // ghost has no authenticator and no auto logoff
 		upUser(r, name, "2031-05-06T00:00:00.000-06:00", false, upLogoff(true, ""), nil)
@@ -74,6 +78,7 @@ func TestCommissioningAuditTrailNamesTheUsersWhoseSlotsWereNotRead(t *testing.T)
 }
 
 func TestTheThreeAuditToolsStillRecordTheirOwnRead(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	r, sv := uaRigWith(t, "", func(o *Options) {
 		o.AllowWrites, o.StateDir, o.WriteScopes, o.MaxWrites = true, dir, []string{Folder}, 200

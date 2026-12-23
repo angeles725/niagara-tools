@@ -50,7 +50,7 @@ func withAncestors(toks []javasrc.Token, classes []javasrc.Class, c javasrc.Clas
 // shape reports whether m takes the parameters the action declares, with a trailing Context when ctx. An action
 // whose parameterType is unknown (a constant, a baja: spec) accepts the four shapes: no parameter or one,
 // with or without the Context.
-func shape(m method, a Action, ctx bool) bool {
+func shape(m method, a javasrc.Action, ctx bool) bool {
 	n := len(m.Params)
 	if ctx && (n == 0 || m.Params[n-1] != "Context") {
 		return false
@@ -73,7 +73,7 @@ func simpleName(s string) string { return s[strings.LastIndex(s, ".")+1:] }
 // handlerRows checks each named action of c against the do methods in ms (the class's, then its ancestors').
 // An action with no usable do method is a FAIL, or a WARN when the chain ends at a superclass declared in another
 // file (far, its name), which may hold the handler.
-func handlerRows(acts []Action, ms []method, far string) []lint.Finding {
+func handlerRows(acts []javasrc.Action, ms []method, far string) []lint.Finding {
 	var out []lint.Finding
 	for _, a := range acts {
 		if a.Name == "" {
@@ -112,7 +112,7 @@ func handlerRows(acts []Action, ms []method, far string) []lint.Finding {
 }
 
 // retOf is the return type an action's wrapper declares.
-func retOf(a Action) string {
+func retOf(a javasrc.Action) string {
 	if a.Return == "" {
 		return "void"
 	}
@@ -120,7 +120,7 @@ func retOf(a Action) string {
 }
 
 // missing words the row for an action with no usable do method, listing the same-named methods it ignored.
-func missing(a Action, do string, named []method) string {
+func missing(a javasrc.Action, do string, named []method) string {
 	arg, found := "", ""
 	if a.Param != "" {
 		arg = simpleName(a.Param) + " arg"
@@ -148,7 +148,7 @@ func missing(a Action, do string, named []method) string {
 
 // pairRows reports each public doX(..., Context) beside a public no-Context doX(...) of the same other
 // parameters, for an action X declared on the class (the introspector sees public methods only).
-func pairRows(acts []Action, ms []method) []lint.Finding {
+func pairRows(acts []javasrc.Action, ms []method) []lint.Finding {
 	declared := map[string]bool{}
 	for _, a := range acts {
 		if a.Name != "" {

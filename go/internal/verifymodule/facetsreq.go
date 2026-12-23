@@ -45,7 +45,7 @@ func (r *run) facetPresence() bool {
 }
 
 // facetHits is the facets-req scan over one file's javasrc code lines (comments blanked): pass 1 reads
-// every @NiagaraProperty joined to its balancing ")" (javasrc.PropertyScan), pass 2 every old-style
+// every @NiagaraProperty joined to its balancing ")" (javasrc.NiagaraProperties), pass 2 every old-style
 // newProperty(... OPERATOR ..., null) slot no annotation declared. Each hit is "<file>:<line> <reason>".
 // The bash awk read the raw text and joined an annotation only when its own line held no ")", up to a
 // line that is only ")" (declared difference, truth-java-view).

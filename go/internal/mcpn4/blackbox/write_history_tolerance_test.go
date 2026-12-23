@@ -17,6 +17,7 @@ func covArgs(extra Args, points ...string) Args {
 }
 
 func TestAddHistoryCovToleranceCapacityAndFullPolicyForThreePointsInOneToken(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	names := []string{"AmpsA", "AmpsB", "AmpsC"}
 	handles := []string{}
@@ -53,6 +54,7 @@ func TestAddHistoryCovToleranceCapacityAndFullPolicyForThreePointsInOneToken(t *
 }
 
 func TestAddHistoryFullPolicyStopIsInTheCapacityNote(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	dry := h.Srv.Dry("n4_add_history", historyArgs(Args{"capacity": 2016, "full_policy": "stop"}, "Temp"))
@@ -63,6 +65,7 @@ func TestAddHistoryFullPolicyStopIsInTheCapacityNote(t *testing.T) {
 }
 
 func TestAddHistoryRefusesAChangeToleranceThatDoesNotApply(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	fan := h.Add("3", "Fan", "control:BooleanWritable")
 	temp := h.Add("3", "Temp", "control:NumericWritable")

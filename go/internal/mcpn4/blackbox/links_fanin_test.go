@@ -38,6 +38,7 @@ func fanInKeys(l map[string]any) map[string]any {
 }
 
 func TestTwoLinksIntoOneSlotWithFanInAreMarked(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	fanIn(r, "f")
 	got := links(r, Args{"ord": Folder})
@@ -53,6 +54,7 @@ func TestTwoLinksIntoOneSlotWithFanInAreMarked(t *testing.T) {
 }
 
 func TestTwoLinksIntoOneSlotWithoutFanInSayTheyWereMadeInCode(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	fanIn(r, "")
 	want := map[string]any{"incoming": 2.0, "fan_in_flag": false, "note": noFlagNote}
@@ -65,6 +67,7 @@ func TestTwoLinksIntoOneSlotWithoutFanInSayTheyWereMadeInCode(t *testing.T) {
 
 // The flag the type declares counts too: the station lists a slot's own flags only when they differ.
 func TestTheFanInFlagIsReadFromTheTypeContractWhenTheSlotListsNone(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": map[string]any{
 		"c": []any{map[string]any{"st": "p", "n": "in10", "f": "f"}}}})
@@ -79,6 +82,7 @@ func TestTheFanInFlagIsReadFromTheTypeContractWhenTheSlotListsNone(t *testing.T)
 }
 
 func TestAFlagThatCannotBeReadIsNullWithAnote(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": nil})
 	b := r.AddWithOut("B", 0)
@@ -93,6 +97,7 @@ func TestAFlagThatCannotBeReadIsNullWithAnote(t *testing.T) {
 }
 
 func TestOneLinkPerSlotAddsNoKeyEvenWhenTwoSlotsOfOneTargetAreLinked(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	b := r.AddWithOut("B", 0)
 	r.Link(r.AddWithOut("A1", 1), "out", b, "in10")
@@ -110,6 +115,7 @@ func TestOneLinkPerSlotAddsNoKeyEvenWhenTwoSlotsOfOneTargetAreLinked(t *testing.
 
 // No extra request when no slot has two links, and none for a flag the slot lists itself.
 func TestFanInAddsNoRequestWhenTheSlotListsItsFlagOrNoSlotIsShared(t *testing.T) {
+	t.Parallel()
 	cost := func(build func(r *Rig)) int {
 		r := stationRig(t)
 		build(r)

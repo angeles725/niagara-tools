@@ -1,6 +1,6 @@
 /*
  * rpcClient.test.js — the AMD caller against a fake baja: many points are one call per MAX_PATHS, a bad write never
- * leaves the page, and a refusal from the station rejects the promise. node --test <Module>-rt/srcTest/rc/*.test.js
+ * leaves the page, and a refusal from the station rejects the promise. node --test ModuleA-rt/srcTest/rc/*.test.js
  */
 'use strict';
 var test = require('node:test');

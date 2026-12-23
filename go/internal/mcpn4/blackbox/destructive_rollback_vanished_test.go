@@ -10,6 +10,7 @@ import (
 )
 
 func TestAChainRollbackFreesTheAncestorCreateOfTheBatchesItRemoved(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	outer, outerOrd := d.createFolder("Outer")
 	box := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": outerOrd, "name": "Box", "type": "baja:Folder"})

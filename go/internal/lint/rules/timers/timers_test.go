@@ -133,7 +133,7 @@ func TestDiscardedLastLine(t *testing.T) {
 			got = strings.ReplaceAll(got, dir, "@DIR@")
 			const discard = "  Clock.schedule result is discarded — assign it to a Clock.Ticket field\n"
 			want := "exit 1\nFAIL  discarded-ticket  @DIR@/A.java:2" + discard + "FAIL  discarded-ticket  @DIR@/A.java:3" + discard +
-				"FAIL  timer-ticket  @DIR@/A.java:2  schedules a Clock ticket but has no stopped() override to cancel it\n"
+				"WARN  timer-ticket  @DIR@/A.java:2  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one\n"
 			if got != want {
 				t.Errorf("got\n%s\nwant\n%s", got, want)
 			}
@@ -151,9 +151,9 @@ func TestArgs(t *testing.T) {
 		out, err string
 	}{
 		{nil, "exit 2\n", "usage: lint-timers.sh <java-root>\n"},
-		{[]string{dir, dir}, "exit 2\n", "usage: lint-timers.sh <java-root>\n"},
-		{[]string{"-h"}, "exit 3\n", "lint-timers: not a directory: -h\n"},
-		{[]string{"--strict"}, "exit 3\n", "lint-timers: not a directory: --strict\n"},
+		{[]string{dir, dir}, "exit 2\n", "lint-timers: unexpected argument: " + dir + "\nusage: lint-timers.sh <java-root>\n"},
+		{[]string{"-h"}, "exit 0\nusage: lint-timers.sh <java-root>\n", ""},
+		{[]string{"--strict"}, "exit 2\n", "lint-timers: unknown option: --strict\nusage: lint-timers.sh <java-root>\n"},
 		{[]string{file}, "exit 3\n", "lint-timers: not a directory: " + file + "\n"},
 		{[]string{dir}, "exit 0\n", ""},
 		{[]string{empty}, "exit 3\nERROR  lint-timers  " + empty + "  no *.java sources found (wrong path or empty source tree)\n", ""},

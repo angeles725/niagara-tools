@@ -10,7 +10,7 @@
 #     as install-skill renders it (@SKILL_FILE@ = the installed SKILL.md path, @SKILL@ = the skill).
 # A copy with a local edit has a sha the kit never shipped, so it is never proven and never overwritten (the caller
 # keeps today's WARN naming `--force`). No git history (shallow clone, no git), no sha256 tool, a failed install or
-# SKILL_DRIFT_REINSTALL=0: not reinstalled, the WARN stays. <rows> is the FAIL rows of check-skill-drift --all.
+# SKILL_DRIFT_REINSTALL=0, or a skill change that origin/main does not have: not reinstalled, the WARN stays. <rows> is the FAIL rows of check-skill-drift --all.
 # On success it prints ONE line naming the harness and why it was safe, and returns 0.
 
 _sdr_sha() { # sha256 of stdin
@@ -37,6 +37,16 @@ _sdr_shipped() {
   return 1
 }
 
+# _sdr_merged <toplevel> <dir>: whether origin/main has the last commit that touched the skill's directory. Every agent
+# of the machine reads the installed copy, so text of an unmerged branch never gets there (#1779). Without an
+# origin/main there is nothing to compare: yes.
+_sdr_merged() {
+  local last
+  git -C "$1" rev-parse -q --verify refs/remotes/origin/main >/dev/null 2>&1 || return 0
+  last=$(git -C "$1" log -n 1 --format=%H HEAD -- "$2" 2>/dev/null) || return 1
+  [ -n "$last" ] && git -C "$1" merge-base --is-ancestor "$last" refs/remotes/origin/main 2>/dev/null
+}
+
 skill_reinstall() {
   local top="$1" skill="$2" rel="$3" harness="$4" rows="$5" mine launcher prompt tpl proof sum skillfile=""
   [ "${SKILL_DRIFT_REINSTALL:-1}" != 0 ] || return 1
@@ -45,6 +55,7 @@ skill_reinstall() {
   launcher=$(sed -n 's/^FAIL  skill-drift  [^ ]*  installed copy \(.*\) differs from .*$/\1/p' <<<"$mine" | head -n 1)
   prompt=$(sed -n 's/^FAIL  skill-drift  [^ ]*  prompt \(.*\) differs from its template.*$/\1/p' <<<"$mine" | head -n 1)
   [ -n "$launcher" ] || [ -n "$prompt" ] || return 1
+  _sdr_merged "$top" "$(dirname "$rel")" || return 1
   if [ -n "$launcher" ]; then
     skillfile=$launcher
   else

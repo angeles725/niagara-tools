@@ -20,12 +20,21 @@ func kitCommonKitFiles() map[string]string {
 	}
 }
 
-// The dashboard and the service type emit the kitCommon module beside the module's root, under the vendor's
+// kitCommonArgs is the command line of a type that carries kitCommon: the service only with its export sample.
+func kitCommonArgs(typ, out string) []string {
+	args := []string{"ColdBox", out, "--type", typ, "--vendor", "Acme"}
+	if typ == "service" {
+		args = append(args, "--with-sample", "export")
+	}
+	return args
+}
+
+// The dashboard and the service's export sample emit the kitCommon module beside the module's root, under the vendor's
 // package, and the -rt gradle file depends on it right after baja (issue #1572); the other types emit none of it.
 func TestKitCommonOverlay(t *testing.T) {
 	for _, typ := range []string{"dashboard", "service"} {
 		out := t.TempDir()
-		if r := run(t, newKit(t), "ColdBox", out, "--type", typ, "--vendor", "Acme"); r.code != 0 || r.err != "" {
+		if r := run(t, newKit(t), kitCommonArgs(typ, out)...); r.code != 0 || r.err != "" {
 			t.Fatalf("%s: code=%d err=%q", typ, r.code, r.err)
 		}
 		got := tree(t, out+"/ColdBox")
@@ -56,7 +65,7 @@ func TestKitCommonOverlay(t *testing.T) {
 // A kit without the template is exit 3 naming it, and the partial destination is removed.
 func TestKitCommonTemplateMissing(t *testing.T) {
 	out := t.TempDir()
-	r := run(t, newKit(t, "templates/kit-common"), "ColdBox", out, "--type", "service", "--vendor", "Acme")
+	r := run(t, newKit(t, "templates/kit-common"), kitCommonArgs("service", out)...)
 	if r.code != ExitEnv || !strings.Contains(r.err, "the kit-common template is missing: ") {
 		t.Fatalf("code=%d err=%q", r.code, r.err)
 	}

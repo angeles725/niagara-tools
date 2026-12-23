@@ -24,7 +24,6 @@ const ID = "lint-spa-poll-no-recovery"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.First,
 		Usage:      "usage: lint-spa-poll-no-recovery.sh [--strict] <ux-src-root>",
 		Select:     lint.Selection{Names: []string{"*.html", "*.js"}},
 		EmptyError: lint.EmptyRow{Msg: "no files to scan (K20: wrong path or empty scaffold)"},

@@ -1,7 +1,7 @@
 // Package cardwidth bounds the line length of the live doctrine cards. A card line of several thousand
 // characters shows as wholly added on a one-phrase edit, and a search cut to a terminal width misses what
 // stands past the cut (retro go-toolbelt-small-port Δ5). A card is wrapped at Limit; the cards not yet
-// wrapped are held at the count of overlong lines recorded in baseline.txt, which may only go down.
+// wrapped are held at the count of overlong lines recorded in baseline.txt, which may not go up.
 package cardwidth
 
 import (
@@ -106,24 +106,28 @@ func ParseBaseline(text string) (map[string]int, error) {
 	return base, nil
 }
 
-// Check compares the counts of the live cards with the baseline and returns one message per card that is
-// over it, or whose baseline is above its count (a wrapped card leaves the baseline, or the count is
-// lowered: the number only goes down).
-func Check(counts, baseline map[string]int) []string {
-	var msgs []string
+// Check compares the counts of the live cards with the baseline: failures name the cards over it and the
+// baseline cards that are not live; improved names the cards under it, each with the command that lowers its
+// baseline (a card that gets better does not fail).
+func Check(counts, baseline map[string]int) (failures, improved []string) {
 	for card, n := range counts {
 		switch want := baseline[card]; {
 		case n > want:
-			msgs = append(msgs, fmt.Sprintf("%s: %d line(s) over %d characters, %d allowed: wrap them (a line holds at most %d characters unless one code span or tag fills it)", card, n, Limit, want, Limit))
+			failures = append(failures, fmt.Sprintf("%s: %d line(s) over %d characters, %d allowed: wrap them (a line holds at most %d characters unless one code span or tag fills it)", card, n, Limit, want, Limit))
 		case n < want:
-			msgs = append(msgs, fmt.Sprintf("%s: %d line(s) over %d characters, baseline says %d: lower it in go/internal/cardwidth/baseline.txt", card, n, Limit, want))
+			edit := fmt.Sprintf(`s|^%s .*|%s %d|`, card, card, n)
+			if n == 0 {
+				edit = fmt.Sprintf(`\|^%s |d`, card)
+			}
+			improved = append(improved, fmt.Sprintf("%s: %d line(s) over %d characters, baseline says %d: lower it with: sed -i '%s' go/internal/cardwidth/baseline.txt", card, n, Limit, want, edit))
 		}
 	}
 	for card := range baseline {
 		if _, ok := counts[card]; !ok {
-			msgs = append(msgs, card+": in the baseline but not a live card")
+			failures = append(failures, card+": in the baseline but not a live card")
 		}
 	}
-	sort.Strings(msgs)
-	return msgs
+	sort.Strings(failures)
+	sort.Strings(improved)
+	return failures, improved
 }

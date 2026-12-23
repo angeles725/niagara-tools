@@ -146,17 +146,6 @@ func Properties(lines []string) []Prop {
 	return out
 }
 
-// NonTransient are the names of the properties whose flags do not mention TRANSIENT, in declaration order.
-func NonTransient(lines []string) []string {
-	var out []string
-	for _, p := range Properties(lines) {
-		if !p.Transient {
-			out = append(out, p.Name)
-		}
-	}
-	return out
-}
-
 // joined is line i from byte at, then up to n more lines, joined by "\n".
 func joined(lines []string, i, at, n int) string {
 	return strings.Join(append([]string{lines[i][at:]}, lines[i+1:min(i+1+n, len(lines))]...), "\n")

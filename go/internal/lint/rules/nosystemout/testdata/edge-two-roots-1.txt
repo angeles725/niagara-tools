@@ -2,9 +2,10 @@
 @DIR@/m
 @DIR@/n
 -- want --
-exit 1
-FAIL  lint-no-system-out  @DIR@/m/A.java:2  void f() { System.out.println("x"); }
+exit 3
 -- stderr --
+lint-no-system-out: unexpected argument: @DIR@/n
+usage: lint-no-system-out.sh <src-root>
 -- m/A.java --
 class A {
   void f() { System.out.println("x"); }

@@ -27,6 +27,8 @@ DemoPan-rt  SKIP  lint-bformat-call  no src/
 DemoPan-rt  SKIP  lint-charset-default  no src/
 DemoPan-rt  SKIP  lint-slot-default-type  no src/
 DemoPan-rt  SKIP  lint-property-accessors  no src/
+DemoPan-rt  SKIP  lint-action-handler  no src/
+DemoPan-rt  SKIP  lint-post-permission  no src/
 DemoPan-rt  SKIP  lint-lifecycle-guard  no src/
 DemoPan-rt  SKIP  lint-intrinsic-lock  no src/
 DemoPan-rt  SKIP  lint-no-forced-gc  no src/
@@ -106,7 +108,7 @@ DemoPan-rt  SKIP  schema-risk  no .deploy-baseline (floor check not run); create
 (module)  SKIP  lint-ntpl-manifest-deps  no *.gradle.kts and no *.ntpl under the root
 (module)  SKIP  lint-migration-readiness  no *.java and no build file under the root
 (run)  SKIP  triage-console  no --console-dir
-report-module: 1 artifact · 6 PASS · 2 FAIL · 1 WARN · 93 SKIP · 0 ADVISORY  ->  ISSUES
+report-module: 1 artifact · 6 PASS · 2 FAIL · 1 WARN · 95 SKIP · 0 ADVISORY  ->  ISSUES
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --

@@ -2,9 +2,10 @@
 @DIR@/Mod
 @DIR@/nope
 -- want --
-exit 1
-FAIL  lint-lexicon-ascii  Mod-rt/module.lexicon:2  non-ASCII: 0xc3 0xa9
+exit 3
 -- stderr --
+lint-lexicon-ascii: unexpected argument: @DIR@/nope
+usage: lint-lexicon-ascii.sh <module-root>
 -- Mod/Mod-rt/module.lexicon --
 a=b
 bad=café

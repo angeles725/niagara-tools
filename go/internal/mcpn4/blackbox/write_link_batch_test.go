@@ -31,6 +31,7 @@ func threeLinks() []any {
 }
 
 func TestABatchOfThreeLinksIsOneDryRunOneTokenAndVerified(t *testing.T) {
+	t.Parallel()
 	r, src, tgts := linkBatchRig(t)
 	args := Args{"links": threeLinks()}
 	plan := r.Srv.Dry("n4_create_link", args)
@@ -65,6 +66,7 @@ func TestABatchOfThreeLinksIsOneDryRunOneTokenAndVerified(t *testing.T) {
 
 // One link the station accepted but that is gone at the read-back makes the batch partial.
 func TestAMissingLinkAtTheReadBackMakesTheBatchPartial(t *testing.T) {
+	t.Parallel()
 	r, _, tgts := linkBatchRig(t)
 	r.Station.SetFaults(boxstation.Faults{CheckLink: func(st *boxstation.Station, arg map[string]any, orig func(map[string]any) any) any {
 		res := orig(arg)
@@ -91,6 +93,7 @@ func TestAMissingLinkAtTheReadBackMakesTheBatchPartial(t *testing.T) {
 }
 
 func TestTheSameLinkTwiceInABatchIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _, tgts := linkBatchRig(t)
 	links := threeLinks()
 	links[2] = links[0]
@@ -104,6 +107,7 @@ func TestTheSameLinkTwiceInABatchIsRefused(t *testing.T) {
 }
 
 func TestMixingTheSingleFormAndLinksIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _, _ := linkBatchRig(t)
 	for _, extra := range []string{"source_ord", "source_slot", "target_ord", "target_slot"} {
 		args := Args{"links": threeLinks(), extra: Folder + "/T1"}
@@ -114,6 +118,7 @@ func TestMixingTheSingleFormAndLinksIsRefused(t *testing.T) {
 }
 
 func TestZeroOrMoreThanFiftyLinksAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, _ := linkBatchRig(t)
 	many := []any{}
 	for i := 0; i < 51; i++ {
@@ -129,6 +134,7 @@ func TestZeroOrMoreThanFiftyLinksAreRefused(t *testing.T) {
 
 // The schema lists an entry's four arguments as required: a missing one is a -32602 error naming it.
 func TestAnEntryMissingAnArgumentIsRefusedNamingIt(t *testing.T) {
+	t.Parallel()
 	r, _, _ := linkBatchRig(t)
 	links := threeLinks()
 	delete(links[1].(map[string]any), "target_slot")
@@ -139,6 +145,7 @@ func TestAnEntryMissingAnArgumentIsRefusedNamingIt(t *testing.T) {
 }
 
 func TestOneEntryOutsideTheWriteScopeRefusesTheWholeLinkBatch(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = []string{Folder + "/T1"} })
 	r.ConnectVerified()
 	r.AddWithOut("Src", 1.0)
@@ -155,6 +162,7 @@ func TestOneEntryOutsideTheWriteScopeRefusesTheWholeLinkBatch(t *testing.T) {
 }
 
 func TestRollbackOfALinkBatchRemovesEveryLink(t *testing.T) {
+	t.Parallel()
 	r, _, tgts := linkBatchRig(t)
 	out := r.Srv.RunWrite("n4_create_link", Args{"links": threeLinks()})
 	if out["verdict"] != "verified" {

@@ -7,8 +7,9 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Test of {@link ModuleAWrapper}. It needs the embedded library on the test class path (the `testUberjar` line of
- * ModuleA-rt.gradle.kts), so it runs under niagaraTest, not under toolbelt/run-pure-test.sh, which has JUnit only.
+ * Test of {@link ModuleAWrapper}. It needs the embedded library on the test class path: gradle gets it from the
+ * `testUberjar` line of ModuleA-rt.gradle.kts, and toolbelt/run-pure-test.sh takes the same jar from ~/.gradle
+ * (with --all it prints a SKIP line for this test when the jar is not there yet).
  */
 public class ModuleAWrapperTest
 {
@@ -22,5 +23,11 @@ public class ModuleAWrapperTest
   public void textIsNullForAnAbsentMember()
   {
     assertNull(ModuleAWrapper.text("{\"name\":\"pump\"}", "kind"));
+  }
+
+  @Test
+  public void textIsNullForAJsonNullMember()
+  {
+    assertNull(ModuleAWrapper.text("{\"name\":null}", "name"));
   }
 }

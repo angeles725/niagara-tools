@@ -61,6 +61,7 @@ func oaEntry(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestOverrideAuditListsTheOverriddenWritablesPermanentFirstWithLevelAndExpiry(t *testing.T) {
+	t.Parallel()
 	r, _, occ := oaRig(t, oaNumeric, oaBoolean)
 	out := r.Srv.OK("n4_override_audit", Args{})
 	var order []any
@@ -102,6 +103,7 @@ func TestOverrideAuditListsTheOverriddenWritablesPermanentFirstWithLevelAndExpir
 }
 
 func TestOverrideAuditNamesAnIn16SourceThatIsNotASchedule(t *testing.T) {
+	t.Parallel()
 	r, _, _ := oaRig(t, oaNumeric, oaBoolean)
 	pump := oaEntry(t, r.Srv.OK("n4_override_audit", Args{}), "Pump")
 	in16, _ := pump["in16"].(map[string]any)
@@ -111,6 +113,7 @@ func TestOverrideAuditNamesAnIn16SourceThatIsNotASchedule(t *testing.T) {
 }
 
 func TestOverrideAuditLevelsWidenTheListToALinkDrivenInput(t *testing.T) {
+	t.Parallel()
 	r, _, _ := oaRig(t, oaNumeric, oaBoolean)
 	out := r.Srv.OK("n4_override_audit", Args{"levels": []any{10}})
 	e := oaEntry(t, out, "Auto")
@@ -120,6 +123,7 @@ func TestOverrideAuditLevelsWidenTheListToALinkDrivenInput(t *testing.T) {
 }
 
 func TestOverrideAuditWithNoOverrideProvesNoPermanentOne(t *testing.T) {
+	t.Parallel()
 	r, _, _ := oaRig(t, oaHeader+"slot:/Folder/Idle,\"0,0 {disabled,stale} @ 16\",null\n", oaNoRows)
 	out := r.Srv.OK("n4_override_audit", Args{})
 	if len(objects(out["overrides"])) != 0 || Dig(out, "counts", "permanent") != 0.0 || Dig(out, "counts", "writables") != 1.0 {
@@ -128,6 +132,7 @@ func TestOverrideAuditWithNoOverrideProvesNoPermanentOne(t *testing.T) {
 }
 
 func TestOverrideAuditKeepsReadingWhenOneTypeIsRefused(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := oaRig(t, oaNumeric, oaBoolean)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "control:NumericWritable", Body: []byte(oaNumeric)})
 	out := r.Srv.OK("n4_override_audit", Args{})
@@ -141,6 +146,7 @@ func TestOverrideAuditKeepsReadingWhenOneTypeIsRefused(t *testing.T) {
 }
 
 func TestOverrideAuditSaysSoWhenTheScheduleHandlesCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r, sv, occ := oaRig(t, oaNumeric, oaBoolean)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "control:NumericWritable", Body: []byte(oaNumeric)})
 	out := r.Srv.OK("n4_override_audit", Args{"levels": []any{8}})
@@ -153,6 +159,7 @@ func TestOverrideAuditSaysSoWhenTheScheduleHandlesCannotBeRead(t *testing.T) {
 }
 
 func TestOverrideAuditRefusesALevelOutsideTheInputs(t *testing.T) {
+	t.Parallel()
 	r, _, _ := oaRig(t, oaNumeric, oaBoolean)
 	for _, levels := range []any{[]any{16}, []any{0}, []any{}} {
 		if text := r.Srv.Err("n4_override_audit", Args{"levels": levels}); !strings.Contains(text, "levels") {
@@ -162,6 +169,7 @@ func TestOverrideAuditRefusesALevelOutsideTheInputs(t *testing.T) {
 }
 
 func TestOverrideAuditReportsAnOverrideWhoseWritableCannotBeLoaded(t *testing.T) {
+	t.Parallel()
 	r, _, _ := oaRig(t, oaHeader+"slot:/Folder/Ghost,3.0 {ok} @ 8,null\n", oaNoRows)
 	e := oaEntry(t, r.Srv.OK("n4_override_audit", Args{}), "Ghost")
 	if e["permanent"] != true || Dig(e, "in16", "linked") != nil || Dig(e, "in16", "error") == nil {

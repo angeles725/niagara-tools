@@ -32,7 +32,6 @@ const ID = "lint-history-literal-name"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-history-literal-name.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java", "*.xml", "*.bog", "*.palette"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java, *.xml, *.bog or *.palette to scan (K20: wrong path or empty scaffold)"},

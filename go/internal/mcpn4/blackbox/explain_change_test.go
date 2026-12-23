@@ -77,6 +77,7 @@ func ecWant(t *testing.T, out map[string]any, verdict string, support ...string)
 }
 
 func TestExplainChangeSaysUserForAnAuditRowInTheWindowAndListsTheLinkAsContext(t *testing.T) {
+	t.Parallel()
 	r, _, calc := ecRig(t, map[string]string{"UserPt": ecRow("2026-12-10T03:05:00.000-06:00", "Changed", "UserPt", "in16", "5.0", "alice")}, false)
 	out := ecExplain(r, "UserPt")
 	ecWant(t, out, "user", "audit_row")
@@ -90,6 +91,7 @@ func TestExplainChangeSaysUserForAnAuditRowInTheWindowAndListsTheLinkAsContext(t
 }
 
 func TestExplainChangeSaysLinkForALinkIntoTheInputThatHoldsTheActiveLevel(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "LinkPt")
 	ecWant(t, out, "link", "link")
@@ -99,6 +101,7 @@ func TestExplainChangeSaysLinkForALinkIntoTheInputThatHoldsTheActiveLevel(t *tes
 }
 
 func TestExplainChangeSaysScheduleWhenThatLinkComesFromASchedule(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "SchedPt")
 	ecWant(t, out, "schedule", "link")
@@ -108,6 +111,7 @@ func TestExplainChangeSaysScheduleWhenThatLinkComesFromASchedule(t *testing.T) {
 }
 
 func TestExplainChangeAnInputThatIsNotTheActiveLevelIsNoExplanation(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "Lvl8Pt") // the link is into in16 but the active level is 8
 	ecWant(t, out, "unknown")
@@ -117,6 +121,7 @@ func TestExplainChangeAnInputThatIsNotTheActiveLevelIsNoExplanation(t *testing.T
 }
 
 func TestExplainChangeSaysOverrideExpiryWhenTheAppliedDurationEndsInsideTheWindow(t *testing.T) {
+	t.Parallel()
 	start := "2026-12-10T02:00:00.000-06:00" // before the window: its 30 minutes end at 02:30, inside it
 	r, _, _ := ecRig(t, map[string]string{"ExpPt": ecRow(start, "Invoked", "ExpPt", "override", "30 minutes", "alice")}, false)
 	out := ecExplain(r, "ExpPt")
@@ -127,6 +132,7 @@ func TestExplainChangeSaysOverrideExpiryWhenTheAppliedDurationEndsInsideTheWindo
 }
 
 func TestExplainChangeAnOverrideThatEndsOutsideTheWindowOrNeverIsNoExpiry(t *testing.T) {
+	t.Parallel()
 	for _, value := range []string{"5 hours", "permanent"} {
 		r, _, _ := ecRig(t, map[string]string{"ExpPt": ecRow("2026-12-10T02:00:00.000-06:00", "Invoked", "ExpPt", "override", value, "alice")}, false)
 		ecWant(t, ecExplain(r, "ExpPt"), "unknown")
@@ -134,17 +140,20 @@ func TestExplainChangeAnOverrideThatEndsOutsideTheWindowOrNeverIsNoExpiry(t *tes
 }
 
 func TestExplainChangeSaysDriverForAProxyPointWithNoAuditRowAndNoLink(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	ecWant(t, ecExplain(r, "DrvPt"), "driver", "proxy_ext")
 }
 
 func TestExplainChangeSaysUnknownWhenNoRuleIsMet(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "QuietPt")
 	ecWant(t, out, "unknown")
 }
 
 func TestExplainChangeAFailedAuditReadIsUnknownNotCheckedAndNeverLinkByElimination(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, true)
 	out := ecExplain(r, "LinkPt")
 	ecWant(t, out, "unknown")
@@ -155,6 +164,7 @@ func TestExplainChangeAFailedAuditReadIsUnknownNotCheckedAndNeverLinkByEliminati
 }
 
 func TestExplainChangeSaysTheConfigurationIsReadNowAndThatItIsALeadNotAProof(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "LinkPt")
 	caveat, _ := out["caveat"].(string)
@@ -169,6 +179,7 @@ func TestExplainChangeSaysTheConfigurationIsReadNowAndThatItIsALeadNotAProof(t *
 }
 
 func TestExplainChangeReadsTheAuditOnceAndIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := ecRig(t, nil, false)
 	out := ecExplain(r, "LinkPt")
 	n := 0
@@ -189,6 +200,7 @@ func TestExplainChangeReadsTheAuditOnceAndIsReadOnly(t *testing.T) {
 }
 
 func TestExplainChangeRefusesATimeItCannotReadAndAWindowThatIsNotASpan(t *testing.T) {
+	t.Parallel()
 	r, _, _ := ecRig(t, nil, false)
 	for _, args := range []Args{{"point": "station:|slot:/Folder/LinkPt", "at": "yesterday"},
 		{"point": "station:|slot:/Folder/LinkPt", "at": ecAt, "window": "soon"},

@@ -12,7 +12,7 @@ FAIL  self-permission  @DIR@/m/A.java:6  permission read off the servlet or the 
 FAIL  self-permission  @DIR@/m/A.java:7  permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target) (types/servlet-write.md)
 FAIL  self-permission  @DIR@/m/A.java:8  permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target) (types/servlet-write.md)
 FAIL  self-permission  @DIR@/m/A.java:9  permission read off the servlet or the user itself, not the written target: use target.getPermissions(cx) or cx.getUser().getPermissionsFor(target) (types/servlet-write.md)
-WARN  no-target-permission  @DIR@/m/A.java:10  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/A.java:10  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
 -- stderr --
 -- m/A.java --
 class A extends BWebServlet {

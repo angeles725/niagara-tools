@@ -20,6 +20,7 @@ func journalView(t *testing.T, r *Rig, out map[string]any) map[string]any {
 }
 
 func TestAnExplicitRefusalIsAFailedResultWithAnEmptyInverse(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	r.Station.SetFaults(replyWith(refusedLink))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -31,6 +32,7 @@ func TestAnExplicitRefusalIsAFailedResultWithAnEmptyInverse(t *testing.T) {
 }
 
 func TestVTrueWithoutALinkNameIsAmbiguousAndFindsTheLinkByItsSlots(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Station.SetFaults(boxstation.Faults{CheckLink: func(_ *boxstation.Station, arg map[string]any, orig func(map[string]any) any) any {
 		reply := withArgs(orig(arg).([]any)[0].(map[string]any), Args{"s": nil})
@@ -47,6 +49,7 @@ func TestVTrueWithoutALinkNameIsAmbiguousAndFindsTheLinkByItsSlots(t *testing.T)
 }
 
 func TestAnAmbiguousReplyWithNoLinkFoundRecordsAnEmptyInverse(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	r.Station.SetFaults(replyWith([]any{map[string]any{"v": true, "r": nil, "s": ""}}))
 	out := r.Srv.RunWrite("n4_create_link", args)
@@ -59,6 +62,7 @@ func TestAnAmbiguousReplyWithNoLinkFoundRecordsAnEmptyInverse(t *testing.T) {
 }
 
 func TestAMalformedReplyIsInDoubtNotACrash(t *testing.T) {
+	t.Parallel()
 	r, _, _, args := linkRig(t)
 	for _, junk := range []any{"junk", []any{}, []any{nil}, []any{[]any{}}} {
 		r.Station.SetFaults(replyWith(junk))

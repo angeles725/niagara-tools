@@ -10,6 +10,7 @@ import (
 // status flag names, written whole with the value; the hex status string keeps working.
 
 func TestSetSlotStatusTakesFlagNamesAndWritesThemAsTheHexBits(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ status, hex string }{
 		{"fault", "2"}, {"down,overridden", "24"}, {"{alarm, unackedAlarm}", "88"}, {"null", "40"}, {"ok", "0"},
 		{"disabled,fault,down,alarm,stale,overridden,null,unackedAlarm", "ff"},
@@ -28,6 +29,7 @@ func TestSetSlotStatusTakesFlagNamesAndWritesThemAsTheHexBits(t *testing.T) {
 }
 
 func TestSetSlotStatusKeepsTakingAHexStringAndRefusesAnUnknownName(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	plan := r.Srv.Dry("n4_set_slot", Args{"ord": ord, "slot": "out", "value": 2.0, "value_type": "baja:StatusNumeric", "status": "a"})
 	if !reflect.DeepEqual(Dig(plan, "plan", "ops"), setOp(c.Handle, "out", StatusNumeric(2.0, "a"))) {

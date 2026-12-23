@@ -167,3 +167,8 @@ SH
   [[ " $names" == *" install-skill.sh "* ]]
   [[ " $names" == *" check-skill-drift.sh "* ]]
 }
+
+@test "SH3-conflict-markers: no tracked document or script holds a Git conflict marker" {
+  run git -C "$ROOT" grep -nE '^(<<<<<<< |>>>>>>> )' -- '*.md' '*.sh' '*.bats' '*.bash'
+  [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+}

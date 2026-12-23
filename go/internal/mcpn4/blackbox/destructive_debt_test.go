@@ -11,6 +11,7 @@ import (
 )
 
 func TestBatchesAreListedNewestFirstWithTheirStateAndRollback(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	a := d.Srv.RunWrite("n4_create_component", createArgs("A"))
 	b := d.Srv.RunWrite("n4_create_component", createArgs("B"))
@@ -54,6 +55,7 @@ func folderAdd(name string) map[string]any {
 // Finding 2: op 2 of 2 fails; op 1 was sent and accepted. The error says so, gives the partial
 // replies and inverse, and the journal records an in-doubt result.
 func TestAMultiOpBatchThatFailsMidWayNamesTheSentOpsAndTheirInverse(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	bid := strings.Repeat("ab", 16)
 	d.craft(bid, []any{folderAdd("A"), folderAdd("B")}, map[string]any{Folder: "3"})
@@ -112,6 +114,7 @@ func TestAMultiOpBatchThatFailsMidWayNamesTheSentOpsAndTheirInverse(t *testing.T
 }
 
 func TestAMalformedRelinkRecordIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	bid := strings.Repeat("ef", 16)
 	d.craft(bid, []any{folderAdd("X"), map[string]any{"relink": map[string]any{"source_path": 1, "source_slot": "out"}}},
@@ -125,6 +128,7 @@ func TestAMalformedRelinkRecordIsRefused(t *testing.T) {
 }
 
 func TestABatchWithoutRecordedTargetsIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	bid := strings.Repeat("fe", 16)
 	d.craft(bid, []any{map[string]any{"nm": "v", "h": "3", "n": "x"}}, map[string]any{})

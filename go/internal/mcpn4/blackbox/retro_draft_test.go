@@ -115,6 +115,7 @@ func (c *draftCase) sameError(args Args) {
 }
 
 func TestRetroDraftEveryRefusalClassAndTheTierRefusal(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_every_refusal_class_and_the_tier_refusal")
 	for i, reason := range append(append([]string{}, everyRefusal...), everyRefusal...) {
 		c.audit(auditRow(fmt.Sprintf("2026-10-01T10:%02d:00+00:00", i), "n4_set_slot", "refused", reason, nil, nil))
@@ -129,6 +130,7 @@ func TestRetroDraftEveryRefusalClassAndTheTierRefusal(t *testing.T) {
 }
 
 func TestRetroDraftVerdictsInDoubtAndBoxErrors(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_verdicts_in_doubt_and_box_errors")
 	for i, verdict := range []string{"mismatch", "failed", "partial", "unverified", "verified"} {
 		c.journal(journalBatch(bid(i+1), "2026-10-01T11:00:00+00:00", verdict, false, true, nil)...)
@@ -148,6 +150,7 @@ func TestRetroDraftVerdictsInDoubtAndBoxErrors(t *testing.T) {
 }
 
 func TestRetroDraftOfThePythonWrittenStateDir(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_the_python_written_state_dir")
 	copyTree(t, pythonWrittenDir(), c.dir)
 	if out := c.sameDraft(Args{"since": retroWhole}); !containsAny(candidateKeys(out), "in_doubt") {
@@ -156,6 +159,7 @@ func TestRetroDraftOfThePythonWrittenStateDir(t *testing.T) {
 }
 
 func TestRetroDraftNoFrictionAndNoStateDirGiveTheHonestyLine(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_no_friction_and_no_state_dir_give_the_honesty_line")
 	c.sameDraft(Args{"since": retroWhole}) // the dir does not exist yet
 	c.audit(auditRow("2026-10-01T10:00:00+00:00", "n4_set_slot", "executed", "verdict=verified", bid(1), nil))
@@ -170,6 +174,7 @@ func TestRetroDraftNoFrictionAndNoStateDirGiveTheHonestyLine(t *testing.T) {
 }
 
 func TestRetroDraftWindowParsesTimestampsAsFromisoformatDoes(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_the_window_parses_timestamps_as_fromisoformat_does")
 	stamps := []any{"2026-10-01T10:00:00+00:00", "2026-10-01T10:00:00Z", "2026-10-01 10:00",
 		"2026-10-01T09:30:00-01:00", "20261001T113000", "2026-W40-4T10:00",
@@ -186,6 +191,7 @@ func TestRetroDraftWindowParsesTimestampsAsFromisoformatDoes(t *testing.T) {
 }
 
 func TestRetroDraftBadSinceValuesAreTheSameValueError(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_bad_since_values_are_the_same_value_error")
 	for _, since := range []string{"yesterday", "2026-10-01T25:00", "2026-02-30", "2026-10-01T10:00+24:00",
 		strings.Repeat("\u0000", 9), "2026-10-01T10:00:00Zé", "2026-10-01T10:61"} {
@@ -194,6 +200,7 @@ func TestRetroDraftBadSinceValuesAreTheSameValueError(t *testing.T) {
 }
 
 func TestRetroDraftOddAuditValuesAreSummarizedAsPythonSummarizesThem(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_odd_audit_values_are_summarized_as_python_summarizes_them")
 	for _, outcome := range []any{"refused", nil, 1, true, pyjson.FloatNumber(1.0), "a|b", "planned",
 		strings.Repeat("x", 65), 2.5, false, 0, "None"} {
@@ -205,6 +212,7 @@ func TestRetroDraftOddAuditValuesAreSummarizedAsPythonSummarizesThem(t *testing.
 }
 
 func TestRetroDraftValuesPythonCannotHashOrIterateAreTheSameInternalError(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_values_python_cannot_hash_or_iterate_are_the_same_internal_error")
 	c.audit(with(auditRow("2026-10-01T10:00:00+00:00", "n4_set_slot", "planned", "", nil, nil), "outcome", []any{"x"}))
 	c.sameError(Args{"since": retroWhole})
@@ -221,6 +229,7 @@ func TestRetroDraftValuesPythonCannotHashOrIterateAreTheSameInternalError(t *tes
 // in CRLF and in CR, and one is cut at the 8192-byte read chunk boundary (a lead byte at 8191,
 // an ASCII byte at 8192), where readlines() failed the file.
 func TestRetroDraftAnUnreadableAuditLineCostsThatLineOnly(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_an_unreadable_audit_line_costs_that_line_only")
 	row := func(i int) string {
 		return dumps(t, auditRow(fmt.Sprintf("2026-10-01T10:%02d:00+00:00", i), "n4_set_slot", "refused",
@@ -257,6 +266,7 @@ func TestRetroDraftAnUnreadableAuditLineCostsThatLineOnly(t *testing.T) {
 }
 
 func TestRetroDraftNoSecretReachesTheReply(t *testing.T) {
+	t.Parallel()
 	c := newDraftCase(t, "test_no_secret_reaches_the_reply")
 	c.audit(auditRow("2026-10-01T10:00:00+00:00", "n4_connect", "error", "BoxError: login failed for "+retroCanary,
 		nil, obj("password", "***")),

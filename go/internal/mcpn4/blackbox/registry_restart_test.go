@@ -21,6 +21,7 @@ var (
 func countRegistry(r *Rig) *int32 { return failRegistry(r, 0) }
 
 func TestACreateOfATypeAModuleDeployedAfterTheCachedRegistryIsPlannedWithoutReconnecting(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(unknownPump)
 	args := withArgs(createPump, Args{"type": "vendorX:Pump"})
@@ -36,6 +37,7 @@ func TestACreateOfATypeAModuleDeployedAfterTheCachedRegistryIsPlannedWithoutReco
 }
 
 func TestATypeStillUnknownAfterTheRegistryIsReadAgainKeepsTheRefusalAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(unknownPump)
 	calls := countRegistry(r)
@@ -62,6 +64,7 @@ func TestATypeStillUnknownAfterTheRegistryIsReadAgainKeepsTheRefusalAndSaysSo(t 
 }
 
 func TestACreateOfAKnownTypeReadsTheRegistryOnce(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetRegistry(knownPump)
 	calls := countRegistry(r)

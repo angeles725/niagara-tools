@@ -25,7 +25,7 @@ func Main(args []string, io cli.Stdio) int {
 		fmt.Fprintln(io.Err, usage)
 		return 3
 	}
-	return lint.Command(lint.Spec{Rule: rule(args[0]), Mode: lint.One, EmptyOK: true, Usage: usage,
+	return lint.Command(lint.Spec{Rule: rule(args[0]), EmptyOK: true, Usage: usage,
 		Select: lint.Selection{Names: []string{"*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules", "vendor", "dist"}},
 	})(args, io)
 }

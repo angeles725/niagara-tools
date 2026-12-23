@@ -18,7 +18,7 @@ func userReads(toks []javasrc.Token, decls []javasrc.Decl) []userRead {
 	var out []userRead
 	async := asyncHandlers(toks, decls)
 	for _, d := range decls {
-		if d.Name != "changed" && !(strings.HasPrefix(d.Name, "do") && len(d.Name) > 2 && d.Name[2] >= 'A' && d.Name[2] <= 'Z') {
+		if d.Name != "changed" && !javasrc.IsDoName(d.Name) {
 			continue
 		}
 		seen := map[int]bool{}

@@ -1,6 +1,7 @@
 package labsim
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -102,7 +103,7 @@ func parseIndex(text string) (*uint32, error) {
 func parseValue(object bacnet.ObjectID, text string) (bacnet.Value, error) {
 	kind, point := bacobj.KindOf(object.Type)
 	if !point {
-		return bacnet.Value{}, fmt.Errorf(msgProbePointType)
+		return bacnet.Value{}, errors.New(msgProbePointType)
 	}
 	if text == "null" {
 		return bacnet.Null(), nil

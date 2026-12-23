@@ -34,7 +34,7 @@ report-module: 1 artifact · 21 PASS · 0 FAIL · 1 WARN · 4 SKIP · 0 ADVISORY
 -- stderr --
 report-module: --lint-only — floor checks (verify-module, schema-risk) were not run and are not part of this verdict
 -- @kind --
-truth: lint-timers WARN rows (job-cancel, jdk-thread, atSteadyState-only-timer) are relayed as WARN rows; the bash relayed only its PASS* and FAIL* lines and dropped them
+truth: lint-timers WARN rows (job-cancel, atSteadyState-only-timer) are relayed as WARN rows; the bash relayed only its PASS* and FAIL* lines and dropped them
 -- toolbelt/.stub-rest --
 -- toolbelt/lint-timers.sh (symlink) --
 @REPO@/build-n4-module-kit/toolbelt/lint-timers.sh

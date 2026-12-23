@@ -21,8 +21,14 @@ import (
 type Planned struct {
 	Ops, Inverse, Notes []any
 	HashInverse         []any
-	Targets, Keys       *pyjson.Object
-	Data                any
+	// Undoes, for a tool without Impl.Inverse, is aligned with Inverse: the index in Ops of the op each
+	// entry undoes. A batch stopped halfway lists the entries of its accepted ops only (send.go).
+	Undoes        []int
+	Targets, Keys *pyjson.Object
+	Data          any
+	// LeftOut are the secret slots the batch did not write: the executing reply names them and its
+	// verdict is partial at best.
+	LeftOut []any
 	// Writes is what executing the batch spends of --max-writes: 0 counts as one write, the
 	// cost of an ordinary batch; a bulk tool sets one per station change (n4_replicate_points).
 	Writes int
@@ -72,9 +78,13 @@ type Impl struct {
 	Plan       func(c Client, args *pyjson.Object) (*Planned, error)
 	PlanWith   func(c Client, args *pyjson.Object, w *State, sess *session.Session) (*Planned, error)
 	Run        func(b *Batch, p *Planned, replies []any) (*Runs, error)
-	Inverse    func(p *Planned, replies []any) ([]any, error)
-	Recover    func(c Client, args *pyjson.Object, p *Planned, replies []any) (observed any, inverse []any, err error)
-	Readback   func(c Client, args *pyjson.Object, p *Planned, replies, inverse []any) (requested, accepted, observed any, verdict string, err error)
+	// Claim, when set, takes what keeps another process from running the same batch, before an
+	// executing call plans it (the plan's journal checks then run under it); release gives it up
+	// once the write has ended and is journaled.
+	Claim    func(w *State, args *pyjson.Object) (release func(), err error)
+	Inverse  func(p *Planned, replies []any) ([]any, error)
+	Recover  func(c Client, args *pyjson.Object, p *Planned, replies []any) (observed any, inverse []any, err error)
+	Readback func(c Client, args *pyjson.Object, p *Planned, replies, inverse []any) (requested, accepted, observed any, verdict string, err error)
 	// Unapplied reads back the batch's targets after the station refused its first op: true only
 	// when the observation shows none of its ops applied.
 	Unapplied func(c Client, args *pyjson.Object, p *Planned) (bool, error)
@@ -154,42 +164,4 @@ func summarised(plan, summary *pyjson.Object) *pyjson.Object {
 		out.Set(k, v)
 	}
 	return out
-}
-
-func (e *Engine) dryRun(name string, args, plan *pyjson.Object, planHash, tierBlock string, inverse []any,
-	extra, summary *pyjson.Object) (*pyjson.Object, string, error) {
-	tok, expires, err := e.State.Tokens.Issue(name, args, planHash)
-	if err != nil {
-		return nil, "", err
-	}
-	e.State.noteIssued(tok, e.Ctx.Session.SessionID)
-	if summary != nil {
-		plan = summarised(plan, summary)
-	}
-	out := obj("dry_run", true, "plan", plan, "plan_hash", planHash, "confirmation_token", tok, "expires_at", expires,
-		"write_budget", e.State.budgetReport())
-	preview, err := LinkInputValues(inverse)
-	if err != nil {
-		return nil, "", err
-	}
-	if len(preview) > 0 { // volatile: shown to the operator, outside what the token authorizes
-		out.Set("link_input_values", preview)
-	}
-	if extra != nil { // volatile, like link_input_values: outside the hash
-		for _, k := range extra.Keys() {
-			if _, taken := out.Get(k); !taken {
-				v, _ := extra.Get(k)
-				out.Set(k, v)
-			}
-		}
-	}
-	if tierBlock != "" { // outside the plan hash: the gate is policy, not part of the plan
-		sess := e.Ctx.Session
-		var version any
-		if sess.Version != "" {
-			version = sess.Version
-		}
-		out.Set("tier_gate", obj("tier", sess.Tier, "version", version, "would_block", true, "reason", tierBlock))
-	}
-	return out, "", nil
 }

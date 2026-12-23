@@ -71,6 +71,7 @@ func sameIDs(got []string, want ...string) bool {
 }
 
 func TestHistoriesAuditFlatWithoutScopeOrDownKeepsEveryFlatHistory(t *testing.T) {
+	t.Parallel()
 	r, sv := flatScopeRig(t, true)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true})
 	if ids := flatIDs(out, "flat"); !sameIDs(ids, "Temp", "Mode", "Fan", "Dead") {
@@ -92,6 +93,7 @@ func TestHistoriesAuditFlatWithoutScopeOrDownKeepsEveryFlatHistory(t *testing.T)
 }
 
 func TestHistoriesAuditFlatScopeSensorsKeepsIntervalHistoriesAndUnits(t *testing.T) {
+	t.Parallel()
 	r, sv := flatScopeRig(t, true)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true, "flat_scope": "sensors"})
 	if ids := flatIDs(out, "flat"); !sameIDs(ids, "Temp", "Fan", "Dead") || out["flat_scope"] != "sensors" {
@@ -109,6 +111,7 @@ func TestHistoriesAuditFlatScopeSensorsKeepsIntervalHistoriesAndUnits(t *testing
 }
 
 func TestHistoriesAuditFlatDownSeparatesAHistoryWhosePointIsDown(t *testing.T) {
+	t.Parallel()
 	r, _ := flatScopeRig(t, true)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true, "flat_down": true})
 	if ids := flatIDs(out, "flat"); !sameIDs(ids, "Temp", "Mode", "Fan") {
@@ -129,6 +132,7 @@ func TestHistoriesAuditFlatDownSeparatesAHistoryWhosePointIsDown(t *testing.T) {
 }
 
 func TestHistoriesAuditFlatDownAndScopeTogether(t *testing.T) {
+	t.Parallel()
 	r, _ := flatScopeRig(t, true)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true, "flat_down": true, "flat_scope": "sensors"})
 	if f, d := flatIDs(out, "flat"), flatIDs(out, "flat_down"); !sameIDs(f, "Temp", "Fan") || !sameIDs(d, "Dead") {
@@ -137,6 +141,7 @@ func TestHistoriesAuditFlatDownAndScopeTogether(t *testing.T) {
 }
 
 func TestHistoriesAuditFlatKeepsEveryHistoryWhenThePointReadFails(t *testing.T) {
+	t.Parallel()
 	r, _ := flatScopeRig(t, false)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true, "flat_down": true, "flat_scope": "sensors"})
 	if ids := flatIDs(out, "flat"); !sameIDs(ids, "Temp", "Mode", "Fan", "Dead") {

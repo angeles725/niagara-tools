@@ -188,7 +188,7 @@ load lib/scaffold-setup
   root="$OUT/ModuleA/ModuleA"
   grep -qx 'type: library' "$root/MODULE-MAP.md"
   [ ! -e "$root/ModuleA-rt/module.palette" ]
-  [ ! -d "$root/ModuleA-rt/src" ]
+  [ -f "$root/ModuleA-rt/src/com/example/ModuleA/model/Limit.java" ]
   mkdir -p "$OUT/ModuleA/.git"
   run "$KIT/toolbelt/lint-structure.sh" "$root"
   [ "$status" -eq 0 ]

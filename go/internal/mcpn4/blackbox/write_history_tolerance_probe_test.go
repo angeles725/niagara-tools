@@ -9,6 +9,7 @@ import (
 )
 
 func TestAddHistoryRefusesEveryFullPolicyButRollOrStopBeforeAnyOp(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	temp := h.Add("3", "Temp", "control:NumericWritable")
 	for _, v := range []string{"ROLL", "", "wrap", "Stop", " stop"} {
@@ -23,6 +24,7 @@ func TestAddHistoryRefusesEveryFullPolicyButRollOrStopBeforeAnyOp(t *testing.T) 
 }
 
 func TestAddHistoryRefusesToleranceOnEnumAndStringPointsInAMixedBatch(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Station.SetSupertype("control:EnumWritable", "control:EnumPoint")
 	h.Station.SetSupertype("control:EnumPoint", "baja:Component")
@@ -43,6 +45,7 @@ func TestAddHistoryRefusesToleranceOnEnumAndStringPointsInAMixedBatch(t *testing
 }
 
 func TestAddHistoryFullPolicyStopWithUnlimitedCapacityReadsBack(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	hd := h.Add("3", "Temp", "control:NumericWritable").Handle
 	args := historyArgs(Args{"capacity": "unlimited", "full_policy": "stop"}, "Temp")
@@ -61,6 +64,7 @@ func TestAddHistoryFullPolicyStopWithUnlimitedCapacityReadsBack(t *testing.T) {
 // A station failure at the 2nd add stops the batch in-doubt after op 3; n4_rollback refuses
 // an in-doubt batch (the docs must not promise otherwise).
 func TestAddHistoryFailureAtTheSecondAddIsInDoubtAndRollbackRefuses(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	a := h.Add("3", "AmpsA", "control:NumericWritable")
 	b := h.Add("3", "AmpsB", "control:NumericWritable")

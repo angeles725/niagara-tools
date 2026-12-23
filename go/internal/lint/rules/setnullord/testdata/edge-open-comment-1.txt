@@ -1,8 +1,9 @@
 -- args --
 @DIR@/m
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-set-null-ord: cannot scan @DIR@/m/A.java: it ends inside a /* comment
 -- m/A.java --
 class A { /* open
  void a() { m.setX(p.getSlotPathOrd()); }

@@ -48,22 +48,21 @@ func TestSigningSelectorArguments(t *testing.T) {
 	state := "<!-- build-state.v1 -->\nexpected_signer: CodeSigning\n<!-- /build-state.v1 -->\n"
 	files := map[string]string{".git/HEAD": "x\n", "M/BUILD-STATE.md": state, "M/A-rt/module-include.xml": "<types/>\n"}
 	testutil.WriteTree(t, dir, files)
-	const usage = "usage: lint-structure.sh --rule L15 <module-root>\n"
+	const usage = "usage: lint-structure.sh [--rule L15] <module-root>\n"
 	for _, tt := range []struct {
 		name     string
 		args     []string
 		code     int
 		out, err string
 	}{
-		{"missing value", []string{"--rule"}, 3, "", usage},
+		{"missing value", []string{"--rule"}, 3, "", "lint-structure: --rule requires a value\n" + usage},
 		{"missing root", []string{"--rule", "L15"}, 3, "", usage},
 		{"unknown rule", []string{"--rule", "L16", root}, 3, "", usage},
 		{"empty rule", []string{"--rule", "", root}, 3, "", usage},
 		{"repeated selector", []string{"--rule", "L15", "--rule", "L15", root}, 3, "", usage},
-		{"extra root", []string{"--rule", "L15", root, dir}, 3, "", usage},
+		{"extra root", []string{"--rule", "L15", root, dir}, 3, "", "lint-structure: unexpected argument: " + dir + "\n" + usage},
 		{"bad root", []string{"--rule", "L15", root + "/absent"}, 3, "", "lint-structure: not a directory: " + root + "/absent\n"},
 		{"no profiles", []string{"--rule", "L15", dir}, 3, "ERROR  lint-structure  " + dir + "  no module profiles found (no *-rt/-ux/-wb/-se/-doc or build-file sub-directory: wrong path or not a module root)\n", ""},
-		{"raw ignores later args", []string{root, "--rule", "L15"}, 1, "FAIL  lint-structure  A-rt  " + l5Missing + "\n", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if code, out, stderr := run(tt.args...); code != tt.code || out != tt.out || stderr != tt.err {

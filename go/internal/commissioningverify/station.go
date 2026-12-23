@@ -28,8 +28,13 @@ var stationChecks = []stationCheck{
 }
 
 // stationChecks runs bog-audit in process on the bog and relays its XML, CHECK11 and CHECK13-20 rows, check by check
-// in that order; a bog-audit exit 2 (usage) or 3 (environment) is one SKIP row.
-func (r *report) stationChecks(o options) {
+// in that order; a bog-audit exit 2 (usage) or 3 (environment) is one SKIP row. A bog that cannot be opened or
+// parsed is also recorded in u; a bog that holds no component of the module was read.
+func (r *report) stationChecks(o options, u *unread) {
+	if !u.open(o.bog) {
+		r.emit(skip, "station-checks", "the bog could not be read")
+		return
+	}
 	args := []string{o.bog, "--module", o.mod}
 	if o.strict {
 		args = append(args, "--strict")
@@ -38,6 +43,10 @@ func (r *report) stationChecks(o options) {
 	if code := bogaudit.Main(args, cli.Stdio{Out: &b, Err: &b}); code == 2 || code == 3 {
 		r.emit(skip, "station-checks", fmt.Sprintf("bog-audit exit %d (usage, an unreadable or malformed bog, or no "+
 			"component of the module) — run bog-audit.sh manually", code))
+		msg := strings.TrimPrefix(strings.TrimRight(b.String(), "\n"), "bog-audit: ")
+		if code == 3 && !strings.HasPrefix(msg, "no components found") {
+			*u = append(*u, msg)
+		}
 		return
 	}
 	lines := strings.Split(b.String(), "\n")

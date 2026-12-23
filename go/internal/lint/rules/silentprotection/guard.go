@@ -45,7 +45,7 @@ func (c code) governs(j, i, col int) bool {
 
 // ifEnd is the offset just past the if statement whose condition opens at the "(" at open.
 func (c code) ifEnd(open int) int {
-	end := c.stmtEnd(c.match(open, '(', ')') + 1)
+	end := c.stmtEnd(javasrc.MatchByte(c.text, open, '(', ')') + 1)
 	if k := c.skip(end); strings.HasPrefix(c.text[k:], "else") && (k+4 == len(c.text) || !identByte(c.text[k+4])) {
 		return c.stmtEnd(k + 4)
 	}
@@ -60,7 +60,7 @@ func (c code) stmtEnd(k int) int {
 		return len(c.text)
 	}
 	if c.text[k] == '{' {
-		return c.match(k, '{', '}') + 1
+		return javasrc.MatchByte(c.text, k, '{', '}') + 1
 	}
 	if loc := ifOpen.FindStringIndex(c.text[k:]); loc != nil && strings.TrimLeft(c.text[k:k+loc[0]], space) == "" {
 		return c.ifEnd(k + loc[1] - 1)
@@ -74,27 +74,11 @@ func (c code) stmtEnd(k int) int {
 			depth--
 		case '{':
 			if depth == 0 {
-				return c.match(k, '{', '}') + 1
+				return javasrc.MatchByte(c.text, k, '{', '}') + 1
 			}
 		case ';':
 			if depth <= 0 {
 				return k + 1
-			}
-		}
-	}
-	return len(c.text)
-}
-
-// match is the offset of the byte closing the one at open (len(text) when it never closes).
-func (c code) match(open int, l, r byte) int {
-	depth := 0
-	for k := open; k < len(c.text); k++ {
-		switch c.text[k] {
-		case l:
-			depth++
-		case r:
-			if depth--; depth == 0 {
-				return k
 			}
 		}
 	}

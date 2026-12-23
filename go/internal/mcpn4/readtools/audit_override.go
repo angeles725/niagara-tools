@@ -2,7 +2,6 @@ package readtools
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
@@ -86,7 +85,7 @@ func (t *Tools) pointLimit(target string, station **limitRead) (*limitRead, erro
 		}
 		return &limitRead{failed: err.Error()}, nil
 	}
-	if ms, found, ok := facetMs(facetText(nodes, "facets"), limitFacet); found {
+	if ms, found, ok := box.FacetMs(box.TextOf(nodes, "facets"), limitFacet); found {
 		return &limitRead{ms: ms, source: srcPoint, unread: unreadIf(!ok, "the point's maxOverrideDuration is not a duration")}, nil
 	}
 	if *station == nil {
@@ -98,7 +97,7 @@ func (t *Tools) pointLimit(target string, station **limitRead) (*limitRead, erro
 		case err != nil:
 			(*station).unread = err.Error()
 		default:
-			ms, found, ok := facetMs(facetText(root, "sysInfo"), limitFacet)
+			ms, found, ok := box.FacetMs(box.TextOf(root, "sysInfo"), limitFacet)
 			(*station).ms = ms
 			if !found {
 				(*station).source = srcNone
@@ -148,30 +147,6 @@ func asDuration(ms int64) any {
 		return durationPermanent
 	}
 	return ms
-}
-
-// facetText is the Facets text of slot name of the loaded nodes ("" when the slot is not sent).
-func facetText(nodes *pyjson.Object, name string) string {
-	if n := box.Node(nodes, name); n != nil {
-		v, _ := n.Get("v")
-		s, _ := v.(string)
-		return s
-	}
-	return ""
-}
-
-// facetMs is the RelTime facet key holds in a Facets text such as "a=s:x|maxOverrideDuration=r:60000":
-// found is false when the key is absent, ok when its value is a whole number of ms.
-func facetMs(facets, key string) (ms int64, found, ok bool) {
-	for _, part := range strings.Split(facets, "|") {
-		k, v, has := strings.Cut(part, "=")
-		if !has || k != key {
-			continue
-		}
-		n, err := strconv.ParseInt(strings.TrimPrefix(v, "r:"), 10, 64)
-		return n, true, err == nil && strings.HasPrefix(v, "r:") && n >= 0
-	}
-	return 0, false, false
 }
 
 // setAfter puts key=value in the override object of row, right after the key after.

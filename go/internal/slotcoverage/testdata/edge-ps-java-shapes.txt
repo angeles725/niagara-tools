@@ -11,8 +11,8 @@ MISSING flagO
 MISSING noeol
 MISSING one
 MISSING tight
-STALE   spaced
 STALE setpoint
+STALE spaced
 STALE unknownKey
 DOTTED x.y.flagO (never read: the framework reads the bare key flagO)
 -- stderr --

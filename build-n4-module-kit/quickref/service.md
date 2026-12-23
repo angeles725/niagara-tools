@@ -23,10 +23,10 @@ bash scripts/ng-deploy.sh --mode C
 
 ## Rules that FAIL (`*` = run by hand; the lint index: `toolbelt/kit-state.sh lint-index`)
 
-- `lint-action-handler.sh*` — FAILs a Java class whose @NiagaraAction(name = "x") has no usable do<X> method
+- `lint-action-handler.sh` — FAILs a Java class whose @NiagaraAction(name = "x") has no usable do<X> method
 - `lint-agent-on-include-sync.sh` — FAILs a @NiagaraType @AgentOn type whose module-include.xml line lacks its <on type>
 - `lint-agent-on-shape.sh` — every module-include.xml <on type="..."/> must be module:Type shaped
-- `lint-auditor-tamper.sh` — FAILs any reference to Sys.setAuditor, Nre.auditor or Nre.setSecurityAuditor in main…
+- `lint-auditor-tamper.sh` — FAILs Sys.setAuditor, Nre.setSecurityAuditor or an assignment to Nre.auditor in main…
 - `lint-bundled-jar-class-version.sh` — checks bundled ext-jars under a module source tree for Java 9+ bytecode…
 - `lint-confirm-required.sh*` — FAILs a @NiagaraAction whose name says it is destructive and whose flags lack…
 - `lint-delays.sh` — Clock.schedule/schedulePeriodically delay-floor lint
@@ -34,9 +34,9 @@ bash scripts/ng-deploy.sh --mode C
 - `lint-instance-type-order.sh` — FAILs a Java class annotated @NiagaraType (or holding a Slot-o-Matic `TYPE =…
 - `lint-module-map.sh` — a module root's MODULE-MAP.md must name every source file's concern and each concern's tests
 - `lint-niagara-rpc.sh*` — FAILs an @NiagaraRpc method that is `unrestricted`, writes with no write check or has no…
-- `lint-no-audit-visible.sh` — FAILs a slot flagged NO_AUDIT that is not hidden: an action an operator can give, or…
+- `lint-no-audit-visible.sh` — FAILs a slot flagged NO_AUDIT that is not hidden: an action an operator can give, or a…
 - `lint-permissions-xml.sh` — FAILs a module-permissions.xml the security manager does not read as written
-- `lint-post-permission.sh*` — FAILs a request, RPC or action handler that calls post( with no permission check before…
+- `lint-post-permission.sh` — FAILs a request, RPC or action handler that calls post( with no permission check before it
 - `lint-property-accessors.sh` — FAILs a B* class whose hand-declared slot lacks its public getter or setter
 - `lint-se-display.sh` — a -se part must not use display-dependent AWT/Swing classes
 - `lint-service-types.sh` — flags a service whose getServiceTypes() registers no type (an empty array or null) and…
@@ -56,14 +56,10 @@ bash scripts/ng-deploy.sh --mode C
 From `scaffold-module.sh --type service`, under `<out-dir>/<Module>/`:
 
 - `<Module>/<Module>-rt/` — <Module>-rt.gradle.kts, module-include.xml, module-permissions.xml (+2 more)
-- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>ExportJob.java, B<Module>Service.java (+1 more)
+- `<Module>/<Module>-rt/src/com/<vendor>/<Module>/` — B<Module>Service.java, model/<Module>Gate.java
 - `<Module>/<Module>-rt/srcTest/` — 1 file
 - `<Module>/` — MODULE-MAP.md
 - the root — build.gradle.kts, gradle.properties, settings.gradle.kts
-- `kitCommon/` — MODULE-MAP.md
-- `kitCommon/kitCommon-rt/` — CHANGELOG.md, UPGRADE.md, kitCommon-rt.gradle.kts, module-include.xml (+1 more)
-- `kitCommon/kitCommon-rt/src/com/<vendor>/kitCommon/model/` — BoundedExecutor.java, CsvCell.java (+4 more)
-- `kitCommon/kitCommon-rt/srcTest/` — 6 files
 - `odd/` — VERSION-LEDGER.md
 
 ## Links

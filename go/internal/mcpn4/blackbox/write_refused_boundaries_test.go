@@ -33,6 +33,7 @@ func lastBatchState(t *testing.T, r *Rig) any {
 }
 
 func TestALinkRefusalWithTheLinkAppliedStaysInDoubt(t *testing.T) {
+	t.Parallel()
 	r, _, tgt, args := linkRig(t)
 	r.Station.SetFaults(refuseSSC("checkLinks", "ValueError: Duplicate link already exists",
 		func(st *boxstation.Station, _ map[string]any) {
@@ -45,6 +46,7 @@ func TestALinkRefusalWithTheLinkAppliedStaysInDoubt(t *testing.T) {
 }
 
 func TestMalformedAndHTTPFailuresOfACreateStayInDoubt(t *testing.T) {
+	t.Parallel()
 	for name, hook := range map[string]func(map[string]any) (int, []byte){
 		"empty message list": sscHook("syncTo", 200, func(any, map[string]any) []byte { return []byte(`{"v":"2.3","p":"box","n":1,"m":[]}`) }),
 		"not JSON":           sscHook("syncTo", 200, func(any, map[string]any) []byte { return []byte(`<html>`) }),
@@ -61,6 +63,7 @@ func TestMalformedAndHTTPFailuresOfACreateStayInDoubt(t *testing.T) {
 }
 
 func TestARefusalWhoseReadBackFailsStaysInDoubt(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetFaults(refuseSSC("syncTo", "ValueError: Illegal parent", func(st *boxstation.Station, _ map[string]any) {
 		root := st.Root()
@@ -79,6 +82,7 @@ func TestARefusalWhoseReadBackFailsStaysInDoubt(t *testing.T) {
 }
 
 func TestAStationRefusalAtOp2OfACopyStaysInDoubtDecoded(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.AddWithOut("Src", 1.0)
 	n := 0
@@ -97,6 +101,7 @@ func TestAStationRefusalAtOp2OfACopyStaysInDoubtDecoded(t *testing.T) {
 }
 
 func TestARefusedThenRetriedCreateRollsBackOnlyTheRetry(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Station.SetFaults(refuseSSC("syncTo", "ValueError: Illegal parent &lt;x&gt;", nil))
 	_, refusedID := executeErr(t, r, "n4_create_component", createPump)
@@ -117,6 +122,7 @@ func TestARefusedThenRetriedCreateRollsBackOnlyTheRetry(t *testing.T) {
 }
 
 func TestLinkPrecheckLeavesUndescribedAndDynamicSlotsToTheStation(t *testing.T) {
+	t.Parallel()
 	r, src, _, args := linkRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": numericConst})
 	r.Set(src.Handle, "dyn", StatusNumeric(3.0, "0"))
@@ -134,6 +140,7 @@ func TestLinkPrecheckLeavesUndescribedAndDynamicSlotsToTheStation(t *testing.T) 
 }
 
 func TestAnIdenticalLinkNeedsTheSameSourceAndBothSlots(t *testing.T) {
+	t.Parallel()
 	r, src, tgt, args := linkRig(t)
 	r.Link(r.AddWithOut("Other", 2.0), "out", tgt, "in10")
 	r.Link(src, "out", tgt, "in11")

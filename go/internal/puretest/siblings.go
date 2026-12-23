@@ -35,17 +35,48 @@ func siblingJars(rt string) []string {
 	return jars
 }
 
-// adapterClassPath is the -cp value of the adapter compile: the jars of <home>/modules, then the sibling jars.
-func adapterClassPath(home string, siblings []string) string {
-	return strings.Join(append([]string{home + "/" + modulesJars}, siblings...), string(os.PathListSeparator))
+// homeExtensions are the entries of homeExtJars present under home as regular files (a symlink or a directory
+// is left out), in that order. A real Niagara home keeps nre.jar (the @NiagaraType annotations) and the servlet
+// API in bin/ext, not in modules/; only these two named jars are taken, never the whole directory.
+func homeExtensions(home string) []string {
+	for _, dir := range []string{"bin", "bin/ext"} {
+		if info, err := os.Lstat(home + "/" + dir); err != nil || !info.IsDir() {
+			return nil
+		}
+	}
+	var found []string
+	for _, rel := range homeExtJars {
+		if info, err := os.Lstat(home + "/" + rel); err == nil && info.Mode().IsRegular() {
+			found = append(found, rel)
+		}
+	}
+	return found
+}
+
+// adapterClassPath is the -cp value of the adapter compile: the jars of modules (<home>/modules or its local copy),
+// then the sibling jars, then the present home extensions (paths relative to home).
+func adapterClassPath(modules, home string, siblings, extensions []string) string {
+	entries := append([]string{modules + allJars}, siblings...)
+	for _, rel := range extensions {
+		entries = append(entries, home+"/"+rel)
+	}
+	return strings.Join(entries, string(os.PathListSeparator))
 }
 
 // classPathNote names what the class path held, for a compile error.
-func classPathNote(siblings []string) string {
-	if len(siblings) == 0 {
-		return "class path NIAGARA_HOME/modules and the sibling part jars (none built yet)"
+func classPathNote(siblings, extensions []string) string {
+	note := "class path NIAGARA_HOME/modules and the sibling part jars (none built yet)"
+	if len(siblings) > 0 {
+		note = "class path NIAGARA_HOME/modules and the sibling part jars " + strings.Join(siblings, ", ")
 	}
-	return "class path NIAGARA_HOME/modules and the sibling part jars " + strings.Join(siblings, ", ")
+	if len(extensions) == 0 {
+		return note
+	}
+	named := make([]string, len(extensions))
+	for i, rel := range extensions {
+		named[i] = homeEnv + "/" + rel
+	}
+	return note + ", then " + strings.Join(named, ", ")
 }
 
 // siblingRtSources is the src/ of the <Mod>-rt part beside a <Mod>-ux or <Mod>-wb part dir, "" for any other

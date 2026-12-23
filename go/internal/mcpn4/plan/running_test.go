@@ -1,6 +1,7 @@
 package plan_test
 
 import (
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,11 +22,17 @@ func TestAWritePastItsReplyBudgetAnswersRunning(t *testing.T) {
 	r := newRig(t)
 	budgeted(r, 20*time.Millisecond)
 	tok := r.dry(t, "n4_set_slot", setArgs())
-	r.st.onSend = func() { time.Sleep(300 * time.Millisecond) }
-	start := time.Now()
+	answered := make(chan struct{}) // the station holds the write until the reply is out, however slow the host is
+	r.st.onSend = func() {
+		select {
+		case <-answered:
+		case <-time.After(30 * time.Second):
+		}
+	}
 	text, isErr, out := r.execute(t, "n4_set_slot", setArgs(), tok)
-	if took := time.Since(start); isErr || took > 250*time.Millisecond || get(out, "state") != "running" {
-		t.Fatalf("%v %s %s", took, text, pyjson.Repr(out))
+	close(answered)
+	if isErr || get(out, "state") != "running" {
+		t.Fatalf("%s %s", text, pyjson.Repr(out))
 	}
 	batch := get(out, "batch_id").(string)
 	if audit := r.lines(t, "audit.jsonl"); get(audit[len(audit)-1], "outcome") != "running" ||
@@ -51,5 +58,33 @@ func TestAWriteInsideItsReplyBudgetAnswersItsResult(t *testing.T) {
 	text, isErr, out := r.execute(t, "n4_set_slot", setArgs(), tok)
 	if _, has := out.Get("state"); isErr || has || get(out, "verdict") == nil {
 		t.Fatalf("%s %s", text, pyjson.Repr(out))
+	}
+}
+
+// A claim is held until the write has ended and is journaled, also when the reply went out first.
+func TestAClaimIsHeldUntilAWritePastItsReplyBudgetEnds(t *testing.T) {
+	r := newRig(t)
+	var released atomic.Bool
+	impl := writeops.SetSlot
+	impl.Claim = func(*plan.State, *pyjson.Object) (func(), error) {
+		return func() { released.Store(true) }, nil
+	}
+	e := &plan.Engine{Ctx: r.ctx, State: r.state, ReplyBudget: 20 * time.Millisecond, Background: r.srv.Background}
+	r.srv.Handlers["n4_set_slot"] = e.Handler("n4_set_slot", impl)
+	tok := r.dry(t, "n4_set_slot", setArgs())
+	if released.Load() {
+		t.Fatal("a dry run took the claim")
+	}
+	held := make(chan bool, 1)
+	r.st.onSend = func() {
+		time.Sleep(200 * time.Millisecond)
+		held <- !released.Load()
+	}
+	if _, isErr, out := r.execute(t, "n4_set_slot", setArgs(), tok); isErr || get(out, "state") != "running" {
+		t.Fatal(pyjson.Repr(out))
+	}
+	r.srv.Background.Wait()
+	if !<-held || !released.Load() {
+		t.Error("the claim was not held for the write and released after it")
 	}
 }

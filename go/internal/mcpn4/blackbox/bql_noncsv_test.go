@@ -22,6 +22,7 @@ func bqlErr(r *Rig, sv *boxstation.Servlets, body []byte, ctype string) string {
 }
 
 func TestAnHTMLPageIsABqlErrorWhateverItsContentType(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	page := []byte("<!DOCTYPE html>\n<html><body>Login</body></html>\n")
 	for _, c := range []struct {
@@ -35,6 +36,7 @@ func TestAnHTMLPageIsABqlErrorWhateverItsContentType(t *testing.T) {
 }
 
 func TestAnEmptyBodyIsABqlErrorNotZeroRows(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	if text := bqlErr(r, sv, []byte{}, ""); !strings.Contains(text, "no header row") {
 		t.Errorf("refusal = %q", text)
@@ -42,6 +44,7 @@ func TestAnEmptyBodyIsABqlErrorNotZeroRows(t *testing.T) {
 }
 
 func TestAnEmptyBodyFailsTheInventoryInsteadOfZeroTotals(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	routeOrds(sv,
 		boxstation.OrdRoute{Needle: "driver:DeviceNetwork", Body: kitFixture(t, "bql_networks.csv")},
@@ -53,6 +56,7 @@ func TestAnEmptyBodyFailsTheInventoryInsteadOfZeroTotals(t *testing.T) {
 }
 
 func TestARaggedRowIsABqlError(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	if text := bqlErr(r, sv, []byte("Slot Path,Name\nslot:/A,a\nslot:/B\n"), ""); !strings.Contains(text, "record 2 has 1 cell") {
 		t.Errorf("refusal = %q", text)

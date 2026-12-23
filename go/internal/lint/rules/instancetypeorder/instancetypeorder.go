@@ -9,6 +9,10 @@
 // string or text block, a local variable, a nested type's member and an anonymous class are no field of the
 // class. Each class is judged on its own fields (javasrc.Fields), so a nested type never leaks into its
 // outer class. FAIL, on the INSTANCE line.
+//
+// The station reads INSTANCE only for a singleton. A class without @NiagaraSingleton whose superclass chain,
+// followed through the scanned files, ends without BSingleton gives no row; a chain that leaves the tree cannot
+// be told and keeps the FAIL.
 package instancetypeorder
 
 import (
@@ -24,10 +28,10 @@ const ID = "lint-instance-type-order"
 // Spec registers the rule with the argument contract of toolbelt/lint-instance-type-order.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-instance-type-order.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Tree:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-instance-type-order.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 
@@ -39,25 +43,55 @@ func (rule) Severity() lint.Severity { return lint.Fail }
 const msg = "static INSTANCE is declared after TYPE: the station refuses to load the type with" +
 	" \"INSTANCE field is null; insure getType() comes last\" -- declare INSTANCE before TYPE"
 
-// Check reports, per Niagara type class, each static INSTANCE field declared after its static Type TYPE field,
-// on the INSTANCE line.
-func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	toks := javasrc.Tokens(f.Stripped())
+// CheckTree reports, per Niagara type class, each static INSTANCE field declared after its static Type TYPE
+// field, on the INSTANCE line.
+func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
+	toks := make([][]javasrc.Token, len(files))
+	classes := make([][]javasrc.Class, len(files))
+	parent := map[string]string{} // every class of the tree -> its superclass, "" for none
+	for i, f := range files {
+		toks[i] = javasrc.Tokens(f.Stripped())
+		classes[i] = javasrc.Classes(toks[i])
+		for _, c := range classes[i] {
+			if c.Kind == "class" {
+				parent[c.Name] = c.Extends
+			}
+		}
+	}
 	var out []lint.Finding
-	for _, c := range javasrc.Classes(toks) {
-		annotated := javasrc.Annotated(toks, c, "NiagaraType")
-		seen := false // a TYPE field of this class stands earlier in the body
-		for _, fd := range javasrc.Fields(toks, c.Body) {
-			switch {
-			case !fd.Static:
-			case fd.Name == "TYPE" && isType(fd.Type) && (annotated || loadsType(toks, fd)):
-				seen = true
-			case fd.Name == "INSTANCE" && seen:
-				out = append(out, lint.Finding{Line: fd.Line + 1, Msg: msg})
+	for i, f := range files {
+		for _, c := range classes[i] {
+			if !javasrc.Annotated(toks[i], c, "NiagaraSingleton") && notSingleton(parent, c.Name) {
+				continue
+			}
+			annotated := javasrc.Annotated(toks[i], c, "NiagaraType")
+			seen := false // a TYPE field of this class stands earlier in the body
+			for _, fd := range javasrc.Fields(toks[i], c.Body) {
+				switch {
+				case !fd.Static:
+				case fd.Name == "TYPE" && isType(fd.Type) && (annotated || loadsType(toks[i], fd)):
+					seen = true
+				case fd.Name == "INSTANCE" && seen:
+					out = append(out, lint.Finding{Path: f.Path, Line: fd.Line + 1, Msg: msg})
+				}
 			}
 		}
 	}
 	return out, nil
+}
+
+// notSingleton: name's superclass chain ends inside the tree without reaching BSingleton.
+func notSingleton(parent map[string]string, name string) bool {
+	for seen := map[string]bool{}; !seen[name]; name = parent[name] {
+		seen[name] = true
+		switch p, declared := parent[name]; {
+		case !declared || p == "BSingleton":
+			return false
+		case p == "":
+			return true
+		}
+	}
+	return false
 }
 
 // isType: a field declared as Type or a qualified …Type (javax.baja.sys.Type).

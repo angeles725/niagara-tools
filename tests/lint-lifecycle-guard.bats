@@ -45,6 +45,16 @@ setup() {
   [ "$output" = "WARN  lint-lifecycle-guard  $SRC/com/acme/BB.java:3  LG2 stationStarted() does startup work and the class has no started(): it runs once at station boot, never for a component added to a running station; move the work to started() (types/logic.md § Tridium rt idioms)" ]
 }
 
+@test "LG-wb: a -wb part is skipped: an isRunning() guard would switch off changed() in a widget" {
+  mkdir -p "$SRC/Mod-wb/src" "$SRC/Mod-rt/src"
+  printf '%s\n' 'class BW extends BWidget {' '  public void changed(Property p, Context cx) { if (p == in) relayout(); }' '}' \
+    | tee "$SRC/Mod-wb/src/BW.java" > "$SRC/Mod-rt/src/BW.java"
+  run "$L" "$SRC"
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "$output" == "WARN  lint-lifecycle-guard  $SRC/Mod-rt/src/BW.java:2  LG1"* ]]
+}
+
 @test "LG-K20: a root with no *.java is the ERROR row, exit 3" {
   run "$L" "$SRC"
   [ "$status" -eq 3 ]

@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-inert-coordination: unknown flag: -x
+lint-inert-coordination: unknown option: -x
 usage: lint-inert-coordination.sh [--strict] <src-root>
 -- a/H.java --
 class H {

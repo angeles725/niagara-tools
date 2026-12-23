@@ -70,10 +70,11 @@ func programPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 	if err := d.planSets(c, args); err != nil {
 		return nil, err
 	}
-	ops, inverse := []any{}, []any{}
+	ops, inverse, undoes := []any{}, []any{}, []int{}
 	for i, s := range d.sets {
 		ops = append(ops, setOp(s.h, "objectName", plan.ToBSON("baja:String", s.to)))
 		inverse = append([]any{setOp(s.h, "objectName", plan.ToBSON("baja:String", d.sets[i].from))}, inverse...)
+		undoes = append([]int{i}, undoes...)
 	}
 	targets := pyjson.NewObject()
 	targets.Set(ordText, h) // first: the failure detail of the jobs reads the Spyder from it
@@ -81,7 +82,7 @@ func programPlan(c plan.Client, args *pyjson.Object, w *plan.State, _ *session.S
 		targets.Set(s.ord, s.h) // n4_rollback finds the component of each inverse op here
 	}
 	ops = append(ops, invokeOp(obj("h", h, "a", spyderCompile, "b", obj("nm", "p", "t", "baja:Boolean", "v", "true"))))
-	p := &plan.Planned{Ops: ops, Inverse: inverse, Targets: targets, Data: d, Writes: len(ops),
+	p := &plan.Planned{Ops: ops, Inverse: inverse, Undoes: undoes, Targets: targets, Data: d, Writes: len(ops),
 		Notes: []any{msgProgram, msgCompile, msgNoDownload}}
 	if download != "" {
 		p.Keys, p.Writes = obj("follow_up", []any{obj("op", "invoke", "action", spyderDownload, "arg", download)}), len(ops)+1

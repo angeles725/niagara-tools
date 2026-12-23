@@ -64,6 +64,7 @@ func maxInFlight(sv *boxstation.Servlets) (n int) {
 }
 
 func TestHistoriesAuditReadsRecordCountsFourAtATimeAndKeepsTheReply(t *testing.T) {
+	// serial: it needs two 40 ms requests in flight at once
 	counts := map[int]string{}
 	for i := 0; i < poolHistories; i++ {
 		counts[i] = "10"
@@ -90,6 +91,7 @@ func TestHistoriesAuditReadsRecordCountsFourAtATimeAndKeepsTheReply(t *testing.T
 }
 
 func TestHistoriesAuditFlatReadsFourHistoriesAtATimeAndKeepsTheReply(t *testing.T) {
+	// serial: it needs two 40 ms requests in flight at once
 	counts := map[int]string{}
 	for i := 0; i < poolHistories; i++ {
 		counts[i] = "600"
@@ -123,6 +125,7 @@ func TestHistoriesAuditFlatReadsFourHistoriesAtATimeAndKeepsTheReply(t *testing.
 // extension order (issue #968 item 3), whichever read finished first: H6 has no route, so its window read
 // answers 404 at once, while H2's count is sent only after its 40 ms window read; H6 fails first in time.
 func TestHistoriesAuditFlatNamesTheFirstFailureInExtensionOrder(t *testing.T) {
+	t.Parallel()
 	counts := map[int]string{}
 	for i := 0; i < poolHistories; i++ {
 		counts[i] = "600"

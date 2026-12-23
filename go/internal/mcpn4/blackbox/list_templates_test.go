@@ -64,6 +64,7 @@ func ltEntry(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestListTemplatesReportsAnInstanceWithItsInfoAndBothConfigs(t *testing.T) {
+	t.Parallel()
 	r, sv := ltRig(t)
 	out := r.Srv.OK("n4_list_templates", Args{})
 	e := ltEntry(t, out, "Ahu1")
@@ -104,6 +105,7 @@ func TestListTemplatesReportsAnInstanceWithItsInfoAndBothConfigs(t *testing.T) {
 }
 
 func TestListTemplatesFlagsAModifiedSignatureAndLeavesNoPasswordFlagOff(t *testing.T) {
+	t.Parallel()
 	r, _ := ltRig(t)
 	e := ltEntry(t, r.Srv.OK("n4_list_templates", Args{}), "Ahu2")
 	sig := e["signature"].(map[string]any)
@@ -113,6 +115,7 @@ func TestListTemplatesFlagsAModifiedSignatureAndLeavesNoPasswordFlagOff(t *testi
 }
 
 func TestListTemplatesOnAStationWithoutInstancesIsEmptyNotAnError(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "template:TemplateConfig", Body: []byte("Slot Path\n")})
 	out := r.Srv.OK("n4_list_templates", Args{})
@@ -131,6 +134,7 @@ func TestListTemplatesOnAStationWithoutInstancesIsEmptyNotAnError(t *testing.T) 
 }
 
 func TestListTemplatesNamesAStationThatRefusesTheInstanceQuery(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	routeOrds(sv) // every /ord/ GET is a 404
 	msg := r.Srv.Err("n4_list_templates", Args{})
@@ -140,6 +144,7 @@ func TestListTemplatesNamesAStationThatRefusesTheInstanceQuery(t *testing.T) {
 }
 
 func TestListTemplatesWithoutTemplateInfoLeavesItsFieldsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, sv := ltRig(t)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "template:TemplateConfig", Body: []byte(ltConfigList)})
 	out := r.Srv.OK("n4_list_templates", Args{})
@@ -155,6 +160,7 @@ func TestListTemplatesWithoutTemplateInfoLeavesItsFieldsNullWithANote(t *testing
 }
 
 func TestListTemplatesLeavesAConfigTheStationDoesNotAnswerNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := ltRig(t)
 	r.Set(handleAt(r, "Ahu2", "templateConfig/bindingA"), "sourceSlot",
 		map[string]any{"nm": "p", "n": "sourceSlot", "t": "baja:String", "v": "gone"})
@@ -165,6 +171,7 @@ func TestListTemplatesLeavesAConfigTheStationDoesNotAnswerNullWithANote(t *testi
 }
 
 func TestListTemplatesCapsTheInstancesLoaded(t *testing.T) {
+	t.Parallel()
 	r, _ := ltRig(t)
 	out := r.Srv.OK("n4_list_templates", Args{"max_instances": 1})
 	if len(objects(out["instances"])) != 1 || out["truncated"] != true ||
@@ -175,6 +182,7 @@ func TestListTemplatesCapsTheInstancesLoaded(t *testing.T) {
 }
 
 func TestListTemplatesListsAnUnloadableInstanceAsUnreadable(t *testing.T) {
+	t.Parallel()
 	r, sv := ltRig(t)
 	list := ltConfigList + "slot:/Folder/Gone/templateConfig\n"
 	routeOrds(sv, boxstation.OrdRoute{Needle: "template:TemplateConfig", Body: []byte(list)})
@@ -187,6 +195,7 @@ func TestListTemplatesListsAnUnloadableInstanceAsUnreadable(t *testing.T) {
 }
 
 func TestListTemplatesRefusesABaseThatIsNotASlotORD(t *testing.T) {
+	t.Parallel()
 	r, _ := ltRig(t)
 	if msg := r.Srv.Err("n4_list_templates", Args{"base": "h:5"}); !strings.Contains(msg, "base must be") {
 		t.Errorf("error = %s", msg)
@@ -196,6 +205,7 @@ func TestListTemplatesRefusesABaseThatIsNotASlotORD(t *testing.T) {
 // The station refreshes localSignature only when its updateSignatures action runs, so the reply
 // says so once (in notes), and never invokes the action.
 func TestListTemplatesNotesThatLocalSignatureIsOnlyRefreshedByUpdateSignatures(t *testing.T) {
+	t.Parallel()
 	r, sv := ltRig(t)
 	out := r.Srv.OK("n4_list_templates", Args{})
 	notes := jsonOf(t, out["notes"])
@@ -213,6 +223,7 @@ func TestListTemplatesNotesThatLocalSignatureIsOnlyRefreshedByUpdateSignatures(t
 // signature.modified are null with a note, and the instance is not counted as modified. The
 // same holds when the template's own signature is empty.
 func TestListTemplatesLeavesDriftNullWhenASignatureIsUnknown(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil)
 	h1 := ltInstance(r, "Ahu1", [][2]string{{"setpoint", "21.5"}})
 	h2 := ltInstance(r, "Ahu2", [][2]string{{"setpoint", "19.0"}})

@@ -53,6 +53,25 @@ func TestScanSources(t *testing.T) {
 	}
 }
 
+// TestScanSourcesParenInLiteral: a "(" inside a literal does not join the next annotations into one.
+func TestScanSourcesParenInLiteral(t *testing.T) {
+	dir := t.TempDir()
+	src := "@NiagaraProperty(name=\"label\", defaultValue=\"Mode (\")\n@NiagaraProperty(name=\"sp\", flags=Flags.OPERATOR)\n@NiagaraAction(name=\"go\")\n"
+	if err := os.WriteFile(filepath.Join(dir, "BA.java"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := scanSources(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := s.slots["BA"]; a == nil || !reflect.DeepEqual(a.keys, []string{"label", "sp"}) {
+		t.Errorf("BA slots = %+v, want label and sp", a)
+	}
+	if s.actions["BA"] == nil {
+		t.Error("action go is not read")
+	}
+}
+
 // TestScanSourcesUnreadable pins the truth fix: a directory the walk cannot list stops the audit, where
 // os.walk dropped it and its classes read as undeclared.
 func TestScanSourcesUnreadable(t *testing.T) {

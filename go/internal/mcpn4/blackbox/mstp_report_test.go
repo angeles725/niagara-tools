@@ -10,6 +10,7 @@ import (
 )
 
 func TestMstpReportGivesEachPortItsSettingsAndDevices(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "MstpPort1", netNum: 2, addr: 1, maxMstr: 60}},
 		[]mstpDev{{"Ahu1", "2:0c"}, {"Ahu2", "2:0d"}})
 	out := r.Srv.OK("n4_mstp_report", nil)
@@ -30,6 +31,7 @@ func TestMstpReportGivesEachPortItsSettingsAndDevices(t *testing.T) {
 }
 
 func TestMstpReportStationMacAboveItsOwnMaxMasterIsAnError(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "MstpPort1", netNum: 2, addr: 5, maxMstr: 3}}, nil)
 	got := mstpFindings(r.Srv.OK("n4_mstp_report", nil), "station_mac_above_max_master")
 	if len(got) != 1 || got[0]["severity"] != "error" || got[0]["port"] != "MstpPort1" {
@@ -39,6 +41,7 @@ func TestMstpReportStationMacAboveItsOwnMaxMasterIsAnError(t *testing.T) {
 }
 
 func TestMstpReportDeviceAboveMaxMasterIsOnlyInformation(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "MstpPort1", netNum: 2, addr: 1, maxMstr: 60}}, []mstpDev{{"Far", "2:5b"}})
 	out := r.Srv.OK("n4_mstp_report", nil)
 	got := objects(out["findings"])
@@ -52,6 +55,7 @@ func TestMstpReportDeviceAboveMaxMasterIsOnlyInformation(t *testing.T) {
 }
 
 func TestMstpReportDuplicateMacOnOnePortButNotOnTwo(t *testing.T) {
+	t.Parallel()
 	devs := []mstpDev{{"A", "2:0c"}, {"B", "2:0c"}}
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 127}}, devs)
 	got := mstpFindings(r.Srv.OK("n4_mstp_report", nil), "duplicate_mac")
@@ -67,6 +71,7 @@ func TestMstpReportDuplicateMacOnOnePortButNotOnTwo(t *testing.T) {
 }
 
 func TestMstpReportDeviceWithNoPortIsUnassignedWithNoFinding(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 10}}, []mstpDev{{"A", "9:5b"}, {"Ip", "2:c0 a8 01 0a ba c0"}})
 	out := r.Srv.OK("n4_mstp_report", nil)
 	net := objects(out["networks"])[0]
@@ -77,6 +82,7 @@ func TestMstpReportDeviceWithNoPortIsUnassignedWithNoFinding(t *testing.T) {
 }
 
 func TestMstpReportNetworkWithNoMstpPortIsAnEmptyListNotAnError(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, nil, []mstpDev{{"A", "2:0c"}})
 	out := r.Srv.OK("n4_mstp_report", nil)
 	net := objects(out["networks"])[0]
@@ -86,6 +92,7 @@ func TestMstpReportNetworkWithNoMstpPortIsAnEmptyListNotAnError(t *testing.T) {
 }
 
 func TestMstpReportSlotTheStationDoesNotAnswerIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := mstpRig(t, []mstpPort{{name: "P1", netNum: 2, addr: 1, maxMstr: 60, omit: []string{"usageTimeout", "txThrottle"}}}, nil)
 	p := mstpPortOf(t, r.Srv.OK("n4_mstp_report", nil), "P1")
 	if p["usage_timeout"] != nil || p["tx_throttle"] != nil {
@@ -96,6 +103,7 @@ func TestMstpReportSlotTheStationDoesNotAnswerIsNullWithANote(t *testing.T) {
 }
 
 func TestMstpReportMoreThanSixPortsIsAFinding(t *testing.T) {
+	t.Parallel()
 	var ports []mstpPort
 	for i := 1; i <= 7; i++ {
 		ports = append(ports, mstpPort{name: "P" + string(rune('0'+i)), netNum: i, addr: 1, maxMstr: 127})

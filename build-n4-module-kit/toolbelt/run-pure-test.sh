@@ -24,16 +24,30 @@
 #   --all            every *Test.java under srcTest/ in one javac and one JUnitCore (each class named from its
 #                    package line), then one line on stderr "run-pure-test: N classes, M tests, F failures";
 #                    exit 3 when there is no test. The exit code is JUnit's.
+#                    A TestNG station test (it imports org.testng or com.tridium.testng) is not run: one
+#                    "run-pure-test: SKIP <file> — …" line on stderr each. When a declared jar (below) is missing, a
+#                    test that does not compile for want of it is skipped the same way, naming the jar, and the
+#                    run ends in exit 3 when the rest passes; any other compile error is exit 3 too. Nothing left to run is exit 3, never a pass.
+#
+# DEPENDENCIES: the part's <part>.gradle.kts, and that of each sibling part it names with project(":x"), adds that
+# sibling's src/ and the jars it declares ("group:artifact:version" looked up in the gradle cache, files("x.jar") under the
+# part) to the class path. Nothing is downloaded. The gradle cache is $GRADLE_USER_HOME when it is set, then ~/.gradle.
 #
 # A -ux or -wb part (<Mod>-ux, <Mod>-wb) also gets the sibling <Mod>-rt/src on the source path, after its own src/
 # and test root, so a ux test that uses a pure rt class (a model both parts read) compiles through the wrapper
 # without a hand-extended class path; no sibling src/, or any other part dir, changes nothing.
 # [ev: retro wymx-planta3-module Δ2]
 #
+# NIAGARA_HOME=<mirror|install> also compiles every src/ source (the Baja adapters) with -proc:none into the temp
+# dir, class path: <home>/modules/*, then the sibling parts' build/libs jars, then <home>/bin/ext/nre.jar and
+# <home>/bin/ext/javax.servlet-api-3.1.0.jar, each only when it is a regular file (no other bin/ext jar, no
+# symlink). A home without modules/*.jar is exit 3; without NIAGARA_HOME a NOTICE says the adapters were skipped.
+# javac takes minutes to open those jars on a Windows drive (WSL), so they are copied once to
+# ${XDG_CACHE_HOME:-~/.cache}/niagara-tools/pure-test (a NOTICE says so; about 500 MB for a 4.15 home) and copied
+# again only when their names, sizes or times change; nothing is written under the home. [ev: n4-platform/docs/REAL-JAVA.md]
 # Reads Java sources as UTF-8 for both test and adapter compilation, independent of the host locale.
 # Compiles the test + any pure sources it references (via -sourcepath) into a TEMP dir
-# — never writes into the module tree (a parallel session's working tree is off-limits)
-# — then runs JUnitCore.
+# — never writes into the module tree (a parallel session's working tree is off-limits) — then runs JUnitCore.
 #
 # EXIT: 0 tests passed · 1 a test FAILED (the bite) · 2 usage · 3 environment
 #   (no JDK / junit not in the gradle cache — run one gradle build to fetch it — or the test does not

@@ -48,6 +48,14 @@ public class HistoryRouteTest
     HistoryRoute.Action a = HistoryRoute.route("GET", "/js/store.js", NONE);
     assertEquals(HistoryRoute.Kind.STATIC, a.kind);
     assertEquals("js/store.js", a.arg);
+    // each file is sent with the type its extension names, so a browser that honours nosniff runs the script
+    String[][] cases = {
+        { "index.html", "text/html;charset=UTF-8" }, { "js/store.js", "text/javascript;charset=UTF-8" },
+        { "css/main.css", "text/css;charset=UTF-8" }, { "js/contract.json", "application/json;charset=UTF-8" },
+        { "img/fan.svg", "image/svg+xml" }, { "img/fan.PNG", "image/png" }, { "font/a.woff2", "font/woff2" },
+        { "js/app.js.map", "application/json;charset=UTF-8" }, { "a.bin", "application/octet-stream" },
+        { "js", "application/octet-stream" }, { "a.js/readme", "application/octet-stream" } };
+    for (String[] c : cases) assertEquals(c[0], c[1], HistoryRoute.contentType(c[0]));
   }
 
   @Test

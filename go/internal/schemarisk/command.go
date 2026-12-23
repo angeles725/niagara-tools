@@ -1,11 +1,15 @@
 package schemarisk
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
+	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
@@ -28,27 +32,27 @@ func Main(args []string, s cli.Stdio) int {
 		return ExitUsage
 	}
 	before, after := args[0], args[1]
-	typeName := ""
+	var types [2]map[string]string // type name -> class, as each side's module-include.xml declares them
 	for i, dir := range []string{before, after} {
-		path := dir + "/module-include.xml"
-		b, err := os.ReadFile(path)
+		include := dir + "/module-include.xml"
+		b, err := os.ReadFile(include)
 		if err != nil {
-			fmt.Fprintf(s.Err, "error: cannot read %s\n", path)
+			fmt.Fprintf(s.Err, "error: cannot read %s\n", include)
 			return ExitEnv
 		}
-		doc, err := xmlsrc.Parse(path, b)
+		doc, err := xmlsrc.Parse(include, b)
 		if err != nil {
 			fmt.Fprintf(s.Err, "error: %v\n", err)
 			return ExitEnv
 		}
-		if i == 0 {
-			typeName = firstTypeName(doc)
-		}
+		types[i] = declaredTypes(doc)
 	}
-	var snaps [2][]Slot
 	var unknown []Change
+	var sides [2]*classSet
+	var sources [2]map[string]*javasrc.File
 	for i, dir := range []string{before, after} {
-		files, err := lint.Walk(dir, lint.Selection{Names: []string{"*.java"}})
+		sources[i], sides[i] = map[string]*javasrc.File{}, &classSet{classes: map[string]*javaClass{}}
+		files, err := lint.Walk(dir, lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()})
 		if err != nil {
 			fmt.Fprintf(s.Err, "error: cannot list every file under %s: %v\n", dir, err)
 			return ExitEnv
@@ -60,34 +64,109 @@ func Main(args []string, s cli.Stdio) int {
 				fmt.Fprintf(s.Err, "error: cannot read %s: %s\n", f, strerror.Text(err))
 				return ExitEnv
 			}
-			slots, bad := Parse(lines(string(b)))
-			snaps[i] = append(snaps[i], slots...)
+			sources[i][f] = javasrc.NewFile(f, lines(string(b)))
+			classes, bad := readClasses(dir, sources[i][f])
+			for _, c := range classes {
+				sides[i].add(c)
+			}
 			for _, ln := range bad {
 				unknown = append(unknown, Change{"UNKNOWN", fmt.Sprintf("<unparsed>@%s:%d", f, ln)})
 			}
 		}
 	}
+	// a type that only the after side declares is new: no saved value depends on its source
+	for _, name := range slices.Sorted(maps.Keys(types[0])) {
+		for i, side := range []string{"before", "after"} {
+			class, declared := types[i][name]
+			if !declared {
+				continue
+			}
+			if why := sourceFault(sources[i], sides[i], class); why != "" {
+				fmt.Fprintf(s.Err, "error: cannot compare type %s: %s side %s: %s\n", name, side, args[i], why)
+				return ExitEnv
+			}
+		}
+	}
+	for i := range sources {
+		for _, f := range slices.Sorted(maps.Keys(sources[i])) {
+			if why := sources[i][f].Damage(); why != "" {
+				fmt.Fprintf(s.Err, "error: cannot scan %s: %s\n", f, why)
+				return ExitEnv
+			}
+		}
+	}
+	for i := range sides {
+		if err := sides[i].twice; err != nil {
+			fmt.Fprintf(s.Err, "error: %v\n", err)
+			return ExitEnv
+		}
+	}
+	// the names to compare and the slots of each on both sides: every type of either side, or every class when
+	// the before side declares no class for any type
+	byClass := len(types[0]) == 0
+	names := map[string]bool{}
+	var slots [2]map[string][]Slot
+	var lasts [2]map[string]*javaClass // where each chain leaves the snapshot
+	for i, side := range sides {
+		slots[i], lasts[i] = map[string][]Slot{}, map[string]*javaClass{}
+		compared := types[i]
+		if byClass {
+			compared = map[string]string{}
+			for fqn := range side.classes {
+				compared[fqn] = fqn
+			}
+		}
+		for name, class := range compared {
+			names[name] = true
+			slots[i][name], lasts[i][name] = side.inherited(dotted(class))
+		}
+	}
 	worst, verdict := 0, "SAFE"
-	for _, c := range append(Diff(snaps[0], snaps[1]), unknown...) {
+	row := func(label string, c Change) {
 		r := lookup(c.Kind)
-		fmt.Fprintf(s.Out, "%s  %s  %s.%s: %s (%s)\n", r.Verdict, c.Kind, typeName, c.Label, r.Evidence, r.Note)
+		fmt.Fprintf(s.Out, "%s  %s  %s: %s (%s)\n", r.Verdict, c.Kind, label, r.Evidence, r.Note)
 		if sc := score(r.Verdict); sc > worst {
 			worst, verdict = sc, r.Verdict
 		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(names)) {
+		if _, declared := types[0][name]; declared && types[1][name] == "" {
+			row(name, Change{Kind: "remove_type"}) // one row, not one per slot
+			continue
+		}
+		label := name
+		if byClass {
+			label = name[strings.LastIndexByte(name, '.')+1:]
+		}
+		for _, c := range Diff(slots[0][name], slots[1][name]) {
+			row(label+"."+c.Label, c)
+		}
+		// a side that extended nothing inherited nothing to lose
+		if b, a := lasts[0][name], lasts[1][name]; b != nil && a != nil && b.super != "" && !sameOutside(b, a) {
+			change := b.outside() + "->" + cmp.Or(a.outside(), "none")
+			row(label+" "+change, Change{Kind: "change_superclass"})
+		}
+	}
+	for _, c := range unknown {
+		row(c.Label, c)
 	}
 	fmt.Fprintf(s.Out, "verdict=%s\n", verdict)
 	return worst
 }
 
-// firstTypeName is the first non-empty name of a <type> element (a <dependency> or a comment never names the
-// module's type), or "Module" when there is none.
-func firstTypeName(doc *xmlsrc.Doc) string {
+// dotted is the qualified name of a class that module-include.xml writes (a nested one is "A$B").
+func dotted(class string) string { return strings.ReplaceAll(class, "$", ".") }
+
+// declaredTypes maps each <type name="..." class="..."> to its class; one without a class names no source.
+func declaredTypes(doc *xmlsrc.Doc) map[string]string {
+	types := map[string]string{}
 	for _, i := range doc.Find("type") {
-		if n, _ := doc.Elements()[i].Attr("name"); n != "" {
-			return n
+		name, _ := doc.Elements()[i].Attr("name")
+		if class, _ := doc.Elements()[i].Attr("class"); name != "" && class != "" {
+			types[name] = class
 		}
 	}
-	return "Module"
+	return types
 }
 
 // lines splits text into awk records: newline-terminated, a last unterminated line kept.

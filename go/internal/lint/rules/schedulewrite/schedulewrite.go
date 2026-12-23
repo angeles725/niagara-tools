@@ -33,7 +33,6 @@ const ID = "lint-schedule-write"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-schedule-write.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -91,7 +90,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		case judgeEvents && t.Text == "getSpecialEvents" && editsList(toks, k):
 			msg = fmt.Sprintf(eventMsg, "getSpecialEvents()."+toks[k+4].Text+"()")
 		}
-		if msg != "" && !waived(f, t.Line) {
+		if msg != "" && !linescan.Waived(f, t.Line, marker) {
 			out = append(out, lint.Finding{Line: t.Line + 1, Msg: msg})
 		}
 	}
@@ -123,12 +122,4 @@ func isCall(toks []javasrc.Token, k int) bool {
 func editsList(toks []javasrc.Token, k int) bool {
 	return k+5 < len(toks) && toks[k+1].Text == "(" && toks[k+2].Text == ")" && toks[k+3].Text == "." &&
 		edits[toks[k+4].Text] && toks[k+5].Text == "("
-}
-
-// waived: a marker with a reason on the comment line above (0-based line), or in a comment at the end of the line.
-func waived(f *javasrc.File, line int) bool {
-	if linescan.WaivedAbove(f, line, marker, false) {
-		return true
-	}
-	return line < len(f.Raw) && marker.MatchString(f.Raw[line]) && !marker.MatchString(f.Stripped()[line])
 }

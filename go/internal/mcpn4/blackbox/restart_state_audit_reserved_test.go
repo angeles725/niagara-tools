@@ -21,6 +21,7 @@ func rsaQueryFor(t *testing.T, requests []string, typ string) string {
 }
 
 func TestRestartStateAuditQuotesTheInputNameThatIsAWordOfBQL(t *testing.T) {
+	t.Parallel()
 	r, sv := rsaRig(t, rsaRows())
 	out := rsaRun(r, nil)
 	got := rsaQueryFor(t, ordRequests(sv), rsaShot)
@@ -37,6 +38,7 @@ func TestRestartStateAuditQuotesTheInputNameThatIsAWordOfBQL(t *testing.T) {
 }
 
 func TestRestartStateAuditLeavesTheOtherQueriesAsTheyWere(t *testing.T) {
+	t.Parallel()
 	r, sv := rsaRig(t, rsaRows())
 	rsaRun(r, nil)
 	for typ, want := range map[string]string{rsaCounter: "select slotPath, countUp, countDown from ",
@@ -50,6 +52,7 @@ func TestRestartStateAuditLeavesTheOtherQueriesAsTheyWere(t *testing.T) {
 // A kitControl:LeadLagRuntime of a 4.15.6.20 station has the outputs outA to outJ and one input feedback (read with
 // n4_read_slots on a component made for the purpose), not out<N> and feedback<N> (#1222).
 func TestRestartStateAuditCheckDReadsTheLetteredOutputsAndTheSingleFeedbackInput(t *testing.T) {
+	t.Parallel()
 	rows := rsaRows()
 	rows[rsaLead] += "slot:/Folder/LL3\nslot:/Folder/LL4\n"
 	r, _ := rsaRig(t, rows)

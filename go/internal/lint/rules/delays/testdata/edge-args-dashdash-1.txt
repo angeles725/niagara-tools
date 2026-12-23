@@ -4,4 +4,4 @@ regex
 -- want --
 exit 3
 -- stderr --
-lint-delays: not a directory: --
+lint-delays: not a directory: regex

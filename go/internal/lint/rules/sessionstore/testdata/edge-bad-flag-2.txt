@@ -2,9 +2,8 @@
 -h
 @DIR@/Mod
 -- want --
-exit 3
--- stderr --
-lint-session-store-lazy-evict: unknown flag: -h
+exit 0
 usage: lint-session-store-lazy-evict.sh [--strict] <src-root>
+-- stderr --
 -- Mod/src/com/x/A.java --
 class A {}

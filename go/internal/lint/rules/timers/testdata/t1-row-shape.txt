@@ -3,8 +3,8 @@ m-rt/src
 -- want --
 exit 1
 FAIL  discarded-ticket  @DIR@/m-rt/src/demo/BLeak.java:7  Clock.schedule result is discarded — assign it to a Clock.Ticket field
-FAIL  timer-ticket  @DIR@/m-rt/src/demo/BLeak.java:5  schedules a Clock ticket but has no stopped() override to cancel it
-FAIL  timer-ticket  @DIR@/m-rt/src/demo/BMiss.java:4  stopped() does not cancel ticket a (a cancel in a comment, a string or of another ticket does not count)
+WARN  timer-ticket  @DIR@/m-rt/src/demo/BLeak.java:5  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one
+WARN  timer-ticket  @DIR@/m-rt/src/demo/BMiss.java:4  stopped() does not cancel ticket a (a cancel in a comment, a string or of another ticket does not count) -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one
 FAIL  companion-flag  @DIR@/m-rt/src/demo/BLeak.java:9  flag 'busy' set beside Clock.schedule* not cleared in stopped()/started()
 WARN  thread-name  @DIR@/m-rt/src/demo/BExec.java:6  BExec creates an executor with Executors.newSingleThreadExecutor() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
 FAIL  jdk-thread  @DIR@/m-rt/src/demo/BExec.java:7  BExec modifies a thread (shutdownNow()) but m-rt/module-permissions.xml requests no MANAGE_EXECUTION (type station/all) -- modifyThread is denied at stop and the thread outlives the component (types/logic.md Off-engine work)

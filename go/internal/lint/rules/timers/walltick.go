@@ -25,7 +25,7 @@ const waiverHint = `put "// timer-ok: <reason>" on the line above`
 // certified, calling it a smell is ours.
 func (r *run) wallTickPass(srcs []*source) {
 	for _, s := range srcs {
-		toks := javasrc.Tokens(s.Stripped())
+		toks := javasrc.Tokens(s.lines())
 		decls := javasrc.Decls(toks)
 		r.wallClock(s, toks, decls)
 		r.tickResolves(s, toks, decls)

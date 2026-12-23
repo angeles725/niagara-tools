@@ -57,7 +57,8 @@ func (t *Tools) Connect(args *pyjson.Object) (*pyjson.Object, error) {
 	}
 	ctx.UseCredentials(credentials)
 	client, err := t.NewClient(box.Config{BaseURL: url, Username: user, Password: secret,
-		Timeout: ctx.HTTPTimeout, InsecureTLS: insecure, AllowHTTP: ctx.AllowHTTP, LoadWait: ctx.LoadWait},
+		Timeout: ctx.HTTPTimeout, InsecureTLS: insecure, AllowHTTP: ctx.AllowHTTP, LoadWait: ctx.LoadWait,
+		AuthPause: ctx.AuthCooldown},
 		func(e *box.Error) { ctx.NoteAuthFailure(e) })
 	if err != nil {
 		return nil, err

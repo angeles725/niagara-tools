@@ -19,6 +19,7 @@ func rootScopeRig(t *testing.T) *Rig {
 }
 
 func TestScopeRootCanBeCreatedUnderItsParent(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	r.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"})
 	if !slices.Contains(r.Children(), "Root") {
@@ -27,6 +28,7 @@ func TestScopeRootCanBeCreatedUnderItsParent(t *testing.T) {
 }
 
 func TestScopeRootThatExistsIsNotCreatedAgain(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	r.Add("3", "Root", "baja:Folder")
 	text := r.Srv.Err("n4_create_component", Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"})
@@ -39,6 +41,7 @@ func TestScopeRootThatExistsIsNotCreatedAgain(t *testing.T) {
 }
 
 func TestOnlyTheScopeRootItselfIsCreatableUnderItsParent(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	for _, name := range []string{"Other", "Roo", "RootX"} {
 		text := r.Srv.Err("n4_create_component", Args{"parent_ord": Folder, "name": name, "type": "baja:Folder"})
@@ -52,6 +55,7 @@ func TestOnlyTheScopeRootItselfIsCreatableUnderItsParent(t *testing.T) {
 }
 
 func TestLinkFromASourceOutsideTheScopeIsPlanned(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = []string{Folder + "/B"} })
 	r.ConnectVerified()
 	r.AddWithOut("A", 1)
@@ -61,6 +65,7 @@ func TestLinkFromASourceOutsideTheScopeIsPlanned(t *testing.T) {
 }
 
 func TestLinkRefusalNamesTheTargetEnd(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.WriteScopes = []string{Folder + "/A"} })
 	r.ConnectVerified()
 	r.AddWithOut("A", 1)
@@ -73,6 +78,7 @@ func TestLinkRefusalNamesTheTargetEnd(t *testing.T) {
 }
 
 func TestLinkSourceMustStillBeAPlainOrd(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.AddWithOut("A", 1)
 	text := r.Srv.Err("n4_create_link", Args{"source_ord": Folder + "/A|slot:../X", "source_slot": "out",
@@ -84,6 +90,7 @@ func TestLinkSourceMustStillBeAPlainOrd(t *testing.T) {
 
 // The dry run of a scope-root create tells the operator how the root goes away again.
 func TestScopeRootCreatePlanSaysHowToRemoveIt(t *testing.T) {
+	t.Parallel()
 	r := rootScopeRig(t)
 	out := r.Srv.Dry("n4_create_component", Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"})
 	notes := pyjsonText(out["plan"])

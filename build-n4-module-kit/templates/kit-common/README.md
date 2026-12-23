@@ -1,6 +1,6 @@
 # templates/kit-common
 
-The `kitCommon-rt` part `scaffold-module.sh --type dashboard` and `--type service` emit beside the module's own parts
+The `kitCommon-rt` part `scaffold-module.sh --type dashboard` and `--type service --with-sample export` emit beside the module's own parts
 (`go/internal/scaffoldmodule/kitcommon.go`): the tested, Baja-free cores the templates' thin adapters call, so a fix
 to a core is one file change and one version bump, not an edit of every module's copy. `kitCommon-rt/` is copied into
 the module root (package `com.<vendor>.kitCommon.model`); `fragments/` is merged into its plumbing files. This README is not

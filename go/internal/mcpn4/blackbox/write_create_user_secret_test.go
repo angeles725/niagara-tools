@@ -74,6 +74,7 @@ func leaks(password string, channels map[string]string) (out []string) {
 }
 
 func TestCreateUserPasswordIsInNoOutputChannel(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) {
 		u.env[userEnvName] = leakyPassword
 		u.env["LABPW_WEAK"] = leakyPassword[:8] // too short, and a refusal must not echo it

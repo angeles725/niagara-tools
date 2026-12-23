@@ -31,7 +31,7 @@ func timedOut(err error) bool {
 // retryRead is true, after ReadRetryDelay, when err is a timeout and the client was not
 // interrupted: the caller then sends its read once more.
 func (c *Client) retryRead(err error) bool {
-	if !timedOut(err) || c.interrupt.Err() != nil {
+	if !timedOut(err) || c.ctx().Err() != nil {
 		return false
 	}
 	c.Sleep(ReadRetryDelay)

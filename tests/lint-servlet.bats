@@ -31,7 +31,7 @@ only() { rm -rf "$ONE"; mkdir -p "$ONE"; cp "$FX/$1" "$ONE/"; }
   [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"auth"* ]] && [[ "$output" == *"NoAuth"* ]]
 }
 
-@test "LSV1c: a handler with an op.getUser() gate does NOT FAIL auth" {
+@test "LSV1c: a handler that refuses without the permission on its target does NOT FAIL auth" {
   only WithAuth.java
   run "$LS" "$ONE"
   [ "$status" -eq 0 ]

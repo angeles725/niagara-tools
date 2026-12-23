@@ -2,9 +2,10 @@
 @DIR@/a
 extra
 -- want --
-exit 0
-WARN  lint-uberjar-api-conflict  @DIR@/a/b-rt.gradle.kts  g.x:lib-a is both uberjar()d and api()d
+exit 3
 -- stderr --
+lint-uberjar-api-conflict: unexpected argument: extra
+usage: lint-uberjar-api-conflict.sh <src-root>
 -- a/b-rt.gradle.kts --
 dependencies {
   api("g.x:lib-a:1.0")

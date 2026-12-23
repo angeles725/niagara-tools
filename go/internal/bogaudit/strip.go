@@ -45,7 +45,7 @@ type actionTarget struct{ handle, name string }
 func (g *graph) recordAction(parent, e xmlsrc.Element) {
 	h, name := attr(parent, "h"), attr(e, "n")
 	_, flags := e.Attr("f")
-	if parent.Name != "p" || h == "" || name == "" || !e.Empty || !flags || attr(e, "t") != "" {
+	if parent.Name != "p" || h == "" || name == "" || !flags || attr(e, "t") != "" {
 		return
 	}
 	if g.savedActions == nil {

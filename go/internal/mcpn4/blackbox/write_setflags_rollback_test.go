@@ -11,6 +11,7 @@ import (
 )
 
 func TestRollbackOfSetFlagsRestoresThePreviousFlagsAndVerifiesThem(t *testing.T) {
+	t.Parallel()
 	for _, previous := range []string{"h", ""} { // "": the restored slot is listed without flags again
 		f := newFlagsRig(t, previous)
 		out := f.Srv.RunWrite("n4_set_flags", f.args("os"))
@@ -41,6 +42,7 @@ func TestRollbackOfSetFlagsRestoresThePreviousFlagsAndVerifiesThem(t *testing.T)
 
 // Compare before restore: flags someone changed after the batch are not overwritten.
 func TestRollbackOfSetFlagsIsRefusedWhenTheFlagsChangedSince(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	out := f.Srv.RunWrite("n4_set_flags", f.args("ho"))
 	f.setFlags("r")
@@ -59,6 +61,7 @@ func TestRollbackOfSetFlagsIsRefusedWhenTheFlagsChangedSince(t *testing.T) {
 // The rollback's own verdict comes from the read-back too: flags the station did not restore
 // are a mismatch.
 func TestRollbackOfSetFlagsThatTheStationDoesNotRestoreIsAMismatch(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	out := f.Srv.RunWrite("n4_set_flags", f.args("ho"))
 	f.afterSync = func(st *boxstation.Station, _ map[string]any) { st.ByHandle(f.calc.Handle).Child("note").Flags = "ho" }

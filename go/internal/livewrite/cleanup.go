@@ -46,7 +46,7 @@ func rolledBack(replyFile string) bool {
 // behind keeps its work dir and says so.
 func (l *lwc) cleanup(rc int) int {
 	l.bound = l.opt.cleanupTimeout
-	l.ctx, l.cancel = context.WithCancel(context.Background()) // a signal that ended the run does not end its cleanup
+	l.ctx = context.Background() // a signal that ended the run does not end its cleanup
 	bad := false
 	if l.started {
 		l.say("cleanup: rolling the fixture back, newest batch first")

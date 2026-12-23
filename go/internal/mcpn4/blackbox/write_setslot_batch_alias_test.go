@@ -10,6 +10,7 @@ import (
 // Verifier probe 2 (PR #780): a nested slot path through a child component (A, "B/out") and that
 // component's own slot (A/B, "out") are the same slot: refused as a duplicate naming both entries.
 func TestANestedPathThroughAChildComponentIsADuplicateOfItsOwnSlot(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	a := r.AddWithOut("A", 1.0)
 	b := r.Add(a.Handle, "B", "")

@@ -7,7 +7,6 @@ WARN  thread-name  @DIR@/tn/BThreads.java:6  BThreads creates a thread with new 
 WARN  thread-name  @DIR@/tn/BThreads.java:9  BThreads creates an executor with Executors.newSingleThreadExecutor() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
 WARN  thread-name  @DIR@/tn/BThreads.java:11  BThreads creates an executor with Executors.newFixedThreadPool() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
 WARN  thread-name  @DIR@/tn/BThreads.java:13  BThreads creates an executor with Executors.newScheduledThreadPool() -- no name: a thread dump shows Thread-N or pool-N-thread-M and cannot tell the module apart; name it with new Thread(r, "<module>-<purpose>") or give the executor a ThreadFactory that names its threads (types/logic.md Name every thread)
-WARN  jdk-thread  @DIR@/tn/BThreads.java:5  BThreads uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION
 -- tn/BThreads.java --
 package demo;
 import javax.baja.sys.*;

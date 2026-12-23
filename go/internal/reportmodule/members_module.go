@@ -5,7 +5,7 @@ var perModule = []member{
 	{script: "lint-agent-on-shape", in: inArtifact, f: failOnly, v: rows},
 	{script: "lint-agent-on-include-sync", in: inArtifact, f: failOnly, v: rows},
 	{script: "lint-uberjar-api-conflict", in: inArtifact, f: filter{sel: "WARN", mode: base}},
-	{script: "lint-structure", in: inArtifact, f: failWarn, v: failRows},
+	{script: "lint-structure", in: inArtifact, f: filter{sel: "FAIL|WARN|INFO"}, v: failRows}, // INFO: a declared empty part (#1744)
 	{script: "lint-module-map", in: inArtifact, f: filter{sel: "FAIL|WARN", mode: base}, v: failRows},
 	{special: (*report).modularity},
 	{script: "lint-write-path", special: (*report).writePath},

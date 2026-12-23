@@ -1,42 +1,91 @@
 package buildmodule
 
 import (
+	"errors"
+	"io/fs"
 	"os"
+	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/angeles725/niagara-tools/go/internal/findwalk"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
-// selectProfiles decides which <MOD>-<profile> projects gradle builds: --profiles as given, else every
-// rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
+const msgPartUnreadable = "build.sh: profile dir cannot be read: %s"
+
+// selectProfiles decides which <MOD>-<profile> projects gradle builds (PlanProfiles): --profiles as given, else
+// every rt/ux/wb/doc directory with a gradle file AND sources. A gradle file alone is a scaffold (a client A -wb
 // one has no sources): it is reported and skipped.
 func (b *build) selectProfiles() int {
-	if b.opt.profiles != "" {
-		b.profiles = splitProfiles(b.opt.profiles)
-	} else {
-		for _, p := range autoProfiles {
-			dir := b.profileDir(p)
-			switch {
-			case !lint.IsDir(dir):
-			case hasGradleFile(dir) && hasSources(dir):
-				b.profiles = append(b.profiles, p)
-			default:
-				b.say(msgSkipScaffold, b.opt.mod, p)
-			}
-		}
-	}
-	if len(b.profiles) == 0 {
-		b.warn(msgNoProfile, b.root, b.opt.mod)
+	if path := UnreadablePart(b.profileRequest()); path != "" {
+		b.warn(msgPartUnreadable, path)
 		return ExitEnv
 	}
-	for _, p := range b.profiles {
-		if !lint.IsDir(b.profileDir(p)) {
-			b.warn(msgProfileMissing, b.profileDir(p))
-			return ExitEnv
-		}
+	plan := PlanProfiles(b.profileRequest())
+	for _, p := range plan.Scaffold {
+		b.say(msgSkipScaffold, b.opt.mod, p)
+	}
+	switch plan.Status {
+	case ProfilesNone:
+		b.warn(msgNoProfile, b.root, b.opt.mod)
+		return ExitEnv
+	case ProfilesMissing:
+		b.warn(msgProfileMissing, b.profileDir(plan.Absent[0]))
+		return ExitEnv
+	}
+	b.profiles = plan.Selected
+	if !b.profileRequest().Explicit {
+		b.warnPartsNotBuilt()
 	}
 	return proceed
+}
+
+// UnreadablePart is the first directory of the parts r considers that is there and cannot be read, or "":
+// PlanProfiles reports such a part as absent or as a scaffold.
+func UnreadablePart(r ProfileRequest) string {
+	considered := autoProfiles
+	if r.Explicit {
+		considered = r.Requested
+	}
+	module := &build{root: r.Root, opt: options{mod: r.Module}}
+	unreadable := ""
+	note := func(path string, err error) {
+		if unreadable == "" && err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			unreadable = path
+		}
+	}
+	for _, p := range considered {
+		dir := module.profileDir(p)
+		_, err := os.ReadDir(dir)
+		note(dir, err)
+		findwalk.Walk(dir+"/src", false, findwalk.NoLimit, func(findwalk.Entry) bool { return true }, note)
+	}
+	return unreadable
+}
+
+// warnPartsNotBuilt names each part with a <MOD>-<profile>.gradle.kts that this auto-detected build leaves out
+// (#1745). A test part (its profile name holds "test") is not one a delivery is missing.
+func (b *build) warnPartsNotBuilt() {
+	entries, _ := os.ReadDir(b.root + "/" + b.opt.mod) // the selected parts were just read from it
+	for _, e := range entries {
+		p, ok := strings.CutPrefix(e.Name(), b.opt.mod+"-")
+		if !ok || slices.Contains(b.profiles, p) || strings.Contains(strings.ToLower(p), "test") ||
+			!lint.IsFile(b.profileDir(p)+"/"+b.jarName(p)+".gradle.kts") {
+			continue
+		}
+		why := whyNotDetected
+		if slices.Contains(autoProfiles, p) {
+			why = whyNoSources
+		}
+		b.warn(msgPartNotBuilt, b.jarName(p), why, strings.Join(append(slices.Clone(b.profiles), p), ","))
+	}
+}
+
+// profileRequest is the planning input of this run; an empty --profiles auto-detects, as no --profiles does.
+func (b *build) profileRequest() ProfileRequest {
+	return ProfileRequest{Root: b.root, Module: b.opt.mod, Home: b.home, Target: b.opt.target,
+		Requested: splitProfiles(b.opt.profiles), Explicit: b.opt.profiles != ""}
 }
 
 // tasks are the gradle tasks of the selected profiles: clean, slotomatic and jar of each, in order; the doc

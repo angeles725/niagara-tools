@@ -21,6 +21,7 @@ const (
 )
 
 func TestCreateUserRefusalsOfTheArguments(t *testing.T) {
+	t.Parallel()
 	both := withArgs(userArgs("bob"), Args{"password_file": "bob.pw"})
 	neither := Args{"name": "bob", "roles": []any{}}
 	for _, c := range []struct {
@@ -50,6 +51,7 @@ func TestCreateUserRefusalsOfTheArguments(t *testing.T) {
 }
 
 func TestCreateUserRolesThatAreNotAListOfStringsAreRefused(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	if code := r.Srv.CallError("n4_create_user", withArgs(userArgs("bob"), Args{"roles": "operator"})); code != -32602 {
 		t.Errorf("a string: error code %d", code)
@@ -61,6 +63,7 @@ func TestCreateUserRolesThatAreNotAListOfStringsAreRefused(t *testing.T) {
 }
 
 func TestCreateUserRefusesPlainHTTPAlsoUnderTheTestFlag(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.plainHTTP = true })
 	want := "n4_create_user refuses a station URL that is not https:// (the password would travel in clear), also under --allow-http-for-tests"
 	if text := r.refusal(t, userArgs("bob")); text != want {
@@ -69,6 +72,7 @@ func TestCreateUserRefusesPlainHTTPAlsoUnderTheTestFlag(t *testing.T) {
 }
 
 func TestCreateUserWithoutAPasswordSourceConfiguredRefuses(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.noSources = true })
 	want := "n4_create_user has no password source: start the server with --password-env-prefix PREFIX and/or --secret-dir DIR (the password is never an argument)"
 	if text := r.refusal(t, userArgs("bob")); text != want {
@@ -77,6 +81,7 @@ func TestCreateUserWithoutAPasswordSourceConfiguredRefuses(t *testing.T) {
 }
 
 func TestCreateUserRoleRuleOfASessionUserWhoIsNotASuperuser(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	r.setUserRoles("admin", "operator") // the session user keeps operator only
 	want := "the session user may grant only the roles it holds, and it holds none of: 'viewer' (the station refuses it " +
@@ -95,6 +100,7 @@ func TestCreateUserRoleRuleOfASessionUserWhoIsNotASuperuser(t *testing.T) {
 }
 
 func TestCreateUserAcceptsAnyRoleFromASuperuserSession(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t) // the session user holds admin, an AdminRole
 	if out := r.Srv.RunWrite("n4_create_user", userArgs("bob", "viewer", "admin")); out["verdict"] != "verified" {
 		t.Errorf("superuser grant: %v", out)
@@ -102,6 +108,7 @@ func TestCreateUserAcceptsAnyRoleFromASuperuserSession(t *testing.T) {
 }
 
 func TestCreateUserRoleRuleWhenTheSessionUserIsUnknown(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		users := st.ByHandle(r.service)
@@ -119,6 +126,7 @@ func TestCreateUserRoleRuleWhenTheSessionUserIsUnknown(t *testing.T) {
 }
 
 func TestCreateUserChecksEachRuleOfTheStationsStrengthRule(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		slot, value, want string
 	}{
@@ -149,6 +157,7 @@ func TestCreateUserChecksEachRuleOfTheStationsStrengthRule(t *testing.T) {
 }
 
 func TestCreateUserRefusesAStrengthRuleItCannotRead(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.strength = map[string]string{"minimumLength": "ten"} })
 	want := "the password strength rule of scheme 'DigestScheme' could not be read (slot minimumLength is not a whole number): " +
 		"the station would still check it at the write, but a refusal after the token is a spent token"
@@ -158,6 +167,7 @@ func TestCreateUserRefusesAStrengthRuleItCannotRead(t *testing.T) {
 }
 
 func TestCreateUserRefusesWhatThePasswordSourcesDoNotAllow(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) {
 		u.extra = []string{"--password-env-prefix", "MCP_N4"}
 		u.env["LABPW_SAME"] = Password
@@ -210,6 +220,7 @@ func TestCreateUserRefusesWhatThePasswordSourcesDoNotAllow(t *testing.T) {
 }
 
 func TestCreateUserNeedsTheUserServiceInTheScopeExactly(t *testing.T) {
+	t.Parallel()
 	for _, scopes := range [][]string{
 		{"station:|slot:/"}, {"station:|slot:/Services"}, {Folder}, {userServiceOrd + "/ana"},
 	} {

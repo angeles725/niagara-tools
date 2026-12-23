@@ -1,0 +1,20 @@
+-- args --
+demo
+.
+-- want --
+exit 3
+-- stderr --
+station-snapshot: <out-dir> must not contain <station-dir>
+-- @kind --
+truth: an out dir that contains the station is refused; the bash
+wrote beside and around it
+-- @env --
+PATH=@DIR@/.tools
+-- demo/config.bog --
+<bajaObjectGraph/>
+-- demo/console_1.txt --
+INFO station started
+-- demo/console_2.txt --
+WARNING something
+-- demo/history/old.log --
+old history data

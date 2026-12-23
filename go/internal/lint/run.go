@@ -2,19 +2,13 @@ package lint
 
 import (
 	"bufio"
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
-	"math"
-	"os"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
-	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/strerror"
 	"github.com/angeles725/niagara-tools/go/internal/xmlsrc"
 )
 
@@ -64,17 +58,10 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 		}
 		trees := rootScans(specs, stopped)
 		for _, p := range files {
-			data, err := os.ReadFile(p)
-			if err != nil {
-				if shortScanError(specs, root, p) { // awk_lint_each printed the shell's reason only
-					r.envError(0, fmt.Sprintf("cannot scan %s: %s", p, strerror.Text(err)))
-				} else { // awk_lint_run printed the first line of awk's own error
-					r.envError(0, fmt.Sprintf("cannot scan %s: awk: fatal: cannot open file `%s' for reading: %s", p, p, strerror.Text(err)))
-				}
+			f, ok := r.load(specs, root, p)
+			if !ok {
 				continue
 			}
-			lines, _ := javasrc.Lines(bytes.NewReader(data)) // a bytes.Reader never fails
-			f := javasrc.NewFile(p, lines)
 			for i, sp := range specs {
 				if stopped[i] || sp.Root != nil || !sp.Select.keeps(root, p) {
 					continue
@@ -104,43 +91,28 @@ func Run(specs []Spec, name string, a Args, s cli.Stdio) int {
 			}
 		}
 		for i, sp := range specs {
-			if sp.Tree == nil || sp.Joined || stopped[i] {
+			if stopped[i] || sp.Joined {
 				continue
 			}
-			fds, err := trees[i].Finish()
-			if errors.Is(err, ErrEmptyRoot) { // nothing it checks among the selected files: its ERROR row only
-				r.empty(i, sp, root)
+			var fds []Finding
+			var err error
+			switch {
+			case sp.Tree != nil:
+				fds, err = trees[i].Finish()
+			case sp.Root != nil:
+				fds, err = sp.Root.CheckRoot(root)
+			default:
+				continue
+			}
+			if r.finish(i, sp, fds, err, root) {
 				stopped[i], live = true, live-1
-				continue
 			}
-			r.findings(i, sp, "", fds)
-			r.ruleError(i, err)
-		}
-		for i, sp := range specs {
-			if sp.Root == nil || stopped[i] {
-				continue
-			}
-			fds, err := sp.Root.CheckRoot(root)
-			if errors.Is(err, ErrEmptyRoot) { // its ERROR row only, as for a walking rule's empty root
-				r.empty(i, sp, root)
-				stopped[i], live = true, live-1
-				continue
-			}
-			r.findings(i, sp, "", fds)
-			r.ruleError(i, err)
 		}
 	}
 	for i, sp := range specs {
 		if sp.Joined && !stopped[i] {
 			fds, err := joined[i].Finish()
-			if errors.Is(err, ErrEmptyRoot) { // nothing it checks over every root: each root's ERROR row only
-				for _, root := range a.Roots {
-					r.empty(i, sp, root)
-				}
-				continue
-			}
-			r.findings(i, sp, "", fds)
-			r.ruleError(i, err)
+			r.finish(i, sp, fds, err, a.Roots...)
 		}
 	}
 	r.release()
@@ -187,9 +159,17 @@ func (r *report) envError(i int, msg string) {
 	r.emit(i, event{err: true, text: msg})
 }
 
-// ruleError reports a TreeRule or RootRule error: a *RowError as its row on stdout, any other as
-// "<lint>: <error>" on stderr; either fails the scan closed (exit 3).
-func (r *report) ruleError(i int, err error) {
+// finish prints what a tree, root or joined check returned over roots. A *RowError is its row on stdout and any
+// other error "<lint>: <error>" on stderr; either fails the scan closed (exit 3). ErrEmptyRoot is each root's
+// ERROR row only, and finish reports it: the rule stops.
+func (r *report) finish(i int, sp Spec, fds []Finding, err error, roots ...string) (empty bool) {
+	if errors.Is(err, ErrEmptyRoot) {
+		for _, root := range roots {
+			r.empty(i, sp, root)
+		}
+		return true
+	}
+	r.findings(i, sp, "", fds)
 	var re *RowError
 	switch {
 	case errors.As(err, &re):
@@ -198,6 +178,7 @@ func (r *report) ruleError(i int, err error) {
 	case err != nil:
 		r.envError(i, err.Error())
 	}
+	return false
 }
 
 // findings fills each finding's Rule, an Unset Severity and an empty Path, then emits its row.
@@ -297,9 +278,9 @@ func prunedFor(sel Selection, root, p string) bool {
 const usage = "usage: n4lint <rule>[,<rule>...] <args>... | n4lint --all [--strict] [--] <src-root>..."
 
 // Command is the n4lint entry point over specs. "n4lint <rule> <args>..." runs one rule with the
-// argument contract (Mode, Usage, UsageExit, message prefix) of its toolbelt wrapper; "n4lint <rule>,<rule>..."
-// and "n4lint --all" run several rules over one walk with the n4lint contract (Each mode, n4lint
-// prefix), in the requested (or registry) order with each rule's rows contiguous. --all takes source
+// command line its Spec declares and the usage line and message prefix of its toolbelt wrapper; "n4lint <rule>,<rule>..."
+// and "n4lint --all" run several rules over one walk with the n4lint contract (several roots and
+// --strict, n4lint prefix), in the requested (or registry) order with each rule's rows contiguous. --all takes source
 // roots, so it leaves out every RootRule (whose root is a module root, e.g. lint-structure's): such a
 // rule runs only by name. Usage errors exit the spec's UsageExit (3 by default, always 3 for a rule list
 // or --all), environment errors 3. A duplicate rule ID or a spec that is not exactly one of Rule,
@@ -330,7 +311,7 @@ func Command(specs ...Spec) cli.Main {
 		var selected []Spec
 		if args[0] == "--all" {
 			for _, sp := range specs {
-				if sp.Root == nil && !sp.ModuleRoot && sp.Mode != FileFirst { // --all runs on source roots
+				if sp.Root == nil && !sp.ModuleRoot && sp.FileOperand == "" { // --all runs on source roots
 					sp.EmptyOK = sp.EmptyOK || sp.OptionalInAll
 					selected = append(selected, sp)
 				}
@@ -345,47 +326,33 @@ func Command(specs ...Spec) cli.Main {
 				selected = append(selected, sp)
 			}
 			for _, sp := range selected {
-				if sp.Mode == FileFirst && len(selected) > 1 {
-					fmt.Fprintf(s.Err, "n4lint: %s runs only alone (it takes a %s operand)\n%s\n", sp.ID(), sp.Option, usage)
+				if sp.FileOperand != "" && len(selected) > 1 {
+					fmt.Fprintf(s.Err, "n4lint: %s runs only alone (it takes a %s operand)\n%s\n", sp.ID(), sp.FileOperand, usage)
 					return 3
 				}
 			}
 		}
-		mode, name, use, usageExit, bare := Each, "n4lint", usage, 3, false
-		rest := args[1:]
-		if len(selected) == 1 && args[0] != "--all" {
-			sp := selected[0].withRawOptions(rest)
-			mode, name, use, usageExit, bare = sp.Mode, sp.ID(), sp.Usage, sp.usageExit(), sp.BareUsage
-			if len(sp.IntFlags) > 0 {
-				vals, left, err := intFlags(sp, rest)
-				if err != nil {
-					fmt.Fprint(s.Err, err)
-					return 3
-				}
-				sp.Rule, rest = sp.Configure(vals), left
-				selected = []Spec{sp}
-			}
+		alone := len(selected) == 1 && args[0] != "--all"
+		line, name := Spec{ManyRoots: true, Usage: usage}, "n4lint"
+		if alone {
+			line = selected[0]
+			name = line.ID()
 		}
-		var vo ValueOptions
-		if len(selected) == 1 && args[0] != "--all" {
-			sp := selected[0]
-			vo = ValueOptions{Option: sp.Option, Repeat: sp.Options, Flags: sp.Flags, Strict: sp.ValuedStrict, Named: sp.ValuedNamed, FileRoot: sp.FileRoot}
-		}
-		a, err := ParseValued(mode, name, use, vo, rest)
-		if err != nil {
-			var ue *UsageError
-			usageErr := errors.As(err, &ue)
-			if usageErr && bare {
-				fmt.Fprintln(s.Err, use) // the usage line only, without Parse's "unknown flag" line
-			} else {
-				fmt.Fprint(s.Err, err)
-			}
-			if usageErr {
-				return usageExit
-			}
+		a, err := Parse(line, name, args[1:])
+		var ue *UsageError
+		switch {
+		case errors.Is(err, ErrHelp):
+			fmt.Fprintln(s.Out, line.Usage)
+			return 0
+		case errors.As(err, &ue):
+			fmt.Fprint(s.Err, err)
+			return line.usageExit()
+		case err != nil:
+			fmt.Fprint(s.Err, err)
 			return 3
 		}
-		if len(selected) == 1 && args[0] != "--all" {
+		if alone {
+			selected[0] = line.withInts(a)
 			if c, ok := selected[0].rule().(Configurer); ok {
 				r, err := c.Configure(a)
 				if err != nil {
@@ -397,36 +364,6 @@ func Command(specs ...Spec) cli.Main {
 		}
 		return Run(selected, name, a, s)
 	}
-}
-
-// intFlags takes sp's IntFlags out of the leading flags of args (see Spec.IntFlags) and returns their
-// values and the arguments left for Parse. It stops at "--", the first root and the first unknown flag.
-func intFlags(sp Spec, args []string) (map[string]int, []string, error) {
-	vals := map[string]int{}
-	for _, fl := range sp.IntFlags {
-		vals[fl.Name] = fl.Default
-	}
-	var rest []string
-	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		if _, ok := vals[arg]; !ok {
-			if arg != "--strict" {
-				return vals, append(rest, args[i:]...), nil
-			}
-			rest = append(rest, arg)
-			continue
-		}
-		if i+1 == len(args) || strings.Trim(args[i+1], "0123456789") != "" || args[i+1] == "" {
-			return nil, nil, fmt.Errorf("%s: %s needs a non-negative integer\n%s\n", sp.ID(), arg, sp.Usage)
-		}
-		n, err := strconv.Atoi(args[i+1])
-		if err != nil {
-			n = math.MaxInt // all digits but past int: awk compared it as a huge number
-		}
-		vals[arg] = n
-		i++
-	}
-	return vals, rest, nil
 }
 
 // shortScanError reports that every walking spec selecting file p words its read error as awk_lint_each did.

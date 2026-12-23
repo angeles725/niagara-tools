@@ -53,7 +53,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessio
 	if err != nil {
 		return nil, err
 	}
-	sources, notes := map[string]*copySource{}, []any{}
+	sources, notes, left := map[string]*copySource{}, []any{}, []any{}
 	hist, exts := newHistoryCheck(c, sess), map[string][]copiedExt{}
 	for _, p := range points {
 		src, err := loadCopySource(c, srcOrd, p, srcNodes)
@@ -62,7 +62,10 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessio
 		}
 		sources[p] = src
 		notes = append(notes, prefixed(p, strippedNotes(src.stripped))...)
-		notes = append(notes, src.linksNote()...)
+		notes = append(notes, src.leftOutNotes()...)
+		for _, s := range src.secrets {
+			left = append(left, joinPath(p, s))
+		}
 		notes = append(notes, fallbackNotes(p, src.body)...)
 		exts[p] = hist.find(src)
 		notes = append(notes, prefixed(p, hist.arrival(exts[p]))...)
@@ -108,7 +111,7 @@ func replicaPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessio
 		strconv.Itoa(len(ops)) + " write(s) of the budget (one per add; write_budget.remaining shows what is left); " +
 		"its n4_rollback is outside the budget"
 	notes = append([]any{head, "The station may rename on collision; the real inverse uses the assigned name."}, notes...)
-	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: handles, Data: d, Writes: len(ops)}, nil
+	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: handles, Data: d, Writes: len(ops), LeftOut: left}, nil
 }
 
 // replicaTargetCopies is the copy of each point under target t, in points order: t's own name and address

@@ -11,6 +11,7 @@ import (
 )
 
 func TestStationHealthDeviceDetailNetworkWithoutPatternIsNull(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	networks := ddNetworksCSV + "slot:/Drivers/Lon,Lon,lonworks:LonNetwork,0,true\n"
 	devices := ddDevicesCSV + "slot:/Drivers/Lon/Vav1,Vav1,lonworks:LonDevice,0,true\n" +
@@ -33,6 +34,7 @@ func TestStationHealthDeviceDetailNetworkWithoutPatternIsNull(t *testing.T) {
 // A network without a serial port: BQL answers NULL for the missing path, which is a null port,
 // and a mostly-down IP network gets the network-path hint, not the wiring one (live lab finding).
 func TestStationHealthDeviceDetailIPNetworkHasNullPortAndNetworkHint(t *testing.T) {
+	t.Parallel()
 	ports := "Slot Path,Port Name\nslot:/Drivers/Rs485,COM2\nslot:/Drivers/BacnetNetwork,NULL\n"
 	devices := strings.NewReplacer("Ahu1,bacnet:BacnetDevice,0", "Ahu1,bacnet:BacnetDevice,4",
 		"Ahu3,bacnet:BacnetDevice,0", "Ahu3,bacnet:BacnetDevice,4").Replace(ddDevicesCSV) // 3 of 3 down

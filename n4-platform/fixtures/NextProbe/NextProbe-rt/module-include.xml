@@ -1,0 +1,4 @@
+<types>
+  <!--com.angeles.NextProbe-->
+  <type class="com.angeles.NextProbe.BNextProbe" name="NextProbe"/>
+</types>

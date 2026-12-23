@@ -1,0 +1,23 @@
+-- args --
+@DIR@/M
+-- want --
+exit 0
+WARN  lint-adapter-cfg-default  @DIR@/M/M-rt/src/com/a/PanControl.java:4  Cfg.maxStarts defaults to 0 but slot maxStarts (BPan.java:4) defaults to 6: a pure test built from new Cfg() runs a configuration the station never starts with -- initialize the field to the slot default
+-- stderr --
+-- M/M-rt/src/com/a/PanControl.java --
+package com.a;
+final class PanControl {
+  static final class Cfg {
+    int maxStarts;
+  }
+}
+-- M/M-rt/src/com/a/BPan.java --
+package com.a;
+@NiagaraType
+@NiagaraProperty(name = "label", type = "String", defaultValue = "Mode (")
+@NiagaraProperty(name = "maxStarts", type = "int", defaultValue = "6")
+public class BPan extends BComponent {
+  void cycle(PanControl.Cfg cfg) {
+    cfg.maxStarts = getMaxStarts();
+  }
+}

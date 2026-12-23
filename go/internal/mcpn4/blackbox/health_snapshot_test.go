@@ -11,6 +11,7 @@ import (
 )
 
 func TestHealthSnapshotWritesTheNumbersTheHealthReadsGive(t *testing.T) {
+	t.Parallel()
 	r, _ := hsRig(t)
 	out := hsSnap(r, "before_install", nil)
 	file := filepath.Join(r.StateDir, "snapshots", "before_install.json")
@@ -49,6 +50,7 @@ func TestHealthSnapshotWritesTheNumbersTheHealthReadsGive(t *testing.T) {
 }
 
 func TestHealthSnapshotRefusesABadOrTakenName(t *testing.T) {
+	t.Parallel()
 	r, _ := hsRig(t)
 	hsSnap(r, "one", nil)
 	if text := r.Srv.Err("n4_health_snapshot", Args{"name": "one"}); !strings.Contains(text, "already exists") {
@@ -60,6 +62,7 @@ func TestHealthSnapshotRefusesABadOrTakenName(t *testing.T) {
 }
 
 func TestHealthSnapshotLeavesOutASectionItCouldNotRead(t *testing.T) {
+	t.Parallel()
 	r, _ := hsRig(t)
 	out := hsSnap(r, "no_engine", Args{"engine": false})
 	data, _ := os.ReadFile(filepath.Join(r.StateDir, "snapshots", "no_engine.json"))
@@ -69,6 +72,7 @@ func TestHealthSnapshotLeavesOutASectionItCouldNotRead(t *testing.T) {
 }
 
 func TestHealthDiffReportsExactlyTheThreeNumbersThatChanged(t *testing.T) {
+	t.Parallel()
 	r, sv := hsRig(t)
 	hsSnap(r, "a", nil)
 	hsEngine(sv, "0.0525ms", "0.0800ms", "42ms [42ms]", "50ms [50ms]", "3 (Peak 3)", "3 (Peak 5)")
@@ -96,6 +100,7 @@ func TestHealthDiffReportsExactlyTheThreeNumbersThatChanged(t *testing.T) {
 }
 
 func TestHealthDiffMarksACounterThatOnlyGrows(t *testing.T) {
+	t.Parallel()
 	r, sv := hsRig(t)
 	hsSnap(r, "a", nil)
 	hsEngine(sv, "123456", "130000")

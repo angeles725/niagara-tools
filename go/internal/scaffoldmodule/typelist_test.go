@@ -19,7 +19,7 @@ func TestTypeListText(t *testing.T) {
 		"bajascript-data", "background-worker", "history-chart", "third-party", "wb"}
 	wantUsage := "usage: scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] " +
 		"[--plugin-version <x.y.z>] [--type <logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|" +
-		"bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload]\n" +
+		"bajascript-data|background-worker|history-chart|third-party|wb>] [--with-doc] [--with-offload] [--with-sample export]\n" +
 		"       scaffold-module.sh add-concern <Name> --root <module-root> [--part rt|ux|wb|se] [--adapter]\n"
 	wantUnknown := "scaffold-module: unknown --type: zzz (must be logic, dashboard, driver, library, service, " +
 		"rpc-endpoint, servlet-data, bajascript-data, background-worker, history-chart, third-party or wb)\n"

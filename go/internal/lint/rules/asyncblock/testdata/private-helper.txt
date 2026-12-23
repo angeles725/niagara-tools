@@ -1,0 +1,35 @@
+A wait moved to a private method of the class is a row of the ASYNC handler or callback that calls it (#1800), one level,
+one row per entry method. A call handed to a lambda is no wait of the entry. TimeUnit sleeps and get() on a value declared
+as a Future are waits; get(key) on a map and a get() after isDone() are not.
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  lint-async-blocking  @DIR@/BPanel.java:9  ASYNC action "flush": doFlush blocks the shared engine thread (Thread.sleep() line 12 in pause()) and the class has no post(Action...) override: keep a plain ASYNC handler for short bounded work only; otherwise override post() and hand new Invocation(this, flush, arg, cx) to your own executor (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/BPanel.java:10  callback changed() blocks the thread that runs it (Thread.sleep() line 12 in pause()): one engine thread serves every timer of the station, so hand the work to your own worker, or to an ASYNC action whose post() override queues new Invocation(this, action, arg, cx) (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/BPanel.java:15  ASYNC action "unit": doUnit blocks the shared engine thread (TimeUnit.sleep() line 16) and the class has no post(Action...) override: keep a plain ASYNC handler for short bounded work only; otherwise override post() and hand new Invocation(this, unit, arg, cx) to your own executor (types/actions.md § 2)
+WARN  lint-async-blocking  @DIR@/BPanel.java:17  ASYNC action "wait": doWait blocks the shared engine thread (Future.get() line 17) and the class has no post(Action...) override: keep a plain ASYNC handler for short bounded work only; otherwise override post() and hand new Invocation(this, wait, arg, cx) to your own executor (types/actions.md § 2)
+-- stderr --
+-- BPanel.java --
+@NiagaraAction(name = "flush", flags = Flags.ASYNC)
+@NiagaraAction(name = "unit", flags = Flags.ASYNC)
+@NiagaraAction(name = "wait", flags = Flags.ASYNC)
+@NiagaraAction(name = "hand", flags = Flags.ASYNC)
+@NiagaraAction(name = "done", flags = Flags.ASYNC)
+public class BPanel extends BComponent {
+  private Future<Map<String, List<String>>> pending;
+  private Map<String, String> names;
+  public void doFlush() { pause(); }
+  public void changed(Property p, Context cx) { pause(); }
+  public void doHand() { pool.execute(() -> pause()); }
+  private void pause() { Thread.sleep(5); }
+  private void pause(long ms) { Thread.sleep(ms); }
+  private void unused() { Thread.sleep(5); }
+  public void doUnit() {
+    TimeUnit.SECONDS.sleep(1); }
+  public void doWait() { use(pending.get()); names.get("a"); }
+  public void doDone() {
+    if (!pending.isDone()) return;
+    use(pending.get()); ref.get();
+  }
+}

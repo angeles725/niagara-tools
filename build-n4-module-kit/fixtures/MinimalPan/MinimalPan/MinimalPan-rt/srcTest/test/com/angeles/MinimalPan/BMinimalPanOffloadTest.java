@@ -27,6 +27,7 @@ public class BMinimalPanOffloadTest
 
   @Test
   public void executeRunsOnTheNamedExecutorThreadNotTheCaller()
+    throws InterruptedException
   {
     BPanOffload offload = mount("offload", new BPanOffload());
 

@@ -2,8 +2,8 @@
 --
 @DIR@
 -- want --
-exit 3
+exit 0
+WARN  lint-jasmine-ux  @DIR@  ux ships src/rc but no srcTest/rc/spec/*.js
 -- stderr --
-lint-jasmine-ux: not a directory: --
 -- src/rc/a.html --
 x

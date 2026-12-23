@@ -32,7 +32,9 @@ func (r *run) profile(path string) {
 		return
 	}
 	if err != nil {
-		r.add("WARN", "profile", "%s: unreadable", path)
+		if !r.cannot(path, err) {
+			r.add("WARN", "profile", "%s: unreadable", path)
+		}
 		return
 	}
 	entries, err := signingprofile.Entries(data)
@@ -53,7 +55,12 @@ func (r *run) profile(path string) {
 		kind = signingprofile.DefaultStoreType
 	}
 	r.add("INFO", "store", "%s (%s)", store, kind)
-	if st, err := os.Stat(store); err != nil || !st.Mode().IsRegular() {
+	st, err := os.Stat(store)
+	if r.cannot(store, err) || (err == nil && st.Mode().IsRegular() && !r.open(store)) {
+		r.locked++
+		return
+	}
+	if err != nil || !st.Mode().IsRegular() {
 		r.locked++
 		r.add("WARN", "store-unreadable", "%s: no such file", store)
 		return

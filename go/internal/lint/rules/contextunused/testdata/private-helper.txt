@@ -1,0 +1,28 @@
+A write moved to a private method of the class is a row of the method that was handed the Context and never names it
+(#1800), one level, one row per such method. A helper no judged method calls, one of another argument count and a
+same-named method of an inner class give none. Nor does a helper's write on an object it has just created with new.
+-- args --
+@DIR@
+-- want --
+exit 0
+WARN  lint-context-unused  @DIR@/BPanel.java:2  BPanel.doReset(Context cx) writes another component with setOut(v) (line 8, in apply()) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+WARN  lint-context-unused  @DIR@/BPanel.java:3  BPanel.doAgain(Context cx) writes another component with setOut(v) (line 8, in apply()) and never uses cx: the write has no Context, so no permission check on that slot and no audit record; pass it, set(prop, value, cx) (types/security.md § 1.1)
+-- stderr --
+-- BPanel.java --
+public class BPanel extends BComponent {
+  public void doReset(Context cx) { apply(target); }
+  public void doAgain(Context cx) { apply(target); idle(); }
+  public void doUses(Context cx) {
+    target.checkWrite(cx);
+    apply(target);
+  }
+  private void apply(BPoint t) { t.setOut(value); }
+  private void apply() { t.setOut(value); }
+  private void unused() { t.setOut(value); }
+  static class Other { private void idle() { t.setOut(value); } }
+  public void doBuild(Context cx) { build(); }
+  private void build() {
+    BArray a = new BArray();
+    a.setTypeSpec(spec);
+  }
+}

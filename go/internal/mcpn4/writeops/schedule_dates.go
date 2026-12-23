@@ -42,6 +42,7 @@ func datesPart(s *scheduleState, args *pyjson.Object, f *schedule.Faults) []sche
 	h, _ := box.Node(s.nodes, path).Get("h")
 	slots, kept := dateSlots(s, path, removeList, f)
 	var ops, inverse []any
+	var undoes []int
 	want := []any{}
 	for _, slot := range slots.removed {
 		ops = append(ops, obj("nm", "v", "h", h, "n", slot))
@@ -58,17 +59,22 @@ func datesPart(s *scheduleState, args *pyjson.Object, f *schedule.Faults) []sche
 				"two calls (remove_date, then add_date) so each one rolls back on its own")
 		}
 		slots.names[d.Name] = true
+		undoes = append(undoes, len(ops)) // removing the date undoes its bare add and every set after it
 		ops = append(ops, addByPath(h, d.Slot, d.Body)...)
 		inverse = append(inverse, obj("nm", "v", "h", h, "n", d.Slot))
 		want = append(want, obj("name", d.Name, "kind", d.Kind, "rule", schedule.RuleView(d.Kind, d.Rule)))
 	}
-	for _, slot := range slots.removed {
-		inverse = append(inverse, addByPath(h, slot, box.Node(s.nodes, joinPath(path, slot)))...)
+	for i, slot := range slots.removed { // ops[i] is its remove
+		back := addByPath(h, slot, box.Node(s.nodes, joinPath(path, slot)))
+		inverse = append(inverse, back...)
+		for range back {
+			undoes = append(undoes, i)
+		}
 	}
 	if len(ops) == 0 { // empty add_date and remove_date lists change nothing
 		return nil
 	}
-	return []schedulePart{{op: ops, inverse: inverse, target: path, key: "dates", want: want,
+	return []schedulePart{{op: ops, inverse: inverse, undoes: undoes, target: path, key: "dates", want: want,
 		note: fmt.Sprintf("%d date(s) added, %d removed", len(added), len(slots.removed))}}
 }
 

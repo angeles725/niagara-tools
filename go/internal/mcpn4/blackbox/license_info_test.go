@@ -12,6 +12,7 @@ import (
 )
 
 func TestLicenseInfoAnswersTheLicencesCertificatesAndIdentityInOneCall(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licRecorded(t))
 	out := r.Srv.OK("n4_license_info", nil)
 	if out["status"] != "ok" || out["source"] != "spy:/"+licPath || out["host_id"] != "Lab-0000-0000-0000-0000" ||
@@ -35,6 +36,7 @@ func TestLicenseInfoAnswersTheLicencesCertificatesAndIdentityInOneCall(t *testin
 }
 
 func TestLicenseInfoANeverExpiryHasNoDaysLeftAndIsNeverTheNearest(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licSmall("never", "2027-03-31"))
 	out := r.Srv.OK("n4_license_info", nil)
 	if got := licNamed(t, out["licenses"], "A.license"); got["expires"] != "never" || got["days_left"] != nil {
@@ -47,6 +49,7 @@ func TestLicenseInfoANeverExpiryHasNoDaysLeftAndIsNeverTheNearest(t *testing.T) 
 }
 
 func TestLicenseInfoCountsDaysLeftFromTheStationDateAndNamesWhatExpired(t *testing.T) {
+	t.Parallel()
 	page := licSmall("2026-11-01", "2026-12-15", "2026-11-15")
 	r, _ := licRig(t, licNow, page)
 	out := r.Srv.OK("n4_license_info", nil)
@@ -67,6 +70,7 @@ func TestLicenseInfoCountsDaysLeftFromTheStationDateAndNamesWhatExpired(t *testi
 }
 
 func TestLicenseInfoWithoutAStationDateLeavesDaysLeftUnknown(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, "", licSmall("2026-11-01"))
 	out := r.Srv.OK("n4_license_info", nil)
 	note, _ := out["station_date_note"].(string)
@@ -80,6 +84,7 @@ func TestLicenseInfoWithoutAStationDateLeavesDaysLeftUnknown(t *testing.T) {
 }
 
 func TestLicenseInfoCountsALineItCannotReadInTheNote(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licPage("HostId=Lab-0000", "Certificates", "Vendor.certificate [expires: never] {valid}",
 		"Licenses", "A.license [expires: 2027-03-31] {valid}", "B.license expires some day", "Features",
 		"stray=before any feature", "tridium:about [expires: never]", "owner=Lab Owner", "not an attribute", "Brand", "brandId = LabBrand"))
@@ -92,6 +97,7 @@ func TestLicenseInfoCountsALineItCannotReadInTheNote(t *testing.T) {
 }
 
 func TestLicenseInfoNamesAMissingSectionInTheNote(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licPage("HostId=Lab-0000", "Licenses (perpetual)", "A.license [expires: 2027-03-31] {valid}"))
 	out := r.Srv.OK("n4_license_info", nil)
 	note, _ := out["note"].(string)
@@ -107,6 +113,7 @@ func TestLicenseInfoNamesAMissingSectionInTheNote(t *testing.T) {
 }
 
 func TestLicenseInfoAnUnreachablePageIsATypedStatusNotAnEmptyLicence(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licRecorded(t))
 	for status, page := range map[string]*boxstation.SpyPage{"forbidden": {Status: 403}, "not_found": nil} {
 		sv.Do(func(sv *boxstation.Servlets) {
@@ -128,6 +135,7 @@ func TestLicenseInfoAnUnreachablePageIsATypedStatusNotAnEmptyLicence(t *testing.
 }
 
 func TestLicenseInfoCapsAndFiltersTheFeatureList(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licRecorded(t))
 	features := shxSection(t, r.Srv.OK("n4_license_info", Args{"max_features": 3}), "features")
 	if features["count"] != 12.0 || features["matched"] != 12.0 || len(objects(features["list"])) != 3 || features["truncated"] != true {
@@ -155,6 +163,7 @@ func TestLicenseInfoCapsAndFiltersTheFeatureList(t *testing.T) {
 }
 
 func TestLicenseInfoReportsTheMaintenanceFactsTheLicenceStates(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licRecorded(t))
 	got := shxSection(t, r.Srv.OK("n4_license_info", nil), "maintenance")
 	exempt := map[string]any{"sma.exempt": "true"}
@@ -183,6 +192,7 @@ func TestLicenseInfoReportsTheMaintenanceFactsTheLicenceStates(t *testing.T) {
 }
 
 func TestLicenseInfoSaysAPageThatWasCutMayMissFeatures(t *testing.T) {
+	t.Parallel()
 	lines := []string{"HostId=Lab-0000", "Features"}
 	for i := 0; i < 50000; i++ {
 		lines = append(lines, "tridium:feature"+strings.Repeat("x", 20)+" [expires: never]")
@@ -196,6 +206,7 @@ func TestLicenseInfoSaysAPageThatWasCutMayMissFeatures(t *testing.T) {
 }
 
 func TestLicenseInfoIsAReadToolThatNeedsASession(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	if tool := toolsByName(t, r.Srv)["n4_license_info"]; Dig(tool, "annotations", "readOnlyHint") != true {
 		t.Errorf("tools/list entry = %v", tool)
@@ -206,6 +217,7 @@ func TestLicenseInfoIsAReadToolThatNeedsASession(t *testing.T) {
 }
 
 func TestLicenseInfoWithARefusedLoginIsAnAuthError(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licRecorded(t))
 	sv.SetPassword("changed")
 	if text := r.Srv.Err("n4_license_info", nil); !strings.Contains(text, "401") {

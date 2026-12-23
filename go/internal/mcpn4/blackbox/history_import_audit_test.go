@@ -85,6 +85,7 @@ func hiaItem(out map[string]any, name string) map[string]any {
 }
 
 func TestHistoryImportAuditAnImportThatSucceeded30HoursAgoIsOverdueOnlyWithMaxAge(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, hiaMixed(), hiaStations)
 	with := hiaRun(r, Args{"max_age": "26h"})
 	if got := hiaFlags(with); got["Old30h"] != "overdue" || got["Fresh"] != "" || got["OnDown"] != "station_down" {
@@ -98,6 +99,7 @@ func TestHistoryImportAuditAnImportThatSucceeded30HoursAgoIsOverdueOnlyWithMaxAg
 }
 
 func TestHistoryImportAuditFlagsNeverSucceededFailedLastAndStationDown(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, hiaMixed(), hiaStations)
 	got := hiaFlags(hiaRun(r, nil))
 	if got["Never"] != "never_succeeded" || got["Failed"] != "failed_last" || got["OnDown"] != "station_down" {
@@ -109,6 +111,7 @@ func TestHistoryImportAuditFlagsNeverSucceededFailedLastAndStationDown(t *testin
 }
 
 func TestHistoryImportAuditListsTheTriggerAndTheStatusAsTheStationPrintsThem(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, hiaMixed(), hiaStations)
 	it := hiaItem(hiaRun(r, nil), "Fresh")
 	if it["trigger"] != "Daily 02:00" || it["state"] != "Idle" || it["enabled"] != true || it["station"] != "station:|"+hiaNet+"Remote1" {
@@ -117,6 +120,7 @@ func TestHistoryImportAuditListsTheTriggerAndTheStatusAsTheStationPrintsThem(t *
 }
 
 func TestHistoryImportAuditAFailedImportQueryIsNotCheckedAndNeverAnEmptyList(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, "", hiaStations)
 	imports := hiaRun(r, nil)["imports"].(map[string]any)
 	if imports["status"] != "not_checked" || imports["count"] != nil || imports["reason"] == nil {
@@ -125,6 +129,7 @@ func TestHistoryImportAuditAFailedImportQueryIsNotCheckedAndNeverAnEmptyList(t *
 }
 
 func TestHistoryImportAuditWhenTheStationsCannotBeReadStationDownIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, hiaMixed(), "")
 	out := hiaRun(r, nil)
 	if it := hiaItem(out, "OnDown"); it["station_down"] != nil || hiaFlags(out)["OnDown"] != "" || len(out["notes"].([]any)) == 0 {
@@ -133,6 +138,7 @@ func TestHistoryImportAuditWhenTheStationsCannotBeReadStationDownIsNullWithANote
 }
 
 func TestHistoryImportAuditNoImportsIsCountZeroAndTheCapIsReported(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, "-", hiaStations)
 	if c := hiaRun(r, nil)["imports"].(map[string]any); c["status"] != "ok" || c["count"] != 0.0 {
 		t.Errorf("no imports = %v", c)
@@ -145,6 +151,7 @@ func TestHistoryImportAuditNoImportsIsCountZeroAndTheCapIsReported(t *testing.T)
 }
 
 func TestHistoryImportAuditSaysWhyAnImportCanBeLateWithNoFaultAndIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, sv := hiaRig(t, hiaMixed(), hiaStations)
 	out := hiaRun(r, nil)
 	note, _ := out["note"].(string)
@@ -165,6 +172,7 @@ func TestHistoryImportAuditSaysWhyAnImportCanBeLateWithNoFaultAndIsReadOnly(t *t
 }
 
 func TestHistoryImportAuditRefusesAMaxAgeItCannotRead(t *testing.T) {
+	t.Parallel()
 	r, _ := hiaRig(t, hiaMixed(), hiaStations)
 	if msg := r.Srv.Err("n4_history_import_audit", Args{"max_age": "a day"}); msg == "" || strings.Contains(msg, "unknown tool") {
 		t.Errorf("refusal = %q", msg)

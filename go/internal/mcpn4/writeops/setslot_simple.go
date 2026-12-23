@@ -3,6 +3,7 @@ package writeops
 import (
 	"strings"
 
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -47,4 +48,26 @@ func sameOctets(a, b any) bool {
 	y, ok2 := b.(string)
 	norm := func(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), "")) }
 	return ok1 && ok2 && norm(x) == norm(y)
+}
+
+// frozenTypes are the type a slot loaded with no type has, its declared one, and the type to write:
+// simpleType, or the same.
+func frozenTypes(c plan.Client, nodes *pyjson.Object, slot, simpleType string) (has, write string, err error) {
+	if tl, ok := c.(plan.TypeLoader); ok {
+		owner, name := "", slot
+		if i := strings.LastIndex(slot, "/"); i >= 0 {
+			owner, name = slot[:i], slot[i+1:]
+		}
+		if holder := box.Node(nodes, owner); holder != nil {
+			has, _ = declaredType(plan.NewContracts(tl), get(holder, "t"), name).(string)
+		}
+	}
+	if has == "" {
+		return "", "", plan.ToolError("slot " + pyjson.StrRepr(slot) + " was loaded with no type and its declared type cannot be " +
+			"read, so a rollback could not restore it: set it in Workbench")
+	}
+	if simpleType != "" {
+		return has, simpleType, nil
+	}
+	return has, has, nil
 }

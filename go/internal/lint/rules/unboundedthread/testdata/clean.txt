@@ -1,3 +1,5 @@
+Declared difference (#1799): `new` of a subclass of Thread the file declares is a thread, so it left this case
+(statements_test.go pins its row).
 -- args --
 --strict
 @DIR@/src
@@ -12,8 +14,6 @@ class A {
   ExecutorService bounded = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
     new ArrayBlockingQueue<>(64), new ThreadPoolExecutor.AbortPolicy());
   Thread cur = Thread.currentThread();
-  class MyThread extends Thread { }
-  Object o = new MyThread();
   Object p = new ThreadLocal<String>();
   Object q = Executors.defaultThreadFactory();
 }

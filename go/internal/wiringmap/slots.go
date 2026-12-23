@@ -15,28 +15,18 @@ import (
 var slotName = regexp.MustCompile(`name[ \t\n\v\f\r]*=[ \t\n\v\f\r]*"([^"]+)"`)
 
 // Slots returns the slot names of the @NiagaraProperty annotations of one Java source, in source order:
-// op those whose annotation text holds "OPERATOR", sum the others that hold "SUMMARY" or "READONLY". Comments
-// are blanked first (javasrc.Strip): a commented-out annotation is no slot, and a "(" in a comment that names
-// @NiagaraProperty cannot hold the scan open over the annotations below it. An annotation is joined from its
-// "@NiagaraProperty" line until a "(" was seen and the parentheses outside literals balance
-// (javasrc.PropertyScan over javasrc.MaskLiterals lines); its name and flags are read from the joined code
-// with literals kept. One with no name is skipped.
+// op those whose annotation code holds "OPERATOR", sum the others that hold "SUMMARY" or "READONLY". The
+// annotations are javasrc.Annotations: a commented-out one is no slot, and name and flags are read from the
+// code with comments blanked. One with no name, or never closed, is skipped.
 func Slots(src string) (op, sum []string) {
 	lines, _ := javasrc.Lines(strings.NewReader(src))
-	code, _ := javasrc.Strip(lines)
-	scan := javasrc.PropertyScan{NeedParen: true}
-	for i, ln := range javasrc.MaskLiterals(code) {
-		_, first, ok := scan.Line(ln, i+1)
-		if !ok {
-			continue
-		}
-		text := " " + strings.Join(code[first-1:i+1], " ")
-		m := slotName.FindStringSubmatch(text)
+	for _, a := range javasrc.Annotations(lines, javasrc.OpensProperty) {
+		m := slotName.FindStringSubmatch(a.Code)
 		switch {
-		case m == nil:
-		case strings.Contains(text, "OPERATOR"):
+		case !a.Closed || m == nil:
+		case strings.Contains(a.Code, "OPERATOR"):
 			op = append(op, m[1])
-		case strings.Contains(text, "SUMMARY") || strings.Contains(text, "READONLY"):
+		case strings.Contains(a.Code, "SUMMARY") || strings.Contains(a.Code, "READONLY"):
 			sum = append(sum, m[1])
 		}
 	}

@@ -44,6 +44,7 @@ func flatRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 }
 
 func TestHistoriesAuditFlagsAHistoryFlatForMoreThanTwoDays(t *testing.T) {
+	t.Parallel()
 	r, sv := flatRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true})
 	flat := objects(out["flat"])
@@ -72,6 +73,7 @@ func TestHistoriesAuditFlagsAHistoryFlatForMoreThanTwoDays(t *testing.T) {
 }
 
 func TestHistoriesAuditFlatHonoursACustomNumberOfDays(t *testing.T) {
+	t.Parallel()
 	r, sv := flatRig(t)
 	before := time.Now().UTC()
 	out := r.Srv.OK("n4_histories_audit", Args{"flat": true, "flat_days": 5})
@@ -92,6 +94,7 @@ func TestHistoriesAuditFlatHonoursACustomNumberOfDays(t *testing.T) {
 }
 
 func TestHistoriesAuditWithoutFlatAnswersAsBefore(t *testing.T) {
+	t.Parallel()
 	r, sv := flatRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	for _, k := range []string{"flat", "flat_days", "flat_reads"} {

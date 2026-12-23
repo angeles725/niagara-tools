@@ -96,10 +96,10 @@ func classBody(toks []Token, k int) (string, bool, bool) {
 		}
 	}
 	if k > 0 && toks[k-1].Text == ")" { // new Foo<Bar>(...) { : an anonymous class
-		j := match(toks, k-1, "(", ")")
+		j := OpenOf(toks, k-1)
 		p := j - 1
 		if p >= 0 && toks[p].Text == ">" {
-			p = match(toks, p, "<", ">") - 1
+			p = OpenOf(toks, p) - 1
 		}
 		if p >= 1 && toks[p].Kind == TokIdent {
 			q := p
@@ -127,7 +127,7 @@ func method(toks []Token, k int) (Decl, bool) {
 	if r < start || toks[r].Text != ")" {
 		return Decl{}, false
 	}
-	l := match(toks, r, "(", ")")
+	l := OpenOf(toks, r)
 	n := l - 1
 	if n < start || toks[n].Kind != TokIdent || notMethod[toks[n].Text] {
 		return Decl{}, false
@@ -154,22 +154,6 @@ func method(toks []Token, k int) (Decl, bool) {
 		}
 	}
 	return d, true
-}
-
-// match is the index of the open token pairing with the close token at k (0 when unbalanced).
-func match(toks []Token, k int, open, close string) int {
-	depth := 0
-	for j := k; j >= 0; j-- {
-		switch toks[j].Text {
-		case close:
-			depth++
-		case open:
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return 0
 }
 
 // params is the type of each parameter in a parameter list's tokens.
@@ -268,4 +252,18 @@ func Shape(body []Token) string {
 		b.WriteString(t.Text)
 	}
 	return b.String()
+}
+
+// ParamList is the "(" and ")" of the parameter list of the method whose body opens before or at toks[brace]: the
+// last ")" before it (past any throws clause) matched back; 0, 0 when there is none.
+func ParamList(toks []Token, brace int) (int, int) {
+	for k := brace - 1; k > 0; k-- {
+		if toks[k].Text == ")" {
+			if open := OpenOf(toks, k); open > 0 {
+				return open, k
+			}
+			break
+		}
+	}
+	return 0, 0
 }

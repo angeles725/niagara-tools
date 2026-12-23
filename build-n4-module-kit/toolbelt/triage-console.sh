@@ -13,8 +13,11 @@
 #   An unclassified foreign warning is in neither list (unknown stays unknown).
 # Usage: triage-console.sh [--package PKG] [--tag TAG_LIST] [--module-prefix PFX_LIST]
 #                          [--site] [--console-dir DIR] <console.txt|dir>...
-# Exit: 0 no own rows · 1 any own row · 3 usage/env (an option without its value, an unreadable console,
+# Exit: 0 no own rows · 1 any own row · 3 usage/env (an option without its value, an unreadable or binary console,
 #   no Go toolchain or a failed build)
+# Sanitized stdin mode (put --summary first; normal triage can print raw messages):
+#   triage-console.sh --summary --source station|workbench < console.txt
+#   Exit: 0 JSON report · 1 rejected input · 2 usage. See n4-platform/docs/CONSOLE-SUMMARY.md.
 #
 # Implementation: go/internal/triageconsole (goldens recorded from this script at 79ca5a2c by
 # go/internal/lint/rules/golden/record/record.sh). go/go-tool.sh `go_tool_bin` builds go/bin/triage-console when

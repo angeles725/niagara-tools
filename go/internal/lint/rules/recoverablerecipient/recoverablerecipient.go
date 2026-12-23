@@ -28,11 +28,11 @@ const ID = "lint-recoverable-recipient"
 
 const usage = "usage: lint-recoverable-recipient.sh [--strict] [--target-version <x.y[.z]>] <src-root>"
 
-// Spec registers the rule: [--strict] [--target-version <v>] <src-root> in any order (Mode Valued), WARN rows (exit 1
+// Spec registers the rule: [--strict] [--target-version <v>] <src-root>, WARN rows (exit 1
 // under --strict).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule: &rule{}, Mode: lint.Valued, Option: "--target-version", ValuedStrict: true,
+		Rule: &rule{}, Options: []string{"--target-version"},
 		Usage:      usage,
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -50,12 +50,13 @@ var floor = []int{4, 15, 6}
 
 // Configure reads --target-version (the last one given): numeric dot parts, "4.14", "4.15.6.20".
 func (*rule) Configure(a lint.Args) (lint.Configured, error) {
-	if a.Option != "" {
-		if _, ok := parts(a.Option); !ok {
-			return nil, fmt.Errorf("%s: --target-version %s: want numeric parts like 4.14 or 4.15.6\n", ID, a.Option)
+	target := a.Last("--target-version")
+	if target != "" {
+		if _, ok := parts(target); !ok {
+			return nil, fmt.Errorf("%s: --target-version %s: want numeric parts like 4.14 or 4.15.6\n", ID, target)
 		}
 	}
-	return &rule{target: a.Option}, nil
+	return &rule{target: target}, nil
 }
 
 // parts reads "4.15.6" as [4 15 6]; ok is false for an empty part or a part that is not digits.
@@ -133,7 +134,7 @@ func falseInCatch(body []javasrc.Token) []int {
 		if t.Kind != javasrc.TokIdent || t.Text != "catch" || k+1 >= len(body) || body[k+1].Text != "(" {
 			continue
 		}
-		j := skipParens(body, k+1)
+		j := javasrc.CloseOf(body, k+1) + 1
 		if j >= len(body) || body[j].Text != "{" {
 			continue
 		}
@@ -155,21 +156,6 @@ func falseInCatch(body []javasrc.Token) []int {
 		}
 	}
 	return out
-}
-
-// skipParens is the index after the ) that closes the ( at open.
-func skipParens(toks []javasrc.Token, open int) int {
-	depth := 0
-	for k := open; k < len(toks); k++ {
-		if toks[k].Text == "(" {
-			depth++
-		} else if toks[k].Text == ")" {
-			if depth--; depth == 0 {
-				return k + 1
-			}
-		}
-	}
-	return len(toks)
 }
 
 // documented: a comment that states the one-retry limit sits within the ten lines above the class name or inside it.

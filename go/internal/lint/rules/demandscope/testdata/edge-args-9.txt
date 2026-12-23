@@ -4,7 +4,8 @@
 -- want --
 exit 3
 -- stderr --
-lint-demand-scope: not a directory: @DIR@/nope
+lint-demand-scope: unexpected argument: @DIR@/m
+usage: lint-demand-scope.sh [--strict] <java-src-dir>
 -- m/A.java --
 class A {
   int step(double suction, double lim) {

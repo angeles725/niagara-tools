@@ -29,7 +29,7 @@ const ID = "lint-cert-expiry-alarm"
 // Spec registers the rule: [--strict] [--] <station-dir>... (each on its own), WARN rows (exit 1 under --strict), left
 // out of n4lint --all (its roots are station directories, not source roots).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-cert-expiry-alarm.sh [--strict] <station-dir>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-cert-expiry-alarm.sh [--strict] <station-dir>...",
 		Select:     lint.Selection{Names: []string{"*.bog"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.bog under the root (wrong path: pass a station directory)"}}
 }
@@ -46,23 +46,9 @@ const (
 	step        = "in Workbench drag the nss palette's CertificateAlarms/ExpiryAlarmExt onto the certificate's Expiry slot " + guide
 )
 
-// CheckTree reads each bog; a malformed or unreadable one fails the scan (exit 3) after the other bogs' rows.
+// CheckTree reads each bog (lint.CheckBogs).
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	var out []lint.Finding
-	var bad error
-	for _, f := range files {
-		doc, err := xmlsrc.Open(f.Path)
-		if err != nil {
-			bad = err
-			continue
-		}
-		for _, w := range lint.XMLWarnings(doc) {
-			w.Path = f.Path
-			out = append(out, w)
-		}
-		out = append(out, check(f.Path, doc)...)
-	}
-	return out, bad
+	return lint.CheckBogs(files, check)
 }
 
 // moduleOf resolves the prefix of a type "prefix:Name" through the bog's declarations: the module and the type name.

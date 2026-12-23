@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-size: unexpected argument: @DIR@
 usage: lint-size.sh [--strict] [--max-class <n>] [--max-method <n>] <src-root>
 -- P.java --
 package com.x;

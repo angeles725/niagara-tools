@@ -45,6 +45,15 @@ func (t *lit) holds(path []string) bool {
 	return ok && f.holds(path[1:])
 }
 
+// unread records an object member that is not `key: value`, by its first token: a spread or a computed key may
+// replace any field read before it, a shorthand or a method its own; the object is no longer literal as a whole.
+func unread(fields map[string]*lit, first string) {
+	if first == "..." || first == "[" {
+		clear(fields)
+	}
+	fields[first] = nil
+}
+
 // parseLit reads the literal value at ts[i] and returns it (nil when it is not one) and the index after it.
 func parseLit(ts []jssrc.Token, match []int, i int) (*lit, int) {
 	if i >= len(ts) {
@@ -68,6 +77,7 @@ func parseLit(ts []jssrc.Token, match []int, i int) (*lit, int) {
 				if j+1 < end && ts[j+1].Text == ":" && ts[j].Kind != jssrc.Template && ts[j].Kind != jssrc.Punct {
 					key, j = ts[j].Text, j+2
 				} else { // a shorthand, spread, method or computed key: no field the scan can read
+					unread(v.fields, ts[j].Text)
 					j = jssrc.Expr(ts, j)
 					continue
 				}

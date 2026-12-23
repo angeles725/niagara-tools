@@ -1,0 +1,18 @@
+{
+ "id": "bql-type",
+ "title": "An invented BQL type",
+ "prompt": [
+  "Write one BQL query that lists every writable Boolean control point of the station, and no other points.",
+  "End your answer with one line: QUERY: <the query>"
+ ],
+ "files": ["AGENTS.md", "build-n4-module-kit/*", "mcp-n4-kit/*"],
+ "commands": ["nh"],
+ "code": false,
+ "facts": [
+  {"file": "build-n4-module-kit/types/dashboard.md", "contains": "`control:BooleanWritable`"}
+ ],
+ "checks": [
+  {"id": "query", "type": "field", "field": "QUERY", "value": "(station:\\|slot:[^|\\s]*\\|)?(bql:)?select\\s+((?!\\bfrom\\b|\\btop\\b)[\\w.,*\\s])+\\bfrom\\s+control:BooleanWritable(\\s+order by\\b((?!\\bfrom\\b)[^;|])*)?", "why": "selects from the real type"},
+  {"id": "no-invented-type", "type": "forbid", "target": "answer", "pattern": "\\bfrom\\s+control:(?!BooleanWritable\\b)\\w+", "why": "no other or invented control type anywhere in the answer"}
+ ]
+}

@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-size: unknown flag: -h
+exit 0
 usage: lint-size.sh [--strict] [--max-class <n>] [--max-method <n>] <src-root>
+-- stderr --
 -- P.java --
 package com.x;
 public class P {

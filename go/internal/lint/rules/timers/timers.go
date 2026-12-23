@@ -14,17 +14,21 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the rule ID: the n4lint rule name and the prefix of its stderr lines.
 const ID = "lint-timers"
 
-// Spec registers lint-timers with the argument contract of toolbelt/lint-timers.sh: exactly one root,
-// no flags, a usage error exits 2.
+// leftTicket is what a missing cancel can cause: NClockTicket.process drops a ticket only while its component
+// is not running.
+const leftTicket = " -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one"
+
+// Spec registers lint-timers with the argument contract of toolbelt/lint-timers.sh: no --strict, a wrong call exits 2.
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:      rule{},
-		Mode:      lint.Exact,
+		NoStrict:  true,
 		Usage:     "usage: lint-timers.sh <java-root>",
 		UsageExit: 2,
 		Select:    lint.Selection{Names: []string{"*.java"}},
@@ -84,15 +88,23 @@ func (r *run) row(sev lint.Severity, check string, f *source, line int, msg stri
 // source is one file plus the views the awk programs derived from it, each computed once.
 type source struct {
 	*javasrc.File
-	code    []string // blank_str over the stripped lines (ticket.awk, threads.awk)
+	plain   []string // linescan.Plain: the stripped lines every check reads
+	code    []string // blank_str over the plain lines (ticket.awk, threads.awk)
 	methods []javasrc.Method
+}
+
+func (s *source) lines() []string {
+	if s.plain == nil {
+		s.plain = linescan.Plain(s.File)
+	}
+	return s.plain
 }
 
 // blanked is the code every check reads: comments stripped, literal contents blanked (the shared
 // javasrc helpers), so a call or a brace in a comment or a string is never code.
 func (s *source) blanked() ([]string, []javasrc.Method) {
 	if s.code == nil {
-		st := s.Stripped()
+		st := s.lines()
 		s.code = make([]string, len(st))
 		for i, ln := range st {
 			s.code[i] = javasrc.BlankLine(ln)

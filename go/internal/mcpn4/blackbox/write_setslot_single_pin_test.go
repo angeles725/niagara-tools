@@ -9,6 +9,7 @@ import (
 
 // The single form keeps its reply: the same keys, values and plan as before the batch form.
 func TestTheSingleFormReplyIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, a, _ := batchRig(t)
 	args := Args{"ord": Folder + "/A", "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"}
 	plan := r.Srv.Dry("n4_set_slot", args)

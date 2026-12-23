@@ -15,6 +15,7 @@ import (
 )
 
 func TestOneFailedLookupKeepsTheOtherEntriesInverse(t *testing.T) {
+	t.Parallel()
 	r, _, tgts := linkBatchRig(t)
 	checked := 0
 	r.Station.SetFaults(boxstation.Faults{

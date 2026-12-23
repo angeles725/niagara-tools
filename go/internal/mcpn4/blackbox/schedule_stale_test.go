@@ -25,6 +25,7 @@ func mondayRange() Args {
 }
 
 func TestExpectLastModifiedEqualProceedsAndTheReplyChainsTheNextWrite(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	read := readSchedule(r, "BoolSch")["last_modified"].(string)
 	args := setSchedule("BoolSch", mondayRange())
@@ -48,6 +49,7 @@ func TestExpectLastModifiedEqualProceedsAndTheReplyChainsTheNextWrite(t *testing
 }
 
 func TestExpectLastModifiedDifferentRefusesWithBothValuesAndSendsNothing(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	read := readSchedule(r, "BoolSch")["last_modified"].(string)
 	args := setSchedule("BoolSch", mondayRange())
@@ -81,6 +83,7 @@ func TestExpectLastModifiedDifferentRefusesWithBothValuesAndSendsNothing(t *test
 }
 
 func TestExpectLastModifiedAbsentLeavesTheCallAsItWas(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	dry := r.Srv.OK("n4_set_schedule", setSchedule("BoolSch", mondayRange()))
 	if _, has := dry["expect_last_modified"]; has || strings.Contains(schedNotes(dry), "window") {
@@ -96,6 +99,7 @@ func TestExpectLastModifiedAbsentLeavesTheCallAsItWas(t *testing.T) {
 }
 
 func TestExpectLastModifiedIsRefusedOnATriggerSchedule(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	sent := countSyncs(r)
 	args := setSchedule("TrigSch", Args{"times": []any{"07:00"}})
@@ -115,6 +119,7 @@ func TestExpectLastModifiedIsRefusedOnATriggerSchedule(t *testing.T) {
 }
 
 func TestExpectLastModifiedEmptyIsRefused(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	args := setSchedule("BoolSch", mondayRange())
 	args["expect_last_modified"] = ""

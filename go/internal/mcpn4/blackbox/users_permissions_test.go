@@ -53,6 +53,7 @@ func pmBits(t *testing.T, out map[string]any, name string) map[string]any {
 }
 
 func TestUsersAuditPermissionsOnGivesTheBitsOnTheTargetBesideTheUsersOwnObject(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	out := r.Srv.OK("n4_users_audit", Args{"permissions_on": pmTarget})
 	want := map[string]string{
@@ -83,6 +84,7 @@ func TestUsersAuditPermissionsOnGivesTheBitsOnTheTargetBesideTheUsersOwnObject(t
 }
 
 func TestUsersAuditPermissionsOnReadsNoCredential(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	raw := jsonOf(t, r.Srv.OK("n4_users_audit", Args{"permissions_on": pmTarget}))
 	for _, secret := range uaSecrets {
@@ -93,6 +95,7 @@ func TestUsersAuditPermissionsOnReadsNoCredential(t *testing.T) {
 }
 
 func TestUsersAuditWithoutPermissionsOnIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	out := r.Srv.OK("n4_users_audit", nil)
 	if _, has := out["permissions_on"]; has {
@@ -107,6 +110,7 @@ func TestUsersAuditWithoutPermissionsOnIsUnchanged(t *testing.T) {
 }
 
 func TestUsersAuditPermissionsOnIsNullNeverGuessedWhenNoMaskOrAnUnreadableOne(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	out := r.Srv.OK("n4_users_audit", Args{"permissions_on": "station:|slot:/Drivers"}) // no mask up to the root
 	if u := pmBits(t, out, "ops"); jsonOf(t, u) != `{"differs":null,"own":"rw","target":null}` {
@@ -129,6 +133,7 @@ func TestUsersAuditPermissionsOnIsNullNeverGuessedWhenNoMaskOrAnUnreadableOne(t 
 }
 
 func TestUsersAuditPermissionsOnRefusesAnOrdThatIsNotASlotPathBeforeReading(t *testing.T) {
+	t.Parallel()
 	r, sv := uaRig(t, uaLogins())
 	if text := r.Srv.Err("n4_users_audit", Args{"permissions_on": "Drivers"}); !strings.Contains(text, "permissions_on") {
 		t.Errorf("refusal %q", text)
@@ -139,6 +144,7 @@ func TestUsersAuditPermissionsOnRefusesAnOrdThatIsNotASlotPathBeforeReading(t *t
 }
 
 func TestUsersAuditPermissionsOnAMissingTargetIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	out := r.Srv.OK("n4_users_audit", Args{"permissions_on": "station:|slot:/Drivers/Nowhere"})
 	if u := pmBits(t, out, "ops"); u["target"] != nil || u["own"] != "rw" {
@@ -153,6 +159,7 @@ func TestUsersAuditPermissionsOnAMissingTargetIsNullWithANote(t *testing.T) {
 // UserService "2", the station root "1", a component with none no field), the text a BQL categoryMask column prints.
 // A user object with a mask of its own is judged by that mask, not by the UserService's (#1273).
 func TestUsersAuditPermissionsOnTakesTheMaskOfAUserObjectFromItsOwnNode(t *testing.T) {
+	t.Parallel()
 	r := pmRig(t)
 	r.Station.Do(func(st *boxstation.Station) {
 		st.Root().Child("Services").Child("UserService").Child("tech1").CategoryMask = "3"

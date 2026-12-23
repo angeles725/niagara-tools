@@ -37,7 +37,7 @@ func (r *run) module(o options) error {
 	if expected != "" {
 		r.checkRecorded(expected)
 	}
-	for _, jar := range builtJars(root) {
+	for _, jar := range r.builtJars(root) {
 		r.jar(root, jar, expected)
 	}
 	return nil
@@ -50,7 +50,11 @@ func (r *run) expected(explicit, root, module string) (string, error) {
 	file := explicit
 	if file == "" {
 		file = filepath.Join(root, "BUILD-STATE.md")
-		if _, err := os.Stat(file); err != nil {
+		_, err := os.Stat(file)
+		if r.cannot(file, err) { // never judged against another file's record
+			return "", nil
+		}
+		if err != nil {
 			file = ""
 			if tb := r.s.Env(ToolbeltEnv); tb != "" {
 				file = filepath.Join(tb, "..", "BUILD-STATE.src.md")
@@ -62,7 +66,9 @@ func (r *run) expected(explicit, root, module string) (string, error) {
 		if explicit != "" {
 			return "", unreadable(err)
 		}
-		r.add("INFO", "expected-signer", "%s: no BUILD-STATE file to read", module)
+		if !r.cannot(file, err) {
+			r.add("INFO", "expected-signer", "%s: no BUILD-STATE file to read", module)
+		}
 		return "", nil
 	}
 	alias, err := buildstatefields.ExpectedSigner(string(text), module)
@@ -102,6 +108,9 @@ func (r *run) checkRecorded(want string) {
 // jar adds the row of one built jar: its signer(s) and the Niagara version it was compiled for, and a FAIL
 // row when expected is recorded and the jar is not signed by it.
 func (r *run) jar(root, jar, expected string) {
+	if !r.open(jar) { // else it would read as unsigned
+		return
+	}
 	rel, _ := filepath.Rel(root, jar)
 	signers := modjar.Signers(jar)
 	by := "unsigned"
@@ -127,10 +136,11 @@ func (r *run) jar(root, jar, expected string) {
 }
 
 // builtJars is every <root>/**/build/libs/*.jar, in path order.
-func builtJars(root string) (jars []string) {
+func (r *run) builtJars(root string) (jars []string) {
 	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
+			r.cannot(p, err)
 			return nil
 		case d.IsDir():
 			if skipDirs[d.Name()] {

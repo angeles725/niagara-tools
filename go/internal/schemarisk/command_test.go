@@ -19,14 +19,19 @@ func run(args ...string) (code int, out, errs string) {
 	return code, o.String(), e.String()
 }
 
-// snapshot writes a module-include.xml and one Java file per text into a new dir.
-func snapshot(t *testing.T, xml string, java ...string) string {
+// snapshot writes a module-include.xml and the source java, in the class p.<Class> that the xml declares, else in p.A.
+func snapshot(t *testing.T, xml, java string) string {
 	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "module-include.xml"), xml)
-	for i, src := range java {
-		write(t, filepath.Join(dir, "p", string(rune('A'+i))+".java"), src)
+	in := "A"
+	for _, class := range []string{"BPan", "BNew"} {
+		if strings.Contains(xml, `"p.`+class+`"`) {
+			in = class
+			java += "class " + class + " {}\n"
+		}
 	}
+	write(t, filepath.Join(dir, "p", in+".java"), java)
 	return dir
 }
 
@@ -57,9 +62,9 @@ func TestGolden(t *testing.T) {
 		}
 		pair := filepath.Join(fixtures, strings.TrimSuffix(filepath.Base(g), ".golden"))
 		code, out, errs := run(pair+"/before", pair+"/after")
-		last := string(want[bytes.LastIndexByte(want[:len(want)-1], '\n')+1:])
-		if out != string(want) || code != exits[last] || errs != "" {
-			t.Errorf("%s: exit %d out %q err %q\nwant %d %q", g, code, out, errs, exits[last], want)
+		wantExit := exits[string(want[bytes.LastIndexByte(want[:len(want)-1], '\n')+1:])]
+		if out != string(want) || code != wantExit || errs != "" {
+			t.Errorf("%s: exit %d out %q err %q\nwant %d %q", g, code, out, errs, wantExit, want)
 		}
 	}
 }
@@ -91,8 +96,8 @@ func TestMainEdges(t *testing.T) {
 		// An empty <type name=""> line is skipped; the first non-empty name="..." names the type.
 		{"multi-line action removed", snapshot(t, xml, prop+act), snapshot(t, xml, prop), 1,
 			"LOSSY  remove_action_or_topic  Pan.go: B754-754.6-r8 (warn-skip)\nverdict=LOSSY\n", ""},
-		{"no name attribute: Module", snapshot(t, "<types/>\n", prop), snapshot(t, "<types/>\n", ""), 1,
-			"LOSSY  remove_slot_simple  Module.sp: B754-754.6-r7 (value-dropped)\nverdict=LOSSY\n", ""},
+		{"no type declares the class: its own name", snapshot(t, "<types/>\n", prop), snapshot(t, "<types/>\n", ""), 1,
+			"LOSSY  remove_slot_simple  A.sp: B754-754.6-r7 (value-dropped)\nverdict=LOSSY\n", ""},
 		{"complex removed: unknown subtype", snapshot(t, xml, "@NiagaraProperty(name=\"t\", type=\"baja:RelTime\")\n"), none, 1,
 			"LOSSY  remove_slot_unknown  Pan.t: B754-754.6-r6r7-failsafe (use-when-subtype-unknown)\nverdict=LOSSY\n", ""},
 		{"complex retype: retype_unknown", snapshot(t, xml, "@NiagaraProperty(name=\"t\", type=\"baja:RelTime\")\n"),
@@ -115,7 +120,7 @@ func TestMainEdges(t *testing.T) {
 	}
 }
 
-// TestTypeName: the row prefix is the first non-empty name of a <type> element of the before module-include.xml;
+// TestTypeName: the row prefix is the name of the <type> element that declares the class, or the class when none does;
 // a <dependency> name or a commented-out <type> never wins, and malformed XML is env (T3).
 func TestTypeName(t *testing.T) {
 	t.Parallel()
@@ -125,7 +130,7 @@ func TestTypeName(t *testing.T) {
 	for _, c := range []struct{ xml, want string }{
 		{"<module>\n  <dependency name=\"baja\" vendor=\"Tridium\"/>\n  <types>\n    <type class=\"p.BPan\" name=\"Pan\"/>\n  </types>\n</module>\n", "Pan"},
 		{"<types>\n  <!-- <type name=\"Old\"/> -->\n  <type name=\"\"/>\n  <type\n    class=\"p.BNew\"\n    name=\"New\"/>\n</types>\n", "New"},
-		{"<module name=\"pan\"><dependency name=\"baja\"/></module>\n", "Module"},
+		{"<module name=\"pan\"><dependency name=\"baja\"/></module>\n", "A"},
 	} {
 		code, out, errs := removed(c.xml)
 		if want := "LOSSY  remove_slot_simple  " + c.want + ".sp: B754-754.6-r7 (value-dropped)\nverdict=LOSSY\n"; code != 1 || out != want || errs != "" {
@@ -146,15 +151,15 @@ func TestUnparsedAnnotation(t *testing.T) {
 	before := snapshot(t, xml, "@NiagaraProperty(name=\"sp\", type=\"double\")\n")
 	open := snapshot(t, xml, "@NiagaraProperty(name=\"sp\", type=\"double\"\n@NiagaraProperty(name=\"hidden\", type=\"int\")\n")
 	code, out, _ := run(before, open)
-	want := "LOSSY  remove_slot_simple  Pan.sp: B754-754.6-r7 (value-dropped)\n" +
-		"SAFE  add_slot  Pan.hidden: B754-754.6-r1 (new-default)\n" +
-		"OUTAGE  UNKNOWN  Pan.<unparsed>@" + open + "/p/A.java:1: B795-795.2-failsafe (default-fail-safe)\nverdict=OUTAGE\n"
+	want := "LOSSY  remove_slot_simple  A.sp: B754-754.6-r7 (value-dropped)\n" +
+		"SAFE  add_slot  A.hidden: B754-754.6-r1 (new-default)\n" +
+		"OUTAGE  UNKNOWN  <unparsed>@" + open + "/p/A.java:1: B795-795.2-failsafe (default-fail-safe)\nverdict=OUTAGE\n"
 	if code != 2 || out != want {
 		t.Errorf("unbalanced: exit %d out %q\nwant 2 %q", code, out, want)
 	}
 	noName := snapshot(t, xml, "@NiagaraProperty(name=\"sp\", type=\"double\")\n  @NiagaraAction(flags=1)\n")
 	code, out, _ = run(before, noName)
-	want = "OUTAGE  UNKNOWN  Pan.<unparsed>@" + noName + "/p/A.java:2: B795-795.2-failsafe (default-fail-safe)\nverdict=OUTAGE\n"
+	want = "OUTAGE  UNKNOWN  <unparsed>@" + noName + "/p/A.java:2: B795-795.2-failsafe (default-fail-safe)\nverdict=OUTAGE\n"
 	if code != 2 || out != want {
 		t.Errorf("no name: exit %d out %q\nwant 2 %q", code, out, want)
 	}
@@ -192,5 +197,43 @@ func TestLockedDir(t *testing.T) {
 	want := "error: cannot list every file under " + before + ": find: '" + locked + "': Permission denied\n"
 	if code != 4 || out != "" || errs != want {
 		t.Errorf("exit %d out %q err %q\nwant %q", code, out, errs, want)
+	}
+}
+
+// TestDeclaredTypeSource: a type that module-include.xml declares must have a source that can be read on each side
+// that declares it (a removed type: the before side), else there is no comparison and no verdict (exit 4).
+func TestDeclaredTypeSource(t *testing.T) {
+	t.Parallel()
+	const xml, none = "<types><type class=\"p.BPan\" name=\"Pan\"/></types>\n", "<types/>\n"
+	const src = "public class BPan {}\n"
+	side := func(xml, java string) string {
+		dir := t.TempDir()
+		write(t, filepath.Join(dir, "module-include.xml"), xml)
+		if java != "-" {
+			write(t, filepath.Join(dir, "p", "BPan.java"), java)
+		}
+		return dir
+	}
+	for name, java := range map[string]string{"missing": "-", "empty": "", "binary": "class BPan \x00", "cut": "class BPan {\n/* "} {
+		for i, where := range []string{"before", "after"} {
+			dirs := []string{side(xml, src), side(xml, src)}
+			dirs[i] = side(xml, java)
+			code, out, errs := run(dirs[0], dirs[1])
+			if code != 4 || out != "" || !strings.HasPrefix(errs, "error: cannot compare type Pan: ") ||
+				!strings.Contains(errs, " "+where+" ") || !strings.Contains(errs, dirs[i]) {
+				t.Errorf("%s on %s: exit %d out %q err %q", name, where, code, out, errs)
+			}
+		}
+	}
+	for name, c := range map[string][2]string{
+		"declared on neither side": {side(none, "-"), side(none, "-")},
+		"new type only after":      {side(none, "-"), side(xml, "-")},
+	} {
+		if code, out, errs := run(c[0], c[1]); code != 0 || out != "verdict=SAFE\n" || errs != "" {
+			t.Errorf("%s: exit %d out %q err %q", name, code, out, errs)
+		}
+	}
+	if code, out, errs := run(side(xml, "-"), side(none, "-")); code != 4 || out != "" || !strings.Contains(errs, "type Pan") {
+		t.Errorf("removed type without a source: exit %d out %q err %q", code, out, errs)
 	}
 }

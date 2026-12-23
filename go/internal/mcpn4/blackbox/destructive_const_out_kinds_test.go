@@ -75,6 +75,7 @@ func (d *dRig) addConst(parent, name, typ string, out map[string]any) string {
 
 // S1
 func TestACopyCarriesTheOutOfEveryConstantKind(t *testing.T) {
+	t.Parallel()
 	for _, k := range constKinds {
 		t.Run(k.typ+"="+k.v, func(t *testing.T) {
 			d := destructiveRig(t, nil)
@@ -91,6 +92,7 @@ func TestACopyCarriesTheOutOfEveryConstantKind(t *testing.T) {
 
 // S1
 func TestACopyWhoseOutValueChangedIsAMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withKindContracts("")
 	src := d.AddWithOut("K", 10.0)
@@ -106,6 +108,7 @@ func TestACopyWhoseOutValueChangedIsAMismatch(t *testing.T) {
 
 // S2
 func TestRollbackOfARemoveRestoresTheOutOfEveryConstantKind(t *testing.T) {
+	t.Parallel()
 	for _, k := range constKinds {
 		t.Run(k.typ+"="+k.v, func(t *testing.T) {
 			d := destructiveRig(t, nil)
@@ -123,6 +126,7 @@ func TestRollbackOfARemoveRestoresTheOutOfEveryConstantKind(t *testing.T) {
 
 // S2
 func TestRollbackThatRestoresADifferentOutValueIsAMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withKindContracts("")
 	k := d.AddWithOut("K", 10.0)
@@ -139,6 +143,7 @@ func TestRollbackThatRestoresADifferentOutValueIsAMismatch(t *testing.T) {
 
 // S2
 func TestRollbackOfARemovedFolderChecksItsNestedConstantOut(t *testing.T) {
+	t.Parallel()
 	for _, drop := range []bool{false, true} {
 		d := destructiveRig(t, nil)
 		d.withKindContracts("")
@@ -162,6 +167,7 @@ func TestRollbackOfARemovedFolderChecksItsNestedConstantOut(t *testing.T) {
 
 // S3
 func TestAReadonlyTransientOrUndeclaredOutIsStillLeftOut(t *testing.T) {
+	t.Parallel()
 	for _, typ := range []string{"acme:ReadonlyOut", "acme:TransientOut", "acme:Undeclared"} {
 		t.Run(typ, func(t *testing.T) {
 			d := destructiveRig(t, nil)
@@ -183,6 +189,7 @@ func TestAReadonlyTransientOrUndeclaredOutIsStillLeftOut(t *testing.T) {
 
 // S4
 func TestARemoveOfATypeTheStationDoesNotDescribeKeepsTheBaselineSnapshot(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withKindContracts("kitControl:NumericConst")
 	k := d.AddWithOut("K", 10.0)

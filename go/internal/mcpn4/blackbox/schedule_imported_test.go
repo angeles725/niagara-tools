@@ -41,6 +41,7 @@ func importedWrites() map[string]struct {
 }
 
 func TestAnImportedScheduleIsRefusedByEachWriteAndNothingIsSent(t *testing.T) {
+	t.Parallel()
 	r := importedRig(t)
 	sent := countSyncs(r)
 	for name, c := range importedWrites() {
@@ -60,6 +61,7 @@ func TestAnImportedScheduleIsRefusedByEachWriteAndNothingIsSent(t *testing.T) {
 }
 
 func TestAllowImportedWritesAnywayAndRepeatsTheSentence(t *testing.T) {
+	t.Parallel()
 	for name, c := range importedWrites() {
 		r := importedRig(t)
 		args := setSchedule(c.name, Args{"allow_imported": true})
@@ -77,6 +79,7 @@ func TestAllowImportedWritesAnywayAndRepeatsTheSentence(t *testing.T) {
 }
 
 func TestAPlainScheduleIsWrittenAsBeforeWithOrWithoutAllowImported(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	week := Args{"weekly": map[string]any{"monday": []any{map[string]any{"start": "08:00", "end": "09:00", "value": true}}}}
 	for _, extra := range []Args{{}, {"allow_imported": true}} {

@@ -29,6 +29,11 @@
 #               when given, else the first "x.y.z" quoted string in settings.gradle.kts -> PASS|FAIL
 #   plugin-ships  after a passing plugin-pin: `plugin <v> shipped by <niagara_home>` (plural for several), read from
 #               <niagara_home>/etc/m2 (#1487); no row when etc/m2 holds no plugin directory -> PASS
+#   version-drift  WARN only when a related tree beside <gradle-root> (the dirs of its parent and of the next two
+#               ancestors) declares a higher defaultModuleVersion. Related, and named at the end of the row: both
+#               build the same module (a <name>-rt|ux|wb|se|doc.gradle.kts), else they share the directory, else
+#               the repository (the nearest .git, never one at a home or temporary directory). `<repo>-worktrees/`
+#               dirs are skipped; the exit code is unchanged. (#1749)
 #   sibling-home  WARN only when a sibling module root (an immediate dir of <gradle-root>'s parent holding
 #               settings.gradle.kts or settings.gradle) pins a different niagara_home than <niagara_home>: its
 #               gradle.properties `niagara_home=` line, the one place the kit's templates set it (a comment, a
@@ -51,8 +56,8 @@
 #               ledger.d fragment committed alone, a pending retro, or the trailers); information, never a failure
 #               [ev: retro delivery-guards-and-ui-contrast Δ2]
 #   jar-lock    ONE filtered `lsof -Fn` pass over <niagara_home>/modules/*.jar
-#               -> PASS|WARN(locked)|SKIP(lsof absent or returning an empty listing, or niagara_home is
-#               9p/drvfs) — never a false PASS
+#               -> PASS|WARN(locked)|SKIP(lsof absent or returning an empty listing, modules/ missing or
+#               unreadable, or niagara_home is 9p/drvfs) — never a false PASS
 #   sample-*    [--sample] gradle.properties niagara_home exists (C:\\… read as /mnt/c/…) and carries the
 #               <niagara_home> version (sample-home; WARN when either path has no X.Y.Z to compare);
 #               niagara_user_home is set (WARN when missing) and has no <…> placeholder (sample-user);

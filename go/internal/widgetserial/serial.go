@@ -23,7 +23,7 @@ func Main(args []string, io cli.Stdio) int {
 
 func specification() lint.Spec {
 	return lint.Spec{
-		Rule: rule{}, Mode: lint.One, EmptyOK: true,
+		Rule: rule{}, EmptyOK: true,
 		Usage: "usage: widget-serial-resolve [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.js"}, Except: []string{"*.min.js"},
 			Prune: []string{"build", "node_modules", "vendor", "dist"}},

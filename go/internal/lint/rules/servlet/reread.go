@@ -35,7 +35,7 @@ func rereads(text string, tr javasrc.Try, c javasrc.Catch) bool {
 		if !(tr.At < loc[0] && loc[0] < tr.Body.Close) {
 			continue
 		}
-		arg := javasrc.Tokens([]string{text[loc[1]:closeParen(text, loc[1]-1)]})
+		arg := javasrc.Tokens([]string{text[loc[1]:javasrc.MatchByte(text, loc[1]-1, '(', ')')]})
 		for k, t := range arg {
 			if t.Kind == javasrc.TokIdent && passed[t.Text] && (k == 0 || arg[k-1].Text != ".") &&
 				(k+1 == len(arg) || arg[k+1].Text != "(") {
@@ -44,20 +44,4 @@ func rereads(text string, tr javasrc.Try, c javasrc.Catch) bool {
 		}
 	}
 	return false
-}
-
-// closeParen is the offset of the ")" matching the "(" at open (len(s) when it never closes).
-func closeParen(s string, open int) int {
-	depth := 0
-	for k := open; k < len(s); k++ {
-		switch s[k] {
-		case '(':
-			depth++
-		case ')':
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return len(s)
 }

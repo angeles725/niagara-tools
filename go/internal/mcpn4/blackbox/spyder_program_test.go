@@ -13,6 +13,7 @@ import (
 )
 
 func TestSpyderProgramPlansTheRecipeUnderOneToken(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	plan := p.Srv.Dry(programTool, progArgs)
 	if tok, _ := plan["confirmation_token"].(string); tok == "" {
@@ -58,6 +59,7 @@ func TestSpyderProgramPlansTheRecipeUnderOneToken(t *testing.T) {
 }
 
 func TestSpyderProgramExecutesAndReadsEveryStepBack(t *testing.T) {
+	t.Parallel()
 	for _, nested := range []bool{true, false} {
 		p := newProgRig(t, nested)
 		out := p.Srv.RunWrite(programTool, progArgs)
@@ -84,6 +86,7 @@ func TestSpyderProgramExecutesAndReadsEveryStepBack(t *testing.T) {
 
 // A compile that fails stops the plan: the download is never sent, and the read-back says so.
 func TestSpyderProgramSendsNoDownloadAfterAFailedCompile(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	p.compile = "failed"
 	out := p.Srv.RunWrite(programTool, progArgs)
@@ -100,6 +103,7 @@ func TestSpyderProgramSendsNoDownloadAfterAFailedCompile(t *testing.T) {
 
 // Without download the plan stops after the compile: nothing reaches the controller.
 func TestSpyderProgramWithoutDownloadStopsAfterTheCompile(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	args := withArgs(progArgs, Args{})
 	delete(args, "download")
@@ -140,6 +144,7 @@ func digIndex(v any, path string, want any) bool {
 
 // Every refusal comes at the dry run, before a token: nothing is sent or journaled.
 func TestSpyderProgramRefusalsComeBeforeAnyToken(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	pair := func(slot, name string) map[string]any { return map[string]any{"slot": slot, "name": name} }
 	for _, tc := range []struct {
@@ -167,6 +172,7 @@ func TestSpyderProgramRefusalsComeBeforeAnyToken(t *testing.T) {
 // The schema has no key to rename a slot: an item that tries one is refused by the server before
 // the tool runs (the tool's own check of the same is in writeops).
 func TestSpyderProgramHasNoWayToRenameASlot(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	item := map[string]any{"slot": "COMP1_A", "name": "COMP_A", "new_slot": "COMP_A"}
 	if code := p.Srv.CallError(programTool, withArgs(progArgs, Args{"object_names": []any{item}})); code != -32602 {
@@ -179,6 +185,7 @@ func TestSpyderProgramHasNoWayToRenameASlot(t *testing.T) {
 
 // A Spyder whose ControlProgram is not loaded is refused with the way to load it.
 func TestSpyderProgramNeedsALoadedProgram(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	r.Add("3", "Sp", spyderType)
 	text := r.Srv.Err(programTool, progArgs)
@@ -190,6 +197,7 @@ func TestSpyderProgramNeedsALoadedProgram(t *testing.T) {
 // n4_rollback of a program batch restores the previous objectNames in the station (the inverse);
 // the compile and the download are not undone.
 func TestSpyderProgramRollbackRestoresTheObjectNames(t *testing.T) {
+	t.Parallel()
 	p := newProgRig(t, true)
 	out := p.Srv.RunWrite(programTool, progArgs)
 	back := p.Srv.RunWrite("n4_rollback", Args{"batch_id": out["batch_id"]})

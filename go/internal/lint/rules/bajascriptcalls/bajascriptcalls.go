@@ -35,7 +35,6 @@ const ID = "lint-bajascript-calls"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:          rule{},
-		Mode:          lint.One,
 		Usage:         "usage: lint-bajascript-calls.sh [--strict] <src-root>",
 		Select:        lint.Selection{Names: []string{"*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules", "vendor", "dist"}},
 		EmptyOK:       true, // a -ux part with no script has nothing to check, and report-module runs the rule on every -ux part

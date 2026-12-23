@@ -12,6 +12,7 @@ import (
 // A source ORD that names a slot of Src (Src/out) loads Src itself, and a trailing slash names the
 // same target: both entries make one link, so the second is refused as a duplicate.
 func TestANestedPathAliasOfTheSameLinkIsADuplicate(t *testing.T) {
+	t.Parallel()
 	r, _, tgts := linkBatchRig(t)
 	links := []any{
 		map[string]any{"source_ord": Folder + "/Src", "source_slot": "out", "target_ord": Folder + "/T1", "target_slot": "in10"},
@@ -28,6 +29,7 @@ func TestANestedPathAliasOfTheSameLinkIsADuplicate(t *testing.T) {
 
 // An entry identical to a link the target already has is refused, as the single form refuses it.
 func TestAnEntryIdenticalToAnExistingLinkRefusesTheBatch(t *testing.T) {
+	t.Parallel()
 	r, src, tgts := linkBatchRig(t)
 	r.Link(src, "out", tgts[1], "in10")
 	text := r.Srv.Err("n4_create_link", Args{"links": threeLinks()})
@@ -39,6 +41,7 @@ func TestAnEntryIdenticalToAnExistingLinkRefusesTheBatch(t *testing.T) {
 // A batch of N links spends N writes of --max-writes, and a plan the budget cannot hold is refused
 // before its token.
 func TestALinkBatchSpendsOneWritePerLink(t *testing.T) {
+	t.Parallel()
 	r, _, _ := linkBatchRig(t)
 	out := r.Srv.RunWrite("n4_create_link", Args{"links": threeLinks()})
 	if got := Dig(out, "write_budget", "executed"); got != 3.0 {
@@ -57,6 +60,7 @@ func TestALinkBatchSpendsOneWritePerLink(t *testing.T) {
 
 // The single form keeps its plan and reply; a missing argument is a tool error naming it.
 func TestTheSingleLinkFormReplyIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, src, tgt, args := linkRig(t)
 	plan := r.Srv.Dry("n4_create_link", args)
 	if got := keys(plan["plan"].(map[string]any)); !reflect.DeepEqual(got, []string{"inverse", "notes", "ops", "station", "tool"}) {

@@ -16,7 +16,8 @@
 #         field through an imported class (explicit, or a wildcard whose package holds an entry), an instance call on a name the file declares with
 #         such a class, an unqualified, this. or super. call in a class that extends one (the file's own classes are followed to their imported
 #         superclass), a constructor. A method the class itself declares with that name and arity is the class's own call, not the deprecated one.
-#   WARN  the same for an entry that --next adds (the version after the target; it never changes the exit status without --strict)
+#   WARN  a call that may be another overload: the deprecated one takes a Collection and the file does not show the argument's type
+#   WARN  the same as FAIL for an entry that --next adds (the version after the target; it never changes the exit status without --strict)
 # A receiver that does not resolve is NOT judged: a name-only match is noise (24 such pairs in the research probe, all false), so a List's add or a
 # toString() gives no row. The row prints the page's replacement text. Limits: a regex-level resolver, not a compiler: a name that is a field of a
 # superclass in another file, a lambda parameter, an overload that differs only by parameter types and a call chain are not resolved.

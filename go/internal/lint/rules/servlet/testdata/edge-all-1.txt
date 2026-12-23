@@ -2,7 +2,7 @@
 @DIR@/m
 -- want --
 exit 1
-FAIL  auth  All.java:4  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  All.java:4  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 WARN  unbounded-set  All.java:4  typed set* in handler without MIN/MAX facet enforcement
 WARN  log-in-handler  All.java:4  LOG.info inside request handler (per-request log spam)
 INFO  api-response-headers  All.java:4  response handler sets no headers; the station header providers apply (security.md §7)

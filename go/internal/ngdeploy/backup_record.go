@@ -1,6 +1,8 @@
 package ngdeploy
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"strings"
 )
@@ -13,6 +15,15 @@ import (
 func (d *deploy) sayRecords() {
 	if d.isOn(optNoDeploy) {
 		return
+	}
+	var added []string
+	for _, profile := range profilesOf[d.raw[optMode]] {
+		if _, err := os.Lstat(d.deployedJar(d.jarName(profile))); errors.Is(err, fs.ErrNotExist) {
+			added = append(added, d.jarName(profile))
+		}
+	}
+	if added != nil {
+		d.say(msgBackupRecordAdded, d.station, strings.Join(added, " "))
 	}
 	if data, err := os.ReadFile(recordPath()); err == nil {
 		if sha := strings.TrimSpace(string(data)); objectName.MatchString(sha) {

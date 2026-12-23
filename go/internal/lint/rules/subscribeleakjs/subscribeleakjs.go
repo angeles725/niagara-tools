@@ -40,6 +40,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/jssrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -50,7 +51,6 @@ const ID = "lint-subscribe-js"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.First,
 		Usage:  "usage: lint-subscribe-js.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},
 		// Spelled out: rules_test.go reads a rule's empty-root row from Spec.EmptyError, else it expects "*.java".
@@ -85,7 +85,7 @@ const (
 // Check reports the unwaived sites of a file with no teardown call, and every waiver marker with no reason.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
-	for _, n := range bare(f.Raw) {
+	for _, n := range linescan.BareMarkers(f.Raw, marker, jssrc.LineCommentAt) {
 		out = append(out, lint.Finding{Severity: lint.Fail, Line: n, Msg: msgBare})
 	}
 	code := jssrc.Code(f.Raw)
@@ -102,14 +102,14 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		switch {
 		case newSub.MatchString(ln):
 			sites++
-			if !waived(f.Raw, i+1) {
+			if !linescan.MarkerWaived(f.Raw, i+1, marker, jssrc.LineCommentAt) {
 				out = append(out, lint.Finding{Line: i + 1, Msg: msgNew})
 			}
 		case first == 0 && subscribesOnSubscriber(ln):
 			first = i + 1
 		}
 	}
-	if sites == 0 && first > 0 && !waived(f.Raw, first) {
+	if sites == 0 && first > 0 && !linescan.MarkerWaived(f.Raw, first, marker, jssrc.LineCommentAt) {
 		out = append(out, lint.Finding{Line: first, Msg: msgSubscribe})
 	}
 	return sort2(out), nil

@@ -26,7 +26,7 @@ var ModuleAChart = (function () {
     if (state.loading) { return 'loading…'; }
     var s = state.points.length + ' points';
     if (state.rollupMs > 0) { s += ', one per ' + Math.round(state.rollupMs / 1000) + ' s'; }
-    return state.truncated ? s + ' (cut short: the record cap was reached)' : s;
+    return state.truncated ? s + ' (cut short: only the newest records, the record cap was reached)' : s;
   }
   function render(root, state) {
     root.querySelector('#line').setAttribute('d', path(state.points, W, H));

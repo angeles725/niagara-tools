@@ -4,9 +4,9 @@
 @DIR@/docs/m.md
 @DIR@/ui
 -- want --
-exit 3
+exit 0
+SUMMARY  lint-manual-labels  checked=1 missing=0
 -- stderr --
-lint-manual-labels: manual not found: --strict
 -- docs/m.md --
 "Guardar"
 -- ui/rc/index.html --

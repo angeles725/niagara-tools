@@ -66,6 +66,7 @@ func ddBad(device, fault, okTime, failTime, cause, address any, stale float64) m
 }
 
 func TestStationHealthDeviceDetailNamesTheBusWhenAllButOneDeviceIsDown(t *testing.T) {
+	t.Parallel()
 	r, _ := ddRig(t, ddDetailCSV, ddPortsCSV)
 	rs485 := ddNetworks(t, r0(r, Args{"drivers": true, "device_detail": true}))[0]
 	want := []any{
@@ -84,6 +85,7 @@ func TestStationHealthDeviceDetailNamesTheBusWhenAllButOneDeviceIsDown(t *testin
 }
 
 func TestStationHealthDeviceDetailNamesTheSingleDownDevice(t *testing.T) {
+	t.Parallel()
 	r, _ := ddRig(t, ddDetailCSV, ddPortsCSV)
 	bacnet := ddNetworks(t, r0(r, Args{"drivers": true, "device_detail": true}))[1]
 	want := []any{ddBad("slot:/Drivers/BacnetNetwork/Ahu2", nil, "16-Nov-26 8:00 PM CST", "17-Nov-26 9:02 AM CST",
@@ -100,6 +102,7 @@ func TestStationHealthDeviceDetailNamesTheSingleDownDevice(t *testing.T) {
 // A failed detail query leaves every detail field null and says so, never a guessed value; the
 // counts and the stale points (from rows already read) still answer.
 func TestStationHealthDeviceDetailIsNullWhenTheStationDoesNotAnswerIt(t *testing.T) {
+	t.Parallel()
 	r, _ := ddRig(t, "", "")
 	out := r0(r, Args{"drivers": true, "device_detail": true})
 	drivers := shxSection(t, out, "drivers")
@@ -115,6 +118,7 @@ func TestStationHealthDeviceDetailIsNullWhenTheStationDoesNotAnswerIt(t *testing
 }
 
 func TestStationHealthRefusesDeviceDetailWithoutDrivers(t *testing.T) {
+	t.Parallel()
 	r, sv := ddRig(t, ddDetailCSV, ddPortsCSV)
 	for _, args := range []Args{{"device_detail": true}, {"drivers": false, "device_detail": true}} {
 		if text := r.Srv.Err("n4_station_health", args); !strings.Contains(text, "device_detail=true needs drivers=true") {
@@ -128,6 +132,7 @@ func TestStationHealthRefusesDeviceDetailWithoutDrivers(t *testing.T) {
 
 // drivers=true without device_detail (or with it false) is the reply and the requests of before.
 func TestStationHealthDriversWithoutDeviceDetailIsUnchanged(t *testing.T) {
+	t.Parallel()
 	base, baseSv := ddRig(t, ddDetailCSV, ddPortsCSV)
 	want := r0(base, Args{"drivers": true})["drivers"]
 	wantRequests := ordRequests(baseSv)
@@ -152,6 +157,7 @@ func TestStationHealthDriversWithoutDeviceDetailIsUnchanged(t *testing.T) {
 
 // An answer without the address columns still places the BDevice slots; address is null.
 func TestStationHealthDeviceDetailWithoutAddressColumnsKeepsTheOthers(t *testing.T) {
+	t.Parallel()
 	r, _ := ddRig(t, "Slot Path,Type,Fault Cause,Last Ok Time,Last Fail Time,Last Fail Cause\n"+
 		"slot:/Drivers/BacnetNetwork/Ahu2,bacnet:BacnetDevice,,null,17-Nov-26 9:02 AM CST,Stack:timeout\n", ddPortsCSV)
 	drivers := shxSection(t, r0(r, Args{"drivers": true, "device_detail": true}), "drivers")

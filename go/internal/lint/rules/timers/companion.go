@@ -9,7 +9,8 @@ import (
 
 // companionPass is companion-flag: a boolean/int/long class FIELD (declared at brace depth 1) assigned
 // true in the same method body as a Clock.schedule* call must be assigned false in stopped() or
-// started(); a clear only in the expiry handler does not survive a stop/restart cycle. It reads code
+// started(); a clear only in the expiry handler does not survive a stop/restart cycle. A flag the arming method,
+// or a method that is no timer's expiry handler, also sets false has a life of its own and is skipped. It reads code
 // (comments and literal contents blanked); the row points at the line that sets the flag true.
 func (r *run) companionPass(srcs []*source) {
 	for _, s := range srcs {
@@ -28,6 +29,7 @@ func (r *run) stuckFlag(st []string, ms []javasrc.Method) (string, int) {
 		return "", 0
 	}
 	flag, line := "", 0
+	handlers := r.expiryHandlers(st)
 	for _, m := range ms {
 		body := joinLines(st, m.Start, m.End, " ", "")
 		if !strings.Contains(body, "Clock.schedule") {
@@ -35,7 +37,7 @@ func (r *run) stuckFlag(st []string, ms []javasrc.Method) (string, int) {
 		}
 		r.rx.each(body, `[a-zA-Z_][a-zA-Z0-9_]*`+sp+`*=`+sp+`*true`+sp+`*;`, func(_, frag, _ string) bool {
 			id := r.rx.gsub(r.rx.sub(frag, sp+`*=.*`), sp)
-			if id != "" && fields[id] {
+			if id != "" && fields[id] && !r.ownState(st, ms, m, handlers, id) {
 				flag = id
 				return false
 			}
@@ -50,6 +52,34 @@ func (r *run) stuckFlag(st []string, ms []javasrc.Method) (string, int) {
 		return "", 0
 	}
 	return flag, line
+}
+
+// expiryHandlers are the do<Act> methods of the actions the file's Clock.schedule* calls name.
+func (r *run) expiryHandlers(st []string) map[string]bool {
+	out := map[string]bool{}
+	r.rx.each(strings.Join(st, " "), `Clock`+sp+`*\.`+sp+`*schedule[A-Za-z]*`+sp+`*\(`, func(_, _, rest string) bool {
+		if act := thirdArg(rest); act != "" {
+			act = act[strings.LastIndexByte(act, '.')+1:]
+			if identOnly.MatchString(act) {
+				out["do"+strings.ToUpper(act[:1])+act[1:]] = true
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// ownState: the arming method, or a method that is no expiry handler and no stopped()/started(), sets flag false.
+func (r *run) ownState(st []string, ms []javasrc.Method, arm javasrc.Method, handlers map[string]bool, flag string) bool {
+	for _, m := range ms {
+		if m.Start != arm.Start && (handlers[m.Name] || m.Name == "stopped" || m.Name == "started") {
+			continue
+		}
+		if r.rx.has(joinLines(st, m.Start, m.End, " ", ""), notRef+flag+sp+`*=`+sp+`*false`) {
+			return true
+		}
+	}
+	return false
 }
 
 // setLine is the first line of method m that assigns flag = true, or m's brace line when the

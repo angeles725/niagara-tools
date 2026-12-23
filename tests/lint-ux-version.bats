@@ -40,7 +40,7 @@ setup() {
   [ "$stderr" = "lint-ux-version: not a directory: $FX/nope" ]
   run --separate-stderr "$UXV" --bogus "$FX/clean"
   [ "$status" -eq 3 ]
-  [ "$stderr" = "lint-ux-version: unknown option: --bogus" ]
+  [ "$stderr" = $'lint-ux-version: unknown option: --bogus\nusage: lint-ux-version.sh [--strict] <module-root>' ]
 }
 
 @test "UXV-clean: matching suffixes, an external URL and a data: URI exit 0 with no output" {

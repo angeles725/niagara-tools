@@ -4,8 +4,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/actionhandler"
-	"github.com/angeles725/niagara-tools/go/internal/lint/rules/asyncaudit"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // asyncHandlers maps the first body token of every do<Name> overload that handles an ASYNC action of a class whose post()
@@ -20,13 +19,13 @@ func asyncHandlers(toks []javasrc.Token, decls []javasrc.Decl) map[int]string {
 		for _, d := range decls {
 			if d.Class == c.Name && !d.Anonymous && d.Name == "post" && len(d.Params) > 0 &&
 				d.Params[0][strings.LastIndex(d.Params[0], ".")+1:] == "Action" {
-				keeps = keeps || asyncaudit.KeepsContext(toks, d)
+				keeps = keeps || linescan.KeepsContext(toks, d)
 			}
 		}
 		if keeps {
 			continue
 		}
-		for _, a := range actionhandler.Actions(toks, c) {
+		for _, a := range javasrc.Actions(toks, c) {
 			if a.Name == "" || !a.HasFlag("ASYNC") {
 				continue
 			}

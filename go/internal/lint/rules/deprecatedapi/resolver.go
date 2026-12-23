@@ -57,7 +57,7 @@ func (r *resolver) chain(simple string) []string {
 func (r *resolver) receiver(name string, decls []javasrc.Decl, k int) []string {
 	switch {
 	case name == "this" || name == "super":
-		if d := enclosing(decls, k); d >= 0 {
+		if d, ok := linescan.Enclosing(decls, k); ok {
 			return r.chain(decls[d].Class)
 		}
 	case r.declared[name] != "" && r.declared[name] != "<>":
@@ -68,17 +68,21 @@ func (r *resolver) receiver(name string, decls []javasrc.Decl, k int) []string {
 	return nil
 }
 
-// member is a method call or a constructor at toks[open]: a use when a class holds an entry of that name with the call's arity.
-func (r *resolver) member(toks []javasrc.Token, open int, classes []string, name string, add func(int, entry), line int) {
+// member judges a method call or a constructor at toks[open] against the entries of that name with the call's arity: the
+// first one the arguments fit, else the first one they may fit, else none.
+func (r *resolver) member(toks []javasrc.Token, open int, classes []string, name string) (found entry, best fit) {
 	n := linescan.Args(toks, open)
 	for _, c := range classes {
 		for _, e := range r.l.members[c][name] {
-			if (e.kind == "method" || e.kind == "constructor") && arity(e) == n {
-				add(line, e)
-				return
+			if (e.kind != "method" && e.kind != "constructor") || len(params(e)) != n {
+				continue
+			}
+			if f := fits(toks, open, params(e)); f > best {
+				found, best = e, f
 			}
 		}
 	}
+	return found, best
 }
 
 // field is a field or enum constant of a class named by a receiver.
@@ -95,8 +99,8 @@ func (r *resolver) field(classes []string, name string, add func(int, entry), li
 
 // overrides: the class that holds the call at k declares a method of that name and arity itself, so the call is to it.
 func overrides(toks []javasrc.Token, decls []javasrc.Decl, k int) bool {
-	d := enclosing(decls, k)
-	if d < 0 {
+	d, ok := linescan.Enclosing(decls, k)
+	if !ok {
 		return false
 	}
 	n := linescan.Args(toks, k+1)
@@ -106,15 +110,4 @@ func overrides(toks []javasrc.Token, decls []javasrc.Decl, k int) bool {
 		}
 	}
 	return false
-}
-
-// enclosing is the index of the innermost declaration whose body holds token k, -1 when none.
-func enclosing(decls []javasrc.Decl, k int) int {
-	best := -1
-	for i, d := range decls {
-		if k >= d.Body[0] && k < d.Body[1] && (best < 0 || d.Body[0] > decls[best].Body[0]) {
-			best = i
-		}
-	}
-	return best
 }

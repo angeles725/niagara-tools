@@ -37,7 +37,6 @@ const ID = "lint-changed-self-write"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-changed-self-write.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -61,7 +60,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	decls := javasrc.Decls(toks)
 	var out []lint.Finding
 	for _, d := range decls {
-		p := propertyParam(toks, d)
+		p := linescan.PropertyParam(toks, d)
 		if d.Name != "changed" || p == "" {
 			continue
 		}

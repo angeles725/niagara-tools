@@ -1,0 +1,45 @@
+A write, a typed set or a LOG.info moved to a private method of the servlet is read from the handler that calls it
+(#1800), one level: the row stays on the handler and names both, once per handler and check.
+-- args --
+@DIR@
+-- want --
+exit 1
+FAIL  auth  P.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md) (the write is in apply(), line 14, called from doPost())
+WARN  unbounded-set  P.java:2  typed set* in bounded(), called from doPost(), without MIN/MAX facet enforcement
+WARN  log-in-handler  P.java:2  LOG.info in trace(), called from doPost() (per-request log spam)
+FAIL  auth  Q.java:2  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md) (the write is in apply(), line 6, called from doPost())
+-- stderr --
+-- P.java --
+public class P extends BWebServlet {
+  public void doPost(WebOp op) {
+    apply(find(op), op);
+    bounded(find(op), op);
+    trace();
+  }
+  public void doGet(WebOp op) {
+    if (!t.getPermissions(op).hasOperatorWrite()) return;
+    apply(t, op);
+  }
+  public void service(WebOp op) {
+    applyChecked(find(op), op);
+  }
+  private void apply(BComponent t, WebOp op) { t.set("out", v, op); }
+  private void bounded(BComponent t, WebOp op) {
+    if (!t.getPermissions(op).hasOperatorWrite()) return;
+    t.setDouble("x", d, op);
+  }
+  private void trace() { LOG.info("x"); }
+  private void applyChecked(BComponent t, WebOp op) {
+    if (!t.getPermissions(op).hasOperatorWrite()) return;
+    t.set("out", v, op);
+  }
+  private void unused(BComponent t) { t.set("out", v); }
+}
+-- Q.java --
+public class Q extends BWebServlet {
+  public void doPost(WebOp op) {
+    apply(find(op), op);
+    if (!t.getPermissions(op).hasOperatorWrite()) return;
+  }
+  private void apply(BComponent t, WebOp op) { t.set("out", v, op); }
+}

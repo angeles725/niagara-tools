@@ -2,7 +2,7 @@
 fix the timer leak
 -- want --
 exit 3
-gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [kit,from-run,campaign-9] [--body-file] [BODY]
+gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [area:build-n4-module] [--body-file] [BODY]
 [kit] fix the timer leak
 
 **Retro**: <no retro>
@@ -12,7 +12,7 @@ gh [issue] [create] [--title] [[kit] fix the timer leak] [--label] [kit,from-run
 | Δ | Delta | Target file / § | Token |
 |---|---|---|---|
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`
 HTTP 422: Validation Failed (label kit not found)
 ticket  FAIL  <no retro>  gh issue create failed; wrote retros/tickets/2026-01-02-fix-the-timer-leak.md (file it by hand)
 -- stderr --
@@ -41,4 +41,4 @@ exit 1
 | Δ | Delta | Target file / § | Token |
 |---|---|---|---|
 
-Labels: `kit`, `from-run`, `campaign-9`
+Labels: `area:build-n4-module`

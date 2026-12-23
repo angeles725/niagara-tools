@@ -18,7 +18,7 @@ func Loops(toks []javasrc.Token, body [2]int) []Loop {
 		switch toks[k].Text {
 		case "for", "while":
 			if k+1 < len(toks) && toks[k+1].Text == "(" {
-				end := CloseParen(toks, k+1)
+				end := javasrc.CloseOf(toks, k+1)
 				if end+1 < len(toks) {
 					out = append(out, Loop{toks[k+2 : end], [2]int{end + 1, StmtEnd(toks, end+1)}})
 				}
@@ -27,7 +27,7 @@ func Loops(toks []javasrc.Token, body [2]int) []Loop {
 			out = append(out, Loop{nil, [2]int{k + 1, StmtEnd(toks, k+1)}})
 		case "forEach":
 			if k+1 < len(toks) && toks[k+1].Text == "(" {
-				out = append(out, Loop{nil, [2]int{k + 2, CloseParen(toks, k+1)}})
+				out = append(out, Loop{nil, [2]int{k + 2, javasrc.CloseOf(toks, k+1)}})
 			}
 		}
 	}

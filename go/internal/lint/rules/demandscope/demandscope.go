@@ -21,13 +21,11 @@ const ID = "lint-demand-scope"
 // check is the check column of every row, as the bash lint printed it.
 const check = "demand-in-scope"
 
-// Spec registers the rule with the argument contract of toolbelt/lint-demand-scope.sh: one optional leading
-// --strict, then the root (later arguments ignored), and a root with no .java file is the K20 ERROR row.
+// Spec registers the rule with the argument contract of toolbelt/lint-demand-scope.sh: a root with no .java file is the K20 ERROR row.
 // The walk stops on an unreadable directory (scan_files_or_exit).
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Leading,
 		Usage:      "usage: lint-demand-scope.sh [--strict] <java-src-dir>",
 		Select:     lint.Selection{Names: []string{"*.java"}},
 		EmptyError: lint.EmptyRow{Check: check, Msg: "no *.java sources found"},
@@ -79,7 +77,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		before := depth
 		depth += braces(ln)
 		if before == 1 && !strings.Contains(ln, "(") && strings.Contains(ln, ";") && !keyword(ln, "class") &&
-			!keyword(ln, "interface") && demandShaped(lower(ln)) {
+			!keyword(ln, "interface") && demandShaped(lint.ASCIILower(ln)) {
 			classDemand = true
 		}
 	}
@@ -101,12 +99,12 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if !ctrl.MatchString(body) {
 			continue
 		}
-		pv := readsPV(lower(body))
+		pv := readsPV(lint.ASCIILower(body))
 		if pv == "" || classDemand {
 			continue
 		}
 		params := paramList(ln)
-		if demandShaped(lower(params)) || inBoolean.MatchString(params) {
+		if demandShaped(lint.ASCIILower(params)) || inBoolean.MatchString(params) {
 			continue
 		}
 		out = append(out, lint.Finding{Check: check, Line: i + 1,
@@ -154,15 +152,4 @@ func name(ln string) string {
 		return "unknown"
 	}
 	return strings.TrimRight(m, " \t\n\v\f\r")
-}
-
-// lower is gawk's tolower under LC_ALL=C: ASCII letters only, every other byte unchanged.
-func lower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
-		}
-	}
-	return string(b)
 }

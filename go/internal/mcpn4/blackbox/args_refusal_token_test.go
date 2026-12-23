@@ -6,6 +6,7 @@ package blackbox
 import "testing"
 
 func TestRefusedArgumentDoesNotConsumeTheConfirmationToken(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	args := Args{"parent_ord": Folder, "name": "Probe", "type": "baja:Folder"}
@@ -32,6 +33,7 @@ func TestRefusedArgumentDoesNotConsumeTheConfirmationToken(t *testing.T) {
 }
 
 func TestRefusedEnumOnAWriteDoesNotConsumeTheConfirmationToken(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	args := historyArgs(nil, "Temp")

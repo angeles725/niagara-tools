@@ -1,0 +1,29 @@
+-- args --
+demo
+out
+-- want --
+exit 1
+FAIL  station-snap    config.bog  copy failed
+FAIL  station-snap    console_1.txt  copy failed
+FAIL  station-snap    console_2.txt  copy failed
+station-snapshot: 0 file(s) copied; manifest.json could not be saved in out
+-- stderr --
+@DIR@/toolbelt/station-snapshot.sh: line 61: cd: out: Permission denied
+cp: cannot stat 'out/config.bog': Permission denied
+cp: cannot stat 'out/console_1.txt': Permission denied
+cp: cannot stat 'out/console_2.txt': Permission denied
+@DIR@/toolbelt/station-snapshot.sh: line 172: out/manifest.json: Permission denied
+-- @kind --
+truth: a manifest that could not be written is not reported as written; the
+bash said "manifest.json written to out" after its redirection failed
+-- @env --
+PATH=@DIR@/.tools
+-- demo/config.bog --
+<bajaObjectGraph/>
+-- demo/console_1.txt --
+INFO station started
+-- demo/console_2.txt --
+WARNING something
+-- demo/history/old.log --
+old history data
+-- out (dir) (mode 600) --

@@ -94,17 +94,29 @@ func TestDriftOutranksCannotVerify(t *testing.T) {
 // that is still the pre-build one from one that is not.
 func TestFailedRestoreSaysWhatModulesHolds(t *testing.T) {
 	if os.Geteuid() == 0 {
-		t.Skip("running as root: a read-only jar does not block the copy")
+		t.Skip("running as root: a read-only modules/ does not block the restore")
 	}
-	for name, c := range map[string]struct{ gradlew, want string }{
-		"still the pre-build jar": {``, "); <nh>/modules still holds the pre-build jar, so a retry is still safe.\n"},
-		"the new jar":             {`chmod 644 "<jar>"; printf new > "<jar>"; `, ") — <nh>/modules no longer holds it (likely the NEW jar); restore it manually before retrying.\n"},
+	for name, c := range map[string]struct {
+		linked        bool // the pre-build entry is a symlink, which gradle replaces with the same bytes
+		gradlew, want string
+	}{
+		"still the pre-build jar": {true, `cp --remove-destination "<nh>/linked.jar" "<jar>"; `, "); <nh>/modules still holds the pre-build jar, so a retry is still safe.\n"},
+		"the new jar":             {false, `printf new > "<jar>"; `, ") — <nh>/modules no longer holds it (likely the NEW jar); restore it manually before retrying.\n"},
 	} {
 		f := newFixture(t)
 		fill := strings.NewReplacer("<nh>", f.home, "<jar>", f.deployed("rt")).Replace
 		f.jar(f.deployed("rt"), "1.0.0", "old")
+		if c.linked {
+			if err := os.Rename(f.deployed("rt"), f.home+"/linked.jar"); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(f.home+"/linked.jar", f.deployed("rt")); err != nil {
+				t.Fatal(err)
+			}
+		}
 		f.jar(f.built("rt"), "1.0.0", "new")
-		f.does("gradlew", fill(c.gradlew)+`chmod 444 "`+f.deployed("rt")+`"`)
+		f.does("gradlew", fill(c.gradlew)+fill(`chmod 555 "<nh>/modules"`))
+		t.Cleanup(func() { _ = os.Chmod(f.home+"/modules", 0o755) })
 		f.wants(name, f.build(), ExitDrift, "FAILED TO RESTORE", "Permission denied", fill(c.want))
 	}
 }
@@ -147,12 +159,13 @@ func TestAJarTheGateCannotReadIsNeverEqualToItself(t *testing.T) {
 // TestAFailedRestoreAfterACannotVerifyIsReported: the same, with a modules/ jar the copy cannot overwrite.
 func TestAFailedRestoreAfterACannotVerifyIsReported(t *testing.T) {
 	if os.Geteuid() == 0 {
-		t.Skip("running as root: a read-only jar does not block the copy")
+		t.Skip("running as root: a read-only modules/ does not block the restore")
 	}
 	f := newFixture(t)
 	f.signs()
 	f.write(f.deployed("rt"), "this is not a zip")
 	f.jar(f.built("rt"), "1.0.0", "NEW payload")
-	f.does("gradlew", `chmod 444 "`+f.deployed("rt")+`"`)
+	f.does("gradlew", `printf new > "`+f.deployed("rt")+`"; chmod 555 "`+f.home+`/modules"`)
+	t.Cleanup(func() { _ = os.Chmod(f.home+"/modules", 0o755) })
 	f.wants("cannot verify, restore fails", f.build(), ExitDriftUnknown, "drift gate cannot verify Foo-rt", "FAILED TO RESTORE", "Permission denied")
 }

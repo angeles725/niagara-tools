@@ -93,7 +93,7 @@ func hits(toks []javasrc.Token, body [2]int) []hit {
 	for k := body[0]; k < body[1]; k++ {
 		switch {
 		case toks[k].Text == "if" && k+1 < body[1] && toks[k+1].Text == "(":
-			c := linescan.CloseParen(toks, k+1)
+			c := javasrc.CloseOf(toks, k+1)
 			fail, ok := polarity(toks[k+2 : min(c, len(toks))])
 			end := linescan.StmtEnd(toks, c+1)
 			where := "in a branch for " + text(toks[k+2:min(c, len(toks))])

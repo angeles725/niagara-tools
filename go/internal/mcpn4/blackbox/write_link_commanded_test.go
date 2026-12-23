@@ -36,6 +36,7 @@ func sourceEntry(args Args, value any, status string, note ...string) map[string
 const commandNote = "this link will command " + Folder + "/Ahu/in16 to 0.0 {ok} as soon as it is made"
 
 func TestAnOkScheduleIntoAWritableIn16IsNamedInTheDryRun(t *testing.T) {
+	t.Parallel()
 	r, _, _ := commandRig(t, "0")
 	args := commandArgs("Sched", "Ahu", "in16")
 	plan := r.Srv.Dry("n4_create_link", args)
@@ -46,6 +47,7 @@ func TestAnOkScheduleIntoAWritableIn16IsNamedInTheDryRun(t *testing.T) {
 }
 
 func TestANullSourceShowsItsValueAndNoNote(t *testing.T) {
+	t.Parallel()
 	r, _, _ := commandRig(t, "40")
 	args := commandArgs("Sched", "Ahu", "in16")
 	plan := r.Srv.Dry("n4_create_link", args)
@@ -56,6 +58,7 @@ func TestANullSourceShowsItsValueAndNoNote(t *testing.T) {
 }
 
 func TestAnOkSourceIntoANonWritableHasNoNote(t *testing.T) {
+	t.Parallel()
 	r, _, _ := commandRig(t, "0")
 	r.Add("3", "Calc", "")
 	args := commandArgs("Sched", "Calc", "in10")
@@ -67,6 +70,7 @@ func TestAnOkSourceIntoANonWritableHasNoNote(t *testing.T) {
 }
 
 func TestABatchStatesEachEntrysSource(t *testing.T) {
+	t.Parallel()
 	r, _, _ := commandRig(t, "0")
 	r.Add("3", "Calc", "")
 	r.AddWithOut("Src", 1.5)
@@ -79,6 +83,7 @@ func TestABatchStatesEachEntrysSource(t *testing.T) {
 }
 
 func TestAPlainLinksHashedPlanIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r, src, tgt, args := linkRig(t)
 	plan := r.Srv.Dry("n4_create_link", args)
 	want := map[string]any{"ops": []any{map[string]any{"ssc": "checkLinks", "arg": map[string]any{
@@ -93,6 +98,7 @@ func TestAPlainLinksHashedPlanIsUnchanged(t *testing.T) {
 }
 
 func TestASourceThatMovesAfterTheDryRunStillExecutesWithItsToken(t *testing.T) {
+	t.Parallel()
 	r, src, _ := commandRig(t, "0")
 	args := commandArgs("Sched", "Ahu", "in16")
 	plan := r.Srv.Dry("n4_create_link", args)

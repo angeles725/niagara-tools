@@ -267,6 +267,11 @@ health as a fault ("Non driver clients are disabled in the HttpClientService") a
 (`BHttpClientService.java:231-252`); `sendSync()` then returns `""` (`BHttpClient.java:277-285`, `sendSync` = `commonPoll(null)`).
 No exception reaches the caller. Same message and health call in the 4.15.6.20 jar (javap). `[ev: corpus B1346 §1346.2]`
 `[ev: retro devguide415-r3-drivers-integration Δ4]`
+- **Licence and throttle:** the host needs the `http` licence feature, and a production licence also an active SMA.
+  `HttpClientService` also has a `GlobalRequestThrottle`, off by default: once enabled, a request over Max Requests in
+  the Period fails to send, so handle that failure and size the limit for the site. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/HttpClient/LicensingHttpDriver-EE561AB4.txt:11`,
+  `niagara-help/versions/4.15.6.20/guides-clean/HttpClient/httpClient-RequestThrottle.txt:7,15-17`.
 - **Commissioning item:** a module on route 2 states "set `HttpClientService.enableNonDriverClients=true`" (and
   `enableInsecureHttp` only for a plain-http endpoint) in its runbook, and the module reads its client's health
   so an empty reply is not mistaken for an empty payload.

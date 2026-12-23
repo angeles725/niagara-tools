@@ -31,7 +31,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `build` | `build.sh` | 0 | ok | chain passed (or mirror restored) |
 | `build` | `build.sh` | 1 | failed | a copy the run needs failed (temporary dir, baseline, --restore-mirror) |
 | `build` | `build.sh` | 2 | usage | usage, and the --schema-baseline-ref refusals |
-| `build` | `build.sh` | 10 | prerequisite | environment: preflight FAIL, no JDK 8, not a niagara_home, no profile |
+| `build` | `build.sh` | 10 | prerequisite | environment: preflight FAIL, no JDK 8, not a niagara_home, no profile, mirror in use |
 | `build` | `build.sh` | 30 | build | gradle failed (under --compile-only: javac failed) |
 | `build` | `build.sh` | 31 | build | :clean locked |
 | `build` | `build.sh` | 32 | build | post-jar modules/ copy locked |
@@ -48,7 +48,6 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `deploy` | `ng-deploy.sh` | 12 | prerequisite | schema-risk precheck impossible: no baseline and no --first-deploy |
 | `deploy` | `ng-deploy.sh` | 15 | refused | Slot-o-Matic failed, or annotation changes in strict mode |
 | `deploy` | `ng-deploy.sh` | 20 | deploy | backup failed; nothing copied |
-| `deploy` | `ng-deploy.sh` | 21 | deploy | backup written, an older backup could not be purged; nothing copied |
 | `deploy` | `ng-deploy.sh` | 30 | build | build (gradlew) returned non-zero |
 | `deploy` | `ng-deploy.sh` | 40 | deploy | copy of the jars to STATION_MODULES_DIR failed (all-or-nothing, undone) |
 | `deploy` | `ng-deploy.sh` | 41 | deploy | jars copied, the deployed commit or .deploy-targets could not be recorded |
@@ -59,6 +58,7 @@ Every tool keeps its own exit codes: `n4kit <verb>` returns the tool's code unch
 | `deploy` | `ng-deploy.sh` | 54 | refused | version-bump precheck: the built vendorVersion is lower (a downgrade) |
 | `deploy` | `ng-deploy.sh` | 55 | refused | target-version precheck: another major.minor than the installation |
 | `deploy` | `ng-deploy.sh` | 56 | failed | the deploy went through, but the opt-in --verify-live step did not pass |
+| `deploy` | `ng-deploy.sh` | 129 | interrupted | SIGHUP during the copy (undone) or between the lock and the copy |
 | `deploy` | `ng-deploy.sh` | 130 | interrupted | SIGINT during the copy (undone) or between the lock and the copy |
 | `deploy` | `ng-deploy.sh` | 143 | interrupted | SIGTERM during the copy (undone) or between the lock and the copy |
 | `lint` | `report-module.sh` | 0 | ok | clean (zero FAIL) |

@@ -5,6 +5,7 @@
 exit 3
 -- stderr --
 lint-write-path: unknown option: --nope
+usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

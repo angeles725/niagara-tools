@@ -63,7 +63,7 @@ var selection = lint.Selection{
 // source root), so n4lint --all leaves it out; it runs by name.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Root: rule{}, Mode: lint.Valued, Options: indexed.Options, ValuedStrict: true, ModuleRoot: true, Usage: usage,
+		Root: rule{}, Options: indexed.Options, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no " + files + " to scan (K20: wrong path or empty scaffold)"},
 	}
 }
@@ -96,8 +96,8 @@ func (rule) Configure(a lint.Args) (lint.Configured, error) {
 	if err != nil {
 		return nil, err
 	}
-	root := a.Roots[0]
-	return rule{x: x, own: indexed.ReadOwn(root), lex: ownLexicons(root), st: &state{scripts: map[string]*script{}}}, nil
+	own, lex := readOwn(a.Roots[0])
+	return rule{x: x, own: own, lex: lex, st: &state{scripts: map[string]*script{}}}, nil
 }
 
 // CheckRoot reads every selected file under root. A file that cannot be read or parsed fails the scan closed (exit 3)
@@ -108,7 +108,7 @@ func (r rule) CheckRoot(root string) ([]lint.Finding, error) {
 			return nil, errNone
 		}
 	}
-	return indexed.Scan(root, selection, r.check)
+	return r.incomplete(indexed.Scan(root, selection, r.check))
 }
 
 var (

@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalLibrary — minimal library module skeleton (types/utility-lib.md Shape A).
+ * MinimalLibrary — the gradle root of the module.
  */
 
 plugins {

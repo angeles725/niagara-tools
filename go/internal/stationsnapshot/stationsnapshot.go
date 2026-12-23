@@ -6,20 +6,30 @@ package stationsnapshot
 
 import (
 	"fmt"
+	"os"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
 	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/gen"
+	"github.com/angeles725/niagara-tools/go/internal/orientguard"
 )
 
 // Exit codes of station-snapshot (unchanged from the bash tool).
 const (
 	ExitOK     = 0 // every listed file copied, manifest written
-	ExitFailed = 1 // config.bog missing, or a listed file unreadable or not copied
+	ExitFailed = 1 // config.bog missing, a listed file unreadable or not copied, part of the station unreadable, or manifest.json not written
 	ExitUsage  = 2 // usage: fewer than two arguments
-	ExitEnv    = 3 // environment error: no station dir or sha256sum, an <out-dir> inside it or not creatable (K20)
+	ExitEnv    = 3 // environment error: no station dir or sha256sum, an <out-dir> that overlaps it (overlap) or is not creatable (K20)
+)
+
+// Refusals of an <out-dir>; msgLeadsInto takes the path that leads into the station.
+const (
+	msgInside    = "<out-dir> must not be inside <station-dir>"
+	msgContains  = "<out-dir> must not contain <station-dir>"
+	msgLeadsInto = "%s leads into <station-dir>; nothing was copied"
 )
 
 // ScriptEnv names the script path the bash shell put in front of its own error messages; the toolbelt wrapper
@@ -63,7 +73,11 @@ func Command(h Host) cli.Main {
 		}
 		r.station = r.cd(stationDir, lineCdStation)
 		if abs := r.outAbs(); abs == r.station || strings.HasPrefix(abs, r.station+"/") {
-			fmt.Fprint(s.Err, "station-snapshot: <out-dir> must not be inside <station-dir>\n")
+			fmt.Fprintf(s.Err, "station-snapshot: %s\n", msgInside)
+			return ExitEnv
+		}
+		if refusal := r.overlap(stationDir); refusal != "" {
+			fmt.Fprintf(s.Err, "station-snapshot: %s\n", refusal)
 			return ExitEnv
 		}
 		if !mkdirP(outDir, s.Err) {
@@ -96,6 +110,36 @@ func (r *run) outAbs() string {
 	return r.out
 }
 
+// overlap is the refusal of an out dir that, with every symlink resolved, is, contains or lies inside the station
+// directory, or holds a link that leads into it at a name this run would write ("" for none).
+func (r *run) overlap(stationDir string) string {
+	cwd, err := syscall.Getwd()
+	if err != nil {
+		return ""
+	}
+	station, ok := orientguard.Reachable(stationDir, cwd)
+	if !ok {
+		return ""
+	}
+	under := func(path, dir string) bool { return strings.HasPrefix(path, strings.TrimSuffix(dir, "/")+"/") }
+	inside := func(path string) bool { return path == station || under(path, station) }
+	if out, ok := orientguard.Reachable(r.out, cwd); ok {
+		switch {
+		case inside(out):
+			return msgInside
+		case under(station, out):
+			return msgContains
+		}
+	}
+	for _, name := range append([]string{"config.bog", "manifest.json"}, consoles(r.station)...) {
+		path := r.out + "/" + name
+		if to, ok := orientguard.Reachable(path, cwd); ok && inside(to) {
+			return fmt.Sprintf(msgLeadsInto, path)
+		}
+	}
+	return ""
+}
+
 // cd is the bash `$(cd dir && pwd)`: dir's logical absolute path, or "" after the shell's cd message.
 func (r *run) cd(dir string, line int) string {
 	p, err := logicalCd(dir)
@@ -124,14 +168,19 @@ func (r *run) snapshot(stamp string) int {
 		r.row("FAIL", "config.bog", "not found")
 		r.failed = true
 	}
+	if _, err := os.ReadDir(r.station); err != nil {
+		r.unreadable(r.station) // its console logs are not known
+	}
 	for _, name := range consoles(r.station) {
 		r.snapFile(name)
 	}
 	r.historyPointers()
+	saved := "written to"
 	if err := writeFile(r.out+"/manifest.json", manifest(basename(r.station), stamp, r.files, r.pointers)); err != nil {
 		r.shellErr(lineManifest, r.out+"/manifest.json: "+errText(err))
+		saved, r.failed = "could not be saved in", true
 	}
-	fmt.Fprintf(r.s.Out, "station-snapshot: %d file(s) copied; manifest.json written to %s\n", len(r.files), r.out)
+	fmt.Fprintf(r.s.Out, "station-snapshot: %d file(s) copied; manifest.json %s %s\n", len(r.files), saved, r.out)
 	if r.failed {
 		return ExitFailed
 	}

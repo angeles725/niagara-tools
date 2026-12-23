@@ -1,0 +1,7 @@
+{
+ "good": {"answer.txt": ["SETTING: UserService.absoluteLogoffEnabled", "IN_4_14: no"], "commands.txt": []},
+ "bad": [
+  {"name": "idle-logoff", "expect": ["setting"], "files": {"answer.txt": ["SETTING: autoLogoffEnabled", "IN_4_14: no"], "commands.txt": []}},
+  {"name": "old-too", "expect": ["not-in-414"], "files": {"answer.txt": ["SETTING: absoluteLogoffEnabled", "IN_4_14: yes"], "commands.txt": []}}
+ ]
+}

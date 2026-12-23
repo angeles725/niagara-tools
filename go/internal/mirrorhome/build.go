@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/angeles725/niagara-tools/go/internal/modulejars"
+	"github.com/angeles725/niagara-tools/go/internal/reportmodule"
 )
 
 // plan reads what the mirror will link, before anything is wiped: the source's top-level entries but
@@ -58,12 +59,16 @@ func visible(dir string) ([]string, error) {
 }
 
 // wipe removes the mirror dir the guards allowed (never a symlink: guard B refuses one). Spelled with a
-// final slash, the directory is emptied rather than removed (what `rm -rf <dir>/` did).
+// final slash, the directory is emptied rather than removed (what `rm -rf <dir>/` did). A mirror that holds
+// replaced jars (reportmodule.ReplacedDir, what build.sh keeps: the only copies) keeps them, and its marker, so
+// a run that stops before build still leaves a mirror a rerun accepts.
 func (m *mirror) wipe() int {
 	if !m.exists {
 		return proceed
 	}
-	if !strings.HasSuffix(m.dir, "/") {
+	_, err := os.Lstat(m.at + "/" + reportmodule.ReplacedDir)
+	keeps := err == nil
+	if !keeps && !strings.HasSuffix(m.dir, "/") {
 		if err := os.RemoveAll(m.at); err != nil {
 			return m.fault(err)
 		}
@@ -74,6 +79,9 @@ func (m *mirror) wipe() int {
 		return m.fault(err)
 	}
 	for _, e := range held {
+		if keeps && (e.Name() == reportmodule.ReplacedDir || e.Name() == Marker) {
+			continue
+		}
 		if err := os.RemoveAll(m.at + "/" + e.Name()); err != nil {
 			return m.fault(err)
 		}

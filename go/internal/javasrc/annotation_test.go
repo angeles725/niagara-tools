@@ -2,6 +2,7 @@ package javasrc
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -47,8 +48,8 @@ func TestAnnotationSkip(t *testing.T) {
 	}
 }
 
-// TestNiagaraProperties pins the shared @NiagaraProperty accumulator: one-line and multi-line annotations,
-// the opening line number, a bare name with its "(" on a later line, and an annotation open at the end.
+// TestNiagaraProperties: one-line and multi-line annotations, the opening line number, a bare name with its
+// "(" on a later line, an annotation open at the end, and no "(" or name in a literal or comment counted.
 func TestNiagaraProperties(t *testing.T) {
 	type ann struct {
 		text string
@@ -65,8 +66,20 @@ func TestNiagaraProperties(t *testing.T) {
 			[]ann{{`   @NiagaraProperty(     name = "a",   )`, 2}}},
 		{"bare name", []string{"@NiagaraProperty", "(", `name = "a"`, ")"},
 			[]ann{{` @NiagaraProperty ( name = "a" )`, 1}}},
-		{"literal paren", []string{`@NiagaraProperty(name = "a", defaultValue = "f(")`, ")", "@NiagaraProperty(name = \"b\")"},
-			[]ann{{` @NiagaraProperty(name = "a", defaultValue = "f(") )`, 1}, {` @NiagaraProperty(name = "b")`, 3}}},
+		{"paren in a string", []string{`@NiagaraProperty(name = "a", defaultValue = "f(")`, `@NiagaraProperty(name = "b")`},
+			[]ann{{` @NiagaraProperty(name = "a", defaultValue = "f(")`, 1}, {` @NiagaraProperty(name = "b")`, 2}}},
+		{"paren in a char and after an escaped quote", []string{`@NiagaraProperty(a = '(', b = "\"(")`, "x"},
+			[]ann{{` @NiagaraProperty(a = '(', b = "\"(")`, 1}}},
+		{"multi-line with a closing paren in a literal", []string{"@NiagaraProperty(", `  defaultValue = ")",`, `  name = "a")`},
+			[]ann{{` @NiagaraProperty(   defaultValue = ")",   name = "a")`, 1}}},
+		{"paren in a text block", []string{`@NiagaraProperty(d = """`, "  (", `  """)`, "x"},
+			[]ann{{` @NiagaraProperty(d = """   (   """)`, 1}}},
+		{"paren in comments, raw lines", []string{`@NiagaraProperty(name = "a", // (`, "  /* (", `  don't ) */ x = 1)`, "y"},
+			[]ann{{` @NiagaraProperty(name = "a", // (   /* (   don't ) */ x = 1)`, 1}}},
+		{"name in a comment or a literal opens nothing", []string{`// @NiagaraProperty(name = "a")`, "/*", "@NiagaraProperty", "*/",
+			`s = "@NiagaraProperty(";`, `@NiagaraProperty(name = "b")`}, []ann{{` @NiagaraProperty(name = "b")`, 6}}},
+		{"apostrophe in a comment before it", []string{`/* it's */ @NiagaraProperty(name = "a")`},
+			[]ann{{` /* it's */ @NiagaraProperty(name = "a")`, 1}}},
 		{"open at end", []string{`@NiagaraProperty(name = "a")`, "@NiagaraProperty(", `name = "b",`}, []ann{{` @NiagaraProperty(name = "a")`, 1}}},
 		{"none", []string{"class A {}"}, nil},
 	} {
@@ -76,29 +89,20 @@ func TestNiagaraProperties(t *testing.T) {
 			t.Errorf("%s: got %+v, want %+v", tc.name, got, tc.want)
 		}
 	}
-	if d := ParenDepth("f((x)"); d != 1 {
-		t.Errorf("ParenDepth(%q) = %d, want 1", "f((x)", d)
-	}
 }
 
-// TestPropertyScanWithoutNeedParen pins the awk-scan mode: a "@NiagaraProperty" line with no "(" closes at
-// once, a later "(" opens nothing, and an annotation left open carries into the next lines fed.
-func TestPropertyScanWithoutNeedParen(t *testing.T) {
-	var got []string
-	scan := PropertyScan{}
-	for i, ln := range []string{"/** see @NiagaraProperty */", "(", `@NiagaraProperty(name = "a",`} {
-		if text, _, ok := scan.Line(ln, i+1); ok {
-			got = append(got, text)
-		}
+// TestAnnotations: Code has the comments blanked and the literals kept, an annotation that never closes is
+// returned unclosed, and the lines it ran over are read again.
+func TestAnnotations(t *testing.T) {
+	got := Annotations([]string{`@A(x = "(" /* never */`, ",", "@A(", `y = 1) // (`, "@A"}, func(code string) bool {
+		return strings.Contains(code, "@A")
+	})
+	want := []Annotation{
+		{` @A(x = "(" /* never */ , @A( y = 1) // ( @A`, ` @A(x = "("  , @A( y = 1)  @A`, 1, false},
+		{` @A( y = 1) // (`, ` @A( y = 1) `, 3, true},
+		{` @A`, ` @A`, 5, false},
 	}
-	if text, line, ok := scan.Line(`  flags = 1)`, 1); ok {
-		got = append(got, text)
-		if line != 3 {
-			t.Errorf("carried annotation line %d, want 3", line)
-		}
-	}
-	want := []string{" /** see @NiagaraProperty */", ` @NiagaraProperty(name = "a",   flags = 1)`}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %q, want %q", got, want)
+		t.Errorf("got %+v\nwant %+v", got, want)
 	}
 }

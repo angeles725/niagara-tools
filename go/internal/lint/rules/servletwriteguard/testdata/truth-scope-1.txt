@@ -5,7 +5,7 @@ class taking a WebOp is in scope (types/dashboard.md DUX1 moves writes there).
 @DIR@/m
 -- want --
 exit 0
-WARN  no-target-permission  @DIR@/m/route/SetpointHandler.java:3  write with no permission check on its target earlier in this method: check target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) before the write (types/servlet-write.md)
+WARN  no-target-permission  @DIR@/m/route/SetpointHandler.java:3  write with no permission check on its target that stops the request first: return unless target.getPermissions(cx).hasOperatorWrite() (or getPermissionsFor(target), ordTarget.canWrite(), requireTargetWrite) (types/servlet-write.md)
 -- stderr --
 -- m/BLogic.java --
 class BLogic extends BComponent {

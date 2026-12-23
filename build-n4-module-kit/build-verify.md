@@ -69,6 +69,10 @@ Details of the codes:
   names the command that creates it, and `--schema-baseline-ref <deployed-ref>` runs it for the build, §Schema-risk
   deploy workflow; see BUILD-LOOP §5
 
+Without `--profiles`, `build.sh` builds the `rt`, `ux`, `wb` and `doc` parts that have sources, and prints one
+`build.sh: WARN — part <MOD>-<p> not built (...); pass --profiles <list> to build it` line for each other part with a
+`<MOD>-<p>.gradle.kts` (test parts excepted); the exit code is unchanged. `[ev: issue #1745]`
+
 `--plugin-version` is also forwarded to `preflight.sh --plugin-version`
 `[ev: retro continuous-fan-post-defrost-delay Δ1]`; `--ui-profile`/`--legacy` are forwarded to
 `report-module.sh --profile`/`--legacy`. It runs `verify-module.sh --src <module-root>/<MOD>` on every produced jar;
@@ -225,7 +229,8 @@ J8=/usr/lib/jvm/java-8-openjdk-amd64            # confirm: ls /usr/lib/jvm
   for t in v414 v415; do scripts/ng-deploy.sh --env-file common.env --target $t --mode A || break; done
   ```
 
-  `--first-deploy` is for a target that was never deployed (it has no line in `.deploy-targets` yet; with a
+  `common.env` must exist: `ng-deploy.sh` ends in exit 10 when a named env file does not. `--first-deploy` is for a
+  target that was never deployed (it has no line in `.deploy-targets` yet; with a
   `.build-targets` file `build.sh` accepts it together with `--target`). Once `ng-deploy.sh --target $t` has recorded
   the deploy, drop it and the build takes the schema baseline and the drift check from that line. No `BUILD-STATE.md` is
   edited between runs: a block whose `niagara_home` is another major.minor than its `niagara_target` is exit 10
@@ -416,6 +421,9 @@ The `schema-risk.sh` "before" snapshot must be the **DEPLOYED source**, not the 
 1. Extract the deployed baseline from the station backup or the original RAR/ZIP: the result must be a layout with `module-include.xml` + `*.java` source files (the same layout `schema-risk.sh` expects). When the deployed source is a git ref (a tag or commit), `T=$(mktemp -d) && git -C <artifact> archive -o "$T/b.tar" <deployed-ref> . && mkdir <artifact>/.deploy-baseline && tar -x -f "$T/b.tar" -C <artifact>/.deploy-baseline; rm -rf "$T"` writes it where `report-module.sh` (and so `build.sh`) looks (the directory is made only after the archive succeeded: a wrong ref, or `<deployed-ref>` pasted as printed, leaves no empty baseline); the `schema-risk` SKIP row of an artifact without it prints that command with the artifact path filled in. `[ev: code go/internal/reportmodule/special_floor.go]`
    `build.sh --schema-baseline-ref <deployed-ref>` does that extraction for the run, so the floor check runs without the manual step: before gradle, each artifact under `<module-root>/<MOD>` is extracted at the ref into a temporary directory and `<artifact>/.deploy-baseline` is a link to it; the link and the extraction are removed when the run ends, whatever the exit (a link a killed run leaves dangles, which reads as no baseline, never as a stale one; the next run with the option removes such a link with an INFO line — only a link to a missing `<mktemp dir>/baseline` this option made, and only when no artifact is refused: an operator link, even a dangling one, is refused and kept). Each extracted artifact prints `==> schema-risk baseline: <artifact> from <ref>`; an artifact that does not exist at the ref prints an INFO line and keeps its SKIP row. It refuses with exit 2, before gradle: a ref that is not a commit of the module's repository, a `<MOD>` directory absent at the ref, an artifact that already has a `.deploy-baseline` (an operator-made baseline is never moved or overwritten: remove it to take the ref, or drop the option to use it), and `--first-deploy` (no deployed ref). `[ev: retro mcpn4-history-batch-tools Δ4]`
 2. Run `toolbelt/schema-risk.sh <before-dir> <after-dir>` where `<after-dir>` is the current build tree.
+   It compares each registered type by name, with the slots it inherits inside the snapshot; its header lists what it
+   does not detect. Give both sides the whole artifact: a superclass that is not there is not compared, and one that
+   differs between the sides is LOSSY (`change_superclass`).
 3. **A LOSSY verdict (`remove_slot_*`) must be cross-checked against the live bog before treating it as a blocker:** a slot that was removed but never saved in the `.bog` (0 persisted instances) is non-dangerous. Use `toolbelt/bog-audit.sh <config.bog> --module <MOD>` or grep the raw `config.bog` XML for the removed slot name to confirm no live instance persists it. A LOSSY + live instances = blocker; a LOSSY + 0 instances = safe for this station (but note it for other stations).
 4. An OUTAGE verdict is always a blocker regardless of bog state — a retype crash has no safe-persistence case.
 
@@ -436,6 +444,7 @@ One row per check for each built jar (`<artifact>/build/libs`), `<artifact>  PAS
 | `niagara-home` | `<niagara-home>/modules/baja.jar` vendorVersion: the Niagara it was compiled against | its release line is newer than the target (an older line WARNs; SKIP without `--niagara-home`) |
 | `signer` | the complete `META-INF/<SIGNER>.SF` signatures | unsigned, the development signer `NIAGARA4`, or not `--expect-signer` (WARN without the flag) |
 | `verify-module` | the gate run with `--expected-signer` and `--target-version` when given | the gate FAILs (its first FAIL line is the evidence) |
+| `licence` | a `LICENSE`/`NOTICE` entry of the jar that is still the scaffold's `REPLACE THIS FILE`; no row otherwise (the punch-list's `lint-third-party-jar` only WARNs it) | one row per such entry |
 | `schema-risk` | the verdict against `<artifact>/.deploy-baseline` | OUTAGE, or no baseline (the row prints the command that creates it from the deployed ref, § Schema-risk deploy workflow); `--first-deploy` makes it a SKIP |
 | `sha256` | the jar's full sha256 | the jar cannot be read (ERROR) |
 | `mirror` | whether `<mirror>/modules/<jar>` is the deployed jar again | never; a WARN prints the `build.sh --restore-mirror <kept jar>` line (§ Mirror) |

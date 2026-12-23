@@ -13,6 +13,7 @@ import (
 )
 
 func TestStationRuntimeReportsUptimeAndLoadedModulesAndThatDiskIsUnknownWithoutAHome(t *testing.T) {
+	t.Parallel()
 	r, _ := rtRig(t, "")
 	out := r.Srv.OK("n4_station_runtime", nil)
 	up := out["uptime"].(map[string]any)
@@ -39,6 +40,7 @@ func TestStationRuntimeReportsUptimeAndLoadedModulesAndThatDiskIsUnknownWithoutA
 }
 
 func TestStationRuntimeCapsItsListsAndSaysSo(t *testing.T) {
+	t.Parallel()
 	jars := rtInSync()
 	jars[0].version, jars[1].version, jars[2].version = "9", "9", "9"
 	r, _ := rtRig(t, rtHome(t, jars))
@@ -53,6 +55,7 @@ func TestStationRuntimeCapsItsListsAndSaysSo(t *testing.T) {
 }
 
 func TestStationRuntimeCannotSayNoRestartWhenAPartIsUnknown(t *testing.T) {
+	t.Parallel()
 	unreadable := rtInSync()
 	unreadable[4] = rtJar{file: rtBadJar, age: rtBeforeBoot} // control-rt.jar is no zip
 	r, _ := rtRig(t, rtHome(t, unreadable))

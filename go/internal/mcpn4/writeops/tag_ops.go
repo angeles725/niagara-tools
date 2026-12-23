@@ -26,7 +26,7 @@ func tagAddOp(h any, nodes *pyjson.Object, a tagAdd, o string) (op, inv *pyjson.
 	if box.PyEqual(get(node, "v"), get(a.body, "v")) {
 		return nil, nil, a.id.String() + " on " + o + " already holds that value: no op", nil
 	}
-	prior := obj("nm", "p", "t", get(node, "t"), "v", get(node, "v"))
+	prior := box.Carry(obj("nm", "p", "t", get(node, "t"), "v", get(node, "v")), node)
 	return obj("nm", "s", "h", h, "n", slot, "b", a.body), obj("nm", "s", "h", h, "n", slot, "b", prior), "", nil
 }
 
@@ -38,7 +38,7 @@ func tagRemoveOp(h any, nodes *pyjson.Object, id tags.ID, o string) (op, inv *py
 	if node == nil || !isTag(node, slot) {
 		return nil, nil, plan.ToolError(o + " has no direct tag " + id.String() + " (n4_read_tags lists its tags)")
 	}
-	body := obj("nm", "p", "t", get(node, "t"), "v", get(node, "v"))
+	body := box.Carry(obj("nm", "p", "t", get(node, "t"), "v", get(node, "v")), node)
 	return obj("nm", "v", "h", h, "n", slot), obj("nm", "a", "h", h, "n", slot, "b", body, "f", get(node, "f")), nil
 }
 

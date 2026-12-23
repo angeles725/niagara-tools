@@ -125,22 +125,7 @@ func skipBlank(s string, i int) int {
 }
 
 // closeParen is the offset of the ")" matching the "(" at open, len(s) when it never closes.
-func closeParen(s string, open int) int { return matchByte(s, open, '(', ')') }
+func closeParen(s string, open int) int { return MatchByte(s, open, '(', ')') }
 
 // closeBrace is the offset of the "}" matching the "{" at open, len(s) when it never closes.
-func closeBrace(s string, open int) int { return matchByte(s, open, '{', '}') }
-
-func matchByte(s string, open int, l, r byte) int {
-	depth := 0
-	for i := open; i < len(s); i++ {
-		switch s[i] {
-		case l:
-			depth++
-		case r:
-			if depth--; depth == 0 {
-				return i
-			}
-		}
-	}
-	return len(s)
-}
+func closeBrace(s string, open int) int { return MatchByte(s, open, '{', '}') }

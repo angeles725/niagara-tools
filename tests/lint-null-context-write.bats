@@ -74,11 +74,13 @@ teardown() { rm -rf "$TMPDIR_T"; }
   printf '%s\n' 'class A {' '  // parent.set(prop, val, null);' '  /* comp.invoke(act, arg, null); */' '}' > "$TMPDIR_T/M/src/A.java"
   run "$L" "$TMPDIR_T/M"; [ "$status" -eq 0 ]; [ -z "$output" ]
 }
-@test "NCW-wb-write: a -wb part is skipped by the bql rule only; its null-Context write still WARNs" {
-  mkdir -p "$TMPDIR_T/M/src/Foo-wb/src"
-  printf '%s\n' 'class W { void f(){ comp.invoke(act, arg, null); } }' > "$TMPDIR_T/M/src/Foo-wb/src/W.java"
+@test "NCW-wb-write: a -wb part is skipped: Workbench client code, the session carries the user" {
+  mkdir -p "$TMPDIR_T/M/src/Foo-wb/src" "$TMPDIR_T/M/src/Foo-rt/src"
+  printf '%s\n' 'class W { void f(){ comp.invoke(act, arg, null); comp.set(p, v); } }' \
+    | tee "$TMPDIR_T/M/src/Foo-wb/src/W.java" > "$TMPDIR_T/M/src/Foo-rt/src/W.java"
   run "$L" "$TMPDIR_T/M"; [ "$status" -eq 0 ]
-  [[ "$output" == *"W.java:1"*"null-Context write"* ]]
+  [[ "$output" == *"Foo-rt/src/W.java:1"*"null-Context write"* ]]
+  [[ "$output" != *"Foo-wb"* ]]
 }
 @test "NCW-bql-unrelated: a one-argument get outside the ORD chain does not WARN when the ORD gets (base, cx)" {
   printf '%s\n' 'class A { void q(Context cx) {' \

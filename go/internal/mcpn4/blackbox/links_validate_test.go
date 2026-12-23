@@ -38,6 +38,7 @@ func byLink(got []map[string]any) map[string]map[string]any {
 }
 
 func TestValidateReportsEachLinkTheStationRefusesWithItsReasonAndSourceKind(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	a1, a2, b := r.AddWithOut("A1", 1), r.AddWithOut("A2", 2), r.AddWithOut("B", 0)
 	bad := r.Link(a1, "out", b, "in10")
@@ -64,6 +65,7 @@ func TestValidateReportsEachLinkTheStationRefusesWithItsReasonAndSourceKind(t *t
 // A link whose source is not a handle, or a slot path of a component in the listing, cannot be
 // handed to the check: valid is null and the count says so, never a guess.
 func TestValidateDoesNotGuessForASourceItCannotName(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	b := r.AddWithOut("B", 0)
 	r.Station.Do(func(st *boxstation.Station) {
@@ -91,6 +93,7 @@ func TestValidateDoesNotGuessForASourceItCannotName(t *testing.T) {
 // The station may count the link being checked as the slot's "already linked": with one link into the
 // slot that cannot be a second link, so the answer is shown but not called invalid.
 func TestValidateDoesNotCallASingleLinkADuplicateOfItself(t *testing.T) {
+	t.Parallel()
 	const already = "Target property is already linked"
 	r := stationRig(t)
 	a1, a2, b := r.AddWithOut("A1", 1), r.AddWithOut("A2", 2), r.AddWithOut("B", 0)
@@ -112,6 +115,7 @@ func TestValidateDoesNotCallASingleLinkADuplicateOfItself(t *testing.T) {
 }
 
 func TestValidateUsesOneFrameForTheWholeBatchAndNothingWithoutIt(t *testing.T) {
+	t.Parallel()
 	cost := func(args Args, links int) int {
 		r := stationRig(t)
 		b := r.AddWithOut("B", 0)
@@ -135,6 +139,7 @@ func TestValidateUsesOneFrameForTheWholeBatchAndNothingWithoutIt(t *testing.T) {
 }
 
 func TestWithoutValidateTheReplyHasNoValidationKeys(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	linkedPair(r)
 	out := r.Srv.OK("n4_list_links", Args{"ord": Folder})
@@ -145,5 +150,38 @@ func TestWithoutValidateTheReplyHasNoValidationKeys(t *testing.T) {
 		if _, has := objects(out["links"])[0][k]; has {
 			t.Errorf("%s in %v", k, objects(out["links"])[0])
 		}
+	}
+}
+
+// checkLinks answers whether the link could be added, so a healthy installed link is refused as a duplicate of
+// itself (#1752). It is a real duplicate only when the listing holds the same link twice.
+func TestValidateDoesNotCallAnInstalledLinkADuplicateOfItself(t *testing.T) {
+	t.Parallel()
+	const duplicate = "ValueError: Duplicate link already exists"
+	r := stationRig(t)
+	a1, a2, b := r.AddWithOut("A1", 1), r.AddWithOut("A2", 2), r.AddWithOut("B", 0)
+	r.Link(a1, "out", b, "in10")
+	r.Link(a2, "out", b, "in10") // another source into the same slot is not the same link
+	r.Station.RefuseLinkCheck(a1.Handle, "out", b.Handle, "in10", duplicate)
+	r.Station.RefuseLinkCheck(a2.Handle, "out", b.Handle, "in10", duplicate)
+	out := r.Srv.OK("n4_list_links", Args{"ord": Folder, "validate": true})
+	for _, l := range objects(out["links"]) {
+		if v, has := l["valid"]; !has || v != nil || l["reason"] != duplicate ||
+			!strings.Contains(l["validation_note"].(string), "installed") {
+			t.Errorf("installed link = %v", l)
+		}
+	}
+	if Dig(out, "validation", "invalid") != 0.0 || Dig(out, "validation", "not_checked") != 2.0 {
+		t.Errorf("validation = %v", out["validation"])
+	}
+	r.Link(a1, "out", b, "in10") // now the same link is there twice
+	invalid := 0
+	for _, l := range objects(r.Srv.OK("n4_list_links", Args{"ord": Folder, "validate": true})["links"]) {
+		if l["valid"] == false && l["reason"] == duplicate {
+			invalid++
+		}
+	}
+	if invalid != 2 {
+		t.Errorf("%d links called duplicates, want the 2 equal ones", invalid)
 	}
 }

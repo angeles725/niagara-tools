@@ -28,6 +28,10 @@ fails when this table and the lint's rule texts differ. `[ev: retro doc-coverage
   keeps implementation under `com.tridium.<module>`. Honeywell/OEM modules use `com.<vendor>.<module>` throughout
   (ours: `com.angeles.<Module>`) — a leaf/OEM module NEVER declares `javax.baja.*` types.
 - One public `@NiagaraType` per `.java` file; `BXxx` class naming. `[ev: corpus B817]`
+- **Module name: uppercase-first here, lowerCamel at Tridium** (`kitPx`, `webChart`). `scaffold-module.sh` uses one
+  word for the module and for its class names (`ZoneRoom-rt`, `BZoneRoom`), so it takes `ZoneRoom` and refuses
+  `zoneRoom`. Settle the name with the client before the scaffold: it is in every type spec and every saved station.
+  (#1746)
 - A `com.tridium.*` import is private API (`types/module-wiring.md` § 4.5).
 - **Which class, agents and views a shipped type has:** `nh type <module:Type>` (`nh` and version selection:
   `types/module-wiring.md` § 7) prints the module, the class, javadoc/source availability, the agents registered
@@ -258,7 +262,8 @@ the station cannot load the type: `GRAVE [sys.schema] ... No setter for property
 then `NoClassDefFoundError` on every use (measured on Niagara 4.14.0.162: a `BPointExtension` with three `newProperty`
 slots and getters only was unloadable; adding public setters fixed it). Slot-o-Matic always generates both, so
 prefer `@NiagaraProperty`. Check: `toolbelt/lint-property-accessors.sh <src-root>` (FAIL, one row per missing or
-non-public accessor; a nested class's accessors do not count). `[ev: issue #1159]`
+non-public accessor; WARN when a superclass outside the file may have them, so look there; a nested class's
+accessors do not count). `[ev: issue #1159]` `[ev: issue #1797]`
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:42-52`: a frozen property needs "a
 public getter method with JavaBean conventions" and a public setter, each calling only `get(Property)` /
 `set(Property, ...)`. Not documented by Tridium (`lint-property-accessors`): that a missing accessor still builds and

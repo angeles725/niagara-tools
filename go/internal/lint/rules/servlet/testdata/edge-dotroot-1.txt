@@ -2,7 +2,7 @@
 @DIR@/.m
 -- want --
 exit 1
-FAIL  auth  A.java:1  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  A.java:1  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 -- stderr --
 -- .m/A.java --
 class A extends BWebServlet { void doGet(WebOp op) { c.set("a", 1); } }

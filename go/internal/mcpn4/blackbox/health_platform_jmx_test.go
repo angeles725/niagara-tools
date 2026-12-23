@@ -13,6 +13,7 @@ import (
 )
 
 func TestPlatformThreadsAndNonHeapPoolsFromTheJmxPageAlreadyRead(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, pfJmxPath, boxstation.SpyPage{Body: pfJmxFull(pfThreadTable("80", "90", "1234"), "2097152")})
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -32,6 +33,7 @@ func TestPlatformThreadsAndNonHeapPoolsFromTheJmxPageAlreadyRead(t *testing.T) {
 
 // Threads and pools are null with a note when their section is not on the page, never guessed.
 func TestPlatformThreadsAndPoolsAreNullWithANoteWhenNotOnThePage(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, pfJmxPath, boxstation.SpyPage{Body: []byte("<html><body>" + pfPoolTable("G1 Old Gen", "7", "8", "2097152") + "</body></html>")})
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -53,6 +55,7 @@ func TestPlatformThreadsAndPoolsAreNullWithANoteWhenNotOnThePage(t *testing.T) {
 
 // No source gives a threshold for threads or pool sizes: a huge count raises no warning.
 func TestPlatformRaisesNoWarningForThreadCountsOrPoolSizes(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, pfJmxPath, boxstation.SpyPage{Body: pfJmxFull(pfThreadTable("9000", "9500", "99999"), "2097152")})
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -69,6 +72,7 @@ func pfHeapAt(t *testing.T, oldMax string) map[string]any {
 
 // sysinfo.html: 389019 KB used. A maximum of 486000 KB is 80.0 %, 409000 KB is 95.1 %.
 func TestPlatformHeapAt80PercentGivesTheAdvisoryAndNotThe90PercentWarning(t *testing.T) {
+	t.Parallel()
 	p := pfHeapAt(t, "486000")
 	if pfWarnCount(p, "heap", "80.0%", "advisory", "75%", "embedded platform") != 1 || pfWarnCount(p, "heap 80.0% used (") != 0 || len(pfOwnWarnings(p)) != 1 {
 		t.Errorf("warnings = %v", p["warnings"])
@@ -76,6 +80,7 @@ func TestPlatformHeapAt80PercentGivesTheAdvisoryAndNotThe90PercentWarning(t *tes
 }
 
 func TestPlatformHeapAt95PercentGivesBothWarnings(t *testing.T) {
+	t.Parallel()
 	p := pfHeapAt(t, "409000")
 	if pfWarnCount(p, "heap", "95.1%", "advisory", "75%") != 1 || pfWarnCount(p, "heap 95.1% used (389019 of 409000 KB)") != 1 || len(pfOwnWarnings(p)) != 2 {
 		t.Errorf("warnings = %v", p["warnings"])
@@ -83,6 +88,7 @@ func TestPlatformHeapAt95PercentGivesBothWarnings(t *testing.T) {
 }
 
 func TestPlatformHeapBelow75PercentGivesNoAdvisory(t *testing.T) {
+	t.Parallel()
 	p := pfHeapAt(t, "2097152")
 	if len(pfOwnWarnings(p)) != 0 {
 		t.Errorf("warnings = %v", p["warnings"])
@@ -95,6 +101,7 @@ func pfLowFreeMemory(r *Rig, typ string, contract []svcSlot) {
 
 // 5 MB free: a warning on a controller, none on a Supervisor, none at 7 MB or more.
 func TestPlatformFreeMemoryUnder7MBWarnsOnAControllerOnly(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfLowFreeMemory(r, svcQnx, append(append([]svcSlot{}, svcBase...), svcController...))
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -116,6 +123,7 @@ func TestPlatformFreeMemoryUnder7MBWarnsOnAControllerOnly(t *testing.T) {
 
 // A host that cannot be told from a controller (no contract read) gets no memory warning.
 func TestPlatformFreeMemoryWarningNeedsAKnownController(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t)) // the rig's SystemService: 5000 KB free, no contract
 	p := pfPlatform(t, r, pfArgs(nil))
 	if pfWarned(p, "free system memory") {

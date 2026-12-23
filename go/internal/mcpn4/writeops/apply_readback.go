@@ -13,6 +13,9 @@ func applyInverse(p *plan.Planned, replies []any) ([]any, error) {
 	d := p.Data.(*applyData)
 	out := []any{}
 	for i, r := range d.rows {
+		if i >= len(p.Ops) { // ops[i] is the add of row i: a batch stopped halfway passes the sent ops only
+			break
+		}
 		nn := any(r.name)
 		if i < len(replies) {
 			if first, ok := replies[i].([]any); ok && len(first) > 0 {

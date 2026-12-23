@@ -5,7 +5,7 @@ so unbounded-set WARNs at C.java:3.
 @DIR@/m
 -- want --
 exit 1
-FAIL  auth  C.java:3  handler writes without getRemoteUser()/getUser() auth gate
+FAIL  auth  C.java:3  handler writes without checking the caller's permission on the target: return unless target.getPermissions(op).hasOperatorWrite() (types/servlet-write.md)
 WARN  unbounded-set  C.java:3  typed set* in handler without MIN/MAX facet enforcement
 -- stderr --
 -- m/C.java --

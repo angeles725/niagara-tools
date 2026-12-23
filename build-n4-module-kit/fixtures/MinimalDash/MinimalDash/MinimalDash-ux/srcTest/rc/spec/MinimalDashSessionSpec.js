@@ -4,7 +4,8 @@
  * A mocked fetch answers the login HTML page where JSON was expected: the store ends the session once (its loop
  * stops: no timer is pending and none fires a read; it shows one message, goes to login once) and a later poll adds
  * no request and no message. A network failure and an HTTP error stay ordinary errors that keep the loop running
- * (the next read is scheduled). The loop is self-scheduled with setTimeout, so setTimeout/clearTimeout are mocked. Offline, no browser:
+ * (the next read is scheduled). An outage longer than reloadAfterMs never reloads while the reads fail (the browser
+ * would show its own error page and stop); the page reloads once, on the first read that answers. The loop is self-scheduled with setTimeout, so setTimeout/clearTimeout are mocked. Offline, no browser:
  * node srcTest/rc/spec/MinimalDashSessionSpec.js (exit 0 pass, 1 a problem). Not a Jasmine/Karma spec: the spec
  * aggregator does not list it.
  */
@@ -88,6 +89,41 @@ function networkCase() {
     fire();
     check(fetches === before + 1, 'network failure: the scheduled read sent no request');
     check(/Failed to fetch/.test(s.el.textContent), 'network failure: the error is not shown');
+  }).then(outageCase);
+}
+
+/** The station is away past reloadAfterMs, then answers: poll on, reload once, only when it answers. */
+function outageCase() {
+  var realNow = Date.now;
+  var now = 1000;
+  var reloads = 0;
+  Date.now = function () { return now; };
+  global.location = { reload: function () { reloads += 1; } };
+  mockFetch(function () { return Promise.reject(new TypeError('Failed to fetch')); });
+  var s = build();
+  now += s.cfg.reloadAfterMs + 1000;
+  return s.store.poll().then(function () { return s.store.poll(); }).then(function () {
+    check(reloads === 0, 'outage: the page reloaded while the reads still fail (' + reloads + ')');
+    mockFetch(jsonOk);
+    return s.store.poll();
+  }).then(function () {
+    check(reloads === 1, 'outage: expected one reload when a read answers again, got ' + reloads);
+    return s.store.poll();
+  }).then(function () {
+    check(reloads === 1, 'outage: a later read reloaded again (' + reloads + ')');
+    now += s.cfg.reloadAfterMs + 1000;   // a long pause with no failed read (a hidden page) is no outage
+    return s.store.poll();
+  }).then(function () {
+    check(reloads === 1, 'outage: a pause with no failed read reloaded (' + reloads + ')');
+    mockFetch(function () { return Promise.reject(new TypeError('Failed to fetch')); });
+    return s.store.poll();
+  }).then(function () {
+    mockFetch(jsonOk);
+    return s.store.poll();
+  }).then(function () {
+    check(reloads === 1, 'outage: a failure shorter than the limit reloaded (' + reloads + ')');
+    Date.now = realNow;
+    delete global.location;
   });
 }
 

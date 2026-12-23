@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
+	"github.com/angeles725/niagara-tools/go/internal/mcpn4/journal"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 )
@@ -129,3 +130,13 @@ func (v viewsOnly) RollbackTarget(id any) (*pyjson.Object, error) {
 }
 
 func (viewsOnly) EarlierRollbacks(string) error { return nil }
+
+// A batch that was never sent wrote nothing, and it has no rollback to remove it first.
+func TestLaterBatchesSkipWhatWasNeverSent(t *testing.T) {
+	unsent := lwBatch("N", createTool, obj(lwBox, "9"), lwRemove("9", "Calc"))
+	unsent.Set("state", journal.StateNotSent)
+	w, views := lwJournal(unsent)
+	if got := laterOf(t, w, views); len(got) != 0 {
+		t.Errorf("later work = %q, want none", got)
+	}
+}

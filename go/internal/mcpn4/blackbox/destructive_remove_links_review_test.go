@@ -10,6 +10,7 @@ import (
 )
 
 func TestLinkScanOrdOutsideTheDefaultRootRefuses(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	area, other := d.Add("3", "Area", "baja:Folder"), d.Add("3", "Other", "baja:Folder")
 	k := d.Add(area.Handle, "K", "")
@@ -33,6 +34,7 @@ func TestLinkScanOrdOutsideTheDefaultRootRefuses(t *testing.T) {
 // The outgoing links a rollback re-creates are outside --max-writes too (retro 2026-11-17 Δ6): a budget
 // of 1 that once refused this rollback (it needed 3 writes) now runs it without spending one.
 func TestARollbackRecreatesTheOutgoingLinksBeyondTheBudget(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	k, _, _ := d.linkedConst()
 	_, out := d.removeAcknowledged(Folder, k.Name)
@@ -50,6 +52,7 @@ func TestARollbackRecreatesTheOutgoingLinksBeyondTheBudget(t *testing.T) {
 // The refusal of a scope root too large to scan is pinned in writeops/remove_links_budget_test.go
 // with a lowered budget; here only the narrowing it asks for, which needs no big tree.
 func TestLinkScanOrdInsideTheDefaultRootProceeds(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	area := d.Add("3", "Area", "baja:Folder")
 	k := d.Add("3", "K", "")

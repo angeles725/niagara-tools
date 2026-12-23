@@ -38,6 +38,7 @@ func listOf(v any) []any { l, _ := v.([]any); return l }
 func asString(v any) string { s, _ := v.(string); return s }
 
 func TestNoAuditSlotsListsTheTwoFlaggedSlotsAndNotTheOtherAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	r := noAuditRig(t)
 	out := r.Srv.OK("n4_no_audit_slots", Args{"base": Folder})
 	want := []string{"slot:/Folder/Pump setpoint hA instance", "slot:/Folder/Valve mode A instance"}
@@ -65,6 +66,7 @@ func TestNoAuditSlotsListsTheTwoFlaggedSlotsAndNotTheOtherAndWritesNothing(t *te
 }
 
 func TestNoAuditSlotsCapsTheScanAtMaxComponents(t *testing.T) {
+	t.Parallel()
 	r := noAuditRig(t)
 	out := r.Srv.OK("n4_no_audit_slots", Args{"base": Folder, "max_components": 2})
 	if out["truncated"] != true || asJSONText(t, out["counts"]) !=
@@ -74,6 +76,7 @@ func TestNoAuditSlotsCapsTheScanAtMaxComponents(t *testing.T) {
 }
 
 func TestNoAuditSlotsReadsDeclaredFlagsOfOmittedAndActionSlotsAndInstanceOverride(t *testing.T) {
+	t.Parallel()
 	r := inventoryRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": map[string]any{"c": []any{
 		map[string]any{"st": "p", "n": "hidden", "f": "A"},  // declared A, not in the load (at default)
@@ -99,6 +102,7 @@ func TestNoAuditSlotsReadsDeclaredFlagsOfOmittedAndActionSlotsAndInstanceOverrid
 }
 
 func TestNoAuditSlotsSaysWhenTheFlagsOfASlotCannotBeDecided(t *testing.T) {
+	t.Parallel()
 	r := noAuditRig(t)
 	r.Station.SetRegistry(map[string]any{"kitControl:NumericConst": nil}) // a type the station cannot describe
 	out := r.Srv.OK("n4_no_audit_slots", Args{"base": Folder})

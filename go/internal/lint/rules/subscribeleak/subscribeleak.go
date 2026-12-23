@@ -20,7 +20,6 @@ const ID = "lint-subscribe-without-unsubscribe"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.First,
 		Usage:  "usage: lint-subscribe-without-unsubscribe.sh [--strict] <src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_strip_run (awk_lint_list), which scans the partial list (env line, rows, exit 3).
@@ -96,18 +95,8 @@ func receiver(toks []javasrc.Token, k int) (name string, ok bool) {
 
 // callName is the method name of the call whose closing parenthesis is toks[closeAt].
 func callName(toks []javasrc.Token, closeAt int) string {
-	for depth, k := 0, closeAt; k >= 0; k-- {
-		switch toks[k].Text {
-		case ")":
-			depth++
-		case "(":
-			if depth--; depth == 0 {
-				if k > 0 {
-					return toks[k-1].Text
-				}
-				return ""
-			}
-		}
+	if k := javasrc.OpenOf(toks, closeAt); k > 0 {
+		return toks[k-1].Text
 	}
 	return ""
 }

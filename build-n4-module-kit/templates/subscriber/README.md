@@ -41,14 +41,33 @@ A component with a link while it runs counts as subscribed too, with no `Subscri
 (`BComponent.java:408-414`): when a value only has to reach a slot, a `BLink` is the better tool and this template
 is not needed. `[ev: code BComponent.java:408-414]`
 
+## Add to an existing module
+
+1. Copy `ModuleA-rt/src` and `srcTest` into your module's `<Module>-rt/`.
+2. Rename in the paths, file names and text: `com.example` (`com/example`) to your package group, `ModuleA` to
+   `<Module>`, and the lowercase `modulea` to `<Module>` in lower case.
+3. Add the type inside `<types>` of `<Module>-rt/module-include.xml`:
+
+   ```xml
+   <type class="com.example.ModuleA.BModuleAWatcher" name="ModuleAWatcher"/>
+   ```
+4. Copy the key lines of `ModuleA-rt/module.lexicon` into yours (each key once).
+5. No gradle change: it needs only `:baja`, which the module already has.
+6. Add to the table of `MODULE-MAP.md` in the module root (renamed as in step 2). The rows name the tests the map requires,
+   and every class under `model/` keeps its own `<Class>Test`:
+
+   | Concern | Part | Files | Tests | Change here when |
+   |---|---|---|---|---|
+   | watcher | rt | ModuleA-rt/src/com/example/ModuleA/BModuleAWatcher.java; ModuleA-rt/src/com/example/ModuleA/model/VisibleSet.java | ModuleA-rt/srcTest/test/com/example/ModuleA/model/VisibleSetTest.java | what is subscribed, the limit or the release changes |
+7. Run `toolbelt/run-pure-test.sh --all <root>/<Module>-rt` (0 failures), then `toolbelt/report-module.sh <root>` (0 FAIL).
+
 ## Use
 
-1. `scaffold-module.sh <Mod> <out> --vendor <v> --type library`, then copy `ModuleA-rt/src` and `srcTest` over the
-   module's `-rt` part and rename `ModuleA` to the module's name (the package, the type name, the logger name).
-2. Merge the `<type>` row into the module's `module-include.xml` and the lexicon line into `module.lexicon`.
-3. Call `watcher.show(rows, cx)` from the thread that learns the view changed (a servlet request, a BOX callback) and
+1. Add the files (§ Add to an existing module); a new module starts from
+   `scaffold-module.sh <Mod> <out> --vendor <v> --type library`.
+2. Call `watcher.show(rows, cx)` from the thread that learns the view changed (a servlet request, a BOX callback) and
    `watcher.hide(cx)` when the view closes.
-4. Run `:slotomatic` before `:jar`: the class has no slot yet, so the AUTO region is absent.
+3. Run `:slotomatic` before `:jar`: the class has no slot yet, so the AUTO region is absent.
 
 ## Test it
 

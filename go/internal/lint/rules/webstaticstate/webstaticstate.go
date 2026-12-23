@@ -32,7 +32,6 @@ const ID = "lint-web-static-state"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-web-static-state.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -46,7 +45,6 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 
 var (
 	bases  = []string{"BWebServlet", "BServletView", "HttpServlet"}
-	wbPart = regexp.MustCompile(`(^|/)[^/]+-wb/`)
 	marker = regexp.MustCompile(`web-static-ok:[ \t]+\S`)
 	final  = regexp.MustCompile(`\bfinal\b`)
 )
@@ -64,7 +62,7 @@ func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
 	var srcs []source
 	var all []javasrc.Class
 	for _, f := range files {
-		if !wbPart.MatchString(f.Path) {
+		if !linescan.Workbench(f.Path) {
 			toks := javasrc.Tokens(f.Stripped())
 			s := source{f, toks, javasrc.Classes(toks)}
 			srcs, all = append(srcs, s), append(all, s.cs...)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # RED-FIRST pins for the timer-ticket conformance lint (campaign 6 PR8, from B787 · investigador1
 # conformance audit). A control class that owns a Clock.Ticket (or calls Clock.schedule /
-# schedulePeriodically) but has NO stopped() override that cancels the ticket leaks the timer on
-# station stop — the real defect on ModuleA BEvaporatorUnit (4 delay tickets cancelled on
+# schedulePeriodically) but has NO stopped() override that cancels the ticket is WARNed: a quick stop and
+# start can leave two tickets — the real shape on ModuleA BEvaporatorUnit (4 delay tickets cancelled on
 # re-arm, never on stop); its siblings BDefrostController (stopped→cancelAll) and BCompressorControl
 # (stopped→cancel) are conformant.
 #
@@ -10,16 +10,16 @@
 # standalone script; if so I rebase these lines, kept in one file):
 #   lint-timers.sh <java-root>
 #     scans *.java under <java-root>; per class prints a row:
-#       FAIL  lint-timers  <Class>  owns a timer with no stopped() cancel
+#       WARN  lint-timers  <Class>  owns a timer with no stopped() cancel
 #       PASS  lint-timers  <Class>  timer cancelled in stopped()
 #       (a class with no timer emits no FAIL — PASS or is silently skipped)
-#     exit 0 when no FAIL, exit 1 when any FAIL.
+#     exit 0 when no FAIL, exit 1 when any FAIL (timer-ticket is only a WARN).
 #
 # Red-first pins: build-n4-module-kit/toolbelt/lint-timers.sh landed the static check after these cases
 # were written (each failed while the tool was absent).
 #
 # NAMED MUTATION (run post-green): drop the stopped()-presence check → TL1's owner-without-stopped
-# case no longer FAILs (exit 0), proving that check — not an unrelated grep — carries the bite.
+# case no longer WARNs, proving that check — not an unrelated grep — carries the bite.
 
 load lib/client-root   # C11 T2: one blessed client read root; env override wins [ev: design.md D3b]
 
@@ -29,14 +29,14 @@ setup() {
   SRC="$BATS_TEST_TMPDIR/src"
   mkdir -p "$SRC"
 
-  # Owner WITHOUT stopped(): owns a Clock.Ticket + arms it, never cancels on stop → must FAIL.
+  # Owner WITHOUT stopped(): owns a Clock.Ticket + arms it, never cancels on stop → must WARN.
   cat > "$SRC/Owner.java" <<'JAVA'
 package demo;
 import javax.baja.sys.*;
 public final class Owner extends BComponent {
   private Clock.Ticket ticket;
   public void arm() { ticket = Clock.schedule(this, BRelTime.makeSeconds(5), armed, null); }
-  // no stopped() override — the ticket leaks on station stop
+  // no stopped() override — a quick stop/start can leave two tickets
 }
 JAVA
 
@@ -62,10 +62,10 @@ public final class NoTimer extends BComponent {
 JAVA
 }
 
-@test "TL1: a class that owns a timer with NO stopped() cancel FAILs (exit 1, names the class)" {
+@test "TL1: a class that owns a timer with NO stopped() cancel WARNs (exit 0, names the class)" {
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL"* ]] && [[ "$output" == *"Owner"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"Owner.java"*"beside the new one"* ]]
 }
 
 @test "TL2: a class that cancels its ticket in stopped() does NOT FAIL (Conformant is clean)" {
@@ -74,6 +74,7 @@ JAVA
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL"* ]]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TL3: a class with no timer does NOT FAIL (no false positive on timerless code)" {
@@ -81,6 +82,7 @@ JAVA
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
   [[ "$output" != *"FAIL"* ]]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TL4: a Clock.schedule call with discarded return value FAILs (discarded-ticket)" {
@@ -239,7 +241,7 @@ JAVA
 # (shutdown/shutdownNow/interrupt/setPriority/setDaemon, ExecutorUtil.shutdown) without the
 # MANAGE_EXECUTION permission group: my-module BChiDashboardService logged "failed to unschedule
 # controlTick: access denied (modifyThread)" at every stop (corpus B800 §800.3). FAIL = that call
-# with no station/all MANAGE_EXECUTION in the nearest module-permissions.xml; WARN otherwise.
+# with no station/all MANAGE_EXECUTION in the nearest module-permissions.xml; no jdk-thread row otherwise.
 # Layout: $D/m-rt/module-permissions.xml + $D/m-rt/src/demo/<File>.java, lint run on $D/m-rt/src.
 _jt_src() {  # _jt_src <dir> <class-file-basename> <java body...>: writes one Java file under <dir>/m-rt/src/demo
   local d="$1" c="$2"; shift 2
@@ -278,11 +280,11 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   [[ "$output" == *"FAIL  jdk-thread"*"BExec"*"MANAGE_EXECUTION"* ]]
 }
 
-@test "JT-perm: the same executor with MANAGE_EXECUTION under type=station only WARNs (exit 0)" {
+@test "JT-perm: the same executor with MANAGE_EXECUTION under type=station gives no jdk-thread row (exit 0)" {
   D="$BATS_TEST_TMPDIR/jtperm"; _jt_exec "$D"; _jt_perms "$D" station
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BExec"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
   [[ "$output" != *"FAIL"* ]]
 }
 
@@ -290,7 +292,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   D="$BATS_TEST_TMPDIR/jtall"; _jt_exec "$D"; _jt_perms "$D" all
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-scope: MANAGE_EXECUTION only under type=workbench does not grant the station and FAILs" {
@@ -304,21 +306,22 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
   D="$BATS_TEST_TMPDIR/jthdr"
   _jt_src "$D" BDedicated 'package demo;' 'import javax.baja.sys.*;' \
     'public class BDedicated' '  extends BComponent' '  implements Runnable' '{' \
-    '  public void doExecute() { new Thread(this, "demo-dedicated").start(); }' \
-    '  public void run() { }' '}'
+    '  public void doExecute() { worker = new Thread(this, "demo-dedicated"); worker.start(); }' \
+    '  public void stopped() { worker.interrupt(); }' \
+    '  public void run() { }' '  private Thread worker;' '}'
   run "$LINT" "$D/m-rt/src"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BDedicated"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  jdk-thread"*"BDedicated modifies a thread"* ]]
 }
 
-@test "JT-create: thread creation alone, no permissions file, WARNs and never FAILs" {
+@test "JT-create: thread creation alone, no permissions file, gives no jdk-thread row" {
   D="$BATS_TEST_TMPDIR/jtcreate"
   _jt_src "$D" BPoolSvc 'package demo;' 'import javax.baja.sys.*;' 'import java.util.concurrent.*;' \
     'public class BPoolSvc extends BAbstractService {' \
     '  private ScheduledExecutorService pool = Executors.newSingleThreadScheduledExecutor();' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"*"BPoolSvc"*"ExecutorUtil"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-comment: a shutdownNow() only in a comment or a string is not a modifying call" {
@@ -330,7 +333,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
     '  public String note() { return "call ex.shutdownNow() later"; }' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-self: Thread.currentThread().interrupt() restores the caller's own flag and is not a modifying call" {
@@ -341,7 +344,7 @@ _jt_exec() {  # a Lab-9-shaped executor component: two-line class header, shutdo
     '    catch (InterruptedException e) { Thread.currentThread().interrupt(); } }, "demo-sleeper").start(); }' '}'
   run "$LINT" "$D/m-rt/src"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"WARN  jdk-thread"* ]]
+  [[ "$output" != *"jdk-thread"* ]]
 }
 
 @test "JT-util: ExecutorUtil.shutdown(svc) is a modifying call (it ends in shutdownNow)" {
@@ -490,9 +493,9 @@ JAVA
 # .git, etc.). A real defect that lives ONLY under a dot-dir must NOT be flagged — else report-module's
 # schema-risk baseline (kept at <artifact>/.deploy-baseline) makes lint-timers double-count the previous
 # deploy's classes. RED today: lint-timers.sh does `find <root> -name '*.java'` with NO prune, so it
-# DOES flag the leak under .deploy-baseline/ -> the pin fails for the right reason (prune not yet added).
-# NAMED MUTATION (post-green): remove the dot-dir prune -> BStale's leak is flagged again -> TC-D flips.
-@test "TC-D: a timer leak under .deploy-baseline/ is NOT flagged (dot-dir pruned)" {
+# DOES flag the class under .deploy-baseline/ -> the pin fails for the right reason (prune not yet added).
+# NAMED MUTATION (post-green): remove the dot-dir prune -> BStale is flagged again -> TC-D flips.
+@test "TC-D: an uncancelled ticket under .deploy-baseline/ is NOT flagged (dot-dir pruned)" {
   D="$BATS_TEST_TMPDIR/tcd"; mkdir -p "$D/.deploy-baseline/com/x"
   printf 'class Keep {}\n' > "$D/Keep.java"  # a root with no source outside the dot-dir is an empty root (exit 3)
   cat > "$D/.deploy-baseline/com/x/BStale.java" <<'JAVA'
@@ -501,7 +504,7 @@ import javax.baja.sys.*;
 public final class BStale extends BComponent {
   private Clock.Ticket t;
   public void arm() { t = Clock.schedule(this, BRelTime.makeSeconds(5), armed, null); }
-  // no stopped() cancel -> a real leak, but it lives under .deploy-baseline/ so it must be pruned
+  // no stopped() cancel -> a real WARN, but it lives under .deploy-baseline/ so it must be pruned
 }
 JAVA
   run "$LINT" "$D"
@@ -682,7 +685,7 @@ JAVA
 # ===========================================================================
 # audit-2026-10-03 A1 — timer-ticket is checked PER TICKET FIELD on comment- and string-stripped code.
 # The old check passed when the token `cancel` appeared anywhere in stopped(): in a comment, in a string, or
-# cancelling one ticket of several. A stopped() that leaves one ticket armed leaks that timer on station stop.
+# cancelling one ticket of several. A stopped() that leaves one ticket armed can leave two after a quick stop and start.
 # [ev: corpus B787]
 # ===========================================================================
 
@@ -698,28 +701,29 @@ _tt() { # _tt <Class> <body-lines...> — a class with fields a, b (Clock.Ticket
   rm -f "$SRC/Owner.java" "$SRC/Conformant.java" "$SRC/NoTimer.java"
 }
 
-@test "TT-comment: 'cancel' only in a comment inside stopped() FAILs (A1)" {
+@test "TT-comment: 'cancel' only in a comment inside stopped() WARNs (A1)" {
   # Mutation: TT-comment -- matching the raw line (comments kept) lets a commented 'cancel' pass.
   _tt C1 '  public void stopped() throws Exception { super.stopped(); // TODO a.cancel(); b.cancel();' '  }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C1.java"*"a"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"C1.java"*"a"* ]]
 }
 
-@test "TT-partial: stopped() cancelling ONE of two tickets FAILs naming the other (A1)" {
+@test "TT-partial: stopped() cancelling ONE of two tickets WARNs naming the other (A1)" {
   # Mutation: TT-partial -- one cancel call for any field passes the whole class.
   _tt C2 '  public void stopped() throws Exception { super.stopped(); if (a != null) a.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C2.java"*"ticket b"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"C2.java"*"ticket b"* ]]
   if [[ "$output" == *"ticket a"* ]]; then return 1; fi
 }
 
-@test "TT-string: 'cancel' inside a string literal in stopped() FAILs (A1)" {
+@test "TT-string: 'cancel' inside a string literal in stopped() WARNs (A1)" {
   # Mutation: TT-string -- not blanking string literals lets log(\"a.cancel()\") pass.
   _tt C3 '  public void stopped() throws Exception { super.stopped(); log("a.cancel(); b.cancel();"); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper: stopped() -> cancelAll() -> cancelA()/cancelB() cancelling every ticket PASSes (A1)" {
@@ -737,6 +741,7 @@ _tt() { # _tt <Class> <body-lines...> — a class with fields a, b (Clock.Ticket
          '  private static void cancelTicket(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-array: a Clock.Ticket[] field cancelled element-wise in stopped() PASSes (A1)" {
@@ -750,6 +755,7 @@ public final class C6 extends BComponent {
     super.stopped();
     for (int i = 0; i < delays.length; i++) { if (delays[i] != null) delays[i].cancel(); }
   }
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 JAVA
   rm -f "$SRC/Owner.java" "$SRC/Conformant.java" "$SRC/NoTimer.java"
@@ -770,12 +776,12 @@ JAVA
   [[ "$output" == *"locked"* ]]
 }
 
-@test "TT-overaccept: a non-cancel call taking the field (log(a)) beside another ticket's cancel FAILs naming it (A1b)" {
+@test "TT-overaccept: a non-cancel call taking the field (log(a)) beside another ticket's cancel WARNs naming it (A1b)" {
   # Mutation: TT-overaccept -- accepting ANY call with the field as an argument lets log(a) + b.cancel() pass a.
   _tt C8 '  public void stopped() throws Exception { super.stopped(); log(a); b.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C8.java"*"ticket a"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"C8.java"*"ticket a"* ]]
 }
 
 @test "TT-boundary: a type merely ending in Ticket (MyTicket note) is not a Clock ticket field (A1b)" {
@@ -784,14 +790,15 @@ JAVA
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
   if [[ "$output" == *"note"* ]]; then return 1; fi
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-query: a query named like cancel (isCancelled(a)) does not count as cancelling a (A1c)" {
   # Mutation: TT-query -- a name merely CONTAINING cancel accepts isCancelled(a) as a cancel.
   _tt C10 '  public void stopped() throws Exception { super.stopped(); if (isCancelled(a)) return; b.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C10.java"*"ticket a"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"C10.java"*"ticket a"* ]]
 }
 
 @test "TT-helper-only: a cancel helper taking the field is the only cancel in scope and still PASSes (A1c)" {
@@ -799,6 +806,7 @@ JAVA
           '  private static void cancelTicket(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 # ===========================================================================
@@ -919,10 +927,11 @@ _GATE_HEAD=(
           '  private static void doCancel(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
   _tt C13 '  public void stopped() throws Exception { super.stopped(); if (wasCancelled(a)) return; b.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"ticket a"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"ticket a"* ]]
 }
 
 @test "TT-helper-body: a helper counts only when its same-file BODY cancels — logCancelRequest(a)/cancelled(a) do not (A8c)" {
@@ -931,9 +940,10 @@ _GATE_HEAD=(
           '  private void logCancelRequest(Clock.Ticket t) { log("cancel requested"); }' \
           '  private boolean cancelled(Clock.Ticket t) { return t == null; }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 0 ]
   [[ "$output" == *"ticket a"* ]]
   [[ "$output" == *"ticket b"* ]]
+  [[ "$output" == *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper-any-name: a same-file helper whose body cancels its argument counts whatever its name (A8c)" {
@@ -941,6 +951,7 @@ _GATE_HEAD=(
           '  private static void stopTimer(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper-nested: a cancelling helper called inside a condition (if (stopTimer(a)) …) still counts (A8c)" {
@@ -949,6 +960,7 @@ _GATE_HEAD=(
           '  private static boolean stopTimer(Clock.Ticket t) { if (t == null) return false; t.cancel(); return true; }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper-param: a helper counts only when its body cancels its PARAMETER, not another ticket (A8d)" {
@@ -957,8 +969,9 @@ _GATE_HEAD=(
           '  public void stopped() throws Exception { super.stopped(); stopTimer(a); b.cancel(); }' \
           '  private void stopTimer(Clock.Ticket t) { if (other != null) other.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 0 ]
   [[ "$output" == *"ticket a"* ]]
+  [[ "$output" == *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper-this: this.cancelTicket(a) counts like cancelTicket(a) (A8d)" {
@@ -967,6 +980,7 @@ _GATE_HEAD=(
           '  private void cancelTicket(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
 @test "TT-helper-sigline: a helper whose opening brace is on the next line still has its parameters read (A8d)" {
@@ -975,9 +989,10 @@ _GATE_HEAD=(
           '  private static void safeCancel(Clock.Ticket ticket)' '  {' '    if (ticket != null) ticket.cancel();' '  }'
   run "$LINT" "$SRC"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"WARN  timer-ticket"* ]]
 }
 
-@test "TT-noname: a schedule with no named Ticket field FAILs with a readable row, no '(ticket)' placeholder (#246)" {
+@test "TT-noname: a schedule with no named Ticket field WARNs with a readable row, no '(ticket)' placeholder (#246)" {
   # Mutation: TT-noname -- the placeholder rendered as "does not cancel ticket (ticket)".
   {
     printf 'package demo;\nimport javax.baja.sys.*;\npublic final class C20 extends BComponent {\n'
@@ -986,18 +1001,18 @@ _GATE_HEAD=(
   } > "$SRC/C20.java"
   rm -f "$SRC/Owner.java" "$SRC/Conformant.java" "$SRC/NoTimer.java"
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C20.java:4  stopped() cancels no ticket"* ]]
+  [ "$status" -eq 1 ]   # the discarded-ticket FAIL; timer-ticket is only a WARN
+  [[ "$output" == *"WARN  timer-ticket"*"C20.java:4  stopped() cancels no ticket"* ]]
   if [[ "$output" == *"(ticket)"* ]]; then return 1; fi
 }
 
-@test "TT-helper-other: other.cancelTicket(a) is another object's method, not this file's helper -> FAIL (#246 A8d)" {
+@test "TT-helper-other: other.cancelTicket(a) is another object's method, not this file's helper -> WARN (#246 A8d)" {
   # Mutation: TT-helper-other -- accepting any qualified call as this file's helper passes a ticket nobody cancels.
   _tt C21 '  public void stopped() throws Exception { super.stopped(); other.cancelTicket(a); this.cancelTicket(b); }' \
           '  private void cancelTicket(Clock.Ticket t) { if (t != null) t.cancel(); }'
   run "$LINT" "$SRC"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"FAIL  timer-ticket"*"C21.java"*"ticket a"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  timer-ticket"*"C21.java"*"ticket a"* ]]
   if [[ "$output" == *"ticket b"* ]]; then return 1; fi
 }
 
@@ -1031,7 +1046,7 @@ _GATE_HEAD=(
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL  discarded-ticket  $BATS_TEST_TMPDIR/m-rt/src/BLeak.java:7  "* ]]
-  [[ "$output" == *"FAIL  timer-ticket  $BATS_TEST_TMPDIR/m-rt/src/BLeak.java:4  "* ]]
+  [[ "$output" == *"WARN  timer-ticket  $BATS_TEST_TMPDIR/m-rt/src/BLeak.java:4  "* ]]
   [[ "$output" == *"FAIL  companion-flag  $BATS_TEST_TMPDIR/m-rt/src/BLeak.java:8  "* ]]
   # the permissions file is named by its module directory, never a second absolute path
   [[ "$output" == *"FAIL  jdk-thread  $BATS_TEST_TMPDIR/m-rt/src/BLeak.java:11  BLeak modifies a thread (shutdownNow()) but m-rt/module-permissions.xml requests no MANAGE_EXECUTION"* ]]
@@ -1101,6 +1116,7 @@ JAVA
   public void doTick() { double d = src.getX(); }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"tick-resolves-ord"* ]]
   _wt_src BPoll <<'JAVA'
   public void arm() { t = Clock.schedulePeriodically(this, BRelTime.makeSeconds(5), tick, null); }
@@ -1110,6 +1126,7 @@ JAVA
   }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"tick-resolves-ord"* ]]
 }
 
@@ -1163,6 +1180,7 @@ JAVA
   public void pulse() { long dt = Clock.millis() - last; if (dt > 50000) { slow(); } }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"wall-elapsed"* ]]
   _wt_src BAge <<'JAVA'
   public void pulse() {
@@ -1171,5 +1189,6 @@ JAVA
   }
 JAVA
   run "$LINT" "$BATS_TEST_TMPDIR/m-rt/src"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"wall-elapsed"* ]]
 }

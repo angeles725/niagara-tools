@@ -18,6 +18,8 @@ const (
 		"compile or take the Java 8 build of the library (" + guide + " § Java 8 bytecode)"
 	licenceMsg = "licence: third-party package root %s (%s) has no licence: ship META-INF/LICENSE and META-INF/NOTICE, " +
 		"or keep META-INF/maven/<group>/<artifact>/pom.xml with a <licenses> block (" + guide + " § Licence)"
+	placeholderMsg = "licence: still the scaffold placeholder (%s), not the library's licence text: put the verbatim " +
+		"LICENSE in third-party/ and rebuild (" + guide + " § Licence)"
 	unrelocatedMsg = "unrelocated: %s (%s) is embedded under its own name: another module's copy or the boot parent's " +
 		"shadows or is shadowed by it, first dependency wins; relocate it under your own package (" + guide + " § Relocation)"
 )

@@ -10,6 +10,7 @@ import (
 )
 
 func TestConnectExpectedVersionMatchesByDottedPrefix(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"4.14.0.162", "4.14", "4"} {
 		r := NewRig(t, nil)
 		out := r.Connect(Args{"expected_version": want})
@@ -20,6 +21,7 @@ func TestConnectExpectedVersionMatchesByDottedPrefix(t *testing.T) {
 }
 
 func TestConnectExpectedVersionMismatchRefusesAndLeavesNoSession(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ station, want string }{
 		{"4.14.0.162", "4.15"}, {"4.14.0.162", "4.1"}, {"4.14.0.162", "4.14.0.16"}, {"", "4.14"},
 	} {
@@ -36,6 +38,7 @@ func TestConnectExpectedVersionMismatchRefusesAndLeavesNoSession(t *testing.T) {
 }
 
 func TestConnectWithoutExpectedVersionIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r := NewRig(t, nil)
 	r.Station.SetVersion("4.15.3.28")
 	if out := r.Connect(nil); out["version"] != "4.15.3.28" || out["tier"] != "B" {

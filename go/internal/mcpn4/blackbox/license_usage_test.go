@@ -53,6 +53,7 @@ func usageRule(t *testing.T, out map[string]any, rule string) map[string]any {
 }
 
 func TestLicenseUsageCountsAgainstTheLimitsLeavingExcludedModulesOut(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licCapacity(labLimits...))
 	routeCounts(sv, usageDevicesCSV, usagePointsCSV)
 	out := r.Srv.OK("n4_license_info", Args{})
@@ -71,6 +72,7 @@ func TestLicenseUsageCountsAgainstTheLimitsLeavingExcludedModulesOut(t *testing.
 }
 
 func TestLicensePlanThatFits(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licCapacity(labLimits...))
 	routeCounts(sv, usageDevicesCSV, usagePointsCSV)
 	got := r.Srv.OK("n4_license_info", Args{"plan": Args{"add_devices": 23, "add_points": 496}})["plan_result"]
@@ -80,6 +82,7 @@ func TestLicensePlanThatFits(t *testing.T) {
 }
 
 func TestLicensePlanOverByN(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licCapacity(labLimits...))
 	routeCounts(sv, usageDevicesCSV, usagePointsCSV)
 	got := r.Srv.OK("n4_license_info", Args{"plan": Args{"add_devices": 35, "add_points": 10}})["plan_result"]
@@ -90,6 +93,7 @@ func TestLicensePlanOverByN(t *testing.T) {
 }
 
 func TestLicenseUnlimitedNeverFailsAPlan(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licCapacity("point.limit=none"))
 	routeCounts(sv, usageDevicesCSV, usagePointsCSV)
 	out := r.Srv.OK("n4_license_info", Args{"plan": Args{"add_devices": 100000, "add_points": 100000}})
@@ -104,6 +108,7 @@ func TestLicenseUnlimitedNeverFailsAPlan(t *testing.T) {
 }
 
 func TestLicenseUnreadableCountIsNullWithANoteAndThePlanUnknown(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licCapacity(labLimits...)) // no BQL route: every select is a 404
 	out := r.Srv.OK("n4_license_info", Args{"plan": Args{"add_devices": 1}})
 	dev := usageRule(t, out, "devices")
@@ -118,6 +123,7 @@ func TestLicenseUnreadableCountIsNullWithANoteAndThePlanUnknown(t *testing.T) {
 
 // The reply without a plan keeps every field it had before usage was added.
 func TestLicenseReplyWithoutPlanKeepsItsFields(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licSmall("2027-01-01"))
 	out := r.Srv.OK("n4_license_info", Args{})
 	keys := []string{}

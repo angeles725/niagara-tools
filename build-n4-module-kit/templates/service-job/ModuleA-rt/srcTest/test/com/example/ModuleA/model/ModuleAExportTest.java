@@ -110,6 +110,72 @@ public class ModuleAExportTest
       assertFalse("refused: " + bad, ModuleAExport.isPlainFileName(bad));
   }
 
+  @Test
+  public void onlyACsvNameWithAStemIsAccepted()
+  {
+    assertTrue(ModuleAExport.isPlainFileName("a.b_c-1.csv"));
+    for (String bad : new String[] { "config.bog", "export", "export.txt", "x.csv.bog", "x.csv.", ".csv", "csv", "x.CSV" })
+      assertFalse("refused: " + bad, ModuleAExport.isPlainFileName(bad));
+  }
+
+  @Test
+  public void aSecondExportOfTheSameFileIsRefusedWhileOneRuns()
+    throws IOException
+  {
+    FakeFiles f = new FakeFiles("d.csv", "d.csv.tmp");
+    try (ModuleAExport.Claim first = ModuleAExport.claim("d.csv"))
+    {
+      first.holds("d.csv.tmp", f);
+      for (String same : new String[] { "d.csv", "D.CSV" })   // one file on a Windows station
+      {
+        try
+        {
+          ModuleAExport.claim(same);
+          fail("a second export of " + same + " is refused");
+        }
+        catch (IllegalStateException expected)
+        {
+          assertEquals(same + " is already being exported; start it again when that job ends", expected.getMessage());
+        }
+      }
+      ModuleAExport.claim("other.csv").close();   // another file is not held back
+      assertEquals("the running export keeps its temp file", new HashSet<String>(java.util.Arrays.asList("d.csv", "d.csv.tmp")),
+          f.files);
+    }
+    ModuleAExport.claim("d.csv").close();   // released when the first one ended
+  }
+
+  @Test
+  public void aFailedOrCancelledExportRemovesItsTempFileAndReleasesTheName()
+  {
+    FakeFiles f = new FakeFiles("d.csv", "d.csv.tmp");
+    try (ModuleAExport.Claim claim = ModuleAExport.claim("d.csv"))
+    {
+      claim.holds("d.csv.tmp", f);
+      throw new RuntimeException("cancelled");
+    }
+    catch (Exception expected)
+    {
+      assertEquals("cancelled", expected.getMessage());
+    }
+    assertEquals(new HashSet<String>(java.util.Arrays.asList("d.csv")), f.files);
+    ModuleAExport.claim("d.csv").close();
+  }
+
+  @Test
+  public void anInstalledExportLeavesNothingToRemove()
+    throws IOException
+  {
+    FakeFiles f = new FakeFiles("d.csv.tmp");
+    try (ModuleAExport.Claim claim = ModuleAExport.claim("d.csv"))
+    {
+      claim.holds("d.csv.tmp", f);
+      ModuleAExport.replace("d.csv.tmp", "d.csv", "d.csv.bak", f);
+    }
+    assertEquals(new HashSet<String>(java.util.Arrays.asList("d.csv")), f.files);
+    assertEquals(java.util.Arrays.asList("move d.csv.tmp d.csv"), f.calls);
+  }
+
   /** Windows rename semantics: a move onto an existing destination fails (a POSIX overwrite fake would hide the bug). */
   private static final class FakeFiles implements ModuleAExport.FileOps
   {

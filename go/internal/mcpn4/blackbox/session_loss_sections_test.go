@@ -27,6 +27,7 @@ func dropSession(r *Rig, needle string, n int) *int {
 }
 
 func TestPowerLossReadinessRetriesAfterTheSessionDropsInsideItsSection(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plReady)
 	refused := dropSession(r, "PlatformServices", 1)
 	out := plRun(r, nil)
@@ -36,6 +37,7 @@ func TestPowerLossReadinessRetriesAfterTheSessionDropsInsideItsSection(t *testin
 }
 
 func TestBackupPreviewRetriesAfterTheSessionDropsInsideItsSection(t *testing.T) {
+	t.Parallel()
 	r, _ := bpRig(t, bpThree())
 	refused := dropSession(r, "Services", 1)
 	out := bpPreview(r, nil)
@@ -45,6 +47,7 @@ func TestBackupPreviewRetriesAfterTheSessionDropsInsideItsSection(t *testing.T) 
 }
 
 func TestRestoreFactsRetriesAfterTheSessionDropsInsideItsSection(t *testing.T) {
+	t.Parallel()
 	r, _ := rsRig(t, rsHost)
 	refused := dropSession(r, "SystemService", 1)
 	out := rsFacts(r)
@@ -54,6 +57,7 @@ func TestRestoreFactsRetriesAfterTheSessionDropsInsideItsSection(t *testing.T) {
 }
 
 func TestAnAuditThatLosesItsSessionTwiceInASectionIsReportedNotLooped(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plReady)
 	refused := dropSession(r, "PlatformServices", -1)
 	text := r.Srv.Err("n4_power_loss_readiness", nil)
@@ -63,6 +67,7 @@ func TestAnAuditThatLosesItsSessionTwiceInASectionIsReportedNotLooped(t *testing
 }
 
 func TestUsersAuditRetriesAfterTheSessionDropsOnTheRoleService(t *testing.T) {
+	t.Parallel()
 	r, _ := uaRig(t, uaLogins())
 	refused := dropSession(r, "RoleService", 1)
 	out := r.Srv.OK("n4_users_audit", nil)

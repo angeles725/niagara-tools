@@ -108,7 +108,8 @@ func (b *build) firstReplaced(dir, name, sum string) (first, why string) {
 // restoreMirror is --restore-mirror <kept>: it copies a jar keepReplaced kept back into the modules/ of the
 // mirror that holds it, and builds nothing. It refuses anything but <mirror>/.mirror-replaced/<name>.<sha12>
 // (exit 2), a kept jar that is not a file, whose sha256 prefix is not the one in its name, or a home without
-// the .niagara-mirror marker (exit 10: a real install is never written); a failed copy is exit 1. The kept jar
+// the .niagara-mirror marker (exit 10: a real install is never written), and a mirror another run owns (exit
+// 10); a failed copy is exit 1. A modules/ entry that is a link is replaced, never written through. The kept jar
 // stays, so the restore can be repeated; the cycle's first-replaced pointer is removed.
 func (b *build) restoreMirror(kept string) int {
 	dir := filepath.Dir(kept)
@@ -131,11 +132,12 @@ func (b *build) restoreMirror(kept string) int {
 		return ExitEnv
 	}
 	dst := home + "/modules/" + m[1]
-	if reason, code := b.copyPreserving(kept, dst); code != 0 {
-		if reason == "" {
-			reason = restoreNoReason
-		}
-		b.warn(msgRestoreMirrorFailed, dst, reason)
+	if code := b.lockMirror(home, "--restore-mirror of "+m[1]); code != proceed {
+		return code
+	}
+	defer b.unlockMirror()
+	if err := putCopy(kept, dst); err != nil {
+		b.warn(msgRestoreMirrorFailed, dst, err.Error())
 		return ExitFault
 	}
 	_ = os.Remove(dir + "/" + m[1] + firstSuffix) // the cycle ends: the next replaced jar starts a new one

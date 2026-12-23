@@ -19,7 +19,6 @@ const ID = "lint-wb-file-chooser"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:   rule{},
-		Mode:   lint.First,
 		Usage:  "usage: lint-wb-file-chooser.sh [--strict] <wb-src-root>",
 		Select: lint.Selection{Names: []string{"*.java"}},
 		// Reason: bash used awk_lint_strip_run (awk_lint_list), which scans the partial list (env line, rows, exit 3).

@@ -49,6 +49,7 @@ func licAmplifier(nameLen, attrs int) []byte {
 }
 
 func TestLicenseInfoReplyIsNotQuadraticInThePage(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licSmall("never"))
 	for _, c := range [][2]int{{2000, 1000}, {2000, 5000}, {20000, 1500}, {2000, 100000}} {
 		body := licAmplifier(c[0], c[1])
@@ -71,6 +72,7 @@ func TestLicenseInfoReplyIsNotQuadraticInThePage(t *testing.T) {
 // Pages built to make every list and every string as costly as it can be (names of quotes and
 // of characters outside the BMP, which the reply escapes) stay under the stated bound.
 func TestLicenseInfoWholeReplyStaysUnderTheStatedBound(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licSmall("never"))
 	costly := func(n int) string { return strings.Repeat("\U0001F512\"\\", 80) + fmt.Sprint(n) }
 	pages := map[string][]string{}
@@ -124,6 +126,7 @@ func TestLicenseInfoWholeReplyStaysUnderTheStatedBound(t *testing.T) {
 }
 
 func TestLicenseInfoCapsTheMaintenanceListsAndNamesEachExemptFeatureOnce(t *testing.T) {
+	t.Parallel()
 	lines := []string{"HostId=H", "Features"}
 	for i := 0; i < 120; i++ {
 		lines = append(lines, fmt.Sprintf("v:f%03d [expires: never]", i), "sma.exempt=true", "sma.exempt=true", "sma.level=1")
@@ -144,6 +147,7 @@ func TestLicenseInfoCapsTheMaintenanceListsAndNamesEachExemptFeatureOnce(t *test
 }
 
 func TestLicenseInfoCutsALongAttributeListAndSaysSo(t *testing.T) {
+	t.Parallel()
 	lines := []string{"HostId=H", "Features", "v:wide [expires: never]"}
 	for i := 0; i < 45; i++ {
 		lines = append(lines, fmt.Sprintf("k%02d=%s", i, strings.Repeat("v", 150)))
@@ -159,6 +163,7 @@ func TestLicenseInfoCutsALongAttributeListAndSaysSo(t *testing.T) {
 // A line is read whole or not at all: two entries on one line, a name with a bracket or a
 // brace, a state after a feature are counted as unread, never turned into a valid entry.
 func TestLicenseInfoNeverReadsHalfALine(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licPage("HostId=H", "Certificates",
 		"A.certificate [expires: 2020-01-01] {invalid} B.certificate [expires: never] {valid}", "Licenses",
 		"A.license [expires: 2020-01-01] {invalid} B.license [expires: never] {valid}", "C]x.license [expires: never] {valid}",
@@ -180,6 +185,7 @@ func TestLicenseInfoNeverReadsHalfALine(t *testing.T) {
 }
 
 func TestLicenseInfoASectionHeadingOnlyCountsWhereTheLayoutAllowsIt(t *testing.T) {
+	t.Parallel()
 	r, sv := licRig(t, licNow, licPage("HostId=One", "HostId=Two", "Licenses (trial) (other)", "A.license [expires: 2020-01-01] {invalid}",
 		"Features", "tridium:x [expires: never]", "note=1", "Licenses", "Z.license [expires: never] {valid}", "Certificates",
 		"C.certificate [expires: never] {valid}", "HostId=Late"))
@@ -197,6 +203,7 @@ func TestLicenseInfoASectionHeadingOnlyCountsWhereTheLayoutAllowsIt(t *testing.T
 }
 
 func TestLicenseInfoStripsControlCharactersFromWhatItReturns(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licPage("HostId=H\x1b[31m\x00", "Licenses (per\x07petual)", "A\x07.license [expires: 2027-03-31\x00] {valid}",
 		"Features", "tridium:about [expires: never]", "owner=Lab\x1b Owner\u0085\u009b"))
 	res := r.Srv.Call("n4_license_info", nil)

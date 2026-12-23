@@ -53,6 +53,7 @@ func flavorRig(t *testing.T, ns string, withImplied bool) *Rig {
 }
 
 func TestTagCoverageCountsTheEquipRefOfEachPointByWhereItComesFrom(t *testing.T) {
+	t.Parallel()
 	r := flavorRig(t, "hs", true)
 	out := r.Srv.OK("n4_tag_coverage", Args{})
 	counts := out["counts"].(map[string]any)
@@ -88,6 +89,7 @@ func deviceOnlyRig(t *testing.T, ns string) *Rig {
 }
 
 func TestTagCoverageWithHsAndNoTaggingEveryBoundPointIsImpliedFromTheDevice(t *testing.T) {
+	t.Parallel()
 	out := deviceOnlyRig(t, "hs").Srv.OK("n4_tag_coverage", Args{})
 	counts := out["counts"].(map[string]any)
 	want := map[string]any{"direct": 0.0, "implied_from_device": 2.0, "implied_from_tagged_equip": 0.0, "implied_unclassified": 0.0, "none": 0.0}
@@ -100,6 +102,7 @@ func TestTagCoverageWithHsAndNoTaggingEveryBoundPointIsImpliedFromTheDevice(t *t
 }
 
 func TestTagCoverageSaysTheDictionaryFlavor(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		rig    *Rig
 		flavor string

@@ -80,7 +80,7 @@ func copyPlan(c plan.Client, args *pyjson.Object, _ *plan.State, sess *session.S
 	}
 	notes := append(strippedNotes(src.stripped),
 		"The station may rename on collision; the real inverse uses the assigned name.")
-	notes = append(notes, src.linksNote()...)
+	notes = append(notes, src.leftOutNotes()...)
 	notes = append(notes, dupNotes...)
 	notes = append(notes, fallbackNotes(source, body)...)
 	hist := newHistoryCheck(c, sess)
@@ -94,7 +94,7 @@ func copyPlan(c plan.Client, args *pyjson.Object, _ *plan.State, sess *session.S
 	targets := pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
 	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: targets,
-		Data: copyData{parentH, get(root, "t"), names, bodies, shared}}, nil
+		Data: copyData{parentH, get(root, "t"), names, bodies, shared}, LeftOut: anyStrs(src.secrets)}, nil
 }
 
 // copyNames validates new_names: 1 to maxCopies distinct plain slot names.

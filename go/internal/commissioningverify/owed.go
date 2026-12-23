@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // owedCols is the width of the values-owed table: Slot | Owed by | Unit | Safe default | Status. One constant for
@@ -35,7 +37,7 @@ func owedRows(file, text string) []string {
 		case blank || sep:
 		case len(c) < owedCols || c[0] == "":
 			out = append(out, "malformed values-owed row (needs Slot | Owed by | Unit | Safe default | Status): "+trim(r))
-		case strings.HasPrefix(lower(c[4]), "filled") || strings.HasPrefix(lower(c[4]), "provided"):
+		case strings.HasPrefix(lint.ASCIILower(c[4]), "filled") || strings.HasPrefix(lint.ASCIILower(c[4]), "provided"):
 		default:
 			out = append(out, fmt.Sprintf("%s: owed by %s, unit %s, still at safe default %s", c[0], c[1], c[2], c[3]))
 		}
@@ -56,7 +58,7 @@ func owedRows(file, text string) []string {
 		c, _, sep := cells(r)
 		switch st {
 		case outside: // first row of a block
-			if len(c) > 0 && lower(c[0]) == "slot" {
+			if len(c) > 0 && lint.ASCIILower(c[0]) == "slot" {
 				st, seen = owedBlock, true
 				continue
 			}
@@ -75,7 +77,7 @@ func owedRows(file, text string) []string {
 		}
 	}
 	flush()
-	if pipes && !seen {
+	if !seen && (pipes || strings.TrimSpace(text) == "") { // an empty file states nothing
 		out = append(out, "no values-owed table (header Slot | Owed by | Unit | Safe default | Status) in "+file)
 	}
 	return out
@@ -107,14 +109,3 @@ func cells(r string) (c []string, blank, sep bool) {
 }
 
 func trim(s string) string { return strings.Trim(s, " \t") }
-
-// lower is awk tolower under LC_ALL=C: ASCII letters only.
-func lower(s string) string {
-	b := []byte(s)
-	for i, ch := range b {
-		if 'A' <= ch && ch <= 'Z' {
-			b[i] = ch + 'a' - 'A'
-		}
-	}
-	return string(b)
-}

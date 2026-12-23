@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
-# lint-duplicate-helper.bats — G41: a second copy of a helper in one module (same body shape of 8+ statements,
-# or a private/static helper with the same name and parameter types in another class) is a WARN row; the
-# rule's table tests live in go/internal/lint/rules/duplicatehelper. [ev: retro go-lint-duplicate-helper Δ1]
+# lint-duplicate-helper.bats — G41: a second copy of a helper in one module (same body shape of 8+ statements)
+# is a WARN row; the rule's table tests live in go/internal/lint/rules/duplicatehelper. [ev: retro go-lint-duplicate-helper Δ1]
 
 setup() {
   KIT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/build-n4-module-kit"
@@ -41,19 +40,10 @@ helper() {
   [ "$output" = "WARN  lint-duplicate-helper  $UX/BC.java:3  same shape as $RT/BA.java:3 (readCp437: same body, 10 statements)" ]
 }
 
-@test "DH2: two static helpers with one name and parameter types, different bodies, are a WARN row" {
-  # Mutation: DH2 -- dropping the signature match passes two static scale(int,double) helpers clean
+@test "DH2: two static helpers with one name and parameter types but different bodies are not a copy: clean" {
+  # Mutation: DH2 -- matching name and parameter types flags two unrelated scale(int,double) helpers
   printf 'class BA {\n  static int scale(int v, double f) { return (int) (v * f); }\n}\n' > "$RT/BA.java"
   printf 'class BB {\n  static int scale(int x, double k) { return (int) Math.round(x * k); }\n}\n' > "$RT/BB.java"
-  run "$DH" "$MOD"
-  [ "$status" -eq 0 ]
-  [ "$output" = "WARN  lint-duplicate-helper  $RT/BB.java:2  same shape as $RT/BA.java:2 (scale(int,double): same name and parameter types)" ]
-}
-
-@test "DH3: two @Override implementations of one interface method are clean" {
-  # Mutation: DH3 -- dropping the instance-method exemption flags two @Override run() implementations
-  printf 'class BA implements Runnable {\n  @Override\n  public void run() { a(); }\n}\n' > "$RT/BA.java"
-  printf 'class BB implements Runnable {\n  @Override public void run() { b(); }\n}\n' > "$RT/BB.java"
   run "$DH" "$MOD"
   [ "$status" -eq 0 ]
   [ -z "$output" ]

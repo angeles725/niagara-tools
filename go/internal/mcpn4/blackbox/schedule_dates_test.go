@@ -12,6 +12,7 @@ import (
 var fridays = map[string]any{"name": "Fridays", "kind": "week_and_day", "rule": map[string]any{"weekday": "friday"}}
 
 func TestSetScheduleAddsAndRemovesCalendarDates(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("Cal", Args{"add_date": []any{fridays}, "remove_date": []any{"NewYear"}}))
 	if out["verdict"] != "verified" {
@@ -31,6 +32,7 @@ func TestSetScheduleAddsAndRemovesCalendarDates(t *testing.T) {
 }
 
 func TestSetScheduleRollsBackARemovedDateExactly(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := jsonOf(t, readSchedule(r, "Cal")["dates"])
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("Cal", Args{"remove_date": []any{"NewYear", "Shutdown"},
@@ -44,6 +46,7 @@ func TestSetScheduleRollsBackARemovedDateExactly(t *testing.T) {
 }
 
 func TestSetScheduleNamesEveryDateFault(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("Cal", Args{"remove_date": []any{"Easter", "NewYear"},
 		"add_date": []any{map[string]any{"name": "Shutdown", "kind": "date", "rule": map[string]any{}},
@@ -65,6 +68,7 @@ func TestSetScheduleNamesEveryDateFault(t *testing.T) {
 }
 
 func TestSetScheduleChangesATriggersDatesAndTimes(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	before := readSchedule(r, "TrigSch")
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("TrigSch", Args{"times": []any{"21:15", "07:30", "12:00"},

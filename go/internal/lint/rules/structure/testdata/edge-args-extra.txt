@@ -4,8 +4,9 @@ extra
 --strict
 -- want --
 exit 3
-ERROR  lint-structure  @DIR@/empty  no module profiles found (no *-rt/-ux/-wb/-se/-doc or build-file sub-directory: wrong path or not a module root)
 -- stderr --
+lint-structure: unknown option: --strict
+usage: lint-structure.sh [--rule L15] <module-root>
 -- empty/.git/HEAD --
 x
 -- empty/README --

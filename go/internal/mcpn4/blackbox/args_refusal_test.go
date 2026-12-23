@@ -16,6 +16,7 @@ func rpcRefusal(t *testing.T, s *Server, tool string, args Args) (int, string) {
 }
 
 func TestEveryToolRefusesAnUnknownArgumentWith32602BeforeTheStation(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	before := h.Station.Requests()
@@ -41,6 +42,7 @@ func TestEveryToolRefusesAnUnknownArgumentWith32602BeforeTheStation(t *testing.T
 }
 
 func TestEveryToolRefusesAnEnumViolationWith32602NamingTheAllowedValues(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	before := h.Station.Requests()
@@ -70,6 +72,7 @@ func TestEveryToolRefusesAnEnumViolationWith32602NamingTheAllowedValues(t *testi
 }
 
 func TestKnownArgumentsAndOpenMapsStillPass(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, noHistoryIDs)
 	h.Add("3", "Temp", "control:NumericWritable")
 	dry := h.Srv.Dry("n4_add_history", covArgs(Args{"capacity": 50000, "full_policy": "stop"}, "Temp"))
@@ -82,6 +85,7 @@ func TestKnownArgumentsAndOpenMapsStillPass(t *testing.T) {
 // as unknown arguments; the call is planned against the station (retro row M11b: asserted
 // positively, not only as "not this refusal").
 func TestAnOpenMapsKeysPassToTheTool(t *testing.T) {
+	t.Parallel()
 	h := newAlarmRig(t)
 	h.Station.SetSupertype("control:EnumWritable", "control:EnumPoint")
 	h.Station.SetSupertype("control:EnumPoint", "baja:Component")

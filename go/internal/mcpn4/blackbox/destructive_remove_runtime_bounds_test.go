@@ -23,6 +23,7 @@ func integer(v string) map[string]any { return map[string]any{"nm": "p", "t": "b
 // A configured value below a readonly (not transient) struct still binds the token: live
 // Prueba_4_15 2026-11-16, Daily days/yearSchedule/year 2027 -> 2028 after the dry run executed.
 func TestARemoveTokenIsRefusedWhenConfigBelowAReadonlyStructChanged(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(scheduleContracts)
 	daily := d.Add("3", "Daily", "schedule:DailySchedule")
@@ -38,6 +39,7 @@ func TestARemoveTokenIsRefusedWhenConfigBelowAReadonlyStructChanged(t *testing.T
 
 // Flagging a slot transient after the dry run (and changing it) cannot carry a stale token.
 func TestARemoveTokenIsRefusedWhenASlotTurnsTransientAfterTheDryRun(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	d.Set(ext, "note", relTime("1"))
@@ -53,6 +55,7 @@ func TestARemoveTokenIsRefusedWhenASlotTurnsTransientAfterTheDryRun(t *testing.T
 
 // Clearing a transient flag after the dry run (and changing the value) is refused too.
 func TestARemoveTokenIsRefusedWhenATransientFlagIsCleared(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	nn, ext := d.alarmed()
 	d.Set(ext, "note", relTime("1"))
@@ -71,6 +74,7 @@ func TestARemoveTokenIsRefusedWhenATransientFlagIsCleared(t *testing.T) {
 
 // A remove whose subtree holds no runtime slot shows and hashes the plan exactly as before.
 func TestARemovePlanWithoutRuntimeSlotsHasNoRuntimeNote(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(alarmContracts)
 	amps := d.Add("3", "Plain", "baja:Folder")

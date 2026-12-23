@@ -33,7 +33,7 @@ const include = "module-include.xml"
 // moduleTest-include.xml outside build/; a root with no module-include.xml is the ERROR row (exit 3). Its roots are module or
 // part roots, never source roots, so n4lint --all leaves it out (Spec.ModuleRoot).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-agent-on-include-sync.sh [--] <module-root>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-agent-on-include-sync.sh [--] <module-root>...",
 		Select:     lint.Selection{Names: []string{"*.java", include, testInclude}, Prune: []string{"build"}},
 		EmptyError: lint.EmptyRow{Msg: "no " + include + " under the root (wrong path: pass a module or part root)"}}
 }

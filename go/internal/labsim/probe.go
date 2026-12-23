@@ -2,6 +2,7 @@ package labsim
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -86,7 +87,7 @@ func whole(p parsed, name, fallback string, low, high int) (int, error) {
 func probeRequest(p parsed) (modbus.Request, error) {
 	function, err := strconv.Atoi(p.option("fn", ""))
 	if err != nil || function < 1 || function > 255 || !isProbeFunction(byte(function)) {
-		return modbus.Request{}, fmt.Errorf(msgProbeFunction)
+		return modbus.Request{}, errors.New(msgProbeFunction)
 	}
 	address, err := whole(p, "address", "", 0, scenario.MaxAddress)
 	if err != nil {

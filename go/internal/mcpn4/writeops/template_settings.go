@@ -88,6 +88,19 @@ func tplConfig(base *tplNode) (*tplNode, map[string][2]string) {
 	return nil, bindings
 }
 
+// tplFlat is the template tree as a load shows one, by path below n: what boundSecret judges.
+func tplFlat(n *tplNode, path string, into *pyjson.Object) *pyjson.Object {
+	node := obj("t", n.typ, "v", n.value)
+	if n.handle != "" {
+		node.Set("h", n.handle)
+	}
+	into.Set(path, node)
+	for _, k := range n.kids {
+		tplFlat(k, joinPath(path, k.name), into)
+	}
+	return into
+}
+
 func inConfig(path string, config *tplNode) bool {
 	return config != nil && (path == config.name || strings.HasPrefix(path, config.name+"/"))
 }
@@ -131,4 +144,33 @@ func fromBSON(name string, o *pyjson.Object) *tplNode {
 		n.kids = append(n.kids, fromBSON(kn, k))
 	}
 	return n
+}
+
+func tplBounds(e *tplExposed) string {
+	out := ""
+	if e.units != "" {
+		out += "; " + e.units
+	}
+	if e.minText != "" || e.maxText != "" {
+		out += "; " + orDash(e.minText) + ".." + orDash(e.maxText)
+	}
+	return out
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+func tplNames(exposed []*tplExposed) string {
+	names := []string{}
+	for _, e := range exposed {
+		names = append(names, e.name)
+	}
+	if len(names) == 0 {
+		return "(none)"
+	}
+	return strings.Join(names, ", ")
 }

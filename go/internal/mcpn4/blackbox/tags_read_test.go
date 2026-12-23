@@ -33,6 +33,7 @@ func tagged(t *testing.T, r *Rig) Component {
 }
 
 func TestReadTagsReadsDirectGroupAndImpliedTags(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := tagged(t, r)
 	got := objects(r.Srv.OK("n4_read_tags", Args{"ord": Folder + "/Pt", "relations": "all"})["components"])[0]
@@ -61,6 +62,7 @@ func TestReadTagsReadsDirectGroupAndImpliedTags(t *testing.T) {
 }
 
 func TestReadTagsWithoutImpliedMakesNoSessionCall(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	tagged(t, r)
 	got := objects(r.Srv.OK("n4_read_tags", Args{"ords": []any{Folder + "/Pt"}, "implied": false, "relations": "none"})["components"])[0]

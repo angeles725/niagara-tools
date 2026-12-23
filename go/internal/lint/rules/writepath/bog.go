@@ -19,7 +19,7 @@ type frame struct {
 	link bool
 }
 
-// bogSlots are the --bog target slots: every b:Link whose source component (sourceOrd h:<handle>) has a
+// bogSlots are the --bog target slots: every b:Link or b:ConversionLink whose source component (sourceOrd h:<handle>) has a
 // type from a Dashboard/RoomPanel/DashPanel module and whose nearest enclosing typed component is of the
 // root's own module (the root's name, a -rt/-wb/-ux/-se suffix dropped). The bog is read through xmlsrc
 // (a zipped config.bog unzipped in memory); a bog that cannot be read or is malformed is an ERROR row.
@@ -94,7 +94,7 @@ func (s *scan) bogSlots(path string) (map[string]bool, error) {
 			} else if n == "targetSlotName" && v != "" {
 				tgt = v
 			}
-		case t == "b:Link" && !leaf:
+		case (t == "b:Link" || t == "b:ConversionLink") && !leaf:
 			inLink, srcH, tgt = true, "", ""
 			stack = append(stack, frame{link: true})
 		case !leaf:

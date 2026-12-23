@@ -22,6 +22,7 @@ func reorderRig(t *testing.T) *dRig {
 func reorderArgs(order ...any) Args { return Args{"parent_ord": Folder, "order": order} }
 
 func TestReorderSlotsReordersReadsBackAndRollsBack(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	args := reorderArgs("C", "A", "B")
 	dry := d.Srv.Dry("n4_reorder_slots", args)
@@ -79,6 +80,7 @@ func (d *dRig) refuseAll(t *testing.T, cases []reorderCase) {
 // A list that is not a permutation of the dynamic children is refused before the token: nothing
 // is journaled and the station keeps its order.
 func TestReorderSlotsRefusesAListThatIsNotAPermutation(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	d.refuseAll(t, []reorderCase{
 		{"a missing child", []any{"A", "B"}, "missing: C"},
@@ -92,6 +94,7 @@ func TestReorderSlotsRefusesAListThatIsNotAPermutation(t *testing.T) {
 
 // A slot the parent's type declares is frozen: it cannot be listed, and the rest is the whole order.
 func TestReorderSlotsRefusesAFrozenSlot(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	d.Station.SetRegistry(map[string]any{"baja:Folder": map[string]any{"c": []any{
 		map[string]any{"st": "p", "n": "A", "v": map[string]any{"nm": "p", "t": "baja:Folder"}}}}})
@@ -109,6 +112,7 @@ func TestReorderSlotsRefusesAFrozenSlot(t *testing.T) {
 // The rollback read-back of a rename still reads the old name back (the shared rollback code
 // gained the reorder branch).
 func TestRollbackOfARenameStillVerifies(t *testing.T) {
+	t.Parallel()
 	d := reorderRig(t)
 	args := Args{"items": []any{map[string]any{"parent_ord": Folder, "name": "B", "new_name": "Bee"}}}
 	done := d.Srv.RunWrite("n4_rename_component", args)

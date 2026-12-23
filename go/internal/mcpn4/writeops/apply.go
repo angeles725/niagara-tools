@@ -72,6 +72,7 @@ func applyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	if err != nil {
 		return nil, err
 	}
+	g.ct = src.ct
 	bodies, dupNotes, _, err := copyAddresses(src.ct, src.root, src.body, golden, names, obj())
 	if err != nil {
 		return nil, err
@@ -111,13 +112,14 @@ func applyPlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	}
 	ops = append(ops, sets...)
 	notes := append(strippedNotes(src.stripped), applyNotes...)
-	notes = append(notes, src.linksNote()...)
+	notes = append(notes, src.leftOutNotes()...)
 	notes = append(notes, dupNotes...)
 	notes = append(notes, fallbackNotes(golden, src.body)...)
 	notes = append(notes, licenceNotes...)
 	targets := pyjson.NewObject()
 	targets.Set(parentOrd, parentH)
-	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: targets, Data: d, Writes: len(ops)}, nil
+	return &plan.Planned{Ops: ops, Inverse: inverse, Notes: notes, Targets: targets, Data: d, Writes: len(ops),
+		LeftOut: anyStrs(src.secrets)}, nil
 }
 
 // applyNotes are the notes every plan of n4_apply carries.

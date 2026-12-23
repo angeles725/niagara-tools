@@ -1,10 +1,9 @@
 -- args --
 -h
 -- want --
-exit 3
--- stderr --
-lint-ws-placement: unknown flag: -h
+exit 0
 usage: lint-ws-placement.sh [--strict] <src-root>...
+-- stderr --
 -- a/BP.java --
 package com.x;
 public class BP extends BComponent {

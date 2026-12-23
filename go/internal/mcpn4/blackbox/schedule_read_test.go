@@ -10,6 +10,7 @@ import (
 )
 
 func TestReadScheduleDecodesTheWeeklyRangesOfABooleanSchedule(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "BoolSch")
 	if out["kind"] != "boolean" || out["type"] != "schedule:BooleanSchedule" || out["effective"] != "always" {
@@ -25,6 +26,7 @@ func TestReadScheduleDecodesTheWeeklyRangesOfABooleanSchedule(t *testing.T) {
 }
 
 func TestReadScheduleReportsOutAndWhatDrivesIt(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "BoolSch")
 	checks := map[string]string{"out": `{"value":true,"status":"ok"}`, "out_source": `"Special Event: Probe"`,
@@ -39,6 +41,7 @@ func TestReadScheduleReportsOutAndWhatDrivesIt(t *testing.T) {
 }
 
 func TestReadScheduleDecodesEverySpecialEventKindInPriorityOrder(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	events := objects(readSchedule(r, "BoolSch")["special_events"])
 	want := []string{
@@ -65,6 +68,7 @@ func TestReadScheduleDecodesEverySpecialEventKindInPriorityOrder(t *testing.T) {
 }
 
 func TestReadScheduleDecodesTheValueOfEachWeeklyKind(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	for name, want := range map[string]string{
 		"NumSch":  `{"start":"09:00","end":"17:00","value":21.5}`,
@@ -87,6 +91,7 @@ func TestReadScheduleDecodesTheValueOfEachWeeklyKind(t *testing.T) {
 }
 
 func TestReadScheduleListsTheDatesOfACalendar(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "Cal")
 	want := `[{"name":"NewYear","kind":"date","rule":{"year":"*","month":"jan","day":1,"weekday":"*"}},` +
@@ -101,6 +106,7 @@ func TestReadScheduleListsTheDatesOfACalendar(t *testing.T) {
 }
 
 func TestReadScheduleListsTheTimesAndDatesOfATrigger(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	out := readSchedule(r, "TrigSch")
 	if got := jsonOf(t, out["times"]); got != `["06:00","18:30"]` {
@@ -117,6 +123,7 @@ func TestReadScheduleListsTheTimesAndDatesOfATrigger(t *testing.T) {
 }
 
 func TestReadScheduleRefusesWhatIsNoScheduleAndAnUndescribedOmittedSlot(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	r.Add("3", "Plain", "baja:Folder")
 	if text := r.Srv.Err("n4_read_schedule", Args{"ord": Folder + "/Plain"}); !strings.Contains(text,
@@ -131,6 +138,7 @@ func TestReadScheduleRefusesWhatIsNoScheduleAndAnUndescribedOmittedSlot(t *testi
 }
 
 func TestReadScheduleSortsRangesKeepsSecondsAndShowsAFaultStatus(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	r.Set(handleAt(r, "BoolSch", "schedule/week/thursday"), "day", daySchedule(
 		timeRange("time", "13:00:00.000", "17:30:15.000", "baja:StatusBoolean", "true", "2"),
@@ -142,6 +150,7 @@ func TestReadScheduleSortsRangesKeepsSecondsAndShowsAFaultStatus(t *testing.T) {
 }
 
 func TestReadScheduleReportsALimitedEffectivePeriod(t *testing.T) {
+	t.Parallel()
 	r := scheduleRig(t, true, nil)
 	date := func(n string, month int) map[string]any {
 		part := func(slot, typ string, kids ...any) map[string]any {

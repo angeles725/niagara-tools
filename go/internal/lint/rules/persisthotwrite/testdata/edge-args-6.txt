@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-persist-hot-write: unknown flag: -x
+lint-persist-hot-write: unknown option: -x
 usage: lint-persist-hot-write.sh [--strict] <src-root>
 -- a/A.java --
 class A {

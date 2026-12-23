@@ -33,6 +33,7 @@ func effectiveOf(t *testing.T, r *Rig, args Args) []map[string]any {
 }
 
 func TestReadTagsEffectiveGivesTheDirectTagAndTheImpliedValueItHides(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	effectivePoint(t, r)
 	got := map[string]map[string]any{}
@@ -62,6 +63,7 @@ func TestReadTagsEffectiveGivesTheDirectTagAndTheImpliedValueItHides(t *testing.
 }
 
 func TestReadTagsEffectiveOfAPointWithNoTagsHasNoEntry(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Bare", "")
 	if got := effectiveOf(t, r, Args{"ord": Folder + "/Bare"}); len(got) != 0 {
@@ -70,6 +72,7 @@ func TestReadTagsEffectiveOfAPointWithNoTagsHasNoEntry(t *testing.T) {
 }
 
 func TestReadTagsWithoutEffectiveIsTheSameReplyAndEffectiveOnlyAddsItsField(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	effectivePoint(t, r)
 	plain := objects(r.Srv.OK("n4_read_tags", Args{"ord": Folder + "/Pt", "relations": "all"})["components"])[0]
@@ -84,6 +87,7 @@ func TestReadTagsWithoutEffectiveIsTheSameReplyAndEffectiveOnlyAddsItsField(t *t
 }
 
 func TestReadTagsEffectiveWithoutImpliedHoldsTheDirectTagsAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	effectivePoint(t, r)
 	comp := objects(r.Srv.OK("n4_read_tags", Args{"ord": Folder + "/Pt", "implied": false, "effective": true})["components"])[0]

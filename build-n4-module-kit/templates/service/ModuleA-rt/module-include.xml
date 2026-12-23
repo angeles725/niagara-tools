@@ -1,0 +1,4 @@
+<types>
+  <!--com.example.ModuleA-->
+  <type class="com.example.ModuleA.BModuleAService" name="ModuleAService"/>
+</types>

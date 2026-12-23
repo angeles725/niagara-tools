@@ -128,7 +128,7 @@ func subtraction(toks []javasrc.Token, k int, stamps map[string]bool) (lo, hi in
 func purges(toks []javasrc.Token, body [2]int, lo, hi int) bool {
 	for j := lo - 1; j > body[0] && lo-j < 12; j-- {
 		if toks[j].Text == "(" && toks[j-1].Text == "if" {
-			end := linescan.CloseParen(toks, j)
+			end := javasrc.CloseOf(toks, j)
 			if end < hi {
 				return false
 			}

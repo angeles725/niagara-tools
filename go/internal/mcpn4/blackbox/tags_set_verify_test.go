@@ -36,6 +36,7 @@ func verifyTagRig(t *testing.T) (*dRig, Component) {
 }
 
 func TestSetTagsRefusesOutOfScopeTargetsBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	for name, ords := range map[string][]any{
 		"outside": {"station:|slot:/Elsewhere"}, "mixed": {Folder + "/Pt", "station:|slot:/Elsewhere"},
@@ -52,6 +53,7 @@ func TestSetTagsRefusesOutOfScopeTargetsBeforeAnyRequest(t *testing.T) {
 }
 
 func TestSetTagsTokenOfAWiderScopeIsRefusedAfterANarrowerRestart(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	args := Args{"ords": []any{Folder + "/Pt"}, "remove": []any{"tst:cap"}}
 	tok := d.Srv.Dry("n4_set_tags", args)["confirmation_token"]
@@ -62,6 +64,7 @@ func TestSetTagsTokenOfAWiderScopeIsRefusedAfterANarrowerRestart(t *testing.T) {
 }
 
 func TestSetTagsBoundsTargetsAndOps(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	ords, add := []any{}, []any{}
 	for i := 0; i < 51; i++ {
@@ -82,6 +85,7 @@ func TestSetTagsBoundsTargetsAndOps(t *testing.T) {
 }
 
 func TestSetTagsRefusesInvalidRequests(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	p, q := []any{Folder + "/Pt"}, Folder+"/Q"
 	add := func(e map[string]any) Args { return Args{"ords": p, "add": []any{e}, "allow_ad_hoc": true} }
@@ -114,6 +118,7 @@ func TestSetTagsRefusesInvalidRequests(t *testing.T) {
 
 // Blockers B1-B3, B5 of the verification: each request is refused at plan, before any write.
 func TestSetTagsRefusesDuplicatesContradictionsAndNonSimpleTypes(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	p, rel := []any{Folder + "/Pt"}, map[string]any{"id": "tst:feeds", "endpoint_ord": Folder + "/Q"}
 	for name, args := range map[string]Args{
@@ -132,6 +137,7 @@ func TestSetTagsRefusesDuplicatesContradictionsAndNonSimpleTypes(t *testing.T) {
 }
 
 func TestSetTagsRemoveRollbackRestoresTypeValueAndFlags(t *testing.T) {
+	t.Parallel()
 	d, _ := verifyTagRig(t)
 	rm := d.Srv.RunWrite("n4_set_tags", Args{"ords": []any{Folder + "/Pt"}, "remove": []any{"tst:cap"}})
 	if rb := d.rollback(rm["batch_id"]); rm["verdict"] != "verified" || rb["verdict"] != "verified" {
@@ -143,6 +149,7 @@ func TestSetTagsRemoveRollbackRestoresTypeValueAndFlags(t *testing.T) {
 }
 
 func TestSetTagsRollbackRefusesATagChangedAfterTheBatch(t *testing.T) {
+	t.Parallel()
 	d, pt := verifyTagRig(t)
 	ch := d.Srv.RunWrite("n4_set_tags", Args{"ords": []any{Folder + "/Pt"}, "add": []any{map[string]any{"id": "tst:cap", "value": 7}}})
 	if err := d.Station.Set(pt.Handle, "tst$3acap", map[string]any{"nm": "p", "t": "baja:Double", "v": "9.0"}); err != nil {
@@ -155,6 +162,7 @@ func TestSetTagsRollbackRefusesATagChangedAfterTheBatch(t *testing.T) {
 
 // Blocker B4: a removed relation comes back with the sourceOrd it held, not a rewritten form.
 func TestSetTagsRelationRemoveRollbackKeepsTheStoredEndpoint(t *testing.T) {
+	t.Parallel()
 	d, pt := verifyTagRig(t)
 	if _, err := d.Station.AddSlot(pt.Handle, "r?", map[string]any{"nm": "p", "t": "baja:Relation", "s": []any{
 		map[string]any{"nm": "p", "n": "relationId", "t": "baja:String", "v": "tst:feeds"},

@@ -34,6 +34,7 @@ func loseSession(r *Rig, sck string, n int) *int {
 }
 
 func TestAReadThatLosesItsSessionReconnectsOnceAndSucceeds(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Add("3", "Pump", "")
 	refused := loseSession(r, "loadSlots", 1)
@@ -44,6 +45,7 @@ func TestAReadThatLosesItsSessionReconnectsOnceAndSucceeds(t *testing.T) {
 }
 
 func TestASecondLossInARowIsReportedNotLooped(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	refused := loseSession(r, "loadSlots", -1)
 	text := r.Srv.Err("n4_navigate", Args{"ord": Folder})
@@ -58,6 +60,7 @@ func TestASecondLossInARowIsReportedNotLooped(t *testing.T) {
 }
 
 func TestAWriteExecutionThatLosesItsSessionIsNotRetried(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	args := Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"}
 	plan := r.Srv.Dry("n4_set_slot", args)

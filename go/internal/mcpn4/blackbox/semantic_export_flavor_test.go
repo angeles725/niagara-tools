@@ -36,6 +36,7 @@ func semRig(t *testing.T, ns string) (*Rig, *boxstation.Servlets, map[string]Com
 func gridRows(out map[string]any) []map[string]any { return objects(Dig(out, "grid", "rows")) }
 
 func TestSemanticExportNamespaceH4ExportsAnH4OnlyStation(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := semRig(t, "h4")
 	if rows := gridRows(r.Srv.OK("n4_semantic_export", Args{})); len(rows) != 3 || rows[0]["equip"] != nil || rows[1]["equip"] != nil {
 		t.Errorf("hs export of an h4 station: %v", rows)
@@ -52,6 +53,7 @@ func TestSemanticExportNamespaceH4ExportsAnH4OnlyStation(t *testing.T) {
 }
 
 func TestSemanticExportWithoutNewArgumentsIsTheHsExport(t *testing.T) {
+	t.Parallel()
 	r, sv, _ := semRig(t, "hs")
 	out := r.Srv.OK("n4_semantic_export", Args{})
 	if rows := gridRows(out); len(rows) != 3 || rows[1]["equip"] == nil {
@@ -68,6 +70,7 @@ func TestSemanticExportWithoutNewArgumentsIsTheHsExport(t *testing.T) {
 }
 
 func TestSemanticExportADirectTagWinsOverAnImpliedOne(t *testing.T) {
+	t.Parallel()
 	r, _, c := semRig(t, "hs")
 	d := map[string]any{"nm": "p", "t": "baja:String", "v": "Direct name"}
 	if _, err := r.Station.AddSlot(c["P"].Handle, "hs$3adis", d, "m"); err != nil {
@@ -81,6 +84,7 @@ func TestSemanticExportADirectTagWinsOverAnImpliedOne(t *testing.T) {
 }
 
 func TestSemanticExportListsEveryValueWithNoHaystackFormInSkipped(t *testing.T) {
+	t.Parallel()
 	r, _, c := semRig(t, "hs")
 	for name, v := range map[string]string{"hs$3adirectMax": "Infinity", "hs$3adirectMin": "-inf"} {
 		if _, err := r.Station.AddSlot(c["P"].Handle, name, map[string]any{"nm": "p", "t": "baja:Double", "v": v}, "m"); err != nil {
@@ -112,6 +116,7 @@ func TestSemanticExportListsEveryValueWithNoHaystackFormInSkipped(t *testing.T) 
 }
 
 func TestSemanticExportCanLeaveOutTheEquipADeviceOnlyImplies(t *testing.T) {
+	t.Parallel()
 	r, _, _ := semRig(t, "hs")
 	out := r.Srv.OK("n4_semantic_export", Args{"exclude_device_equip": true})
 	rows := gridRows(out)

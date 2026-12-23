@@ -46,7 +46,7 @@ func slots(toks []javasrc.Token) []slot {
 		}
 		switch t.Text {
 		case "NiagaraAction", "NiagaraProperty":
-			if at := annotationStart(toks, i); at >= 0 {
+			if at := javasrc.AnnotationStart(toks, i); at >= 0 {
 				s := slot{action: t.Text == "NiagaraAction", line: toks[at].Line}
 				s.name, s.flags = attributes(toks, i+2)
 				out = append(out, s)
@@ -69,20 +69,6 @@ func slots(toks []javasrc.Token) []slot {
 		}
 	}
 	return out
-}
-
-// annotationStart is the index of the "@" that starts the annotation whose name is toks[i] (a qualified name walks
-// back over its dots), or -1 for a type reference or a declaration.
-func annotationStart(toks []javasrc.Token, i int) int {
-	for j := i - 1; j >= 0; j -= 2 {
-		switch {
-		case toks[j].Text == "@":
-			return j
-		case toks[j].Text != "." || j == 0 || toks[j-1].Kind != javasrc.TokIdent:
-			return -1
-		}
-	}
-	return -1
 }
 
 // attributes reads the arguments after the "(" at toks[from-1]: the name literal and the flags identifiers.

@@ -15,6 +15,7 @@ import (
 // answers another name ("nn"). Ops 2 and 3 are addressed to the requested name: the batch stops
 // before the password is sent, in-doubt, and says which user to remove.
 func TestCreateUserStopsBeforeThePasswordWhenTheStationRenamesTheUser(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	var ops []string // guarded by the station lock
 	r.Station.SetFaults(boxstation.Faults{Refuse: func(st *boxstation.Station, key string, arg map[string]any) error {
@@ -52,6 +53,7 @@ func TestCreateUserStopsBeforeThePasswordWhenTheStationRenamesTheUser(t *testing
 
 // JD-A-002: the station refuses a password over a connection it does not trust.
 func TestCreateUserNamesTheStationsRefusalOfAPasswordOverThisConnection(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	failAt(r, "/authenticator/password", "ValueError: Tried to decode a security-sensitive value in an insecure environment")
 	text, _ := executeErr(t, r.Rig, "n4_create_user", userArgs("bob", "operator"))
@@ -70,6 +72,7 @@ func TestCreateUserNamesTheStationsRefusalOfAPasswordOverThisConnection(t *testi
 }
 
 func TestCreateUserDryRunShowsRequireHttpsForPasswordsOrUnknown(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t)
 	if got := r.Srv.Dry("n4_create_user", userArgs("bob"))["require_https_for_passwords"]; got != "unknown" {
 		t.Errorf("a station without Services/WebService: %v", got)
@@ -89,6 +92,7 @@ func TestCreateUserDryRunShowsRequireHttpsForPasswordsOrUnknown(t *testing.T) {
 // JD-A-007: a station that answers an accepted op with the password in it: the journal, which keeps
 // the replies of an in-doubt batch, never holds it.
 func TestCreateUserJournalHoldsNoPasswordAStationEchoedOnSuccess(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.env[userEnvName] = leakyPassword })
 	r.Station.SetFaults(boxstation.Faults{
 		Reply: func(_ *boxstation.Station, op map[string]any, reply any) any {
@@ -123,6 +127,7 @@ func TestCreateUserJournalHoldsNoPasswordAStationEchoedOnSuccess(t *testing.T) {
 // JD-A-008: a station whose certificate is not verified (--insecure-tls) gets no password unless the
 // operator also passed --allow-insecure-tls-passwords.
 func TestCreateUserRefusesAStationOnInsecureTLSWithoutTheOperatorsOptIn(t *testing.T) {
+	t.Parallel()
 	r := newUserRig(t, func(u *userOptions) { u.noTLSOptIn = true })
 	want := "n4_create_user refuses a station that is on --insecure-tls (its certificate is not verified, so the " +
 		"password could go to an impostor): start the server with --allow-insecure-tls-passwords to allow it"

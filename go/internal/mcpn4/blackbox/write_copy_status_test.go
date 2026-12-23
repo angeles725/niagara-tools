@@ -55,6 +55,7 @@ func statusOf(op any, slot string) any {
 }
 
 func TestACopyOfANullScheduleCarriesTheNullStatus(t *testing.T) {
+	t.Parallel()
 	for _, typ := range []string{"schedule:BooleanSchedule", "schedule:NumericSchedule"} {
 		t.Run(typ, func(t *testing.T) {
 			d := destructiveRig(t, nil)
@@ -82,6 +83,7 @@ func TestACopyOfANullScheduleCarriesTheNullStatus(t *testing.T) {
 }
 
 func TestACopyWhoseStatusDiffersFromTheSourceIsAMismatch(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(statusContracts)
 	src := d.nullSchedule("S", "schedule:BooleanSchedule")
@@ -97,6 +99,7 @@ func TestACopyWhoseStatusDiffersFromTheSourceIsAMismatch(t *testing.T) {
 }
 
 func TestAPlainCopyStillPlansTheSameOps(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.withContractsOf(statusContracts)
 	src := d.AddWithOut("K", 10.0) // status ok: the declared default, left out as before

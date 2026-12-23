@@ -92,7 +92,11 @@ func (s *scan) profile(dir string) {
 	if lint.IsDir(src) {
 		java = s.files(src, false, "*.java")
 	}
-	if (strings.HasSuffix(name, "-wb") || strings.HasSuffix(name, "-ux")) && !named() && len(java) == 0 {
+	d, declared := s.declaredEmpty(dir, name, rel)
+	switch {
+	case declared:
+		s.row(lint.Info, rel, "L9: declared empty part ("+lint.MapFile+":"+strconv.Itoa(d.Line)+" empty-part: "+d.Profile+"): "+d.Reason)
+	case (strings.HasSuffix(name, "-wb") || strings.HasSuffix(name, "-ux")) && !named() && len(java) == 0:
 		s.emptyPart(dir, name, rel)
 	}
 	for _, f := range java {

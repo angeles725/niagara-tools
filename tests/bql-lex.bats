@@ -75,3 +75,12 @@ stub_jvm() {
   [[ "${lines[1]}" == "FAIL  $M/A.java:3  "*"invalid.string.unterminated"* ]]
   [ "${lines[2]}" = "SUMMARY  bql-lex  queries=2 ok=1 fail=1 skipped=0" ]
 }
+
+@test "BL6: a from name with no module prefix and a query that ends too early are FAIL rows, one per query (stub java)" {
+  stub_jvm
+  NIAGARA_HOME="$H" run "$T" --query "select * from NoPrefix where x =" --query "select * from a:B where x ="
+  [ "$status" -eq 1 ]
+  [ "${lines[0]}" = "FAIL  <arg>:1  from NoPrefix: not a BQL extent: write module:Type (e.g. control:NumericPoint), a history path /station/history, openAlarms or ackPendingAlarms: select * from NoPrefix where x =" ]
+  [ "${lines[1]}" = 'FAIL  <arg>:2  incomplete query: nothing follows "=": select * from a:B where x =' ]
+  [ "${lines[2]}" = "SUMMARY  bql-lex  queries=2 ok=0 fail=2 skipped=0" ]
+}

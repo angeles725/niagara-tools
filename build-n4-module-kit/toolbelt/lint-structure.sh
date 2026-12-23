@@ -26,6 +26,10 @@
 #   L9  FAIL  no empty skeleton artifact: -wb/-ux with 0 Java classes AND empty palette. The -ux part of a
 #             module whose MODULE-MAP.md header declares `type: theme` passes when it holds a .nss file; the
 #             kind is declared, never inferred (types/structure.md § Module map) [ev: retro doc-coverage-audit Δ1]
+#             A part the same header declares `empty-part: <profile> — <reason>` (rt, ux, wb, se or doc) is one
+#             INFO row quoting the reason instead. A declaration with no reason or an unknown profile FAILs at
+#             its line; one on a part with Java or Kotlin sources, rc files or types WARNs as stale and the
+#             normal rules apply (types/module-wiring.md § 2.1, #1744)
 #   L10 FAIL  no absolute host paths in gradle.properties (module root + upward to .git root). R10-D8: one of
 #             the four host build-location keys (niagara_home, niagara_user_home, nodeHome,
 #             org.gradle.java.installations.paths; props.BuildLocationKeys) outside build-n4-module-kit/fixtures/

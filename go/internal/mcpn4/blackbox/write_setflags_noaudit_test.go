@@ -12,6 +12,7 @@ import (
 const noAuditNeedles = "refusing to add the no-audit flag (A)"
 
 func TestSetFlagsRefusesNoAuditBeforeAnyTokenAndTouchesNothing(t *testing.T) {
+	t.Parallel()
 	for _, args := range []Args{{"flags": "hA"}, {"add": "A"}} {
 		f := newFlagsRig(t, "h")
 		text := f.Srv.Err("n4_set_flags", f.edit(args))
@@ -25,6 +26,7 @@ func TestSetFlagsRefusesNoAuditBeforeAnyTokenAndTouchesNothing(t *testing.T) {
 }
 
 func TestSetFlagsAddsNoAuditWithAllowNoAuditAndRollbackRestoresIt(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "h")
 	plan := planOf(f.Srv.Dry("n4_set_flags", f.edit(Args{"add": "A", "allow_no_audit": true})))
 	if !same(plan["ops"], []any{f.op("hA")}) || !same(plan["inverse"], []any{f.op("h")}) {
@@ -46,6 +48,7 @@ func TestSetFlagsAddsNoAuditWithAllowNoAuditAndRollbackRestoresIt(t *testing.T) 
 
 // The rollback that puts back an A the slot had is allowed, and its plan carries the same note.
 func TestRollbackThatRestoresNoAuditIsAllowedAndNotesIt(t *testing.T) {
+	t.Parallel()
 	f := newFlagsRig(t, "hA")
 	out := f.Srv.RunWrite("n4_set_flags", f.edit(Args{"remove": "A"}))
 	reply := f.Srv.Dry("n4_rollback", Args{"batch_id": out["batch_id"]})

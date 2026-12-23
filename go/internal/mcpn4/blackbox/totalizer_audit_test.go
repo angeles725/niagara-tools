@@ -72,6 +72,7 @@ func totFindings(out map[string]any) []string {
 }
 
 func TestTotalizerAuditListsEveryTotalizerWithItsTotalsAndResetTime(t *testing.T) {
+	t.Parallel()
 	r, _ := totRig(t, "max=d:1000", totRows())
 	out := totRun(r, nil)
 	num := out["totalizers"].(map[string]any)["numeric"].(map[string]any)
@@ -87,6 +88,7 @@ func TestTotalizerAuditListsEveryTotalizerWithItsTotalsAndResetTime(t *testing.T
 }
 
 func TestTotalizerAuditAHistoryOfATotalWithAMaxRolloverIsAFindingAndAnUnspecifiedOneIsNot(t *testing.T) {
+	t.Parallel()
 	r, _ := totRig(t, "max=d:1000", totRows())
 	out := totRun(r, nil)
 	var found []map[string]any
@@ -112,6 +114,7 @@ func TestTotalizerAuditAHistoryOfATotalWithAMaxRolloverIsAFindingAndAnUnspecifie
 }
 
 func TestTotalizerAuditSaysStaleIsIntegratedAndNeverResetAsInformation(t *testing.T) {
+	t.Parallel()
 	r, _ := totRig(t, "precision=i:2", totRows())
 	out := totRun(r, nil)
 	if got := strings.Join(totFindings(out), "|"); got != "stale_is_integrated Tot@MeterA|never_reset Tot@MeterB" {
@@ -124,6 +127,7 @@ func TestTotalizerAuditSaysStaleIsIntegratedAndNeverResetAsInformation(t *testin
 }
 
 func TestTotalizerAuditAStationWithNoTotalizerCountsZero(t *testing.T) {
+	t.Parallel()
 	rows := map[string]string{totNumeric: "Slot Path\n", totDiscrete: "Slot Path\n"}
 	r, _ := totRig(t, "max=d:1000", rows)
 	out := totRun(r, nil)
@@ -134,6 +138,7 @@ func TestTotalizerAuditAStationWithNoTotalizerCountsZero(t *testing.T) {
 }
 
 func TestTotalizerAuditAFailedReadIsNotCheckedAndTheOtherKindIsStillAnswered(t *testing.T) {
+	t.Parallel()
 	rows := totRows()
 	delete(rows, totNumeric)
 	r, _ := totRig(t, "max=d:1000", rows)
@@ -149,6 +154,7 @@ func TestTotalizerAuditAFailedReadIsNotCheckedAndTheOtherKindIsStillAnswered(t *
 }
 
 func TestTotalizerAuditASlotTheStationDoesNotAnswerIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := totRig(t, "max=d:1000", totRows())
 	disc := objects(totRun(r, nil)["totalizers"].(map[string]any)["discrete"].(map[string]any)["items"])[0]
 	notes, _ := disc["notes"].([]any)
@@ -158,6 +164,7 @@ func TestTotalizerAuditASlotTheStationDoesNotAnswerIsNullWithANote(t *testing.T)
 }
 
 func TestTotalizerAuditAsksAtMostThreeQueriesLimitsTheListAndIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, sv := totRig(t, "max=d:1000", totRows())
 	out := totRun(r, Args{"limit": 1})
 	num := out["totalizers"].(map[string]any)["numeric"].(map[string]any)

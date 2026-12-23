@@ -14,7 +14,7 @@ import java.io.InputStream;
 import java.util.function.Function;
 
 /**
- * BMinimalDashServlet — minimal dashboard servlet scaffold.
+ * BMinimalDashServlet — the dashboard servlet.
  *
  * <p>A single BWebServlet that routes every request under "/minimaldash/" by
  * delegating to {@link MinimalDashDispatch#route} (a pure, WSL-testable function).
@@ -112,6 +112,8 @@ public class BMinimalDashServlet
       return;
     }
     try {
+      // before the first byte, or it is not sent
+      op.getResponse().setContentType(MinimalDashDispatch.contentType(path));
       byte[] buf = new byte[8192];
       int n;
       while ((n = in.read(buf)) != -1) {

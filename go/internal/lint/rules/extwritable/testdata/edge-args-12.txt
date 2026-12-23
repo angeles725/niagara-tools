@@ -3,8 +3,9 @@
 @DIR@/m
 -- want --
 exit 3
-ERROR  ext-writable-shape  @DIR@/other  no Java sources found (K20: wrong path or empty scaffold)
 -- stderr --
+lint-ext-writable-shape: unexpected argument: @DIR@/m
+usage: lint-ext-writable-shape.sh [--strict] <java-src-dir>
 -- m/BA.java --
 package a;
 @NiagaraProperty(name="sp", type="BStatusNumeric", defaultValue="new BStatusNumeric()", flags=Flags.OPERATOR)

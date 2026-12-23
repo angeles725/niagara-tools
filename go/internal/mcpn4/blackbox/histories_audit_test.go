@@ -72,6 +72,7 @@ func haPaths(v any, key string) []string {
 }
 
 func TestHistoriesAuditListsEveryFindingOfTheStation(t *testing.T) {
+	t.Parallel()
 	r, sv := haRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{})
 	if got := haPaths(out["no_history"], "point"); !reflect.DeepEqual(got, []string{haDev + "NoHist"}) {
@@ -116,6 +117,7 @@ func TestHistoriesAuditListsEveryFindingOfTheStation(t *testing.T) {
 }
 
 func TestHistoriesAuditListsServicePointsOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	r, _ := haRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{"exclude_services": false})
 	if got := haPaths(out["no_history"], "point"); !reflect.DeepEqual(got, []string{haDev + "NoHist", haService}) {
@@ -127,6 +129,7 @@ func TestHistoriesAuditListsServicePointsOnlyWhenAsked(t *testing.T) {
 }
 
 func TestHistoriesAuditStaleMinIsAFloorUnderTheIntervalThreshold(t *testing.T) {
+	t.Parallel()
 	r, _ := haRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{"stale_min": "3h"}) // Press: 1 m interval, 2 h old
 	if got := haPaths(out["stale"], "history_id"); !reflect.DeepEqual(got, []string{"/FakeStation/Door"}) {
@@ -135,6 +138,7 @@ func TestHistoriesAuditStaleMinIsAFloorUnderTheIntervalThreshold(t *testing.T) {
 }
 
 func TestHistoriesAuditHonoursItsThresholds(t *testing.T) {
+	t.Parallel()
 	r, _ := haRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{"stale_factor": 200, "cov_max_age": "3d", "capacity_warn": 0.96})
 	if s, n := objects(out["stale"]), objects(out["near_capacity"]); len(s) != 0 || len(n) != 0 {
@@ -143,6 +147,7 @@ func TestHistoriesAuditHonoursItsThresholds(t *testing.T) {
 }
 
 func TestHistoriesAuditDoesNotAssertAbsenceFromACutTable(t *testing.T) {
+	t.Parallel()
 	r, _ := haRig(t)
 	out := r.Srv.OK("n4_histories_audit", Args{"max_histories": 2, "base": "station:|slot:/Plant"})
 	counts, _ := out["counts"].(map[string]any)
@@ -155,6 +160,7 @@ func TestHistoriesAuditDoesNotAssertAbsenceFromACutTable(t *testing.T) {
 }
 
 func TestHistoriesAuditRefusesABadBaseOrSpanBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := haRig(t)
 	res := r.Srv.Call("n4_histories_audit", Args{"base": "history:/FakeStation/Temp"})
 	if !res.IsError || len(ordRequests(sv)) != 0 {

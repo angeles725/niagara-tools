@@ -155,3 +155,18 @@ func TestApplyRefusesACopyBodyWithoutTheBindingsItMustRepoint(t *testing.T) {
 		obj("st", "p", "n", "templateConfig", "f", "t", "v", obj("nm", "p", "t", "template:TemplateConfig"))}))
 	apRefusal(t, c, apArgs(apRow("R1")), "lacks a ConfigBinding", "keep pointing at the golden")
 }
+
+// A batch stopped halfway hands the inverse the replies of the sent ops only (#1786).
+func TestApplyInverseOfAHalfSentBatchRemovesTheSentCopiesOnly(t *testing.T) {
+	c := apStation(apGolden())
+	p, err := writeops.Apply.Plan(c, apArgs(apRow("VAV_1"), apRow("VAV_2")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := *p
+	head.Ops = p.Ops[:1]
+	inverse, err := writeops.Apply.Inverse(&head, []any{[]any{}})
+	if err != nil || len(inverse) != 1 || !strings.Contains(pyjson.Repr(inverse), "VAV_1") {
+		t.Fatalf("%s %v", pyjson.Repr(inverse), err)
+	}
+}

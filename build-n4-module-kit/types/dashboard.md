@@ -145,7 +145,9 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
 - **DUX2 — purity gradient:** keep data-shapers pure by injecting the Baja touch as a `Function`/`Predicate`; `DashboardReader.buildEquipmentResponse(BComponent)` (takes a live component) is the anti-pattern — `JsonUtil` (0 Baja imports) is the target shape. [ev: corpus B762]
 - **DJS1 — testable SPA JS:** split inline JS into files + add a dual-export shim (`if(typeof module!=='undefined')module.exports=…`) + a Node harness for logic tests; `node --check` proves syntax only. ModuleB's 2300-line inline `index.html` is the anti-pattern. [ev: corpus B762] **For NEW servlet-SPAs DJS1 extends to the whole `rc/` tree (CSS too, not only JS):** `index.html` = markup only, `css/` split by layer, `js/` split by responsibility, no inline `<style>`/`<script>` beyond a boot tag — the canonical tree is `frontend-standard.md` § Component layout. A deployed single-file SPA is not restructured unless the user explicitly requests the split. `[ev: retro dashboard-rc-file-split Δ1]`
 - **Run the node tests by file, never by directory:** `node --test <Module>-ux/srcTest/rc/*.test.js` (`.cjs` files:
-  `*.test.cjs`); `node --test <dir>` fails on Node 22 (it loads the directory as a module). `report-module.sh` runs
+  `*.test.cjs`); `node --test <dir>` fails on Node 22 (it loads the directory as a module). The scaffold's own offline specs
+  are `node --test <Module>-ux/srcTest/rc/spec/<Module>{Contract,Devices,Session}Spec.js`
+  (`<Module>Spec.js` is a Jasmine placeholder). `report-module.sh` runs
   the file form for the `-ux` part (row `js-tests`, `frontend-standard.md` § 11), so a broken JS suite is a FAIL in
   the punch-list. The dashboard scaffold's `srcTest/rc/spec/*Spec.js` files (Jasmine specs, the contract script)
   are not matched: name a new node test `*.test.js` to have the row run it. `[ev: issue #1124]`
@@ -179,12 +181,12 @@ Proven end-to-end on ModuleB (2026-08). A browser dashboard for an HMI, served b
 - **Export-servlet dedup — dedup by resolved handle/ord before emitting:** overlapping export sources (a folder-recursive walk + an explicit reference to a nested point, or the same folder twice) double-emit the same point. Deduplicate the resolved set by handle or canonical ORD before serialising to JSON. Observed LIVE: 22 rows for 11 unique points from two overlapping export configs until one was removed. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ9]`
 - **JSON serialization — absent facet as `null`, never the string `"null"`:** `getFacets().gets(UNITS, null)` returns `null` when the facet is absent; feeding that through `String.valueOf()` or string concatenation produces the literal `"null"`. Serialize as JSON `null` (omit the key or write `null` token). Observed LIVE: `"unit":"null"` in exported JSON because a null value traversed `Json.q`. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ10]`
 - **Apply the `precision` facet to numeric values in display JSON:** raw `double` values (`47.91333333333334`) are correct for machine consumers but noisy for operator views. Apply `getFacets().geti("precision", 2)` (`BFacets.java:889`; there is no `getInt`) to round numeric values before serialization (e.g. `BigDecimal.setScale(precision, HALF_UP)`). Document this as a deliberate choice in the module: the raw double is always available for machine consumers; the precision-rounded value is for display. `[ev: retro apillm-headless-servlet-rt-4.14-deltas Δ11]`
-- **RBAC**: `checkCanWrite` first line of every write: `BPermissions.has(OPERATOR_WRITE)` (bit, not role name), fail-closed, `SlotPath.unescape` the username. Audit each mutation. **Enforce this server-side even though the vendors don't** — the Honeywell React SPAs ship `permissions="unrestricted"` RPCs with NO server check; do NOT copy that, the browser is never the security boundary. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B752]
+- **RBAC**: before every write, `target.getPermissions(cx).hasOperatorWrite()` on the component being written (DWS1b), fail-closed, `SlotPath.unescape` the username. Audit each mutation. **Enforce this server-side even though the vendors don't** — the Honeywell React SPAs ship `permissions="unrestricted"` RPCs with NO server check; do NOT copy that, the browser is never the security boundary. [ev: retro corpus-index-rt-authoring-and-organization-blocks · B752]
 - **`@NiagaraRpc` RBAC is the same rule:** `toolbelt/lint-niagara-rpc.sh` FAILs `permissions = "unrestricted"`
   and an RPC that writes with no `OPERATOR_WRITE` check before the write (`types/security.md` §2.7).
   [ev: corpus B752 §752.2]
 - **BPermissions 6-bit reference** (4.15.6.20 source `BPermissions.java:307-317`; 4.14 decompiled `:26-31`): `OPERATOR_READ=1`, `OPERATOR_WRITE=2` ← `checkCanWrite` gate above, `OPERATOR_INVOKE=4` ← action-proxy gate, bit 8 unused; `ADMIN_READ=16`, `ADMIN_WRITE=32`, `ADMIN_INVOKE=64`, bit 128 unused. A servlet proxying action invocations (not writes) gates on `OPERATOR_INVOKE=4`; a config-read endpoint gates on `ADMIN_READ=16`. All six active bits are named constants in `BPermissions.java:307-317`; the two gap bits (8, 128) are unused. [ev: corpus B755 §755.3]
-- **DWS1 — Write-surface: five gates (HIGH — apply to every mutating endpoint):** (1) `checkCanWrite` first line = `OPERATOR_WRITE` fail-closed (deny on no-user / no-service / `catch(Exception)`); (2) hand-rolled `X-Requested-With` guard IN the pure `route()` (framework CSRF filter covers `/rpc/*` only) — a CRITICAL-write endpoint should ALSO verify the real x-niagara-csrfToken token (CsrfUtil double-submit), not rely on X-Requested-With alone. [ev: corpus B803]; (3) pin the write ORD under a `SERVICE_ORD` facade + traversal reject OR an explicit slot allowlist; (4) mutate under a per-Ord lock → HTTP **423** on contention; (5) audit every mutation (who/what/when/old→new), fire-and-forget, audit-failure never fails the write. [ev: corpus B763]
+- **DWS1 — Write-surface: five gates (HIGH — apply to every mutating endpoint):** (1) the caller's `OPERATOR_WRITE` ON THE TARGET (DWS1b; the user's global bit alone does not pass), fail-closed (deny on no-user / no-service / `catch(Exception)`); (2) hand-rolled `X-Requested-With` guard IN the pure `route()` (framework CSRF filter covers `/rpc/*` only) — a CRITICAL-write endpoint should ALSO verify the real x-niagara-csrfToken token (CsrfUtil double-submit), not rely on X-Requested-With alone. [ev: corpus B803]; (3) pin the write ORD under a `SERVICE_ORD` facade + traversal reject OR an explicit slot allowlist; (4) mutate under a per-Ord lock → HTTP **423** on contention; (5) audit every mutation (who/what/when/old→new), fire-and-forget, audit-failure never fails the write. [ev: corpus B763]
 - **DWS1b — the write template: CSRF token + permission on the TARGET:** `types/servlet-write.md` is the copy-ready `doPost` (CsrfUtil token, target resolved with the caller's Context, `target.getPermissions(cx).hasOperatorWrite()`, `Flags.OPERATOR`); `toolbelt/lint-servlet-write-guards.sh` flags `getPermissionsFor(this)`/on the user, a write with no target check and a writing servlet with no CSRF token. `[ev: retro mcpn4-history-batch-tools Δ6]`
 - **The station's facets min/max check runs only for a user Context; pick the Context and own the bound:** since
   4.10u8 a `set`/`override` checks the point's facets min/max only when the action is invoked with a user Context
@@ -319,9 +321,10 @@ final class SaveDelayPolicy {
 ```
 
 - **The ticket is a field of the servlet component, cancelled in `stopped()`:** a static helper that owned it had
-  no `stopped()` and `lint-timers` (`timer-ticket`) FAILed it.
+  no `stopped()`, which `lint-timers` reports (`timer-ticket`, a WARN: the engine drops a ticket whose component is
+  not running, so only a quick stop and start leaves two) `[ev: code NClockTicket.java:87-88]`.
 - **`Math.max(delay, 1L)` at the call:** a floor hidden in a named constant or a policy class is invisible to
-  `lint-delays`; a literal floor in either argument of `Math.max` is read.
+  `lint-delays`, which only WARNs on it; a literal floor in either argument of `Math.max` is read.
 - **A one-shot ticket expires right before it invokes the action** (`NClockTicket.process`: cancel, then invoke),
   so a request during the wait joins the pending save and a request after it schedules the next one.
 - **Never fail the write if the save cannot be scheduled:** log it; the next save (Workbench, the station's own)
@@ -431,6 +434,11 @@ Tridium ships no vendor exemplar for the SPA/servlet split — ModuleB-ux is the
   data point; no tool is added for it). Render the same view of the old and the new build, compare them by eye or by a
   mean-luminance figure, and re-tune `envScale` before the bump ships. `[ev: issue #945]` (retro R17 ΔD8)
 - **When the ux module serves a pre-built static bundle from `src/rc/`, remove `com.tridium.niagara-grunt` and `gruntBuild` from `<mod>-ux.gradle.kts` entirely:** minimal deps are `web-rt` + `project(":…-rt")` + `compileOnly servlet-api`. A leftover `niagara-grunt` dep on a static-serving module adds a phantom node dependency (requires `nodeHome`) and a no-op build step on every compile [INFER]. Grunt is only needed when the module AUTHORS its own AMD/requirejs JS for a bajaux type-extension (see JS build strategy below). `[ev: corpus B1015 §1015.2]`
+
+- **MinimalDash dependency example**: both `-rt` and `-ux` declare `nre(":nre")` and `api(":baja")`.
+  The servlet in `-ux` also uses `api(":web-rt")`, `api(project(":MinimalDash-rt"))` for the facade and
+  `compileOnly("javax.servlet:javax.servlet-api:3.1.0")`. Check versions against the target distribution;
+  these are [fixture Gradle files](../fixtures/MinimalDash/MinimalDash/), not universal pins.
 
 ### JS build strategy — grunt vs. no grunt `[ev: corpus B957 §957.3, §957.6, B1015 §1015.2]`
 

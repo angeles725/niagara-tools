@@ -13,6 +13,8 @@
 #   BajaScript  get, getSlot, set, invoke or fire on a variable assigned from baja.$("module:Type"), the slot being the string argument or the slot: key of the object argument
 #   .bog, palette  the n= of a <p> with no t= and no h= (a frozen property is saved bare, a dynamic slot carries its type) and of an <a>, under the nearest element that has a t= type
 #   WARN  a name that is on no class of the chain (a dynamic slot is not in the index; BComponent, BComplex, BFolder and the other generic containers are not judged for a missing name)
+#         Nor is a variable of a base class whose value is a subclass (BStruct, BWidget, BControlPoint, BWeeklySchedule, BOverride, BOffnormalAlgorithm, BRdbms).
+#         Limit: slots a class adds at run time (BBacnetAnalog get("resolution"), a BProgram, a BLonData element) are not in the index and stay WARN rows.
 #   FAIL  a name that is a slot of another kind (a property used as an action or the reverse): a frozen slot holds the name, so no dynamic one can
 #   WARN  a @NiagaraProperty whose line above is `// tridium-default: module:Type.slot` (it says it mirrors that Tridium slot) and whose defaultValue differs from the docSource literal in the
 #         index, white space aside; ADVISORY when the index was built without docSource (type-index.sh --source)

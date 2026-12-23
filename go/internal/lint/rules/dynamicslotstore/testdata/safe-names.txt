@@ -1,0 +1,41 @@
+-- args --
+@DIR@/src
+-- want --
+exit 0
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:16  unescaped-name: add("dev" + id, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:17  unescaped-name: add("1x" + i, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:18  unescaped-name: add("a b" + i, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:19  unescaped-name: add(id + i, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:20  unescaped-name: add(id + "?", ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:21  unescaped-name: add("x" + i + id, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:22  unescaped-name: add("p" + name(i), ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:23  unescaped-name: add(name(i), ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+WARN  lint-dynamic-slot-store  @DIR@/src/A.java:24  unescaped-name: add("a" + "?" + i, ...) takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException) (or put "// slot-store-ok: <reason>" on the line above; types/logic-authoring.md § Dynamic slot names)
+-- stderr --
+-- src/A.java --
+package com.x;
+public class A extends BComponent {
+  private int nextIndex;
+  void build(int i, long serial, String id, BComponent child, AgentList out) {
+    add("timeValue" + (i + 1), v);
+    child.add("y" + nextIndex, v);
+    add(("uiVolts" + i + "scale"), v);
+    add("s" + serial, v);
+    add(CONST + "?", v);
+    add("timeValue" + "?", v);
+    add(getType().getTypeName(), v);
+    add(job.getType().getTypeName() + '?', v);
+    add(0, v);
+    add(nextIndex, v);
+    this.add(i + 1, v);
+    add("dev" + id, v);
+    add("1x" + i, v);
+    add("a b" + i, v);
+    add(id + i, v);
+    add(id + "?", v);
+    add("x" + i + id, v);
+    add("p" + name(i), v);
+    add(name(i), v);
+    add("a" + "?" + i, v);
+  }
+}

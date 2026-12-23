@@ -23,6 +23,7 @@ func pfPlatform(t *testing.T, r *Rig, args Args) map[string]any {
 }
 
 func TestStationHealthPlatformReportsCapacityAndExpiries(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	for _, alias := range []string{"default", "tlsrenew"} { // an alarm on each expiry: its own warnings are in health_platform_certs_alarm_test.go
 		pfAlarmExt(r.Station, alias, "nss:ExpiryAlarmExt", "Critical", "30")
@@ -82,6 +83,7 @@ func TestStationHealthPlatformReportsCapacityAndExpiries(t *testing.T) {
 }
 
 func TestStationHealthPlatformLicenceWithNoExpiry(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licSmall("never", "never"))
 	p := pfPlatform(t, r, Args{"platform": true})
 	want := map[string]any{"expires": nil, "days_left": nil, "never_expires": true}
@@ -91,6 +93,7 @@ func TestStationHealthPlatformLicenceWithNoExpiry(t *testing.T) {
 }
 
 func TestStationHealthPlatformWarnsOfAFullHeapAndANearLicence(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, pfJmxPath, boxstation.SpyPage{Body: pfJmxPage("400000")})
 	p := pfPlatform(t, r, Args{"platform": true, "expiry_warn_days": 200})
@@ -103,6 +106,7 @@ func TestStationHealthPlatformWarnsOfAFullHeapAndANearLicence(t *testing.T) {
 }
 
 func TestStationHealthPlatformWarnWindowIsAnArgument(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	p := pfPlatform(t, r, Args{"platform": true, "expiry_warn_days": 10})
 	if pfWarned(p, "labserverca") || !pfWarned(p, "oldvendor", "expired") {
@@ -113,6 +117,7 @@ func TestStationHealthPlatformWarnWindowIsAnArgument(t *testing.T) {
 // A page that does not answer leaves its item null with a note saying why, never a guess; the
 // others still answer.
 func TestStationHealthPlatformUnavailableSourcesAreNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	sv.Do(func(sv *boxstation.Servlets) { delete(sv.SpyPages, pfJmxPath) })
 	shxServeSpy(sv, pfHistoryPath, boxstation.SpyPage{Status: 403})
@@ -138,6 +143,7 @@ func TestStationHealthPlatformUnavailableSourcesAreNullWithANote(t *testing.T) {
 }
 
 func TestStationHealthPlatformListsModulesWhenAsked(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	mods := pfPlatform(t, r, Args{"platform": true, "include_modules": true})["modules"].(map[string]any)
 	items := objects(mods["items"])
@@ -150,6 +156,7 @@ func TestStationHealthPlatformListsModulesWhenAsked(t *testing.T) {
 // Without platform (or platform=false) the reply is the one the tool gave before it, and none
 // of the platform pages is read.
 func TestStationHealthWithoutPlatformKeepsItsReply(t *testing.T) {
+	t.Parallel()
 	want := []string{"capacity", "capacity_truncated", "devices", "elapsed_ms", "license", "networks", "points", "system", "totals"}
 	for _, args := range []Args{nil, {"platform": false}} {
 		r, sv := pfRig(t, licRecorded(t))
@@ -173,6 +180,7 @@ func TestStationHealthWithoutPlatformKeepsItsReply(t *testing.T) {
 
 // Neither certificate source answers: certificates is null with a note naming both.
 func TestStationHealthPlatformCertificatesNullWhenNoSourceAnswers(t *testing.T) {
+	t.Parallel()
 	r, sv := pfRig(t, licRecorded(t))
 	shxServeSpy(sv, pfCryptoPath, boxstation.SpyPage{Status: 403})
 	r.Station.Do(func(st *boxstation.Station) {
@@ -189,6 +197,7 @@ func TestStationHealthPlatformCertificatesNullWhenNoSourceAnswers(t *testing.T) 
 // Live 4.15: the first load of a SystemService not yet polled leaves the CPU usage slots out
 // (-1, their default); the load subscribes it, its poll measures them, and a second load reads them.
 func TestStationHealthReadsCPUUsageOnceTheServiceIsPolled(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfDropCPU(r.Station)
 	pfPollCPUOnSecondLoad(r.Station, "58", "62")
@@ -205,6 +214,7 @@ func TestStationHealthReadsCPUUsageOnceTheServiceIsPolled(t *testing.T) {
 
 // CPU usage never measured: cpu is null with a cpu_note, never a guessed number.
 func TestStationHealthCPUUnmeasuredIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfDropCPU(r.Station)
 	out := r.Srv.OK("n4_station_health", Args{"platform": true, "cpu_samples": 0})

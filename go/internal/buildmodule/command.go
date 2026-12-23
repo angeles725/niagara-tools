@@ -6,7 +6,8 @@
 // One file per responsibility, in chain order: options.go (flags), inputs.go (roots, JDK, niagara_home), buildtarget.go (the block of --target in .build-targets),
 // baselineref.go (--schema-baseline-ref), location.go (WSL mount warning, preflight), profiles.go and gradleconf.go (what gradle builds and with which
 // arguments), mirror.go (user.home isolation), baseline.go (pre-build snapshot and restore), replaced.go (the
-// mirror jar a passing build replaced: kept, and --restore-mirror; the installation the mirror was made from), gradle.go and
+// mirror jar a passing build replaced: kept, and --restore-mirror; the installation the mirror was made from),
+// mirrorlock.go (one run at a time owns a mirror), restore.go (how a modules/ entry is put back), gradle.go and
 // diagnose.go (the run and its log; signing_key.go the keystore a missing key names), drift.go (drift verdict), gate.go (verify gate, report-module). The data
 // lives apart: exit.go, messages.go, patterns.go; the usage text is the launcher header (usage.go). This file only composes them.
 package buildmodule
@@ -48,6 +49,7 @@ type build struct {
 	// modulesMu serialises what puts modules/ back (restoreBaseline, removeFirstDeploy), what reads it after the run (keepReplaced) and the removal of
 	// the snapshot (cleanup) between the chain and the signal handler, which holds it until the run ends.
 	modulesMu  sync.Mutex
+	mirrorLock *os.File                      // the held lock of the mirror's modules/, nil without one (mirrorlock.go)
 	gradle     gradleRun                     // the running gradle, which a signal stops before the restore (gradleproc.go)
 	block      *buildstatefields.BuildTarget // --target: its block of .build-targets, nil without the file (buildtarget.go)
 	baseline   map[string]snapshot
@@ -91,6 +93,7 @@ func Main(args []string, s cli.Stdio) int {
 		return b.restoreMirror(opt.restore)
 	}
 	b.readWindowsPaths()
+	defer b.unlockMirror() // last: after any restore and the cleanup
 	defer b.cleanup()
 	stop := b.cleanupOnSignal()
 	defer stop()

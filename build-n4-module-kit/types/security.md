@@ -39,8 +39,8 @@ when the caller's Context is available in `do<X>(…, Context cx)`, an `@Niagara
 method, or a job's `run(Context cx)`. The generated `other.setFoo(v)` passes null (`ComplexSlotMap.java:662`).
 Use `other.set(prop, value, cx)` instead so the caller's identity reaches the permission check and the audit trail.
 `toolbelt/lint-context-unused.sh` WARNs a method of those four kinds that sets another component and never names its
-Context (one method body: a helper that writes is not seen, and naming `cx` anywhere clears the row; the literal-null
-case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`
+Context (it follows one level into private methods of the class; naming `cx` anywhere in the method clears the row;
+the literal-null case stays with `lint-null-context-write`). `[ev: code ComplexSlotMap.java:662; corpus B1477 §1477.6]`
 
 **A write with no Context at all is the same hazard in three more places.** `add(name, value)` and `remove(property)`
 have no Context overload that a handler can skip, a generated one-argument setter passes null, and the body of a thread,
@@ -112,8 +112,9 @@ only audited when the modification method is passed a non-null Context with a no
 **Nothing in a module touches the auditor.** `Sys.setAuditor(null)` has no permission check, `Nre.auditor` is a public
 static field and removing the security auditor needs only the permission `SET_SECURITY_AUDITOR` (`Sys.java:463-466`;
 `Nre.java:137`, `:1392-1399`): one call from any code in the station VM switches the audit trail off and leaves no trace
-(shut off this way in a recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs any reference to the
-three names in main source (a string or comment that merely contains one is no reference; test sources are not read).
+(shut off this way in a recorded incident, B75 §75.2). `toolbelt/lint-auditor-tamper.sh` FAILs a reference to either
+setter and an assignment to the field in main source (a read is no tampering; a string or comment that merely contains a
+name is no reference; test sources are not read).
 [CERT-doc] `niagara-help/devguide-clean/security/security.txt:213-215` (the audit exists only for a Context with a
 user). `[ev: corpus B1471 §1471.3.2, §1471.3.4 items 7 and 8, §1471.3.5 ways 4 and 5]`
 
@@ -196,9 +197,11 @@ Never rely on the framework to enforce RBAC across the `post()` boundary. This c
 
 **Gate:** `toolbelt/lint-post-permission.sh` FAILs a `post(` in a request, RPC or `do<Action>(…, Context)`
 handler with no `checkInvoke`/`checkWrite`/`getPermissionsFor`/`canInvoke`/`hasOperatorInvoke`/`hasAdminInvoke`
-before it (`BComponent.java:590-593`, 4.15.6.20 :1259-1262, drops `cx`; `EngineManager.java:310` invokes with `null`).
+before it, in its own body or in a private method of the class that it calls (one level)
+(`BComponent.java:590-593`, 4.15.6.20 :1259-1262, drops `cx`; `EngineManager.java:310` invokes with `null`).
 Waive one post
-with `// post-permission: ok <reason>` on its line or the line above.
+with `// post-permission: ok <reason>` on its line or the line above. `report-module` runs it on every artifact's
+`src/`.
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/security/security.txt:159-175`: `set()`, `add()`,
 `remove()` and `invoke()` check permissions only when a non-null Context carries a non-null user; with none, nothing
 is checked. Not documented by Tridium (`lint-post-permission`): that `post()` drops the Context
@@ -260,14 +263,18 @@ enforces itself (`:138-171`).
   or a literal `permissions` holding `w`/`W`. A write is `.set(`, `.invoke(`, a typed setter with two or more
   arguments, or a `doXxx(` call.
 - **Lint:** `toolbelt/lint-niagara-rpc.sh <src-root>...` FAILs `unrestricted`, `unguarded-write` and a bare waiver
-  (rule `go/internal/lint/rules/niagararpc`). It reads one method body: a write in a helper, a Slot-o-Matic setter
-  `c.setFoo(v)` and a `permissions` held in a constant are not seen. A reviewed exception carries
+  (rule `go/internal/lint/rules/niagararpc`). It reads the method body and, one level, the private methods of the class
+  it calls: a write further away, a Slot-o-Matic setter `c.setFoo(v)` and a `permissions` held in a constant are not
+  seen. A reviewed exception carries
   `// lint-niagara-rpc: reviewed <reason>` on the line above the `@NiagaraRpc` or on a line through the method
   name; the reason is mandatory. The stock schedule RPC's shape is kept as fixtures (`tests/fixtures/lint-niagara-rpc/
   BStockSchedule*.java`): the lint reports `unrestricted` on every method, and the route is the waiver with a reason
   such as "operator write is checked in getSourceComp before any write". A copy whose `save` also writes in its own
   body after that helper (`source.set(...)`) gets `unguarded-write` too: a permission check in a helper is not a guard
   the lint knows, an accepted false positive (decision #1341: no data flow) that the same waiver covers.
+  **Run it by hand** on an RPC's source root when you add or change an `@NiagaraRpc`: `report-module` does not run it,
+  because `unrestricted` also FAILs a read that exposes nothing (a constant table, a pure conversion of the caller's
+  own input); read each row. [ev: issue #1801]
 - **Two wires, one rule:** `baja.rpc` rides BOX `sys/rpc` and `/rpc` is plain HTTP with CSRF; `transports` names each
   wire the method serves (`types/data-access.md` § 8).
 - **The stock schedule RPC is the example:** `ScheduleRpc` is `unrestricted` at the annotation, and its `save` checks
@@ -326,7 +333,7 @@ call). Worked example: the stock `save` of the schedule editor, 4.14.0.162; the 
    `[ev: corpus B1490 §1490.3.3]`.
 
 The stock class fails rules 1 to 3 and 6. The write check of § 2.7 is needed and covers none of the six. No lint checks
-this yet (`lint-niagara-rpc` reads the permission check of one method body, § 2.7; `lint-null-context-write` an
+this yet (`lint-niagara-rpc` reads the permission check before a write, § 2.7; `lint-null-context-write` an
 explicit null Context, § 1.1). `ORCHESTRATION.md` § 3.b item 13 asks the six at design time.
 
 ### 2.9 One write, four channels — the same rules on every path `[ev: corpus B1477 §1477.5]`
@@ -666,6 +673,10 @@ contract; corpus B1144, the 4.14.0.162 code behind it. They agree; where the cod
 - **A licence file** is an XML file ending in `.license` in the `licenses` directory of the Niagara home, valid for
   **one host**: its root element names the `vendor`, the `hostId`, a `generated` date and an `expiration`
   (`never` or a date), and ends with the vendor's digital `<signature>`.
+- **A JACE-9000 host id follows the microSD card:** without a card it comes from the CPU (`ATLAS-…`), with one from the
+  card (`ATLAS-SD-…`), and the licence is bound to the id. Read the host id again after a card is inserted, removed or
+  replaced, and before a restore. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/J9BackupRestore/AboutHostID-4869323B.txt:7-13`.
 - **A certificate** is a file ending in `.certificate` in the `certificates` directory: it binds a vendor id to that
   vendor's public key, and is granted and signed by Tridium. So the vendor id in `getFeature("yourVendor", …)` is
   the id of a vendor certificate, not a free string: without that certificate on the host no licence of that vendor

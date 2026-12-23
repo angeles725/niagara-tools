@@ -5,35 +5,58 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/servletwriteguard"
 )
 
 // handlerRows are the per-handler rows, in the awk's order for each doGet/doPost/service body: auth,
 // unbounded-set, log-in-handler and api-response-headers. hasXCTO is the file-level X-Content-Type-Options
-// flag.
-func handlerRows(lines []string, hasXCTO bool) []lint.Finding {
+// flag. The first three are also read from the private methods the handler calls when its own body has no row.
+func handlerRows(s scan, hasXCTO bool) []lint.Finding {
 	var out []lint.Finding
 	add := func(sev lint.Severity, check string, line int, msg string) {
 		out = append(out, lint.Finding{Check: check, Severity: sev, Line: line, Msg: msg})
 	}
-	for i, ln := range lines {
+	fromHelper := func(check string, at int) {
+		if row, ok := s.helperRow(check, at); ok {
+			out = append(out, row)
+		}
+	}
+	for i, ln := range s.lines {
 		if !handler.MatchString(ln) {
 			continue
 		}
-		body := block(lines, i)
-		if write.MatchString(body) && !auth.MatchString(body) {
+		body, end := block(s.lines, i)
+		if unchecked(s.writes, i+1, end+1) {
 			add(lint.Fail, "auth", i+1, msgAuth)
+		} else {
+			fromHelper("auth", i)
 		}
 		if typedSet.MatchString(body) && !clamp.MatchString(body) {
 			add(lint.Unset, "unbounded-set", i+1, msgUnbound)
+		} else {
+			fromHelper("unbounded-set", i)
 		}
 		if strings.Contains(body, "LOG.info(") {
 			add(lint.Unset, "log-in-handler", i+1, msgLog)
+		} else {
+			fromHelper("log-in-handler", i)
 		}
 		if respWrite.MatchString(body) && !hasXCTO {
 			add(lint.Info, "api-response-headers", i+1, msgHeaders)
 		}
 	}
 	return out
+}
+
+// unchecked reports whether a write on the 1-based lines from..to has no permission check that stops the
+// request first: of what it writes, or of the user's global permissions.
+func unchecked(writes []servletwriteguard.Write, from, to int) bool {
+	for _, w := range writes {
+		if w.Line >= from && w.Line <= to && !w.Target && !w.User {
+			return true
+		}
+	}
+	return false
 }
 
 // identityRows is one identity-from-request row (WARN, issue #1264) per line that uses getRemoteUser() as a

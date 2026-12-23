@@ -313,3 +313,20 @@ func TestRootTrailingSlash(t *testing.T) {
 		}
 	}
 }
+
+// A binary file is not scanned as text: exit 3 naming it, never clean.
+func TestBinaryFile(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "rc", "a.js")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("\x7fELF\x00\x01\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var o, e bytes.Buffer
+	code := Main([]string{dir}, cli.Stdio{Out: &o, Err: &e})
+	if want := "rc-scan: cannot scan " + p + ": it holds a NUL byte\n"; code != 3 || o.Len() != 0 || e.String() != want {
+		t.Errorf("exit %d out %q err %q\nwant 3 %q", code, o.String(), e.String(), want)
+	}
+}

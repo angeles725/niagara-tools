@@ -27,7 +27,7 @@ const ID = "lint-absolute-claims"
 // Spec registers the rule: [--strict] [--] <types-dir>... (each root on its own), INFO rows (exit 0 even under
 // --strict). Its roots are kit doc directories, not source roots, so n4lint --all leaves it out (ModuleRoot).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-absolute-claims.sh [--strict] <types-dir>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-absolute-claims.sh [--strict] <types-dir>...",
 		Select:     lint.Selection{Names: []string{"*.md"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.md under the root (wrong path: pass build-n4-module-kit/types)"}}
 }

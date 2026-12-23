@@ -11,6 +11,7 @@ import (
 )
 
 func TestATokenFromAnEarlierServerProcessIsRefusedAfterARestart(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	r.Restart(nil) // same state dir and station: only the process, its key and its session are new
@@ -24,6 +25,7 @@ func TestATokenFromAnEarlierServerProcessIsRefusedAfterARestart(t *testing.T) {
 // A client cannot compute a token: its mac is keyed by a random per-process key, so a
 // well-formed token no dry run issued is refused before any journal intent or station op.
 func TestAWellFormedTokenNoDryRunIssuedIsRefused(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	forged := "9999999999.0011223344556677." + strings.Repeat("ab", 32)
 	text := r.Srv.Err("n4_create_component", Execute(createPump, forged))
@@ -36,6 +38,7 @@ func TestAWellFormedTokenNoDryRunIssuedIsRefused(t *testing.T) {
 // refusal says how to get a new one (same arguments, dry_run=true) instead of only refusing. The
 // re-plan is the operator's call: the server sends nothing and issues no token by itself.
 func TestATokenFromAnEarlierSessionIsRefusedWithTheWayToReplan(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	token := pumpToken(t, r)
 	r.ConnectVerified() // same station, new session
@@ -57,6 +60,7 @@ func TestATokenFromAnEarlierSessionIsRefusedWithTheWayToReplan(t *testing.T) {
 
 // A refusal for any other cause keeps its text: the re-plan note is only for a session change.
 func TestAStaleStateRefusalDoesNotClaimASessionChange(t *testing.T) {
+	t.Parallel()
 	r := verifiedRig(t)
 	a := r.AddWithOut("A", 1)
 	args := Args{"ord": Folder + "/A", "slot": "out", "value": 5.0, "value_type": "baja:StatusNumeric"}

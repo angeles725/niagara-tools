@@ -15,7 +15,7 @@ func (r codeResolver) Resolve(p citeparse.Pointer, c *Card) Result {
 	q := p
 	q.Target = p.File
 	if p.Target == "" {
-		return pathResolver{r.e}.Resolve(q, c)
+		return pathResolver(r).Resolve(q, c)
 	}
 	if dir, ok := strings.CutSuffix(p.File, "/"); ok {
 		return r.e.moduleDir(q, p.Target, dir)

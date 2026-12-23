@@ -4,5 +4,5 @@
 -- want --
 exit 3
 -- stderr --
-lint-ws-placement: unknown flag: --bogus
+lint-ws-placement: unknown option: --bogus
 usage: lint-ws-placement.sh [--strict] <src-root>...

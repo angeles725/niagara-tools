@@ -28,6 +28,10 @@ The contract the launcher runs. Follow it in order; the gates are not optional.
   not just this session's. No ledger yet → create it from the template at this session's close.
   `[ev: retro panccadia-version-defect-ledger Δ2]`
 - Roots of one client pin their own `niagara_home`: `toolbelt/preflight.sh` WARNs `sibling-home` on a mismatch.
+- A newer version of a related tree (the same module, directory or repository) is its `version-drift` WARN, which
+  names the relation: check you are in the checkout that was delivered before you edit. `[ev: issue #1749]`
+- Before you change an existing module, run `toolbelt/n4kit.sh --context-json --module <module-root> "<request>"` and
+  read `types`: the slots of the framework types the module uses, taken from the type index. `[ev: issue #1771]`
 
 ### 0.a Orient from BUILD-STATE (before touching anything)
 - Run **`toolbelt/orient-guard.sh <module-root>`** — asserts that the module root is under the sole legal build prefix
@@ -193,9 +197,10 @@ non-skippable check floor (§5) applies to every tier.
 - For a dashboard: the facade slots (display link-in + writable config), the servlet routes, the JSON `{v,st}` contract,
   the HMI resolution.
 - **New module skeleton:** run
-  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb] [--with-doc] [--with-offload]`
+  `toolbelt/scaffold-module.sh <ModuleName> <out-dir> --vendor <v> [--target-version <x.y>] [--plugin-version <x.y.z>] [--type logic|dashboard|driver|library|service|rpc-endpoint|servlet-data|bajascript-data|background-worker|history-chart|third-party|wb] [--with-doc] [--with-offload] [--with-sample export]`
   to emit a pre-slotomatic tree from `fixtures/MinimalPan` (logic, the default), `fixtures/MinimalDash`,
-  `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library of no Java and no palette; its module map declares
+  `fixtures/MinimalDriver` or `fixtures/MinimalLibrary` (a library with no palette, one sample class and its test
+  from `templates/library`; its module map declares
   `type: library`, which `lint-structure` L5 needs, `types/utility-lib.md` § 6; `--type history-chart` also starts
   from it, with `templates/history-chart` laid over it, `types/queries.md` § 10; so does `--type wb`, with
   `templates/wb-field-editor`: an `-rt` struct and its component and a `-wb` field editor, rung 1 of
@@ -208,7 +213,9 @@ non-skippable check floor (§5) applies to every tier.
   no option value is read as a sed replacement (`go/internal/scaffoldmodule` `TestOptionValueIsLiteral`) `[ev: retro go-scaffold-module-port Δ1]`.
   `--with-offload` (logic only, else exit 2) adds the fixture's async-offload component (`BPanOffload`), its two
   station tests and their `moduleTest-include.xml` entries, the `MANAGE_EXECUTION` request, and the palette, lexicon,
-  `module-include.xml` and module-map rows (`types/actions.md` § 2). `--vendor` is
+  `module-include.xml` and module-map rows (`types/actions.md` § 2). `--type service` is a minimal service with one
+  pure class and no `kitCommon`; `--with-sample export` (service only, else exit 2) emits the export-job sample with
+  `kitCommon` instead (`types/service.md`) `[ev: issue #1747]`. `--vendor` is
   validated before anything is written: lowercased it must be one Java package segment (no `/`, `..`, whitespace or
   leading digit), else exit 2 naming the value `[ev: retro go-scaffold-module-port Δ3]`. A failed emit removes the
   partial `<out-dir>/<ModuleName>` it created and says so (`TestFailedEmitRemovesThePartialTree`,
@@ -222,6 +229,9 @@ non-skippable check floor (§5) applies to every tier.
   the stale ones (advisory: `ci-local` WARNs, nothing fails). The data-access card shows the `rpc-endpoint` scaffold
   tree (`servlet-data` and `bajascript-data` are the other two types of its guide).
   Never edit a card by hand. `[ev: issue #1575]`
+- **Matrices:** `toolbelt/kit-matrix.sh` rewrites `matrices/*.md` from their JSON (what each module type has and lacks;
+  what changes between 4.13, 4.14 and 4.15) and `--check` fails on a stale table. `toolbelt/kit-matrix.sh cve <version>`
+  lists the known CVEs of a station's exact version. `[ev: issue #1772]`
 - **Toolbelt launchers that repeat one stanza are generated:** `toolbelt/gen-launchers.sh` rewrites their body (from
   `set -u` to the end; the `#` header stays hand-written) from `toolbelt/launchers.tsv`, and
   `toolbelt/gen-launchers.sh --check` exits 1 naming a hand-edited one (a hard `ci-local` gate). A new plain launcher
@@ -308,8 +318,10 @@ the Workbench user home; point it at the client tree that `orient-guard.sh` acce
    (`build-verify.md §Build target & plugin version`); preflight's `plugin-pin` row FAILs a version the home does not
    hold.
 4. **Run `toolbelt/preflight.sh` + first build, then commit:** `preflight.sh <niagara_home> <out-dir>/<ModuleName>`
-   validates the environment (§0.b); then `toolbelt/build.sh <out-dir>/<ModuleName> <ModuleName> <niagara_home>`
-   runs the first full clean+slotomatic+jar+verify cycle. The first build rewrites the scaffolded sources
+   validates the environment (§0.b); then
+   `toolbelt/build.sh --first-deploy <out-dir>/<ModuleName> <ModuleName> <niagara_home>` (never deployed: no schema
+   baseline yet; a real home, not a mirror, also needs `--install-into-home`) runs the first full
+   clean+slotomatic+jar+verify cycle. The first build rewrites the scaffolded sources
    (slotomatic adds the generated region), so `git init` (when the tree is new) and commit after it: the deploy
    records the deployed commit in `.last-deploy-sha`, and outside a git work tree it only prints a NOTICE and records
    nothing. `[ev: retro build-kit-bench-session Δ8]`
@@ -450,7 +462,8 @@ Run it with `NIAGARA_HOME` set before each work-unit commit that touches an adap
 Name the class from the test file's own `package` line, not from its path (`test.com.x.FooTest` compiles but JUnit
 cannot load it: exit 3, `class <name> not found; the package line of <file> says <pkg>`); a relative part dir is
 made absolute. `run-pure-test.sh --all <part dir>` runs every `*Test.java` under `srcTest/` in one JVM and prints
-`run-pure-test: N classes, M tests, F failures`; the exit code is JUnit's. `[ev: issue #1115]`
+`run-pure-test: N classes, M tests, F failures`; the exit code is JUnit's. A test that needs a station (TestNG) is
+skipped with a notice, and the jars the part declares are on the class path. `[ev: issue #1115]` `[ev: issue #1769]`
 `[ev: code go/internal/puretest/adapters.go]`
 `[ev: retro client-e-dashboard-live-check Δ30]` `[ev: issue #1075]`
 
@@ -485,7 +498,8 @@ Safe combinations: `clean slotomatic jar` — the only correct kit build (`build
   `node --test <file>...` over the part's `srcTest/**/*.test.js` and `*.test.cjs` (files listed by the tool:
   `node --test <dir>` fails on Node 22), FAIL on a non-zero exit, SKIP with the reason when node or the test files
   are missing. By hand, the same form: `node --test <Module>-ux/srcTest/rc/*.test.js` (`types/frontend-standard.md`
-  § 11). `[ev: issue #1124]`
+  § 11). The specs of a dashboard scaffold are `*Spec.js`, which `js-tests` does not run: `node --test
+  <Module>-ux/srcTest/rc/spec/<Module>{Contract,Devices,Session}Spec.js`. `[ev: issue #1124]`
 - **Independent gradle groups build in parallel:** when a change touches modules in DIFFERENT gradle roots (e.g. a
   compressor group and a dashboard group), launch one `build.sh` per group concurrently (each in the background, then
   wait for both) instead of serially — each run has its own gradle root, its own jars and its own drift snapshot. Never
@@ -540,8 +554,9 @@ other exit is nre's own, passed through. Per tool:
 [--query <bql>]... [<file|dir>...]` runs the install's own `com.tridium.bql.compiler.BqlTokenizer` on every BQL string
 literal of the `.java` and `.js` it reads, the `bql:` ORDs of `.bog` and `.px` files and the code of `.md` guides, in
 one JVM start (a helper class is compiled once into `${XDG_CACHE_HOME:-$HOME/.cache}/niagara-tools/bql-lex/`, never
-into the repository). One row per query: `OK` or `FAIL <tokenizer error>: <query>`, each with `file:line`, then a
-`SUMMARY` (`skipped` counts a query built at run time and a guide's sketch with `…`, `...` or a `<placeholder>`:
+into the repository). One row per query: `OK` or `FAIL <error>: <query>` (also a `from` name with no module, a query
+cut short), then a `SUMMARY` (`skipped` counts a query built at run time and a guide's sketch with `…`, `...` or a
+`<placeholder>`:
 never lexed, never guessed). The install is `--niagara-home` or `NIAGARA_HOME` (`modules/bql-rt.jar`,
 `modules/baja.jar`, `bin/ext/nre.jar`); a JDK on `PATH` or `JAVA_HOME`. Exit: 0 all OK, 1 any FAIL, 2 usage, 3 no
 install or a jar missing (never a pass), 4 no `java`/`javac`. It is a lexer only (`types/queries.md` § 10). It is
@@ -789,7 +804,11 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   jar (exit 51 same version, 52 unverifiable, 54 downgrade), mirroring the build.sh drift gate, then the target-version
   precheck (exit 55: the Niagara version of the target installation is not the one the jars were compiled against, § 6)
   `[ev: retro deploy-target-version Δ1]`; the type-count verify and the gate itself run on `build/libs` before the copy
-  (gate in modes A/C only), so any of these exits copies nothing. The copy itself is all-or-nothing (exit 40): the jars
+  (gate in modes A/C only), so any of these exits copies nothing. Only the bytes the build left are installed: a
+  jar of `build/libs` that changed afterwards is exit 40 naming it, and a `GRADLEW_PATH` of another module root than
+  the one the run is started in is exit 10. After a killed run, the refusal names the leftover of
+  `<NIAGARA_HOME>/modules` and of the station, and every mode puts a probe-renamed jar (`<jar>.ng-probe`) back or
+  refuses it. The copy itself is all-or-nothing (exit 40): the jars
   are staged beside their targets (`<jar>.ng-deploy-new`), the station's jars are moved aside (`<jar>.ng-deploy-old`)
   and the staged ones renamed in; a failure is undone from the jars aside, with or without `--no-backup`, and the ERROR
   line says the station holds the jars it held before. Only when a jar aside cannot be moved back does the line name the
@@ -798,9 +817,9 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   (for the -rt or -ux jar, whatever the mode, beside its jar or not) may be the only copy of the previous module, so the
   next deploy changes nothing and is exit 40 with what the station holds per jar and the two ways out (rename each
   `.ng-deploy-old` over its jar to go back, or delete them to keep what is there). A directory or a dangling link under
-  the name of a jar is exit 40 too, before anything is staged, and a SIGINT or SIGTERM during the copy undoes it the
-  same way and exits 130 or 143 `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Two exits are not
-  of that kind: 21 means the backup was written but an older backup could not be purged (nothing was built), and 41
+  the name of a jar is exit 40 too, before anything is staged, and a SIGINT, SIGTERM or SIGHUP in the copy undoes it
+  the same way and exits 130, 143 or 129 `[ev: retro go-ng-deploy-port Δ2]` `[ev: retro go-ng-deploy-port Δ9]`. Two
+  exit is not of that kind: 41
   means the jars WERE copied but the deployed commit could not be read or written to `.last-deploy-sha` (or, with
   `--target`, its line to `.deploy-targets`): restart the station as the last line says, then fix the
   record. A `.last-deploy-sha` that is a directory or cannot be written is found before the copy instead (exit 10,
@@ -1064,7 +1083,7 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
     check has passed, and a source or mirror dir starting with `-` is a usage error (exit 1)
     `[ev: retro go-toolbelt-small-port Δ2]`. The live cards hold to 120 characters a line where a line can be wrapped: `BUILD-LOOP.md`
     and `skill/SKILL.md` are wrapped, and `go/internal/cardwidth` fails a card with more overlong lines than its count
-    in `baseline.txt`, a number that only goes down `[ev: retro go-toolbelt-small-port Δ5]`.
+    in `baseline.txt`, a number that may not go up `[ev: retro go-toolbelt-small-port Δ5]`.
   - **A network tool's bats run against a local `127.0.0.1` stand-in** (plain http and a throwaway self-signed
     https), never a stub of the client binary: curl stubs pinned argv/stdin plumbing the port no longer has, while
     the stand-in cases passed on the bash script and the port alike (`tests/obix-link-audit.bats` `_station`).
@@ -1669,18 +1688,24 @@ Do not count the compile-only `moduleTestJar` pass as test execution.  `[ev: cor
   station. This removes a module that was new. For a module that replaced an older version, the `_backups/` archive
   restores the previous jars only while the station has not loaded the new version; after that, recovery is roll-forward
   (above). `[ev: code go/internal/ngdeploy/nextsteps.go]` `[ev: retro build-kit-bench-session Δ13]`
-- **`ng-deploy.sh` backs up LIGHTWEIGHT by default (only this module's own `-rt/-ux/-wb` jars) and auto-purges to keep-N
-  (default 3, `--keep N`):** the old default tarred the WHOLE modules dir (~240 MB/deploy) and never purged (8 deploys →
+- **`ng-deploy.sh` backs up LIGHTWEIGHT by default (only this module's own `-rt/-ux/-wb` jars) and purges to keep-N
+  (default 3, `--keep N`) only after a deploy that succeeded:** the old default tarred the WHOLE modules dir
+  (~240 MB/deploy) and never purged (8 deploys →
   ~1.9 GB). `--no-backup` skips it (prints a git-rollback WARN; the script does not gate it — on a live station use it
   only when the pre-deploy full station backup above exists `[ev: retro station-backup-before-deploy Δ1]`),
-  `--full-backup` / `FULL_BACKUP=1` restores the whole-dir backup.
+  `--full-backup` / `FULL_BACKUP=1` restores the whole-dir backup (through a linked modules folder, the files behind
+  the link; never the lock file). A refused, failed or `--no-deploy` run removes no backup, what the station refuses is
+  refused before one is written, the archive is `<name>.part` until complete, and a backup that cannot be purged is a
+  WARN with exit 0.
   [ev: retro ng-deploy-backup-liviano-y-autopurga · B10] (as of niagara-tools 0.12.0) The archives are
   `_backups/<MODULE_NAME>-pre-<YYYYMMDD-HHMMSS>.tar.gz` in the module root (the directory of `GRADLEW_PATH`, absolute in
   every line that names one, never the directory the deploy is run from); the step names an
   archive only when it writes one (a module with no jar in the station gets
   `backup: no existing <MODULE_NAME>-{rt,ux,wb}.jar in <dir>; nothing to archive` and no `_backups/`). Restore, station
   stopped: `tar -xzf _backups/<archive> -C "$STATION_MODULES_DIR"` (lightweight) or
-  `-C "$(dirname "$STATION_MODULES_DIR")"` (`--full-backup`); once the station has loaded the new version, recover by
+  `-C "$STATION_MODULES_DIR" --strip-components=1` (`--full-backup`). Extracting deletes nothing: then delete the
+  jars the station did not hold before the deploy (`backup record: <dir> did not hold <jars> ...`). Once the station
+  has loaded the new version, recover by
   roll-forward (above), not by this restore. A restore of the jars also puts the records back: right after `backup ok`
   the step prints what `.last-deploy-sha` and the `--target` line of `.deploy-targets` held before the deploy
   (`backup record: ...`), and a rollback writes that commit back and replaces that one line (there is no `--restore`:

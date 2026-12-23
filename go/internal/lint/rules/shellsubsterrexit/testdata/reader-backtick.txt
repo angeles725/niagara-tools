@@ -1,0 +1,29 @@
+-- args --
+--strict
+@DIR@/s
+-- want --
+exit 1
+WARN  lint-shell-subst-errexit  @DIR@/s/a.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/b.sh:3  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/c.sh:3  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/d.sh:2  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+WARN  lint-shell-subst-errexit  @DIR@/s/e.sh:3  SE1 a command substitution runs a pipeline or a script function with errexit off (no shopt -s inherit_errexit): a failure inside it is swallowed and the count or verdict it returns can be a false zero -- set shopt -s inherit_errexit after a BASH_VERSINFO >= 4.4 check, or test the tool with `if ! out=$(cmd); then die` (types/structure.md § Shell scripts: errexit inside $(...))
+-- stderr --
+-- s/a.sh --
+set -e
+n=`ls | wc -l`
+-- s/b.sh --
+set -e
+helper() { :; }
+n="`helper`"
+-- s/c.sh --
+set -e
+echo "`echo '"'`"
+n=$(ls | wc -l)
+-- s/d.sh --
+set -e
+x=`echo a # ` ; n=$(ls | wc -l)
+-- s/e.sh --
+set -e
+helper() { :; }
+x=`echo \`helper\``

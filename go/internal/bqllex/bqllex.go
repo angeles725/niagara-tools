@@ -56,7 +56,7 @@ func parse(args []string) (options, string) {
 // entered) after the --query arguments; a path that is not there is a usage error.
 func collect(o options) (qs []Query, dynamic int, err error) {
 	for i, q := range o.queries {
-		qs = append(qs, Query{File: "<arg>", Line: i + 1, Text: q})
+		qs = append(qs, Query{File: "<arg>", Line: i + 1, Text: q, Shape: shapeError(q, use{whole: true})})
 	}
 	add := func(path string) error {
 		data, err := os.ReadFile(path)

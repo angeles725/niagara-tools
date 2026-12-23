@@ -2,7 +2,7 @@ package lint
 
 import "testing"
 
-// The Spec features a port opts into by field: Severity Advisory, Spec.EmptyError and Spec.BareUsage
+// The Spec features a port opts into by field: Severity Advisory and Spec.EmptyError
 // (expected bytes recorded from toolbelt/lint-silent-protection.sh); Severity Info, Spec.StrictFails and
 // Spec.RelPaths (from toolbelt/lint-servlet.sh).
 
@@ -10,7 +10,7 @@ const k20 = "no Java sources found (K20: wrong path or empty scaffold)"
 
 func TestRunAdvisoryNeverExits(t *testing.T) {
 	root := tree(t, map[string]string{"A.java": "MARK\n"})
-	main := Command(javaSpec(fakeRule{"lint-a", "MARK", Advisory}, First))
+	main := Command(javaSpec(fakeRule{"lint-a", "MARK", Advisory}))
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -27,8 +27,8 @@ func TestRunAdvisoryNeverExits(t *testing.T) {
 	}
 }
 
-func emptySpec(id string, mode Mode) Spec {
-	sp := javaSpec(fakeRule{id, "MARK", Warn}, mode)
+func emptySpec(id string) Spec {
+	sp := javaSpec(fakeRule{id, "MARK", Warn})
 	sp.EmptyError = EmptyRow{Msg: k20}
 	return sp
 }
@@ -37,8 +37,8 @@ func TestRunEmptyError(t *testing.T) {
 	full := tree(t, map[string]string{"A.java": "MARK\n"})
 	empty := tree(t, map[string]string{"sub/a.txt": "MARK\n"}) // a file, but none this rule selects
 	later := tree(t, map[string]string{"C.java": "MARK\n"})
-	other := Spec{Rule: fakeRule{"lint-o", "MARK", Warn}, Mode: Each, Usage: "u", Select: Selection{Names: []string{"*.txt"}}}
-	named := emptySpec("lint-n", One)
+	other := Spec{Rule: fakeRule{"lint-o", "MARK", Warn}, Usage: "u", Select: Selection{Names: []string{"*.txt"}}}
+	named := emptySpec("lint-n")
 	named.EmptyError.Check = "n-shape"
 	for _, tc := range []struct {
 		name  string
@@ -46,14 +46,14 @@ func TestRunEmptyError(t *testing.T) {
 		roots []string
 		want  string
 	}{
-		{"single empty root", []Spec{emptySpec("lint-e", One)}, []string{empty},
+		{"single empty root", []Spec{emptySpec("lint-e")}, []string{empty},
 			"ERROR  lint-e  " + empty + "  " + k20 + "\n"},
 		{"check column", []Spec{named}, []string{empty}, "ERROR  n-shape  " + empty + "  " + k20 + "\n"},
 		// The bash lint exits on its first empty root: rows before it stay, no later root is scanned.
-		{"empty among non-empty roots", []Spec{emptySpec("lint-e", Each)}, []string{full, empty, later},
+		{"empty among non-empty roots", []Spec{emptySpec("lint-e")}, []string{full, empty, later},
 			"WARN  lint-e  " + full + "/A.java:1  saw: MARK\nERROR  lint-e  " + empty + "  " + k20 + "\n"},
 		// The decision is per spec: a rule that selects files there goes on (and errors on its own empty root).
-		{"other rules continue", []Spec{emptySpec("lint-e", Each), other}, []string{empty, later},
+		{"other rules continue", []Spec{emptySpec("lint-e"), other}, []string{empty, later},
 			"ERROR  lint-e  " + empty + "  " + k20 + "\nWARN  lint-o  " + empty + "/sub/a.txt:1  saw: MARK\n" +
 				"ERROR  lint-o  " + later + "  no *.txt sources found (wrong path or empty source tree)\n"},
 	} {
@@ -63,7 +63,7 @@ func TestRunEmptyError(t *testing.T) {
 		}
 	}
 	s, o, _ := stdio()
-	if code := Run([]Spec{emptySpec("lint-e", One)}, "lint-e", Args{Roots: []string{full}}, s); code != 0 || o.Len() == 0 {
+	if code := Run([]Spec{emptySpec("lint-e")}, "lint-e", Args{Roots: []string{full}}, s); code != 0 || o.Len() == 0 {
 		t.Errorf("non-empty root: exit %d out %q, want 0 and its rows", code, o)
 	}
 }
@@ -74,7 +74,7 @@ func TestRunEmptyErrorWalkErrorWins(t *testing.T) {
 	skipIfRoot(t)
 	root, locked := lockedTree(t, map[string]string{"locked/A.java": ""}, "locked")
 	for _, cont := range []bool{false, true} {
-		sp := emptySpec("lint-e", One)
+		sp := emptySpec("lint-e")
 		sp.ContinueOnWalkError = cont
 		s, o, e := stdio()
 		code := Run([]Spec{sp}, "lint-e", Args{Roots: []string{root}}, s)
@@ -84,34 +84,13 @@ func TestRunEmptyErrorWalkErrorWins(t *testing.T) {
 	}
 }
 
-func TestCommandBareUsage(t *testing.T) {
-	bare := javaSpec(fakeRule{"lint-b", "MARK", Warn}, First)
-	bare.Usage, bare.BareUsage = "usage: lint-b.sh [--strict] <java-src-dir>", true
-	main := Command(bare, javaSpec(fakeRule{"lint-f", "MARK", Warn}, First))
-	for _, tc := range []struct {
-		args       []string
-		code       int
-		wantStderr string
-	}{
-		{[]string{"lint-b", "-x", "d"}, 3, bare.Usage + "\n"},
-		{[]string{"lint-b", "-h"}, 3, bare.Usage + "\n"},
-		{[]string{"lint-b", "--strict"}, 3, bare.Usage + "\n"},
-		{[]string{"lint-f", "-x", "d"}, 3, "lint-f: unknown flag: -x\nusage: lint-f.sh <src-root>\n"}, // unchanged without BareUsage
-	} {
-		s, o, e := stdio()
-		if code := main(tc.args, s); code != tc.code || e.String() != tc.wantStderr || o.Len() != 0 {
-			t.Errorf("%q: exit %d out %q err %q, want %d and %q", tc.args, code, o, e, tc.code, tc.wantStderr)
-		}
-	}
-}
-
 // TestRunEmptyDefault: a rule that leaves EmptyError unset still fails a root where it selects no file
 // (truth audit 2026-10-22 T6: an empty root is an error, never a clean pass); the default message names
 // the selected file patterns, and Msg overrides it.
 func TestRunEmptyDefault(t *testing.T) {
 	empty := tree(t, map[string]string{"sub/a.txt": "MARK\n"}) // a file, but none these rules select
-	plain := javaSpec(fakeRule{"lint-p", "MARK", Warn}, One)
-	two := javaSpec(fakeRule{"lint-t", "MARK", Fail}, One)
+	plain := javaSpec(fakeRule{"lint-p", "MARK", Warn})
+	two := javaSpec(fakeRule{"lint-t", "MARK", Fail})
 	two.Select.Names = []string{"*.java", "*.xml"}
 	for _, tc := range []struct {
 		name string
@@ -120,7 +99,7 @@ func TestRunEmptyDefault(t *testing.T) {
 	}{
 		{"default message", plain, "ERROR  lint-p  " + empty + "  no *.java sources found (wrong path or empty source tree)\n"},
 		{"every pattern named", two, "ERROR  lint-t  " + empty + "  no *.java or *.xml sources found (wrong path or empty source tree)\n"},
-		{"Msg overrides", emptySpec("lint-e", One), "ERROR  lint-e  " + empty + "  " + k20 + "\n"},
+		{"Msg overrides", emptySpec("lint-e"), "ERROR  lint-e  " + empty + "  " + k20 + "\n"},
 	} {
 		s, o, e := stdio()
 		if code := Run([]Spec{tc.sp}, tc.sp.ID(), Args{Roots: []string{empty}}, s); code != 3 || o.String() != tc.want || e.Len() != 0 {
@@ -131,7 +110,7 @@ func TestRunEmptyDefault(t *testing.T) {
 
 func TestRunInfoNeverExits(t *testing.T) {
 	root := tree(t, map[string]string{"A.java": "MARK\n"})
-	main := Command(javaSpec(fakeRule{"lint-i", "MARK", Info}, One))
+	main := Command(javaSpec(fakeRule{"lint-i", "MARK", Info}))
 	for _, args := range [][]string{{"lint-i", root}, {"lint-i", "--strict", root}, {"--all", "--strict", root}} {
 		s, o, e := stdio()
 		want := "INFO  lint-i  " + root + "/A.java:1  saw: MARK\n"
@@ -145,11 +124,11 @@ func TestRunInfoNeverExits(t *testing.T) {
 // other severities are unchanged.
 func TestRunStrictFails(t *testing.T) {
 	root := tree(t, map[string]string{"A.java": "MARK\n"})
-	sf := javaSpec(fakeRule{"lint-s", "MARK", Warn}, One)
+	sf := javaSpec(fakeRule{"lint-s", "MARK", Warn})
 	sf.StrictFails = true
-	info := javaSpec(fakeRule{"lint-i", "MARK", Info}, One)
+	info := javaSpec(fakeRule{"lint-i", "MARK", Info})
 	info.StrictFails = true
-	plain := javaSpec(fakeRule{"lint-w", "MARK", Warn}, One)
+	plain := javaSpec(fakeRule{"lint-w", "MARK", Warn})
 	row := func(sev, id string) string { return sev + "  " + id + "  " + root + "/A.java:1  saw: MARK\n" }
 	for _, tc := range []struct {
 		strict bool
@@ -170,9 +149,9 @@ func TestRunStrictFails(t *testing.T) {
 // path, as the bash expansion does; a rule without it prints the walk path.
 func TestRunRelPaths(t *testing.T) {
 	root := tree(t, map[string]string{"a/A.java": "MARK\n"})
-	rel := javaSpec(fakeRule{"lint-r", "MARK", Warn}, Each)
+	rel := manyRoots(javaSpec(fakeRule{"lint-r", "MARK", Warn}))
 	rel.RelPaths = true
-	plain := javaSpec(fakeRule{"lint-p", "MARK", Warn}, Each)
+	plain := manyRoots(javaSpec(fakeRule{"lint-p", "MARK", Warn}))
 	for _, tc := range []struct{ root, want string }{
 		{root, "WARN  lint-r  a/A.java:1  saw: MARK\nWARN  lint-p  " + root + "/a/A.java:1  saw: MARK\n"},
 		{root + "/", "WARN  lint-r  " + root + "/a/A.java:1  saw: MARK\nWARN  lint-p  " + root + "/a/A.java:1  saw: MARK\n"},

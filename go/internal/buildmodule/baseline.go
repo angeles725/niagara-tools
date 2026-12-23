@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/angeles725/niagara-tools/go/internal/fsutil"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 	"github.com/angeles725/niagara-tools/go/internal/vendorversion"
@@ -23,6 +22,7 @@ type snapshot struct {
 	hash    string // content hash of the deployed jar, "" when it cannot be listed
 	version string // its own vendorVersion, "" when unreadable
 	backup  string // a full copy, restored into modules/ when the run must not leave the new jar there
+	link    string // the target of the modules/ entry when it was a symlink, put back as that symlink (restore.go)
 	// signers are the names of its complete signatures (META-INF/<NAME>.SF with its block file), none when
 	// it is unsigned or unreadable: what the gate expects of the new jar when no alias is configured.
 	signers []string
@@ -35,6 +35,12 @@ type snapshot struct {
 // byte, and the gate would silently pass on the retry (R4-drift-gate-not-retry-safe).
 // [ev: client A retro "defrost sequencing and HMI reload" Δ2]
 func (b *build) snapshotBaseline() int {
+	// A mirror's modules/ is owned from here, before the snapshot, to the end of the run (mirrorlock.go).
+	if b.isMirror() {
+		if code := b.lockMirror(b.home, b.opt.mod+" from "+b.root); code != proceed {
+			return code
+		}
+	}
 	if b.opt.skipDrift {
 		b.unverified.Store(true) // gradle runs next: from here on modules/ may hold an unverified jar
 		return proceed
@@ -47,11 +53,12 @@ func (b *build) snapshotBaseline() int {
 	for _, p := range b.profiles {
 		old := b.deployedJar(p)
 		if !lint.IsFile(old) {
-			b.undeployed[p] = !fsutil.Exists(old)
+			b.undeployed[p] = true // no jar: whatever this run installs here is taken out on a FAIL
 			continue
 		}
 		snap := snapshot{version: vendorversion.ModuleVersionFromZip(old), backup: dir + "/" + p + ".old.jar"}
 		snap.hash, _ = b.contentHash(old)
+		snap.link, _ = os.Readlink(old) // "" for a regular file
 		snap.signers = verifymodule.Signers(old)
 		if reason, code := b.copyPreserving(old, snap.backup); code != 0 {
 			b.warn(msgNoBackup, reason)
@@ -114,7 +121,7 @@ func hashEntry(sum io.Writer, entry *zip.File) bool {
 }
 
 // restoreBaseline puts a profile's pre-build jar back into modules/ and says so; a profile without a
-// snapshot is left alone. A failed copy prints cp's own reason and what modules/<jar> really holds now (the
+// snapshot is left alone. A failed restore prints its reason and what modules/<jar> really holds now (the
 // pre-build jar, or something else such as the new jar gradle's :jar step installed), because a bare retry
 // would snapshot a new jar as its own baseline.
 func (b *build) restoreBaseline(profile, restoredSuffix string) {
@@ -130,18 +137,15 @@ func (b *build) restoreBaselineHeld(profile, restoredSuffix string) {
 		return
 	}
 	dst, name := b.deployedJar(profile), b.jarName(profile)
-	reason, code := b.copyPreserving(snap.backup, dst)
-	if code == 0 {
+	err := putBack(snap, dst)
+	if err == nil {
 		b.warn(msgRestored, name, b.home, restoredSuffix)
 		return
 	}
-	if reason == "" {
-		reason = restoreNoReason
-	}
 	if sameContent(snap.backup, dst) {
-		b.warn(msgRestoreFailedOld, name, b.home, reason)
+		b.warn(msgRestoreFailedOld, name, b.home, err.Error())
 	} else {
-		b.warn(msgRestoreFailedNew, name, b.home, reason)
+		b.warn(msgRestoreFailedNew, name, b.home, err.Error())
 	}
 }
 

@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalPan — B790 minimal correct N4 module skeleton.
+ * MinimalPan — one component: a setpoint and a periodic tick.
  */
 
 import com.tridium.gradle.plugins.settings.MultiProjectExtension

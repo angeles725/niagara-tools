@@ -141,6 +141,11 @@ rebuild it under the case's PATH (no Go) and records an env fault.
 Hand-kept expectations that differ from the bash tool on purpose: each one is a declared fix (retro
 r10-report-module-go). They were produced through the Go tool after the fix and checked by hand.
 
+### The `--ready` licence row
+
+The `--ready` usage now names the FAIL licence row (a licence entry that is still the scaffold's `REPLACE THIS
+FILE`). The nine `truth-cli-*` cases that print the usage text are the recorded `cli-` cases with that line added.
+
 ### Env-fault verdict (kit backlog run-3 fix-forward)
 
 A member env fault (an `ERROR` row, exit 3) with no FAIL used to print the summary verdict `CLEAN`, as the bash

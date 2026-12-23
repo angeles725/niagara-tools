@@ -28,6 +28,7 @@ func warnings(r *Rig) (connect, describe string) {
 }
 
 func TestConnectWarnsWhenTheBinaryOnDiskIsAnotherBuild(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	stamped, revision := stampedBinary(t)
 	r, bin := staleRig(t, "0000aaaa")
 	replaceBinary(t, bin, stamped, -time.Hour) // an older mtime: the build id decides, not the mtime
@@ -40,6 +41,7 @@ func TestConnectWarnsWhenTheBinaryOnDiskIsAnotherBuild(t *testing.T) {
 }
 
 func TestConnectDoesNotWarnWhenTheBinaryOnDiskIsTheSameBuild(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	stamped, revision := stampedBinary(t)
 	r, bin := staleRig(t, revision)
 	replaceBinary(t, bin, stamped, time.Hour) // a newer mtime, but the same build
@@ -49,6 +51,7 @@ func TestConnectDoesNotWarnWhenTheBinaryOnDiskIsTheSameBuild(t *testing.T) {
 }
 
 func TestConnectFallsBackToTheModTimeWhenTheBinaryOnDiskHasNoBuildId(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	notGo := writeScratch(t, "#!/bin/sh\n")
 	r, bin := staleRig(t, "0000aaaa")
 	replaceBinary(t, bin, notGo, -time.Hour)
@@ -64,6 +67,7 @@ func TestConnectFallsBackToTheModTimeWhenTheBinaryOnDiskHasNoBuildId(t *testing.
 }
 
 func TestConnectNeitherWarnsNorFailsWhenTheBinaryOnDiskIsGone(t *testing.T) {
+	// serial: it runs an executable it wrote; a parallel fork could make that "text file busy"
 	r, bin := staleRig(t, "0000aaaa")
 	if err := os.Remove(bin); err != nil {
 		t.Fatal(err)

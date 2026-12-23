@@ -34,14 +34,15 @@ setup() {
   [[ "$output" == *"report-module:"* ]] && [[ "$output" == *"CLEAN"* ]]
 }
 
-@test "RM2: a timer-leak class surfaces the lint-timers FAIL row and exits 1" {
+@test "RM2: a discarded ticket surfaces the lint-timers FAIL row and exits 1" {
   run "$RM" --lint-only "$FX/leak"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"* ]]
-  [[ "$output" == *"timer-ticket"* ]]
+  [[ "$output" == *"FAIL  discarded-ticket"* ]]
+  [[ "$output" == *"WARN  timer-ticket"* ]]
   [[ "$output" == *"BLeak"* ]]
-  # the relayed row keeps the line lint-timers points at: "timer-ticket  BLeak.java:<n>  <msg>"
-  [[ "$output" =~ timer-ticket\ \ BLeak\.java:[0-9]+\ \ [a-z] ]]
+  # the relayed row keeps the line lint-timers points at: "discarded-ticket  BLeak.java:<n>  <msg>"
+  [[ "$output" =~ discarded-ticket\ \ BLeak\.java:[0-9]+\ \ [A-Za-z] ]]
 }
 
 @test "RM3: no --plano row on an rt-only tree (the check is gated on a ux src/rc/index.html)" {
@@ -1046,7 +1047,7 @@ _vf_module() {
   KIT_ESLINT=/nonexistent run "$RM" --lint-only "$t"
   [[ "$output" != *"bundle-gzip"* ]]
   mkdir -p "$t/DemoPan-ux/src/rc/dist"
-  head -c 409600 /dev/zero > "$t/DemoPan-ux/src/rc/dist/app.js"
+  head -c 409600 /dev/zero | tr "\0" ";" > "$t/DemoPan-ux/src/rc/dist/app.js"
   KIT_ESLINT=/nonexistent run "$RM" --lint-only "$t"
   [ "$status" -eq 0 ]
   [[ "$output" == *"DemoPan-ux  WARN  bundle-gzip  dist/app.js  400 KB over 300 KB with no app.js.gz twin"* ]]
@@ -1121,4 +1122,23 @@ SH
   [ "$(readlink "$dest/a")" = "$kit/toolbelt/a" ]
   [ "$(<"$dest/b")" = keep ]
   [ ! -e "$dest/c" ]
+}
+
+@test "RM-fail-gates: lint-action-handler and lint-post-permission rows are relayed; a part with no *.java is a SKIP" {
+  # Mutation: RM-fail-gates -- dropping either member from the table loses its FAIL row here
+  local m="$BATS_TEST_TMPDIR/gate"
+  cp -r "$FX/clean" "$m"
+  printf '%s\n' 'package com.x;' '@NiagaraAction(name = "ping")' 'public class BGate {' '  @NiagaraAction(name = "wink")' '  public static class Inner {}' \
+    '  public void doPost(WebOp op) { point.post(go, arg); }' '  public void doPing(Context cx) {}' '  public void doPing() {}' '}' \
+    > "$m/DemoPan-rt/src/com/x/BGate.java"
+  run "$RM" --lint-only "$m"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'DemoPan-rt  FAIL  lint-action-handler  BGate.java:4  @NiagaraAction "wink" has no matching do method'* ]]
+  [[ "$output" == *"DemoPan-rt  WARN  lint-action-handler  BGate.java:7  doPing(..., Context) never runs"* ]]
+  [[ "$output" == *"DemoPan-rt  FAIL  lint-post-permission  BGate.java:6  post() in 'doPost'"* ]]
+  mkdir -p "$m/DemoPan-ux/src/rc"; printf 'x();\n' > "$m/DemoPan-ux/src/rc/a.js"; printf 'plugins {}\n' > "$m/DemoPan-ux/DemoPan-ux.gradle.kts"
+  run "$RM" --lint-only "$m"
+  [[ "$output" == *"DemoPan-ux  SKIP  lint-action-handler  no *.java sources found"* ]]
+  [[ "$output" == *"DemoPan-ux  SKIP  lint-post-permission  no files to scan"* ]]
+  [[ "$output" != *"ERROR  lint-action-handler"* ]] && [[ "$output" != *"ERROR  lint-post-permission"* ]]
 }

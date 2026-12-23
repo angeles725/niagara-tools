@@ -49,6 +49,7 @@ func loadSchedule(c plan.Client, ord string) (*scheduleState, error) {
 // read-back expects under key, and a note.
 type schedulePart struct {
 	op, inverse any
+	undoes      []int  // per inverse op, the op of this part it undoes; nil: the one at its own index
 	target      string // the ORD of the component the op is sent to, below the schedule
 	key         string
 	want        any
@@ -89,6 +90,13 @@ func schedulePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		}
 		if h, _ := ops[0].(*pyjson.Object).Get("h"); part.target != "" {
 			p.Targets.Set(ordText+"/"+part.target, h)
+		}
+		for i := range inverse {
+			at := i
+			if part.undoes != nil {
+				at = part.undoes[i]
+			}
+			p.Undoes = append(p.Undoes, len(p.Ops)+at)
 		}
 		p.Ops, p.Inverse = append(p.Ops, ops...), append(p.Inverse, inverse...)
 		if part.note != "" {
@@ -150,44 +158,6 @@ func weeklyParts(s *scheduleState, args *pyjson.Object, f *schedule.Faults) []sc
 			note: "replaces " + day + " (" + itoa(len(ranges)) + " range(s)); the days not given keep their ranges"})
 	}
 	return parts
-}
-
-// defaultOutputPart sets the default output (null: the type default with a null status).
-func defaultOutputPart(s *scheduleState, args *pyjson.Object, f *schedule.Faults) []schedulePart {
-	value, given := args.Get("default_output")
-	if !given {
-		return nil
-	}
-	if s.kind.ValueType == "" {
-		*f = append(*f, "default_output: a "+s.kind.Name+" schedule has no default output")
-		return nil
-	}
-	facets, _ := s.model.Get("facets")
-	if msg := schedule.CheckValue(s.kind, pyjson.Str(facets), value, true); msg != "" {
-		*f = append(*f, "default_output: "+msg)
-		return nil
-	}
-	old, err := previousSlot(s, "defaultOutput")
-	if err != nil {
-		*f = append(*f, "default_output: "+err.Error())
-		return nil
-	}
-	return []schedulePart{{op: setOp(s.h, "defaultOutput", schedule.StatusBody(s.kind, value)),
-		inverse: setOp(s.h, "defaultOutput", old), key: "default_output", want: schedule.StatusView(s.kind, value)}}
-}
-
-// previousSlot is the body that restores slot of the schedule: as loaded, or its declared
-// default when the station left it out (it held that default; loadSchedule's schedule.Read has
-// already refused a left-out slot the type registry does not describe).
-func previousSlot(s *scheduleState, slot string) (*pyjson.Object, error) {
-	if n := box.Node(s.nodes, slot); n != nil {
-		return schedule.Strip(n), nil
-	}
-	d, err := s.def(s.kind.Type, slot)
-	if err != nil {
-		return nil, err
-	}
-	return schedule.Strip(d), nil
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

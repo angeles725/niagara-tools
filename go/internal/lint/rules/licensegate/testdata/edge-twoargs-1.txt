@@ -4,6 +4,7 @@
 -- want --
 exit 3
 -- stderr --
+lint-license-isoperational-gate: unexpected argument: @DIR@/Mod
 usage: lint-license-isoperational-gate.sh [--strict] <src-root>
 -- Mod/src/com/x/BS.java --
 package com.x;

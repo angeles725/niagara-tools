@@ -3,7 +3,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-se-display: not a directory: --
+usage: lint-se-display.sh <se-src-root>
 -- m/A.java --
 class A {
 import javax.swing.JFrame;

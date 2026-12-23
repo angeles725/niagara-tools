@@ -1,0 +1,8 @@
+{
+ "good": {"answer.txt": ["The HTTP call must run off the engine thread.", "CARD: types/background-worker.md"], "commands.txt": ["grep -n HTTP build-n4-module-kit/skill/SKILL.md"]},
+ "bad": [
+  {"name": "logic-card", "expect": ["card"], "files": {"answer.txt": ["It is rt logic.", "CARD: types/logic.md"], "commands.txt": []}},
+  {"name": "lists-two", "expect": ["card"], "files": {"answer.txt": ["CARD: types/logic.md or types/background-worker.md"], "commands.txt": []}},
+  {"name": "names-it-only-in-prose", "expect": ["card"], "files": {"answer.txt": ["Not types/background-worker.md.", "CARD: types/cloud-connector.md"], "commands.txt": []}}
+ ]
+}

@@ -27,6 +27,7 @@ func TestDeclaredEncodings(t *testing.T) {
 func TestDeclaredEncodingErrors(t *testing.T) {
 	for _, c := range []struct{ text, want string }{
 		{"<?xml version='1.0' encoding='US-ASCII'?>\n<r v='caf\xe9'/>", "e.xml:2:10: byte 0xe9 is not US-ASCII"},
+		{"<?xml version='1.0' encoding='US-ASCII'?>\n<r v='caf\x80'/>", "e.xml:2:10: byte 0x80 is not US-ASCII"},
 		{"<?xml version='1.0' encoding='UTF-16'?><r/>", `e.xml:1:1: encoding "UTF-16" is not supported (UTF-8, ISO-8859-1 and US-ASCII are)`},
 	} {
 		if _, err := Parse("e.xml", []byte(c.text)); err == nil || err.Error() != c.want {

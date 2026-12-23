@@ -25,6 +25,9 @@ Before writing a JSON servlet or exporter for off-station consumers, check wheth
   (`types/cloud-connector.md` § 9), an HTTP client or a servlet.
 - **Cost:** a change regenerates the whole schema synchronously on the engine thread (corpus B348); keep schemas
   small and set the schema tuning policy `Min Write Time` (`jsonToolkit-JsonSchemaTuningPolicy.txt:18`).
+- **Relative schema base query:** keep it narrow (only the points the payload needs, generated no more often than
+  needed) and never let its results include the schema's own output, which quickly eats the Java heap. `[CERT-doc]`
+  `niagara-help/versions/4.15.6.20/guides-clean/JsonToolkit/RelativeSchemaConstruction-94DD3616.txt:15,33`.
 - **Stay on the servlet-SPA route** (`types/dashboard.md`) for a bespoke UI, or when the host has no `DR-JSON`.
 
 `[ev: corpus B1322 rows 1-8]`

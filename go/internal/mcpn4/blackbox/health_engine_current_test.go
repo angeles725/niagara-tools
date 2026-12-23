@@ -13,6 +13,7 @@ import (
 )
 
 func TestStationHealthEngineReportsSuspendedAndTheCurrentAction(t *testing.T) {
+	t.Parallel()
 	r, _ := engRig(t)
 	e := engSection(t, r, Args{})
 	scan := e["scan"].(map[string]any)
@@ -26,6 +27,7 @@ func TestStationHealthEngineReportsSuspendedAndTheCurrentAction(t *testing.T) {
 }
 
 func TestStationHealthEngineNamesTheComponentAndActionTheEngineRuns(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	page := strings.Replace(string(engSummary()), engProp("currentComponent", "null")+engProp("currentAction", "null"),
 		engProp("currentComponent", "/Drivers/Net1/Dev1")+engProp("currentAction", "ping"), 1)
@@ -40,6 +42,7 @@ func TestStationHealthEngineNamesTheComponentAndActionTheEngineRuns(t *testing.T
 }
 
 func TestStationHealthEngineLeavesSuspendedAndCurrentNullWithANoteWhenTheRowsAreMissing(t *testing.T) {
+	t.Parallel()
 	r, sv := shxHealthRig(t)
 	shxServeSpy(sv, engSummaryPath, boxstation.SpyPage{Body: engSummary("suspended", "currentComponent", "currentAction")})
 	shxServeSpy(sv, engHogsPath, boxstation.SpyPage{Body: engHogsPage(engHogRows...)})

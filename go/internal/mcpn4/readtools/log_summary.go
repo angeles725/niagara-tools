@@ -71,7 +71,7 @@ func (t *Tools) LogSummary(args *pyjson.Object) (*pyjson.Object, error) {
 	out.Set("records_read", len(rows))
 	out.Set("truncated", cut)
 	total := any(len(rows))
-	totalText := strconv.Itoa(len(rows))
+	var totalText string // read only when the table was cut
 	if cut {
 		var countNote string
 		var countMs int

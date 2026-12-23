@@ -9,19 +9,8 @@
 package slotomaticskip
 
 import (
-	"os"
 	"regexp"
 	"strings"
-)
-
-// Status is how a scan ended; its values are the statuses of slotomatic_skip_scan.
-type Status int
-
-// The statuses of ScanFile.
-const (
-	Clean      Status = 0 // no file was skipped
-	Skipped    Status = 1 // at least one row
-	Unreadable Status = 2 // the log cannot be read: one FAIL row naming it (fail closed, never a pass)
 )
 
 const (
@@ -100,21 +89,4 @@ func splitEntry(s, dflt string) (path, reason string, ok bool) {
 		return s, dflt, true
 	}
 	return "", "", false
-}
-
-// ScanFile is Scan over the gradle log file path. A log that cannot be read (missing, a directory) is
-// Unreadable with one FAIL row naming it.
-func ScanFile(path string) ([]string, Status) {
-	st, err := os.Stat(path)
-	var text []byte
-	if err == nil && !st.IsDir() {
-		text, err = os.ReadFile(path)
-	}
-	if err != nil || st.IsDir() {
-		return []string{rowPrefix + path + " (gradle log unreadable)"}, Unreadable
-	}
-	if rows := Scan(string(text)); rows != nil {
-		return rows, Skipped
-	}
-	return nil, Clean
 }

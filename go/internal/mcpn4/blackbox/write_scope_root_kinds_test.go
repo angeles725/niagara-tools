@@ -21,6 +21,7 @@ func toRootScope(d *dRig) {
 
 // Verifier probe P1 of #809: create of Root under the wide scope, hand-made child inside, rollback under the root scope.
 func TestACreateRollbackUnderTheRootScopeKeepsAHandMadeChild(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.ConnectVerified()
 	out := d.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "Root", "type": "baja:Folder"})
@@ -36,6 +37,7 @@ func TestACreateRollbackUnderTheRootScopeKeepsAHandMadeChild(t *testing.T) {
 // Verifier probe P2 of #809 (blocker): only a create of the scope root is undone under that scope;
 // a copy makes Root under the wide scope; a hand-made child is added inside; rollback under the root scope.
 func TestACopyRollbackUnderTheRootScopeIsRefused(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.ConnectVerified()
 	d.Add("3", "Src", "baja:Folder")
@@ -59,6 +61,7 @@ func TestACopyRollbackUnderTheRootScopeIsRefused(t *testing.T) {
 
 // Verifier probe P2b of #809 (blocker): copy of Root plus a later journaled create inside (under the root scope), then rollback of the copy.
 func TestACopyRollbackUnderTheRootScopeIsRefusedAfterLaterWork(t *testing.T) {
+	t.Parallel()
 	d := destructiveRig(t, nil)
 	d.ConnectVerified()
 	d.Add("3", "Src", "baja:Folder")

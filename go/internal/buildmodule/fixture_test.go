@@ -47,7 +47,11 @@ func newFixture(t *testing.T) *fixture {
 	f.write(f.kit+"/"+werrorInit, "")
 	f.write(f.kit+"/"+scriptName, fixtureScript)
 	for _, p := range []string{"rt", "ux", "wb"} {
-		f.write(f.root+"/Foo/Foo-"+p+"/Foo-"+p+".gradle.kts", "")
+		gradle := "Foo-" + p + ".gradle.kts"
+		if p == "wb" {
+			gradle = "build.gradle" // the scaffold: a <MOD>-wb.gradle.kts would add the #1745 WARN to every run
+		}
+		f.write(f.root+"/Foo/Foo-"+p+"/"+gradle, "")
 		f.mkdir(f.root + "/Foo/Foo-" + p + "/src")
 	}
 	f.write(f.root+"/Foo/Foo-rt/src/com/x/BFoo.java", "")

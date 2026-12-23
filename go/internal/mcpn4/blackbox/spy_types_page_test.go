@@ -10,6 +10,7 @@ import (
 )
 
 func TestSpyPageReadsARegistryTypePageByItsTypeSpec(t *testing.T) {
+	t.Parallel()
 	r, sv := shxSpyRig(t)
 	shxServeSpy(sv, "sysManagers/registryManager/types/kitBench:Dash", boxstation.SpyPage{
 		Body: []byte("<html><body><h1>Type kitBench:Dash</h1><table><tr><td>superType</td><td>baja:Component</td></tr></table></body></html>")})

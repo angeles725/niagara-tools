@@ -86,7 +86,7 @@ func storedRelation(nodes *pyjson.Object, s string) *pyjson.Object {
 			f.Set("t", t)
 		}
 		f.Set("v", get(k, "v"))
-		fields = append(fields, f)
+		fields = append(fields, box.Carry(f, k))
 	}
 	return obj("nm", "p", "t", get(box.Node(nodes, s), "t"), "s", fields)
 }

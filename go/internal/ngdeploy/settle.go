@@ -25,7 +25,7 @@ func (d *deploy) settleHome(code int) {
 	for i, jar := range d.homeJars {
 		jar.placed = present(jar.target)
 		moved, installed = moved || jar.moved, installed || jar.placed
-		if jar.placed && !jar.moved && !sameBytes(d.builtJar(backupProfiles[i]), jar.target) {
+		if jar.placed && !jar.moved && !d.asBuilt(jar.name, jar.target) && !sameBytes(d.builtJar(backupProfiles[i]), jar.target) {
 			d.warn(warnHomeNotOurs, jar.name, d.homeDir)
 			jar.placed, foreign = false, true // not this run's to remove
 		}
@@ -66,7 +66,7 @@ func (d *deploy) copySame() int {
 	var names []string
 	for _, built := range d.builtJars() {
 		name := basename(built)
-		if !sameBytes(built, d.station+"/"+name) {
+		if !d.asBuilt(name, d.station+"/"+name) {
 			return d.fail(ExitCopy, msgCopyNotInstalled, name)
 		}
 		names = append(names, name)

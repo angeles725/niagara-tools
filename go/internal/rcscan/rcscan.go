@@ -102,6 +102,10 @@ func Main(args []string, s cli.Stdio) int {
 			fmt.Fprintf(s.Err, "rc-scan: cannot scan %s: %s\n", p, strerror.Text(err))
 			return 3
 		}
+		if bytes.IndexByte(data, 0) >= 0 {
+			fmt.Fprintf(s.Err, "rc-scan: cannot scan %s: it holds a NUL byte\n", p)
+			return 3
+		}
 		src := &source{rel: rel, rc: rcRel(under), path: p, ext: p[strings.LastIndexByte(p, '.')+1:], lines: records(data)}
 		rows = append(rows, scanFile(src, o)...)
 		all = append(all, src)

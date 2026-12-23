@@ -24,7 +24,7 @@
 //
 // A name that is on no class of the chain is a WARN (a dynamic slot is not in the index); a name that is a slot of
 // another kind is a FAIL (a frozen slot holds the name, so no dynamic one can). BComponent, BComplex, BFolder and the
-// other generic containers are not judged for a missing name. A property whose line above is `// tridium-default:
+// other generic containers are not judged for a missing name, nor is a variable of an abstract or base class (bases). A property whose line above is `// tridium-default:
 // module:Type.slot` says it mirrors that Tridium slot: its defaultValue must equal the docSource literal of the index
 // (white space aside), else a WARN; an index built without docSource gives an ADVISORY row. `// slot-name-ok:
 // <reason>` on the line above waives a Java or script row. No index is exit 4: the lint never passes without one.
@@ -65,7 +65,7 @@ var selection = lint.Selection{
 // Spec registers the rule: [--strict] --version <v> [--index-dir <d>] <root>, run by name (it takes a module root).
 func Spec() lint.Spec {
 	return lint.Spec{
-		Root: rule{}, Mode: lint.Valued, Options: indexed.Options, ValuedStrict: true, ModuleRoot: true, Usage: usage,
+		Root: rule{}, Options: indexed.Options, ModuleRoot: true, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: "no " + files + " to scan (K20: wrong path or empty scaffold)"},
 	}
 }
@@ -122,4 +122,13 @@ var generic = map[string]bool{
 	"javax.baja.sys.BComponent": true, "javax.baja.sys.BComplex": true, "javax.baja.sys.BObject": true,
 	"javax.baja.sys.BValue": true, "javax.baja.util.BFolder": true, "javax.baja.sys.BStation": true,
 	"javax.baja.sys.BUnrestrictedFolder": true, "javax.baja.sys.BServiceContainer": true,
+}
+
+// bases are the abstract and base classes a variable is declared with while its value is a subclass, which declares
+// slots the base has not: a missing name on such a variable is not judged. The index has no abstract flag, so the
+// list is read from Tridium 4.15 sources (issue #1801). A class that extends one is still judged.
+var bases = map[string]bool{
+	"javax.baja.sys.BStruct": true, "javax.baja.alarm.ext.BOffnormalAlgorithm": true, "javax.baja.rdb.BRdbms": true,
+	"javax.baja.schedule.BWeeklySchedule": true, "javax.baja.control.BControlPoint": true,
+	"javax.baja.control.util.BOverride": true, "javax.baja.ui.BWidget": true,
 }

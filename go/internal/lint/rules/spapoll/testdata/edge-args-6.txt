@@ -4,7 +4,7 @@
 -- want --
 exit 3
 -- stderr --
-lint-spa-poll-no-recovery: unknown flag: -x
+lint-spa-poll-no-recovery: unknown option: -x
 usage: lint-spa-poll-no-recovery.sh [--strict] <ux-src-root>
 -- a/app.js --
 function poll() {

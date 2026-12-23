@@ -12,13 +12,15 @@ need_java() {
 }
 
 emit() { # emit <type> -> ColdBox under $OUT/<type>; M the module root, KC the kitCommon root
-  run "$SC" ColdBox "$OUT/$1" --type "$1" --vendor Acme
+  local sample=()
+  [ "$1" != service ] || sample=(--with-sample export)   # only the service's export sample calls kitCommon (#1747)
+  run "$SC" ColdBox "$OUT/$1" --type "$1" --vendor Acme "${sample[@]}"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   M="$OUT/$1/ColdBox/ColdBox"
   KC="$OUT/$1/ColdBox/kitCommon"
 }
 
-@test "KC1: dashboard and service emit the kitCommon module under the vendor's package; no other type does" {
+@test "KC1: dashboard and the service export sample emit the kitCommon module under the vendor's package; no other type does" {
   # Named mutation: drop `kitCommonOverlay` from the overlay list in command.go -> the module is missing.
   for t in dashboard service; do
     emit "$t"

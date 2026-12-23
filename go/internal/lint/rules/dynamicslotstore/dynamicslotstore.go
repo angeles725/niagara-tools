@@ -10,7 +10,9 @@
 // of add with two, three or five arguments (name, value[, flags[, facets, context]]) with no receiver, on this, or on a
 // component: a name the file declares with a BXxx or Component type, or assigns from a cast to one, new BXxx( or get( (a
 // collection's add, a map's put and an undeclared receiver are not read). Row unescaped-name: the first argument is not a string
-// literal, is not null or a constant (an upper case name: WS, AutoSetup.SERVLET_NAME) and holds no SlotPath.escape( call. Row add-in-callback: the first argument is not a string literal or null,
+// literal, is not null or a constant (an upper case name: WS, AutoSetup.SERVLET_NAME) and holds no SlotPath.escape( call, and the name is not
+// legal by construction (safeName: "value" + (i + 1), a trailing "?", getTypeName()). An add whose first argument is an int is a
+// collection's add. Row add-in-callback: the first argument is not a string literal or null,
 // no argument names TRANSIENT, the add is in changed, added or removed with a Property parameter, a do<Action> handler, a poll or
 // message callback or a same-class method one of them calls (to any depth), and the class has no remove( call. A
 // `// slot-store-ok: <reason>` comment line directly above the add waives both rows; a marker with no reason, one further up and
@@ -35,7 +37,6 @@ const ID = "lint-dynamic-slot-store"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-dynamic-slot-store.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -55,7 +56,7 @@ const tail = ` (or put "// slot-store-ok: <reason>" on the line above; types/log
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	toks := javasrc.Tokens(f.Stripped())
 	decls := javasrc.Decls(toks)
-	adds := slotAdds(toks, components(toks))
+	adds := slotAdds(toks, decls, components(toks))
 	if len(adds) == 0 {
 		return nil, nil
 	}
@@ -66,11 +67,11 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if linescan.WaivedAbove(f, a.line, marker, false) {
 			continue
 		}
-		if !a.escaped && !a.null && !a.literal {
+		if !a.escaped && !a.null && !a.literal && !a.safe {
 			out = append(out, lint.Finding{Line: a.line + 1, Msg: "unescaped-name: " + a.call + " takes a slot name that is not a string literal and not wrapped in SlotPath.escape(...): " +
 				"a slot name from data must be escaped (a space, a non-ASCII letter or a leading digit throws IllegalNameException)" + tail})
 		}
-		if i, ok := enclosing(decls, a.at); ok && back[i] != "" && !a.literal && !a.null && !a.transient && !hasRemove(toks, classes, decls[i].Class) {
+		if i, ok := linescan.Enclosing(decls, a.at); ok && back[i] != "" && !a.literal && !a.null && !a.transient && !hasRemove(toks, classes, decls[i].Class) {
 			out = append(out, lint.Finding{Line: a.line + 1, Msg: "add-in-callback: " + a.call + " in " + decls[i].Class + "." + decls[i].Name + "(), " + back[i] +
 				", adds a saved slot per event with no Flags.TRANSIENT and no remove( in the class: one saved slot per event grows for ever; " +
 				"keep data in a history or a file, or add as transient and remove" + tail})

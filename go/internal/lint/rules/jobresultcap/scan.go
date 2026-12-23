@@ -31,7 +31,7 @@ func capped(toks []javasrc.Token, body [2]int) bool {
 		if toks[k].Text != "if" || k+1 >= body[1] || toks[k+1].Text != "(" {
 			continue
 		}
-		end := linescan.CloseParen(toks, k+1)
+		end := javasrc.CloseOf(toks, k+1)
 		counted := false
 		for _, t := range toks[k+2 : min(end, len(toks))] {
 			counted = counted || number(t)

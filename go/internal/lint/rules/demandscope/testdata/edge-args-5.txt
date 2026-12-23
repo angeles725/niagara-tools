@@ -3,9 +3,9 @@
 --
 @DIR@/m
 -- want --
-exit 3
+exit 1
+WARN  demand-in-scope  @DIR@/m/A.java:2  step reads suction with no demand-shaped input in scope
 -- stderr --
-lint-demand-scope: not a directory: --
 -- m/A.java --
 class A {
   int step(double suction, double lim) {

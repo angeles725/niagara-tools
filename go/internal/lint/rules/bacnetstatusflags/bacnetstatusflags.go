@@ -29,7 +29,7 @@ const ID = "lint-bacnet-status-flags"
 // Spec registers the rule: [--strict] [--] <station-dir>... (each on its own), WARN rows (exit 1 under --strict),
 // left out of n4lint --all (its roots are station directories, not source roots).
 func Spec() lint.Spec {
-	return lint.Spec{Tree: rule{}, Mode: lint.Each, ModuleRoot: true, Usage: "usage: lint-bacnet-status-flags.sh [--strict] <station-dir>...",
+	return lint.Spec{Tree: rule{}, ManyRoots: true, ModuleRoot: true, Usage: "usage: lint-bacnet-status-flags.sh [--strict] <station-dir>...",
 		Select:     lint.Selection{Names: []string{"*.bog"}},
 		EmptyError: lint.EmptyRow{Msg: "no *.bog under the root (wrong path: pass a station directory)"}}
 }
@@ -41,24 +41,9 @@ func (rule) Severity() lint.Severity { return lint.Warn }
 
 var proxyType = regexp.MustCompile(`^Bacnet[A-Za-z]*ProxyExt$`)
 
-// CheckTree reads each bog; a malformed or unreadable one fails the scan (exit 3) after the other bogs' rows, and
-// what Niagara reads although XML 1.0 forbids it (xmlsrc.Doc.Warnings) is one WARN row before the bog's own.
+// CheckTree reads each bog (lint.CheckBogs).
 func (rule) CheckTree(files []*javasrc.File) ([]lint.Finding, error) {
-	var out []lint.Finding
-	var bad error
-	for _, f := range files {
-		doc, err := xmlsrc.Open(f.Path)
-		if err != nil {
-			bad = err
-			continue
-		}
-		for _, w := range lint.XMLWarnings(doc) {
-			w.Path = f.Path
-			out = append(out, w)
-		}
-		out = append(out, check(f.Path, doc)...)
-	}
-	return out, bad
+	return lint.CheckBogs(files, check)
 }
 
 type tally struct {

@@ -20,6 +20,7 @@ func event(name, kind string, rule map[string]any, v any) map[string]any {
 }
 
 func TestVerifyEveryEventKindEncodesAndReadsBackLastInOrder(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	events := []any{
 		event("D", "date", map[string]any{"year": 2099, "month": "may", "day": 1, "weekday": "friday"}, 1.5),
@@ -58,6 +59,7 @@ func TestVerifyEveryEventKindEncodesAndReadsBackLastInOrder(t *testing.T) {
 }
 
 func TestVerifyExpiryIsJudgedAgainstToday(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	now := time.Now()
 	ymd := func(d time.Time) map[string]any {
@@ -85,6 +87,7 @@ func TestVerifyExpiryIsJudgedAgainstToday(t *testing.T) {
 }
 
 func TestVerifyEventFaultsAreAllNamedAndNothingIsSent(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	bad := []any{
@@ -124,6 +127,7 @@ func TestVerifyEventFaultsAreAllNamedAndNothingIsSent(t *testing.T) {
 }
 
 func TestVerifyARemoveNamedTwiceIsAFaultOrOneRemoval(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	res := r.Srv.Call("n4_set_schedule", setSchedule("BoolSch", Args{"remove_special_event": []any{"Summer", "Summer"}}))
 	if !res.IsError && strings.Contains(res.Text, "2 removed") {
@@ -133,6 +137,7 @@ func TestVerifyARemoveNamedTwiceIsAFaultOrOneRemoval(t *testing.T) {
 
 // The specialEvents list edited after the batch: the rollback must not overwrite it.
 func TestVerifyEventsRollbackDoesNotOverwriteAListChangedSince(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"add_special_event": []any{
 		event("Later", "date", map[string]any{"year": 2099, "month": "jan", "day": 2}, true)}}))
@@ -146,6 +151,7 @@ func TestVerifyEventsRollbackDoesNotOverwriteAListChangedSince(t *testing.T) {
 }
 
 func TestVerifyEventsRollbackReportsAListTheStationDidNotRestore(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	out := r.Srv.RunWrite("n4_set_schedule", setSchedule("BoolSch", Args{"remove_special_event": []any{"Summer"}}))
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
@@ -159,6 +165,7 @@ func TestVerifyEventsRollbackReportsAListTheStationDidNotRestore(t *testing.T) {
 
 // The station stores the added event with another rule: the write's read-back must say so.
 func TestVerifyEventsReadBackComparesTheRule(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		se := st.Root().Child("Folder").Child("BoolSch").Child("schedule").Child("specialEvents")

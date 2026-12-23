@@ -26,7 +26,8 @@ const (
 // wherever the cap fell: the CSV reader drops a cut last record. An HTML answer (by its
 // Content-Type or its first bytes) is refused: it is a login or error page, never a table.
 // A zero timeout takes the client's. Unlike the rest of Client it is safe to call from several
-// goroutines (readtools runPool): it reads only fields New sets and touches no BOX session state.
+// goroutines (readtools runPool): it reads only fields New sets and the ones c.mu guards, and
+// touches no BOX session state.
 func (c *Client) GetOrd(ord string, timeout float64, maxBytes int) (string, bool, error) {
 	if maxBytes <= 0 {
 		maxBytes = MaxOrdBytes
@@ -35,9 +36,9 @@ func (c *Client) GetOrd(ord string, timeout float64, maxBytes int) (string, bool
 	if err != nil {
 		return "", false, err
 	}
-	resp, err := c.do(c.interrupt, "GET", "/ord/"+path, nil, map[string]string{"Accept": "text/csv"}, timeout, maxBytes+1)
+	resp, err := c.do(c.ctx(), "GET", "/ord/"+path, nil, map[string]string{"Accept": "text/csv"}, timeout, maxBytes+1)
 	if c.retryRead(err) { // a read asked again once after a timeout (read_retry.go)
-		resp, err = c.do(c.interrupt, "GET", "/ord/"+path, nil, map[string]string{"Accept": "text/csv"}, timeout, maxBytes+1)
+		resp, err = c.do(c.ctx(), "GET", "/ord/"+path, nil, map[string]string{"Accept": "text/csv"}, timeout, maxBytes+1)
 	}
 	if err != nil {
 		return "", false, c.mapError(err, "ord", "get", true)
@@ -85,7 +86,7 @@ func (c *Client) About(timeout float64, maxBytes int) (string, error) {
 	if maxBytes <= 0 {
 		maxBytes = MaxAboutBytes
 	}
-	resp, err := c.do(c.interrupt, "GET", "/obix/about/", nil, nil, timeout, maxBytes)
+	resp, err := c.do(c.ctx(), "GET", "/obix/about/", nil, nil, timeout, maxBytes)
 	// 403: a user who may not read oBIX (no failed login); 410: the oBIX network is disabled (live)
 	if st, ok := err.(*httpStatus); ok && (st.code == 403 || st.code == 410) {
 		return "", &Error{Kind: KindHTTPStatus, Msg: fmt.Sprintf("HTTP %d from station", st.code), Channel: "obix", Key: "about",

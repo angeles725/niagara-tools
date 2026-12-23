@@ -11,6 +11,7 @@ import (
 // the budget left the station unsaved).
 
 func TestSaveRunsAfterTheBudgetIsSpent(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	r.Srv.RunWrite("n4_create_component", withArgs(createPump, Args{"name": "A"}))
@@ -21,6 +22,7 @@ func TestSaveRunsAfterTheBudgetIsSpent(t *testing.T) {
 }
 
 func TestTheSaveDoesNotSpendTheBudget(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	r.Srv.RunWrite("n4_save_station", nil)
@@ -32,6 +34,7 @@ func TestTheSaveDoesNotSpendTheBudget(t *testing.T) {
 }
 
 func TestEveryWriteReplyReportsTheBudget(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 3 })
 	r.ConnectVerified()
 	dry := r.Srv.Dry("n4_create_component", withArgs(createPump, Args{"name": "A"}))
@@ -47,6 +50,7 @@ func TestEveryWriteReplyReportsTheBudget(t *testing.T) {
 }
 
 func TestTheBudgetRefusalSaysTheSaveIsStillAllowed(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	r.Srv.RunWrite("n4_create_component", withArgs(createPump, Args{"name": "A"}))
@@ -60,6 +64,7 @@ func TestTheBudgetRefusalSaysTheSaveIsStillAllowed(t *testing.T) {
 // every n4_rollback is outside --max-writes, like the save, and spends nothing; the next change is
 // still refused.
 func TestTheSaveAndTheRollbackRunAfterTheBudgetIsSpent(t *testing.T) {
+	t.Parallel()
 	r := writeRig(t, func(o *Options) { o.MaxWrites = 1 })
 	r.ConnectVerified()
 	created := r.Srv.RunWrite("n4_create_component", withArgs(createPump, Args{"name": "A"}))

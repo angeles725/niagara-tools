@@ -43,6 +43,7 @@ END_M='//endregion /*+ ------------ END BAJA AUTO GENERATED CODE -------------- 
   { printf 'package com.x;\npublic class Gen2 {\n/*+ ------------ BEGIN BAJA AUTO GENERATED CODE ------------ +*/\n'
     lines 900 'int g'; printf '/*+ ------------ END BAJA AUTO GENERATED CODE -------------- +*/\n}\n'; } > "$SRC/Gen2.java"
   run "$LSZ" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 
@@ -56,6 +57,7 @@ END_M='//endregion /*+ ------------ END BAJA AUTO GENERATED CODE -------------- 
 @test "LSZ3-edge: a pure method of exactly 80 lines is not a WARN" {
   { printf 'package com.x;\npublic class Core2 {\n  int step() {\n'; lines 78 'a'; printf '  }\n}\n'; } > "$SRC/Core2.java"
   run "$LSZ" "$TMPDIR_T/Mod"
+  [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 

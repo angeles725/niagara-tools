@@ -79,38 +79,37 @@ func scanFile(src *source, o options) []lint.Finding {
 	return append(append(s.rows, staticRows(src)...), historyRows(src)...)
 }
 
-// blocks tracks the inline <script> (no src) and <style> blocks of an .html file, reports one over 300
-// lines at its opening line, and sets the line's CSS / JavaScript context.
+// blocks tracks the inline <script> (no src) and <style> blocks of an .html file through every tag of the line,
+// reports one over 300 lines at its opening line, and sets the line's CSS / JavaScript context.
 func (s *fileScan) blocks() {
-	line := s.line
-	wasScript, wasStyle, opened := s.inScript, s.inStyle, false
-	if s.src.ext == "html" {
-		free := !s.inScript && !s.inStyle
-		if m := scriptOpen.FindStringIndex(line); free && m != nil {
-			src := srcAttr.MatchString(line[m[0]:m[1]])
-			if !src && !scriptClose.MatchString(line[m[1]:]) {
-				s.inScript, s.bstart, opened = true, s.nr, true
+	wasScript, wasStyle := s.inScript, s.inStyle
+	for rest := s.line; s.src.ext == "html"; {
+		if s.inScript || s.inStyle {
+			kind, shut := "script", scriptClose
+			if s.inStyle {
+				kind, shut = "style", styleClose
 			}
-			wasScript = wasScript || !src
-		} else if m := styleOpen.FindStringIndex(line); free && m != nil {
-			if !styleClose.MatchString(line[m[1]:]) {
-				s.inStyle, s.bstart, opened = true, s.nr, true
+			m := shut.FindStringIndex(rest)
+			if m == nil {
+				break
 			}
-			wasStyle = true
-		}
-		if !opened && (s.inScript || s.inStyle) && blockClose.MatchString(line) {
 			if n := s.nr - s.bstart - 1; n > 300 && !strings.Contains(s.blkLine, "rc-scan: allow inline-block-size") {
-				kind := "style"
-				if s.inScript {
-					kind = "script"
-				}
 				s.emitAt(s.bstart, s.o.sevW(), "inline-block-size", fmt.Sprintf("inline <%s> block of %d lines (> 300) -- split per DJS1 into rc/js or rc/css files", kind, n))
 			}
-			s.inScript, s.inStyle = false, false
+			s.inScript, s.inStyle, rest = false, false, rest[m[1]:]
+			continue
 		}
-		if opened {
-			s.blkLine = line
+		m, style := scriptOpen.FindStringIndex(rest), styleOpen.FindStringIndex(rest)
+		isStyle := style != nil && (m == nil || style[0] < m[0])
+		if isStyle {
+			m = style
+			s.inStyle, wasStyle = true, true
+		} else if m == nil {
+			break
+		} else if !srcAttr.MatchString(rest[m[0]:m[1]]) {
+			s.inScript, wasScript = true, true
 		}
+		s.bstart, s.blkLine, rest = s.nr, s.line, rest[m[1]:]
 	}
 	s.ctxCSS = s.src.ext == "css" || wasStyle
 	s.ctxJS = s.src.ext == "js" || wasScript

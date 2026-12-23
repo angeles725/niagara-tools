@@ -69,6 +69,7 @@ func drEvents() [][3]string {
 func drReport(r *Rig) map[string]any { r.T.Helper(); return r.Srv.OK("n4_dr_load_report", nil) }
 
 func TestDRLoadReportRanksTheSourcesByEventsWithCountsAndBytes(t *testing.T) {
+	t.Parallel()
 	r, sv := drRig(t, drPage(drEvents(), "slot:/Folder/Alarmed"))
 	out := drReport(r)
 	var got []string
@@ -92,6 +93,7 @@ func TestDRLoadReportRanksTheSourcesByEventsWithCountsAndBytes(t *testing.T) {
 }
 
 func TestDRLoadReportListsOnlyRebuildableSlotsAsCandidatesAndSaysWhyTheOthersAreNot(t *testing.T) {
+	t.Parallel()
 	r, _ := drRig(t, drPage(drEvents()))
 	out := drReport(r)
 	cands := objects(out["non_critical_candidates"])
@@ -111,6 +113,7 @@ func TestDRLoadReportListsOnlyRebuildableSlotsAsCandidatesAndSaysWhyTheOthersAre
 }
 
 func TestDRLoadReportStatesThatTheListIsTheLastEventsAndNotARate(t *testing.T) {
+	t.Parallel()
 	r, _ := drRig(t, drPage(drEvents()))
 	note, _ := drReport(r)["window_note"].(string)
 	if !strings.Contains(note, "200 events") || !strings.Contains(note, "not a rate") || !strings.Contains(note, "Non-Critical") {
@@ -119,6 +122,7 @@ func TestDRLoadReportStatesThatTheListIsTheLastEventsAndNotARate(t *testing.T) {
 }
 
 func TestDRLoadReportWithNoEventsIsAnEmptyListAndNotAnError(t *testing.T) {
+	t.Parallel()
 	r, _ := drRig(t, drPage(nil))
 	out := drReport(r)
 	if len(objects(out["ranked"])) != 0 || len(objects(out["non_critical_candidates"])) != 0 || out["events_read"] != 0.0 || out["status"] != "ok" {
@@ -127,6 +131,7 @@ func TestDRLoadReportWithNoEventsIsAnEmptyListAndNotAnError(t *testing.T) {
 }
 
 func TestDRLoadReportOnAStationWithoutThePageIsNotApplicable(t *testing.T) {
+	t.Parallel()
 	r, sv := servletRig(t, nil) // a Supervisor: the spy tree has no such page
 	_ = sv
 	out := drReport(r)
@@ -136,6 +141,7 @@ func TestDRLoadReportOnAStationWithoutThePageIsNotApplicable(t *testing.T) {
 }
 
 func TestDRLoadReportRefusesToRepeatInsideTheWindowBecauseThePageHoldsTheBlockMonitor(t *testing.T) {
+	t.Parallel()
 	r, sv := drRig(t, drPage(drEvents()))
 	drReport(r)
 	msg := r.Srv.Err("n4_dr_load_report", nil)
@@ -148,6 +154,7 @@ func TestDRLoadReportRefusesToRepeatInsideTheWindowBecauseThePageHoldsTheBlockMo
 }
 
 func TestDRLoadReportSaysAPageItCannotReadIsNotRecognizedAndNeverReportsAnEmptyLoad(t *testing.T) {
+	t.Parallel()
 	r, _ := drRig(t, boxstation.SpyPage{Body: []byte("<html><body><table><tr><th>Other</th></tr><tr><td>x</td></tr></table></body></html>")})
 	out := drReport(r)
 	if out["status"] != "not_recognized" || out["ranked"] != nil || out["hint"] == nil {
@@ -156,6 +163,7 @@ func TestDRLoadReportSaysAPageItCannotReadIsNotRecognizedAndNeverReportsAnEmptyL
 }
 
 func TestDRLoadReportIsReadOnly(t *testing.T) {
+	t.Parallel()
 	r, _ := drRig(t, drPage(drEvents()))
 	out := drReport(r)
 	for _, key := range []string{"confirmation_token", "plan", "batch_id"} {

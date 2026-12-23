@@ -28,6 +28,7 @@ func writableRig(t *testing.T, csv string) *Rig {
 }
 
 func TestAColumnNullOnEveryRowThatIsNoSlotIsWarned(t *testing.T) {
+	t.Parallel()
 	r := writableRig(t, "Slot Path,Name,maxOverrideDuration,Out,Fallback\n"+
 		"slot:/A,A,NULL,1.0,NULL\nslot:/B,B,NULL,NULL,NULL\n")
 	out := r.Srv.OK("n4_bql_query", Args{"base": "/Folder", "query": facetQuery})
@@ -47,6 +48,7 @@ func TestAColumnNullOnEveryRowThatIsNoSlotIsWarned(t *testing.T) {
 }
 
 func TestAColumnNullOnSomeRowsOnlyIsNotWarned(t *testing.T) {
+	t.Parallel()
 	r := writableRig(t, "Slot Path,Name,maxOverrideDuration,Out,Fallback\nslot:/A,A,5000,1.0,NULL\nslot:/B,B,NULL,NULL,2.0\n")
 	if out := r.Srv.OK("n4_bql_query", Args{"base": "/Folder", "query": facetQuery}); out["warnings"] != nil {
 		t.Errorf("warnings = %v", out["warnings"])
@@ -54,6 +56,7 @@ func TestAColumnNullOnSomeRowsOnlyIsNotWarned(t *testing.T) {
 }
 
 func TestANormalBqlReplyIsUnchanged(t *testing.T) {
+	t.Parallel()
 	r := writableRig(t, "Slot Path,Name,Out\nslot:/A,A,1.0\n")
 	out := r.Srv.OK("n4_bql_query", Args{"base": "/Folder", "query": "select slotPath, name, out from control:NumericWritable"})
 	keys := []string{}

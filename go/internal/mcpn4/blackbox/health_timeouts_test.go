@@ -67,6 +67,7 @@ func toComputed(t *testing.T, net map[string]any) map[string]any {
 }
 
 func TestStationHealthTimeoutsComputesTheCostOfAnUnansweredRequestAtTheDefaults(t *testing.T) {
+	t.Parallel()
 	r, _ := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	out := r0(r, Args{"drivers": true})
 	for i, want := range []map[string]any{
@@ -95,6 +96,7 @@ func TestStationHealthTimeoutsComputesTheCostOfAnUnansweredRequestAtTheDefaults(
 
 // A slot the type does not have (an empty cell) is null and what needs it is null, never a guess.
 func TestStationHealthTimeoutsLeavesASlotTheTypeLacksNull(t *testing.T) {
+	t.Parallel()
 	r, _ := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	tcp := toTimeouts(t, toNet(t, r0(r, Args{"drivers": true}), 1))
 	read, _ := tcp["read"].(map[string]any)
@@ -113,6 +115,7 @@ func TestStationHealthTimeoutsLeavesASlotTheTypeLacksNull(t *testing.T) {
 }
 
 func TestStationHealthTimeoutsOfANetworkTypeWhoseSlotsAreNotReadIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	n := toNet(t, r0(r, Args{"drivers": true}), 3)
 	if v, has := n["timeouts"]; !has || v != nil {
@@ -124,6 +127,7 @@ func TestStationHealthTimeoutsOfANetworkTypeWhoseSlotsAreNotReadIsNullWithANote(
 }
 
 func TestStationHealthTimeoutsFailedQueryIsNullWithANoteAndTheOthersStay(t *testing.T) {
+	t.Parallel()
 	r, _ := toRig(t, toSerialRows, "", toBacnetRows) // no route for the TCP query: the station answers 404
 	out := r0(r, Args{"drivers": true})
 	n := toNet(t, out, 1)
@@ -139,6 +143,7 @@ func TestStationHealthTimeoutsFailedQueryIsNullWithANoteAndTheOthersStay(t *test
 }
 
 func TestStationHealthTimeoutsWarnsAboveTheDefaultRatesAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r, _ := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	out := r0(r, Args{"drivers": true})
 	serial := toTimeouts(t, toNet(t, out, 0))
@@ -154,6 +159,7 @@ func TestStationHealthTimeoutsWarnsAboveTheDefaultRatesAndSaysSo(t *testing.T) {
 }
 
 func TestStationHealthTimeoutsComparesWithTheRatesOfPollWhenItIsOn(t *testing.T) {
+	t.Parallel()
 	r, sv := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	routeOrds(sv, boxstation.OrdRoute{Needle: "driver:PollScheduler", Body: []byte(pollHeader +
 		"slot:/Drivers/Rs485/pollScheduler,-,-,-,-,-,-,3s,20s,30s,null,-,-,-\n")},
@@ -175,6 +181,7 @@ func TestStationHealthTimeoutsComparesWithTheRatesOfPollWhenItIsOn(t *testing.T)
 }
 
 func TestStationHealthTimeoutsSendsAtMostOneQueryPerNetworkTypeAndOnlyWithDrivers(t *testing.T) {
+	t.Parallel()
 	r, sv := toRig(t, toSerialRows, toTcpRows, toBacnetRows)
 	r0(r, Args{"drivers": true})
 	count := func(needle string) (n int) {

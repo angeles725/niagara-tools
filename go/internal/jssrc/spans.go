@@ -30,17 +30,6 @@ func Spans(src string) []Span {
 	return s.spans
 }
 
-// CommentAt reports that byte off of src is inside a comment (its // or /* */ markers included, the line break
-// that ends a // comment not). Use Spans once when asking about many offsets of one source.
-func CommentAt(src string, off int) bool {
-	for _, sp := range Spans(src) {
-		if sp.Kind == Comment && sp.From <= off && off < sp.To {
-			return true
-		}
-	}
-	return false
-}
-
 // LineCommentAt is the index of the // that starts a comment on one line of JavaScript, or -1: a // inside a
 // '...', "..." or `...` literal or a regex literal is no comment, a literal still open at the line end is read to
 // the end, an inline /* ... */ is skipped, and a /* that does not close ends the search.

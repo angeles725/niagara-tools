@@ -92,8 +92,8 @@ func consoles(station string) []string {
 
 // historyPointers records every regular file under <station>/history as a size pointer, as the bash
 // `find history -type d -name '.*' -prune -o -type f -print | sort` loop did: symlinks are neither followed
-// nor listed, dot-dirs are pruned unread, an unreadable dir prints find's message, an unreadable file the
-// shell's redirection message and the size 0.
+// nor listed, dot-dirs are pruned unread. A dir or a file that cannot be read keeps find's or the shell's message
+// and is a FAIL row, not a pointer: the script recorded such a file as empty and left such a dir out (#1795).
 func (r *run) historyPointers() {
 	root := r.station + "/history"
 	if !fsutil.IsDir(root) {
@@ -105,6 +105,7 @@ func (r *run) historyPointers() {
 		entries, err := readDirNames(dir)
 		if err != nil {
 			fmt.Fprintf(r.s.Err, "find: %s: %s\n", findQuote(dir), errText(err))
+			r.unreadable(dir)
 			return
 		}
 		for _, n := range entries {
@@ -113,6 +114,7 @@ func (r *run) historyPointers() {
 			switch {
 			case err != nil:
 				fmt.Fprintf(r.s.Err, "find: %s: %s\n", findQuote(p), errText(err))
+				r.unreadable(p)
 			case st.IsDir() && !strings.HasPrefix(n, "."):
 				walk(p)
 			case st.Mode().IsRegular():
@@ -125,17 +127,38 @@ func (r *run) historyPointers() {
 	}
 	sort.Strings(paths)
 	for _, p := range paths {
-		size := int64(0)
-		if f, err := os.Open(p); err != nil {
+		size, err := sizeOf(p)
+		if err != nil {
 			r.shellErr(lineHistWc, p+": "+errText(err))
-		} else {
-			if st, err := f.Stat(); err == nil {
-				size = st.Size()
-			}
-			f.Close()
+			r.unreadable(p)
+			continue
 		}
 		r.pointers = append(r.pointers, fmt.Sprintf(`{"relpath": "%s", "bytes": %d}`, strings.TrimPrefix(p, r.station+"/"), size))
 	}
+}
+
+// sizeOf is the size of a file that can be opened.
+func sizeOf(path string) (int64, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	return st.Size(), nil
+}
+
+// unreadable fails the run over a path of the station that the manifest cannot speak for.
+func (r *run) unreadable(path string) {
+	rel := strings.TrimPrefix(path, r.station+"/")
+	if path == r.station {
+		rel = "."
+	}
+	r.row("FAIL", rel, "unreadable")
+	r.failed = true
 }
 
 // readDirNames lists dir's entry names (unsorted order does not matter: the paths are sorted after).

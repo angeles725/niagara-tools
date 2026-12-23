@@ -22,6 +22,12 @@ const usage = "usage: n4kit [--shared-exit] <verb> [args...]   (n4kit --help lis
 // Main implements `n4kit`. Exits: the tool's own code (or its shared code under --shared-exit) · 2 usage or an
 // unknown verb · 3 no kit root or the tool is missing · 69 the verb has no command yet.
 func Main(args []string, s cli.Stdio) int {
+	if len(args) > 0 && args[0] == "--plan-json" { // opt-in, read-only: never runs a tool (plan.go)
+		return planJSON(args[1:], s)
+	}
+	if len(args) > 0 && args[0] == "--context-json" { // opt-in, read-only: no tool, no model (context.go)
+		return contextJSON(args[1:], s, nil)
+	}
 	shared := false
 	if len(args) > 0 && args[0] == "--shared-exit" {
 		shared, args = true, args[1:]

@@ -23,6 +23,7 @@ func createdRole(t *testing.T, permissions string) (*roleRig, any) {
 }
 
 func TestRollbackOfCreateRoleRemovesTheRoleAndVerifies(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "1=r;4=rw")
 	dry := r.Srv.Dry("n4_rollback", Args{"batch_id": id})
 	if !same(planOf(dry)["ops"], []any{map[string]any{"nm": "v", "h": r.service, "n": "lab_ops"}}) {
@@ -48,6 +49,7 @@ func TestRollbackOfCreateRoleRemovesTheRoleAndVerifies(t *testing.T) {
 }
 
 func TestRollbackOfCreateRoleIsRefusedWhileAUserHoldsTheRole(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "1=r;4=rw")
 	r.setUserRoles("ana", "operator,lab_ops")
 	want := "role 'lab_ops' is still listed in the roles of user ana: removing it changes those users. Take the role off " +
@@ -71,6 +73,7 @@ func TestRollbackOfCreateRoleIsRefusedWhileAUserHoldsTheRole(t *testing.T) {
 }
 
 func TestRollbackOfCreateRoleReadsEscapedRoleNamesOfUsers(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "1=r")
 	r.setUserRoles("ana", "operator, lab$5fops") // $5f is the escape of '_'
 	if text := r.Srv.Err("n4_rollback", Args{"batch_id": id}); !strings.Contains(text, "roles of user ana:") {
@@ -79,6 +82,7 @@ func TestRollbackOfCreateRoleReadsEscapedRoleNamesOfUsers(t *testing.T) {
 }
 
 func TestRollbackOfCreateRoleIsRefusedWhenALaterBatchWroteUnderTheRole(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "1=r;4=rw")
 	later := r.Srv.RunWrite("n4_set_slot", Args{"ord": roleOrdPrefix + "lab_ops", "slot": "enabled", "value_type": "baja:Boolean", "value": false})
 	if later["verdict"] != "verified" {
@@ -94,6 +98,7 @@ func TestRollbackOfCreateRoleIsRefusedWhenALaterBatchWroteUnderTheRole(t *testin
 }
 
 func TestRollbackOfCreateRoleOfTheOnlySuperRoleIsRefused(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "super")
 	r.Station.Do(func(st *boxstation.Station) { // the AdminRole is gone: lab_ops is the only role that grants super
 		roles := st.ByHandle(r.service)
@@ -111,6 +116,7 @@ func TestRollbackOfCreateRoleOfTheOnlySuperRoleIsRefused(t *testing.T) {
 }
 
 func TestRollbackOfCreateRoleOfASuperRoleIsAllowedWhenAnotherGrantsSuper(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "super") // admin (a baja:AdminRole) still grants super
 	if out := r.Srv.RunWrite("n4_rollback", Args{"batch_id": id}); out["verdict"] != "verified" {
 		t.Errorf("rollback = %v", out)
@@ -121,6 +127,7 @@ func TestRollbackOfCreateRoleOfASuperRoleIsAllowedWhenAnotherGrantsSuper(t *test
 }
 
 func TestRollbackOfCreateRoleRefusesWhenTheUserServiceCannotBeRead(t *testing.T) {
+	t.Parallel()
 	r, id := createdRole(t, "1=r")
 	r.Station.Do(func(st *boxstation.Station) {
 		services := st.Root().Child("Services")
@@ -143,6 +150,7 @@ func TestRollbackOfCreateRoleRefusesWhenTheUserServiceCannotBeRead(t *testing.T)
 
 // PRESERVE: the rollback of an n4_create_component batch ignores the users and roles of the station.
 func TestRollbackOfCreateComponentIsUnchangedByTheRoleGuard(t *testing.T) {
+	t.Parallel()
 	r := newRoleRig(t, roleServiceOrd, Folder)
 	out := r.Srv.RunWrite("n4_create_component", Args{"parent_ord": Folder, "name": "Pump", "type": "baja:Folder"})
 	r.setUserRoles("ana", "operator,Pump")

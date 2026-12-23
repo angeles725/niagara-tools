@@ -2,19 +2,13 @@ package stationpull
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
-	"time"
 
 	"github.com/angeles725/niagara-tools/go/internal/cli"
-	"github.com/angeles725/niagara-tools/go/internal/fsutil"
+	"github.com/angeles725/niagara-tools/go/internal/orientguard"
 )
-
-// copyHook runs after each file of a local copy is copied (a test changes the source from it).
-var copyHook func(rel string)
 
 // pullLocal is `--local DIR` (issue #1183): the station directory of a station the platform daemon does
 // not manage is copied straight from the disk, then zipped without the same exclusions as the daemon
@@ -38,6 +32,10 @@ func pullLocal(o options, s cli.Stdio) int {
 		return bad(s, "--local: "+err.Error())
 	}
 	o.station = filepath.Base(src)
+	real, err := filepath.EvalSymlinks(src) // a station directory that is a link is walked where it leads
+	if err != nil {
+		return bad(s, "--local: "+err.Error())
+	}
 	if !stationName.MatchString(o.station) || strings.Trim(o.station, ".") == "" {
 		return bad(s, "the station directory name must match ^[A-Za-z0-9_.-]+$")
 	}
@@ -45,8 +43,11 @@ func pullLocal(o options, s cli.Stdio) int {
 	if err == nil {
 		err = checkDest(dest)
 	}
-	if err == nil && within(src, dest) {
-		err = fmt.Errorf("%s is inside the station directory", dest)
+	if err == nil {
+		resolved, ok := orientguard.Reachable(dest, "/") // dest is absolute: the cwd is not used
+		if within(src, dest) || ok && within(real, resolved) {
+			err = fmt.Errorf("%s is inside the station directory", dest)
+		}
 	}
 	if err != nil {
 		return bad(s, "--dest: "+err.Error())
@@ -65,7 +66,7 @@ func pullLocal(o options, s cli.Stdio) int {
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return fail("%v", err)
 	}
-	copiedN, checked, problems, err := copyLocal(src, root, o.ex)
+	copiedN, checked, problems, err := copyLocal(real, root, o.ex)
 	if err != nil {
 		return fail("cannot copy %s: %v", src, err)
 	}
@@ -100,81 +101,4 @@ func checkStationDir(dir string) error {
 func within(dir, path string) bool {
 	rel, err := filepath.Rel(dir, path)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-}
-
-type snapshot struct {
-	size int64
-	mod  time.Time
-}
-
-func (a snapshot) same(b snapshot) bool { return a.size == b.size && a.mod.Equal(b.mod) }
-
-func snap(info fs.FileInfo) snapshot { return snapshot{info.Size(), info.ModTime()} }
-
-// copyLocal copies the regular files under src to dst and returns how many it copied, how many of them
-// were checked and the sorted names of those that changed. A file is checked unless the archive leaves it out
-// (a live station keeps writing those): its size and modification time are read before and after its copy
-// and once more when the whole copy is done, and the bytes copied must equal the size.
-func copyLocal(src, dst string, ex Excludes) (copiedN, checked int, problems []string, err error) {
-	type file struct {
-		rel  string
-		then snapshot
-	}
-	var watch []file
-	changed := map[string]bool{}
-	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(src, p)
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(dst, rel)
-		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
-		}
-		if !d.Type().IsRegular() {
-			return nil
-		}
-		slash := filepath.ToSlash(rel)
-		before, err := os.Stat(p)
-		if err != nil {
-			return err
-		}
-		n, err := fsutil.CopyFile(p, target, before.Mode().Perm())
-		if hook := copyHook; hook != nil {
-			hook(slash)
-		}
-		if err != nil && !ex.Excluded(slash) {
-			return err
-		}
-		if err != nil {
-			return nil
-		}
-		copiedN++
-		if ex.Excluded(slash) {
-			return nil
-		}
-		checked++
-		after, serr := os.Stat(p)
-		if serr != nil || !snap(before).same(snap(after)) || n != before.Size() {
-			changed[slash] = true
-		}
-		watch = append(watch, file{slash, snap(before)})
-		return nil
-	})
-	if err != nil {
-		return 0, 0, nil, err
-	}
-	for _, f := range watch {
-		if now, serr := os.Stat(filepath.Join(src, filepath.FromSlash(f.rel))); serr != nil || !f.then.same(snap(now)) {
-			changed[f.rel] = true
-		}
-	}
-	for rel := range changed {
-		problems = append(problems, "changed during the copy: "+rel)
-	}
-	sort.Strings(problems)
-	return copiedN, checked, problems, nil
 }

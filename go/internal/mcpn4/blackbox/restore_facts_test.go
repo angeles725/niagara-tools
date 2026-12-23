@@ -33,6 +33,7 @@ var rsHost = map[string][2]string{"stationName": {"baja:String", "LabStation"}, 
 func rsFacts(r *Rig) map[string]any { r.T.Helper(); return r.Srv.OK("n4_restore_facts", nil) }
 
 func TestRestoreFactsCarriesTheHostTheModulesAndTheLicence(t *testing.T) {
+	t.Parallel()
 	r, _ := rsRig(t, rsHost)
 	out := rsFacts(r)
 	host := out["host"].(map[string]any)
@@ -62,6 +63,7 @@ func TestRestoreFactsCarriesTheHostTheModulesAndTheLicence(t *testing.T) {
 }
 
 func TestRestoreFactsLeavesAFactTheStationDoesNotReturnNullWithANoteAndNeverGuesses(t *testing.T) {
+	t.Parallel()
 	slots := map[string][2]string{"hostId": {"baja:String", "Lab-0000-0000-0000-0000"}, "niagaraVersion": {"baja:String", "4.14.0.162"}}
 	r, _ := rsRig(t, slots) // no model, osName or javaVmVersion
 	host := rsFacts(r)["host"].(map[string]any)
@@ -76,6 +78,7 @@ func TestRestoreFactsLeavesAFactTheStationDoesNotReturnNullWithANoteAndNeverGues
 }
 
 func TestRestoreFactsIsSortedAndStableBetweenTwoCalls(t *testing.T) {
+	t.Parallel()
 	r, _ := rsRig(t, rsHost)
 	first, second := asJSONText(t, rsFacts(r)), asJSONText(t, rsFacts(r))
 	if first != second {
@@ -87,6 +90,7 @@ func TestRestoreFactsIsSortedAndStableBetweenTwoCalls(t *testing.T) {
 }
 
 func TestRestoreFactsMakesOnlyTheReadsOfTheThreeTools(t *testing.T) {
+	t.Parallel()
 	r, sv := rsRig(t, rsHost)
 	rsFacts(r) // the first call also reads the type contracts, once per session
 	before := len(shxSpyRequests(sv))
@@ -108,6 +112,7 @@ func TestRestoreFactsMakesOnlyTheReadsOfTheThreeTools(t *testing.T) {
 }
 
 func TestRestoreFactsSaysWhichGroupItCouldNotReadAndStillGivesTheOthers(t *testing.T) {
+	t.Parallel()
 	r, sv := rsRig(t, rsHost)
 	shxServeSpy(sv, licPath, boxstation.SpyPage{Status: 404})
 	shxServeSpy(sv, rtModules, boxstation.SpyPage{Status: 403})
@@ -124,6 +129,7 @@ func TestRestoreFactsSaysWhichGroupItCouldNotReadAndStillGivesTheOthers(t *testi
 }
 
 func TestRestoreFactsStatesWhatTheFactsCannotShowAndTheManifestComparisonIsTheReaders(t *testing.T) {
+	t.Parallel()
 	r, _ := rsRig(t, rsHost)
 	out := rsFacts(r)
 	note, _ := out["note"].(string)

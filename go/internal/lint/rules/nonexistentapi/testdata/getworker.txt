@@ -1,0 +1,28 @@
+-- args --
+@DIR@/src
+-- want --
+exit 1
+WARN  lint-nonexistent-api  @DIR@/src/Narrowed.java:3  postAsync( on getWorker(), which returns BRdbmsWorker here: whether that type declares postAsync is not known from this file (BWorker declares none): not judged (types/logic.md § Off-engine blocking I/O)
+WARN  lint-nonexistent-api  @DIR@/src/Unknown.java:2  postAsync( on getWorker(), which is not declared here and may be narrowed by BRdbms: whether that type declares postAsync is not known from this file (BWorker declares none): not judged (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/Wide.java:3  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+FAIL  lint-nonexistent-api  @DIR@/src/Wide.java:8  postAsync( on a BWorker: BWorker declares no post or postAsync, only the abstract getWorker(); enqueue on the Worker's todo queue, or declare your own method, or call the NDriver network's postAsync (types/logic.md § Off-engine blocking I/O)
+-- stderr --
+-- src/Narrowed.java --
+class BRdbms extends BDevice {
+  public BRdbmsWorker getWorker() { return (BRdbmsWorker) get(worker); }
+  IFuture postPing() { return getWorker().postAsync(ping); }
+}
+-- src/Unknown.java --
+class BMyDb extends BRdbms {
+  void f() { getWorker().postAsync(r); }
+}
+-- src/Wide.java --
+class A extends BDevice {
+  public javax.baja.util.Worker getWorker() { return w; }
+  void f() { getWorker().postAsync(r); }
+}
+class B extends MyWorker {
+}
+class MyWorker extends BWorker {
+  void g() { getWorker().postAsync(r); }
+}

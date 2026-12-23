@@ -17,6 +17,7 @@ func slots(r *Rig, nn string) map[string]map[string]any {
 }
 
 func TestStatusSlotIsRenderedWithValueStatusAndFlags(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.AddWithOut("Calc", 5.5)
 	want := map[string]any{"name": "out", "type": "baja:StatusNumeric", "value": "5.5", "status": "0",
@@ -27,6 +28,7 @@ func TestStatusSlotIsRenderedWithValueStatusAndFlags(t *testing.T) {
 }
 
 func TestOmittedValueTakesTheTypeDefault(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.AddWithOut("Calc", 0) // the station omits value 0.0
 	if got := slots(r, c.Name)["out"]["value"]; got != "0.0" {
@@ -35,6 +37,7 @@ func TestOmittedValueTakesTheTypeDefault(t *testing.T) {
 }
 
 func TestBooleanDefaultAndNullStatus(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Sw", "")
 	r.Set(c.Handle, "out", StatusBoolean(false, "40"))
@@ -45,6 +48,7 @@ func TestBooleanDefaultAndNullStatus(t *testing.T) {
 }
 
 func TestPlainSlotHasRawValueAndNoStatus(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Calc", "")
 	r.Set(c.Handle, "label", map[string]any{"nm": "p", "t": "baja:String", "v": "hello"})
@@ -55,6 +59,7 @@ func TestPlainSlotHasRawValueAndNoStatus(t *testing.T) {
 }
 
 func TestUnsupportedStatusTypeFallsBackWithoutError(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	c := r.Add("3", "Calc", "")
 	r.Set(c.Handle, "txt", map[string]any{"nm": "p", "t": "baja:StatusString", "s": []any{
@@ -65,12 +70,14 @@ func TestUnsupportedStatusTypeFallsBackWithoutError(t *testing.T) {
 }
 
 func TestOrdIsRequired(t *testing.T) {
+	t.Parallel()
 	if code := stationRig(t).Srv.CallError("n4_read_slots", Args{}); code != -32602 {
 		t.Errorf("code %d", code)
 	}
 }
 
 func TestResponseNamesTheOrd(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	ord := Folder + "/" + r.AddWithOut("Calc", 1).Name
 	if got := r.Srv.OK("n4_read_slots", Args{"ord": ord})["ord"]; got != ord {

@@ -46,6 +46,7 @@ func freezeOf(t *testing.T, dry map[string]any) map[string]any {
 }
 
 func TestFreezeWritesTheNameOfTheStoredIdNotThePatternFormattedNow(t *testing.T) {
+	t.Parallel()
 	h, _ := pendingRig(t, "true")
 	dry := h.Srv.Dry("n4_rename_component", freezeArgs())
 	ops := objects(planOf(dry)["ops"])
@@ -63,6 +64,7 @@ func TestFreezeWritesTheNameOfTheStoredIdNotThePatternFormattedNow(t *testing.T)
 }
 
 func TestFreezeSaysEveryFrozenExtensionLosesItsPattern(t *testing.T) {
+	t.Parallel()
 	h, _ := pendingRig(t, "true")
 	dry := h.Srv.Dry("n4_rename_component", freezeArgs())
 	f := objects(freezeOf(t, dry)["frozen"])
@@ -78,6 +80,7 @@ func TestFreezeSaysEveryFrozenExtensionLosesItsPattern(t *testing.T) {
 }
 
 func TestFreezeDefersADisabledExtensionAndWritesNothingForIt(t *testing.T) {
+	t.Parallel()
 	h, _ := pendingRig(t, "false")
 	dry := h.Srv.Dry("n4_rename_component", freezeArgs())
 	ops := objects(planOf(dry)["ops"])
@@ -99,6 +102,7 @@ func TestFreezeDefersADisabledExtensionAndWritesNothingForIt(t *testing.T) {
 }
 
 func TestFreezeReadBackIsMismatchWhenTheStoredIdMoved(t *testing.T) {
+	t.Parallel()
 	h, _ := pendingRig(t, "true")
 	h.Station.Do(func(st *boxstation.Station) {
 		st.AfterSet = func(st *boxstation.Station, leaf *boxstation.Node) {
@@ -117,6 +121,7 @@ func TestFreezeReadBackIsMismatchWhenTheStoredIdMoved(t *testing.T) {
 }
 
 func TestFreezeLeavesAnExtensionWhoseHistoryNameIsItsOwnNameAlone(t *testing.T) {
+	t.Parallel()
 	h := newHistoryRig(t, "Slot Path,Id\nslot:/Folder/NW/hist,/"+StationName+"/hist\n")
 	nw := h.Add("3", "NW", "baja:Folder")
 	ext := h.Add(nw.Handle, "hist", "history:NumericIntervalHistoryExt")
@@ -131,6 +136,7 @@ func TestFreezeLeavesAnExtensionWhoseHistoryNameIsItsOwnNameAlone(t *testing.T) 
 }
 
 func TestFreezeRollbackRenamesBackAndRestoresThePattern(t *testing.T) {
+	t.Parallel()
 	h, _ := pendingRig(t, "true")
 	dry := h.Srv.Dry("n4_rename_component", freezeArgs())
 	done := h.Srv.OK("n4_rename_component", Execute(freezeArgs(), dry["confirmation_token"]))

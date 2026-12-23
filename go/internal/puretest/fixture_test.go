@@ -25,6 +25,7 @@ type fixture struct {
 	hamcrest string
 	out, err string
 	kitJava  string // the value of RUN_PURE_TEST_KIT_JAVA the run sees ("" = unset)
+	userHome string // the value of GRADLE_USER_HOME the run sees ("" = unset)
 	noTmpdir bool   // the run sees no TMPDIR in its environment (the process's own is still set, so nothing leaves the fixture)
 	banner   string // what the fake javac prints for -version, without being logged ("" is a JDK 8's)
 }
@@ -65,8 +66,8 @@ func (f *fixture) write(rel, content string) {
 // directory and arguments to <dir>/<name>.log, leaves a file in the directory after -d, and exits code.
 func (f *fixture) tool(name string, code int) {
 	version := ""
-	if name == "javac" { // a javac asked its version answers it and logs nothing: the logs are the compile calls
-		version = `if [ "$1" = -version ]; then echo "` + strings.TrimSpace(f.banner+" ") + `" ` + f.bannerStream() + `; exit 0; fi` + "\n"
+	if name == "javac" { // a javac asked its version answers it and logs only in javac-probe.log: javac.log is the compile calls
+		version = `if [ "$1" = -version ]; then echo -version >> '` + f.dir + `/javac-probe.log'; echo "` + strings.TrimSpace(f.banner+" ") + `" ` + f.bannerStream() + `; exit 0; fi` + "\n"
 	}
 	f.write("bin/"+name, `#!/bin/sh
 `+version+`echo "`+name+` stdout"; echo "`+name+` stderr" >&2
@@ -105,6 +106,9 @@ func (f *fixture) run(args ...string) int {
 		}
 		if k == kitJavaEnv {
 			return f.kitJava
+		}
+		if k == "GRADLE_USER_HOME" {
+			return f.userHome
 		}
 		if k == "TMPDIR" && !f.noTmpdir {
 			return os.Getenv("TMPDIR") // the process's own, as the real run sees it

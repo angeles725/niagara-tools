@@ -171,16 +171,24 @@ public final class BModuleAWorker
 
   /**
    * The slow work. Runs on the worker thread, entered through {@code doInvoke} with the Context the submitter
-   * passed: pass it to every write and invoke so each has a user and an audit record. Replace the body with the
-   * module's blocking I/O; keep each item short enough that a stop interrupts it, and handle an
-   * InterruptedException by returning.
+   * passed: pass it to every write on another component and to every invoke so each has a user and an audit record
+   * (types/security.md § 2.4). Replace the body with the module's blocking I/O; keep each item short enough that a
+   * stop interrupts it, and handle an InterruptedException by returning.
+   *
+   * <p>{@code lastResult} is the exception: it is this component's own read-only status, not a slot an operator may
+   * write. A {@code set} with the submitter's Context asks {@code BUser.checkWrite}, which needs adminWrite on a slot
+   * with no OPERATOR flag, so an operator allowed to {@code submit} would be refused after the work was done. It is
+   * written with no Context. The audit keeps who submitted what: the framework writes the "Invoked submit" record,
+   * with the user and the argument, once this method returns.
+   * [ev: code ComplexSlotMap.java:662-672; BUser.java:902-911; ComponentSlotMap.java:1364-1367]</p>
    */
   public void doSubmit(BString payload, Context cx)
   {
     try
     {
       String text = payload == null ? "" : payload.getString();
-      set(lastResult, BString.make(text + " @ " + Thread.currentThread().getName()), cx);
+      // null-context-ok: own read-only status; the submitter may hold no write permission on it
+      set(lastResult, BString.make(text + " @ " + Thread.currentThread().getName()));
     }
     finally
     {

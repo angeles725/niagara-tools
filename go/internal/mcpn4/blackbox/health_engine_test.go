@@ -14,6 +14,7 @@ import (
 )
 
 func TestStationHealthEngineReportsScanInterscanAndQueues(t *testing.T) {
+	t.Parallel()
 	r, _ := engRig(t)
 	e := engSection(t, r, Args{})
 	want := map[string]any{
@@ -48,6 +49,7 @@ func scanWithout(m map[string]any, key string) map[string]any {
 }
 
 func TestStationHealthEngineReadsTwoPagesAndNeverTheResetLinks(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	engSection(t, r, Args{})
 	got := engRequests(sv)
@@ -62,6 +64,7 @@ func TestStationHealthEngineReadsTwoPagesAndNeverTheResetLinks(t *testing.T) {
 }
 
 func TestStationHealthEngineSendsNothingWithoutTheOption(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	out := r.Srv.OK("n4_station_health", Args{})
 	if _, present := out["engine"]; present || len(engRequests(sv)) != 0 {
@@ -70,6 +73,7 @@ func TestStationHealthEngineSendsNothingWithoutTheOption(t *testing.T) {
 }
 
 func TestStationHealthEngineHogsAreTheTopRowsWithTheirUnits(t *testing.T) {
+	t.Parallel()
 	r, _ := engRig(t)
 	hogs := shxSection(t, engSection(t, r, Args{"top": 2}), "hogs")
 	want := []any{
@@ -86,6 +90,7 @@ func TestStationHealthEngineHogsAreTheTopRowsWithTheirUnits(t *testing.T) {
 }
 
 func TestStationHealthEngineHogsDefaultToTenRows(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	var rows [][6]string
 	for i := 0; i < 15; i++ {
@@ -99,6 +104,7 @@ func TestStationHealthEngineHogsDefaultToTenRows(t *testing.T) {
 }
 
 func TestStationHealthEngineRowMissingFromThePageIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	shxServeSpy(sv, engSummaryPath, boxstation.SpyPage{Body: engSummary("averageTimeLast10Scan", "engine.scan.peakInterscan[0]",
 		"engine.scan.peakInterscan[1]", "Queue")})
@@ -122,6 +128,7 @@ func TestStationHealthEngineRowMissingFromThePageIsNullWithANote(t *testing.T) {
 // A peak of -1 ms is the station's placeholder for no peak recorded yet; a NaN average is a
 // station with no scan yet. Neither is a measurement.
 func TestStationHealthEngineReadsNoPeakAndNaNAsNull(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	page := strings.NewReplacer("42ms [42ms] @ 15-Nov-26 3:04:05.678 PM CST", "-1ms [-1ms] @ null", "0.0525ms", "NaNms").Replace(string(engSummary()))
 	shxServeSpy(sv, engSummaryPath, boxstation.SpyPage{Body: []byte(page)})
@@ -133,6 +140,7 @@ func TestStationHealthEngineReadsNoPeakAndNaNAsNull(t *testing.T) {
 }
 
 func TestStationHealthEngineIsNullWithANoteWhenTheUserMayNotReadSpyPages(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	shxServeSpy(sv, engSummaryPath, boxstation.SpyPage{Status: 403})
 	out := r.Srv.OK("n4_station_health", Args{"engine": true})
@@ -149,6 +157,7 @@ func TestStationHealthEngineIsNullWithANoteWhenTheUserMayNotReadSpyPages(t *test
 }
 
 func TestStationHealthEngineHogsPageFailureLeavesTheScanFigures(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	shxServeSpy(sv, engHogsPath, boxstation.SpyPage{Status: 403})
 	e := engSection(t, r, Args{})
@@ -163,6 +172,7 @@ func TestStationHealthEngineHogsPageFailureLeavesTheScanFigures(t *testing.T) {
 }
 
 func TestStationHealthEngineRaisesNoWarningAndSaysSo(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	page := strings.Replace(string(engSummary()), "0.0525ms", "900.5ms", 1)
 	shxServeSpy(sv, engSummaryPath, boxstation.SpyPage{Body: []byte(page)})
@@ -176,6 +186,7 @@ func TestStationHealthEngineRaisesNoWarningAndSaysSo(t *testing.T) {
 }
 
 func TestStationHealthEngineRefusesBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
 	r, sv := engRig(t)
 	if text := r.Srv.Err("n4_station_health", Args{"top": 5}); !strings.Contains(text, "top needs engine=true") {
 		t.Errorf("error = %q", text)

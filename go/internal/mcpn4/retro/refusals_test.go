@@ -77,15 +77,17 @@ func TestTheStateDirDefaultIsOwnedBySafetyAlone(t *testing.T) {
 		t.Errorf("%q", safety.DefaultStateDir)
 	}
 	for _, dir := range []string{".", filepath.Join("..", "readtools")} {
-		pkgs, err := parser.ParseDir(token.NewFileSet(), dir, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		names, err := filepath.Glob(filepath.Join(dir, "*.go"))
+		if err != nil || len(names) == 0 {
+			t.Fatalf("%s: %d files, %v", dir, len(names), err)
 		}
-		for _, p := range pkgs {
-			for name, f := range p.Files {
-				if obj := f.Scope.Lookup("DefaultStateDir"); obj != nil {
-					t.Errorf("%s declares DefaultStateDir", name)
-				}
+		for _, name := range names {
+			f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Scope.Lookup("DefaultStateDir") != nil {
+				t.Errorf("%s declares DefaultStateDir", name)
 			}
 		}
 	}

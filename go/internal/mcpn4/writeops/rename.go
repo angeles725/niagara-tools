@@ -80,16 +80,19 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		return nil, err
 	}
 	handles, names, requested := map[string]any{}, map[string]map[string]bool{}, map[string]bool{}
-	targets := pyjson.NewObject()
+	loaded, targets := map[string]*pyjson.Object{}, pyjson.NewObject()
 	var ops, inverse, notes []any
 	for _, it := range items {
-		if _, loaded := handles[it.parentOrd]; !loaded {
+		if _, seen := handles[it.parentOrd]; !seen {
 			h, nodes, err := plan.Handle(c, it.parentOrd, 1)
 			if err != nil {
 				return nil, err
 			}
-			handles[it.parentOrd], names[it.parentOrd] = h, childNames(nodes)
+			handles[it.parentOrd], names[it.parentOrd], loaded[it.parentOrd] = h, childNames(nodes), nodes
 			targets.Set(it.parentOrd, h)
+		}
+		if err := renameSecret(it, loaded[it.parentOrd]); err != nil {
+			return nil, err
 		}
 		h, held := handles[it.parentOrd], names[it.parentOrd]
 		claimed := it.parentOrd + "|" + it.newName
@@ -116,6 +119,10 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 	descNotes, descReport := renameDescriptors(c, hist.changing)
 	notes = append(notes, descNotes...)
 	data := renameData{items: items, frozen: hist.frozen}
+	var undoes []int // per inverse entry, in the order of Inverse below
+	for i := len(ops) - 1; i >= 0; i-- {
+		undoes = append(undoes, len(freeze)+i)
+	}
 	data.update.start = len(freeze) + len(ops)
 	preview := mergePreview(hist.preview, descReport)
 	if pyjson.Truthy(get(args, "update_history_ids")) {
@@ -126,10 +133,16 @@ func renamePlan(c plan.Client, args *pyjson.Object) (*plan.Planned, error) {
 		for _, e := range data.update.exts {
 			targets.Set("station:|slot:"+e.newPath, e.h)
 		}
+		for i := range upInverse {
+			undoes = append(undoes, data.update.start+i)
+		}
 		ops, inverse, notes = append(ops, upOps...), append(inverse, upInverse...), append(notes, upNotes...)
 		preview = mergePreview(preview, report)
 	}
-	return &plan.Planned{Ops: append(freeze, ops...), Inverse: append(inverse, unfreeze...),
+	for i := range unfreeze {
+		undoes = append(undoes, i)
+	}
+	return &plan.Planned{Ops: append(freeze, ops...), Inverse: append(inverse, unfreeze...), Undoes: undoes,
 		Notes: notes, Targets: targets, Preview: preview, Data: data}, nil
 }
 

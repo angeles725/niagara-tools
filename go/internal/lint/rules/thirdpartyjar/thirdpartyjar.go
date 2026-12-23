@@ -4,7 +4,8 @@
 // FAILs a class above Java 8 (major version > 52, META-INF/versions/ not read), WARNs a root with no licence
 // evidence (a pom.xml with <licenses> under META-INF/maven/<group>/, or a LICENSE or NOTICE file) and WARNs a
 // common library (org/apache/commons, com/fasterxml/jackson, ...) embedded under its own name, which another
-// module's copy or the boot parent shadows (first dependency wins, corpus B1117, B1125). It is a lint.RootRule:
+// module's copy or the boot parent shadows (first dependency wins, corpus B1117, B1125). It also WARNs a
+// licence entry that still holds the scaffold's placeholder (report-module --ready FAILs it). It is a lint.RootRule:
 // the root is a jar, a part root with build/libs, or a directory of jars. toolbelt/lint-third-party-jar.sh is the
 // wrapper and its header is the user-facing contract.
 package thirdpartyjar
@@ -23,7 +24,7 @@ import (
 
 // Spec registers the rule. A root with no jar is the ERROR row (exit 3); n4lint --all leaves a RootRule out.
 func Spec() lint.Spec {
-	return lint.Spec{Root: rule{}, Mode: lint.Valued, Options: []string{ownOption}, ValuedStrict: true, Usage: usage,
+	return lint.Spec{Root: rule{}, Options: []string{ownOption}, Usage: usage,
 		EmptyError: lint.EmptyRow{Msg: emptyRoot}, FileRoot: namedJar}
 }
 
@@ -108,7 +109,7 @@ func plural(n int) string {
 	return fmt.Sprintf("%d classes", n)
 }
 
-// rows are the findings of one jar: bytecode, licence, then relocation.
+// rows are the findings of one jar: bytecode, licence, placeholder, then relocation.
 func rows(jar string, f *facts) []lint.Finding {
 	var out []lint.Finding
 	roots := make([]string, 0, len(f.third))
@@ -130,6 +131,9 @@ func rows(jar string, f *facts) []lint.Finding {
 		if !f.covered(r) {
 			out = append(out, lint.Finding{Path: jar, Msg: fmt.Sprintf(licenceMsg, r, plural(f.third[r].classes))})
 		}
+	}
+	for _, e := range f.placeholders {
+		out = append(out, lint.Finding{Path: jar + "!/" + e, Msg: fmt.Sprintf(placeholderMsg, Placeholder)})
 	}
 	for _, u := range unrelocated {
 		n := 0

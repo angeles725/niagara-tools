@@ -22,6 +22,7 @@ func setOp(h, slot string, body map[string]any) []any {
 }
 
 func TestStatusNumericHappyPathAndInverseRestoresPrevious(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	args := Args{"ord": ord, "slot": "out", "value": 5.5, "value_type": "baja:StatusNumeric"}
 	plan := r.Srv.Dry("n4_set_slot", args)
@@ -37,6 +38,7 @@ func TestStatusNumericHappyPathAndInverseRestoresPrevious(t *testing.T) {
 }
 
 func TestStatusBooleanIsWrittenWhole(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	r.Set(c.Handle, "flag", StatusBoolean(false, "0"))
 	out := r.Srv.RunWrite("n4_set_slot", Args{"ord": ord, "slot": "flag", "value": true, "value_type": "baja:StatusBoolean"})
@@ -46,6 +48,7 @@ func TestStatusBooleanIsWrittenWhole(t *testing.T) {
 }
 
 func TestPlainTypesHappyPath(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	for _, tc := range []struct {
 		slot, typ, first string
@@ -60,6 +63,7 @@ func TestPlainTypesHappyPath(t *testing.T) {
 }
 
 func TestValueOrStatusChildPathIsRefusedWithTheReason(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	for _, slot := range []string{"out/value", "out/status"} {
 		text := r.Srv.Err("n4_set_slot", Args{"ord": ord, "slot": slot, "value": 2.0, "value_type": "baja:Double"})
@@ -74,6 +78,7 @@ func TestValueOrStatusChildPathIsRefusedWithTheReason(t *testing.T) {
 
 // F13 (audit 2026-10-03): untested branch.
 func TestAStatusForAPlainValueTypeIsRefused(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	r.Set(c.Handle, "d", map[string]any{"nm": "p", "t": "baja:Double", "v": "2.0"})
 	text := r.Srv.Err("n4_set_slot", Args{"ord": ord, "slot": "d", "value": 3.0, "value_type": "baja:Double", "status": "0"})
@@ -83,6 +88,7 @@ func TestAStatusForAPlainValueTypeIsRefused(t *testing.T) {
 }
 
 func TestBadValuesTypesAndStatusAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	base := Args{"ord": ord, "slot": "out"}
 	for _, bad := range []Args{{"value": true, "value_type": "baja:Double"},
@@ -102,6 +108,7 @@ func TestBadValuesTypesAndStatusAreRefused(t *testing.T) {
 }
 
 func TestASlotNoContractDeclaresIsRefusedWhenTheLoadOmitsIt(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	r.Set(c.Handle, "zero", map[string]any{"nm": "p", "t": "baja:Double", "v": "0.0"}) // default values are omitted
 	text := r.Srv.Err("n4_set_slot", Args{"ord": ord, "slot": "zero", "value": 1.0, "value_type": "baja:Double"})
@@ -116,6 +123,7 @@ func TestASlotNoContractDeclaresIsRefusedWhenTheLoadOmitsIt(t *testing.T) {
 // F3 (audit 2026-10-03): `grp/sp` needs its value/status children loaded, else the previous
 // value (and the journaled inverse) silently became the type default.
 func TestANestedStatusSlotPlansItsRealPreviousValue(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	sp := StatusNumeric(7.5, "0")
 	sp["n"] = "sp"
@@ -132,6 +140,7 @@ func TestANestedStatusSlotPlansItsRealPreviousValue(t *testing.T) {
 }
 
 func TestUnknownSlotAndTypeMismatchWithTheSlotAreRefused(t *testing.T) {
+	t.Parallel()
 	r, _, ord := calcRig(t)
 	if text := r.Srv.Err("n4_set_slot", Args{"ord": ord, "slot": "nope", "value": 1.0, "value_type": "baja:Double"}); !strings.Contains(text, "not found") {
 		t.Errorf("unknown slot: %s", text)
@@ -142,6 +151,7 @@ func TestUnknownSlotAndTypeMismatchWithTheSlotAreRefused(t *testing.T) {
 }
 
 func TestSetSlotReadBackMismatchIsReportedNotRaised(t *testing.T) {
+	t.Parallel()
 	r, c, ord := calcRig(t)
 	r.Station.SetFaults(boxstation.Faults{OnSync: func(st *boxstation.Station, _ map[string]any) {
 		st.ByHandle(c.Handle).Child("out").Child("value").Value = "99.0"

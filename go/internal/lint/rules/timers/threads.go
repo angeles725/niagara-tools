@@ -12,10 +12,10 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/strerror"
 )
 
-// threadPass is jdk-thread (FAIL / WARN) and job-cancel (WARN). Per file: the job-cancel row, then for a
+// threadPass is jdk-thread (FAIL) and job-cancel (WARN). Per file: the job-cancel row, then for a
 // B* class that uses JDK concurrency, FAIL when it modifies a thread and the nearest module-permissions.xml
-// requests no MANAGE_EXECUTION under type station/all (R8-D7), else WARN. A FAIL row points at the
-// modifying call, a WARN row at the first JDK concurrency use, a job-cancel row at the loop.
+// requests no MANAGE_EXECUTION under type station/all (R8-D7). Using a thread or executor is allowed and gives
+// no row. A FAIL row points at the modifying call, a job-cancel row at the loop.
 func (r *run) threadPass(srcs []*source) error {
 	for _, s := range srcs {
 		t := r.threadFacts(s)
@@ -40,8 +40,6 @@ func (r *run) threadPass(srcs []*source) error {
 				who = filepath.Base(filepath.Dir(g.path)) + "/module-permissions.xml requests no"
 			}
 			r.row(lint.Fail, "jdk-thread", s, t.modLine, fmt.Sprintf("%s modifies a thread (%s) but %s MANAGE_EXECUTION (type station/all) -- modifyThread is denied at stop and the thread outlives the component (types/logic.md Off-engine work)", t.class, t.modify, who))
-		} else {
-			r.row(lint.Warn, "jdk-thread", s, t.jdk, t.class+" uses a JDK thread/executor -- allowed (Tridium Lab 9); prefer Clock.schedule, an existing BWorker, a BSimpleJob or a named ExecutorUtil.newSingleThreadBackgroundExecutor; a shutdown/interrupt needs MANAGE_EXECUTION")
 		}
 	}
 	return nil
@@ -50,7 +48,7 @@ func (r *run) threadPass(srcs []*source) error {
 // threadFacts is threads.awk over one file.
 type threadFacts struct {
 	class   string // the B* class name; "" when the file holds none (no rows)
-	jdk     int    // the first line using ExecutorService, Executors., ExecutorUtil. or new Thread( (0: none)
+	jdk     int    // the first line using ExecutorService, Executors., ExecutorUtil. or new Thread( or new <subclass>( (0: none)
 	modify  string // "<call>()": the first thread-modifying call (read only when jdk != 0)
 	modLine int    // the line of that call
 	jobLoop int    // the first loop line of a BSimpleJob run() with no isAlive() (the last such run() wins)
@@ -84,8 +82,9 @@ func (r *run) threadFacts(s *source) threadFacts {
 	if t.class == "" {
 		return t
 	}
+	newThread := newThreadCode(javasrc.Tokens(s.lines()))
 	for i, c := range code {
-		if t.jdk == 0 && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+notWord+`new`+sp+`+Thread`+sp+`*\(`) {
+		if t.jdk == 0 && r.rx.has(c, notWord+`(Scheduled)?ExecutorService([^A-Za-z0-9_]|$)|`+notWord+`Executors`+sp+`*\.|`+notWord+`ExecutorUtil`+sp+`*\.|`+newThread) {
 			t.jdk = i + 1
 		}
 		if t.modify != "" || !strings.Contains(c, ".") {

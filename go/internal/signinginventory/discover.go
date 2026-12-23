@@ -37,7 +37,7 @@ func (r *run) discover(o options) ([]string, error) {
 	if len(o.profiles) == 0 {
 		if home := modjar.HomeDir(r.s.Env); home != "" {
 			for _, d := range userDirs {
-				for _, p := range profilesIn(home + d) {
+				for _, p := range r.profilesIn(home + d) {
 					add(p)
 				}
 			}
@@ -49,7 +49,7 @@ func (r *run) discover(o options) ([]string, error) {
 		}
 		r.install(h)
 		for _, d := range homeDirs {
-			for _, p := range profilesIn(h + d) {
+			for _, p := range r.profilesIn(h + d) {
 				add(p)
 			}
 		}
@@ -75,7 +75,9 @@ func exists(p string, dir bool) error {
 }
 
 // profilesIn is the *.signing.xml files directly in dir.
-func profilesIn(dir string) []string {
+func (r *run) profilesIn(dir string) []string {
+	_, err := os.ReadDir(dir) // Glob reads a folder it cannot list as an empty one
+	r.cannot(dir, err)
 	files, _ := filepath.Glob(filepath.Join(dir, "*.signing.xml"))
 	return files
 }
@@ -85,6 +87,7 @@ func (r *run) install(home string) {
 	version, root, err := niagaraversion.InstallVersion(home)
 	if err != nil {
 		r.add("WARN", "install", "%s: %v", home, err)
+		r.open(filepath.Join(home, "modules", "baja.jar"))
 		return
 	}
 	r.add("INFO", "install", "%s  Niagara %s", root, version)

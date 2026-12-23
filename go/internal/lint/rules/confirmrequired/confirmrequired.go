@@ -29,10 +29,10 @@ const ID = "lint-confirm-required"
 // Spec registers the rule with the argument contract of toolbelt/lint-confirm-required.sh.
 func Spec() lint.Spec {
 	return lint.Spec{
-		Rule:   rule{},
-		Mode:   lint.Each,
-		Usage:  "usage: lint-confirm-required.sh [--strict] <src-root>...",
-		Select: lint.Selection{Names: []string{"*.java"}},
+		Rule:      rule{},
+		ManyRoots: true,
+		Usage:     "usage: lint-confirm-required.sh [--strict] <src-root>...",
+		Select:    lint.Selection{Names: []string{"*.java"}},
 	}
 }
 
@@ -75,7 +75,7 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if t.Kind != javasrc.TokIdent || t.Text != "NiagaraAction" {
 			continue
 		}
-		at := annotationStart(toks, i)
+		at := javasrc.AnnotationStart(toks, i)
 		if at < 0 || i+1 >= len(toks) || toks[i+1].Text != "(" {
 			continue
 		}
@@ -98,21 +98,6 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		}
 	}
 	return out, nil
-}
-
-// annotationStart is the index of the "@" that starts the annotation whose last identifier is toks[i]
-// (a qualified javax.x.Name walks back over its dots and package names), or -1 when no "@" starts it
-// (`@interface NiagaraAction`, a type reference).
-func annotationStart(toks []javasrc.Token, i int) int {
-	for j := i - 1; j >= 0; j -= 2 {
-		switch {
-		case toks[j].Text == "@":
-			return j
-		case toks[j].Text != "." || j == 0 || toks[j-1].Kind != javasrc.TokIdent:
-			return -1
-		}
-	}
-	return -1
 }
 
 // attributes reads the argument list that starts at toks[from] (just after the "(") up to its matching ")":

@@ -73,6 +73,16 @@ jar() {
     [ -z "$output" ]
 }
 
+@test "TPJ-named: a library module declares no type: the package that ends in its name is its own code" {
+    jar Tools-rt 34 com/acme/Tools/model
+    run "$TPJ" "$TMPDIR_T/Tools-rt.jar"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ] || { echo "$output"; false; }
+    jar Other-rt 34 com/acme/Tools/model
+    run "$TPJ" "$TMPDIR_T/Other-rt.jar"
+    [[ "$output" == *"licence: third-party package root com/acme/Tools"* ]]
+}
+
 @test "TPJ-clean: an own-package class of major 52 is clean, no rows" {
     jar mine 34 org/mine
     run "$TPJ" --own-package org.mine "$TMPDIR_T/mine.jar"

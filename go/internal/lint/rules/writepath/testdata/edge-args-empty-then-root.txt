@@ -2,8 +2,10 @@
 
 @DIR@/a
 -- want --
-exit 0
+exit 3
 -- stderr --
+lint-write-path: unexpected argument: @DIR@/a
+usage: lint-write-path.sh <module-root> [--bog <config.bog>] [--matrix <path>] [--strict]
 -- .git/HEAD --
 x
 -- a/docs/write-path-matrix.md --

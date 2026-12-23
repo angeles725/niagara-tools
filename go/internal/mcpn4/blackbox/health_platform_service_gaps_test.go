@@ -24,6 +24,7 @@ func pfRegistryDown(r *Rig) {
 // Registry unreadable: the flags the load carries are still read and warned about; the ones at
 // their default cannot be told from absent, so they are not listed, and the note says so.
 func TestPlatformServiceWithAnUnreadableRegistryListsOnlyWhatTheLoadCarries(t *testing.T) {
+	t.Parallel()
 	r := pfQnxRig(t)
 	pfRegistryDown(r)
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -40,6 +41,7 @@ func TestPlatformServiceWithAnUnreadableRegistryListsOnlyWhatTheLoadCarries(t *t
 
 // Registry unreadable and no flag in the load: nothing says what kind of host this is.
 func TestPlatformServiceWithAnUnreadableRegistryAndNoFlagIsUnknown(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfRoomyMemory)
 	pfRegistryDown(r)
@@ -50,6 +52,7 @@ func TestPlatformServiceWithAnUnreadableRegistryAndNoFlagIsUnknown(t *testing.T)
 }
 
 func TestPlatformWatchdogAndAutoSaveDefaultsDoNotWarn(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcQnx, append(append([]svcSlot{}, svcBase...), svcController...), pfRoomyMemory)
 	p := pfPlatform(t, r, pfArgs(nil))
@@ -64,6 +67,7 @@ func TestPlatformWatchdogAndAutoSaveDefaultsDoNotWarn(t *testing.T) {
 }
 
 func TestPlatformWatchdogLogOnlyAndAutoSaveOffWarn(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfWith(pfRoomyMemory, map[string][2]string{
 		"engineWatchdogPolicy": {"platform:EngineWatchdogPolicy", "logOnly"}, "isStationAutoSaveEnabled": {"baja:Boolean", "false"},
@@ -83,6 +87,7 @@ func TestPlatformWatchdogLogOnlyAndAutoSaveOffWarn(t *testing.T) {
 // their own type or slots: an entry of the entry type with no size slot at all stays (its sizes
 // are null), a child of another type with a totalSpace slot counts, and displayNames does not.
 func TestPlatformFilesystemsKeepOnlyTheChildrenThatAreEntries(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfRoomyMemory)
 	pfFilesystems(r, [3]string{"C$3a$5c", "1000", "500"}, [3]string{"bare", "", ""})
@@ -100,6 +105,7 @@ func TestPlatformFilesystemsKeepOnlyTheChildrenThatAreEntries(t *testing.T) {
 
 // A vector with no filesystem entry gives null with a note, not an entry for each child.
 func TestPlatformFilesystemsAreNullWhenNoChildIsAnEntry(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfService(r, svcWin32, svcBase, pfRoomyMemory)
 	pfFilesystems(r)

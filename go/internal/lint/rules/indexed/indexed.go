@@ -12,7 +12,7 @@ import (
 	"github.com/angeles725/niagara-tools/go/internal/typeindex"
 )
 
-// Options are the Mode Valued options of a lint that reads the index.
+// Options are the value options of a lint that reads the index.
 var Options = []string{"--version", "--index-dir"}
 
 // Load opens the index for --version (a version or its major.minor), in --index-dir or in typeindex.Dir. No --version
@@ -20,11 +20,11 @@ var Options = []string{"--version", "--index-dir"}
 // index not available, run type-index", so a caller never takes the absence for a pass; an index that cannot be read
 // is exit 3 with the reason.
 func Load(id, usage string, a lint.Args) (*typeindex.Index, error) {
-	v := last(a.Values["--version"])
+	v := lint.Last(a.Values["--version"])
 	if v == "" {
 		return nil, errors.New(id + ": no --version <version>: the type index is per Niagara version\n" + usage + "\n")
 	}
-	dir := last(a.Values["--index-dir"])
+	dir := lint.Last(a.Values["--index-dir"])
 	if dir == "" {
 		dir = typeindex.Dir(os.Getenv)
 	}
@@ -37,11 +37,4 @@ func Load(id, usage string, a lint.Args) (*typeindex.Index, error) {
 		return nil, errors.New(id + ": " + err.Error() + "\n")
 	}
 	return x, nil
-}
-
-func last(vals []string) string {
-	if len(vals) == 0 {
-		return ""
-	}
-	return vals[len(vals)-1]
 }

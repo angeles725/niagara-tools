@@ -30,7 +30,7 @@ func rpcAnnotation(toks []javasrc.Token, i int) (end int, ok bool) {
 	}
 	j++
 	if j < len(toks) && toks[j].Text == "(" {
-		if c := matchTok(toks, j, "(", ")"); c > 0 {
+		if c := javasrc.CloseOf(toks, j); c < len(toks) {
 			return c + 1, true
 		}
 		return len(toks), true
@@ -77,8 +77,8 @@ func signature(toks []javasrc.Token, k int) (name string, nameAt, sigEnd int) {
 				k++
 			}
 			if k < len(toks) && toks[k].Text == "(" {
-				c := matchTok(toks, k, "(", ")")
-				if c < 0 {
+				c := javasrc.CloseOf(toks, k)
+				if c == len(toks) {
 					return name, nameAt, -1
 				}
 				k = c + 1
@@ -87,8 +87,8 @@ func signature(toks []javasrc.Token, k int) (name string, nameAt, sigEnd int) {
 			if nameAt < 0 && k > 0 && toks[k-1].Kind == javasrc.TokIdent {
 				name, nameAt = toks[k-1].Text, k-1
 			}
-			c := matchTok(toks, k, "(", ")")
-			if c < 0 {
+			c := javasrc.CloseOf(toks, k)
+			if c == len(toks) {
 				return name, nameAt, -1
 			}
 			k = c + 1
@@ -99,32 +99,4 @@ func signature(toks []javasrc.Token, k int) (name string, nameAt, sigEnd int) {
 		}
 	}
 	return name, nameAt, -1
-}
-
-// matchTok is the index of the close token pairing with the open token at k (-1 when unbalanced).
-func matchTok(toks []javasrc.Token, k int, open, close string) int {
-	depth := 0
-	for j := k; j < len(toks); j++ {
-		if toks[j].Kind != javasrc.TokPunct {
-			continue
-		}
-		switch toks[j].Text {
-		case open:
-			depth++
-		case close:
-			depth--
-			if depth == 0 {
-				return j
-			}
-		}
-	}
-	return -1
-}
-
-// closeOf is the index of the "}" closing the "{" at k, or the last token when it never closes.
-func closeOf(toks []javasrc.Token, k int) int {
-	if c := matchTok(toks, k, "{", "}"); c >= 0 {
-		return c
-	}
-	return len(toks) - 1
 }

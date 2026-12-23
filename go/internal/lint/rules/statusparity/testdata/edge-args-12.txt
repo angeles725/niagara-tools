@@ -2,9 +2,10 @@
 @DIR@
 @DIR@/nope
 -- want --
-exit 0
-WARN  lint-status-parity  A  N=2 per-instance config slots but 1 status slots
+exit 3
 -- stderr --
+lint-status-parity: unexpected argument: @DIR@/nope
+usage: lint-status-parity.sh [--strict] <java-src-dir>
 -- A.java --
 class A {
   @NiagaraProperty(

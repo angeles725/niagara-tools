@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/jarversion"
+	"github.com/angeles725/niagara-tools/go/internal/lint"
 )
 
 // classes is what grep '\.class$' prints of LIST.
@@ -52,11 +53,18 @@ func (r *run) bytecode() bool {
 	if mr != 0 {
 		ign = fmt.Sprintf("; %d multi-release classes ignored", mr)
 	}
+	d, stale, declared := r.emptyDecl()
+	if stale != "" {
+		r.row("WARN", "empty-part", fmt.Sprintf("stale declaration (%s:%d): %s", lint.MapFile, d.Line, stale))
+	}
 	switch {
+	case declared && stale == "":
+		r.row("INFO", "bytecode", fmt.Sprintf("no .class entries, declared empty (%s:%d empty-part: %s): %s", lint.MapFile, d.Line, d.Profile, d.Reason))
+		return true
 	case n == 0 && ign != "":
 		r.row("FAIL", "bytecode", "no .class entries outside META-INF/versions/"+ign)
 	case n == 0:
-		r.row("FAIL", "bytecode", "no .class entries")
+		r.row("FAIL", "bytecode", "no .class entries"+r.refused())
 	case bad == 0:
 		r.row("PASS", "bytecode", fmt.Sprintf("%d classes, all major 52%s", n, ign))
 		return true

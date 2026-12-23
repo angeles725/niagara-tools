@@ -3,7 +3,10 @@ package boxstation
 // serialize is a node as a BOX body to depth, omitting slots at their type default that have no
 // flags.
 func serialize(n *Node, depth int, isRoot bool) map[string]any {
-	out := map[string]any{"nm": "p", "t": n.Type}
+	out := map[string]any{"nm": "p"}
+	if n.Type != "" { // a station leaves the type out of a frozen slot at its declared type
+		out["t"] = n.Type
+	}
 	if !isRoot {
 		out["n"] = n.Name
 	}
@@ -12,6 +15,9 @@ func serialize(n *Node, depth int, isRoot bool) map[string]any {
 	}
 	if n.Value != nil {
 		out["v"] = n.Value
+	}
+	if n.Display != "" {
+		out["d"] = n.Display
 	}
 	if n.Flags != "" {
 		out["f"] = n.Flags

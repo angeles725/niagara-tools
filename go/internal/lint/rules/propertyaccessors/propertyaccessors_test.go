@@ -12,4 +12,4 @@ import (
 // a non-static or non-newProperty field, and a slot of a nested class (judged against the nested class's own
 // methods, never the outer's, and not judged at all) are not judged; comments and strings are not code; usage and
 // the empty root.
-func TestGolden(t *testing.T) { golden.Run(t, Spec(), 5) }
+func TestGolden(t *testing.T) { golden.Run(t, Spec(), 6) }

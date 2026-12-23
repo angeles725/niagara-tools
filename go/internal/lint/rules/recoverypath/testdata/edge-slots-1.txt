@@ -5,18 +5,18 @@ write no slot, and the second writes on lines 15 (setBOut) and 16 (setDOut) coun
 -- args --
 @DIR@
 -- want --
-exit 1
-FAIL  lint-recovery-path  @DIR@/S.java:15  LRP: BOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:8  LRP: CoilResistance has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:14  LRP: DoorOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:19  LRP: Out has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:6  LRP: Heat has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:5  LRP: PumpOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:16  LRP: DOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:17  LRP: E_Out has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:7  LRP: Resistencia has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:15  LRP: AOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
-FAIL  lint-recovery-path  @DIR@/S.java:4  LRP: FanOut has guarded-only safe-off in method "execute" -- no unconditional reset in started/atSteadyState/changed/enable/start
+exit 0
+WARN  lint-recovery-path  @DIR@/S.java:15  LRP: BOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:8  LRP: CoilResistance is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:14  LRP: DoorOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:19  LRP: Out is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:6  LRP: Heat is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:5  LRP: PumpOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:16  LRP: DOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:17  LRP: E_Out is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:7  LRP: Resistencia is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:15  LRP: AOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
+WARN  lint-recovery-path  @DIR@/S.java:4  LRP: FanOut is written off in method "execute", with no mode condition there -- cannot tell whether a mode gates it; no reset in started/atSteadyState/changed/enable/start
 -- stderr --
 -- S.java --
 package com.x;

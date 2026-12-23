@@ -1,9 +1,6 @@
 package writeops
 
 import (
-	"fmt"
-
-	"github.com/angeles725/niagara-tools/go/internal/mcpn4/box"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/plan"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/pyjson"
 	"github.com/angeles725/niagara-tools/go/internal/mcpn4/session"
@@ -13,13 +10,7 @@ import (
 // to it. A re-created subtree gets one add per nested component and its links back as ops of
 // the same batch (Run); the read-back reports what the snapshot could not bring back.
 var Rollback = plan.Impl{ScopeOrds: func(*pyjson.Object) []any { return nil }, PlanWith: rollbackPlan,
-	Run: rollbackRuns, Inverse: rollbackInverse, Readback: rollbackReadbackCopies}
-
-// batchJournal is what the rollback reads of the journal (journal.Journal).
-type batchJournal interface {
-	RollbackTarget(batchID any) (*pyjson.Object, error)
-	EarlierRollbacks(batchID string) error
-}
+	Run: rollbackRuns, Inverse: rollbackInverse, Readback: rollbackReadbackCopies, Claim: claimRollback}
 
 // rollbackData is the plan's private data; the runs fill created, the frozen checks, the
 // skipped relinks and the relink report for the read-back.
@@ -30,6 +21,8 @@ type rollbackData struct {
 	outgoing                      []any             // the outgoing links a remove recorded (rollback_outgoing.go)
 	outgoingSent, outgoingSkipped []any             // filled by the runs for the read-back
 	ordOf                         map[string]string // handle (as a dict key) -> ORD
+	unrecorded                    bool              // the batch recorded no secret: partial at best
+	flags                         []any             // the slot flags a remove recorded (rollback_slot_flags.go)
 	created, frozenChecks         []any             // created: an ORD per spec, nil when skipped
 	frozenRefused                 map[string][]any  // frozen path -> the frozen-config sets refused
 	hasCreated                    bool
@@ -53,143 +46,68 @@ func rollbackPlan(c plan.Client, args *pyjson.Object, w *plan.State, sess *sessi
 		return inDoubtReplicaOr(c, w, sess, j, bidArg, err)
 	}
 	bid := bidArg.(string)
-	if st := get(view, "station_name"); !box.PyEqual(st, sess.StationName) {
-		return nil, plan.ToolError(fmt.Sprintf("batch %s was recorded on station %s, this session is on %s",
-			bid, pyjson.Repr(st), pyjson.Repr(sess.StationName)))
-	}
-	if err := j.EarlierRollbacks(bid); err != nil {
-		return nil, err
-	}
-	inverse, err := items(orEmpty(get(view, "inverse")))
+	d, ops, unrecorded, err := readRecord(j, sess, view, bid)
 	if err != nil {
 		return nil, err
 	}
-	ops, relinks, unlinked, err := inverseParts(inverse)
-	if err != nil {
+	if err := checkSameComponents(c, w.Scope, view, ops, d.targets); err != nil {
 		return nil, err
 	}
-	outgoing, err := outgoingParts(inverse)
+	ids, _ := get(view, "identities").([]any)
+	unidentified, err := sameThings(c, d.targets, ops, ids)
 	if err != nil {
 		return nil, err
-	}
-	if len(ops) == 0 {
-		return nil, plan.ToolError("batch " + bid + " has no inverse recorded (verdict " + pyjson.Str(get(view, "verdict")) +
-			"): nothing to roll back")
-	}
-	targets, err := recordedTargets(view, ops, bid)
-	if err != nil {
-		return nil, err
-	}
-	for _, o := range targets.Keys() {
-		if err := checkTargetScope(w.Scope, o, get(targets, o), ops, get(view, "tool")); err != nil { // today's scope, not the batch's
-			return nil, err
-		}
-		current, _, err := plan.Handle(c, o, 1)
-		if err != nil {
-			return nil, err
-		}
-		if recorded := get(targets, o); !box.PyEqual(current, recorded) {
-			return nil, plan.ToolError(o + " now has handle " + pyjson.Str(current) + " but the batch recorded " +
-				pyjson.Str(recorded) + ": the component was replaced, refusing")
-		}
 	}
 	chain, _ := args.Get("chain")
-	chained, err := laterWork(c, w, view, ops, targets, bid, chain == true)
+	chained, err := laterWork(c, w, view, ops, d.targets, bid, chain == true)
 	if err != nil {
 		return nil, err
 	}
-	if err := roleRollbackGuard(c, view, ops, targets); err != nil {
+	if err := roleRollbackGuard(c, view, ops, d.targets); err != nil {
 		return nil, err
 	}
-	if err := userRollbackGuard(c, view, ops, targets); err != nil {
+	if err := userRollbackGuard(c, view, ops, d.targets); err != nil {
 		return nil, err
 	}
-	chainText := ""
-	switch {
-	case len(chained) > 0:
-		remove := ops[0].(*pyjson.Object)
-		created, err := childOrd(ordOf(targets, get(remove, "h")), get(remove, "n"))
-		if err != nil {
-			return nil, err
-		}
-		chainText = chainNote(created, chained)
-	case chain == true && get(view, "tool") != createTool:
-		chainText = chainNotCreateNote(bid)
-	case chain == true && len(ops) != 1: // a create of one component only is followed (laterWork)
-		chainText = chainManyNote(bid, len(ops))
-	}
-	if err := unchangedSince(c, view, ops, targets); err != nil {
+	chainText, err := chainPlanNote(view, ops, d, chained, chain == true)
+	if err != nil {
 		return nil, err
 	}
-	if err := flagsUnchangedSince(c, view, ops, targets); err != nil {
+	if err := unchangedSince(c, view, ops, d.targets); err != nil {
 		return nil, err
 	}
-	var components, own []any
+	if err := flagsUnchangedSince(c, view, ops, d.targets); err != nil {
+		return nil, err
+	}
 	oracle := registryOracle(c, opBodies(ops)...)
-	for i, op := range ops { // one add per component: nested bodies are rejected live
-		o := op.(*pyjson.Object)
-		if get(o, "nm") != "a" {
-			continue
-		}
-		b, err := need(o, "b")
-		if err != nil {
-			return nil, err
-		}
-		top, specs, err := flatten(i, b, oracle)
-		if err != nil {
-			return nil, err
-		}
-		o.Set("b", top) // the view is this plan's own copy of the journal line
-		ops[i], components = o, append(components, specs...)
-	}
-	for _, op := range ops {
-		if o := op.(*pyjson.Object); get(o, "nm") == "a" {
-			h, err := need(o, "h")
-			if err != nil {
-				return nil, err
-			}
-			n, err := need(o, "n")
-			if err != nil {
-				return nil, err
-			}
-			own = append(own, obj("nm", "v", "h", h, "n", n))
-		}
-	}
-	planFrozenConfig(c, ops, components) // no budget check: a rollback is outside --max-writes (plan.spendsBudget)
-	if err := checkRestoredEnds(w, targets, ops, own, components, relinks); err != nil {
+	components, own, err := restoreOps(c, ops, oracle)
+	if err != nil {
 		return nil, err
 	}
-	if err := checkOutgoingEnds(w.Scope, targets, own, outgoing); err != nil {
+	d.components = components
+	if err := checkRestoredEnds(w, d.targets, ops, own, components, d.relinks); err != nil {
 		return nil, err
 	}
-	ordOf := map[string]string{}
-	for _, o := range targets.Keys() {
-		k, err := pyjson.DictKey(get(targets, o))
-		if err != nil {
-			return nil, unhashable(get(targets, o))
-		}
-		ordOf[k] = o
+	if err := checkOutgoingEnds(w.Scope, d.targets, own, d.outgoing); err != nil {
+		return nil, err
+	}
+	if d.ordOf, err = targetOrds(d.targets); err != nil {
+		return nil, err
 	}
 	planInverse := []any{}
 	if len(own) == len(ops) {
 		planInverse = own
 	}
-	keys := obj("rollback_of", bid, "relinks", list(relinks), "unlinked_inputs", list(unlinked), "components", list(components))
-	notes := rollbackNotes(view, bid, relinks, unlinked, components, own, ops)
-	if len(outgoing) > 0 {
-		notes = append(notes, outgoingNote(len(outgoing)))
-	}
-	notes = append(notes, noAuditRestoreNotes(view, ops, targets)...)
-	if get(view, "tool") == createUserTool {
-		notes = append(notes, msgUserRollNote)
-	}
+	keys := obj("rollback_of", bid, "relinks", list(d.relinks), "unlinked_inputs", list(d.unlinked), "components", list(components),
+		plan.SecretsKey, get(view, plan.SecretsKey))
+	notes := rollbackPlanNotes(view, ops, own, d, unrecorded)
 	if note := oracle.FallbackNote(); note != "" {
 		notes = append(notes, note)
 	}
 	if chainText != "" {
 		notes = append(notes, chainText)
 	}
-	return &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: targets, Keys: keys,
-		Data: &rollbackData{rollbackOf: bid, targets: targets, relinks: relinks, unlinked: unlinked,
-			components: components, ordOf: ordOf, outgoing: outgoing}}, nil
+	p := &plan.Planned{Ops: ops, Inverse: planInverse, Notes: notes, Targets: d.targets, Keys: keys, Data: d}
+	sayUnidentified(p, unidentified)
+	return p, nil
 }

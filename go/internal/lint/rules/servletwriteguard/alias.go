@@ -2,7 +2,6 @@ package servletwriteguard
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
@@ -55,26 +54,3 @@ func aliasesByLine(methods []javasrc.Method, lines []string) map[int]aliases {
 	}
 	return out
 }
-
-// isIdentByte reports whether c can be part of a Java identifier.
-func isIdentByte(c byte) bool {
-	return c == '_' || c == '$' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-}
-
-// varNames are the variable-like identifiers of expression e: not a method name (followed by '('), not a type
-// (an upper-case first letter), not this or super.
-func varNames(e string) map[string]bool {
-	out := map[string]bool{}
-	for _, loc := range identRe.FindAllStringIndex(e, -1) {
-		name := e[loc[0]:loc[1]]
-		next := strings.TrimLeft(e[loc[1]:], " \t")
-		if name == "this" || name == "super" || name == "new" || name[0] >= 'A' && name[0] <= 'Z' ||
-			strings.HasPrefix(next, "(") {
-			continue
-		}
-		out[name] = true
-	}
-	return out
-}
-
-var identRe = regexp.MustCompile(ident)

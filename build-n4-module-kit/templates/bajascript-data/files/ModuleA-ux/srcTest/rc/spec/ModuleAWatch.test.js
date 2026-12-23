@@ -1,7 +1,7 @@
 /*
  * ModuleAWatch.test.js — the widget against a fake BajaScript: the point list is one server call, the points are one batch
  * resolve (not one per point), one Subscriber holds them, and destroying the widget unsubscribes before it detaches.
- * node --test <Module>-ux/srcTest/rc/spec/*.test.js
+ * node --test ModuleA-ux/srcTest/rc/spec/*.test.js
  */
 'use strict';
 var test = require('node:test');

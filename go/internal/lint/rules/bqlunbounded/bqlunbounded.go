@@ -51,6 +51,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -61,7 +62,7 @@ const ID = "lint-bql-unbounded"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Tree:        rule{},
-		Mode:        lint.Each,
+		ManyRoots:   true,
 		Joined:      true,
 		Usage:       "usage: lint-bql-unbounded.sh [--help] [--strict] <src-root>...",
 		Select:      lint.Selection{Names: []string{"*.java", "*.js"}, Except: []string{"*.min.js"}, Prune: []string{"build", "node_modules"}},
@@ -119,7 +120,7 @@ func scan(f *javasrc.File) ([]lint.Finding, stats) {
 	var out []lint.Finding
 	var st stats
 	js := strings.HasSuffix(f.Path, ".js")
-	for _, n := range bare(f.Raw, js) {
+	for _, n := range linescan.BareMarkers(f.Raw, marker, commentAt(js)) {
 		out = append(out, lint.Finding{Path: f.Path, Line: n, Severity: lint.Fail, Msg: "waiver-no-reason: " + marker + " needs a reason after the colon"})
 	}
 	for _, e := range exprs(f) {
@@ -137,7 +138,7 @@ func scan(f *javasrc.File) ([]lint.Finding, stats) {
 		v, bad := judge(q)
 		switch {
 		case !bad:
-		case waived(f.Raw, e.line, js):
+		case linescan.MarkerWaived(f.Raw, e.line, marker, commentAt(js)):
 			st.waived++
 		default:
 			st.flagged++

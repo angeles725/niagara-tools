@@ -20,6 +20,7 @@ var comAlarmTables = map[string][]string{
 }
 
 func TestCommissioningListsPointsWithoutAnAlarmExtensionOnlyWhereAsked(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comAlarmTables)
 	comAlarmService(r, "defaultAlarmClass", "High", "Low")
 	s := comSection(t, r, "alarms", nil)
@@ -33,6 +34,7 @@ func TestCommissioningListsPointsWithoutAnAlarmExtensionOnlyWhereAsked(t *testin
 }
 
 func TestCommissioningListsAlarmExtensionsWhoseClassDoesNotExist(t *testing.T) {
+	t.Parallel()
 	r, sv := comRig(t, comAlarmTables)
 	comAlarmService(r, "defaultAlarmClass", "High", "Low")
 	s := comSection(t, r, "alarms", nil)
@@ -50,6 +52,7 @@ func TestCommissioningListsAlarmExtensionsWhoseClassDoesNotExist(t *testing.T) {
 }
 
 func TestCommissioningListsAlarmClassesWithNoRecipientLinked(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comAlarmTables)
 	h := comAlarmService(r, "defaultAlarmClass", "High", "Low")
 	for _, class := range []string{"defaultAlarmClass", "High"} {
@@ -75,6 +78,7 @@ func TestCommissioningListsAlarmClassesWithNoRecipientLinked(t *testing.T) {
 // A recipient is a link from the class's alarm topic into a routeAlarm action, as n4_list_alarm_classes
 // reads it (#992 M2): a link from the alarm topic into another slot routes nothing.
 func TestCommissioningCountsOnlyLinksIntoRouteAlarm(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comAlarmTables)
 	h := comAlarmService(r, "defaultAlarmClass", "High", "Low")
 	for class, target := range map[string]string{"defaultAlarmClass": "routeAlarm", "High": "routeAlarm", "Low": "lastAlarm"} {
@@ -87,6 +91,7 @@ func TestCommissioningCountsOnlyLinksIntoRouteAlarm(t *testing.T) {
 }
 
 func TestCommissioningCountsOpenAndUnacknowledgedAlarmsPerClass(t *testing.T) {
+	t.Parallel()
 	r, _ := comRig(t, comAlarmTables)
 	comAlarmService(r, "defaultAlarmClass", "High", "Low")
 	s := comSection(t, r, "alarms", nil)

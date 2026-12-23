@@ -256,7 +256,7 @@ Every run ENDS by writing its retro; the retro is a precondition for "done", not
   committed — read it with `toolbelt/kit-state.sh retro-index`. `[ev: retro campaign8-retro-loop]`
   `[ev: retro ledger-generated-not-committed]`
 - A defect in a KIT CHECK or DOCTRINE (a lint that misses/over-fires, a stale rule) additionally opens
-  `toolbelt/kit-ticket.sh "<one line>"` (labels `kit`/`from-run`/`campaign-9`). `[ev: retro campaign8-retro-loop]`
+  `toolbelt/kit-ticket.sh "<one line>"` (label `area:build-n4-module`). `[ev: retro campaign8-retro-loop]`
 - `toolbelt/sweep-build-state.sh --age` at orient (BUILD-LOOP §0.a) surfaces the accrued retro DEBT so it cannot
   be skipped across a continuous chain. `[ev: retro campaign8-retro-loop]`
 - **The writer hand-back reports elapsed time per phase** — discovery/mapping, RED, GREEN, build, docs — so the tier

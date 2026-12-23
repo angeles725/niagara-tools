@@ -95,9 +95,45 @@ func TestAFullBackupHoldsTheWholeModulesDirectory(t *testing.T) {
 	}
 }
 
+// A linked modules folder is archived as the folder behind the link, the lock file left out; the documented
+// restore puts the same files and links back and keeps the link (issue 1822, cases 6 and 10).
+func TestAFullBackupOfALinkedModulesFolderHoldsTheFiles(t *testing.T) {
+	f := archiveFixture(t)
+	rt, hard, soft, linked := f.deployedJar("rt"), f.modules+"/hard.jar", f.modules+"/soft.jar", f.dir+"/via/modules"
+	f.write(rt, "old-rt")
+	f.write(f.modules+"/"+lockName, "of a run")
+	f.mkdir(f.dir + "/via")
+	for _, err := range []error{os.Link(rt, hard), os.Symlink("./demo-rt.jar", soft), os.Symlink(f.modules, linked)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.set("STATION_MODULES_DIR", linked)
+	f.want(f.run("--no-deploy", "--full-backup"), ExitOK, "[ng-deploy] backup ok: ")
+	if got := strings.Join(archiveMembers(f), " "); strings.Contains(got, lockName) || !strings.HasPrefix(got, "modules/") {
+		t.Errorf("archived %q", got)
+	}
+	f.write(rt, "changed")
+	f.remove(soft)
+	const restore = `-C "$STATION_MODULES_DIR" --strip-components=1`
+	if !strings.Contains(usage, "tar -xzf <module root>/_backups/<archive> "+restore) {
+		t.Errorf("the usage text does not document %s", restore)
+	}
+	out, err := exec.Command(f.bin+"/tar", "-xzf", backupWritten(f.out), "-C", linked, "--strip-components=1").CombinedOutput()
+	if err != nil {
+		t.Fatalf("restore: %v\n%s", err, out)
+	}
+	to, _ := os.Readlink(soft)
+	a, errA := os.Stat(rt)
+	b, errB := os.Stat(hard)
+	if at, _ := os.Readlink(linked); at != f.modules || to != "./demo-rt.jar" || errA != nil || errB != nil || !os.SameFile(a, b) || f.read(rt) != "old-rt" {
+		t.Errorf("restored: link %q, soft %q, rt %q, %v %v", at, to, f.read(rt), errA, errB)
+	}
+}
+
 func TestAFifthBackupLeavesTheThreeNewest(t *testing.T) {
 	f := archiveFixture(t)
-	f.write(f.deployedJar("rt"), "old-rt")
+	upgrade(t, f)
 	dir := f.src + "/" + backupDir
 	old := func(day string) string { return dir + "/demo-pre-2026010" + day + "-000000.tar.gz" }
 	for i, day := range []string{"1", "2", "3", "4"} {
@@ -107,7 +143,7 @@ func TestAFifthBackupLeavesTheThreeNewest(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f.want(f.run("--no-deploy"), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-")
+	f.want(f.run(), ExitOK, "[ng-deploy] backup ok: "+f.src+"/_backups/demo-pre-")
 	left, _ := filepath.Glob(dir + "/demo-pre-*.tar.gz")
 	if len(left) != 3 || f.exists(old("1")) || f.exists(old("2")) || !f.exists(old("3")) || !f.exists(old("4")) {
 		t.Errorf("backups left: %v", left)

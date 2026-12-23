@@ -7,7 +7,7 @@
 #
 # Behaviour:
 #   With gh available: gh issue create [--repo <repo>] --title "[kit] <title>"
-#                      --label kit,from-run,campaign-9 --body-file <tmp>
+#                      --label area:build-n4-module --body-file <tmp>
 #   Without gh:        print SKIP row; write retros/tickets/<date>-<slug>.md; exit 0
 #                      (never fails a run — gh absence is a known offline situation)
 #
@@ -18,7 +18,7 @@
 #   no known host / no auth / outside a repository / no base repo -> `ticket  LOCAL  …` row, exit 4;
 #   any other gh failure -> `ticket  FAIL  …` row, exit 3 (retro deltas 1928).
 #
-# Exit codes: 0 ok (including gh absent) · 2 usage · 3 environment/other gh failure (K20), including no Go toolchain or a
+# Exit codes: 0 ok (gh absent and -h too) · 2 usage (an option as the title too) · 3 environment/other gh failure (K20), including no Go toolchain or a
 #   failed build · 4 gh no host/auth/repo, kept locally
 #
 # Implementation: go/internal/kitticket (goldens recorded from the bash script at 5179bf23 by

@@ -48,6 +48,7 @@ func licFilesRig(t *testing.T, files map[string]string) *Rig {
 const licAttrs = `vendor="Tridium" expiration="2027-03-31" hostId="Lab-0000" version="4.15" generated="2026-10-12"`
 
 func TestLicenseInfoAddsGeneratedAndVersionFromTheLocalLicenceFiles(t *testing.T) {
+	t.Parallel()
 	r := licFilesRig(t, map[string]string{"A.license": licFile(licAttrs),
 		"B.license": licFile(`vendor="Other" expiration="2027-03-31" hostId="Lab-0000" version="4.14" generated="2025-01-02"`),
 		"notes.txt": "not a licence"})
@@ -72,6 +73,7 @@ func TestLicenseInfoAddsGeneratedAndVersionFromTheLocalLicenceFiles(t *testing.T
 }
 
 func TestLicenseInfoWithoutANiagaraHomeOmitsGeneratedAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	r, _ := licRig(t, licNow, licSmall("2027-03-31"))
 	out := r.Srv.OK("n4_license_info", nil)
 	got := licNamed(t, out["licenses"], "A.license")
@@ -83,6 +85,7 @@ func TestLicenseInfoWithoutANiagaraHomeOmitsGeneratedAndSaysWhy(t *testing.T) {
 }
 
 func TestLicenseInfoRefusesLicenceFilesOfAnotherHost(t *testing.T) {
+	t.Parallel()
 	r := licFilesRig(t, map[string]string{"A.license": licFile(strings.Replace(licAttrs, "Lab-0000", "Lab-9999", 1)),
 		"B.license": licFile(licAttrs)})
 	out := r.Srv.OK("n4_license_info", nil)
@@ -97,6 +100,7 @@ func TestLicenseInfoRefusesLicenceFilesOfAnotherHost(t *testing.T) {
 }
 
 func TestLicenseInfoNamesTheLicenceFilesItCouldNotRead(t *testing.T) {
+	t.Parallel()
 	r := licFilesRig(t, map[string]string{"A.license": "<license generated=\"2026-10-12\" LICSIGNATUREX",
 		"C.license": licFile(licAttrs)})
 	res := r.Srv.Call("n4_license_info", nil)
@@ -125,6 +129,7 @@ func TestLicenseInfoNamesTheLicenceFilesItCouldNotRead(t *testing.T) {
 }
 
 func TestLicenseInfoReadsTheMaintenanceEndDateALicenceFileStates(t *testing.T) {
+	t.Parallel()
 	r := licFilesRig(t, map[string]string{"A.license": licFile(licAttrs + ` maintenanceExpiration="2026-12-15"`),
 		"B.license": licFile(licAttrs + ` maintenanceExpiration="2027-03-31"`)})
 	got := shxSection(t, r.Srv.OK("n4_license_info", nil), "maintenance")
@@ -141,6 +146,7 @@ func TestLicenseInfoReadsTheMaintenanceEndDateALicenceFileStates(t *testing.T) {
 // A licence whose file is there but was not read is told apart from one with no file, with the
 // reason; a local file that matches no licence of the page is never named.
 func TestLicenseInfoSaysWhyALicenceFileWasSkippedAndNeverNamesAnUnrelatedFile(t *testing.T) {
+	t.Parallel()
 	home := licHome(t, map[string]string{"B.LICENSE": licFile(licAttrs), "zother.license": "junk LICSIGNATUREX", "Extra.license": licFile(licAttrs)})
 	outside := filepath.Join(t.TempDir(), "outside.xml")
 	if err := os.WriteFile(outside, []byte(licFile(licAttrs)), 0o600); err != nil {

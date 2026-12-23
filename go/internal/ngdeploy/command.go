@@ -5,11 +5,11 @@
 // fixed since in changelog.d/2026-11-14-ng-deploy-silent-exits.md and 2026-11-15-ng-deploy-atomic-copy.md.
 //
 // One file per responsibility, in deploy order: options.go (flags and option globals), envload.go (the env
-// file), config.go (required settings and paths), home.go with lock.go, settle.go and isolate.go (NIAGARA_HOME: a mirror, the run locks, and its modules directory
+// file), config.go (required settings and paths), programs.go (the programs the run executes), home.go with lock.go, settle.go and isolate.go (NIAGARA_HOME: a mirror, the run locks, and its modules directory
 // put back when the deploy stops), expected_signer.go (the signer the module records, read before the build) with signer_required.go (no signer to expect: refused before the build), probe.go (the station jars can be moved), annotations.go (the slotomatic
 // reminder), slotomatic.go, build.go, version.go with jarcontent.go and descriptor.go, target.go (the target installation is the Niagara version the jars were compiled against), and schema.go (the two prechecks), verify.go, gate.go,
-// backup.go and purge.go (just before the copy), copy.go with aside.go, restore.go, heldopen.go and interrupt.go (the all-or-nothing copy), record.go (the deploy record and the restart reminder), deploytargets.go (the line of --target), buildtargets.go (the block of --target), nextsteps.go (the closing lines). The data lives apart: exit.go, messages.go with messages_copy.go, messages_home.go and messages_lock.go, messages_target.go, patterns.go, usage.txt.
-// verifylive.go is the opt-in post-deploy check (--verify-live), the last phase.
+// asbuilt.go (only the bytes the build left are installed), backup.go (just before the copy), copy.go with aside.go, restore.go, heldopen.go and interrupt.go (the all-or-nothing copy), record.go (the deploy record and the restart reminder), deploytargets.go (the line of --target), buildtargets.go (the block of --target), nextsteps.go (the closing lines). The data lives apart: exit.go, messages.go with messages_copy.go, messages_home.go and messages_lock.go, messages_target.go, patterns.go, usage.txt.
+// verifylive.go is the opt-in post-deploy check (--verify-live), and purge.go removes the old backups of a deploy that went through, the last phase.
 // Every command goes through proc.go. This file only composes them.
 package ngdeploy
 
@@ -44,13 +44,14 @@ type deploy struct {
 	niagaraHome  string            // NIAGARA_HOME made absolute once guardHome took it, for gradle
 	sameDir      bool              // STATION_MODULES_DIR is that directory
 	homeJars     []*stagedJar      // the module's jars there, from the move aside before the build (home.go)
+	built        map[string]digest // the jars of build/libs as the build left them, by name (asbuilt.go)
 	gradleProps  []string          // -Pk=v of every --gradle-prop, in order (isolate.go)
 	childEnv     map[string]string // set over this process's environment for every command after the mirror isolation (isolate.go)
 	isolation    []string          // the gradlew arguments of a mirror build after the tasks: --no-daemon (isolate.go)
 	locks        []string          // the run locks this run took, in order (lock.go)
-	signals      *interrupts       // the watch for SIGINT and SIGTERM, from the first lock on
+	signals      *interrupts       // the watch for the endingSignals, from the first lock on
 	saidTwoSteps bool              // the NOTICE of a lock made in two steps was printed (lock.go)
-	backedUp     bool              // the backup step wrote an archive
+	written      string            // the archive the backup step wrote, else ""
 	copied       bool              // the copy went through: the station holds the built jars
 	commit       string            // the commit recordDeploy read (HEAD); "" when it could not, and noCommit says why
 	noCommit     string            // why commit is empty
@@ -66,6 +67,7 @@ var phases = []func(*deploy) int{
 	(*deploy).checkVerifyLive,
 	(*deploy).applyExpectedSigner,
 	(*deploy).exportOptions,
+	(*deploy).checkPrograms,
 	(*deploy).guardHome,
 	(*deploy).checkRecordedTarget,
 	(*deploy).probeStation,
@@ -80,13 +82,16 @@ var phases = []func(*deploy) int{
 	(*deploy).precheckSchema,
 	(*deploy).verify,
 	(*deploy).gate,
+	(*deploy).checkBuilt,
 	(*deploy).checkRecord,
+	(*deploy).checkStation,
 	(*deploy).backup,
 	(*deploy).copyJars,
 	(*deploy).recordDeploy,
 	(*deploy).recordTarget,
 	(*deploy).sayNextSteps,
 	(*deploy).verifyLive,
+	(*deploy).purge,
 }
 
 // Main implements ng-deploy.sh; usage.txt carries the usage text and the exit codes.

@@ -1,15 +1,14 @@
 // Package schemarisk is the B795 §795.4 slot-diff survival classifier behind toolbelt/schema-risk.sh: it
-// harvests the @NiagaraProperty/@NiagaraAction/@NiagaraTopic slots of two module snapshots, classifies each
+// reads the property, action and topic slots of each type of two module snapshots, classifies each
 // change and reports the worst cell (SAFE < LOSSY < OUTAGE), so a saved-data-breaking change is caught before
-// deploy (a .bog binds by name, ungated). Limits L1-L4 are documented in toolbelt/schema-risk.sh.
+// deploy (a .bog binds by name, ungated). Limits L1-L9 are documented in toolbelt/schema-risk.sh.
 package schemarisk
 
 import (
+	"cmp"
 	_ "embed"
-	"regexp"
+	"slices"
 	"strings"
-
-	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 )
 
 // table is the B795 §795.4 classifier table (change_kind,verdict,evidence,note); SR-CSV pins it to
@@ -42,54 +41,11 @@ func score(verdict string) int {
 	return 2
 }
 
-// Slot is one declared slot: Kind "property" or "action" (an action or a topic), its name and, for a
-// property, its type attribute (an action's type reads "action").
-type Slot struct{ Kind, Name, Type string }
-
-var (
-	slotStart = regexp.MustCompile(`^[[:space:]]*@Niagara(Property|Action|Topic)`)
-	attrRe    = map[string]*regexp.Regexp{"name": attrPattern("name"), "type": attrPattern("type")}
-)
-
-func attrPattern(a string) *regexp.Regexp {
-	return regexp.MustCompile(a + `[[:space:]]*=[[:space:]]*"([^"]*)"`)
-}
-
-// attr is the value of the leftmost `<attr> = "<value>"` in buf ("" when there is none).
-func attr(buf, a string) string {
-	if m := attrRe[a].FindStringSubmatch(buf); m != nil {
-		return m[1]
-	}
-	return ""
-}
-
-// Parse harvests the slots of one Java file's lines in declaration order. An annotation that starts a line is
-// joined with the following lines, one space apart, until its parentheses balance. One that never balances in
-// the file (the lines after it are read again) or has no non-empty name is unparsed: its 1-based start line is
-// returned, never skipped (L3).
-func Parse(lines []string) (slots []Slot, unparsed []int) {
-	for i := 0; i < len(lines); i++ {
-		if !slotStart.MatchString(lines[i]) {
-			continue
-		}
-		start, buf, depth := i+1, lines[i], javasrc.ParenDepth(lines[i])
-		for ; depth > 0 && i+1 < len(lines); depth += javasrc.ParenDepth(lines[i]) {
-			i++
-			buf += " " + lines[i]
-		}
-		name := attr(buf, "name")
-		switch {
-		case depth > 0: // read on from the line after it, so the slots it swallowed are still harvested
-			unparsed, i = append(unparsed, start), start-1
-		case name == "":
-			unparsed = append(unparsed, start)
-		case strings.HasPrefix(strings.TrimLeft(buf, " \t\n\v\f\r"), "@NiagaraProperty"):
-			slots = append(slots, Slot{"property", name, attr(buf, "type")})
-		default:
-			slots = append(slots, Slot{"action", name, "action"})
-		}
-	}
-	return slots, unparsed
+// Slot is one declared slot: Kind "property", "action" or "topic", its name, a property's type attribute ("" when
+// only a field declares it) and whether it overrides a slot that no class of the snapshot declares.
+type Slot struct {
+	Kind, Name, Type string
+	Override         bool
 }
 
 // Change is one classified slot change: its change kind and the slot label ("<name>" or "<from>-><to>").
@@ -123,19 +79,35 @@ func (s side) names(keep func(Slot) bool) []string {
 	return out
 }
 
-func simple(typ string) bool { return !strings.Contains(typ, ":") }
+func simple(typ string) bool { return typ != "" && !strings.Contains(typ, ":") }
+
+// spellings are the types that are written without the module or the "B" of their class.
+var spellings = map[string]string{"String": "BString", "boolean": "BBoolean", "int": "BInteger", "long": "BLong",
+	"float": "BFloat", "double": "BDouble"}
+
+// spelled is typ in one spelling, the class name: "String", "baja:String" and "BString" are one type.
+func spelled(typ string) string {
+	if name, ok := strings.CutPrefix(typ, "baja:"); ok {
+		return "B" + name
+	}
+	return cmp.Or(spellings[typ], typ)
+}
 
 // Diff classifies every slot change from before to after: one rename when exactly one slot was removed and one
 // added with the same kind and type (L1), else removals, additions, kind swaps (UNKNOWN, L3) and retypes; a
 // reorder of an otherwise unchanged set lists every before slot as reorder_slot. Each category is listed in declaration
 // order: the after snapshot's for additions, the before snapshot's for the others (bash printed gawk for-in
-// hash order).
+// hash order). A gone override of a slot from outside the snapshot is no change: the inherited slot stays.
 func Diff(before, after []Slot) []Change {
-	b, a := index(before), index(after)
+	a := index(after)
+	b := index(slices.DeleteFunc(slices.Clone(before), func(s Slot) bool { _, kept := a.by[s.Name]; return s.Override && !kept }))
 	removed := b.names(func(s Slot) bool { _, ok := a.by[s.Name]; return !ok })
 	added := a.names(func(s Slot) bool { _, ok := b.by[s.Name]; return !ok })
 	swapped := b.names(func(s Slot) bool { o, ok := a.by[s.Name]; return ok && o.Kind != s.Kind })
-	retyped := b.names(func(s Slot) bool { o, ok := a.by[s.Name]; return ok && o.Kind == s.Kind && o.Type != s.Type })
+	retyped := b.names(func(s Slot) bool {
+		o, ok := a.by[s.Name]
+		return ok && o.Kind == s.Kind && spelled(o.Type) != spelled(s.Type) && o.Type != "" && s.Type != ""
+	})
 	var out []Change
 	if len(removed) == 1 && len(added) == 1 && b.by[removed[0]].Kind == a.by[added[0]].Kind && b.by[removed[0]].Type == a.by[added[0]].Type {
 		out = append(out, Change{"rename_slot", removed[0] + "->" + added[0]})
@@ -148,7 +120,7 @@ func Diff(before, after []Slot) []Change {
 	}
 	for _, nm := range removed {
 		kind := "remove_slot_unknown"
-		if s := b.by[nm]; s.Kind == "action" {
+		if s := b.by[nm]; s.Kind != "property" {
 			kind = "remove_action_or_topic"
 		} else if simple(s.Type) {
 			kind = "remove_slot_simple"

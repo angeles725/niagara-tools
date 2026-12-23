@@ -1,9 +1,9 @@
 // Package cisteps lists the steps of a GitHub workflow for scripts/ci-local.sh. It is the Go port
 // of scripts/lib/ci_steps.py and keeps its output byte for byte. [ev: retro go-ci-steps]
 //
-// It reads the subset of YAML that ci.yml uses and refuses the rest: a folded `>` block, an
-// unterminated quote, a `run:`/`uses:` outside a step item or a workflow/job-level `env:`/`defaults:`
-// is an error naming its line, so no step can vanish from the replay. A step key other than
+// It reads the subset of YAML that ci.yml uses and refuses the rest: a line inside `steps:` that it does
+// not consume, a folded `>` block, an unterminated quote, a `run:`/`uses:` outside a step item or a
+// workflow/job-level `env:`/`defaults:` is an error naming its line, so no step can vanish from the replay. A step key other than
 // name/run/uses/with/id (env:, shell:, if:, working-directory:, ...) changes step semantics, so the
 // step comes back as kind "bad" for ci-local.sh to report as UNCOVERED.
 package cisteps
@@ -42,51 +42,6 @@ type item struct {
 	hasRun, hasUses, hasName bool
 }
 
-// unquote strips one pair of matching quotes, with no escape processing.
-func unquote(val, where string) (string, error) {
-	val = strip(val)
-	if val != "" && (val[0] == '"' || val[0] == '\'') {
-		if len(val) < 2 || val[len(val)-1] != val[0] {
-			return "", fmt.Errorf("%s: unterminated quoted scalar", where)
-		}
-		return val[1 : len(val)-1], nil
-	}
-	return val, nil
-}
-
-// block collects the `|` block after lines[i]: every following line that is blank or indented
-// deeper than keyIndent, trailing blank lines dropped, dedented by the smallest indent.
-func block(lines []string, i, keyIndent int) (string, int) {
-	j := i + 1
-	for j < len(lines) && (strip(lines[j]) == "" || indentOf(lines[j]) > keyIndent) {
-		j++
-	}
-	body := lines[i+1 : j]
-	for len(body) > 0 && strip(body[len(body)-1]) == "" {
-		body = body[:len(body)-1]
-	}
-	cut := -1
-	for _, b := range body {
-		if strip(b) != "" && (cut < 0 || indentOf(b) < cut) {
-			cut = indentOf(b)
-		}
-	}
-	out := make([]string, len(body))
-	for k, b := range body {
-		out[k] = dropRunes(b, cut)
-	}
-	return strings.Join(out, "\n"), j
-}
-
-// dropRunes is Python's s[n:] (a blank line may hold multi-byte whitespace).
-func dropRunes(s string, n int) string {
-	for ; n > 0 && s != ""; n-- {
-		_, size := utf8.DecodeRuneInString(s)
-		s = s[size:]
-	}
-	return s
-}
-
 // Parse returns every `steps:` item of the workflow text data read from path (path only names
 // the errors, as `<path>:<line>: <reason>`).
 func Parse(path string, data []byte) ([]Step, error) {
@@ -101,22 +56,29 @@ func Parse(path string, data []byte) ([]Step, error) {
 	inSteps, stepsIndent, itemKeys := false, 0, 0
 	for i := 0; i < len(lines); {
 		line, where := lines[i], fmt.Sprintf("%s:%d", path, i+1)
+		if ignored(line) {
+			i++
+			continue
+		}
+		if at := indentOf(line); inSteps && (at < stepsIndent || at == stepsIndent && !strings.HasPrefix(strip(line), "-")) {
+			inSteps, cur = false, nil // left the steps: list
+		}
+		unread := fmt.Errorf("%s: not understood inside steps: %q", where, strip(line))
 		m := key.FindStringSubmatch(line)
-		if m == nil { // a comment line never matches: its first non-space is '#'
+		if m == nil {
+			if inSteps {
+				return nil, unread
+			}
 			i++
 			continue
 		}
 		indent, dash, k, val := len(m[1]), m[2], m[3], m[4]
-		if inSteps && indent <= stepsIndent && dash == "" {
-			inSteps, cur = false, nil // left the steps: list
-		}
-		if dash != "" && inSteps && indent >= stepsIndent {
+		if dash != "" && inSteps && (cur == nil || indent < itemKeys) {
 			cur = &item{line: i + 1}
 			items = append(items, cur)
 			itemKeys = indent + len(dash)
-		} else if cur != nil && indent != itemKeys {
-			i++ // nested mapping (with:, env: values)
-			continue
+		} else if inSteps && (cur == nil || indent != itemKeys) {
+			return nil, unread
 		}
 		if cur == nil {
 			switch k {
@@ -125,6 +87,9 @@ func Parse(path string, data []byte) ([]Step, error) {
 			case "env", "defaults":
 				return nil, fmt.Errorf("%s: workflow/job-level %s: changes every step; not replayed", where, k)
 			case "steps":
+				if !ignored(val) {
+					return nil, fmt.Errorf("%s: not understood inside steps: %q", where, strip(line))
+				}
 				inSteps, stepsIndent = true, indent
 			}
 			i++
@@ -158,6 +123,10 @@ func Parse(path string, data []byte) ([]Step, error) {
 			default:
 				cur.uses, cur.hasUses = v, true
 			}
+		}
+		if k == "with" || !stepKeys[k] {
+			i = nested(lines, i, itemKeys) // its value changes no replayed text
+			continue
 		}
 		i++
 	}

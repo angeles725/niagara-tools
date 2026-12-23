@@ -83,6 +83,7 @@ func plWarnings(out map[string]any) []string {
 }
 
 func TestPowerLossReadinessOfAReadyControllerWithTheDefaultsHasOneWarningAlertOnReplay(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plReady)
 	out := plRun(r, nil)
 	if out["status"] != "ok" || out["host_class"] != "controller" || fmt.Sprint(plWarnings(out)) != "[alert_on_replay_off]" {
@@ -102,6 +103,7 @@ func TestPowerLossReadinessOfAReadyControllerWithTheDefaultsHasOneWarningAlertOn
 }
 
 func TestPowerLossReadinessWarnsOfAServiceThatIsNotReady(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plWith(map[string][2]string{"dataRecoveryStatus": {"baja:String", "Fault"}, "alertOnReplay": {"baja:Boolean", "true"}}))
 	out := plRun(r, nil)
 	if fmt.Sprint(plWarnings(out)) != "[status_not_ready]" || !strings.Contains(objects(out["warnings"])[0]["text"].(string), "Fault") {
@@ -110,6 +112,7 @@ func TestPowerLossReadinessWarnsOfAServiceThatIsNotReady(t *testing.T) {
 }
 
 func TestPowerLossReadinessWarnsOfTooManySaves(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plWith(map[string][2]string{"tooManySaves": {"baja:Boolean", "true"}, "alertOnReplay": {"baja:Boolean", "true"}}))
 	out := plRun(r, nil)
 	if fmt.Sprint(plWarnings(out)) != "[too_many_saves]" || !strings.Contains(objects(out["warnings"])[0]["source"].(string), "2370-2387") {
@@ -118,6 +121,7 @@ func TestPowerLossReadinessWarnsOfTooManySaves(t *testing.T) {
 }
 
 func TestPowerLossReadinessWarnsWhenTheStoreIsAbove75PercentOfTheCapTheCallerGives(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plWith(map[string][2]string{"persistentStorageSize": {"baja:Integer", "800"}, "alertOnReplay": {"baja:Boolean", "true"}}))
 	out := plRun(r, Args{"storage_cap": 1000})
 	if fmt.Sprint(plWarnings(out)) != "[storage_near_limit]" || out["storage_percent"] != 80.0 || !strings.Contains(objects(out["warnings"])[0]["source"].(string), ":796") {
@@ -130,6 +134,7 @@ func TestPowerLossReadinessWarnsWhenTheStoreIsAbove75PercentOfTheCapTheCallerGiv
 }
 
 func TestPowerLossReadinessWithNoCapGivesNoPercentAndSaysSoInsteadOfGuessing(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plWith(map[string][2]string{"persistentStorageSize": {"baja:Integer", "800"}, "alertOnReplay": {"baja:Boolean", "true"}}))
 	out := plRun(r, nil)
 	if out["storage_percent"] != nil || out["storage_percent_note"] == nil || len(plWarnings(out)) != 0 {
@@ -138,6 +143,7 @@ func TestPowerLossReadinessWithNoCapGivesNoPercentAndSaysSoInsteadOfGuessing(t *
 }
 
 func TestPowerLossReadinessOnAControllerWithNoServiceWarnsAndSaysWhatQualifiesAHost(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, true, nil)
 	out := plRun(r, nil)
 	if out["status"] != "no_service" || fmt.Sprint(plWarnings(out)) != "[no_service_on_controller]" {
@@ -149,6 +155,7 @@ func TestPowerLossReadinessOnAControllerWithNoServiceWarnsAndSaysWhatQualifiesAH
 }
 
 func TestPowerLossReadinessOnASupervisorIsNotApplicableAndNotAnError(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcWin32, true, nil)
 	out := plRun(r, nil)
 	if out["status"] != "not_applicable" || out["host_class"] != "supervisor" || len(plWarnings(out)) != 0 ||
@@ -158,6 +165,7 @@ func TestPowerLossReadinessOnASupervisorIsNotApplicableAndNotAnError(t *testing.
 }
 
 func TestPowerLossReadinessLeavesASlotTheStationDoesNotReturnNullWithANote(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plReady)
 	r.Station.SetRegistry(map[string]any{plTypeDRS: map[string]any{"p": "baja:Component", "c": []any{
 		dfxProp("enabled", map[string]any{"nm": "p", "t": "baja:Boolean", "v": "true"})}}, "baja:Component": map[string]any{}})
@@ -174,6 +182,7 @@ func TestPowerLossReadinessLeavesASlotTheStationDoesNotReturnNullWithANote(t *te
 }
 
 func TestPowerLossReadinessIsReadOnlyMakesOneSlotLoadAndPointsAtTheReadmeAndTheSpyPage(t *testing.T) {
+	t.Parallel()
 	r := plRig(t, svcQnx, false, plReady)
 	plRun(r, nil) // the first call also reads the type contracts
 	var loads []string

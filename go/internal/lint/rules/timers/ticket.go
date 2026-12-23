@@ -22,19 +22,19 @@ func (r *run) ticketPass(srcs []*source) {
 		case "OK":
 			r.row(lint.Pass, check, s, at, "timer cancelled in stopped()")
 		case "NOSTOP":
-			r.row(lint.Fail, check, s, at, "schedules a Clock ticket but has no stopped() override to cancel it")
+			r.row(lint.Warn, check, s, at, "schedules a Clock ticket but has no stopped() override to cancel it"+leftTicket)
 		case "MISSANY":
-			r.row(lint.Fail, check, s, at, "stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped())")
+			r.row(lint.Warn, check, s, at, "stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped())"+leftTicket)
 		default:
 			for _, f := range missing {
-				r.row(lint.Fail, check, s, f.line, "stopped() does not cancel ticket "+f.name+" (a cancel in a comment, a string or of another ticket does not count)")
+				r.row(lint.Warn, check, s, f.line, "stopped() does not cancel ticket "+f.name+" (a cancel in a comment, a string or of another ticket does not count)"+leftTicket)
 			}
 		}
 	}
 }
 
 // discarded is discarded-ticket: one FAIL per code line holding a Clock.schedule(Periodically)( call
-// whose result is neither assigned nor returned by its own statement.
+// whose result its own statement neither assigns, returns nor passes on.
 func (r *run) discarded(s *source) {
 	code, _ := s.blanked()
 	for i, ln := range code {
@@ -47,8 +47,8 @@ func (r *run) discarded(s *source) {
 	}
 }
 
-// kept reports whether the statement holding the call at code[i][at:] assigns or returns its result:
-// an assignment "=" or a return between the statement start (the last ";", "{" or "}" before the call, read back
+// kept reports whether the statement holding the call at code[i][at:] assigns, returns or passes on its result:
+// an assignment "=", a return or a "(" or "," just before the call (setTicket(Clock.schedule(...))) between the statement start (the last ";", "{" or "}" before the call, read back
 // across lines) and the call. An "=" of an earlier statement on the same line does not count.
 func kept(code []string, i, at int) bool {
 	head := code[i][:at]
@@ -67,7 +67,7 @@ func kept(code []string, i, at int) bool {
 }
 
 var (
-	assign   = regexp.MustCompile(`(^|[^=!<>])=($|[^=])`) // an assignment "=", not == != <= >=
+	assign   = regexp.MustCompile(`(^|[^=!<>])=($|[^=])|[(,]\s*$`) // an assignment "=" (not == != <= >=) or an argument
 	returned = regexp.MustCompile(`(^|[^A-Za-z0-9_])return([^A-Za-z0-9_]|$)`)
 )
 

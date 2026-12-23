@@ -10,13 +10,14 @@
 //     `! cmd || return 1`.
 //
 // Left alone, because their status decides or they are not assertions: the test's last command (and, when it
-// is an if, a loop or a { } group, the last command of its branches), the last command of a standalone ( )
+// is an if, a case or a { } group, the last command of its branches; never a loop body's), the last command of a standalone ( )
 // subshell (the subshell's exit status fails the test), a list ending in `|| <cmd>` (`|| fail`, `|| skip`,
 // and the deliberate `|| true`), a guard whose last element is an action (`[ -n "$p" ] && ln -s "$p" d`),
 // if/while/until conditions, and everything run with errexit already ignored (a condition, the non-final
 // element of a list). Only @test bodies are read; a helper function outside them is not, although the same
-// rule holds inside it when a test calls it as a plain command. A file is never an error: a construct the
-// parser cannot place is skipped (fewer rows, not a scan failure).
+// rule holds inside it when a test calls it as a plain command. internal/shsrc reads the file: a quote,
+// substitution or heredoc left open is an error (exit 3) after the rows read before it; a command the parser
+// cannot place is skipped.
 package batserrexit
 
 import (
@@ -24,6 +25,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/shsrc"
 )
 
 // ID is the lint name n4lint accepts and every row prints.
@@ -42,7 +44,7 @@ const (
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.Each,
+		ManyRoots:  true,
 		ModuleRoot: true,
 		Usage:      "usage: lint-bats-errexit.sh [--strict] <bats-dir>...",
 		Select:     lint.Selection{Names: []string{"*.bats"}, Prune: []string{"testdata", "fixtures"}},
@@ -63,15 +65,16 @@ const (
 // Check reports every hidden assertion of every @test body, in source order.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	var out []lint.Finding
-	for _, body := range testBodies(strings.Join(f.Raw, "\n")) {
+	script, err := shsrc.Read(strings.Join(f.Raw, "\n"))
+	for _, body := range testBodies(script.Tokens) {
 		walk(body, true, false, &out)
 	}
-	return out, nil
+	return out, err
 }
 
-// testBodies parses src and returns the body of every `@test <name> {` block.
-func testBodies(src string) [][]*list {
-	p := &parser{toks: lex(src)}
+// testBodies returns the body of every `@test <name> {` block of the tokens.
+func testBodies(toks []shsrc.Token) [][]*list {
+	p := &parser{toks: toks}
 	var bodies [][]*list
 	for {
 		p.skipNL()
@@ -115,7 +118,9 @@ func walk(body []*list, tail, ignored bool, out *[]lint.Finding) {
 						walk(b, alone && !off || last, off, out)
 					case "func": // its return status is that of its last list, checked where it is called
 						walk(b, true, false, out)
-					default: // if, loops, case and { }: errexit does not fire on the compound's status
+					case "for", "while", "until": // only the last turn sets the status: an earlier turn's failure is lost
+						walk(b, false, off, out)
+					default: // if, case and { }: errexit does not fire on the compound's status
 						walk(b, alone && last, off, out)
 					}
 				}

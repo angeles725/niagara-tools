@@ -33,7 +33,7 @@ func Spec() lint.Spec { return specWith(os.Getenv) }
 
 // specWith is Spec reading the environment through getenv.
 func specWith(getenv func(string) string) lint.Spec {
-	return lint.Spec{Root: rule{getenv: getenv}, Mode: lint.Valued, Options: []string{homeOption}, Usage: usage, EmptyError: lint.EmptyRow{Msg: emptyRoot}, FileRoot: namedJar}
+	return lint.Spec{Root: rule{getenv: getenv}, NoStrict: true, Options: []string{homeOption}, Usage: usage, EmptyError: lint.EmptyRow{Msg: emptyRoot}, FileRoot: namedJar}
 }
 
 // rule is the lint; option is the --niagara-home value of a run that gave one.

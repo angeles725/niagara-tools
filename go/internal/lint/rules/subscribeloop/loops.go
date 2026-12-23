@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // loop is one loop: the token of its keyword (or of forEach), its header and its body, as token ranges [from, to).
@@ -39,16 +40,16 @@ func (l loop) capped(toks []javasrc.Token) bool {
 		if toks[k].Text != "if" || toks[k+1].Text != "(" {
 			continue
 		}
-		end := closing(toks, k+1, l.body[1])
+		end := javasrc.CloseOf(toks, k+1)
 		cond, compares := false, false
 		for _, t := range toks[k+2 : end] {
 			cond = cond || capOperand(t)
 			compares = compares || t.Text == "<" || t.Text == ">" || t.Text == "="
 		}
-		if !cond || !compares {
+		if !cond || !compares || end == len(toks) {
 			continue
 		}
-		for _, t := range toks[end+1 : statementEnd(toks, end+1, l.body[1])] {
+		for _, t := range toks[end+1 : linescan.StmtEnd(toks, end+1)] {
 			if t.Text == "break" || t.Text == "return" || t.Text == "continue" {
 				return true
 			}
@@ -64,16 +65,16 @@ func findLoops(toks []javasrc.Token) []loop {
 		open := i + 1
 		switch {
 		case (t.Text == "for" || t.Text == "while") && open < len(toks) && toks[open].Text == "(":
-			end := closing(toks, open, len(toks))
+			end := javasrc.CloseOf(toks, open)
 			if t.Text == "while" && end+1 < len(toks) && toks[end+1].Text == ";" {
 				continue // the tail of a do loop: its own `do` keyword holds the loop
 			}
-			out = append(out, loop{i, [2]int{open, end}, [2]int{end + 1, statementEnd(toks, end+1, len(toks))}})
+			out = append(out, loop{i, [2]int{open, end}, [2]int{end + 1, linescan.StmtEnd(toks, end+1)}})
 		case t.Text == "do" && open < len(toks):
-			end := statementEnd(toks, open, len(toks))
+			end := linescan.StmtEnd(toks, open)
 			l := loop{at: i, body: [2]int{open, end}}
 			if end+1 < len(toks) && toks[end].Text == "while" && toks[end+1].Text == "(" {
-				l.header = [2]int{end + 1, closing(toks, end+1, len(toks))}
+				l.header = [2]int{end + 1, javasrc.CloseOf(toks, end+1)}
 			}
 			out = append(out, l)
 		case t.Text == "forEach" && i > 0 && toks[i-1].Text == "." && open < len(toks) && toks[open].Text == "(":
@@ -81,43 +82,8 @@ func findLoops(toks []javasrc.Token) []loop {
 			for from > 0 && toks[from-1].Text != ";" && toks[from-1].Text != "{" && toks[from-1].Text != "}" {
 				from--
 			}
-			out = append(out, loop{i, [2]int{from, i}, [2]int{open, closing(toks, open, len(toks))}})
+			out = append(out, loop{i, [2]int{from, i}, [2]int{open, javasrc.CloseOf(toks, open)}})
 		}
 	}
 	return out
-}
-
-// statementEnd is the index just past the statement at toks[from]: a braced block, or the text to its `;`.
-func statementEnd(toks []javasrc.Token, from, end int) int {
-	if from < end && toks[from].Text == "{" {
-		return closing(toks, from, end) + 1
-	}
-	for depth, k := 0, from; k < end; k++ {
-		switch toks[k].Text {
-		case "(", "[", "{":
-			depth++
-		case ")", "]", "}":
-			depth--
-		case ";":
-			if depth == 0 {
-				return k + 1
-			}
-		}
-	}
-	return end
-}
-
-// closing is the index of the bracket that closes the one at toks[open], or end.
-func closing(toks []javasrc.Token, open, end int) int {
-	for depth, k := 0, open; k < end; k++ {
-		switch toks[k].Text {
-		case "(", "{", "[":
-			depth++
-		case ")", "}", "]":
-			if depth--; depth == 0 {
-				return k
-			}
-		}
-	}
-	return end
 }

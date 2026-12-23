@@ -127,15 +127,28 @@ func TestRowsInPathOrder(t *testing.T) {
 		"FAIL  ntpl-entries  @ROOT@/ModA-rt/src/d.Ntpl: not a zip archive (zip: not a valid zip file) -- archive refused\n")
 }
 
-// TestUsageAndEmptyRoot: no root, a second root and an unknown option are the usage line; a root with
-// neither a build file nor a template is the ERROR row; all exit 3, never a pass.
+// TestUsageAndEmptyRoot: no root is the usage line, a second root or an unknown option is named before it; a
+// root with neither a build file nor a template is the ERROR row; all exit 3, never a pass.
 func TestUsageAndEmptyRoot(t *testing.T) {
 	t.Parallel()
 	const wantUsage = "usage: lint-ntpl-manifest-deps.sh [--niagara-home <dir>] <module-root | template-module.jar>\n"
 	root := moduleRoot(t, nil)
-	for name, args := range map[string][]string{"no root": nil, "two roots": {root, root}, "an unknown option": {"--strict", root}, "an option with no value": {root, homeOption}} {
-		if code, out, errText := run(args...); code != 3 || out != "" || errText != wantUsage {
-			t.Errorf("%s: exit %d stdout %q stderr %q", name, code, out, errText)
+	for _, tc := range []struct {
+		name string
+		args []string
+		why  string
+	}{
+		{"no root", nil, ""},
+		{"two roots", []string{root, root}, "unexpected argument: " + root},
+		{"an unknown option", []string{"--strict", root}, "unknown option: --strict"},
+		{"an option with no value", []string{root, homeOption}, homeOption + " requires a value"},
+	} {
+		want := wantUsage
+		if tc.why != "" {
+			want = "lint-ntpl-manifest-deps: " + tc.why + "\n" + wantUsage
+		}
+		if code, out, errText := run(tc.args...); code != 3 || out != "" || errText != want {
+			t.Errorf("%s: exit %d stdout %q stderr %q, want %q", tc.name, code, out, errText, want)
 		}
 	}
 	empty := t.TempDir()

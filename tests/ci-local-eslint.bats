@@ -5,6 +5,15 @@
 # ${XDG_CACHE_HOME:-~/.cache}/niagara-tools/eslint/<sha256 of package-lock.json> or FAILs with the command; without node the
 # row is an explicit SKIP. The npm install itself is never run here: a fake npm stands in, so the cases test the decision.
 
+# The cases share this tree's go/bin and each has its own XDG_CACHE_HOME: a tool built inside a case would leave go/bin
+# linked to a cache that its teardown deletes.
+setup_file() {
+  local go="$BATS_TEST_DIRNAME/../go" tool
+  # shellcheck source=/dev/null
+  source "$go/go-tool.sh"
+  for tool in ci-steps host-budget; do go_tool_bin "$go" "$tool" > /dev/null || return 1; done
+}
+
 setup() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   TMPDIR_T="$(mktemp -d)"; export TMPDIR_T

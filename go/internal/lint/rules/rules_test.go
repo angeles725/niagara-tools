@@ -33,7 +33,7 @@ func TestAllRuleOrder(t *testing.T) {
 	a := filepath.Join(root, "A.java")
 	ncw := "WARN  lint-null-context-write  " + a + ":2  null-Context write: void a() { parent.set(p, v, null); Clock.schedule(this, null, x, null); }\n"
 	timers := "FAIL  discarded-ticket  " + a + ":2  Clock.schedule result is discarded — assign it to a Clock.Ticket field\n" +
-		"FAIL  timer-ticket  " + a + ":2  schedules a Clock ticket but has no stopped() override to cancel it\n"
+		"WARN  timer-ticket  " + a + ":2  schedules a Clock ticket but has no stopped() override to cancel it -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one\n"
 	delays := "FAIL  lint-delays     " + a + ":2  unfloored  cannot verify floor: null\n"
 	main := lint.Command(All()...)
 	for args, want := range map[string]string{
@@ -89,7 +89,7 @@ func TestEveryRuleFailsAnEmptyRoot(t *testing.T) {
 			continue
 		}
 		args := []string{sp.ID(), root}
-		if sp.Mode == lint.FileFirst { // lint-manual-labels: the manual comes before the roots
+		if sp.FileOperand != "" { // lint-manual-labels: the manual comes before the roots
 			args = []string{sp.ID(), manual, root}
 		}
 		if sp.EmptyOK { // LA5 (pinned by tests/lint-empty-root.bats ER5): an empty root is clean, exit 0, no row in --all
@@ -108,7 +108,7 @@ func TestEveryRuleFailsAnEmptyRoot(t *testing.T) {
 			msg = sp.EmptyError.Msg
 		}
 		row := "ERROR  " + check + "  " + root + "  " + msg + "\n"
-		if !sp.ModuleRoot && !sp.OptionalInAll && sp.Mode != lint.FileFirst { // --all runs on source roots: no module-root rule, a one-profile rule may find nothing, a FileFirst rule needs its file
+		if !sp.ModuleRoot && !sp.OptionalInAll && sp.FileOperand == "" { // --all runs on source roots: no module-root rule, a one-profile rule may find nothing, a file-operand rule needs its file
 			all += row
 		}
 		var o, e bytes.Buffer

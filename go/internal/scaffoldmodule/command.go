@@ -9,7 +9,7 @@
 // text, args.go the command line, name.go the ModuleName rule, values.go the option gate (vendor required, version
 // shapes), subst.go the substitution rules, copytree.go the tree copy, cleanup.go the
 // claim of the destination and the removal of a failed emit, interrupt.go the signals held during the emit, overlay.go the station-test overlay
-// and the ledger, login.go the dashboard's login overlay, offload.go the logic fixture's opt-in async-offload component, strip.go its internal marker-strip mode, concern.go the add-concern passthrough, command.go the order of the steps and the exits.
+// and the ledger, login.go the dashboard's login overlay, offload.go the logic fixture's opt-in async-offload component, sample.go --with-sample, strip.go its internal marker-strip mode, concern.go the add-concern passthrough, command.go the order of the steps and the exits.
 package scaffoldmodule
 
 import (
@@ -76,6 +76,10 @@ func scaffold(toolbelt string, args []string) (string, *failure) {
 	}
 	if o.withOffload && !typ.offload {
 		return "", failf(ExitUsage, offloadNeedsType, typ.name)
+	}
+	typ, f = withSample(typ, o)
+	if f != nil {
+		return "", f
 	}
 	if f := checkName(o.module); f != nil {
 		return "", f

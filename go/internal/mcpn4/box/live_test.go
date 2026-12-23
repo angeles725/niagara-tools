@@ -156,6 +156,7 @@ func TestLiveDifferential(t *testing.T) {
 				line, _ := pyjson.Marshal(obj("error", describe(err)), pyjson.Options{})
 				got = []string{string(line)}
 			} else {
+				c.now = hourSteps() // Python has no pause after a 401 (#1780): auth_pause_test.go covers it
 				got = runOps(t, c, mustParse(t, lc.ops).([]any))
 			}
 			if g := alias(strings.Join(got, "\n")); g != strings.Join(want.Stdout, "\n") {
@@ -172,6 +173,15 @@ func TestLiveDifferential(t *testing.T) {
 	}
 	if len(recorded) != len(liveCases) {
 		t.Errorf("golden %s is stale: %d recorded cases, the test has %d; %s", liveGolden, len(recorded), len(liveCases), liveHint)
+	}
+}
+
+// hourSteps is a clock that moves an hour at each reading, so a pause is always over.
+func hourSteps() func() time.Time {
+	at := time.Now()
+	return func() time.Time {
+		at = at.Add(time.Hour)
+		return at
 	}
 }
 

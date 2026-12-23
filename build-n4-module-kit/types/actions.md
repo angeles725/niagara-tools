@@ -32,7 +32,8 @@ not cover it. [CERT] `com/tridium/sys/schema/ComponentSlotMap.java:1340-1346` (4
 **Declare ONE handler and take the `Context`** (Tridium's recommendation: the Context carries the invoking user,
 needed for audit and per-user checks). If both `doX()` and `doX(Context)` exist, the no-Context one is found
 first and the Context one never runs. `toolbelt/lint-action-handler.sh` WARNs that pair (G1) and FAILs an action
-with no public `do<X>` of the action's return type, which the type refuses at load.
+with no public `do<X>` of the action's return type, which the type refuses at load. `report-module` runs it on every
+artifact's `src/`.
 [ev: corpus B1231 §1231.4]
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/buildingComplexes.txt:105-113`: a frozen action needs "a
 public implementation method, which is named do CapitalizedName" with the same return type and parameter list as the
@@ -78,12 +79,14 @@ FAIL. `[ev: course Lab Instructions.txt:1644-1647,1711-1721]`
 `toolbelt/lint-async-blocking.sh` also WARNs the same blocking calls in `changed()`, `started()`, `stopped()`,
 `atSteadyState()`, `onExecute()` and the `do<Name>` of an action a `Clock.schedule*` call names: they run on the thread
 that set the slot, the engine thread or a driver thread, and the row names the callback; a lambda or an anonymous class
-in the callback (the hand-off to a worker) and a `post()` override that queues an `Invocation` are not judged.
-`[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K2]` `[ev: corpus B1470 §1470.4]`
-`[ev: retro n4-course-handson-services-history-threading Δ2]`
+in the callback (the hand-off to a worker) and a `post()` override that queues an `Invocation` are not judged. A
+private method of the class that the handler or callback calls is read too (one level), and `TimeUnit` sleeps and
+`Future.get()` count as waits.
 [CERT-doc] `niagara-help/versions/4.15.6.20/devguide-clean/execution.txt:44,46` "all timer callbacks and async actions
 in the VM share the same engine manager thread, so developers should be cautious not to consume this thread except for
 short periods".
+`[ev: issue #1205]` `[ev: corpus B1474 §1474.7 K2]` `[ev: corpus B1470 §1470.4]`
+`[ev: retro n4-course-handson-services-history-threading Δ2]`
 
 **Which thread, exactly** (baja and fox-rt 4.14.0.162 vineflower; 4.15 not verified) `[ev: retro n4-course-threading-jobs-doctrine Δ3]` `[ev: corpus B1238 §1238.3-§1238.5]`:
 - A plain action invoked from Workbench runs inline on that session's ONE serial `Fox:Dispatcher:<hash>` thread
@@ -143,6 +146,8 @@ short periods".
 
 ## 3 · Action flags
 
+The flags that matter on an action. Every slot flag and its letter: `types/logic.md` § Slots — flags.
+
 | Flag | Hex | Effect |
 |---|---|---|
 | `HIDDEN` | 0x04 | not shown in the Workbench Actions menu; not exported as an oBIX `<op>` |
@@ -174,6 +179,9 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   `@NiagaraAction` or on a `//` comment line directly above it; the reason is mandatory, and a bare marker FAILs on
   any `@NiagaraAction`, destructive or not. A `name` that is not one string literal (a constant, a concatenation)
   is not judged and gets a `WARN` row (`name not a literal: not judged`; exit 1 under `--strict`), never waived.
+- **Run it by hand**, on a module's `src/` when you add or rename an action: `report-module` does not run it. It judges
+  the name only, so it also FAILs correct code such as a dialog's button handler (`removePressed`, `removeRow`) or a
+  protocol action no operator invokes (`removeCovSubscription`); read each row before adding the flag. [ev: issue #1801]
 - **The flag is a prompt in the client, not authorization.** Workbench's invoke command asks
   (`InvokeActionCommand.java:42-51`) and so does the bajaux `invokeAction` (`feDialogs.js:111-123,801`); the
   extracted corpus holds no check of the flag on the station side, so a link, a program, `invoke()` from code, a
@@ -184,6 +192,21 @@ word of its `name`, split at its capitals, is `reset`, `clear`, `delete`, `remov
   [ev: code bajaui-wb javax/baja/ui/commands/InvokeActionCommand.java:42-51]
   [ev: code webEditors-ux rc/fe/feDialogs.js:111-123,801]
   [ev: devguide `slot-o-matic.txt`] [ev: code docSource BRdbmsHistoryDeviceExt.java:107-110,120-124]
+
+**An operator action that leaves an audit record** has `OPERATOR`, no `HIDDEN`, no `ASYNC` and no `NO_AUDIT`, and its
+handler passes the Context on:
+
+```java
+@NiagaraType
+@NiagaraProperty(name = "limit", type = "double", defaultValue = "0.0", flags = Flags.OPERATOR)
+@NiagaraAction(name = "applyLimit", parameterType = "BDouble", defaultValue = "BDouble.DEFAULT", flags = Flags.OPERATOR)
+public class BLimit extends BComponent
+{
+  public void doApplyLimit(BDouble value, Context cx) { set("limit", value, cx); }   // cx: the operator, for the audit
+}
+```
+
+`[ev: issue #1773]`
 
 **`NO_AUDIT` removes the audit record of a caller that has a user; nothing else.** The `Invoked` record is written
 only when the invoke carries a user and the action has no `NO_AUDIT` flag
@@ -206,8 +229,9 @@ modifications are only audited when the modification method is passed a non-null
    (`[INFER]`: it is what Tridium's own flags are for), not to "keep the trail clean" of timer ticks.
    `[ev: corpus B1477 §1477.6]`
 3. **On an action a person operates, the flag removes that person's record: do not set it there.**
-   `toolbelt/lint-no-audit-visible.sh` FAILs `Flags.NO_AUDIT` on an action without `Flags.HIDDEN` and on any
-   `@NiagaraProperty` that carries it (a write to a property is audited the same way); a
+   `toolbelt/lint-no-audit-visible.sh` FAILs `Flags.NO_AUDIT` on an action without `Flags.HIDDEN` and on a
+   property that carries it without `Flags.READONLY` (a user's write to a property is audited the same way; the
+   station writes a readonly one itself); a
    `// lint-no-audit-visible: waived <reason>` comment on the slot's line or the comment line above turns the row into
    a WARN that prints the reason. Only the named flag is read, not a numeric flags value. `[ev: issue #1208]`
    `[ev: corpus B1471 §1471.3.4]`

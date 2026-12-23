@@ -3,7 +3,7 @@ src
 -- want --
 exit 1
 FAIL  discarded-ticket  @DIR@/src/C20.java:4  Clock.schedule result is discarded — assign it to a Clock.Ticket field
-FAIL  timer-ticket  @DIR@/src/C20.java:4  stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped())
+WARN  timer-ticket  @DIR@/src/C20.java:4  stopped() cancels no ticket (the Clock ticket is not kept in a named Clock.Ticket field, and no .cancel( call is reachable from stopped()) -- a stop and start in quick succession of the ticket's component can leave the old one beside the new one
 -- src/C20.java --
 package demo;
 import javax.baja.sys.*;

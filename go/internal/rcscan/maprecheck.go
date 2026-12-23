@@ -50,6 +50,7 @@ func (s *fileScan) object(open int) *lit {
 			continue
 		}
 		if !(j+1 < end && ts[j+1].Text == ":" && ts[j].Kind != jssrc.Template && ts[j].Kind != jssrc.Punct) {
+			unread(o.fields, ts[j].Text)
 			// Mutation: RC-object-progress -- a token that starts no expression (`({ ; c: 1 })`) loops forever
 			if n := jssrc.Expr(ts, j); n > j {
 				j = n

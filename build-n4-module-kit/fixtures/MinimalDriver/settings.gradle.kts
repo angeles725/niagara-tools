@@ -1,6 +1,6 @@
 /*
  * Copyright 2026 Example. All Rights Reserved.
- * MinimalDriver — minimal correct N4 NDriver scaffold (driver -rt + point manager -wb).
+ * MinimalDriver — an NDriver (driver -rt + point manager -wb).
  */
 
 import com.tridium.gradle.plugins.settings.MultiProjectExtension

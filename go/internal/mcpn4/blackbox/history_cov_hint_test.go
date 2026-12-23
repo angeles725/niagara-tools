@@ -34,6 +34,7 @@ func covRig(t *testing.T) (*Rig, *boxstation.Servlets) {
 }
 
 func TestCovHintSuggestsATolerancefromANoisyHistory(t *testing.T) {
+	t.Parallel()
 	r, sv := covRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Noisy", "limit": 1, "cov_hint": true})
 	hint, _ := out["cov_hint"].(map[string]any)
@@ -59,6 +60,7 @@ func TestCovHintSuggestsATolerancefromANoisyHistory(t *testing.T) {
 }
 
 func TestCovHintAndSummaryShareOneRead(t *testing.T) {
+	t.Parallel()
 	r, sv := covRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Noisy", "cov_hint": true, "summary": true})
 	if out["summary"] == nil || out["cov_hint"] == nil {
@@ -70,6 +72,7 @@ func TestCovHintAndSummaryShareOneRead(t *testing.T) {
 }
 
 func TestCovHintOfANonNumericHistoryIsNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := covRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Door", "cov_hint": true})
 	note, _ := out["cov_hint_note"].(string)
@@ -79,6 +82,7 @@ func TestCovHintOfANonNumericHistoryIsNullWithANote(t *testing.T) {
 }
 
 func TestReadHistoryReplyHasNoCovHintUnlessAsked(t *testing.T) {
+	t.Parallel()
 	r, _ := covRig(t)
 	out := r.Srv.OK("n4_read_history", Args{"history_id": "/FakeStation/Noisy"})
 	var keys []string

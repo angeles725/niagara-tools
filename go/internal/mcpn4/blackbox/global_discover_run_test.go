@@ -14,6 +14,7 @@ import (
 const gdrTool = "n4_global_discover_run"
 
 func TestGlobalRunDryRunListsEveryNetworkWithItsTrafficAndSendsNothing(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	out := g.Srv.OK(gdrTool, gdrArgs("Bac", "Nia", "Mod"))
 	if out["dry_run"] != true || out["confirmation_token"] == nil {
@@ -44,6 +45,7 @@ func TestGlobalRunDryRunListsEveryNetworkWithItsTrafficAndSendsNothing(t *testin
 }
 
 func TestGlobalRunExecutesOnlyTheNamedNetworksOneAfterTheOther(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	out := g.Srv.RunWrite(gdrTool, gdrArgs("Bac"))
 	if got := g.actions(); !reflect.DeepEqual(got, []string{"submitDeviceManagerJob@Bac"}) {
@@ -60,6 +62,7 @@ func TestGlobalRunExecutesOnlyTheNamedNetworksOneAfterTheOther(t *testing.T) {
 }
 
 func TestGlobalRunTokenIsBoundToTheListOfNetworks(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	token := g.Srv.OK(gdrTool, gdrArgs("Bac"))["confirmation_token"]
 	msg := g.Srv.Err(gdrTool, Execute(gdrArgs("Bac", "Nia"), token))
@@ -72,6 +75,7 @@ func TestGlobalRunTokenIsBoundToTheListOfNetworks(t *testing.T) {
 }
 
 func TestGlobalRunRefusesLonAndNrioAtTheDryRun(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"Lon", "Nrio"} {
 		g := newGdrRig(t)
 		msg := g.Srv.Err(gdrTool, gdrArgs("Bac", name))
@@ -85,6 +89,7 @@ func TestGlobalRunRefusesLonAndNrioAtTheDryRun(t *testing.T) {
 }
 
 func TestGlobalRunSkipsADisabledNetworkWithItsReason(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	g.Station.Do(func(st *boxstation.Station) {
 		st.ByHandle(g.handles["Bac"]).Children = append(st.ByHandle(g.handles["Bac"]).Children,
@@ -108,6 +113,7 @@ func TestGlobalRunSkipsADisabledNetworkWithItsReason(t *testing.T) {
 }
 
 func TestGlobalRunModbusIsRegisteredWhenOkAfterThePingAndNotAnsweringWhenStillDown(t *testing.T) {
+	t.Parallel()
 	g := newGdrRig(t)
 	g.Station.Do(func(st *boxstation.Station) {
 		st.AfterInvoke = func(st *boxstation.Station, action string, n *boxstation.Node) {

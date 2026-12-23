@@ -23,6 +23,8 @@ const (
 	vNoChecker  = "not checked: this client cannot send checkLinks"
 	vSelfNote   = "the station's answer may count this link itself: it is the only link into this slot, so it cannot be a second one; not called invalid"
 	vAlreadyHas = "already linked"
+	vDuplicate  = "duplicate link"
+	vSameNote   = "the station answers whether this link could be added, and it is already installed once: not a defect, but nothing else about the link was checked"
 )
 
 // checkMany is the batch form of the SSC the client sends: one call per argument, in as few frames
@@ -69,6 +71,8 @@ func (t *Tools) validateLinks(nodes *pyjson.Object, ord string, links []link, en
 			shared[[2]string{l.targetPath, ts}]++
 		}
 	}
+	same := map[[4]string]int{}
+	keys := make([][4]string, len(links)) // source, source slot, target, target slot of each link asked about
 	verdicts := make([]linkVerdict, len(links))
 	var args []any
 	var asked []int
@@ -93,6 +97,8 @@ func (t *Tools) validateLinks(nodes *pyjson.Object, ord string, links []link, en
 		default:
 			args = append(args, obj("s", source, "ss", ss, "t", target, "ts", ts, "c", false))
 			asked = append(asked, i)
+			keys[i] = [4]string{source, ss, target, ts}
+			same[keys[i]]++
 		}
 	}
 	if len(args) > 0 {
@@ -102,9 +108,14 @@ func (t *Tools) validateLinks(nodes *pyjson.Object, ord string, links []link, en
 	}
 	checked, valid, invalid := 0, 0, 0
 	for i, v := range verdicts {
-		if ts, ok := links[i].targetSlot.(string); ok && v.valid == false && shared[[2]string{links[i].targetPath, ts}] == 1 &&
-			strings.Contains(strings.ToLower(pyjson.Str(v.reason)), vAlreadyHas) {
-			v = linkVerdict{reason: v.reason, note: vSelfNote}
+		if v.valid == false {
+			ts, _ := links[i].targetSlot.(string)
+			switch text := strings.ToLower(pyjson.Str(v.reason)); {
+			case strings.Contains(text, vAlreadyHas) && shared[[2]string{links[i].targetPath, ts}] == 1:
+				v = linkVerdict{reason: v.reason, note: vSelfNote}
+			case strings.Contains(text, vDuplicate) && same[keys[i]] == 1:
+				v = linkVerdict{reason: v.reason, note: vSameNote}
+			}
 		}
 		entries[i].Set("valid", v.valid)
 		entries[i].Set("reason", v.reason)

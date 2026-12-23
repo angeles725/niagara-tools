@@ -36,6 +36,7 @@ func faultsOf(text string) []string {
 }
 
 func TestVerifySetScheduleListsEveryFaultOnceAndSendsNoWrite(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	journal := len(r.Lines("journal.jsonl"))
@@ -85,6 +86,7 @@ func TestVerifySetScheduleListsEveryFaultOnceAndSendsNoWrite(t *testing.T) {
 }
 
 func TestVerifySetScheduleRefusesOverlapsAndAcceptsTouchingRanges(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	text := r.Srv.Err("n4_set_schedule", setSchedule("NumSch", Args{"weekly": map[string]any{"monday": []any{
@@ -113,6 +115,7 @@ func TestVerifySetScheduleRefusesOverlapsAndAcceptsTouchingRanges(t *testing.T) 
 }
 
 func TestVerifySetScheduleChecksTheValueTypeOfEachKind(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	day := func(v any) Args {
@@ -149,6 +152,7 @@ func TestVerifySetScheduleChecksTheValueTypeOfEachKind(t *testing.T) {
 }
 
 func TestVerifySetScheduleRefusesAWeeklyThatIsNotAnObject(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	syncs := countSyncs(r)
 	if code := r.Srv.CallError("n4_set_schedule", Args{"ord": Folder + "/BoolSch", "weekly": []any{}}); code != -32602 {
@@ -160,6 +164,7 @@ func TestVerifySetScheduleRefusesAWeeklyThatIsNotAnObject(t *testing.T) {
 }
 
 func TestVerifySetScheduleStaysInsideTheWriteScope(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	dry := r.Srv.Dry("n4_set_schedule", setSchedule("BoolSch", Args{"default_output": true}))
 	for _, scope := range []string{Folder + "/NumSch", Folder + "/Bool"} {
@@ -180,6 +185,7 @@ func TestVerifySetScheduleStaysInsideTheWriteScope(t *testing.T) {
 }
 
 func TestVerifySetScheduleInsideANestedScope(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Restart(func(o *Options) { o.WriteScopes = []string{Folder + "/NumSch"} })
 	r.ConnectVerified()
@@ -189,6 +195,7 @@ func TestVerifySetScheduleInsideANestedScope(t *testing.T) {
 }
 
 func TestVerifySetScheduleChecksAnEnumValueAgainstTheRangeFacet(t *testing.T) {
+	t.Parallel()
 	r := scheduleWriteRig(t)
 	r.Set(enumHandle(r), "facets",
 		map[string]any{"nm": "p", "t": "baja:Facets", "v": "range=E:{Off=0,On=1,Auto=3}"})

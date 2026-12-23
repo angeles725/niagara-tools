@@ -16,6 +16,7 @@ import (
 const registryDown = `{"v": "2.3", "p": "box", "m": [{"c": "reg", "k": "loadTypes", "r": 0, "t": "e", "b": {"isErr": true, "m": "no registry"}}]}`
 
 func TestReadSlotsKeepsTheLoadedSlotsFirstAndMarksOnlyTheAddedOnes(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	r.Set(c.Handle, "flag", map[string]any{"nm": "p", "t": "baja:Boolean", "v": "true"})
 	r.Set(c.Handle, "dyn", map[string]any{"nm": "p", "t": "baja:String", "v": "x"})
@@ -39,6 +40,7 @@ func TestReadSlotsKeepsTheLoadedSlotsFirstAndMarksOnlyTheAddedOnes(t *testing.T)
 }
 
 func TestRepliesOfAComponentWithNoOmittedPropertyCarryNoDefaults(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{
 		"kitBench:Full":  map[string]any{"p": "baja:Component", "c": []any{dfxProp("setpoint", map[string]any{"nm": "p", "t": "baja:Double", "v": "0.0"})}},
@@ -63,6 +65,7 @@ func TestRepliesOfAComponentWithNoOmittedPropertyCarryNoDefaults(t *testing.T) {
 }
 
 func TestKnownContractsAreNotAskedAgainAfterTheFirstReads(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	r.Srv.OK("n4_read_slots", Args{"ord": Folder + "/" + c.Name})
 	r.Srv.OK("n4_navigate", Args{"ord": Folder, "depth": 2})
@@ -85,6 +88,7 @@ func TestKnownContractsAreNotAskedAgainAfterTheFirstReads(t *testing.T) {
 }
 
 func TestAContractWhoseSupertypeIsNotDescribedListsTheSubtypeDefaultsAndNamesTheGap(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	contracts := dfxContracts()
 	contracts["kitBench:Base"] = nil
@@ -101,6 +105,7 @@ func TestAContractWhoseSupertypeIsNotDescribedListsTheSubtypeDefaultsAndNamesThe
 }
 
 func TestAMalformedContractDefaultIsListedWithoutAValue(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	r.Station.SetRegistry(map[string]any{
 		"kitBench:Bad": map[string]any{"p": "baja:Component", "c": []any{
@@ -130,6 +135,7 @@ func TestAMalformedContractDefaultIsListedWithoutAValue(t *testing.T) {
 const noDefaultNoteText = "at its declared default, but the type contract gives no default value (a component default is not sent): read it in Workbench"
 
 func TestNavigateWithATypesFilterAddsNoUntypedDefault(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, stationRig)
 	out := r.Srv.OK("n4_navigate", Args{"ord": Folder, "depth": 2, "types": []any{"baja:Double"}})
 	dash := objects(out["children"])
@@ -178,6 +184,7 @@ func dropAfterRollbackWrite(r *Rig, slot string, failReg bool) *atomic.Bool {
 }
 
 func TestARollbackToADefaultTheStationOmitsReadsVerified(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	armed := dropAfterRollbackWrite(r, "flag", false)
 	set := r.Srv.RunWrite("n4_set_slot", Args{"ord": Folder + "/" + c.Name, "slot": "flag", "value": true, "value_type": "baja:Boolean"})
@@ -189,6 +196,7 @@ func TestARollbackToADefaultTheStationOmitsReadsVerified(t *testing.T) {
 }
 
 func TestARollbackWhoseNonDefaultValueIsLostReadsMismatch(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	r.Set(c.Handle, "setpoint", map[string]any{"nm": "p", "t": "baja:Double", "v": "3.0"})
 	armed := dropAfterRollbackWrite(r, "setpoint", false)
@@ -201,6 +209,7 @@ func TestARollbackWhoseNonDefaultValueIsLostReadsMismatch(t *testing.T) {
 }
 
 func TestARollbackReadBackWithAnUnreadableRegistryReportsTheReadBackError(t *testing.T) {
+	t.Parallel()
 	r, c := dfxRig(t, verifiedRig)
 	set := r.Srv.RunWrite("n4_set_slot", Args{"ord": Folder + "/" + c.Name, "slot": "flag", "value": true, "value_type": "baja:Boolean"})
 	r.Restart(nil) // a new session: no contract is cached

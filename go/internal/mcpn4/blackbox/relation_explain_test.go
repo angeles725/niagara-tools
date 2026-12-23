@@ -73,6 +73,7 @@ func reWant(t *testing.T, out map[string]any, status, cause, stoppedAt string) {
 }
 
 func TestRelationExplainAnswersNullProxyExtForALogicPointOnATaggedEquip(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	equip := r.Add("3", "Ahu", "baja:Folder")
@@ -83,6 +84,7 @@ func TestRelationExplainAnswersNullProxyExtForALogicPointOnATaggedEquip(t *testi
 }
 
 func TestRelationExplainAnswersImpliedFromDeviceForABoundPointUnderADeviceWithHs(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	dev := r.Add("3", "Dev", "baja:Folder")
@@ -99,6 +101,7 @@ func TestRelationExplainAnswersImpliedFromDeviceForABoundPointUnderADeviceWithHs
 }
 
 func TestRelationExplainSaysImpliedFromTaggedEquipAndDirectWhenTheRelationIsThere(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	ahu := r.Add("3", "Ahu", "baja:Folder")
@@ -122,6 +125,7 @@ func TestRelationExplainSaysImpliedFromTaggedEquipAndDirectWhenTheRelationIsTher
 }
 
 func TestRelationExplainSaysTheDictionaryHasNoSmartRelationWithH4(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "h4")
 	dev := r.Add("3", "Dev", "baja:Folder")
@@ -130,6 +134,7 @@ func TestRelationExplainSaysTheDictionaryHasNoSmartRelationWithH4(t *testing.T) 
 }
 
 func TestRelationExplainSaysADirectRelationOfTheIdHidesTheImpliedSearch(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	p := rePoint(r, "3", "Temp", "bacnet:BacnetProxyExt")
@@ -144,6 +149,7 @@ func TestRelationExplainSaysADirectRelationOfTheIdHidesTheImpliedSearch(t *testi
 }
 
 func TestRelationExplainSaysNoAncestorHasTheEquipTag(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	g := r.Add("3", "Group", "baja:Folder")
@@ -156,6 +162,7 @@ func TestRelationExplainSaysNoAncestorHasTheEquipTag(t *testing.T) {
 }
 
 func TestRelationExplainSaysTheEquipHasNoSiteRef(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	ahu := r.Add("3", "Ahu", "baja:Folder")
@@ -165,6 +172,7 @@ func TestRelationExplainSaysTheEquipHasNoSiteRef(t *testing.T) {
 }
 
 func TestRelationExplainSaysTheServiceIsInFault(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "2", "hs")
 	rePoint(r, "3", "Temp", "bacnet:BacnetProxyExt")
@@ -176,6 +184,7 @@ func TestRelationExplainSaysTheServiceIsInFault(t *testing.T) {
 }
 
 func TestRelationExplainNamesAnUnexplainedAbsenceAndNeverGuesses(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	reDictionaries(r, "", "hs")
 	ahu := r.Add("3", "Ahu", "baja:Folder")
@@ -202,6 +211,7 @@ func reDeep(t *testing.T, levels int) (*Rig, string) {
 }
 
 func TestRelationExplainIsReadOnlyAndBoundsTheAncestorWalk(t *testing.T) {
+	t.Parallel()
 	counts := []int{}
 	for _, levels := range []int{20, 30} {
 		r, point := reDeep(t, levels)
@@ -226,6 +236,7 @@ func TestRelationExplainIsReadOnlyAndBoundsTheAncestorWalk(t *testing.T) {
 }
 
 func TestRelationExplainRefusesAnORDThatIsNotAStationORDAndAnUnknownRelation(t *testing.T) {
+	t.Parallel()
 	r := stationRig(t)
 	if msg := r.Srv.Err("n4_relation_explain", Args{"point": "slot:/Folder/X", "relation": reEquipRef}); !strings.Contains(msg, "station ORD") {
 		t.Errorf("point refusal = %q", msg)

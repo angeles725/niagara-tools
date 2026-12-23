@@ -65,6 +65,7 @@ func pfCert(t *testing.T, p map[string]any, alias string) map[string]any {
 }
 
 func TestStationHealthPlatformSaysAStockCertificateWillNotAlarmWhenItExpires(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfStockExpiry(r.Station, "default")
 	p := pfPlatform(t, r, Args{"platform": true})
@@ -78,6 +79,7 @@ func TestStationHealthPlatformSaysAStockCertificateWillNotAlarmWhenItExpires(t *
 }
 
 func TestStationHealthPlatformReadsTheAlarmExtensionUnderTheExpiryPoint(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfAlarmExt(r.Station, "default", "nss:ExpiryAlarmExt", "Critical", "30")
 	p := pfPlatform(t, r, Args{"platform": true})
@@ -91,6 +93,7 @@ func TestStationHealthPlatformReadsTheAlarmExtensionUnderTheExpiryPoint(t *testi
 }
 
 func TestStationHealthPlatformLeavesASlotTheStationDoesNotReturnNullWithANote(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfAlarmExt(r.Station, "default", "nss:ExpiryAlarmExt", "", "")
 	c := pfCert(t, pfPlatform(t, r, Args{"platform": true}), "default")
@@ -107,6 +110,7 @@ func TestStationHealthPlatformLeavesASlotTheStationDoesNotReturnNullWithANote(t 
 }
 
 func TestStationHealthPlatformGivesWhereACertificateIsUsedAsTheStationWritesIt(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	r.Station.Do(func(st *boxstation.Station) {
 		info := st.Root().Child("Services").Child("SecurityService").Child("certificates").Child("default")
@@ -118,6 +122,7 @@ func TestStationHealthPlatformGivesWhereACertificateIsUsedAsTheStationWritesIt(t
 }
 
 func TestStationHealthPlatformNamesTheCertificateAServiceAskedForAndTheOneItGot(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfCertService(r.Station, "FoxService", pfSlot("requested", "myalias"), pfSlot("returned", "default"), pfSlot("status", "{fault}"))
 	pfCertService(r.Station, "WebService", pfSlot("requested", "default"), pfSlot("returned", "default"), pfSlot("status", "{ok}"))
@@ -135,6 +140,7 @@ func TestStationHealthPlatformNamesTheCertificateAServiceAskedForAndTheOneItGot(
 }
 
 func TestStationHealthPlatformLeavesAServedFigureTheStationDoesNotGiveNull(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfCertService(r.Station, "FoxService", pfSlot("requested", "default"))
 	p := pfPlatform(t, r, Args{"platform": true})
@@ -152,6 +158,7 @@ func TestStationHealthPlatformLeavesAServedFigureTheStationDoesNotGiveNull(t *te
 
 // An expired certificate keeps today's warning; the new warning is added beside it, not merged into it.
 func TestStationHealthPlatformAddsTheNoAlarmWarningBesideTheExpiredOne(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfStationCerts(r.Station, map[string]string{"lapsed": "-73,0 {down}"})
 	p := pfPlatform(t, r, Args{"platform": true})
@@ -173,6 +180,7 @@ func TestStationHealthPlatformAddsTheNoAlarmWarningBesideTheExpiredOne(t *testin
 // The extra reads are slot loads under the certificates folder, the extension and the two services,
 // sent only with platform=true.
 func TestStationHealthPlatformReadsOnlySlotLoadsForItsCertificateFacts(t *testing.T) {
+	t.Parallel()
 	r, _ := pfRig(t, licRecorded(t))
 	pfAlarmExt(r.Station, "default", "nss:ExpiryAlarmExt", "Critical", "30")
 	pfCertService(r.Station, "FoxService", pfSlot("requested", "default"), pfSlot("returned", "default"))

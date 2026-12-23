@@ -30,8 +30,8 @@ func (t *Tools) readSubState(ord string) (subState, error) {
 		return subState{}, err
 	}
 	st := subState{value: box.ChildValue(kids, "value", nil), flags: flags}
-	if kind, ok := box.Node(nodes, "proxyExt").Get("t"); ok {
-		st.proxyType = pyjson.Str(kind)
+	if ext := box.Node(nodes, "proxyExt"); ext != nil && pyjson.Truthy(get(ext, "t")) {
+		st.proxyType = pyjson.Str(get(ext, "t"))
 		if st.proxyFlags, err = box.StatusFlags(box.ChildValue(box.Children(nodes, "proxyExt"), "status", "0")); err != nil {
 			return subState{}, err
 		}

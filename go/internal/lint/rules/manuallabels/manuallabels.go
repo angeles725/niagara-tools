@@ -5,7 +5,7 @@
 // html.unescape, re's \s and \w, NFKD, casefold) come from internal/htmltext.
 //
 // It is a Joined lint.TreeRule (one haystack over every <ui-dir>, then the manual) and a lint.Configurer
-// that reads the manual (Mode FileFirst) before the walk.
+// that reads the manual (Spec.FileOperand) before the walk.
 package manuallabels
 
 import (
@@ -39,12 +39,12 @@ func Spec() lint.Spec {
 		names[i] = b.String()
 	}
 	return lint.Spec{
-		Tree:   &rule{},
-		Mode:   lint.FileFirst,
-		Option: "manual",
-		Joined: true,
-		Usage:  "usage: lint-manual-labels.sh [--strict] <manual.html|manual.md> <ui-dir> [<ui-dir>...]",
-		Select: lint.Selection{Names: names, Prune: []string{"node_modules"}},
+		Tree:        &rule{},
+		ManyRoots:   true,
+		FileOperand: "manual",
+		Joined:      true,
+		Usage:       "usage: lint-manual-labels.sh [--strict] <manual.html|manual.md> <ui-dir> [<ui-dir>...]",
+		Select:      lint.Selection{Names: names, Prune: []string{"node_modules"}},
 		// a ui-dir with no UI file is a wrong path: every label reported missing (exit 0) hid it (truth fix 2026-10-24)
 		EmptyError: lint.EmptyRow{Msg: "no UI source files found (*." + strings.Join(exts, " *.") + "; wrong path or empty source tree)"},
 	}
@@ -61,12 +61,12 @@ func (*rule) Severity() lint.Severity { return lint.Warn }
 // stays text, as a bare Markdown fence: a diagram); a Markdown manual (.md, .markdown) without its
 // language-tagged fenced blocks and code spans (markdownCode); any other manual as is.
 func (*rule) Configure(a lint.Args) (lint.Configured, error) {
-	data, err := os.ReadFile(a.Option)
+	data, err := os.ReadFile(a.File)
 	if err != nil {
-		return nil, fmt.Errorf("%s: cannot read manual %s: %s\n", ID, a.Option, strerror.Text(err))
+		return nil, fmt.Errorf("%s: cannot read manual %s: %s\n", ID, a.File, strerror.Text(err))
 	}
-	r := &rule{manual: a.Option, text: htmltext.Decode(data)}
-	switch low := strings.ToLower(a.Option); {
+	r := &rule{manual: a.File, text: htmltext.Decode(data)}
+	switch low := strings.ToLower(a.File); {
 	case strings.HasSuffix(low, ".html") || strings.HasSuffix(low, ".htm"):
 		r.text = htmltext.Unescape(htmltext.DropMarkup(r.text, "code"))
 	case strings.HasSuffix(low, ".md") || strings.HasSuffix(low, ".markdown"):

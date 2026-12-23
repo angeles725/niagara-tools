@@ -34,6 +34,8 @@ type OrdRoute struct {
 	// Delay holds the answer back, outside the servlets lock, so overlapping requests show in
 	// MaxOrdInFlight.
 	Delay time.Duration
+	// Status, when not 0, answers that HTTP status instead of Body (403: a denied history).
+	Status int
 }
 
 // Servlets serves the station's /file/ and /ord/ GETs in front of a Station. Lock it (through
@@ -49,6 +51,11 @@ type Servlets struct {
 	GETs                      int
 	// MaxOrdInFlight is the most /ord/ GETs that were being answered at once.
 	MaxOrdInFlight int
+	// Rejected counts the requests of any kind answered 401: the failed logins of the station.
+	Rejected int
+	// OnOrd, when set, sees every authorized /ord/ GET before it is answered, with the servlets
+	// unlocked: a test changes the station while a tool call runs.
+	OnOrd func(ord string)
 	// SpyPages answer GET /ord?spy:/<path> by decoded path ("" is the index), see spy_servlet.go;
 	// SpyRequests is the request URI of every spy GET, in order.
 	SpyPages    map[string]SpyPage
@@ -86,6 +93,9 @@ func (sv *Servlets) Do(fn func(sv *Servlets)) {
 func (sv *Servlets) SetPassword(p string) { sv.St.Do(func(st *Station) { st.Password = p }) }
 
 func (sv *Servlets) serve(w http.ResponseWriter, r *http.Request) {
+	if !sv.St.isAuthorized(r) {
+		sv.Do(func(*Servlets) { sv.Rejected++ })
+	}
 	isFile, isOrd := strings.HasPrefix(r.URL.Path, "/file/"), strings.HasPrefix(r.URL.Path, "/ord/")
 	if r.Method != http.MethodGet {
 		sv.St.serve(w, r)
@@ -105,6 +115,11 @@ func (sv *Servlets) serve(w http.ResponseWriter, r *http.Request) {
 	status, body, ctype := http.StatusUnauthorized, []byte{}, "text/xml"
 	if ok {
 		var delay time.Duration
+		var onOrd func(string)
+		sv.Do(func(*Servlets) { onOrd = sv.OnOrd })
+		if isOrd && onOrd != nil {
+			onOrd(unquote(r.RequestURI[len("/ord/"):]))
+		}
 		sv.Do(func(*Servlets) {
 			if isFile {
 				status, body, ctype = sv.file(unquote(r.RequestURI[len("/file/"):]))
@@ -151,6 +166,9 @@ func (sv *Servlets) ord(text string) (int, []byte, string, time.Duration) {
 			ctype := route.ContentType
 			if ctype == "" {
 				ctype = "text/csv"
+			}
+			if route.Status != 0 {
+				return route.Status, []byte{}, "text/html", route.Delay
 			}
 			return http.StatusOK, route.Body, ctype, route.Delay
 		}

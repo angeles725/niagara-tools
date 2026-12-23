@@ -18,7 +18,10 @@
 //
 // A -wb part is not read (Workbench client code: its setters write widgets, and the session carries the user).
 //
-// Limits: one method body, no data flow into helpers; the argument count is the top-level commas of the call, so a
+// A method with no such write of its own is judged on the private methods of its class that it calls (one level): a
+// write there is a row that names both. A helper's write on an object it has just created with new is not counted.
+//
+// Limits: one call deep, no data flow into helpers; the argument count is the top-level commas of the call, so a
 // generic type argument list inside an argument can miscount; a few JDK and servlet setters are not counted.
 package contextunused
 
@@ -27,6 +30,7 @@ import (
 
 	"github.com/angeles725/niagara-tools/go/internal/javasrc"
 	"github.com/angeles725/niagara-tools/go/internal/lint"
+	"github.com/angeles725/niagara-tools/go/internal/lint/rules/linescan"
 )
 
 // ID is the lint name printed in every row.
@@ -36,7 +40,6 @@ const ID = "lint-context-unused"
 func Spec() lint.Spec {
 	return lint.Spec{
 		Rule:       rule{},
-		Mode:       lint.One,
 		Usage:      "usage: lint-context-unused.sh [--strict] <src-root>",
 		Select:     lint.Selection{Names: []string{"*.java"}, Prune: []string{"srcTest"}, PrunePaths: lint.PartOutputs()},
 		EmptyError: lint.EmptyRow{Msg: "no *.java to scan (K20: wrong path or empty scaffold)"},
@@ -49,9 +52,6 @@ func (rule) ID() string              { return ID }
 func (rule) Severity() lint.Severity { return lint.Warn }
 
 const guide = "(types/security.md § 1.1)"
-
-// wbPart is a path inside a -wb part: Workbench client code, whose setters write widgets and whose session carries the user.
-var wbPart = regexp.MustCompile(`(^|/)[^/]+-wb/`)
 
 var (
 	doName = regexp.MustCompile(`^do[A-Z]`)
@@ -67,7 +67,7 @@ var notComponent = map[string]bool{"setHeader": true, "setStatus": true, "setCon
 
 // Check reports each judged method that writes another component and never names its Context.
 func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
-	if wbPart.MatchString(f.Path) {
+	if linescan.Workbench(f.Path) {
 		return nil, nil
 	}
 	toks := javasrc.Tokens(f.Stripped())
@@ -75,19 +75,22 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 	jobs := javasrc.Descendants(classes, "BSimpleJob")
 	handlers := map[string]bool{}
 	for _, c := range classes {
-		for _, name := range implemented(toks, c) {
+		for _, name := range javasrc.Implemented(toks, c) {
 			if name == "BIServerSideCallHandler" {
 				handlers[c.Name] = true
 			}
 		}
 	}
 	rpc := rpcMethods(toks)
-	var out []lint.Finding
-	for _, d := range javasrc.Decls(toks) {
-		judged := doName.MatchString(d.Name) || rpc[d.Line] ||
+	judged := func(d javasrc.Decl) bool {
+		return doName.MatchString(d.Name) || rpc[d.Line] ||
 			handlers[d.Class] && !d.Private && !d.Static && d.Name != d.Class ||
 			d.Name == "run" && len(d.Params) == 1 && (jobs[d.Class] || d.Anonymous && d.Class == "BSimpleJob")
-		if !judged {
+	}
+	decls := javasrc.Decls(toks)
+	var out []lint.Finding
+	for di, d := range decls {
+		if !judged(d) {
 			continue
 		}
 		cx := contextParam(toks, d)
@@ -98,12 +101,21 @@ func (rule) Check(f *javasrc.File) ([]lint.Finding, error) {
 		if names(body, cx) {
 			continue
 		}
-		what, line, ok := firstWrite(body)
+		what, line, ok := firstWrite(body, nil)
+		where := ""
+		for _, h := range linescan.Helpers(toks, decls, di) {
+			// a helper that is judged and was handed a Context has a row of its own
+			if e := decls[h.Decl]; !ok && !(judged(e) && contextParam(toks, e) != "") {
+				b := toks[e.Body[0]:e.Body[1]]
+				what, line, ok = firstWrite(b, created(b))
+				where = ", in " + e.Name + "()"
+			}
+		}
 		if !ok {
 			continue
 		}
-		head := d.Class + "." + d.Name + "(Context " + cx + ") writes another component with " + what + " (line " + itoa(line) + ") and never uses " + cx
-		if reason, ok := waiver(f, d.Line); ok {
+		head := d.Class + "." + d.Name + "(Context " + cx + ") writes another component with " + what + " (line " + itoa(line) + where + ") and never uses " + cx
+		if reason, ok := linescan.ReasonAbove(f, d.Line, marker, true); ok {
 			out = append(out, lint.Finding{Severity: lint.Advisory, Line: d.Line + 1, Msg: "waived (" + reason + "): " + head + " " + guide})
 			continue
 		}
