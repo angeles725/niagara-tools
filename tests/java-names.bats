@@ -58,7 +58,7 @@ class B extends Base {
 }
 J
   "${cli[@]}" in out
-  run ! grep -E '\bvar[0-9]' out/B.java
+  [ "$(grep -oE '\bvar[0-9]' out/B.java | sort | uniq -c | xargs)" = "2 var3" ]
   mkdir c1 c2
   javac -g:none -d c1 in/B.java
   javac -g:none -d c2 out/B.java
@@ -66,6 +66,33 @@ J
   for d in c1 c2; do (cd $d && javap -p -c ./*.class | sed 's/val\$[A-Za-z0-9]*/val$/g') > $d.txt; done
   diff c1.txt c2.txt
   [ "$(java -cp c1 B)" = "$(java -cp c2 B)" ]
+}
+
+@test "a local used inside a class with unseen members keeps its name" {
+  cat > Base.java <<'J'
+class Base { protected String text = "FIELD"; void run() {} }
+interface Constants { String text = "CONSTANT"; }
+J
+  cat > in/Capture.java <<'J'
+class Capture {
+   static void anonymous(String var0) { new Base() { void run() { System.out.println(var0); } }.run(); }
+   static void local(String var0) { class In extends Base { void run() { System.out.println(var0); } } new In().run(); }
+   static void constant(String var0) { class In implements Constants { void run() { System.out.println(var0); } } new In().run(); }
+   static void nested(String var0) { new Base() { void run() { Runnable r = () -> System.out.println(var0); r.run(); } }.run(); }
+   static void lambda(String var0) { Runnable r = () -> System.out.println(var0); r.run(); }
+   static void plain(String var0) { class In { void run() { System.out.println(var0); } } new In().run(); }
+   static void argument(int var0) { new Thread("t" + var0) { public void run() { System.out.println("run"); } }.run(); }
+   public static void main(String[] a) { anonymous("1"); local("2"); constant("3"); nested("4"); lambda("5"); plain("6"); argument(7); }
+}
+J
+  run --separate-stderr "${cli[@]}" in out
+  [ "$output" = "$header"$'\nCapture.java\t3\t0\t3\trenamed' ]
+  [ "$(grep -c var0 out/Capture.java)" = 4 ]
+  mkdir c1 c2
+  javac -J-XX:-UsePerfData -proc:none -d c1 Base.java in/Capture.java
+  javac -J-XX:-UsePerfData -proc:none -d c2 Base.java out/Capture.java
+  [ "$(java -XX:-UsePerfData -cp c1 Capture | xargs)" = "1 2 3 4 5 6 run" ]
+  [ "$(java -XX:-UsePerfData -cp c2 Capture | xargs)" = "1 2 3 4 5 6 run" ]
 }
 
 @test "views that cannot be proved are reported and not written" {
