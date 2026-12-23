@@ -234,19 +234,20 @@ public class JavaNames {
             var old = new Scopes(plain.unit, plain.positions, code, new JavaNameHints(plain).collect(), plain.exposed);
             old.scan(old.unit, null);
             var edits = new TreeMap<Integer, String>(); var names = new ArrayList<String>(); int use = 0, type = 0;
+            int generated = (int) old.variables.stream().filter(Variable::generated).count();
             for (var d : old.variables) {
                 if (d.renamed == null) continue;
                 edits.put(d.position, d.renamed); for (int at : d.uses) edits.put(at, d.renamed);
                 if (d.origin.use) use++; else type++;
                 names.add(path + "\t" + old.unit.getLineMap().getLineNumber(d.position) + "\t" + d.name + "\t" + d.renamed + "\t" + (d.origin.use ? "use" : "type"));
             }
-            if (edits.isEmpty()) return new Result(path, 0, 0, 0, "unchanged", code, names);
+            if (edits.isEmpty()) return new Result(path, generated, 0, 0, "unchanged", code, names);
             var out = new StringBuilder();
             for (var t : tokens(code)) out.append(edits.getOrDefault(t.start, t.text));
             String text = out.toString();
-            if (!same(code, old, edits, text, parse(compiler, text))) return new Result(path, use + type, 0, 0, "unproved", null, List.of());
+            if (!same(code, old, edits, text, parse(compiler, text))) return new Result(path, generated, 0, 0, "unproved", null, List.of());
             text += (text.endsWith("\n") ? "" : "\n") + "// JavaNames: " + (use + type) + " local names here are inferred, see names.tsv\n";
-            return new Result(path, use + type, use, type, "renamed", text, names);
+            return new Result(path, generated, use, type, "renamed", text, names);
         } catch (IOException e) { throw new UncheckedIOException(e); }
         catch (StackOverflowError e) { return new Result(path, 0, 0, 0, "too-deep", null, List.of()); }
     }

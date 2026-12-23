@@ -70,29 +70,34 @@ J
 
 @test "a local used inside a class with unseen members keeps its name" {
   cat > Base.java <<'J'
-class Base { protected String text = "FIELD"; void run() {} }
-interface Constants { String text = "CONSTANT"; }
+class Base { protected String text = "FIELD", label = "LABEL"; void run() {} }
+interface Constants { String text = "CONSTANT"; default void run() {} }
 J
   cat > in/Capture.java <<'J'
 class Capture {
    static void anonymous(String var0) { new Base() { void run() { System.out.println(var0); } }.run(); }
    static void local(String var0) { class In extends Base { void run() { System.out.println(var0); } } new In().run(); }
-   static void constant(String var0) { class In implements Constants { void run() { System.out.println(var0); } } new In().run(); }
+   static void constant(String var0) { class In implements Constants { public void run() { System.out.println(var0); } } new In().run(); }
+   static void face(String var0) { new Constants() { public void run() { System.out.println(var0); } }.run(); }
+   static String getLabel() { return "11"; }
+   static void use() { String var0 = getLabel(); new Base() { void run() { class In { void go() { System.out.println(var0); } } new In().go(); } }.run(); }
+   static void inner(String var0) { new Base() { void run() { class In { void go() { System.out.println(var0); } } new In().go(); } }.run(); }
+   static void outer(String var0) { class In { void go() { new Base() { void run() { System.out.println(var0); } }.run(); } } new In().go(); }
    static void nested(String var0) { new Base() { void run() { Runnable r = () -> System.out.println(var0); r.run(); } }.run(); }
    static void lambda(String var0) { Runnable r = () -> System.out.println(var0); r.run(); }
    static void plain(String var0) { class In { void run() { System.out.println(var0); } } new In().run(); }
    static void argument(int var0) { new Thread("t" + var0) { public void run() { System.out.println("run"); } }.run(); }
-   public static void main(String[] a) { anonymous("1"); local("2"); constant("3"); nested("4"); lambda("5"); plain("6"); argument(7); }
+   public static void main(String[] a) { anonymous("1"); local("2"); constant("3"); face("8"); inner("9"); outer("10"); use(); nested("4"); lambda("5"); plain("6"); argument(7); }
 }
 J
   run --separate-stderr "${cli[@]}" in out
-  [ "$output" = "$header"$'\nCapture.java\t3\t0\t3\trenamed' ]
-  [ "$(grep -c var0 out/Capture.java)" = 4 ]
+  [ "$output" = "$header"$'\nCapture.java\t11\t0\t3\trenamed' ]
+  [ "$(grep -c var0 out/Capture.java)" = 8 ]
   mkdir c1 c2
   javac -J-XX:-UsePerfData -proc:none -d c1 Base.java in/Capture.java
   javac -J-XX:-UsePerfData -proc:none -d c2 Base.java out/Capture.java
-  [ "$(java -XX:-UsePerfData -cp c1 Capture | xargs)" = "1 2 3 4 5 6 run" ]
-  [ "$(java -XX:-UsePerfData -cp c2 Capture | xargs)" = "1 2 3 4 5 6 run" ]
+  [ "$(java -XX:-UsePerfData -cp c1 Capture | xargs)" = "1 2 3 8 9 10 11 4 5 6 run" ]
+  [ "$(java -XX:-UsePerfData -cp c2 Capture | xargs)" = "1 2 3 8 9 10 11 4 5 6 run" ]
 }
 
 @test "views that cannot be proved are reported and not written" {

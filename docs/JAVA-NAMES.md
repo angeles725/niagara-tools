@@ -11,7 +11,8 @@ java -XX:-UsePerfData -Xss16m -cp "$TMPDIR/classes" JavaNames views-dir new-dir 
 
 `new-dir` must not exist and must be outside `views-dir`. Exit 0 means every view has a row; 2 is a usage or read error.
 
-- `report.tsv`: `path generated fromUse fromType status`. Status `renamed` or `unchanged` is copied;
+- `report.tsv`: `path generated fromUse fromType status`. `generated` counts every generated local, also those that keep
+  their name, so an `unchanged` view can still contain `varN`. Status `renamed` or `unchanged` is copied;
   `syntax`, `encoding`, `unproved` and `too-deep` are reported and **not** written.
 - `new-dir/names.tsv`: `path line old new origin`. Each renamed view also ends with a comment that counts its inferred names.
 
