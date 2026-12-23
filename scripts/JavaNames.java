@@ -16,6 +16,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 public class JavaNames {
     static final String HELP = "Usage: java JavaNames views-dir new-dir";
     static final Pattern GENERATED = Pattern.compile("var\\d+(?:_\\d+)*");
+    /** Also a plain var: with a number added it would look generated again. */
+    static boolean generic(String s) { return s.equals("var") || GENERATED.matcher(s).matches(); }
     static final Pattern TOKEN = Pattern.compile("//[^\\n]*|/\\*.*?\\*/|\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'"
             + "|[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*|\\d[\\w.]*|\\s+|.", Pattern.DOTALL);
     record Token(int start, String text) {}
@@ -224,7 +226,7 @@ public class JavaNames {
         if (many && type instanceof PrimitiveTypeTree) return new Name(raw + "s", false);
         if (PLAIN.containsKey(raw)) base = PLAIN.get(raw);
         else base = lower(raw.replaceFirst("^(?:BI|B|I)(?=[A-Z][a-z])", ""));
-        if (!SourceVersion.isIdentifier(base) || base.isEmpty()) base = "value";
+        if (!SourceVersion.isIdentifier(base) || generic(base)) base = "value";
         return new Name(many ? base.endsWith("s") ? base + "Array" : base + "s" : base, false);
     }
 

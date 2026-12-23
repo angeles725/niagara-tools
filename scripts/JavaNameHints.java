@@ -38,7 +38,7 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     static JavaNames.Name word(String s) { return new JavaNames.Name(s, true); }
     /** Rejects one- and two-letter names, which obfuscated members often have. */
     static JavaNames.Name use(String s) {
-        return s.length() > 2 && SourceVersion.isIdentifier(s) && !JavaNames.GENERATED.matcher(s).matches() ? word(JavaNames.lower(s)) : null;
+        return s.length() > 2 && SourceVersion.isIdentifier(s) && !JavaNames.generic(JavaNames.lower(s)) ? word(JavaNames.lower(s)) : null;
     }
     static JavaNames.Name origin(Tree value) {
         var e = plain(value);
