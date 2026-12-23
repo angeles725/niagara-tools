@@ -23,12 +23,12 @@ java -XX:-UsePerfData -Xss16m -cp "$TMPDIR/classes" JavaNames views-dir new-dir 
    and an element of `names` gives `name`.
 2. The only parameter of `setLimit` gives `limit`; the one of `equals` gives `other`.
 3. Where it goes: a field, the argument of `setLimit(value)` or `setLimit(value, context)`, an array `index`, a `count` that is
-   incremented on its own, a returned `result`. A local that is assigned again and goes to two different places takes neither name,
-   and `result` gives way to a type that says more (`errorType`).
+   incremented on its own, a returned `result`. A local that is assigned again, or cast on the way, and goes to two different places takes
+   neither name. A local that a `for` both tests and steps is an `index`. `result` gives way to a type that says more (`errorType`, `bytes`).
 
 Prefixes (`f_name`) and constants (`MAX_VALUE`) are spelled as locals: `name`, `maxValue`.
 
-One- and two-letter member names are ignored, because obfuscated classes use them.
+One- and two-letter member names are ignored, because obfuscated classes use them, and so is `object`, which says less than any type.
 
 Before writing, the result is parsed again: tokens must match except for the planned names, and each name must
 point at the same declaration as before. This covers fields and locals in the file; a name that the member

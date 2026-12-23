@@ -312,6 +312,7 @@ class R {
    QName told(QName q) { QName var1 = q.getResult(); return var1; }
    boolean flag() { boolean var1 = true; return var1; }
    byte[] bytes() { byte[] var1 = null; return var1; }
+   long[] longs() { long[] var1 = null; return var1; }
    String text() { String var1 = ""; return var1; }
    Object object() { Object var1 = ""; return var1; }
    <T> T generic(T t0) { T var1 = t0; return var1; }
@@ -322,7 +323,7 @@ class R {
 }
 J
   "${cli[@]}" in out
-  names_are "qName qNames result result result result result result result entry result result result"
+  names_are "qName qNames result result result bytes result result result result entry result result result"
 }
 
 @test "a type whose name is a keyword gives a word, not a numbered keyword" {
@@ -345,4 +346,40 @@ class P {
 J
   "${cli[@]}" in out
   names_are "maxValue nodeId intValue odd_Name entries boxes entry box p"
+}
+
+@test "a stepped local that the loop condition reads is an index; one it ignores is a count" {
+  cat > in/F.java <<'J'
+class F {
+   F next; F at(int i) { return this; } int size() { return 2; }
+   int position(F to) { int var1 = 0; for (int i = size(); var1 < i; var1++) { if (at(var1) == to) return var1; } return -1; }
+   int length() { int var1 = 0; for (F f = this; f != null; var1++) { f = f.next; } return var1; }
+}
+J
+  "${cli[@]}" in out
+  names_are "index count"
+}
+
+@test "a value cast for two different setters takes neither name" {
+  cat > in/G.java <<'J'
+class G {
+   void setHeader(String s) {} void setTime(Long l) {}
+   void any(int field, Object var2) { if (field == 0) setHeader((String)var2); else setTime((Long)var2); }
+   void one(Object var1) { setHeader((String)var1); }
+}
+J
+  "${cli[@]}" in out
+  names_are "object header"
+}
+
+@test "object never replaces a type that says more" {
+  cat > in/O.java <<'J'
+class Period { } class O {
+   Object readObject() { return null; } void setObject(Period p) {}
+   void read() { Period var1 = (Period)readObject(); }
+   void write(Period var1) { setObject(var1); }
+}
+J
+  "${cli[@]}" in out
+  names_are "period period"
 }

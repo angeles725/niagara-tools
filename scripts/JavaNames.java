@@ -238,6 +238,7 @@ public class JavaNames {
             + "|(?:Array|Linked)?List|(?:Linked)?(?:Hash|Tree)?(?:Map|Set)|StringBu(?:ilder|ffer)|\\w{1,2}");
     static boolean telling(VariableTree t) {
         Tree type = t.getType();
+        if (type != null && type.toString().equals("byte[]")) return true;
         while (type instanceof ArrayTypeTree || type instanceof ParameterizedTypeTree) type = type instanceof ArrayTypeTree a ? a.getType() : ((ParameterizedTypeTree) type).getType();
         return type != null && !(type instanceof PrimitiveTypeTree) && !VAGUE.matcher(type instanceof MemberSelectTree s ? s.getIdentifier() : type.toString()).matches();
     }

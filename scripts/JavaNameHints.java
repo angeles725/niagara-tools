@@ -13,9 +13,9 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     final Map<Integer, JavaNames.Name> best = new HashMap<>();
     final Map<Integer, Integer> ranks = new HashMap<>();
     final Set<JavaNames.Variable> parameters = new HashSet<>();
-    /** How many values a local gets, the locals with two different destinations, and the declared type of each. */
+    /** How many values a local gets, the locals with two different destinations, those cast on the way, and the declared type of each. */
     final Map<Integer, Integer> values = new HashMap<>();
-    final Set<Integer> disputed = new HashSet<>();
+    final Set<Integer> disputed = new HashSet<>(), cast = new HashSet<>();
     final Map<JavaNames.Variable, Tree> types = new HashMap<>();
     /** The weakest hint: a type that says more replaces it. */
     static final JavaNames.Name RESULT = new JavaNames.Name("result", true);
@@ -23,7 +23,7 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     JavaNameHints(JavaNames.Scopes scopes) { this.scopes = scopes; scopes.trees.forEach((t, d) -> types.put(d, t.getType())); }
     Map<Integer, JavaNames.Name> collect() {
         scan(scopes.unit, null);
-        for (int at : disputed) if (values.getOrDefault(at, 0) > 1 && destination(ranks.get(at))) best.remove(at);
+        for (int at : disputed) if ((values.getOrDefault(at, 0) > 1 || cast.contains(at)) && destination(ranks.get(at))) best.remove(at);
         return best;
     }
     static boolean destination(int rank) { return rank == 3 || rank == 4; }
@@ -32,6 +32,11 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         if (d != null && name != null && destination(rank) && best.containsKey(d.position) && destination(ranks.get(d.position)) && !best.get(d.position).equals(name)) disputed.add(d.position);
         if (d == null || name == null || !d.generated() || ranks.getOrDefault(d.position, 99) <= rank) return;
         ranks.put(d.position, rank); best.put(d.position, name);
+    }
+    /** A value sent to a field or a setter. */
+    void sent(Tree value, int rank, JavaNames.Name name) {
+        var d = local(value); if (d != null && value instanceof TypeCastTree) cast.add(d.position);
+        hint(d, rank, name);
     }
     /** The local read by an expression, ignoring casts and parentheses. */
     JavaNames.Variable local(Tree e) {
@@ -54,10 +59,10 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         return s.contains("_") && s.equals(s.toUpperCase(Locale.ROOT))
                 ? Pattern.compile("_+(.?)").matcher(s.toLowerCase(Locale.ROOT)).replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT)) : s;
     }
-    /** Rejects one- and two-letter names, which obfuscated members often have. */
+    /** Rejects one- and two-letter names, which obfuscated members often have, and object, which says less than any type. */
     static JavaNames.Name use(String member) {
         String s = spell(member);
-        return s.length() > 2 && SourceVersion.isIdentifier(s) && !JavaNames.generic(JavaNames.lower(s)) ? word(JavaNames.lower(s)) : null;
+        return s.length() > 2 && !s.equalsIgnoreCase("object") && SourceVersion.isIdentifier(s) && !JavaNames.generic(JavaNames.lower(s)) ? word(JavaNames.lower(s)) : null;
     }
     static JavaNames.Name origin(Tree value) {
         var e = plain(value);
@@ -102,12 +107,12 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     @Override public Void visitAssignment(AssignmentTree t, Void v) {
         var target = local(t.getVariable());
         if (target != null && !target.field) values.merge(target.position, 1, Integer::sum);
-        if (t.getVariable() instanceof MemberSelectTree || target != null && target.field) hint(local(t.getExpression()), 3, use(last(t.getVariable())));
+        if (t.getVariable() instanceof MemberSelectTree || target != null && target.field) sent(t.getExpression(), 3, use(last(t.getVariable())));
         return super.visitAssignment(t, v);
     }
     @Override public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
         String name = last(t.getMethodSelect()); int count = t.getArguments().size();
-        if (name.startsWith("set") && (count == 1 || count == 2 && context(t.getArguments().get(1)))) hint(local(t.getArguments().get(0)), 4, use(name.substring(3)));
+        if (name.startsWith("set") && (count == 1 || count == 2 && context(t.getArguments().get(1)))) sent(t.getArguments().get(0), 4, use(name.substring(3)));
         return super.visitMethodInvocation(t, v);
     }
     @Override public Void visitArrayAccess(ArrayAccessTree t, Void v) {
@@ -121,6 +126,13 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     @Override public Void visitExpressionStatement(ExpressionStatementTree t, Void v) {
         if (t.getExpression() instanceof UnaryTree u && (u.getKind() == Tree.Kind.POSTFIX_INCREMENT || u.getKind() == Tree.Kind.PREFIX_INCREMENT)) hint(local(u.getExpression()), 6, word("count"));
         return super.visitExpressionStatement(t, v);
+    }
+    /** A local that the condition reads and the update steps is a position in the loop, not a count. */
+    @Override public Void visitForLoop(ForLoopTree t, Void v) {
+        var read = new HashSet<JavaNames.Variable>();
+        new TreeScanner<Void, Void>() { @Override public Void visitIdentifier(IdentifierTree i, Void w) { read.add(local(i)); return null; } }.scan(t.getCondition(), null);
+        for (var u : t.getUpdate()) if (step(u.getExpression())) { var d = local(((UnaryTree) plain(u.getExpression())).getExpression()); if (read.contains(d)) hint(d, 5, word("index")); }
+        return super.visitForLoop(t, v);
     }
     @Override public Void visitLambdaExpression(LambdaExpressionTree t, Void v) { parameters(t.getParameters()); return super.visitLambdaExpression(t, v); }
     void parameters(List<? extends VariableTree> list) { for (var p : list) parameters.add(scopes.trees.get(p)); }
