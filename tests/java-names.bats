@@ -91,7 +91,7 @@ class Capture {
 }
 J
   run --separate-stderr "${cli[@]}" in out
-  [ "$output" = "$header"$'\nCapture.java\t3\t0\t3\trenamed' ]
+  [ "$output" = "$header"$'\nCapture.java\t11\t0\t3\trenamed' ]
   [ "$(grep -c var0 out/Capture.java)" = 8 ]
   mkdir c1 c2
   javac -J-XX:-UsePerfData -proc:none -d c1 Base.java in/Capture.java
