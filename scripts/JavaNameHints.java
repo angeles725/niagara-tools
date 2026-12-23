@@ -12,6 +12,7 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     /** Best hint per declaration position; a lower rank wins, then the first in the file. */
     final Map<Integer, JavaNames.Name> best = new HashMap<>();
     final Map<Integer, Integer> ranks = new HashMap<>();
+    final Set<JavaNames.Variable> parameters = new HashSet<>();
 
     JavaNameHints(JavaNames.Scopes scopes) { this.scopes = scopes; }
     Map<Integer, JavaNames.Name> collect() { scan(scopes.unit, null); return best; }
@@ -53,7 +54,7 @@ class JavaNameHints extends TreeScanner<Void, Void> {
 
     @Override public Void visitVariable(VariableTree t, Void v) { hint(scopes.trees.get(t), 1, origin(t.getInitializer())); return super.visitVariable(t, v); }
     @Override public Void visitMethod(MethodTree t, Void v) {
-        String name = t.getName().toString();
+        String name = t.getName().toString(); parameters(t.getParameters());
         if (t.getParameters().size() == 1) hint(scopes.trees.get(t.getParameters().get(0)), 2, name.equals("equals") ? word("other") : name.startsWith("set") ? use(name.substring(3)) : null);
         return super.visitMethod(t, v);
     }
@@ -78,5 +79,11 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         if (t.getKind() == Tree.Kind.POSTFIX_INCREMENT || t.getKind() == Tree.Kind.PREFIX_INCREMENT) hint(local(t.getExpression()), 6, word("count"));
         return super.visitUnary(t, v);
     }
-    @Override public Void visitReturn(ReturnTree t, Void v) { hint(local(t.getExpression()), 7, word("result")); return super.visitReturn(t, v); }
+    @Override public Void visitLambdaExpression(LambdaExpressionTree t, Void v) { parameters(t.getParameters()); return super.visitLambdaExpression(t, v); }
+    void parameters(List<? extends VariableTree> list) { for (var p : list) parameters.add(scopes.trees.get(p)); }
+    /** A returned local is a result; a returned parameter is still an input. */
+    @Override public Void visitReturn(ReturnTree t, Void v) {
+        var d = local(t.getExpression()); if (!parameters.contains(d)) hint(d, 7, word("result"));
+        return super.visitReturn(t, v);
+    }
 }
