@@ -220,3 +220,17 @@ J
   run cut -f3-5 out/names.tsv
   [ "$output" = $'old\tnew\torigin\nvar1\tints\ttype\nvar2\tindex\tuse\nvar3\tlimit\tuse\nvar4\tunits\tuse\nvar5\ttext\ttype\nvar6\tcount\tuse\nvar7\tspeed\tuse\nvar7\tintValue\ttype\nvar8\tresult\tuse' ]
 }
+
+@test "a parameter that is returned is not a result; a local is" {
+  cat > in/G.java <<'J'
+class G {
+   Object clean(Object var1) { return var1; }
+   Object make(Object[] all) { Object var1 = all[0]; return var1; }
+   java.util.function.Function<Object, Object> same = (Object var1) -> { return var1; };
+}
+J
+  "${cli[@]}" in out
+  grep -q 'clean(Object object) { return object; }' out/G.java
+  grep -q 'Object result = all\[0\]; return result;' out/G.java
+  grep -q '(Object object) -> { return object; }' out/G.java
+}
