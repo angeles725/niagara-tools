@@ -5,7 +5,7 @@ bats_require_minimum_version 1.5.0
 setup_file() {
   cd "$BATS_FILE_TMPDIR" || return 1
   env -i PATH="${JAVA_HOME_17_X64:+$JAVA_HOME_17_X64/bin:}$PATH" HOME="$PWD" LC_ALL=C.UTF-8 \
-    javac -J-XX:-UsePerfData -J-Djava.io.tmpdir="$PWD" -proc:none -d . "$BATS_TEST_DIRNAME"/../scripts/JavaNames.java
+    javac -J-XX:-UsePerfData -J-Djava.io.tmpdir="$PWD" -proc:none -d . "$BATS_TEST_DIRNAME"/../scripts/JavaName*.java
 }
 
 setup() {
@@ -91,4 +91,61 @@ J
   [ "$status:$(echo ne*)" = "2:ne*" ]
   run --separate-stderr "${cli[@]}" --help
   [ "$status:$output" = "0:Usage: java JavaNames views-dir new-dir" ]
+}
+
+@test "names come from use, then type; real names and lines stay" {
+  cat > in/A.java <<'J'
+import java.util.*;
+class BPoint { String getUnitName(){ return ""; } }
+class A {
+   private int size; List<String> names;
+   A(int var1) { this.size = var1; }
+   void setLimit(int var1) { size = var1 + limit(); }
+   int limit() { return 1; }
+   String join(BPoint var1, Map<String, Integer> kept) {
+      String var2 = var1.getUnitName(); // var2 stays in comments
+      Object var3 = kept.get("speed");
+      for (int var4 = 0; var4 < size; var4++) { var2 = var2 + var4 + "var4"; }
+      for (int var5 = 0; var5 < 2; var5++) { var2 += var5; }
+      for (String var6 : names) var2 += var6;
+      try { var2.trim(); } catch (RuntimeException var7) { throw var7; }
+      return var2 + var3 + kept;
+   }
+}
+J
+  run --separate-stderr "${cli[@]}" in out
+  [ "$status" = 0 ]
+  [ "$stderr" = "" ]
+  [ "$output" = "$header"$'\nA.java\t9\t8\t1\trenamed' ]
+  grep -v '^// JavaNames:' out/A.java > actual
+  sed -e 's/A(int var1) { this.size = var1/A(int size) { this.size = size/' \
+    -e 's/setLimit(int var1) { size = var1/setLimit(int limit) { size = limit/' \
+    -e 's/BPoint var1/BPoint point/' -e 's/String var2 = var1/String unitName = point/' \
+    -e 's/Object var3/Object speedValue/' -e '/for (int var4/s/var2/unitName/g' \
+    -e '/for (int var4/s/\bvar4\b\([^"]\)/i\1/g' -e '/for (int var5/s/var5/i/g' -e 's/var2 += /unitName += /' \
+    -e '/String var6/s/var6/name/g' -e 's/var2.trim/unitName.trim/' -e 's/var7/exception/g' \
+    -e 's/return var2 + var3/return unitName + speedValue/' in/A.java > expected
+  diff expected actual
+  grep -qxF $'A.java\t9\tvar2\tunitName\tuse' out/names.tsv
+  grep -qxF $'A.java\t8\tvar1\tpoint\ttype' out/names.tsv
+  [ "$(tail -1 out/A.java)" = "// JavaNames: 9 local names here are inferred, see names.tsv" ]
+}
+
+@test "where a value goes names it when its origin does not" {
+  cat > in/G.java <<'J'
+class G {
+   int limit; void setSpeed(int n) {} void setUnits(String s, Object cx) {}
+   int f(int[] var1, int var2, int var3, String var4, String var5) {
+      int var6 = 0;
+      while (var1[var2] > 0) { var6++; }
+      this.limit = var3;
+      setUnits(var4, null);
+      { int var7 = 1; this.setSpeed(var7); }
+      { int var7 = 2; int var8 = var7 + 1; return var8; }
+   }
+}
+J
+  "${cli[@]}" in out > /dev/null
+  run cut -f3-5 out/names.tsv
+  [ "$output" = $'old\tnew\torigin\nvar1\tints\ttype\nvar2\tindex\tuse\nvar3\tlimit\tuse\nvar4\tunits\tuse\nvar5\ttext\ttype\nvar6\tcount\tuse\nvar7\tspeed\tuse\nvar7\tintValue\ttype\nvar8\tresult\tuse' ]
 }
