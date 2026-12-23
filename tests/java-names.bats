@@ -253,3 +253,96 @@ J
   run grep -E '^var[0-9]*$' new
   [ "$status" = 1 ]
 }
+
+# Compares column 4 (new name) of names.tsv, one word per renamed local in file order.
+names_are() { [ "$(tail -n +2 out/names.tsv | cut -f4 | xargs)" = "$1" ]; }
+
+@test "a setter names its first argument only when the second is a context" {
+  cat > in/S.java <<'J'
+class S {
+   void setWidth(int a, int b) {} void setUnits(String a, Object b) {}
+   void column(int var1) { setWidth(var1, 20); }
+   void none(String var1) { setUnits(var1, null); }
+   void real(String var1, Context cx) { setUnits(var1, cx); }
+   void generated(String var1, Context var2) { setUnits(var1, var2); }
+   void constant(String var1) { setUnits(var1, Context.commit); }
+}
+interface Context { Context commit = null; }
+J
+  "${cli[@]}" in out
+  names_are "intValue units units units context units"
+}
+
+@test "count is a counter; a cursor whose value is used is not" {
+  cat > in/K.java <<'J'
+class K {
+   void read(int a) {}
+   int counter(boolean go) { int var1 = 0; while (go) { var1++; } ++var1; return 0; }
+   void cursor() { int var1 = 1; read(var1++); }
+   void write(byte[] to) { int var1 = 1; to[var1++] = 0; to[--var1] = 0; }
+}
+J
+  "${cli[@]}" in out
+  names_are "count intValue index"
+}
+
+@test "a reused local with two destinations takes neither name" {
+  cat > in/U.java <<'J'
+class U {
+   int low, high; void setWeek(int n) {} void setDay(int n) {}
+   void reused(int[] from) { int var1 = from[0]; setWeek(var1); var1 = from[1]; setDay(var1); }
+   void same(int[] from) { int var1 = from[0]; setWeek(var1); var1 = from[1]; setWeek(var1); }
+   U(int var1) { this.low = var1; this.high = var1; }
+}
+J
+  "${cli[@]}" in out
+  names_are "intValue week low"
+}
+
+@test "a returned local is a result only when its type says little" {
+  cat > in/R.java <<'J'
+import java.util.*;
+class Hidden { static class a { } }
+class a { }
+class QName { QName getResult() { return this; } }
+class R {
+   QName make() { QName var1 = new QName(); return var1; }
+   QName[] all() { QName[] var1 = new QName[1]; return var1; }
+   QName taken(QName qName) { QName var1 = new QName(); return var1; }
+   QName told(QName q) { QName var1 = q.getResult(); return var1; }
+   boolean flag() { boolean var1 = true; return var1; }
+   byte[] bytes() { byte[] var1 = null; return var1; }
+   String text() { String var1 = ""; return var1; }
+   Object object() { Object var1 = ""; return var1; }
+   <T> T generic(T t0) { T var1 = t0; return var1; }
+   Map.Entry<String, a> entry() { Map.Entry<String, a> var1 = null; return var1; }
+   Hidden.a hidden() { Hidden.a var1 = null; return var1; }
+   List<String> list() { ArrayList<String> var1 = new ArrayList<>(); return var1; }
+   StringBuilder builder() { StringBuilder var1 = new StringBuilder(); return var1; }
+}
+J
+  "${cli[@]}" in out
+  names_are "qName qNames result result result result result result result entry result result result"
+}
+
+@test "a type whose name is a keyword gives a word, not a numbered keyword" {
+  cat > in/W.java <<'J'
+class W { void f(Double var1, Boolean var2, BBoolean var3, Package var4, Long[] var5, double var6) { } }
+J
+  "${cli[@]}" in out
+  names_are "doubleValue flag flag2 packageValue longs doubleValue2"
+}
+
+@test "field prefixes, constants and plurals are spelled as locals" {
+  cat > in/P.java <<'J'
+class Entry { } class Box { }
+class P {
+   static final int MAX_VALUE = 1; int f_nodeId, f_x, odd_Name; Entry[] entries; Box[] boxes; P[] series;
+   void names() { int var1 = P.MAX_VALUE; int var2 = this.f_nodeId; int var3 = this.f_x; int var4 = this.odd_Name; }
+   void types(Entry[] var1, Box[] var2) { }
+   void each() { for (Entry var1 : entries) { } for (Box var2 : boxes) { } for (P var3 : series) { } }
+}
+J
+  "${cli[@]}" in out
+  names_are "maxValue nodeId intValue odd_Name entries boxes entry box p"
+}

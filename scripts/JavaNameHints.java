@@ -13,11 +13,23 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     final Map<Integer, JavaNames.Name> best = new HashMap<>();
     final Map<Integer, Integer> ranks = new HashMap<>();
     final Set<JavaNames.Variable> parameters = new HashSet<>();
+    /** How many values a local gets, the locals with two different destinations, and the declared type of each. */
+    final Map<Integer, Integer> values = new HashMap<>();
+    final Set<Integer> disputed = new HashSet<>();
+    final Map<JavaNames.Variable, Tree> types = new HashMap<>();
+    /** The weakest hint: a type that says more replaces it. */
+    static final JavaNames.Name RESULT = new JavaNames.Name("result", true);
 
-    JavaNameHints(JavaNames.Scopes scopes) { this.scopes = scopes; }
-    Map<Integer, JavaNames.Name> collect() { scan(scopes.unit, null); return best; }
+    JavaNameHints(JavaNames.Scopes scopes) { this.scopes = scopes; scopes.trees.forEach((t, d) -> types.put(d, t.getType())); }
+    Map<Integer, JavaNames.Name> collect() {
+        scan(scopes.unit, null);
+        for (int at : disputed) if (values.getOrDefault(at, 0) > 1 && destination(ranks.get(at))) best.remove(at);
+        return best;
+    }
+    static boolean destination(int rank) { return rank == 3 || rank == 4; }
 
     void hint(JavaNames.Variable d, int rank, JavaNames.Name name) {
+        if (d != null && name != null && destination(rank) && best.containsKey(d.position) && destination(ranks.get(d.position)) && !best.get(d.position).equals(name)) disputed.add(d.position);
         if (d == null || name == null || !d.generated() || ranks.getOrDefault(d.position, 99) <= rank) return;
         ranks.put(d.position, rank); best.put(d.position, name);
     }
@@ -36,8 +48,15 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         return e instanceof MemberSelectTree s ? s.getIdentifier().toString() : e instanceof IdentifierTree i ? i.getName().toString() : "";
     }
     static JavaNames.Name word(String s) { return new JavaNames.Name(s, true); }
+    /** A member name spelled as a local: no f_, m_, s_ or _ prefix, and MAX_VALUE as maxValue. */
+    static String spell(String s) {
+        s = s.replaceFirst("^[fms]?_+(?=[A-Za-z])", "");
+        return s.contains("_") && s.equals(s.toUpperCase(Locale.ROOT))
+                ? Pattern.compile("_+(.?)").matcher(s.toLowerCase(Locale.ROOT)).replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT)) : s;
+    }
     /** Rejects one- and two-letter names, which obfuscated members often have. */
-    static JavaNames.Name use(String s) {
+    static JavaNames.Name use(String member) {
+        String s = spell(member);
         return s.length() > 2 && SourceVersion.isIdentifier(s) && !JavaNames.generic(JavaNames.lower(s)) ? word(JavaNames.lower(s)) : null;
     }
     static JavaNames.Name origin(Tree value) {
@@ -52,7 +71,23 @@ class JavaNameHints extends TreeScanner<Void, Void> {
         return getter.matches() ? use(getter.group(1)) : null;
     }
 
-    @Override public Void visitVariable(VariableTree t, Void v) { hint(scopes.trees.get(t), 1, origin(t.getInitializer())); return super.visitVariable(t, v); }
+    /** entries, boxes and names give entry, box and name; anything else gives null. */
+    static String singular(String s) {
+        if (s.length() < 5 || !s.endsWith("s") || s.endsWith("ss") || s.endsWith("us") || s.endsWith("eries")) return null;
+        if (s.endsWith("ies")) return s.substring(0, s.length() - 3) + "y";
+        return s.substring(0, s.length() - (s.endsWith("sses") || s.endsWith("xes") || s.endsWith("shes") ? 2 : 1));
+    }
+    /** The second argument of a Niagara setter that adds no value: null, a Context constant or a local declared as Context. */
+    boolean context(Tree e) {
+        return plain(e) instanceof LiteralTree l ? l.getValue() == null : plain(e) instanceof MemberSelectTree s ? last(s.getExpression()).equals("Context")
+                : last(types.get(local(e))).equals("Context");
+    }
+
+    @Override public Void visitVariable(VariableTree t, Void v) {
+        if (t.getInitializer() != null && scopes.trees.get(t) != null) values.merge(scopes.trees.get(t).position, 1, Integer::sum);
+        hint(scopes.trees.get(t), 1, origin(t.getInitializer()));
+        return super.visitVariable(t, v);
+    }
     @Override public Void visitMethod(MethodTree t, Void v) {
         String name = t.getName().toString(); parameters(t.getParameters());
         if (t.getParameters().size() == 1) hint(scopes.trees.get(t.getParameters().get(0)), 2, name.equals("equals") ? word("other") : name.startsWith("set") ? use(name.substring(3)) : null);
@@ -61,29 +96,37 @@ class JavaNameHints extends TreeScanner<Void, Void> {
     @Override public Void visitEnhancedForLoop(EnhancedForLoopTree t, Void v) {
         var e = plain(t.getExpression()); String name = last(e instanceof MethodInvocationTree call ? call.getMethodSelect() : e);
         var getter = GETTER.matcher(name); if (getter.matches()) name = getter.group(1);
-        if (name.length() > 4 && name.endsWith("s") && !name.endsWith("ss") && !name.endsWith("us")) hint(scopes.trees.get(t.getVariable()), 1, use(name.substring(0, name.length() - 1)));
+        if (singular(name) != null) hint(scopes.trees.get(t.getVariable()), 1, use(singular(name)));
         return super.visitEnhancedForLoop(t, v);
     }
     @Override public Void visitAssignment(AssignmentTree t, Void v) {
         var target = local(t.getVariable());
+        if (target != null && !target.field) values.merge(target.position, 1, Integer::sum);
         if (t.getVariable() instanceof MemberSelectTree || target != null && target.field) hint(local(t.getExpression()), 3, use(last(t.getVariable())));
         return super.visitAssignment(t, v);
     }
     @Override public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
         String name = last(t.getMethodSelect()); int count = t.getArguments().size();
-        if (name.startsWith("set") && (count == 1 || count == 2)) hint(local(t.getArguments().get(0)), 4, use(name.substring(3)));
+        if (name.startsWith("set") && (count == 1 || count == 2 && context(t.getArguments().get(1)))) hint(local(t.getArguments().get(0)), 4, use(name.substring(3)));
         return super.visitMethodInvocation(t, v);
     }
-    @Override public Void visitArrayAccess(ArrayAccessTree t, Void v) { hint(local(t.getIndex()), 5, word("index")); return super.visitArrayAccess(t, v); }
-    @Override public Void visitUnary(UnaryTree t, Void v) {
-        if (t.getKind() == Tree.Kind.POSTFIX_INCREMENT || t.getKind() == Tree.Kind.PREFIX_INCREMENT) hint(local(t.getExpression()), 6, word("count"));
-        return super.visitUnary(t, v);
+    @Override public Void visitArrayAccess(ArrayAccessTree t, Void v) {
+        hint(local(step(t.getIndex()) ? ((UnaryTree) plain(t.getIndex())).getExpression() : t.getIndex()), 5, word("index"));
+        return super.visitArrayAccess(t, v);
+    }
+    static boolean step(Tree e) {
+        return Set.of(Tree.Kind.POSTFIX_INCREMENT, Tree.Kind.PREFIX_INCREMENT, Tree.Kind.POSTFIX_DECREMENT, Tree.Kind.PREFIX_DECREMENT).contains(plain(e).getKind());
+    }
+    /** An increment on its own counts; one whose value is used moves a cursor. */
+    @Override public Void visitExpressionStatement(ExpressionStatementTree t, Void v) {
+        if (t.getExpression() instanceof UnaryTree u && (u.getKind() == Tree.Kind.POSTFIX_INCREMENT || u.getKind() == Tree.Kind.PREFIX_INCREMENT)) hint(local(u.getExpression()), 6, word("count"));
+        return super.visitExpressionStatement(t, v);
     }
     @Override public Void visitLambdaExpression(LambdaExpressionTree t, Void v) { parameters(t.getParameters()); return super.visitLambdaExpression(t, v); }
     void parameters(List<? extends VariableTree> list) { for (var p : list) parameters.add(scopes.trees.get(p)); }
     /** A returned local is a result; a returned parameter is still an input. */
     @Override public Void visitReturn(ReturnTree t, Void v) {
-        var d = local(t.getExpression()); if (!parameters.contains(d)) hint(d, 7, word("result"));
+        var d = local(t.getExpression()); if (!parameters.contains(d)) hint(d, 7, RESULT);
         return super.visitReturn(t, v);
     }
 }
