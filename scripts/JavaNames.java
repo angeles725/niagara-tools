@@ -47,7 +47,7 @@ public class JavaNames {
         final CompilationUnitTree unit; final SourcePositions positions; final NavigableMap<Integer, String> words = new TreeMap<>();
         final List<Variable> variables = new ArrayList<>(); final Map<Integer, Variable> bindings = new TreeMap<>();
         final Deque<Map<String, Variable>> scopes = new ArrayDeque<>();
-        /** Bodies that may inherit fields from other files, and the locals used inside them: a new name could be hidden there. */
+        /** Bodies that may inherit fields from other files. Exposed locals, used inside one or as a case label, are not renamed. */
         final Set<Map<String, Variable>> open = Collections.newSetFromMap(new IdentityHashMap<>()); final Set<Integer> exposed;
         final Map<VariableTree, Variable> trees = new IdentityHashMap<>(); Set<String> reserved; Map<Integer, Name> hints;
 
@@ -74,13 +74,13 @@ public class JavaNames {
         }
         @Override public Void visitClass(ClassTree t, Void v) {
             boolean outer = reserved == null;
-            scan(t.getModifiers(), v); scan(t.getExtendsClause(), v); scan(t.getImplementsClause(), v);
+            scan(t.getModifiers(), v); typesOnly(t.getTypeParameters()); typeOnly(t.getExtendsClause()); typesOnly(t.getImplementsClause());
             inside(() -> {
                 if (t.getSimpleName().length() == 0 || t.getExtendsClause() != null || !t.getImplementsClause().isEmpty()) open.add(scopes.peek());
                 for (var m : t.getMembers()) if (m instanceof VariableTree f) scopes.peek().put(f.getName().toString(), new Variable(f.getName().toString(), true));
                 for (var m : t.getMembers()) {
                     if (outer) reserved = m instanceof ClassTree ? null : names(m);
-                    if (m instanceof VariableTree f) { scan(f.getModifiers(), v); scan(f.getType(), v); scan(f.getInitializer(), v); }
+                    if (m instanceof VariableTree f) { scan(f.getModifiers(), v); typeOnly(f.getType()); scan(f.getInitializer(), v); }
                     else scan(m, v);
                     if (outer) reserved = null;
                 }
@@ -89,9 +89,9 @@ public class JavaNames {
         }
         @Override public Void visitMethod(MethodTree t, Void v) {
             inside(() -> {
-                scan(t.getModifiers(), v); scan(t.getReturnType(), v);
+                scan(t.getModifiers(), v); typesOnly(t.getTypeParameters()); typeOnly(t.getReturnType());
                 for (var p : t.getParameters()) declare(p, null);
-                scan(t.getThrows(), v); scan(t.getBody(), v); scan(t.getDefaultValue(), v);
+                typesOnly(t.getThrows()); scan(t.getBody(), v); scan(t.getDefaultValue(), v);
             });
             return null;
         }
@@ -122,8 +122,49 @@ public class JavaNames {
             return null;
         }
         @Override public Void visitVariable(VariableTree t, Void v) { declare(t, null); return null; }
+
+        /** A type names no variable. Only the annotation values inside it can. */
+        void typeOnly(Tree t) {
+            new TreeScanner<Void, Void>() { @Override public Void visitAnnotation(AnnotationTree a, Void v) { return Scopes.this.visitAnnotation(a, v); } }.scan(t, null);
+        }
+        void typesOnly(Iterable<? extends Tree> all) { if (all != null) all.forEach(this::typeOnly); }
+        @Override public Void visitAnnotation(AnnotationTree t, Void v) {
+            for (var a : t.getArguments()) scan(a instanceof AssignmentTree pair ? pair.getExpression() : a, v);
+            return null;
+        }
+        @Override public Void visitParameterizedType(ParameterizedTypeTree t, Void v) { typeOnly(t); return null; }
+        @Override public Void visitArrayType(ArrayTypeTree t, Void v) { typeOnly(t); return null; }
+        @Override public Void visitAnnotatedType(AnnotatedTypeTree t, Void v) { typeOnly(t); return null; }
+        @Override public Void visitTypeCast(TypeCastTree t, Void v) { typeOnly(t.getType()); return scan(t.getExpression(), v); }
+        @Override public Void visitInstanceOf(InstanceOfTree t, Void v) {
+            scan(t.getExpression(), v);
+            if (t.getPattern() == null) typeOnly(t.getType()); else scan(t.getPattern(), v);
+            return null;
+        }
+        @Override public Void visitNewArray(NewArrayTree t, Void v) {
+            typeOnly(t.getType()); scan(t.getAnnotations(), v); scan(t.getDimensions(), v);
+            if (t.getDimAnnotations() != null) t.getDimAnnotations().forEach(a -> scan(a, v));
+            return scan(t.getInitializers(), v);
+        }
+        @Override public Void visitNewClass(NewClassTree t, Void v) {
+            scan(t.getEnclosingExpression(), v); typesOnly(t.getTypeArguments()); typeOnly(t.getIdentifier());
+            scan(t.getArguments(), v); return scan(t.getClassBody(), v);
+        }
+        @Override public Void visitMemberReference(MemberReferenceTree t, Void v) { typesOnly(t.getTypeArguments()); return scan(t.getQualifierExpression(), v); }
+        @Override public Void visitMemberSelect(MemberSelectTree t, Void v) {
+            if (!Set.of("class", "this", "super").contains(t.getIdentifier().toString())) return scan(t.getExpression(), v);
+            typeOnly(t.getExpression()); return null;
+        }
+        /** A plain word after case is a constant of the enum or a constant local: without types, that local keeps its name. */
+        @Override public Void visitCase(CaseTree t, Void v) {
+            for (var e : t.getExpressions()) if (e instanceof IdentifierTree i) for (var s : scopes) {
+                var d = s.get(i.getName().toString());
+                if (d != null) { if (!d.field) exposed.add(d.position); break; }
+            }
+            return super.visitCase(t, v);
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
-            scan(t.getTypeArguments(), v);
+            typesOnly(t.getTypeArguments());
             if (!(t.getMethodSelect() instanceof IdentifierTree)) scan(t.getMethodSelect(), v);
             return scan(t.getArguments(), v);
         }
@@ -139,7 +180,7 @@ public class JavaNames {
             return null;
         }
         void declare(VariableTree t, Name preferred) {
-            scan(t.getModifiers(), null); scan(t.getType(), null);
+            scan(t.getModifiers(), null); typeOnly(t.getType());
             var d = new Variable(t.getName().toString(), false);
             long from = t.getType() == null ? positions.getStartPosition(unit, t) : positions.getEndPosition(unit, t.getType());
             if (from >= 0) for (var w : words.tailMap((int) from).entrySet()) if (w.getValue().equals(d.name)) { d.position = w.getKey(); break; }
