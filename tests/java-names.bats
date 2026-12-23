@@ -234,3 +234,22 @@ J
   grep -q 'Object result = all\[0\]; return result;' out/G.java
   grep -q '(Object object) -> { return object; }' out/G.java
 }
+
+@test "a type never gives another generated name" {
+  cat > in/H.java <<'J'
+class H {
+   static <var0> var0 id(var0 var1) { return var1; }
+   static void two(Var var1, Var var2, VAR var3) { }
+   static Object from(H h) { Object var4 = h.getVar(); return var4; }
+   Object getVar() { return this; }
+}
+class Var { }
+class VAR { }
+J
+  "${cli[@]}" in out
+  run "${cli[@]}" out again
+  [ "$status" = 0 ]
+  tail -n +2 out/names.tsv | cut -f4 > new
+  run grep -E '^var[0-9]*$' new
+  [ "$status" = 1 ]
+}
