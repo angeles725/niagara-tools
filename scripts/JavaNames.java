@@ -47,11 +47,13 @@ public class JavaNames {
         final CompilationUnitTree unit; final SourcePositions positions; final NavigableMap<Integer, String> words = new TreeMap<>();
         final List<Variable> variables = new ArrayList<>(); final Map<Integer, Variable> bindings = new TreeMap<>();
         final Deque<Map<String, Variable>> scopes = new ArrayDeque<>();
+        /** Bodies that may inherit fields from other files, and the locals used inside them: a new name could be hidden there. */
+        final Set<Map<String, Variable>> open = Collections.newSetFromMap(new IdentityHashMap<>()); final Set<Integer> exposed;
         final Map<VariableTree, Variable> trees = new IdentityHashMap<>(); Set<String> reserved; Map<Integer, Name> hints;
 
         /** hints is null for reading only; otherwise it maps a declaration position to a name learned from its use. */
-        Scopes(CompilationUnitTree unit, SourcePositions positions, String code, Map<Integer, Name> hints) {
-            this.unit = unit; this.positions = positions; this.hints = hints;
+        Scopes(CompilationUnitTree unit, SourcePositions positions, String code, Map<Integer, Name> hints, Set<Integer> exposed) {
+            this.unit = unit; this.positions = positions; this.hints = hints; this.exposed = exposed;
             for (var t : tokens(code)) if (Character.isJavaIdentifierStart(t.text.charAt(0))) words.put(t.start, t.text);
         }
         void inside(Runnable body) { scopes.push(new HashMap<>()); body.run(); scopes.pop(); }
@@ -74,6 +76,7 @@ public class JavaNames {
             boolean outer = reserved == null;
             scan(t.getModifiers(), v); scan(t.getExtendsClause(), v); scan(t.getImplementsClause(), v);
             inside(() -> {
+                if (t.getSimpleName().length() == 0 || t.getExtendsClause() != null || !t.getImplementsClause().isEmpty()) open.add(scopes.peek());
                 for (var m : t.getMembers()) if (m instanceof VariableTree f) scopes.peek().put(f.getName().toString(), new Variable(f.getName().toString(), true));
                 for (var m : t.getMembers()) {
                     if (outer) reserved = m instanceof ClassTree ? null : names(m);
@@ -125,8 +128,10 @@ public class JavaNames {
             return scan(t.getArguments(), v);
         }
         @Override public Void visitIdentifier(IdentifierTree t, Void v) {
+            boolean crossed = false;
             for (var s : scopes) {
-                var d = s.get(t.getName().toString()); if (d == null) continue;
+                var d = s.get(t.getName().toString()); if (d == null) { crossed |= open.contains(s); continue; }
+                if (crossed && !d.field) exposed.add(d.position);
                 int at = (int) positions.getStartPosition(unit, t);
                 bindings.put(at, d); d.uses.add(at);
                 return null;
@@ -138,7 +143,7 @@ public class JavaNames {
             var d = new Variable(t.getName().toString(), false);
             long from = t.getType() == null ? positions.getStartPosition(unit, t) : positions.getEndPosition(unit, t.getType());
             if (from >= 0) for (var w : words.tailMap((int) from).entrySet()) if (w.getValue().equals(d.name)) { d.position = w.getKey(); break; }
-            if (hints != null && d.generated()) {
+            if (hints != null && d.generated() && !exposed.contains(d.position)) {
                 d.origin = preferred != null ? preferred : hints.get(d.position);
                 if (d.origin == null) d.origin = type(t);
                 d.renamed = free(d.origin.text);
@@ -189,7 +194,7 @@ public class JavaNames {
             var task = (JavacTask) compiler.getTask(Writer.nullWriter(), null, problems, options, null, List.of(new Source(code)));
             var unit = task.parse().iterator().next();
             if (problems.getDiagnostics().stream().anyMatch(d -> d.getKind() == Diagnostic.Kind.ERROR)) continue;
-            var scopes = new Scopes(unit, Trees.instance(task).getSourcePositions(), code, null);
+            var scopes = new Scopes(unit, Trees.instance(task).getSourcePositions(), code, null, new HashSet<>());
             scopes.scan(unit, null);
             return scopes;
         }
@@ -208,6 +213,7 @@ public class JavaNames {
         var index = new IdentityHashMap<Variable, Integer>();
         for (int i = 0; i < now.variables.size(); i++) {
             index.put(now.variables.get(i), i);
+            if (old.variables.get(i).renamed != null && now.exposed.contains(now.variables.get(i).position)) return false;
             if (old.variables.get(i).position >= 0 && moved.get(old.variables.get(i).position) != now.variables.get(i).position) return false;
         }
         var links = new HashMap<Integer, Integer>(); var fields = new HashMap<Integer, String>();
@@ -225,7 +231,7 @@ public class JavaNames {
         try {
             var plain = parse(compiler, code);
             if (plain == null) return new Result(path, 0, 0, 0, "syntax", null, List.of());
-            var old = new Scopes(plain.unit, plain.positions, code, new JavaNameHints(plain).collect());
+            var old = new Scopes(plain.unit, plain.positions, code, new JavaNameHints(plain).collect(), plain.exposed);
             old.scan(old.unit, null);
             var edits = new TreeMap<Integer, String>(); var names = new ArrayList<String>(); int use = 0, type = 0;
             for (var d : old.variables) {
