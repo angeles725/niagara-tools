@@ -225,7 +225,7 @@ public class JavaNames {
         try {
             var plain = parse(compiler, code);
             if (plain == null) return new Result(path, 0, 0, 0, "syntax", null, List.of());
-            var old = new Scopes(plain.unit, plain.positions, code, Map.of());
+            var old = new Scopes(plain.unit, plain.positions, code, new JavaNameHints(plain).collect());
             old.scan(old.unit, null);
             var edits = new TreeMap<Integer, String>(); var names = new ArrayList<String>(); int use = 0, type = 0;
             for (var d : old.variables) {

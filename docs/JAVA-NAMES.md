@@ -5,7 +5,8 @@ renames **only** those locals. Real names, line numbers, comments and every othe
 Use the [isolated lab](../n4-platform/docs/ISOLATION-POLICY.md) and JDK 17+. Keep the results private.
 
 ```sh
-java -XX:-UsePerfData -Xss16m scripts/JavaNames.java views-dir new-dir > report.tsv
+javac -J-XX:-UsePerfData -J-Djava.io.tmpdir="$TMPDIR" -proc:none -d "$TMPDIR/classes" scripts/JavaName*.java
+java -XX:-UsePerfData -Xss16m -cp "$TMPDIR/classes" JavaNames views-dir new-dir > report.tsv
 ```
 
 `new-dir` must not exist and must be outside `views-dir`. Exit 0 means every view has a row; 2 is a usage or read error.
@@ -15,6 +16,14 @@ java -XX:-UsePerfData -Xss16m scripts/JavaNames.java views-dir new-dir > report.
 - `new-dir/names.tsv`: `path line old new origin`. Each renamed view also ends with a comment that counts its inferred names.
 
 **A new name is a guess that helps reading, not a recovered name.** `type` names repeat the declared type.
+`use` names come from the first of these that applies, and are read only from the same file:
+
+1. Where the value starts: `getUnitName()` gives `unitName`, `get("speed")` gives `speedValue`, `obj.limit` gives `limit`,
+   and an element of `names` gives `name`.
+2. The only parameter of `setLimit` gives `limit`; the one of `equals` gives `other`.
+3. Where it goes: a field, the first argument of `setLimit(...)`, an array `index`, a `count` that is incremented, a returned `result`.
+
+One- and two-letter member names are ignored, because obfuscated classes use them.
 
 Before writing, the result is parsed again: tokens must match except for the planned names, and each name must
 point at the same declaration as before. This covers fields and locals in the file; a name that the member
