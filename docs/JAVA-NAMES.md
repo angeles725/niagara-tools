@@ -29,4 +29,5 @@ One- and two-letter member names are ignored, because obfuscated classes use the
 Before writing, the result is parsed again: tokens must match except for the planned names, and each name must
 point at the same declaration as before. This covers fields and locals in the file; a name that the member
 already uses is never chosen. A local used inside an anonymous class, or a local class with a supertype, keeps its
-`varN` name: that class may inherit a field with the new name from a file this tool does not read. It does not check that the original view matches its class file.
+`varN` name: that class may inherit a field with the new name from a file this tool does not read. A local whose name is also a plain `case` label
+keeps it too: the label may be an enum constant. It does not check that the original view matches its class file.

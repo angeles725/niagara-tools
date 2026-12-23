@@ -100,6 +100,45 @@ J
   [ "$(java -XX:-UsePerfData -cp c2 Capture | xargs)" = "1 2 3 8 9 10 11 4 5 6 run" ]
 }
 
+@test "a word that is not a variable never follows a rename" {
+  cat > in/Roles.java <<'J'
+import java.lang.annotation.*;
+@Retention(RetentionPolicy.RUNTIME) @interface Ann { String var0() default "A"; String text() default "B"; }
+enum Level { var0, text }
+class var1 { static String who = "type"; public String toString() { return "var1"; } }
+class Roles {
+   static void key(String var0) {
+      @Ann(var0 = "X") class In {}
+      Ann ann = In.class.getAnnotation(Ann.class);
+      System.out.println(ann.var0() + ann.text() + var0);
+   }
+   static void value() {
+      final String var0 = "V";
+      @Ann(var0 = var0, text = var0) class In {}
+      Ann ann = In.class.getAnnotation(Ann.class);
+      System.out.println(ann.var0() + ann.text());
+   }
+   static void label(Level level, int var0) {
+      switch (level) { case var0: System.out.println("first" + var0); break; default: System.out.println("other" + var0); }
+   }
+   static void type(Object var1) {
+      var1 made = new var1(); var1[] many = new var1[1]; java.util.List<var1> list = new java.util.ArrayList<var1>();
+      System.out.println(made + var1.class.getName() + ((var1) made) + (made instanceof var1) + many.length + list.size() + var1);
+   }
+   public static void main(String[] a) { key("k"); value(); label(Level.var0, 1); label(Level.text, 2); type("t"); }
+}
+J
+  run --separate-stderr "${cli[@]}" in out
+  [ "$output" = "$header"$'\nRoles.java\t4\t0\t3\trenamed' ]
+  grep -qF '@Ann(var0 = "X")' out/Roles.java
+  grep -qE '@Ann\(var0 = (text[0-9]*), text = \1\)' out/Roles.java
+  mkdir c1 c2
+  javac -J-XX:-UsePerfData -proc:none -d c1 in/Roles.java
+  javac -J-XX:-UsePerfData -proc:none -d c2 out/Roles.java
+  [ "$(java -XX:-UsePerfData -cp c1 Roles | xargs)" = "XBk VV first1 other2 var1var1var1true10t" ]
+  [ "$(java -XX:-UsePerfData -cp c2 Roles | xargs)" = "XBk VV first1 other2 var1var1var1true10t" ]
+}
+
 @test "views that cannot be proved are reported and not written" {
   printf 'class C { void f( }\n' > in/C.java
   printf 'class D { void f() { System.out.println(var1); } }\n' > in/D.java
