@@ -282,6 +282,9 @@ tree_unchanged() {
 @test "LWC22: a race passes only when the statuses are exactly the expected set (one 423 busy)" {
   printf 'POST\t/dash/api/vav/setpoint\tRACE\t{}\n' >>"$FAKE_DIR/curl.map"
   run "$T" --spec "$FX/spec-example.json" "${RUNARGS[@]}"
+  # bats shows this only when the test fails: the statuses, the requests and the errors that #1840 lacks
+  printf 'exit %s\n%s\n' "$status" "$output"
+  cat "$FAKE_DIR/curl.log" "$TMPDIR"/*/*.err 2>/dev/null || true
   [[ "$output" == *"PASS two writes at once, one busy"* ]]
   tree_unchanged
   rm -rf "$FAKE_DIR/race.lock" "$FAKE_DIR/race.lost"

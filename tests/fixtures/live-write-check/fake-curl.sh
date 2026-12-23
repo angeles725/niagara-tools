@@ -32,7 +32,8 @@ if [ -f "$FAKE_DIR/curl.map" ]; then
   done <"$FAKE_DIR/curl.map"
 fi
 if [ "$status" = RACE ]; then
-  if mkdir "$FAKE_DIR/race.lock" 2>/dev/null; then
+  # noclobber, not mkdir: the uutils mkdir of the CI image can return 0 to both callers of a race (#1840, #1550)
+  if ( set -C; : >"$FAKE_DIR/race.lock" ) 2>/dev/null; then
     # The winner holds the lock until the loser has been refused (race.lost), not for a fixed 0.3 s the loser may
     # miss on a loaded host; bounded at 10 s.
     status=200
